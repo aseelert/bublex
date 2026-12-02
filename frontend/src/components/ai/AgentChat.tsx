@@ -84,11 +84,15 @@ export default function AgentChat() {
   const [voiceLanguage, setVoiceLanguage] = useState<string>(() => localStorage.getItem('bublex.agent.voiceLang') || '');
   const voice = useVoiceInput((text) => { setInput((cur) => appendDictation(cur, text)); window.setTimeout(() => inputRef.current?.focus(), 0); }, voiceLanguage);
 
+  // A failed check (backend busy or restarting) keeps the last known status, so the Bubbler and an open chat
+  // never vanish; the dot turns grey until the next check answers.
+  const [unreachable, setUnreachable] = useState(false);
   const refresh = useCallback(async () => {
     try {
       setStatus(await getAgentStatus());
+      setUnreachable(false);
     } catch {
-      setStatus(null);
+      setUnreachable(true);
     }
   }, []);
   // Providers can also be changed in Settings > AI & prompts
@@ -98,11 +102,13 @@ export default function AgentChat() {
     return () => window.removeEventListener(AGENT_PROVIDERS_CHANGED, onProviders);
   }, [refresh]);
 
+  useEffect(() => { void refresh(); }, [refresh]);
+  // Every 30 s; every 5 s while the backend does not answer, so the button comes back quickly after a restart
+  const retryFast = unreachable || status === null;
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(refresh, retryFast ? 5000 : 30000);
     return () => window.clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, retryFast]);
 
   useEffect(() => { localStorage.setItem(OPEN_KEY, open ? '1' : '0'); }, [open]);
   useEffect(() => { localStorage.setItem(SIZE_KEY, size); }, [size]);
@@ -209,7 +215,7 @@ export default function AgentChat() {
   };
 
   if (!status?.enabled) return null;
-  const connected = status.mcp_connected && (current?.external || status.local.connected);
+  const connected = !unreachable && status.mcp_connected && (current?.external || status.local.connected);
   const toolsInUse = current?.external ? status.tool_counts.external : status.tool_counts.local;
   const names = buildNameIndex(entries.flatMap((e) => (e.kind === 'steps' ? e.steps.map((st) => parseResult(st.result)) : [])).filter((v) => v !== null));
   const userCount = entries.filter((e) => e.kind === 'user').length;
