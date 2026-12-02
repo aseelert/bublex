@@ -1,0 +1,41 @@
+From: Olga Hagel <o.hagel@customer.example>
+To: Alex Morgan <alex@example.com>, "Quillfeather, Zora" <zora@example.com>
+Cc: someone.else@customer.example
+Subject: Proposal for the data platform
+Date: Tue, 06 Oct 2026 09:30:00 +0200
+Message-ID: <CAF123.plain@customer.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============4655223514581924788=="
+
+--===============4655223514581924788==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hello Alexander,
+please find the proposal attached.
+
+> quoted earlier text
+
+Best regards
+Olga
+
+<img src=3D"http://tracker.example/pixel.gif"> ![x](http://tracker.example/x.=
+png)
+
+--===============4655223514581924788==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="proposal.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQgZmFrZSBwZGYgZm9yIHRoZSB0ZXN0cwo=
+
+--===============4655223514581924788==
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="setup.exe"
+MIME-Version: 1.0
+
+TVogZmFrZSBleGVjdXRhYmxl
+
+--===============4655223514581924788==--

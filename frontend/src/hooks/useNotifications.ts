@@ -1,0 +1,182 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  dismissAllNotifications,
+  dismissNotifications,
+  getNotifications,
+  restoreNotifications,
+  snoozeNotifications,
+  type NotificationFeed,
+} from '../services/api/notifications.api';
+import { updateActionItem } from '../services/api/action-items.api';
+import { dropPersonalRows, useHidePersonalAccounts } from '../utils/account/personalAccounts';
+import { withoutKeys } from '../utils/notifications/notifications';
+
+/**
+ * One shared notification feed for the bell and the Today page (BL-009).
+ *
+ * - one request every 5 minutes, shared by every component that uses the hook
+ * - polling pauses while the tab is hidden and catches up when it becomes visible again
+ * - dismiss / snooze update the list at once and are stored on the server; a failed call reloads the feed
+ * - `lastAction` holds the keys of the last dismiss / snooze so the UI can offer Undo
+ */
+const POLL_MS = 5 * 60 * 1000;
+
+export interface LastAction {
+  keys: string[];
+  label: string;
+}
+
+interface Snapshot {
+  feed: NotificationFeed | null;
+  loading: boolean;
+  error: string | null;
+  lastAction: LastAction | null;
+}
+
+let snapshot: Snapshot = { feed: null, loading: false, error: null, lastAction: null };
+let subscribers = 0;
+let timer: ReturnType<typeof setInterval> | null = null;
+let lastFetched = 0;
+let inflight: Promise<void> | null = null;
+const listeners = new Set<(s: Snapshot) => void>();
+
+function publish(next: Partial<Snapshot>) {
+  snapshot = { ...snapshot, ...next };
+  listeners.forEach((l) => l(snapshot));
+}
+
+export function refreshNotifications(): Promise<void> {
+  if (inflight) return inflight;
+  publish({ loading: snapshot.feed === null });
+  inflight = getNotifications()
+    .then((feed) => {
+      lastFetched = Date.now();
+      publish({ feed, loading: false, error: null });
+    })
+    .catch((err) => {
+      console.error('Failed to load notifications:', err);
+      publish({ loading: false, error: 'Could not load notifications.' });
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
+}
+
+const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+
+function startPolling() {
+  if (timer || !visible()) return;
+  timer = setInterval(() => void refreshNotifications(), POLL_MS);
+}
+
+function stopPolling() {
+  if (timer) clearInterval(timer);
+  timer = null;
+}
+
+function onVisibility() {
+  if (subscribers === 0) return;
+  if (visible()) {
+    if (Date.now() - lastFetched >= POLL_MS) void refreshNotifications();
+    startPolling();
+  } else {
+    stopPolling();
+  }
+}
+
+async function runAction(
+  keys: string[],
+  into: 'dismissed' | 'snoozed',
+  label: string,
+  call: () => Promise<unknown>,
+): Promise<void> {
+  if (snapshot.feed) publish({ feed: withoutKeys(snapshot.feed, keys, into), lastAction: { keys, label } });
+  try {
+    await call();
+  } catch (err) {
+    console.error('Notification action failed:', err);
+    publish({ error: 'That did not work. The list was reloaded.', lastAction: null });
+    await refreshNotifications();
+  }
+}
+
+export const notificationActions = {
+  refresh: refreshNotifications,
+  dismiss: (keys: string[]) => runAction(keys, 'dismissed', keys.length === 1 ? 'Dismissed' : `Dismissed ${keys.length}`, () => dismissNotifications(keys)),
+  snooze: (keys: string[], days: number) =>
+    runAction(keys, 'snoozed', `Snoozed for ${days === 1 ? '1 day' : days === 7 ? '1 week' : `${days} days`}`, () => snoozeNotifications(keys, days)),
+  /** Dismisses every active notification the server knows (not only the ones loaded), then offers Undo. */
+  async dismissAll() {
+    try {
+      const { keys } = await dismissAllNotifications();
+      publish({ lastAction: keys.length ? { keys, label: `Dismissed ${keys.length}` } : null });
+    } catch (err) {
+      console.error('Dismiss all failed:', err);
+      publish({ error: 'That did not work. The list was reloaded.' });
+    }
+    await refreshNotifications();
+  },
+  async undo() {
+    const action = snapshot.lastAction;
+    if (!action) return;
+    publish({ lastAction: null });
+    try {
+      await restoreNotifications(action.keys);
+    } catch (err) {
+      console.error('Undo failed:', err);
+      publish({ error: 'Could not undo.' });
+    }
+    await refreshNotifications();
+  },
+  /** Restore single keys (from the "dismissed and snoozed" list). */
+  async restore(keys: string[]) {
+    try {
+      await restoreNotifications(keys);
+    } catch (err) {
+      console.error('Restore failed:', err);
+      publish({ error: 'Could not restore.' });
+    }
+    await refreshNotifications();
+  },
+  /** Mark an activity done from the Today page, then reload the feed. */
+  async completeActivity(activityId: number) {
+    try {
+      await updateActionItem(activityId, { status: 'completed' });
+    } catch (err) {
+      console.error('Could not complete the activity:', err);
+      publish({ error: 'Could not mark the activity as done.' });
+    }
+    await refreshNotifications();
+  },
+  clearLastAction: () => publish({ lastAction: null }),
+};
+
+/** Subscribe to the shared feed. With `enabled` false the hook does nothing (feature switched off). */
+export function useNotifications(enabled = true) {
+  const [state, setState] = useState<Snapshot>(snapshot);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    listeners.add(setState);
+    setState(snapshot);
+    subscribers += 1;
+    if (subscribers === 1) document.addEventListener('visibilitychange', onVisibility);
+    if (!snapshot.feed || Date.now() - lastFetched >= POLL_MS) void refreshNotifications();
+    startPolling();
+    return () => {
+      listeners.delete(setState);
+      subscribers -= 1;
+      if (subscribers === 0) {
+        stopPolling();
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+    };
+  }, [enabled]);
+
+  const refresh = useCallback(() => refreshNotifications(), []);
+  // "Hide personal accounts": their rows are gone from Today, the bell and the Home numbers
+  const hidePersonal = useHidePersonalAccounts();
+  const feed = useMemo(() => (hidePersonal && state.feed ? dropPersonalRows(state.feed) : state.feed), [hidePersonal, state.feed]);
+  return { ...state, feed, refresh, actions: notificationActions };
+}

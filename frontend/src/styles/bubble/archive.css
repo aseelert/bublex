@@ -1,0 +1,114 @@
+/* Archive and restore: undo toast, account lifecycle dialog, Settings -> Archive page, "archived" pills.
+   Base rules use the --color-* tokens (work in Insights and Bubble, light and dark); the Bubble block
+   rounds things the Bubble way with the --bx-* pastel tokens. */
+
+/* ---- Undo toast ---- */
+.undo-toast-stack{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.undo-toast{pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:min(560px,92vw);padding:10px 12px 10px 16px;border-radius:14px;
+  background:var(--color-bg-primary);color:var(--color-text-primary);border:1px solid var(--color-border-light);box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:13.5px}
+.undo-toast-msg{flex:1;min-width:0}
+.undo-toast-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:999px;border:0;cursor:pointer;font:700 13px inherit;background:var(--color-primary-light);color:var(--color-primary-dark)}
+.undo-toast-btn:disabled{opacity:.5}
+.undo-toast-x{border:0;background:transparent;color:var(--color-text-tertiary);cursor:pointer;padding:4px;border-radius:50%}
+.undo-toast-x:hover{background:var(--color-bg-secondary)}
+
+/* ---- Account lifecycle dialog ---- */
+.modal-content.alc{max-width:680px;background:var(--color-bg-primary);color:var(--color-text-primary);padding:24px 26px;display:flex;flex-direction:column;gap:14px}
+.alc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.alc-head h3{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
+.alc-head p{margin:4px 0 0;font-size:13.5px;color:var(--color-text-secondary)}
+.alc-x{border:0;background:transparent;color:var(--color-text-secondary);cursor:pointer;padding:6px;border-radius:50%}
+.alc-x:hover{background:var(--color-bg-secondary)}
+.alc-loading{display:flex;align-items:center;gap:8px;color:var(--color-text-secondary);font-size:14px;padding:12px 0}
+.alc-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.alc-tile{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:14px;background:var(--color-bg-secondary)}
+.alc-tile b{font-size:20px;line-height:1.1}
+.alc-tile span{font-size:11.5px;color:var(--color-text-secondary)}
+.alc-warn{margin:0;font-size:12.5px;color:var(--color-text-secondary)}
+.alc-card{border:1px solid var(--color-border-light);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.alc-card-rec{border-color:var(--color-primary);background:color-mix(in srgb,var(--color-primary) 5%,transparent)}
+.alc-card-danger{border-color:color-mix(in srgb,var(--color-error) 40%,var(--color-border-light))}
+.alc-card-h{display:flex;align-items:center;gap:8px}
+.alc-card-h h4{margin:0;font-size:15px;font-weight:700}
+.alc-pill{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:999px;font:700 11px inherit;background:var(--color-primary-light);color:var(--color-primary-dark)}
+.alc-pill-warn{background:color-mix(in srgb,var(--color-error) 14%,transparent);color:var(--color-error)}
+.alc-bullets{margin:0;padding-left:18px;font-size:13.5px;color:var(--color-text-secondary);display:flex;flex-direction:column;gap:3px}
+.alc-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.alc-actions input{flex:1 1 200px;min-width:0;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--color-border-medium);background:var(--color-bg-primary);color:inherit;font-size:14px}
+.alc-hint{flex:1;font-size:12.5px;color:var(--color-text-secondary)}
+.alc-confirm{display:flex;flex-direction:column;gap:6px}
+.alc-confirm label{font-size:12.5px;color:var(--color-text-secondary)}
+.alc-btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border-radius:10px;cursor:pointer;font:600 13.5px inherit;border:1px solid var(--color-border-medium);background:var(--color-bg-primary);color:var(--color-text-primary)}
+.alc-btn:hover:not(:disabled){background:var(--color-bg-secondary)}
+.alc-btn:disabled{opacity:.45;cursor:not-allowed}
+.alc-btn-pri{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+.alc-btn-pri:hover:not(:disabled){background:var(--color-primary-hover)}
+.alc-btn-red{background:var(--color-error);border-color:var(--color-error);color:#fff}
+.alc-btn-red:hover:not(:disabled){background:var(--color-error);filter:brightness(.92)}
+.alc-btn-quiet{border-color:transparent;background:transparent}
+.alc-msg{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;font-size:13px}
+.alc-msg-err{background:color-mix(in srgb,var(--color-error) 12%,transparent);color:var(--color-error)}
+.alc-msg-ok{background:color-mix(in srgb,var(--color-success) 14%,transparent);color:var(--color-text-primary)}
+.alc-path{font-size:12px;word-break:break-all}
+.alc-foot{display:flex;justify-content:flex-end}
+@media (max-width:640px){.alc-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---- Archive page ---- */
+.arc-group{display:flex;flex-direction:column;gap:10px}
+.arc-group h3{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.arc-list{display:flex;flex-direction:column;border:1px solid var(--color-border-light);border-radius:16px;background:var(--color-bg-primary);overflow:hidden}
+.arc-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--color-border-light)}
+.arc-row:first-child{border-top:0}
+.arc-main{flex:1 1 14rem;min-width:0}
+.arc-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-sub{font-size:12.5px;color:var(--color-text-secondary)}
+.arc-btns{display:flex;gap:8px;flex-wrap:wrap}
+.arc-empty{padding:28px 16px;text-align:center;color:var(--color-text-secondary);font-size:14px}
+.arc-search{position:relative}
+.arc-search input{width:100%;height:40px;padding:0 14px 0 38px;border-radius:12px;border:1px solid var(--color-border-medium);background:var(--color-bg-primary);color:inherit;font-size:14px}
+.arc-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--color-text-tertiary)}
+.arc-remove{display:flex;flex-direction:column;gap:8px;width:100%;padding:12px;border-radius:12px;background:var(--color-bg-secondary)}
+
+/* "archived" pill and greyed chips where an archived person or customer still shows on a note */
+.archived-pill{display:inline-flex;align-items:center;height:17px;padding:0 7px;margin-left:5px;border-radius:999px;font:700 10px inherit;letter-spacing:.02em;
+  background:color-mix(in srgb,var(--color-text-tertiary) 20%,transparent);color:var(--color-text-secondary);vertical-align:middle}
+.is-archived-chip{opacity:.6}
+
+/* ---- Bubble ---- */
+html[data-layout="bubble"] .modal-content.alc{border-radius:26px;box-shadow:var(--bx-sh),0 24px 60px rgba(23,22,42,.22)}
+html[data-layout="bubble"] .alc-tile{background:var(--bx-soft);border-radius:16px}
+html[data-layout="bubble"] .alc-tile:nth-child(1){background:var(--bx-butter);color:var(--bx-butter-ink)}
+html[data-layout="bubble"] .alc-tile:nth-child(2){background:var(--bx-mint);color:var(--bx-mint-ink)}
+html[data-layout="bubble"] .alc-tile:nth-child(3){background:var(--bx-sky);color:var(--bx-sky-ink)}
+html[data-layout="bubble"] .alc-tile:nth-child(4){background:var(--bx-lilac);color:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .alc-tile:nth-child(5){background:var(--bx-peach);color:var(--bx-peach-ink)}
+html[data-layout="bubble"] .alc-tile span{color:inherit;opacity:.8}
+html[data-layout="bubble"] .alc-card{border:0;background:var(--bx-soft);border-radius:20px}
+html[data-layout="bubble"] .alc-card-rec{background:var(--bx-acc2);box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .alc-card-danger{background:var(--bx-peach)}
+html[data-layout="bubble"] .alc-card-danger .alc-bullets,html[data-layout="bubble"] .alc-card-danger .alc-confirm label{color:var(--bx-peach-ink)}
+html[data-layout="bubble"] .alc-btn,html[data-layout="bubble"] .alc-actions input{border-radius:999px}
+html[data-layout="bubble"] .alc-actions input{padding:0 16px}
+html[data-layout="bubble"] .alc-btn-pri{background:var(--bx-acc);border-color:var(--bx-acc)}
+html[data-layout="bubble"] .alc-btn-red{background:var(--bx-alert);border-color:var(--bx-alert)}
+html[data-layout="bubble"] .alc-pill{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .alc-pill-warn{background:var(--bx-card);color:var(--bx-alert)}
+html[data-layout="bubble"] .arc-list{border:0;border-radius:22px;box-shadow:var(--bx-sh)}
+html[data-layout="bubble"] .arc-row{border-top-color:var(--bx-line)}
+html[data-layout="bubble"] .arc-search input{border-radius:999px;border-color:transparent;background:var(--bx-card);box-shadow:var(--bx-sh)}
+html[data-layout="bubble"] .arc-remove{background:var(--bx-peach)}
+html[data-layout="bubble"] .undo-toast{border:0;border-radius:18px;box-shadow:var(--bx-sh),0 12px 36px rgba(23,22,42,.22)}
+html[data-layout="bubble"] .undo-toast-btn{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .archived-pill{background:var(--bx-soft);color:var(--bx-mute)}
+
+/* Archive banner on an archived account page, and the archive block in Details */
+.arc-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;background:var(--color-primary-light);color:var(--color-primary-dark)}
+.arc-banner-tx{flex:1 1 18rem;font-size:13.5px}
+.arc-life{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.arc-life p{flex:1 1 14rem;margin:0;font-size:12.5px;color:var(--color-text-secondary)}
+html[data-layout="bubble"] .arc-banner{background:var(--bx-acc2);color:var(--bx-acc-ink);border-radius:20px}
+html[data-layout="bubble"] .bx-danger--archive{background:var(--bx-acc2)}
+html[data-layout="bubble"] .bx-danger--archive b,html[data-layout="bubble"] .bx-danger--archive small{color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-danger--archive button{color:var(--bx-acc);box-shadow:inset 0 0 0 1px var(--bx-acc)}
+html[data-layout="bubble"] .bx-danger--archive button:hover{background:var(--bx-acc);color:#fff}
+html .arc-search input[type="search"]{padding-left:42px}

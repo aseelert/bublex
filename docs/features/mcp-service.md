@@ -1,0 +1,262 @@
+# MCP service
+
+MCP (Model Context Protocol) is an open standard that lets AI assistants use tools. Bublex has an MCP server built
+in, so an assistant such as Claude Code, Claude Desktop or Bob Shell can read your accounts, notes and activities,
+answer questions about them, and create or update records for you. It is the fastest way to set up many accounts,
+people and notes at once, or to ask "what is open on Harbor Insurance?" from the tool you already work in.
+
+![Settings, MCP: status, server address, access token and ready-made client setups](../assets/screenshots/settings-mcp.png)
+*Settings → MCP shows the server address, your access token and copy-ready setups for the common clients.*
+
+The MCP server is **always on**. It is part of the Bublex backend, so when Bublex runs, MCP runs on the same port
+(`http://localhost:8000/mcp`) and works on the same data. Nothing extra has to be started.
+
+## How to use it
+
+1. Open **Settings → MCP**. Check that the status is green.
+2. Click **Copy** next to the setup for your client. The copied text already contains your access token.
+3. Paste it as described below and restart the client.
+4. Ask your assistant a question, for example *"Which activities are overdue for Bluefield Energy?"*.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http --scope user bublex http://localhost:8000/mcp \
+  --header "Authorization: Bearer <token>"
+claude mcp list   # bublex should show as connected
+```
+
+`--scope user` makes Bublex available in every project.
+
+### Claude Desktop
+
+Claude Desktop only starts local commands, so it uses the `mcp-remote` bridge (needs Node.js). Open
+**Settings → Developer → Edit Config** and add:
+
+```json
+{
+  "mcpServers": {
+    "bublex": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://localhost:8000/mcp", "--header", "Authorization:${BUBLEX_AUTH}"],
+      "env": { "BUBLEX_AUTH": "Bearer <token>" }
+    }
+  }
+}
+```
+
+Restart Claude Desktop afterwards.
+
+### Bob Shell
+
+Bob Shell is an optional command-line agent. Open its MCP settings (**Edit Global MCP**) and add:
+
+```json
+{
+  "mcpServers": {
+    "bublex": {
+      "type": "streamable-http",
+      "url": "http://localhost:8000/mcp",
+      "headers": { "Authorization": "Bearer <token>" },
+      "alwaysAllow": [
+        "bublex_find", "bublex_get_account_overview", "bublex_get_person_overview",
+        "bublex_get_customer_overview", "bublex_list_notes", "bublex_get_note",
+        "bublex_search_notes", "bublex_list_action_items", "bublex_get_notifications"
+      ],
+      "disabled": false
+    }
+  }
+}
+```
+
+`alwaysAllow` lists the tools Bob may use without asking each time. The example above only pre-approves read
+tools. Add the names of write tools (for example `bublex_create_note`, `bublex_update_action_item`) if you want Bob
+to change data without asking; leave the `*_delete_*` tools out if you want a confirmation for those. For a single
+project, put the same block in `.bob/mcp.json`.
+
+!!! tip "Prefer the in-app assistant?"
+    [My AI Bubbler](agent-chat.md) uses the same tools inside Bublex and always asks before it changes anything.
+
+## The access token
+
+Every MCP client must send an **access token**. Without it, Bublex answers `401 Unauthorized`. The token also keeps
+web pages you visit in your browser from reaching your notes.
+
+- **Where:** *Settings → MCP → Access token*. It is hidden until you click **Reveal**; **Copy** copies it.
+- **It never changes by itself.** It is created the first time it is needed and stays the same across restarts and
+  updates. Set up a client once and it keeps working.
+- **The setup snippets already contain it.** The **Copy** buttons copy the version with your real token.
+- **Regenerate token** (with a confirmation) creates a new one. The old token stops working at once, so update
+  every client afterwards: run the Claude Code command again (`claude mcp remove bublex` first), paste the new
+  Claude Desktop and Bob snippets, and restart those apps.
+- **Keep it private.** Anyone with the token who can reach Bublex can read and change your data. The token is
+  stored in the Bublex database, so restoring a backup brings back the token that was current at that time.
+- An assistant cannot read or change the token: there is no MCP tool for it.
+
+Other protections need no setup: requests from other web sites (with an `Origin` header) are refused with `403`,
+only the host names `localhost`, `127.0.0.1` and `[::1]` are accepted (add more with `BUBLEX_ALLOWED_HOSTS`, comma
+separated), and `POST /mcp` must be sent as `Content-Type: application/json` (otherwise `415`). An administrator can
+switch the token requirement off with the feature **MCP token required** (Settings → Admin → Features); the other
+protections stay on.
+
+## Asking questions fast
+
+The overview tools answer relationship questions in **one call**. Names can be partial (a first name is enough)
+and are matched ignoring case and accents (`rivera` finds `Rivera`, `jose` finds `José`). An ambiguous name returns
+every match with a hint to narrow it down by id.
+
+| Question | Tool |
+| --- | --- |
+| "Latest notes and activities for Sam and Riley?" | `bublex_get_person_overview` with `names: ["sam", "riley"]` |
+| "Which accounts is Jamie assigned to?" | `bublex_get_person_overview` (the `accounts` list) |
+| "Who is on the Bluefield Energy team, who are the contacts, what is open?" | `bublex_get_account_overview` with `name: "bluefield"` |
+| "What do we have on Priya Nair?" | `bublex_get_customer_overview` |
+| "What led to this note and which deadlines hang on it?" | `bublex_get_note_lineage` with `note_id` |
+| "Who or what is 'northwind'?" | `bublex_find` (accounts, people, contacts and note titles at once) |
+| "What is overdue?" | `bublex_list_action_items` with `overdue`, `sort`, `assigned_person_id` or `person_ids` |
+| "Which accounts do Alex and Sam work on?" | `bublex_list_accounts` with `person_ids` |
+| "Notes mentioning X for contact Y" | `bublex_list_notes` with `customer_id`, `person_id` / `person_ids`, `updated_since`, `query` |
+
+Notes assigned to a person are the notes they are explicitly linked to. Set `include_account_notes: true` on
+`bublex_get_person_overview` to also get the newest notes of all their accounts.
+
+Answers are compact: notes and activities show a short preview and names, not full records. **Sensitive notes never
+show a preview**; `bublex_get_note` returns the full text. Pass `compact: false` to the list tools for full rows.
+
+## Good to know
+
+- **No duplicates by accident.** The create tools for accounts, people, contacts, roles, clusters, product
+  highlights, note templates, opportunities and note links return the existing record with `created: false` when
+  the name (for contacts: the e-mail; for opportunities: the link) already exists. Pass `allow_duplicate: true` on
+  accounts, people and contacts to create one anyway. `bublex_create_note` does not check, so call
+  `bublex_check_duplicates` first.
+- **Add instead of replace.** Relationship fields take a full list (`account_ids`, `person_ids`, `customer_ids`,
+  `cluster_ids`) or the additive `add_*_ids` / `remove_*_ids`, so "add Sam to Acme Retail" does not need the whole
+  team again. A person's role can be set by `role_id` or by `role` name; `null` clears it.
+- **Edits can be rolled back.** Changing a note's title or text through MCP keeps the previous text as a version
+  (at most one per 10 minutes).
+- **Saving never waits for the AI.** Notes are saved even when Ollama or the vector store is offline. The result says
+  `embedding_ready: false` and `embedding_queued`; progress is in Settings → AI and models → Search index.
+- **Delete tools delete at once.** Deleting a note also cleans up its images, links, opportunity references and
+  search vectors. Deleting a tag removes it from every note.
+- **Archived and personal data** stay out of lists unless you pass `include_archived` or `include_private`.
+
+## Tool overview
+
+**Overviews and helpers (read-only):** `bublex_find`, `bublex_get_person_overview`, `bublex_get_account_overview`,
+`bublex_get_customer_overview`, `bublex_get_note_lineage`, `bublex_check_duplicates`, `bublex_suggest_note_metadata`,
+`bublex_get_formatting_guide`, `bublex_get_cleanup`, `bublex_get_account_changes`, `bublex_get_meeting_brief`,
+`bublex_get_product_heatmap`, `bublex_get_week_review`, `bublex_find_note_promises`, `bublex_get_manager_report_data`.
+
+**Read:** `bublex_list_accounts`, `bublex_get_account`, `bublex_list_notes`, `bublex_get_note`, `bublex_search_notes`,
+`bublex_list_action_items`, `bublex_list_people`, `bublex_list_customers`, `bublex_get_notifications`,
+`bublex_get_update_status`, `bublex_get_ai_activity`, `bublex_get_index_health`, `bublex_list_backups`,
+`bublex_get_auto_archive_status`.
+
+`bublex_search_notes` runs the same search as the Search page (`search_type` hybrid by default, fulltext or semantic; `sort` relevance or newest) and says for each note why it matched (`match`, `score`, `matched_terms`) with a `snippet` around the hit. Sensitive notes are listed without any text.
+
+| Area | Tools |
+| --- | --- |
+| Notes and activities | `bublex_create_note`, `bublex_update_note` (also `add_update`, move to another account), `bublex_merge_notes`, `bublex_create_action_item`, `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`) |
+| Accounts | `bublex_create_account`, `bublex_update_account`, `bublex_set_account_health`, `bublex_get_account_impact`, `bublex_archive`, `bublex_restore` |
+| People and contacts | `bublex_create_person`, `bublex_update_person`, `bublex_create_customer`, `bublex_update_customer` |
+| Roles and clusters | `bublex_list_roles`, `bublex_create_role`, `bublex_update_role`, `bublex_delete_role`, `bublex_list_clusters`, `bublex_create_cluster`, `bublex_update_cluster`, `bublex_delete_cluster` |
+| Opportunities | `bublex_list_opportunities` (`stage`, `outcome`, `stale_days`), `bublex_get_opportunity_summary`, `bublex_create_opportunity`, `bublex_update_opportunity` (`action_item_ids`), `bublex_delete_opportunity` |
+| Note links | `bublex_list_note_links`, `bublex_create_note_link`, `bublex_delete_note_link` |
+| Recurring activities | `bublex_list_recurring_action_items`, `bublex_create_recurring_action_item`, `bublex_update_recurring_action_item`, `bublex_delete_recurring_action_item` |
+| Product highlights | `bublex_list_product_highlights`, `bublex_create_product_highlight`, `bublex_update_product_highlight`, `bublex_delete_product_highlight` |
+| Note templates | `bublex_list_note_templates`, `bublex_create_note_template`, `bublex_update_note_template`, `bublex_delete_note_template` |
+| Saved views | `bublex_list_saved_views`, `bublex_create_saved_view`, `bublex_update_saved_view`, `bublex_delete_saved_view` |
+| Today and notifications | `bublex_get_notifications`, `bublex_dismiss_notification`, `bublex_snooze_notification`, `bublex_restore_notification` |
+| Activity settings | `bublex_update_auto_archive_settings`, `bublex_run_auto_archive`, `bublex_restore_auto_archived` |
+| Search index | `bublex_get_index_health`, `bublex_reindex_notes` |
+| Calendar | `bublex_export_ics`, `bublex_import_ics` ([Calendar](calendar.md)) |
+| E-mail | `bublex_import_email`, `bublex_get_email_capture_status`, `bublex_run_email_watcher` ([E-mail capture](email-capture.md)) |
+| Voice | `bublex_get_voice_status`, `bublex_transcribe_audio` ([Voice notes](voice-notes.md)) |
+| Attachment storage | `bublex_get_attachment_storage`, `bublex_update_attachment_storage` |
+| Account handover | `bublex_export_account`, `bublex_preview_account_import`, `bublex_import_account` (feature *Account export and import*, off by default) |
+| LinkedIn | `bublex_list/create/update/delete_linkedin_contact(s)`, `bublex_update_linkedin_contact_info`, `bublex_list/create/update/delete_linkedin_outreach(es)`, `bublex_get_linkedin_options`, `bublex_generate_linkedin_outreach` ([LinkedIn](linkedin-outreach.md)) |
+| My sources | `bublex_get_personal_sources`, `bublex_import_personal_sources`, `bublex_get_account_matches`, `bublex_get_presales_loop`, `bublex_get_account_wiki`, `bublex_get_account_brief`, `bublex_ask_account`, `bublex_get_account_news`, `bublex_list_playbooks`, `bublex_run_playbook`, `bublex_search_wiki`, `bublex_get_wiki_page`, `bublex_import_activities` ([My sources](personal-sources.md)) |
+| Delete | `bublex_delete_note`, `bublex_delete_action_item`, `bublex_delete_account`, `bublex_delete_person`, `bublex_delete_customer`, `bublex_delete_tag` |
+
+Opportunities can carry a pipeline: `stage` (`engage`, `qualify`, `design`, `propose`, `negotiate`, `closing`,
+`closed`), `outcome` (`won`/`lost`, only when closed), `amount`, `currency` and `last_checked` (`YYYY-MM-DD`). A new
+Salesforce opportunity starts as `engage`, 5000 EUR unless you pass other values. Each opportunity has a stable
+numeric `id` that never shifts when another one is deleted.
+
+## Formatting guidelines for AI clients
+
+Notes and activities written by an AI client should look like the ones you write yourself. The rules are short and
+use only what the note editor can show. Read them with `bublex_get_formatting_guide` (`kind`: `note`, `activity`,
+`writing` or `all`); the create and update tool descriptions carry a short version, and My AI Bubbler has them built in.
+
+**The guide in short**
+
+- Title: short and specific, up to 80 characters, no date (use the date field), no trailing period.
+- Note text is markdown with `##` and `###` headings only (the title is shown separately). Meeting notes use *Goal*,
+  *What we discussed*, *Decisions*, *Next steps* (and *Open points*).
+- Lists use `- `, steps `1.`, tasks `- [ ]`. Tables are GFM tables with a header row and a blank line around them.
+- Dates in the text as `DD.MM.YYYY`, times as `HH:MM` (24 hours). Date fields such as `due_date` stay `YYYY-MM-DD`.
+  No HTML, no emoji headings.
+- Activity: a short verb phrase as title, one or two lines of description, a `- [ ]` checklist for steps. Long
+  material belongs in a note.
+
+**What to use when** (`kind: writing`)
+
+| Situation | What the AI writes |
+| --- | --- |
+| Three or more items with the same attributes | A table. Two items or free text: bullets. Never a one-column table. |
+| A long transcript, chat or e-mail thread | `## Summary` first (two to four bullets), then the sections, condensed. |
+| Things somebody has to do | Under `## Next steps` as `- [ ] **Owner**: action (by DD.MM.YYYY)`. Steps with owner and date are offered as activities. |
+| Adding to an existing note | The note is kept. A new event goes **on top** as `## Update DD.MM.YYYY`, newest first. `bublex_update_note` takes `add_update` (plus optional `update_source`, `update_date`) and inserts it itself. |
+| A chat answer (not stored) | One sentence first, then bullets; notes named as `#136 Title`. |
+
+**Fixed automatically** (the meaning never changes): a first heading that repeats the title is dropped, `#` becomes
+`##`, bullets, numbering and task boxes are normalised, blank lines and trailing spaces are tidied, simple HTML becomes
+markdown, and a title loses surrounding `**`, a leading `#` and a trailing period.
+
+**Only reported:** titles over 80 characters or starting with a date, tables without a header row, ambiguous dates
+such as `01/02/2026` (dates are never rewritten), am/pm times, HTML without a markdown equivalent, emoji in headings,
+an unclosed code fence, overly long activity descriptions, long notes without sections.
+
+Each create or update result that fixed or noticed something carries `formatting_notes` (`fixed: ...`, `check: ...`,
+at most eight). The REST API and the editor are not affected.
+
+## Renamed tools
+
+Bublex used to be called Synaptik, and its tools were called `synaptik_*`. They are now `bublex_*`. Calls to the old
+names still work as hidden aliases, and the endpoint `/mcp` did not change. Use the new names when you next edit a
+client's allow list, then reconnect the client. See [Move to GitHub and older installs](../getting-started/move-to-github.md).
+
+## What is not available through MCP
+
+Some things stay in the app on purpose, because they need a person to look first or would expose more of your
+computer than an assistant needs: the database browser, restoring backups and backup passphrases, file system
+browsing, file uploads, prompt editing, debug logs, the update button, the access token itself and choosing which
+AI provider runs a feature.
+
+## For API and MCP users
+
+**Protocol.** Streamable HTTP with JSON-RPC at `/mcp`: `initialize` (protocol versions `2025-06-18`, `2025-03-26`,
+`2024-11-05`), `tools/list` and `tools/call`. Notifications get `202 Accepted`. A `GET` with
+`Accept: text/event-stream` returns `405`; a plain `GET` returns server metadata.
+
+```bash
+TOKEN=<token from Settings → MCP>
+curl -s http://localhost:8000/mcp -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"bublex_search_notes","arguments":{"query":"renewal","limit":5}}}'
+```
+
+**Local access.** The backend listens on `127.0.0.1`. If you put it behind a proxy, add the host name to
+`BUBLEX_ALLOWED_HOSTS` and put your own access control in front of it.
+
+| What you see | What it means |
+|---|---|
+| `401 Unauthorized` | The token is missing, wrong or was regenerated. Copy it again from Settings → MCP. |
+| `403` "Host not allowed" | The host name is not `localhost`, `127.0.0.1` or `[::1]`. Add it to `BUBLEX_ALLOWED_HOSTS`. |
+| `403` "Cross-site request blocked" | A web page tried to call the endpoint. This is intended. |
+| `415` | `POST /mcp` was not sent as `Content-Type: application/json`. |
+
+Scripts can read the token with `curl -s http://localhost:8000/api/mcp-settings` (field `token`) or
+`./scripts/bublex.sh status --json` (`mcp.token`). Neither is available through MCP.

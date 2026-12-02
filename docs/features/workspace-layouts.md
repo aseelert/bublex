@@ -1,0 +1,100 @@
+# Home and workspace
+
+Bublex opens on **Home**, a board that shows what needs you today and lets you capture something new in one click. From there the **dock** on the left takes you to every page. You can choose between two layouts, **Bubble** (the default) and **Insights**, and give each its own light or dark look.
+
+![Home: today at a glance, capture tiles and the account bubbles](../assets/screenshots/home.png)
+*Home with the example data: Today's counts, quick capture, your accounts as bubbles and the open pipeline.*
+
+## How to use it
+
+### Home
+
+Home (`/home`) is a set of cards. Click any card to open its full page; buttons inside a card do their own job.
+
+| Card | What it shows |
+| --- | --- |
+| **Today** | How many activities are overdue, due this week and how many accounts have gone quiet. **Open** takes you to [Today](today-and-notifications.md). |
+| **Capture** | Tiles to start something new: **Note**, **Voice**, **E-mail**, **Invitation** and **Transcript** (a Teams transcript). |
+| **Ask** | A question box and three suggested questions for [My AI Bubbler](agent-chat.md); **Open Bubbler** opens the full chat. |
+| **Accounts** | Your accounts as bubbles. A bigger bubble means more notes. The colour shows the [account health](account-health.md); a red ring means overdue activities (thicker with more), a small amber dot means opportunities nobody checked for a while. |
+| **Recently active** | The accounts you worked on last. |
+| **Activities** | Your activities in columns by status. |
+| **Pipeline** | The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open [Opportunities](opportunities.md). |
+
+**Capture something in one click:**
+
+1. Click **Note**, pick the account, and the editor opens with a new note.
+2. Click **Voice**, pick the account: a new note opens and recording starts at once. Press **Stop** when you are done; the text lands in the note. See [Voice notes](voice-notes.md).
+3. Drop an `.eml` e-mail or an `.ics` invitation on Home (or use the **E-mail** / **Invitation** tiles). You see a preview first; nothing is imported until you press **Import**. See [E-mail capture](email-capture.md) and [Calendar](calendar.md).
+4. Click **Transcript** (or drop a `.vtt` file on the board). Bublex shows the speakers and opens a new note with the participants and the transcript. Nothing is saved until you save the note.
+
+### The dock
+
+In the Bubble layout a slim column of round buttons on the left replaces the top bar. From top to bottom: Home, Notes, Today, Activities, Opportunities, Search, Manager report and the optional pages (Wiki, PreSales Loop, LinkedIn), then **Filters**, the **bell**, the layout switcher with light and dark, **Settings** and the version. Hover a button to see its name; popups open next to the dock.
+
+- Badges show counts: overdue activities, opportunities not checked for a while, notifications.
+- While notes are being indexed, a re-embed runs or the local model is busy, a round button with rising bubbles appears above Filters, with a short line such as *Indexing · 12 notes*. Point at it for details, click it for Settings → AI.
+- In the Bublex Mac app the dock also has a **Refresh** button.
+
+### The notes workspace
+
+**Notes** in the dock opens the workspace: your accounts, the notes of the selected account, and the open note with its context. How to write notes is explained in [Writing notes](notes-editor.md); the coloured tiles next to a note in [Note context panel](insights-rail.md); the round buttons next to the account name in [Account page](account-page.md#the-account-panel-next-to-a-note).
+
+![Notes workspace in dark mode](../assets/screenshots/home-notes-dark.png)
+*The notes workspace in the Bubble layout, dark mode.*
+
+### Choose a layout
+
+Switch the layout with the layout button in the dock (or the top bar), or in **Settings → Appearance**. Your choice is remembered. A layout never changes your data or which functions you have; it only changes how the pages look.
+
+| Layout | Best for |
+| --- | --- |
+| **Bubble** (default) | A soft, visual workspace: rounded panels, the dock on the left, the note's context as coloured tiles, and the Home board. While you wait for the AI or a page to load, small bubbles flow instead of a spinner. |
+| **Insights** | The classic workspace: three columns, a top bar and the collapsible context rail on the right. It has the same AI features, including the assistant and the model choice per feature. |
+
+![Insights layout: the classic workspace with a top bar](../assets/screenshots/layout-insights.png)
+*The Insights layout with its top bar and context rail.*
+
+![Insights layout: account page](../assets/screenshots/layout-insights-account.png)
+*An account page in the Insights layout.*
+
+### Light, dark or system
+
+Each layout remembers its own look, so you can run Bubble light and Insights dark.
+
+| Setting | Meaning |
+| --- | --- |
+| **Light** | The default look. |
+| **Dark** | A dark palette across the whole app. |
+| **System** | Follows your operating system and switches when it does. |
+
+Change it with the sun/moon button next to the layout switcher (flips the current layout), in the layout menu, or in **Settings → Appearance**, which has one card per layout with a preview. In light mode, Insights also lets you choose a **dark** or **white** side rail and top bar.
+
+![Appearance: layout, light or dark mode, privacy options](../assets/screenshots/settings-appearance.png)
+*Settings → Appearance.*
+
+![Home in dark mode](../assets/screenshots/home-dark.png)
+*Home in the Bubble layout, dark mode.*
+
+![Insights layout in dark mode](../assets/screenshots/layout-insights-dark.png)
+*The Insights layout in dark mode.*
+
+### Remember open pages
+
+Pages you opened stay as you left them while you work elsewhere. Click a dock icon and the page comes back with its filters, search results, a generated report, the open settings section and the scroll position. **Notes** brings back the account and note you had open.
+
+- A small dot under a dock icon marks a remembered page.
+- Up to 8 pages are kept; opening more drops the one you used least recently.
+- Reloading the app starts the pages fresh.
+
+## Good to know
+
+- Every dropdown in the Bubble layout opens the app's own rounded menu, with a search field when the list is long and full keyboard support (arrow keys, Enter, Esc).
+- Switching layouts keeps your selection, filters and edits: both layouts use the same data.
+- Attachments open in an in-app preview (image, PDF or extracted text) in both layouts.
+- The app shows the credit "Made by Alexander Seelert" with the version. In Bubble it is a small pill at the top right; in the notes workspace it is the round avatar at the bottom of the dock. Click the version to open Settings → Admin.
+- Turn off *Remember open pages* in **Settings → Admin → Features** if you want every page to start fresh.
+
+## For API and MCP users
+
+Layouts and appearance are browser settings; there is no API or MCP tool for them. The feature flag **Remember open pages** (`page_tabs`) is on by default.

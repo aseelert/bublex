@@ -1,0 +1,184 @@
+/* Opportunities page (/opportunities, components/opportunities/OpportunitiesPage.tsx).
+   Base rules work in every layout (Insights: top bar, white cards); the Bubble block below restyles
+   them like the mockup (.ph header, coloured KPI tiles, round buttons). Dark mode follows the --bx-* tokens. */
+
+/* ---------------------------------------------------------------- shared */
+.opp-ph{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px 14px}
+.opp-ph-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--color-bg-secondary);color:var(--color-primary)}
+.opp-ph-tx{flex:1 1 18rem;min-width:0}
+.opp-ph-tx h1{margin:0}
+.opp-ph-tx p{margin-top:4px}
+.opp-ph-act{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.opp-btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:10px;font:600 13px/1 inherit;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);color:inherit;cursor:pointer}
+.opp-btn:hover{border-color:var(--color-border-medium,#cbd5e1)}
+.opp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.opp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opp-kpi{display:flex;flex-direction:column;gap:2px;min-width:0;padding:14px 16px;border-radius:12px;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);text-decoration:none;color:inherit}
+.opp-kpi b{font-size:26px;line-height:1.15;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opp-kpi span{font-size:13px;font-weight:600;opacity:.8}
+.opp-kpi small{font-size:12px;opacity:.65;min-height:1em}
+.opp-kpi.is-link:hover{border-color:var(--color-primary)}
+.opp-page-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.opp-page-count{margin-right:auto;font-size:12.5px;font-weight:600;opacity:.65}
+
+/* ---------------------------------------------------------------- Bubble */
+html[data-layout="bubble"] .opp-page{background:var(--bx-bg) !important;min-height:100vh;font-family:var(--bx-text)}
+html[data-layout="bubble"] .opp-wrap{max-width:none;margin:0;padding:26px 24px 28px 12px}
+html[data-layout="bubble"] .opp-ph{padding:6px 8px 4px;align-items:flex-end}
+html[data-layout="bubble"] .opp-ph-ic{width:44px;height:44px;background:var(--bx-acc2);color:var(--bx-acc)}
+html[data-layout="bubble"] .opp-ph-tx h1{font:600 34px/1.05 var(--bx-display);letter-spacing:-.03em;color:var(--bx-ink)}
+html[data-layout="bubble"] .opp-ph-tx p{font:400 14px/1.5 var(--bx-text);color:var(--bx-ink2);margin-top:6px}
+html[data-layout="bubble"] .opp-btn{height:34px;padding:0 14px;border-radius:17px;border:0;background:var(--bx-card);
+  box-shadow:inset 0 0 0 1px var(--bx-line);font:600 13px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .opp-btn:hover{box-shadow:inset 0 0 0 1px var(--bx-faint)}
+html[data-layout="bubble"] .opp-kpi{border:0;border-radius:var(--bx-r);padding:18px 20px;background:var(--bx-soft)}
+html[data-layout="bubble"] .opp-kpi b{font:600 34px/1.1 var(--bx-display);letter-spacing:-.03em}
+html[data-layout="bubble"] .opp-kpi span{font:600 13px var(--bx-text);opacity:.85;margin-top:4px}
+html[data-layout="bubble"] .opp-kpi small{font:500 12px var(--bx-text)}
+html[data-layout="bubble"] .opp-kpi.tone-sky{background:var(--bx-sky);color:var(--bx-sky-ink)}
+html[data-layout="bubble"] .opp-kpi.tone-butter{background:var(--bx-butter);color:var(--bx-butter-ink)}
+html[data-layout="bubble"] .opp-kpi.tone-mint{background:var(--bx-mint);color:var(--bx-mint-ink)}
+html[data-layout="bubble"] .opp-kpi.tone-lilac{background:var(--bx-lilac);color:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .opp-kpi.is-link{transition:transform .15s,box-shadow .15s}
+html[data-layout="bubble"] .opp-kpi.is-link:hover{transform:translateY(-1px);box-shadow:var(--bx-sh);border:0}
+html[data-layout="bubble"] .opp-page-count{font:600 13px var(--bx-text);color:var(--bx-mute);opacity:1}
+
+/* ---------------------------------------------------------------- detail page: way back */
+.opp-backrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+html[data-layout="bubble"] .opp-back{text-decoration:none;height:34px;padding:0 14px;border-radius:17px;display:inline-flex;align-items:center;gap:7px;
+  background:var(--bx-card);box-shadow:inset 0 0 0 1px var(--bx-line);font:600 13px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .opp-back:hover{box-shadow:inset 0 0 0 1px var(--bx-faint)}
+html:not([data-layout="bubble"]) .opp-back{display:none}
+html[data-layout="bubble"] .opp-views.bx-set-main{padding:0}
+
+/* ---------------------------------------------------------------- accounts list: stale opportunities */
+html[data-layout="bubble"] .bx-arow .st{flex:none;min-width:19px;height:19px;border-radius:10px;background:#E0A528;color:#3E2C04;
+  font:700 10.5px var(--bx-text);display:grid;place-items:center;padding:0 5px;margin-right:4px}
+
+/* ---------------------------------------------------------------- Home: clickable cards, overdue rings */
+.bx-card.is-link{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.bx-card.is-link:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(23,22,42,.06),0 10px 26px rgba(23,22,42,.12)}
+.bx-card.is-link:focus-visible{outline:2px solid var(--bx-acc);outline-offset:3px}
+.bx-card.is-link :is(a,button,input){cursor:pointer}
+/* red ring grows with the number of overdue activities (--ring: 2px for one, up to 6px at five or more) */
+.bx-bub.has-od{box-shadow:0 0 0 3px var(--bx-card),0 0 0 calc(3px + var(--ring,2px)) #F25C54}
+.bx-bub.is-hot{animation:bx-od-pulse 2.2s ease-in-out infinite}
+@keyframes bx-od-pulse{50%{box-shadow:0 0 0 3px var(--bx-card),0 0 0 calc(5px + var(--ring,2px)) rgba(242,92,84,.55)}}
+@media (prefers-reduced-motion:reduce){.bx-bub.is-hot{animation:none}}
+.bx-bub-st{position:absolute;top:8%;right:8%;width:11px;height:11px;border-radius:50%;background:#E0A528;box-shadow:0 0 0 2px var(--bx-card)}
+/* accounts list: the stale (amber) and activities (red) badges overlap as one stack */
+html[data-layout="bubble"] .bx-arow .bx-badgestack{flex:none;display:inline-flex;align-items:center;margin-left:auto}
+html[data-layout="bubble"] .bx-arow .bx-badgestack > span{box-shadow:0 0 0 2px var(--bx-soft,#F7F6FA);position:relative;margin:0}
+html[data-layout="bubble"] .bx-arow .bx-badgestack > span + span{margin-left:-5px}
+html[data-layout="bubble"] .bx-arow .bx-badgestack > .od{z-index:1}
+html[data-layout="bubble"] .bx-arow.on .bx-badgestack > span{box-shadow:0 0 0 2px var(--bx-card,#fff)}
+
+/* ---------------------------------------------------------------- weekly pipeline review (PipelineReview.tsx) */
+.pr-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;
+  background:rgba(23,22,42,.45)}
+.pr-sheet{width:min(880px,100%);outline:0;border-radius:24px;padding:20px 24px 24px;background:var(--bx-card,var(--color-bg-primary,#fff));color:var(--bx-ink,inherit);
+  box-shadow:0 20px 60px rgba(23,22,42,.3)}
+.pr-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pr-top b{font:600 15px var(--bx-display,inherit)}
+.pr-prog{font:600 13px var(--bx-text,inherit);color:var(--bx-mute,#777)}
+.pr-bar{flex:1 1 120px;height:6px;border-radius:3px;background:var(--bx-soft,#eee);overflow:hidden}
+.pr-bar i{display:block;height:100%;background:var(--bx-acc,#6c5ce7);transition:width .2s}
+.pr-keys{font:500 11.5px var(--bx-text,inherit);color:var(--bx-mute,#777)}
+.pr-x,.pr-icon{width:32px;height:32px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--bx-soft,#f1f1f4);color:inherit}
+.pr-icon:disabled{opacity:.4;cursor:default}
+.pr-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:36px 4px;color:var(--bx-ink2,inherit)}
+.pr-card{margin-top:16px;padding:22px 24px;border-radius:20px;background:var(--bx-soft,#f6f6f9)}
+.pr-why{display:inline-block;padding:3px 10px;border-radius:12px;font:600 11.5px var(--bx-text,inherit);background:var(--bx-butter,#fbefc4);color:var(--bx-butter-ink,#5b4608)}
+.pr-title{margin:10px 0 4px;font:600 28px/1.15 var(--bx-display,inherit);letter-spacing:-.02em}
+.pr-sub{display:flex;align-items:center;gap:10px;color:var(--bx-ink2,inherit);font:500 14px var(--bx-text,inherit)}
+.pr-pill{padding:3px 11px;border-radius:12px;font:600 12px var(--bx-text,inherit);background:var(--bx-sky,#dbeafe);color:var(--bx-sky-ink,#1e3a8a)}
+.pr-stepper{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.pr-st{height:30px;padding:0 13px;border-radius:15px;border:0;cursor:pointer;font:600 12.5px var(--bx-text,inherit);background:var(--bx-card,#fff);color:var(--bx-mute,#777);box-shadow:inset 0 0 0 1px var(--bx-line,#e5e7eb)}
+.pr-st.past{color:var(--bx-ink,inherit)}
+.pr-st.on{background:var(--bx-acc,#6c5ce7);color:#fff;box-shadow:none}
+.pr-st:hover:not(.on){box-shadow:inset 0 0 0 1px var(--bx-faint,#bbb)}
+.pr-outcome{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 13px var(--bx-text,inherit)}
+.pr-btn.won{background:var(--bx-mint,#d5f3e3);color:var(--bx-mint-ink,#14532d)}
+.pr-btn.lost{background:#fde2e0;color:#7f1d1d}
+.pr-link{border:0;background:none;color:var(--bx-mute,#777);cursor:pointer;font:600 12.5px var(--bx-text,inherit)}
+.pr-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.pr-facts>div{padding:12px 14px;border-radius:14px;background:var(--bx-card,#fff);display:flex;flex-direction:column;gap:2px;min-width:0}
+.pr-facts small,.pr-acts small{font:600 11px var(--bx-text,inherit);text-transform:uppercase;letter-spacing:.04em;color:var(--bx-mute,#777)}
+.pr-facts b{font:600 15px var(--bx-text,inherit);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-facts em,.pr-act em{font:500 12px var(--bx-text,inherit);font-style:normal;color:var(--bx-mute,#777)}
+.pr-acts{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.pr-act{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--bx-card,#fff);font:500 13.5px var(--bx-text,inherit)}
+.pr-act em{margin-left:auto}
+.pr-none{font:500 13px var(--bx-text,inherit);color:var(--bx-mute,#777)}
+.pr-add{display:flex;gap:8px;flex-wrap:wrap}
+.pr-add input{height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--bx-card,#fff);color:inherit;box-shadow:inset 0 0 0 1px var(--bx-line,#e5e7eb);font:500 13px var(--bx-text,inherit)}
+.pr-add input:first-child{flex:1 1 240px}
+.pr-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:20px}
+.pr-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:18px;border:0;cursor:pointer;text-decoration:none;
+  font:600 13px var(--bx-text,inherit);background:var(--bx-card,#fff);color:var(--bx-ink,inherit);box-shadow:inset 0 0 0 1px var(--bx-line,#e5e7eb)}
+.pr-btn:hover{box-shadow:inset 0 0 0 1px var(--bx-faint,#bbb)}
+.pr-btn:disabled{opacity:.5;cursor:default}
+.pr-btn.pri{background:var(--bx-acc,#6c5ce7);color:#fff;box-shadow:none}
+.pr-nav{margin-left:auto;display:flex;gap:6px}
+.pr-lines{margin:14px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font:500 14px/1.45 var(--bx-text,inherit)}
+@media (max-width:700px){.pr-facts{grid-template-columns:1fr}}
+.opp-btn.opp-btn-pri{background:var(--color-primary);color:#fff;border-color:transparent}
+html[data-layout="bubble"] .opp-btn.opp-btn-pri{background:var(--bx-acc);color:#fff;box-shadow:none}
+
+/* Account health (#health): pastel fill of the Home bubbles, filter chips, sidebar dot */
+html[data-layout="bubble"] .bx-bub.bx-health.h-good{background:var(--bx-mint);color:var(--bx-mint-ink)}
+html[data-layout="bubble"] .bx-bub.bx-health.h-watch{background:var(--bx-butter);color:var(--bx-butter-ink)}
+html[data-layout="bubble"] .bx-bub.bx-health.h-risk{background:var(--bx-peach);color:var(--bx-peach-ink)}
+html[data-layout="bubble"] .bx-bub.bx-health.h-no_data{background:var(--bx-soft);color:var(--bx-mute)}
+.bx-hfilter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.bx-hchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border:0;border-radius:14px;background:var(--bx-soft);color:var(--bx-ink2,var(--bx-ink));font:600 12px var(--bx-text);cursor:pointer}
+.bx-hchip b{font-weight:700;opacity:.7}
+.bx-hchip.h-good.on{background:var(--bx-mint);color:var(--bx-mint-ink)}
+.bx-hchip.h-watch.on{background:var(--bx-butter);color:var(--bx-butter-ink)}
+.bx-hchip.h-risk.on{background:var(--bx-peach);color:var(--bx-peach-ink)}
+.bx-hchip.h-all.on{background:var(--bx-acc);color:#fff}
+:root[data-mode="dark"] .bx-hchip.h-all.on{color:#14122B}
+.bx-hdot{flex:none;width:9px;height:9px;border-radius:50%;margin-left:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.bx-hdot.h-good{background:#4FB982}
+.bx-hdot.h-watch{background:#E8B935}
+.bx-hdot.h-risk{background:#E8704F}
+.bx-hdot.h-no_data{background:var(--bx-faint,#B9B6C6)}
+
+/* Manual health settings (snooze, cadence, manual level): neutral snoozed state, badges, popover */
+html[data-layout="bubble"] .bx-bub.bx-health.h-snoozed{background:var(--bx-soft);color:var(--bx-mute);box-shadow:none}
+.bx-hchip.h-snoozed.on{background:var(--bx-lilac);color:var(--bx-lilac-ink,var(--bx-ink))}
+.bx-hdot.h-snoozed{background:transparent;box-shadow:inset 0 0 0 2px var(--bx-faint,#B9B6C6)}
+.bx-hbadge{position:absolute;top:6%;right:8%;font-size:11px;line-height:1;pointer-events:none}
+.bx-hmore{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:none;width:22px;height:16px;line-height:12px;text-align:center;border-radius:8px;background:rgba(255,255,255,.7);color:var(--bx-ink);font:700 13px var(--bx-text);cursor:pointer}
+:root[data-mode="dark"] .bx-hmore{background:rgba(0,0,0,.35);color:#fff}
+html[data-layout="bubble"] .bx-bub .bx-hmore{display:none;position:absolute;font-size:13px}
+html[data-layout="bubble"] .bx-bub:hover .bx-hmore,html[data-layout="bubble"] .bx-bub:focus-visible .bx-hmore{display:block}
+.bx-hdot-btn{all:unset;display:inline-flex;align-items:center;cursor:pointer;padding:4px 2px}
+.bx-hpill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:14px;background:var(--bx-soft);color:var(--bx-ink);font:600 12.5px var(--bx-text,inherit);cursor:pointer}
+.bx-hpill.h-good{background:var(--bx-mint);color:var(--bx-mint-ink)}
+.bx-hpill.h-watch{background:var(--bx-butter);color:var(--bx-butter-ink)}
+.bx-hpill.h-risk{background:var(--bx-peach);color:var(--bx-peach-ink)}
+.bx-hpop{position:fixed;z-index:1000;width:330px;max-width:calc(100vw - 16px);padding:14px;border-radius:20px;background:var(--bx-card,#fff);color:var(--bx-ink,#222);box-shadow:0 12px 40px rgba(20,18,43,.22);font:500 13px var(--bx-text,inherit);display:flex;flex-direction:column;gap:6px}
+.bx-hpop-h{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
+.bx-hpop-h small,.bx-hpop-n{color:var(--bx-mute);font-size:11.5px}
+.bx-hpop-s{margin-top:6px;font-weight:700;font-size:12px}
+.bx-hpop-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bx-hpop-row .grow{flex:1;min-width:120px}
+.bx-hpop button{height:26px;padding:0 11px;border:0;border-radius:13px;background:var(--bx-soft);color:var(--bx-ink);font:600 12px var(--bx-text,inherit);cursor:pointer}
+.bx-hpop button:disabled{opacity:.45;cursor:default}
+.bx-hpop button.on{outline:2px solid var(--bx-acc)}
+.bx-hpop button.h-good{background:var(--bx-mint);color:var(--bx-mint-ink)}
+.bx-hpop button.h-watch{background:var(--bx-butter);color:var(--bx-butter-ink)}
+.bx-hpop button.h-risk{background:var(--bx-peach);color:var(--bx-peach-ink)}
+.bx-hpop button.pri{background:var(--bx-acc);color:#fff}
+.bx-hpop input{height:26px;padding:0 8px;border:1px solid var(--bx-line,rgba(0,0,0,.12));border-radius:10px;background:var(--bx-soft);color:var(--bx-ink);font:500 12px var(--bx-text,inherit)}
+.bx-hpop-cus{display:inline-flex;gap:4px}.bx-hpop-cus input{width:64px}
+.bx-hpop-err{color:#C0452B;font-size:12px}
+.bx-hpop-f{display:flex;justify-content:space-between;margin-top:6px}
+.bx-hmini{font-size:9px;margin-left:2px}
+/* a stale card's own "Checked today" confirm, always visible (not only on hover) */
+.bx-pl-card.is-stale .bx-pl-acts{opacity:1}
+.bx-pl-acts .bx-pl-check{display:inline-flex;align-items:center;gap:4px;width:auto !important;padding:0 9px !important;border-radius:12px;background:var(--bx-butter,#FFF3C4) !important;color:var(--bx-butter-ink,#7A5A00) !important;font:600 11.5px var(--bx-text,system-ui)}
+.bx-pl-acts .bx-pl-check:hover{background:var(--bx-mint,#DDF3E4) !important;color:var(--bx-mint-ink,#1E7A45) !important}

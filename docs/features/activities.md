@@ -1,0 +1,109 @@
+# Activities
+
+Activities are the things you or the customer still have to do: send a proposal, book a workshop, check a sizing. The **Activities** page brings every activity of every account together, so you can see what is open, what is late and who owns it. You can also create and link activities from a note, but this page is where you sort and track them.
+
+![Activities board with open, in progress and done columns](../assets/screenshots/activities.png)
+*The Activities page with the example data: summary bubbles on top, activities grouped by due date.*
+
+## How to use it
+
+### Find what needs you
+
+1. Open **Activities** in the dock (or the top bar in the Insights layout).
+2. The row of summary bubbles at the top shows **Overdue**, **Due this week**, **Open**, **In progress** and **Completed**. Click one to filter to it; click it again to clear the filter. The numbers follow your other filters.
+3. Click an activity to open it. It opens in **read mode** first (also right after you create or save one). The linked notes are listed there; click one to open it. Press **Edit** to change the activity.
+
+### List or board
+
+Switch between the two views in the header.
+
+=== "List"
+    One row per activity: a status circle (click to move it to the next status), the title, a short description, the due date in plain words (*Today*, *Tomorrow*, *5 days overdue*), the account and the linked notes. The owners are always shown on the right, or an amber **Unassigned** marker.
+
+    **Group** the list by *Due date* (Overdue, Today, This week, Later, No due date, Done), *Status* or *Owner*. Each group can be folded; *Done* starts folded so open work is on top. In the Bubble layout every date group sits in its own coloured panel, and the AI, calendar, archive and delete buttons of a card appear when you point at it.
+
+    With **Group = None** and **Sort = My order** you can drag rows into your own order. The order is saved.
+
+=== "Board"
+    One column per status: **Open**, **In progress**, **Completed** and **Cancelled**. Drag a card to another column to change its status. Cards show the due date and the owners.
+
+### Filter and search
+
+The toolbar filters are remembered between sessions.
+
+| Control | What it does |
+| --- | --- |
+| **Search** | Finds activities by title, description and owner names. All words must match. |
+| **Owner** | Opens the person picker (below). Pick one or more people, or **Unassigned**. |
+| **Account** | Pick one or more accounts. |
+| **Group** | None, Due date, Status or Owner (list view). |
+| **Sort** | *My order*, *Due date* (soonest first) or *Newest*. |
+| **Show archived** | Also lists archived activities. Off by default. |
+
+A **Clear** button appears while any filter is set. The eye button masks account names for screen sharing (see [Privacy](sensitive-notes.md)).
+
+### Choosing people (the person picker)
+
+The same picker is used everywhere you filter by person: the **Owner** filter here, the **People** filter in the **Filters** menu, and the calendar feed in Settings → Calendar.
+
+- Type to search by **name or role** (for example "architect" or "sam").
+- Click as many people as you like; the page updates at once.
+- The role chips narrow the list to one role. **Select all shown** picks everyone in the list, so *role chip + Select all shown* picks a whole team. **Clear** empties the choice.
+- When an account is chosen, **Only people on <account>** shows just its team.
+- An item matches if it belongs to **any** of the chosen people.
+- Keyboard: arrows to move, **Enter** to pick, **Esc** closes only the picker.
+
+### Create or edit an activity
+
+Click **New activity** (or **Add** in a note's Action items tile). The same editor is used to edit.
+
+1. **Account** (required). Choose **No account · general activity** for work that belongs to no customer (see below).
+2. **Title** (required). **Generate** writes a title from the description.
+3. **Description**, with the same editor and keyboard shortcuts as notes, **AI rewrite** with a before/after view and **Undo rewrite**, and a **Record** button to dictate (see [Voice notes](voice-notes.md)).
+4. **Status**: Open, In progress, Completed or Cancelled.
+5. **Due date**: defaults to two days from now. Pick a date (or **Today**, **Tomorrow**, **Next week**, **Clear**). Leave **All day** ticked, or untick it to pick a **start** and an **end** time in 15-minute steps. A line under the pickers sums it up, for example *Wed 21 Oct, 10:00 to 11:30 (1 h 30 min)*.
+6. **Show in my calendar** (on by default) decides whether the activity goes into the calendar feed and the `.ics` download. **Add to calendar** downloads it right away. See [Calendar](calendar.md).
+7. **Assign to notes**: link the activity to notes of the account. Click a note to preview it; **Previous / Next** (or the arrow keys) step through the account's notes, **Assign** / **Unassign** changes the link.
+8. **Owners** (people on your side) and **Customer contacts**. The account's team is listed for one-click assignment.
+9. **Save** keeps the editor open; **Save & close** closes it.
+
+Closing with unsaved changes asks **Keep editing**, **Discard changes** or **Save and close**. When you opened the activity from a note, closing takes you back to that note.
+
+### Archive an activity
+
+Archiving moves an activity out of the way without deleting it. It does not change the status.
+
+- **Archive / Unarchive** is on the card, on the board card, in the editor and on the account page.
+- Archived activities are hidden from lists, the board, the counters, the bell, the note tiles and statistics of open work. They never count as overdue.
+- Turn on **Show archived** to see them again. In the list they sit in a folded **Archived** group at the end.
+
+Old completed activities can also be archived for you. That is set in [Settings → Activities](../settings/activities.md).
+
+### Let the AI draft a follow-up
+
+On a note, the **Activity** button on the AI summary (a list-plus icon in the Insights layout) asks the model for a follow-up activity and opens it as a **draft**. Nothing is saved until you press **Save**. The draft has:
+
+- a title and description in the language of the note,
+- a due date the note names or implies (otherwise the note date if it is in the future, otherwise the usual default),
+- the note's account, people and customer contacts, and a link to the note,
+- if the note is linked to other notes (for example *blocked by* another note), the reason from that note, and a due date that is not before the activity it depends on.
+
+If the model is not available, a plain draft *Follow up: <note title>* opens instead, so this always works.
+
+To find every promise in a note at once, use [Promises](promises.md).
+
+## Good to know
+
+- **Activities without an account** are stored on a built-in account called **General Activities**. It is created on first use and is left out of per-account statistics, so general work does not distort customer numbers.
+- **Recurring activities**: a template with a title, account and rhythm (daily, weekly, every two weeks, monthly or quarterly) creates new activities on schedule. Each generated activity is a normal activity. An archived template stops creating new ones; the ones it already made stay.
+- The red badge on an account in the accounts list counts its open and in-progress activities that are not archived.
+- Archiving does not change *Updated*, so an archived old activity does not look new in the [Manager report](manager-report.md).
+- The account page and the account panel show **You owe / They owe** and a *Waiting on customer* filter, see [Promises](promises.md).
+
+## For API and MCP users
+
+- `GET /api/action-items` with `assigned_person_id=3` or `person_ids=3,4` (any of them), `include_archived=true` or `archived=true`. `PUT /api/action-items/{id}/archive` and `/unarchive`, or `is_archived` on update.
+- Activities without an account: leave out `account_id` (or send `null`) on `POST /api/action-items`. `GET /api/action-items/default-account` returns that account. Rename it with `DEFAULT_ACTIVITY_ACCOUNT_NAME`.
+- `POST /api/ai/suggest-activity` with `{"note_id": …}` returns a draft and saves nothing (feature *AI activity from note*, on).
+- Recurring templates: `/api/recurring-action-items` (`is_archived` via `PATCH`).
+- MCP: `bublex_list_action_items`, `bublex_create_action_item`, `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`), `bublex_delete_action_item`, and the `bublex_*_recurring_action_item(s)` tools. See [MCP service](mcp-service.md).

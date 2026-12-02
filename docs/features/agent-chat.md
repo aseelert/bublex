@@ -1,0 +1,91 @@
+# My AI Bubbler (assistant)
+
+**My AI Bubbler** is a chat assistant on every page. Ask it questions about your accounts, notes and activities, or ask it to write a note or an activity for you. It uses the same tools as the [MCP service](mcp-service.md), but runs inside Bublex, so you need no other program. Nothing is saved until you confirm it.
+
+![Settings for the AI models that My AI Bubbler can use](../assets/screenshots/settings-ai-connection.png)
+*Settings → AI: the local model and the external providers that My AI Bubbler can use.*
+
+## How to use it
+
+### Switch it on
+
+1. Open **Settings → Admin → Features** and switch on **Agent chat** (off by default).
+2. A round **My AI Bubbler** button appears on the right edge of every page (in the Insights layout a tab on the right edge). A green *MCP connected* bubble in the panel means the tools are ready.
+
+### Ask and confirm
+
+1. Click the button. The chat panel opens.
+2. Type a question, for example *What is open for Harbor Insurance?* or *Create an activity for Sam Rivera to send the Atlas Warehouse sizing by Friday*.
+3. The assistant looks things up and answers. Each step it took is listed as one line with the tool name (for example `bublex_find`). Click a line to see what it sent and what came back.
+4. **Sources** under the answer link to the notes, activities, accounts and opportunities it read.
+5. When the assistant wants to create or change something, a **review card** shows exactly what will be written. Nothing is saved until you click **Confirm**. **Cancel** drops it.
+
+More controls in the panel:
+
+- The **size** button switches between narrow, wide and full width.
+- The **model** menu under the input picks the model: *On this computer* (Ollama) or *External*.
+- The **clock** lists earlier chats (kept in this browser, up to 30). The **pencil** starts a new chat; the bin deletes one chat.
+- The **gear** opens the settings: tools, providers and the system prompt.
+
+### Talk about the open note
+
+When a note is open and you start a new chat, the assistant asks **Bubble with this note?** Click **Yes** and you can simply write *summarise this* or *add Sam Rivera as colleague*. Only the note's number, title and account go along with your first question, never its text; a chip above the input shows the note, and its × removes it again. **No** asks again when you open another note.
+
+### Speak instead of typing
+
+With [Voice notes](voice-notes.md) switched on and ready, a microphone appears in the message box. Click it, speak, then click the square. The recording is transcribed on your computer and added to the input, so you can edit it before sending. Nothing is stored. The small menu next to it sets the language (Auto, DE, EN). Recording stops after five minutes.
+
+### Move the button
+
+In the Bubble layout you can drag the button up and down the right edge. The place is remembered in this browser, and the panel opens above or below it. With the keyboard, focus the button and press **Alt+↑ / Alt+↓**; a double-click puts it back.
+
+## Choose the model
+
+The local Ollama model is the default and keeps everything on your computer. Tool calling needs a model that supports it: a small local model works for lookups and simple creates; for longer, multi-step requests a larger tool-capable model is more reliable. Large hosted models are the most reliable.
+
+### Add Claude or an OpenAI-compatible server
+
+1. Open the gear in the panel, or **Settings → AI & prompts → External AI providers** (the same list).
+2. Click **Add a provider** and pick a preset:
+
+    | Provider | Type | URL |
+    | --- | --- | --- |
+    | Claude | Claude (Anthropic) | `https://api.anthropic.com` (default) |
+    | OpenAI and compatible servers | OpenAI-compatible | `https://api.openai.com/v1` (default) or the URL of a server of your own |
+
+3. Enter your **API key**.
+4. Click **Discover models** and pick one. If discovery is not allowed for your key, type the model name.
+5. **Test** checks URL, key and model.
+
+The URL must be `https`; plain `http` is accepted only for `localhost`. The key is stored on this computer in a file only you can read. It is not in the database or in backups, and it is never shown again.
+
+### Bob Shell (optional)
+
+Bob Shell is an optional command-line agent (the `bob` command). The assistant can run it in the background. In the settings the **Bob Shell** card checks what is needed:
+
+1. **Bob Shell installed**: the `bob` command is found.
+2. **API key stored**: **Import key file…** with the key file from your Bob Shell account, or paste the key. The expiry date is shown.
+3. **Bublex MCP installed in Bob**: **Install / refresh MCP** creates a separate Bob workspace for Bublex. Your own Bob configuration is not changed. Bob may only read with the tools you selected.
+4. **Your other Bob MCP servers** are listed. They stay available to Bob, and their tools run without the review card.
+5. **Check connection** runs one short Bob task to test the key and the connection.
+
+Bob cannot write to Bublex. When it wants to change something it proposes it, and you see the same review card.
+
+### Tools
+
+The local model gets a day-to-day set of up to 25 tools, because small models choose worse when they see many tools. The starting set covers finding and reading accounts, people, notes and activities, creating and updating notes, activities, contacts and opportunities, and linking notes. It has no delete tools. External models (Claude, OpenAI-compatible, Bob Shell) get every offered tool by default. Under the gear, **Tools** has one tab for each, with its own selection. Tools that move whole files are never offered.
+
+## Good to know
+
+- **Every change waits for Confirm**, whichever model proposes it.
+- **Privacy.** With the local model nothing leaves your computer. With an external provider or Bob Shell, your question and the note text the assistant reads are sent to that provider; the panel shows a warning while such a model is selected. Sensitive notes never give their content to the assistant.
+- **Customers from e-mail addresses.** When text you ask it to save contains e-mail addresses of other companies (for example a pasted e-mail), the review card lists those people with a tick box: *New customer contact* or *Already a customer contact: will be linked*. Only ticked people are created and linked. Your colleagues are never offered. To mark your own company's domains as internal, set `BUBLEX_INTERNAL_DOMAINS`.
+- **System prompt.** The gear holds the instructions the model gets. Edit them or restore the default. The writing rules (tables, summaries, next steps, adding to an existing note) are always added, see [MCP service](mcp-service.md#formatting-guidelines-for-ai-clients).
+- [Personal accounts](sensitive-notes.md) are left out of questions across accounts unless you include them.
+- After the assistant changes a note, activity or opportunity, the open page reloads by itself.
+
+## For API and MCP users
+
+- REST: `GET /api/agent/status`, `POST /api/agent/chat`, `GET/POST/DELETE /api/agent/providers`, `POST /api/agent/providers/test`, `POST /api/agent/providers/models`, `GET/PUT /api/agent/tools` (`scope` `local` or `external`), `PUT /api/agent/system-prompt`, `GET /api/agent/bob/status`, `POST /api/agent/bob/install`, `POST /api/agent/bob/check`.
+- The chat calls the MCP tool handlers inside the backend; there is no extra MCP tool for it.
+- Feature flag `agent_chat`, default off.

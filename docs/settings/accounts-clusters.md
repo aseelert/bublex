@@ -1,0 +1,86 @@
+# Accounts and clusters
+
+**Accounts** are the backbone of Bublex: every note, activity, opportunity and contact belongs to one. **Clusters**
+(also called groups) bundle related accounts, for example by region, industry or sales segment, so you can filter and
+report on them together.
+
+## Accounts
+
+![Settings, Accounts: every account with icon, team, clusters and note count](../assets/screenshots/settings-accounts.png)
+*Settings → Accounts lists every account with its icon, clusters, team and number of notes.*
+
+### Create an account
+
+1. Open **Settings → Accounts** and click **New account**.
+2. Fill in the form:
+
+    | Field | Required | What it does |
+    | --- | --- | --- |
+    | **Name** | Yes | The account's display name, for example *Acme Retail*. |
+    | **Icon and colour** | No | An icon, a background colour and an icon colour. They are used everywhere the account appears. Without them a neutral building icon is used. |
+    | **Clusters** | No | Tick the clusters the account belongs to (shown when clusters exist). |
+    | **People** | No | Tick the colleagues who work on it. Each chip shows the person's role colour. |
+    | **Personal account** | No | Makes it a private space (see below). |
+
+3. Click **Create**. The button stays disabled until a name is entered.
+
+### Edit an account
+
+- Click the **pencil** on a row to change name, icon, colour, clusters or team, then **Save**.
+- Most of this can also be changed in place on the [account page](../features/account-page.md).
+- The search box filters by **name or region**.
+
+Assigning people here is the same as assigning accounts to a person under [People](people-roles.md). Edit from
+whichever side is handier.
+
+### Archive instead of delete
+
+Removing an account first **archives** it: it disappears from lists, Home, Today, search, reports and AI answers, but
+its notes, activities and opportunities stay untouched, so **Restore** brings everything back exactly. **Delete
+permanently** is the second, red choice. The dialog shows the real numbers for each choice before you decide. See
+[Archive and restore](../features/archive.md).
+
+### Personal accounts and hiding names
+
+- **Personal account (private space):** a switch in the account's details. Everything works inside it, but views
+  that look across accounts leave it out unless you click **Include private** on that page.
+- **Mask account names** (in the Filters menu) blurs every account name for screen sharing.
+- **Hide personal accounts** (in the Filters menu) removes personal accounts from every list.
+
+All three are explained in [Privacy on screen](../features/sensitive-notes.md).
+
+## Clusters
+
+![Settings, Clusters: groups of accounts with description and member accounts](../assets/screenshots/settings-clusters.png)
+*Settings → Clusters: each cluster with its description and member accounts.*
+
+### Create a cluster
+
+1. Open **Settings → Clusters** and click **New cluster**.
+2. Enter a **name** (required, for example *Retail & Logistics*), an optional **description** and tick the
+   **accounts** that belong to it.
+3. Click **Create**.
+
+### Edit a cluster
+
+- The **pencil** changes name, description or members.
+- Archiving or deleting a cluster never touches its accounts; only the grouping goes. An archived cluster stops
+  grouping until you restore it.
+
+Cluster membership can be set from both sides: in the cluster, or in the account's form. They stay in sync.
+
+## Good to know
+
+- Recommended order: **clusters → accounts → roles → people → customer contacts**.
+- The accounts list in the notes workspace can be shown by cluster or as one flat list, see
+  [Home and workspace](../features/workspace-layouts.md).
+- *General Activities* is a built-in account for activities that belong to no customer. It is left out of
+  per-account statistics.
+
+## For API and MCP users
+
+- REST: `/api/accounts` and `/api/clusters` (`archived_at`, `is_personal`, `include_archived`, `archived_only`,
+  `POST …/{id}/archive` and `…/restore`).
+- MCP: `bublex_list_accounts`, `bublex_get_account`, `bublex_create_account`, `bublex_update_account`,
+  `bublex_list_clusters`, `bublex_create_cluster`, `bublex_update_cluster`, `bublex_delete_cluster`, `bublex_archive`,
+  `bublex_restore`. See [MCP service](../features/mcp-service.md).

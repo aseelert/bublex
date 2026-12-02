@@ -1,0 +1,50 @@
+/**
+ * MCP API
+ * Live status of the built-in MCP endpoint (Settings → MCP). The endpoint itself
+ * lives at /mcp on the backend and is used by MCP clients, not by the frontend. The bearer token
+ * those clients need is read and regenerated here (BL-001).
+ */
+import { apiClient } from './client';
+
+export type McpToolKind = 'read' | 'write' | 'delete';
+
+export interface McpTool {
+  name: string;
+  description: string;
+  kind: McpToolKind;
+}
+
+export interface McpStatus {
+  running: boolean;
+  name: string;
+  version: string;
+  endpoint: string;
+  transport: string;
+  protocol_versions: string[];
+  tools: McpTool[];
+}
+
+export const getMcpStatus = async (): Promise<McpStatus> => {
+  const response = await apiClient.get<McpStatus>('/mcp/status');
+  return response.data;
+};
+
+export interface McpSettings {
+  /** Bearer token MCP clients send to /mcp (created on first use, changed only by regenerate). */
+  token: string;
+  /** Mirrors the feature flag `mcp_token_required`. */
+  token_required: boolean;
+  created_at: string | null;
+  regenerated_at: string | null;
+}
+
+export const getMcpSettings = async (): Promise<McpSettings> => {
+  const response = await apiClient.get<McpSettings>('/mcp-settings');
+  return response.data;
+};
+
+/** Replaces the token: the old one stops working at once and every MCP client must be updated. */
+export const regenerateMcpToken = async (): Promise<McpSettings> => {
+  const response = await apiClient.post<McpSettings>('/mcp-settings/regenerate-token');
+  return response.data;
+};

@@ -1,0 +1,5 @@
+/* Native Mac app (data-native-app="mac"): the traffic-light buttons float over the top-left corner. */
+html[data-native-app="mac"][data-layout="bubble"] .bx-dock{padding-top:44px}
+html[data-native-app="mac"][data-layout="bubble"] .bx-dock-logo{margin-bottom:10px}
+html[data-native-app="mac"]:not([data-layout="bubble"]) nav.topnav > div{padding-left:84px}
+/* the top 36px of the page act as the window's drag area in the app; keep them free of buttons in the dock */

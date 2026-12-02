@@ -1,0 +1,294 @@
+"""
+Feature flags
+=============
+
+Features that can be switched on/off by an admin (Settings → Admin → Features).
+
+The *registry* below is code: it declares which features exist, their defaults,
+whether they need database changes and which issue introduced them. Only admin
+*overrides* are stored, in the ``feature_flags`` table (created by migration
+``0002_feature_flags``). With no override the declared default applies, so an
+install that never opens the Admin page behaves exactly like the defaults, and a
+missing table (migration not yet applied) also falls back to the defaults.
+
+New feature checklist (also in the upgrade docs): does it need a schema change?
+a flag? a migration script? State all three in the issue/PR.
+"""
+import logging
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Feature:
+    key: str
+    label: str
+    description: str
+    default: bool = True
+    requires_db: bool = False  # needs schema changes (covered by a migration script)
+    issue: Optional[str] = None
+
+
+FEATURES: List[Feature] = [
+    Feature(
+        key="ai_activity_from_note",
+        label="AI activity from note",
+        description="Icon next to AI Summary that drafts a follow-up activity from a note.",
+        issue="#7",
+    ),
+    Feature(
+        key="related_note_stacks",
+        label="Related-note stacks",
+        description="Group linked notes in the notes list as a stack that opens into a lineage thread.",
+        issue="#2",
+    ),
+    Feature(
+        key="accountless_activities",
+        label="Activities without an account",
+        description="Allow activities with no customer account; they are stored on the default account.",
+        issue="#4",
+    ),
+    Feature(
+        key="prompt_management",
+        label="Prompt management",
+        description="Create custom prompts and language variants, and choose which prompt each AI feature uses.",
+        requires_db=True,
+        issue="#9 #10 #11",
+    ),
+    Feature(
+        key="transcript_context",
+        label="Transcript attachments as AI context",
+        description="Mark or auto-detect transcript attachments and include them in AI Summary even when not vectorized.",
+        requires_db=True,
+        issue="#12",
+    ),
+    Feature(
+        key="duplicate_check",
+        label="Duplicate warnings",
+        description="Warn before creating a note, person, customer contact or opportunity that already exists, with an option to open the existing one.",
+        issue="BL-019",
+    ),
+    Feature(
+        key="email_capture",
+        label="Email capture",
+        description="Create an e-mail note from a dropped .eml file or pasted e-mail text (Settings → Email capture, REST and MCP).",
+        requires_db=True,
+        issue="BL-037",
+    ),
+    Feature(
+        key="backup_restore",
+        label="Restore from the UI",
+        description="Restore the database from a backup in Settings → Backup & Scheduler (verifies the backup and saves the current database first). Switch off to keep restores to the command line.",
+        issue="BL-039",
+    ),
+    Feature(
+        key="backup_encryption",
+        label="Encrypted backups",
+        description="Offer passphrase encryption of backup files in Settings → Backup & Scheduler (the live database stays unencrypted). Backups that are already encrypted can always be restored.",
+        default=False,
+        requires_db=True,
+        issue="BL-039",
+    ),
+    Feature(
+        key="email_watcher",
+        label="Email folder watcher",
+        description="Import .eml files from a folder you choose in Settings → Email capture every few minutes and move them to a processed subfolder.",
+        default=False,
+        requires_db=True,
+        issue="BL-037",
+    ),
+    Feature(
+        key="voice_notes",
+        label="Voice notes",
+        description="Record in the note editor and transcribe on this computer with faster-whisper (optional package and model, never downloaded automatically).",
+        default=False,
+        issue="BL-035",
+    ),
+    Feature(
+        key="calendar_ics",
+        label="Calendar (ICS)",
+        description="Download activities and dated notes as .ics, subscribe to a calendar feed of open activities, and import an .ics event as a meeting note.",
+        requires_db=True,
+        issue="BL-036",
+    ),
+    Feature(
+        key="today_digest",
+        label="Today digest",
+        description="The Today page and a notification bell that remembers what you dismissed or snoozed: overdue and due-soon activities, stale accounts and opportunities, search-index problems. Switch off to get the old bell that rebuilds due dates in the browser.",
+        requires_db=True,
+        issue="BL-009 BL-033",
+    ),
+    Feature(
+        key="agent_chat",
+        label="Agent chat",
+        description="A chat button on every page that lets a model look things up and, after your confirmation, create notes and activities using Bublex's own tools. Runs on the local Ollama by default; external providers (Claude, ChatGPT, others) can be added in the chat settings and then receive the text the agent reads. While off, the endpoints answer 403 and the button is hidden.",
+        default=False,
+        requires_db=False,
+        issue="agent-chat",
+    ),
+    Feature(
+        key="update_check",
+        label="Update check",
+        description="Check once a day whether the origin/main branch has newer commits than the running version and tell you in the notification bell and in Settings, Admin. It contacts the git remote of this folder (git fetch, nothing about your data is sent); Off by default because the repository (GitHub Enterprise) is not reachable from outside the company network; switch it on only where it is. It never pulls or restarts anything.",
+        default=False,
+        requires_db=False,
+        issue="#122",
+    ),
+    Feature(
+        key="update_apply",
+        label="Update now",
+        description="Lets Settings, Admin (and the terminal command) update this git checkout for you: back up the SQLite database and the vector store first, git pull --ff-only, install dependencies only if they changed, restart the backend. Needs the Update check. Off by default; an assistant (MCP) can never start it.",
+        default=False,
+        requires_db=False,
+        issue="#136",
+    ),
+    Feature(
+        key="account_export_import",
+        label="Account export and import",
+        description="Hand a single customer account over as a portable .bublex-account file (optionally encrypted with a passphrase) and import such a file, merging into an account, replacing it (existing items are archived, nothing is deleted) or creating a new one. Sensitive notes are only ever exported inside an encrypted file. While off, the export and import endpoints answer 403 and the MCP tools refuse.",
+        default=False,
+        requires_db=True,
+        issue="#113",
+    ),
+    Feature(
+        key="mcp_token_required",
+        label="MCP token required",
+        description="MCP clients must send the token shown in Settings → MCP (Authorization: Bearer …). Switch off only if a client cannot send headers; the Origin, Host and Content-Type checks stay active.",
+        requires_db=True,
+        issue="BL-001",
+    ),
+    Feature(
+        key="personal_sources",
+        label="Personal sources",
+        description="Read a local markdown wiki, the PreSales Loop and Bob Shell tasks (read-only): Settings → My sources with a sync, the PreSales Loop page and a Wiki card on the account page.",
+        default=False,
+    ),
+    Feature(
+        key="personal_sources_presales_loop",
+        label="PreSales Loop",
+        description="The PreSales Loop part of personal sources: its page in the top navigation, its entries, to-dos and planned items in the sync, the account overview and the questions, and the MCP tool. Needs Personal sources. On by default; switch it off to hide and ignore the PreSales Loop completely.",
+        default=True,
+    ),
+    Feature(
+        key="personal_sources_default_plays",
+        label="Default plays",
+        description="With no plays file set, the account overview and the questions use the five plays Bublex ships (CDC, Confluent, Sentinel, nimbus.data, real-time and agentic AI), each matched to the account from its own notes and contact job titles. Nothing is written. Needs Personal sources. On by default; a plays file replaces them.",
+        default=True,
+    ),
+    Feature(
+        key="personal_sources_builtin_playbooks",
+        label="Built-in playbooks",
+        description="Offer the five sales methods Bublex ships (discovery, demo, case for change, buyer enablement, business case) as playbooks on the account, next to the skills in your skill folders. Needs Personal sources. On by default; a skill of your own with the same name wins.",
+        default=True,
+    ),
+    Feature(
+        key="personal_sources_verify_people",
+        label="Check people in playbook answers",
+        description="After a playbook answer, compare every \"Name (unit · title)\" the local model wrote with the org chart and the account's contacts: a wrong unit or title is replaced by the real one, a name found in neither is marked, and a line under the answer says what changed. Reasons the model gives are not checked. Needs Personal sources. On by default.",
+        default=True,
+    ),
+    Feature(
+        key="personal_sources_play_status",
+        label="Play status on the account",
+        description="Give each play on the account overview one status: an open opportunity for it (and its stage), talked about with the customer but no opportunity yet (marked, the one to act on), or not raised yet. An opportunity belongs to a play when its title or a linked note names a play keyword. Needs Personal sources. On by default.",
+        default=True,
+    ),
+    Feature(
+        key="personal_sources_monday",
+        label="monday.com boards for accounts",
+        description="Read the monday.com boards set in Settings → My sources with your own API token (from a file, never stored in Bublex) and sync their items into the mapped accounts as notes, and your own open items with a date as activities. Read-only: only queries are sent.",
+        default=False,
+    ),
+    Feature(
+        key="personal_sources_news",
+        label="News feeds for accounts",
+        description="Download the public RSS/Atom feeds set in Settings → My sources (e.g. a company newsroom, a vendor blog, the customer's newsroom) and match them to each account's plays and topics on this machine. The only outbound requests of personal sources; nothing about accounts is sent.",
+        default=False,
+    ),
+    Feature(
+        key="linkedin_outreach",
+        label="LinkedIn outreach",
+        description="Draft LinkedIn outreach messages with the local model and track who you contacted per account (sent, accepted, responded, ghosted), including pasted info about a person with an AI TL;DR: the LinkedIn link in the top navigation, the account button and Settings → LinkedIn. While off, the LinkedIn endpoints answer 403 and the entries are hidden; saved contacts and messages are kept.",
+        default=True,
+        requires_db=True,
+    ),
+    Feature(
+        key="ai_external_features",
+        label="External models for AI features",
+        description="Let each AI feature (summaries, rewrite, titles, manager report, LinkedIn drafts, playbooks, ...) run on Claude, ChatGPT or Bob Shell instead of the local Ollama (Settings → AI → Models per feature). The note text of that feature is then sent to the chosen provider through its API or Bob. While off, every feature uses the local Ollama and the routes are ignored. Embeddings always stay local.",
+        default=False,
+        requires_db=False,
+    ),
+    Feature(
+        key="page_tabs",
+        label="Remember open pages",
+        description="Pages you opened (Manager report, Search, Today, an account, an opportunity, Settings, ...) stay as you left them while you work elsewhere: the dock icons bring each page back with its filters, a generated report, search results and scroll position, and Notes returns to the account and note you had open. A small dot under a dock icon marks a remembered page. Up to 8 pages are kept (the least recently used goes first); a reload starts them fresh. While off, every page starts fresh when you open it, as before.",
+        default=True,
+        requires_db=False,
+        issue="page-tabs",
+    ),
+    Feature(
+        key="promises_tracker",
+        label="Promises tracker",
+        description="\"Find promises\" in the note view lists every commitment in a note (next steps, open checkboxes, \"I will send ...\") as one review card: we owe or they owe, owner, due date. Nothing is created until you confirm. Also shows \"You owe / They owe\" counts on the account activities.",
+        default=True,
+        requires_db=False,
+        issue="promises-tracker",
+    ),
+]
+
+_BY_KEY = {f.key: f for f in FEATURES}
+
+
+def get_feature(key: str) -> Optional[Feature]:
+    return _BY_KEY.get(key)
+
+
+def _overrides(db: Session) -> Dict[str, bool]:
+    try:
+        rows = db.execute(text("SELECT key, enabled FROM feature_flags")).all()
+    except Exception:  # table not created yet (migration pending)
+        db.rollback()
+        return {}
+    return {key: bool(enabled) for key, enabled in rows}
+
+
+def is_enabled(db: Session, key: str) -> bool:
+    """Effective state of a feature: admin override, else the declared default."""
+    feature = _BY_KEY.get(key)
+    if feature is None:
+        return False
+    return _overrides(db).get(key, feature.default)
+
+
+def list_features(db: Session) -> List[Dict[str, Any]]:
+    overrides = _overrides(db)
+    return [
+        {
+            "key": f.key,
+            "label": f.label,
+            "description": f.description,
+            "default": f.default,
+            "enabled": overrides.get(f.key, f.default),
+            "overridden": f.key in overrides,
+            "requires_db": f.requires_db,
+            "issue": f.issue,
+        }
+        for f in FEATURES
+    ]
+
+
+def set_enabled(db: Session, key: str, enabled: bool) -> None:
+    """Store an override; resetting to the default removes the row."""
+    feature = _BY_KEY[key]
+    if enabled == feature.default:
+        db.execute(text("DELETE FROM feature_flags WHERE key = :key"), {"key": key})
+    else:
+        db.execute(text("DELETE FROM feature_flags WHERE key = :key"), {"key": key})
+        db.execute(text("INSERT INTO feature_flags (key, enabled) VALUES (:key, :enabled)"), {"key": key, "enabled": enabled})
+    db.commit()

@@ -1,0 +1,623 @@
+/* Bubble layout: workspace. Every rule is scoped to html[data-layout="bubble"]. */
+
+/* ================= accounts panel ================= */
+html[data-layout="bubble"] [data-sidebar] > div:first-child{border:0;padding:16px 14px 8px}
+html[data-layout="bubble"] [data-sidebar] > div:first-child input{height:38px;font:500 13.5px var(--bx-text);padding-left:34px;border-radius:19px;background:var(--bx-soft);border:0;box-shadow:none;color:var(--bx-ink)}
+html[data-layout="bubble"] [data-sidebar] > div:first-child input:focus{box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] [data-sidebar] > div:first-child input::placeholder{color:var(--bx-mute)}
+html[data-layout="bubble"] [data-sidebar] > div:first-child .relative > svg{left:13px;color:var(--bx-mute)}
+html[data-layout="bubble"] [data-sidebar] > div:first-child button[title="Collapse sidebar"]{width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--bx-ink2)}
+html[data-layout="bubble"] [data-sidebar] > div:first-child button[title="Collapse sidebar"]:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] [data-sidebar] > div:first-child button[title^="Order clusters"]{height:34px;border:0;border-radius:17px;background:var(--bx-soft);color:var(--bx-ink);font:600 12.5px var(--bx-text)}
+html[data-layout="bubble"] [data-sidebar] > div:first-child button[title^="Order clusters"]:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+
+/* ================= notes list ================= */
+html[data-layout="bubble"] [data-notes-list]{font-family:var(--bx-text)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child{border:0;padding:16px 14px 6px;gap:0}
+html[data-layout="bubble"] [data-notes-list] > div:first-child > .flex:first-child h2{font:600 20px/1.15 var(--bx-display);letter-spacing:-.015em;color:var(--bx-ink)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child > .flex:first-child p{font:500 12px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child > .flex:first-child button.group{gap:12px}
+html[data-layout="bubble"] [data-notes-list] > div:first-child > .flex:first-child button.group:hover{background:transparent}
+html[data-layout="bubble"] [data-notes-list] > div:first-child .p-1\.5.rounded-lg{width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center}
+html[data-layout="bubble"] [data-notes-list] > div:first-child .absolute.-top-1.-right-1{top:-3px;right:-4px;box-shadow:0 0 0 2px var(--bx-card)}
+/* team + links chips and sort/chat buttons: soft round pills, no outlines */
+html[data-layout="bubble"] [data-notes-list] > div:first-child button.inline-flex{height:34px;border:0;border-radius:17px;background:var(--bx-soft);color:var(--bx-ink);box-shadow:none;font:600 12.5px var(--bx-text)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button.inline-flex:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button.inline-flex .ring-surface{--tw-ring-color:var(--bx-soft)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child [role="group"][aria-label="Sort notes"]{height:34px;padding:3px;border-radius:17px;background:var(--bx-soft)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child [role="group"] button{border-radius:14px !important;font:600 12.5px var(--bx-text);height:100%;padding:0 10px}
+html[data-layout="bubble"] [data-notes-list] > div:first-child [role="group"] button[aria-pressed="true"]{background:var(--bx-card);color:var(--bx-ink);box-shadow:0 1px 2px rgba(23,22,42,.1)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title="New note"]{background:var(--bx-acc);color:#fff;padding:0 14px 0 10px}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title="New note"]:hover{background:var(--bx-acc-hover);color:#fff}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title="New note"] > span{background:transparent;width:auto;height:auto}
+html[data-layout="bubble"] [data-notes-list] > div:nth-child(2){padding:8px 14px 14px}
+/* note cards */
+html[data-layout="bubble"] [data-notes-list] .note-card{border-radius:14px;border:0;box-shadow:inset 0 0 0 1px var(--bx-line);background:var(--bx-card)}
+html[data-layout="bubble"] [data-notes-list] .note-card:hover{box-shadow:inset 0 0 0 1px #D2D0E4;transform:none}
+html[data-layout="bubble"] [data-notes-list] .note-card.is-selected{box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] [data-notes-list] .note-card-head h3{font:600 14px/1.3 var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] [data-notes-list] .note-card-head .text-\[10px\]{font:500 11.5px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] [data-notes-list] .note-card .px-2\.5.pb-2\.5{padding:2px 12px 12px}
+html[data-layout="bubble"] [data-notes-list] .note-card :is(.rounded.text-\[9px\],.rounded.text-\[10px\]){border-radius:12px;height:24px;display:inline-flex;align-items:center;padding:0 10px;font:600 12px var(--bx-text)}
+html[data-layout="bubble"] [data-notes-list] .note-card .bg-apple-blue-50{background:var(--bx-soft);color:var(--bx-ink2)}
+html[data-layout="bubble"] [data-notes-list] .note-card .line-clamp-1.text-\[10px\],html[data-layout="bubble"] [data-notes-list] .note-card .line-clamp-2{font:400 13px/1.45 var(--bx-text);color:var(--bx-ink2)}
+html[data-layout="bubble"] [data-notes-list] .note-card .w-4.h-4.rounded-full{width:20px;height:20px;font:700 9px var(--bx-text);border-width:2px}
+html[data-layout="bubble"] [data-notes-list] .note-stack{border-radius:14px}
+html[data-layout="bubble"] [data-notes-list] .note-stack-toggle{border:0;border-radius:14px;background:var(--bx-acc2);color:var(--bx-acc-ink);font:600 12px var(--bx-text)}
+
+/* ================= note card (content) ================= */
+html[data-layout="bubble"] .bento-note [data-note-header]{border:0;background:var(--bx-card)}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child{background:transparent !important;padding:18px 28px 8px}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex{flex-wrap:wrap;justify-content:flex-start;gap:8px}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .flex-1{order:3;flex:0 0 100%;margin-top:12px}
+html[data-layout="bubble"] .bento-note [data-note-header] h2{font:600 26px/1.18 var(--bx-display);letter-spacing:-.02em;white-space:normal;color:var(--bx-ink)}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .rounded-full{order:1;height:26px;padding:0 12px;border:0;font:700 12px var(--bx-text);background:var(--bx-sky);color:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .rounded-full + .flex{order:2;margin-left:auto;gap:4px}
+html[data-layout="bubble"] .bento-note [data-note-header] .flex.items-center.gap-1\.5 > button,html[data-layout="bubble"] .bento-note [data-note-header] .relative > button{width:30px;height:30px;padding:0;border-radius:50% !important;display:inline-grid;place-items:center;background:var(--bx-soft) !important;color:var(--bx-ink2) !important;box-shadow:none !important;border:0}
+html[data-layout="bubble"] .bento-note [data-note-header] .flex.items-center.gap-1\.5 > button:hover,html[data-layout="bubble"] .bento-note [data-note-header] .relative > button:hover{background:var(--bx-acc2) !important;color:var(--bx-acc-ink) !important}
+html[data-layout="bubble"] .bento-note [data-note-header] button[title="AI Summarize"]{background:var(--bx-acc2) !important;color:var(--bx-acc) !important}
+html[data-layout="bubble"] .bento-note [data-note-header] button[title="Edit note"]{width:auto;height:30px;padding:0 14px 0 12px;border-radius:15px !important;background:var(--bx-ink) !important;color:#fff !important}
+html[data-layout="bubble"] .bento-note [data-note-header] button[title="Edit note"]::after{content:"Edit";font:700 13px var(--bx-text);margin-left:6px}
+html[data-layout="bubble"] .bento-note [data-note-header] .flex.items-center.gap-1\.5 > button[title="Edit note"]{display:inline-flex;align-items:center;justify-content:center;flex-direction:row;white-space:nowrap;width:auto;height:30px;padding:0 14px 0 12px;border-radius:15px !important}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:nth-child(2){background:transparent !important;padding:0 28px 10px;font:500 13px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:nth-child(2) .font-mono{font-family:var(--bx-text)}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:nth-child(3){border:0;background:transparent;padding:0 28px 12px;font:500 11.5px var(--bx-text);gap:14px;flex-wrap:wrap}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:nth-child(3) > div{white-space:nowrap}
+html[data-layout="bubble"] .bento-note [data-note-scroll] > .p-6{padding:6px 28px 28px}
+
+/* ================= note editor overlay ================= */
+html[data-layout="bubble"] .modal-backdrop:has(.ne-body){padding:20px 20px 20px calc(var(--bx-dock) + 20px);background:rgba(23,22,42,.32)}
+html[data-layout="bubble"] .modal-content:has(.ne-body){max-width:1240px;margin:0;border-radius:24px;padding:20px 28px 22px;max-height:calc(100vh - 40px);box-shadow:0 30px 80px rgba(23,22,42,.25);font-family:var(--bx-text)}
+html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mb-4{position:absolute;margin:0;right:22px;top:16px;z-index:2}
+html[data-layout="bubble"] .modal-content:has(.ne-body){position:relative}
+html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mb-4 button{width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--bx-soft)}
+html[data-layout="bubble"] .ne-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+html[data-layout="bubble"] .ne-body > .ne-side{margin:0}
+html[data-layout="bubble"] .ne-main{min-width:0}
+html[data-layout="bubble"] .ne-side{background:var(--bx-soft);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:16px}
+html[data-layout="bubble"] .ne-side > *{margin:0 !important}
+html[data-layout="bubble"] .ne-side .grid.grid-cols-2{grid-template-columns:1fr;gap:16px}
+html[data-layout="bubble"] .ne-side label{font:700 11.5px var(--bx-text);color:var(--bx-mute);text-transform:none;letter-spacing:0}
+html[data-layout="bubble"] .ne-side :is(input:not([type="checkbox"]):not([type="file"]),select){height:38px;border-radius:19px;border:0;background:var(--bx-card);font:500 13.5px var(--bx-text);padding:0 14px;color:var(--bx-ink);box-shadow:none}
+html[data-layout="bubble"] .ne-side textarea{border-radius:16px;border:0;background:var(--bx-card);font:500 13.5px var(--bx-text)}
+html[data-layout="bubble"] .ne-side button.rounded-full,html[data-layout="bubble"] .ne-side button.rounded-md.border,html[data-layout="bubble"] .ne-side button.rounded-lg.border{border-radius:15px;min-height:30px;font:600 12.5px var(--bx-text)}
+html[data-layout="bubble"] .ne-side .rounded-lg.border{border-radius:16px;border:0;background:var(--bx-card)}
+html[data-layout="bubble"] .ne-side .border-warning,html[data-layout="bubble"] .ne-side [class*="bg-info-light"],html[data-layout="bubble"] .ne-side [class*="bg-apple-blue-50"]{border-color:transparent}
+html[data-layout="bubble"] .ne-side > .rounded-lg.border:nth-child(3){background:var(--bx-acc2)}
+html[data-layout="bubble"] .ne-side button.bg-black{border-radius:17px;height:32px;padding:0 14px;font:700 12.5px var(--bx-text);background:var(--bx-ink)}
+/* title: big Gabarito field */
+html[data-layout="bubble"] .ne-main #note-title{height:56px;font:600 30px var(--bx-display);letter-spacing:-.02em;border:0;border-bottom:0;background:transparent;box-shadow:none;border-radius:0;padding-left:0 !important;color:var(--bx-ink)}
+html[data-layout="bubble"] .ne-main #note-title::placeholder{color:var(--bx-faint)}
+html[data-layout="bubble"] .ne-main label[for="note-title"]{font:700 11.5px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] .ne-main .relative > button[title^="Generate title"]{height:32px;padding:0 12px;border-radius:16px;background:var(--bx-soft);color:var(--bx-ink);font:700 12.5px var(--bx-text)}
+html[data-layout="bubble"] .ne-main .relative > button[title^="Generate title"]:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+/* voice bar + option buttons: soft round */
+html[data-layout="bubble"] .ne-main > div:nth-child(2){border:0;border-radius:var(--bx-r);background:var(--bx-soft)}
+html[data-layout="bubble"] .ne-main > div:nth-child(2) button{border-radius:17px}
+html[data-layout="bubble"] .ne-main > div:nth-child(3) button,html[data-layout="bubble"] .ne-main > div:nth-child(4) > div > .flex.mb-2 button,html[data-layout="bubble"] .ne-main select{border:0;border-radius:17px;background:var(--bx-soft);color:var(--bx-ink);font:600 12.5px var(--bx-text);min-height:32px}
+html[data-layout="bubble"] .ne-main > div:nth-child(3) button:hover,html[data-layout="bubble"] .ne-main > div:nth-child(4) > div > .flex.mb-2 button:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+/* formatting toolbar: one soft round bar */
+html[data-layout="bubble"] .ne-main .flex.flex-wrap.border-b{background:var(--bx-soft);border:0;border-radius:22px;padding:4px 8px;gap:2px}
+html[data-layout="bubble"] .ne-main .flex.flex-wrap.border-b > button{width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--bx-ink2)}
+html[data-layout="bubble"] .ne-main .flex.flex-wrap.border-b > button:hover{background:var(--bx-card);color:var(--bx-ink)}
+html[data-layout="bubble"] .ne-main .flex.flex-wrap.border-b > .w-px{background:transparent;width:8px}
+html[data-layout="bubble"] .ne-main .input:not(#note-title),html[data-layout="bubble"] .ne-main [contenteditable="true"]{font:400 15px/1.7 var(--bx-text);border-radius:var(--bx-r);border-color:var(--bx-line)}
+/* footer */
+html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mt-6 button{height:34px;padding:0 18px;border-radius:17px;font:700 13px var(--bx-text)}
+html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mt-6 button:first-child{background:var(--bx-soft);color:var(--bx-ink)}
+html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mt-6 button:last-child{background:var(--bx-acc);color:#fff}
+
+/* ================= Bubbler chat (CSS only) ================= */
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r){border:0;--tw-ring-color:transparent;box-shadow:0 24px 70px rgba(23,22,42,.28);font-family:var(--bx-text);background:var(--bx-card)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) > header{padding:14px 16px}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) > header h3{font:600 17px var(--bx-display);letter-spacing:-.01em;white-space:nowrap}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) > header button{border-radius:50%}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) > header img{border-radius:50%}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .space-y-4 > .flex.justify-end > div{border-radius:18px 18px 6px 18px;background:var(--bx-acc);font:500 14px/1.5 var(--bx-text);padding:10px 14px;box-shadow:none}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .space-y-4 > div.min-w-0 > div:first-child{background:var(--bx-soft);border-radius:18px 18px 18px 6px;padding:12px 14px;font:400 14px/1.6 var(--bx-text);color:var(--bx-ink);display:inline-block;max-width:92%}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .space-y-4 > div.min-w-0 > div:first-child + div{padding-left:4px;color:var(--bx-mute)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .grid.sm\:grid-cols-2 > button{border:0;background:var(--bx-soft);border-radius:16px;padding:14px;box-shadow:none}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .grid.sm\:grid-cols-2 > button:hover{background:var(--bx-acc2);transform:none;box-shadow:none}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .grid.sm\:grid-cols-2 > button > div:first-child{font:600 13.5px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .grid.sm\:grid-cols-2 > button > div + div{font:500 12px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) p.text-xl{font:600 24px var(--bx-display);letter-spacing:-.02em}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .animate-bounce{background:var(--bx-acc)}
+/* composer: round soft field */
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) form > .rounded-2xl,html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .rounded-2xl.border.bg-surface.shadow-sm{border:0;background:var(--bx-soft);border-radius:24px;box-shadow:none}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) form > .rounded-2xl:focus-within{box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) textarea{font:400 14px/1.5 var(--bx-text)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) form select{background:var(--bx-card);border-radius:14px;height:28px}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) button[type="submit"]{background:var(--bx-acc);width:32px;height:32px}
+/* orange accents become indigo; the confirm card gets a butter header */
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .bg-orange-600{background:var(--bx-acc)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .text-orange-600,html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) .text-orange-700{color:var(--bx-acc)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) section[aria-label="Review before saving"]{border:0;border-radius:20px;box-shadow:0 6px 24px rgba(23,22,42,.12);--tw-ring-color:transparent;background:var(--bx-card)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) section[aria-label="Review before saving"] > header{background:var(--bx-butter);border:0;padding:12px 16px}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) section[aria-label="Review before saving"] > header > span{background:rgba(255,255,255,.7);color:var(--bx-butter-ink)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) section[aria-label="Review before saving"] > footer{background:var(--bx-soft);border:0}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) section[aria-label="Review before saving"] > footer button{border-radius:17px;height:32px;padding:0 14px}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) section[aria-label="Review before saving"] [class*="bg-orange-50"]{background:var(--bx-butter);color:var(--bx-butter-ink)}
+/* history */
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) li.rounded-xl.border{border:0;background:var(--bx-soft);border-radius:16px}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) li.rounded-xl.border.bg-orange-50{background:var(--bx-acc2)}
+html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) input[placeholder^="Search chats"]{border:0;background:var(--bx-soft);border-radius:19px;height:36px;padding:0 14px}
+
+/* related-note stack: two paper sheets peeking below the card */
+html[data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-stack-primary{margin-bottom:16px}
+html[data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-stack-primary::before,
+html[data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-stack-primary::after{left:12px;right:12px;bottom:-7px;border:0;box-shadow:inset 0 0 0 1px var(--bx-line);border-radius:0 0 14px 14px;background:var(--bx-soft)}
+html[data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-stack-primary::after{left:24px;right:24px;bottom:-14px;background:#EEEDF4}
+
+/* ================= dark mode ================= */
+/* dark brand icons stay visible on a light round chip */
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child .p-1\.5.rounded-lg{background-color:#E9E8F2 !important}
+:root[data-mode="dark"][data-layout="bubble"] [data-sidebar] > div:first-child input,
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child button.inline-flex,
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child [role="group"]{background:var(--bx-soft)}
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child button[title^="What's going on"]{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-stack-primary::before{background:var(--bx-soft);box-shadow:inset 0 0 0 1px var(--bx-line)}
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-stack-primary::after{background:var(--bx-bg);box-shadow:inset 0 0 0 1px var(--bx-line)}
+
+
+/* ================= round 2 ================= */
+/* --- note text: the mockup .prose --- */
+html[data-layout="bubble"] .note-content{font:400 15px/1.7 var(--bx-text) !important;color:var(--bx-ink) !important}
+html[data-layout="bubble"] .note-content :is(p,li,td,th,span){font-size:inherit}
+html[data-layout="bubble"] .note-content p{margin:0 0 10px;line-height:1.7}
+html[data-layout="bubble"] .note-content h1{font:600 30px/1.12 var(--bx-display) !important;letter-spacing:-.025em;margin:14px 0 12px;color:var(--bx-ink)}
+html[data-layout="bubble"] .note-content h2{font:600 20px/1.2 var(--bx-display) !important;letter-spacing:-.02em;margin:24px 0 8px;color:var(--bx-ink)}
+html[data-layout="bubble"] .note-content :is(h3,h4){font:600 16px/1.25 var(--bx-display) !important;letter-spacing:-.01em;margin:22px 0 6px;color:var(--bx-ink)}
+html[data-layout="bubble"] .note-content :is(ul,ol){margin:0 0 10px 20px;padding:0}
+html[data-layout="bubble"] .note-content li{margin:4px 0;padding-left:3px;line-height:1.7}
+html[data-layout="bubble"] .note-content ul > li::marker,html[data-layout="bubble"] .note-content ol > li::marker{color:var(--bx-faint)}
+html[data-layout="bubble"] .note-content strong{font-weight:700;color:var(--bx-ink)}
+html[data-layout="bubble"] .note-content a{color:var(--bx-acc);text-decoration-color:rgba(79,70,229,.35)}
+html[data-layout="bubble"] .note-content :is(code,kbd){background:var(--bx-soft);color:var(--bx-ink2);border-radius:6px;padding:1px 5px;font-size:.9em}
+html[data-layout="bubble"] .note-content pre{background:var(--bx-soft);border-radius:14px;padding:12px 14px}
+html[data-layout="bubble"] .note-content pre code{background:transparent;padding:0}
+html[data-layout="bubble"] .note-content blockquote{border-left:3px solid var(--bx-acc2);background:var(--bx-soft);border-radius:0 12px 12px 0;padding:6px 14px;color:var(--bx-ink2);margin:0 0 10px}
+html[data-layout="bubble"] .note-content hr{border:0;border-top:1px solid var(--bx-line);margin:18px 0}
+html[data-layout="bubble"] .note-content .overflow-x-auto{margin:8px 0 14px}
+html[data-layout="bubble"] .note-content table{width:100%;border:0 !important;border-collapse:collapse;font-size:14px !important}
+html[data-layout="bubble"] .note-content thead{background:transparent}
+html[data-layout="bubble"] .note-content :is(th,td){border:0 !important;border-bottom:1px solid var(--bx-line) !important;padding:10px 12px !important;vertical-align:top;color:var(--bx-ink2)}
+html[data-layout="bubble"] .note-content th{font:700 12px var(--bx-text);color:var(--bx-mute);text-align:left;background:transparent}
+html[data-layout="bubble"] .note-content tr:last-child td{border-bottom:0 !important}
+html[data-layout="bubble"] .note-content td:first-child{color:var(--bx-mute);font-weight:600;white-space:nowrap}
+html[data-layout="bubble"] .note-content td:first-child strong{color:var(--bx-mute);font-weight:600}
+/* keyword chips: product, competitor, date, e-mail, link */
+html[data-layout="bubble"] :is(.note-content,.ne-main [contenteditable="true"],.chat-markdown) .product-highlight{background:var(--bx-sky);color:var(--bx-sky-ink) !important;border-radius:6px;padding:0 5px;font-weight:600 !important}
+html[data-layout="bubble"] :is(.note-content,.ne-main [contenteditable="true"],.chat-markdown) .product-highlight .product-highlight{background:transparent;padding:0}
+html[data-layout="bubble"] :is(.note-content,.chat-markdown) .product-highlight-competitor{background:var(--bx-peach);color:var(--bx-peach-ink) !important;border-radius:6px;padding:0 5px;font-weight:600 !important}
+html[data-layout="bubble"] :is(.note-content,.chat-markdown) .product-highlight-competitor .product-highlight-competitor{background:transparent;padding:0}
+html[data-layout="bubble"] .note-content .date-highlight{background:var(--bx-butter);color:var(--bx-butter-ink);border-radius:6px;padding:0 5px;font-weight:600;text-decoration:none}
+html[data-layout="bubble"] .note-content .email-highlight{background:var(--bx-mint);color:var(--bx-mint-ink);border-radius:6px;padding:0 5px;font-weight:600;text-decoration:none}
+html[data-layout="bubble"] .note-content .link-highlight{background:var(--bx-acc2);color:var(--bx-acc-ink);border-radius:6px;padding:0 5px;font-weight:600;text-decoration:none}
+/* editor body uses the same type */
+html[data-layout="bubble"] .ne-main [contenteditable="true"]{color:var(--bx-ink);border:0;background:transparent;padding:6px 2px;min-height:360px}
+html[data-layout="bubble"] .ne-main [contenteditable="true"] h1{font:600 30px/1.12 var(--bx-display);letter-spacing:-.025em;margin:6px 0 10px}
+html[data-layout="bubble"] .ne-main [contenteditable="true"] h2{font:600 20px/1.2 var(--bx-display);letter-spacing:-.02em;margin:18px 0 6px}
+html[data-layout="bubble"] .ne-main [contenteditable="true"] h3{font:600 16px/1.25 var(--bx-display);margin:16px 0 4px}
+html[data-layout="bubble"] .ne-main [contenteditable="true"] :is(ul,ol){margin:0 0 10px 20px}
+html[data-layout="bubble"] .ne-main [contenteditable="true"] li::marker{color:var(--bx-faint)}
+html[data-layout="bubble"] .ne-main [contenteditable="true"] a{color:var(--bx-acc)}
+html[data-layout="bubble"] .ne-main [contenteditable="true"] :is(code){background:var(--bx-soft);border-radius:6px;padding:1px 5px}
+
+/* --- note header: meta lines --- */
+html[data-layout="bubble"] .bento-note [data-note-header] > div:nth-child(2) > div:first-child{font:500 13px var(--bx-text);color:var(--bx-ink2)}
+html[data-layout="bubble"] .bento-note [data-note-header] .font-mono{color:var(--bx-mute) !important;font-weight:600}
+/* More menu: rounded popover with icon rows */
+html[data-layout="bubble"] [data-note-header] .relative > .absolute{border:0;border-radius:16px;background:var(--bx-card);box-shadow:0 20px 60px rgba(23,22,42,.2);padding:6px;min-width:220px}
+html[data-layout="bubble"] [data-note-header] .relative > .absolute button{display:flex;align-items:center;gap:10px;width:100%;border-radius:11px;padding:8px 10px;font:600 13px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] [data-note-header] .relative > .absolute button:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] [data-note-header] .relative > .absolute button svg{color:var(--bx-ink2)}
+html[data-layout="bubble"] [data-note-header] .relative > .absolute :is(hr,.border-t){border-color:var(--bx-line)}
+html[data-layout="bubble"] [data-note-header] button[title="Edit note"]{background:var(--bx-ink) !important;color:var(--bx-bg) !important;box-shadow:none}
+
+/* --- every modal: shared shell --- */
+html[data-layout="bubble"] .modal-backdrop{background:rgba(23,22,42,.25);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+html[data-layout="bubble"] .modal-content{background:var(--bx-card);border-radius:24px;padding:24px;box-shadow:0 30px 80px rgba(23,22,42,.25);font-family:var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .modal-content :is(h2,h3):not([class*="text-sm"]):not([class*="text-xs"]){font-family:var(--bx-display);font-weight:600;letter-spacing:-.02em;color:var(--bx-ink)}
+html[data-layout="bubble"] .modal-content h3.text-xl{font-size:20px}
+html[data-layout="bubble"] .modal-content :is(.text-apple-gray-700,.text-apple-gray-600){color:var(--bx-ink2)}
+html[data-layout="bubble"] .modal-content :is(.text-apple-gray-500,.text-apple-gray-400){color:var(--bx-mute)}
+html[data-layout="bubble"] .modal-content button[aria-label="Close"],html[data-layout="bubble"] .modal-content button[title="Close"]{width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50% !important;background:var(--bx-soft)}
+html[data-layout="bubble"] .modal-content :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),select){height:38px;border-radius:19px;border:0;background:var(--bx-soft);padding:0 14px;font:500 13.5px var(--bx-text);color:var(--bx-ink);box-shadow:none}
+html[data-layout="bubble"] .modal-content textarea{border-radius:16px;border:0;background:var(--bx-soft);padding:10px 14px;font:500 13.5px/1.5 var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .modal-content :is(input,select,textarea):focus{outline:0;box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .modal-content :is(.bg-apple-gray-50,.bg-gray-50,.bg-apple-gray-100){background:var(--bx-soft)}
+html[data-layout="bubble"] .modal-content :is(.border,.border-apple-gray-200,.border-apple-gray-300){border-color:var(--bx-line)}
+html[data-layout="bubble"] .modal-content :is(.rounded-lg,.rounded-md):is(.border){border-radius:16px}
+
+/* pill buttons everywhere in dialogs and the workspace */
+html[data-layout="bubble"] :is(.modal-content,.bx-dialog) .btn{height:34px;padding:0 16px;border-radius:17px;font:600 13px var(--bx-text);display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:none;border:0;transition:background .12s}
+html[data-layout="bubble"] :is(.modal-content,.bx-dialog) .btn-primary{background:var(--bx-acc);color:#fff}
+html[data-layout="bubble"] :is(.modal-content,.bx-dialog) .btn-primary:hover{background:var(--bx-acc-hover)}
+html[data-layout="bubble"] :is(.modal-content,.bx-dialog) .btn-secondary{background:var(--bx-soft);color:var(--bx-ink)}
+html[data-layout="bubble"] :is(.modal-content,.bx-dialog) .btn-secondary:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] :is(.modal-content,.bx-dialog) :is(.btn-danger,.btn-destructive){background:var(--bx-alert);color:#fff;border-radius:17px;height:34px}
+
+/* fixed-overlay dialogs (history, templates, dependencies, quick switcher, pickers, date range) */
+html[data-layout="bubble"] div.fixed.inset-0[class*="bg-black"]{background:rgba(23,22,42,.25) !important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+html[data-layout="bubble"] div.fixed.inset-0[class*="bg-black"] > .bg-white,html[data-layout="bubble"] div.fixed.inset-0[class*="bg-black"] > div[class*="bg-surface"],html[data-layout="bubble"] [role="dialog"].fixed{border-radius:24px !important;box-shadow:0 30px 80px rgba(23,22,42,.25) !important;border:0 !important;font-family:var(--bx-text)}
+html[data-layout="bubble"] div.fixed.inset-0[class*="bg-black"] :is(h2,h3,h4){font-family:var(--bx-display);letter-spacing:-.02em;font-weight:600}
+html[data-layout="bubble"] div.fixed.inset-0[class*="bg-black"] :is(input:not([type="checkbox"]):not([type="radio"]),select){border:0;background:var(--bx-soft);border-radius:19px;height:38px;font:500 13.5px var(--bx-text)}
+html[data-layout="bubble"] div.fixed.inset-0[class*="bg-black"] button:is([class*="bg-blue"],[class*="bg-apple-blue"],[class*="bg-black"],[class*="bg-primary"]):not([class*="/"]){border-radius:17px;font-weight:600}
+html[data-layout="bubble"] div.fixed.inset-0[class*="bg-black"] button:is([class*="bg-blue-"],[class*="bg-apple-blue-5"],[class*="bg-primary"]){background:var(--bx-acc);color:#fff}
+html[data-layout="bubble"] [data-note-header] .p-2.rounded-lg,html[data-layout="bubble"] [data-note-header] button.rounded-lg{border-radius:50% !important}
+/* quick switcher */
+html[data-layout="bubble"] div.fixed.inset-0.items-start > div{border-radius:24px;overflow:hidden;box-shadow:0 30px 80px rgba(23,22,42,.25)}
+/* toast */
+html[data-layout="bubble"] [role="status"].fixed,html[data-layout="bubble"] [aria-live].fixed{border-radius:18px;font:600 13px var(--bx-text);box-shadow:0 14px 40px rgba(23,22,42,.2)}
+
+/* --- accounts: segmented order control --- */
+html[data-layout="bubble"] .bx-seg{display:flex;background:var(--bx-soft);border-radius:17px;padding:3px;margin-top:2px}
+html[data-layout="bubble"] .bx-seg button{flex:1;height:28px;border-radius:14px;border:0;background:transparent;font:600 12.5px var(--bx-text);color:var(--bx-ink2);padding:0 8px}
+html[data-layout="bubble"] .bx-seg button.on{background:var(--bx-card);color:var(--bx-ink);box-shadow:var(--bx-sh)}
+html[data-layout="bubble"] .bx-sortrow{display:flex;align-items:center;gap:6px;margin-top:2px}
+html[data-layout="bubble"] .bx-sortrow .bx-seg{flex:1;min-width:0;margin-top:0}
+html[data-layout="bubble"] .bx-sortrow .bx-seg button{padding:0 4px;white-space:nowrap}
+.bx-ordermenu{position:relative;flex:none}
+.bx-sortrow:not(:has(.bx-seg)) .bx-ordermenu button{white-space:nowrap}
+html[data-layout="bubble"] .bx-ordbtn{display:flex;align-items:center;gap:2px;height:34px;padding:0 8px 0 10px;border-radius:17px;border:0;background:var(--bx-soft);color:var(--bx-ink2);font:600 12px var(--bx-text);white-space:nowrap}
+html[data-layout="bubble"] .bx-ordbtn:hover{color:var(--bx-ink)}
+.bx-ordlbl{max-width:74px;overflow:hidden;text-overflow:ellipsis}
+.bx-ordpop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:190px;padding:6px;border-radius:16px;background:var(--bx-card,#fff);border:1px solid rgba(128,128,128,.2);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.bx-ordpop button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:7px 10px;border:0;border-radius:11px;background:transparent;color:var(--bx-ink,inherit);font:500 12.5px var(--bx-text,inherit);text-align:left}
+.bx-ordpop button:hover,.bx-ordpop button[aria-checked="true"]{background:var(--bx-soft,rgba(128,128,128,.12))}
+
+/* --- context tiles (the mockup side column) --- */
+html[data-layout="bubble"] .bento-tile{padding:14px 14px 12px}
+html[data-layout="bubble"] .bento-tlabel{font:700 12.5px var(--bx-text);letter-spacing:0;text-transform:none;color:inherit}
+html[data-layout="bubble"] .bento-tcount{font:700 11.5px var(--bx-text);background:rgba(255,255,255,.6);border-radius:9px;padding:1px 7px;color:inherit;opacity:.85}
+html[data-layout="bubble"] .bento-add{width:26px;height:26px;padding:0;border-radius:50%;font-size:0;display:grid;place-items:center;background:rgba(255,255,255,.7);color:inherit}
+html[data-layout="bubble"] .bento-add svg{width:14px !important;height:14px !important}
+html[data-layout="bubble"] .t-team .bento-add,html[data-layout="bubble"] .t-customer .bento-add{background:var(--bx-soft)}
+html[data-layout="bubble"] .bento-tchev{width:26px;height:26px;display:grid;place-items:center}
+html[data-layout="bubble"] .bento-ticon{width:auto;height:auto;background:transparent !important;border-radius:0;color:inherit;padding:0}
+html[data-layout="bubble"] .bento-tbody .bento-empty-line{font:500 12.5px var(--bx-text);opacity:.7}
+html[data-layout="bubble"] :is(.bento-ai-title,.bento-link,.bento-pname,.bento-pn){font:600 13px/1.3 var(--bx-text)}
+html[data-layout="bubble"] :is(.bento-ai-foot,.bento-ltype,.bento-prole,.bento-psub){font:500 11.5px var(--bx-text);opacity:.8}
+html[data-layout="bubble"] .bento-mini-av{width:28px;height:28px;border-radius:50%;font:700 10px var(--bx-text)}
+html[data-layout="bubble"] .bento-tag{height:24px;display:inline-flex;align-items:center;border-radius:12px;padding:0 10px;font:600 12px var(--bx-text);background:rgba(255,255,255,.8);color:inherit;border:0}
+html[data-layout="bubble"] .bento-kw{height:24px;display:inline-flex;align-items:center;border-radius:12px;padding:0 10px;font:600 12px var(--bx-text);background:transparent;box-shadow:inset 0 0 0 1.5px rgba(36,90,158,.35);color:var(--bx-sky-ink);border:0}
+html[data-layout="bubble"] .bento-side-collapsed{width:52px;border-radius:var(--bx-r)}
+html[data-layout="bubble"] .bento-side-icon-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bx-soft)}
+html[data-layout="bubble"] .bento-side-icon-btn:hover{background:var(--bx-acc2)}
+html[data-layout="bubble"] .bento-btn{height:30px;border-radius:15px;font:600 12.5px var(--bx-text);padding:0 12px;border:0;background:rgba(255,255,255,.8);color:inherit}
+html[data-layout="bubble"] .bento-btn.primary{background:var(--bx-acc);color:#fff}
+
+/* --- workspace buttons: round icon buttons and pills --- */
+html[data-layout="bubble"] [data-note-header] button:not([title="Edit note"]){border-radius:50% !important}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button.bg-black,html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="New"]{background:var(--bx-acc) !important;color:#fff !important;border-radius:17px !important;height:34px;font:600 13px var(--bx-text)}
+html[data-layout="bubble"] [data-note-header] > div:first-child > .flex > .rounded-full + .flex > button:not([title="Edit note"]){width:28px;height:28px;padding:0;display:inline-grid;place-items:center}
+html[data-layout="bubble"] .bento-thead{align-items:center}
+html[data-layout="bubble"] .bento-add{align-self:center;margin-top:0;margin-bottom:0;line-height:0}
+html[data-layout="bubble"] .bento-tchev{align-self:center}
+
+/* --- note editor: closer to the mockup --- */
+html[data-layout="bubble"] .modal-content:has(.ne-body){padding:0;overflow:hidden;display:flex;flex-direction:column}
+html[data-layout="bubble"] .modal-content:has(.ne-body) > .ne-body{flex:1;min-height:0;align-items:stretch;gap:0;margin:0}
+html[data-layout="bubble"] .ne-main{padding:28px 44px 24px;overflow:auto;max-height:calc(100vh - 40px)}
+html[data-layout="bubble"] .ne-side{border-radius:0;padding:56px 18px 18px;overflow:auto;max-height:calc(100vh - 40px);gap:18px}
+html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mb-4{right:14px;top:12px}
+html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mt-6{padding:12px 24px;margin:0;border-top:1px solid var(--bx-line)}
+html[data-layout="bubble"] .ne-main button:not(.w-full):is(.bg-black,[class*="bg-black"]){background:var(--bx-acc);color:#fff;border-radius:17px;height:34px;padding:0 16px;font:700 13px var(--bx-text)}
+html[data-layout="bubble"] .ne-main button:is([title^="AI Rewrite"],[title^="Record"]){background:var(--bx-soft);border:0;border-radius:17px;height:32px;padding:0 12px;font:600 12.5px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .ne-main button.bg-black:first-child{background:var(--bx-soft);color:var(--bx-ink)}
+html[data-layout="bubble"] .ne-main :is(input[type="checkbox"]){accent-color:var(--bx-acc)}
+html[data-layout="bubble"] .ne-main select{height:32px;border-radius:16px;padding:0 12px}
+/* side: meeting type chips, persons, tags */
+html[data-layout="bubble"] .ne-side [role="radiogroup"]{gap:6px}
+html[data-layout="bubble"] .ne-side [role="radio"]{min-height:30px;height:30px;padding:0 12px;border:0;border-radius:15px;background:var(--bx-card);color:var(--bx-ink2);font:600 12.5px var(--bx-text);box-shadow:none}
+html[data-layout="bubble"] .ne-side [role="radio"] svg{display:none}
+html[data-layout="bubble"] .ne-side [role="radio"][aria-checked="true"]{background:var(--bx-ink);color:var(--bx-bg)}
+html[data-layout="bubble"] .ne-side .flex-wrap > button{height:28px;border:0;border-radius:14px;padding:0 12px;font:600 12.5px var(--bx-text)}
+html[data-layout="bubble"] .ne-side .flex-wrap > button.bg-black{background:var(--bx-ink);color:var(--bx-bg)}
+html[data-layout="bubble"] .ne-side .flex-wrap > button:is([class*="bg-apple-blue-50"]){background:var(--bx-card);color:var(--bx-ink2)}
+html[data-layout="bubble"] .ne-side .flex-wrap > button:is([class*="bg-apple-blue-50"]):hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .ne-side .flex-wrap > input{height:28px;border-radius:14px;background:var(--bx-card);padding:0 12px;font-size:12.5px}
+html[data-layout="bubble"] .ne-side .max-h-48{border-radius:19px !important;background:var(--bx-card);padding:4px}
+html[data-layout="bubble"] .ne-side .max-h-48 > button,html[data-layout="bubble"] .ne-side .max-h-48 > div{border-radius:12px;border:0 !important;padding:6px 10px}
+html[data-layout="bubble"] .ne-side .max-h-48 > button[class*="bg-"]{background:var(--bx-acc2)}
+html[data-layout="bubble"] .ne-side .max-h-48 :is(.bg-apple-blue-500,[class*="bg-apple-blue-5"]){background:var(--bx-acc);border-radius:12px;font:700 11px var(--bx-text)}
+html[data-layout="bubble"] .ne-side .max-h-48 .text-\[11px\]{font:600 13px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .ne-side .max-h-48 .text-\[10px\]{font:500 11.5px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] .ne-side button[class*="text-apple-blue-6"]{color:var(--bx-acc);font-weight:700}
+html[data-layout="bubble"] .ne-side input[type="date"]{width:100%;max-width:none !important}
+html[data-layout="bubble"] .ne-main > div:nth-child(2) button[class*="bg-black"]{background:var(--bx-ink);color:var(--bx-bg);height:34px;border-radius:17px;padding:0 16px}
+
+/* --- note card 1:1: toolbar row, then date line, title, people --- */
+html[data-layout="bubble"] .bento-note{position:relative}
+html[data-layout="bubble"] .bento-note [data-note-header]{border-bottom:1px solid var(--bx-line);background:transparent}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child{background:transparent !important;padding:12px 56px 12px 14px !important}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex{flex-wrap:nowrap;gap:6px;align-items:center}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .flex-1{display:none}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .rounded-full{order:1;height:26px;padding:0 12px;border:0;font:700 12px var(--bx-text);background:var(--bx-sky);color:var(--bx-sky-ink);margin-left:0}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .rounded-full svg{display:none}
+html[data-layout="bubble"] .bento-note .bx-noteid{order:2;font:600 12.5px var(--bx-text);color:var(--bx-mute);margin:0 auto 0 4px;white-space:nowrap}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .rounded-full + .bx-noteid + .flex,html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .flex:last-child{order:3;margin-left:auto;gap:4px;flex-wrap:nowrap}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:nth-child(n+2){display:none}
+html[data-layout="bubble"] .bento-note [data-note-header] button[title="AI Summarize"]{background:transparent !important;color:var(--bx-ink2) !important}
+html[data-layout="bubble"] .bento-note [data-note-header] button[title="AI Summarize"]:hover{background:var(--bx-soft) !important}
+html[data-layout="bubble"] .bento-note [data-note-header] button:not([title="Edit note"]):not([title="AI Summarize"]){background:transparent !important;color:var(--bx-ink2) !important;width:28px;height:28px}
+html[data-layout="bubble"] .bento-note [data-note-header] button:not([title="Edit note"]):hover{background:var(--bx-soft) !important}
+html[data-layout="bubble"] .bx-sidearrow{position:absolute;top:11px;right:12px;z-index:3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--bx-ink2);background:transparent;border:0;cursor:pointer}
+html[data-layout="bubble"] .bx-sidearrow:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] .bento-note [data-note-scroll] > .p-6{padding:0 34px 36px}
+html[data-layout="bubble"] .bx-nhead{padding:26px 34px 6px}
+html[data-layout="bubble"] .bento-note [data-note-scroll] .bx-nhead{margin:0 -34px;padding:26px 34px 4px}
+html[data-layout="bubble"] .bx-nmeta{display:flex;align-items:center;gap:10px;font:500 13px var(--bx-text);color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-nmeta > span + span::before{content:"·";margin-right:10px;color:var(--bx-faint)}
+html[data-layout="bubble"] .bx-idx{display:inline-flex;align-items:center;gap:5px;color:var(--bx-mint-ink);font-weight:600}
+html[data-layout="bubble"] .bx-idx i{width:8px;height:8px;border-radius:50%;background:#3DBE7E}
+html[data-layout="bubble"] .bx-nmeta > .bx-idx::before{display:none}
+html[data-layout="bubble"] .bx-ntitle{font:600 30px/1.12 var(--bx-display);letter-spacing:-.025em;margin:12px 0 12px;color:var(--bx-ink);overflow-wrap:anywhere}
+html[data-layout="bubble"] .bx-nwith{display:flex;align-items:center;gap:10px;font:500 13px var(--bx-text);color:var(--bx-ink2);margin-bottom:18px}
+html[data-layout="bubble"] .bx-nwith b{font-weight:700;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-nstack{display:inline-flex}
+html[data-layout="bubble"] .bx-nav{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font:700 9.5px var(--bx-text);box-shadow:0 0 0 2px var(--bx-card);margin-left:-4px}
+html[data-layout="bubble"] .bx-nav:first-child{margin-left:0}
+html[data-layout="bubble"] .bx-nav-more{background:var(--bx-soft);color:var(--bx-mute)}
+/* the body's first heading repeats the title: smaller, it is part of the text */
+html[data-layout="bubble"] .note-content .date-highlight{background:var(--bx-sky);color:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bento-note .note-content > h1:first-of-type{font-size:20px !important}
+
+/* --- context tiles: quiet headers, hover-only chevron / drag handle / remove --- */
+html[data-layout="bubble"] .bento-tile{position:relative}
+html[data-layout="bubble"] .bento-thead{min-height:26px;padding-right:0}
+html[data-layout="bubble"] .bento-tile:not(.t-actions) .bento-tcount{display:none}
+html[data-layout="bubble"] .bento-tile.t-actions .bento-tcount{background:transparent;padding:0;color:var(--bx-butter-ink);font-weight:700}
+html[data-layout="bubble"] .bento-tile .bento-ticon{display:none}
+html[data-layout="bubble"] .bento-tile.t-ai .bento-ticon{display:inline-flex;color:#B7B3FF}
+html[data-layout="bubble"] .bento-tlabel{flex:0 1 auto}
+html[data-layout="bubble"] .bento-tile .bento-add{margin-left:auto}
+html[data-layout="bubble"] .bento-tile .bento-tchev{position:absolute;top:14px;right:46px;width:24px;height:24px;opacity:0;transition:opacity .12s}
+html[data-layout="bubble"] .bento-tile:hover .bento-tchev,html[data-layout="bubble"] .bento-tile .bento-tchev:focus-visible{opacity:.8}
+html[data-layout="bubble"] .bento-tile.t-ai .bento-tchev{right:12px;top:14px}
+html[data-layout="bubble"] .bento-tile .bento-x,html[data-layout="bubble"] .bento-tile .bento-tagx:not(.promote){opacity:0;transition:opacity .12s}
+html[data-layout="bubble"] .bento-tile :is(.bento-member,.bento-ai-item,.bento-link-row,.bento-tag):hover :is(.bento-x,.bento-tagx){opacity:.75}
+html[data-layout="bubble"] .bento-tile .bento-tagx.promote{opacity:.7}
+/* drag handle in the notes list: only on hover */
+html[data-layout="bubble"] [data-notes-list] [draggable="true"] > .cursor-grab,html[data-layout="bubble"] [data-notes-list] .cursor-grab{opacity:0;transition:opacity .12s}
+html[data-layout="bubble"] [data-notes-list] :is([draggable="true"],.group):hover .cursor-grab{opacity:.6}
+/* tags: white pills, no # ; keywords: outlined pills */
+html[data-layout="bubble"] .bento-tag::before{display:none}
+html[data-layout="bubble"] .bento-tag{height:24px;padding:0 10px;display:inline-flex;align-items:center;gap:4px;border-radius:12px;background:rgba(255,255,255,.8);color:var(--bx-sky-ink);font:600 12px var(--bx-text)}
+html[data-layout="bubble"] .bento-tile.bento-tile-sm .bento-tag:has(.promote){background:transparent;box-shadow:inset 0 0 0 1.5px rgba(36,90,158,.35)}
+html[data-layout="bubble"] .bento-tile.bento-tile-sm{background:var(--bx-sky);color:#16355E}
+/* sub-label inside the People tile */
+html[data-layout="bubble"] .bento-subhead{display:flex;align-items:center;margin:12px 0 2px;font:700 11.5px var(--bx-text);letter-spacing:.02em;text-transform:uppercase;color:var(--bx-mute)}
+html[data-layout="bubble"] .bento-subhead .bento-add{width:22px;height:22px;background:var(--bx-soft)}
+html[data-layout="bubble"] .t-team .bento-av{width:28px;height:28px;border-radius:50%;font-size:10px;background:var(--bx-acc2) !important;color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .t-team .bento-member{padding:5px 0;gap:10px}
+html[data-layout="bubble"] .t-team .bento-member-txt b{font:600 13px/1.25 var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .t-team .bento-role{font:500 11.5px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] .t-team .bento-rdot{display:none}
+html[data-layout="bubble"] .t-team .bento-member .bento-x{margin-left:auto}
+/* action items: dot + title + status line + avatar */
+html[data-layout="bubble"] .bento-ck{width:10px;height:10px;border-radius:50%;background:#F2B13A;border:0;flex:none;margin-top:5px}
+html[data-layout="bubble"] .bento-ck.done{background:#3DBE7E}
+html[data-layout="bubble"] .bento-ck svg{display:none}
+html[data-layout="bubble"] .bento-ai-item{gap:10px;padding:6px 0}
+html[data-layout="bubble"] .bento-ai-title{font:600 13px/1.3 var(--bx-text)}
+html[data-layout="bubble"] .bento-ai-item.done .bento-ai-title{text-decoration:line-through;opacity:.75}
+html[data-layout="bubble"] .bento-stat{background:transparent !important;padding:0;font:500 11.5px var(--bx-text);color:inherit;opacity:.75}
+html[data-layout="bubble"] .bento-empty-line,html[data-layout="bubble"] .bento-ai-empty{font-style:italic}
+/* AI bubble: model in the label, buttons at the bottom */
+html[data-layout="bubble"] .t-ai .bento-thead{flex-wrap:nowrap}
+html[data-layout="bubble"] .t-ai .bento-tlabel{font:700 12px var(--bx-text);color:#B7B3FF}
+html[data-layout="bubble"] .t-ai .bento-ai-model{opacity:1;color:#B7B3FF;font-weight:600}
+html[data-layout="bubble"] .bx-ai-actions{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+html[data-layout="bubble"] .bx-ai-actions .bento-genbtn,html[data-layout="bubble"] .bx-ai-actions .bento-prompt-select > *{height:30px;border-radius:15px;padding:0 12px;background:rgba(255,255,255,.1) !important;color:#fff !important;border:0;box-shadow:none;font:600 12.5px var(--bx-text);display:inline-flex;align-items:center;gap:6px}
+html[data-layout="bubble"] .bx-ai-actions .bento-expandbtn{margin-left:auto;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;border:0;display:grid;place-items:center}
+html[data-layout="bubble"] .t-ai .bento-ai-body{font:400 13.5px/1.6 var(--bx-text);color:#EDEBFF}
+html[data-layout="bubble"] .t-ai .bento-ai-body strong{color:#fff}
+html[data-layout="bubble"] .bento-tile .bento-tbody{flex:none}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child{padding-right:74px !important}
+html[data-layout="bubble"] .bx-sidearrow{right:10px}
+html[data-layout="bubble"] .bento-note [data-note-header] > div:first-child > .flex > .relative{display:inline-flex}
+
+/* --- notes list cards: title + time, snippet, then chips --- */
+html[data-layout="bubble"] [data-notes-list] .note-card{position:relative}
+html[data-layout="bubble"] [data-notes-list] .note-card-head > .cursor-grab{position:absolute;left:0;top:8px;width:16px;z-index:2}
+html[data-layout="bubble"] [data-notes-list] .note-card:hover .note-card-head > .cursor-grab{opacity:.6}
+html[data-layout="bubble"] [data-notes-list] .note-card-head > div:not(.cursor-grab){padding:12px 13px 0}
+html[data-layout="bubble"] [data-notes-list] .note-card-head h3,html[data-layout="bubble"] [data-notes-list] .note-card-head [class*="text-[13px]"]{font:700 13.5px/1.3 var(--bx-text)}
+html[data-layout="bubble"] [data-notes-list] .note-card .px-2\.5.pb-2\.5{display:flex;flex-direction:column;padding:3px 13px 12px}
+html[data-layout="bubble"] [data-notes-list] .note-card .px-2\.5.pb-2\.5 > .line-clamp-1{order:-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;font:400 12.5px/1.45 var(--bx-text) !important;color:var(--bx-ink2) !important;margin:0 0 10px}
+html[data-layout="bubble"] [data-notes-list] .note-card .px-2\.5.pb-2\.5 > .flex.items-center{margin:0;gap:6px}
+html[data-layout="bubble"] [data-notes-list] .note-card .px-2\.5.pb-2\.5 .rounded.text-\[9px\],html[data-layout="bubble"] [data-notes-list] .note-card .px-2\.5.pb-2\.5 span.rounded[class*="text-["]{height:24px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:12px;font:600 12px var(--bx-text)}
+html[data-layout="bubble"] [data-notes-list] .note-card .px-2\.5.pb-2\.5 .w-4.h-4.rounded-full{width:22px;height:22px;font-size:8.5px;border:0;box-shadow:0 0 0 2px var(--bx-card)}
+
+/* action items: title / "status · date" / avatar on the right */
+html[data-layout="bubble"] .bento-ai-text{display:flex;flex-flow:row wrap;align-items:baseline;column-gap:6px;position:relative;padding-right:34px;text-align:left;flex:1;min-width:0}
+html[data-layout="bubble"] .bento-ai-row1,html[data-layout="bubble"] .bento-ai-foot{display:contents}
+html[data-layout="bubble"] .bento-ai-title{order:0;flex:0 0 100%}
+html[data-layout="bubble"] .bento-stat{order:1;font:500 11.5px var(--bx-text)}
+html[data-layout="bubble"] .bento-due{order:2;font:500 11.5px var(--bx-text);display:inline-flex;align-items:center;gap:0;background:transparent;padding:0}
+html[data-layout="bubble"] .bento-due::before{content:"· "}
+html[data-layout="bubble"] .bento-due svg{display:none}
+html[data-layout="bubble"] .bento-ai-text .bento-mini-av{position:absolute;right:0;top:0;order:3;background:rgba(255,255,255,.75);color:inherit}
+html[data-layout="bubble"] .bento-ai-text .bento-mini-av:nth-of-type(n+2){display:none}
+html[data-layout="bubble"] .bento-ck{margin-top:4px}
+
+/* account header (notes list): 42px bubble, 20px name, subline, toolbar row */
+html[data-layout="bubble"] [data-notes-list] > div:first-child{padding:16px 16px 10px;border:0;gap:10px}
+html[data-layout="bubble"] [data-notes-list] > div:first-child h2{font:600 20px/1.15 var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child h2 + p{font:500 12px var(--bx-text);color:var(--bx-mute);margin-top:2px}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title="Open the account page"] .p-1\.5.rounded-lg{width:42px;height:42px;padding:0;border-radius:50% !important;display:grid;place-items:center}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title="Open the account page"] .p-1\.5.rounded-lg svg{width:19px;height:19px}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Team"],html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Links"]{height:34px;width:34px;padding:0;border:0;border-radius:50%;background:transparent;display:inline-grid;place-items:center;color:var(--bx-ink2);font-size:0}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Team"] > div{display:none}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Team"]::before{content:"";width:17px;height:17px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Links"] svg{width:17px;height:17px}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Team"]:hover,html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Links"]:hover{background:var(--bx-soft)}
+/* intelligence card: two lines + chevron */
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Team"] *:not(svg):not(div),html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Links"] > :not(svg){font-size:0}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Team"],html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Links"]{overflow:hidden;line-height:0}
+html[data-layout="bubble"] .bento-side{width:300px}
+@media (max-width:1560px){html[data-layout="bubble"] .bx-ntitle{font-size:28px}}
+/* collapsed icon strip */
+html[data-layout="bubble"] .bento-side-collapsed{background:var(--bx-card);box-shadow:var(--bx-sh);border-radius:var(--bx-r);width:56px;padding:10px 0;gap:6px;align-items:center}
+html[data-layout="bubble"] .bento-side-icon-btn{width:36px;height:36px;border-radius:50%;background:var(--bx-soft);color:var(--bx-ink2) !important;display:grid;place-items:center;position:relative}
+html[data-layout="bubble"] .bento-side-icon-btn svg{color:inherit !important}
+html[data-layout="bubble"] .bento-side-icon-btn:hover{background:var(--bx-acc2);color:var(--bx-acc-ink) !important}
+html[data-layout="bubble"] .bento-side-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--bx-acc);color:#fff;font:700 10px var(--bx-text);display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--bx-card)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button:is([title^="Team"],[title^="Links"]){font-size:0 !important;width:34px !important;height:34px !important;gap:0}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Links"] svg{font-size:initial}
+
+/* --- date range picker --- */
+html[data-layout="bubble"] .bx-scrim{background:rgba(23,22,42,.25) !important;backdrop-filter:blur(3px)}
+html[data-layout="bubble"] .bx-daterange{border-radius:24px !important;border:0 !important;box-shadow:0 30px 80px rgba(23,22,42,.25) !important;overflow:hidden;max-height:calc(100vh - 40px);font-family:var(--bx-text)}
+html[data-layout="bubble"] .bx-daterange h4{font:600 20px var(--bx-display);letter-spacing:-.02em}
+html[data-layout="bubble"] .bx-daterange > div:first-child{border-color:var(--bx-line)}
+html[data-layout="bubble"] .bx-daterange .bg-apple-gray-50{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-daterange .border-apple-gray-200{border-color:var(--bx-line)}
+html[data-layout="bubble"] .bx-daterange button{border-radius:17px}
+html[data-layout="bubble"] .bx-daterange .rdp{--rdp-accent-color:var(--bx-acc);--rdp-background-color:var(--bx-acc2);margin:0;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-daterange .rdp-months{flex-direction:row;gap:24px}
+html[data-layout="bubble"] .bx-daterange .rdp-day_selected:not(.rdp-day_range_middle),html[data-layout="bubble"] .bx-daterange .rdp-day_range_start,html[data-layout="bubble"] .bx-daterange .rdp-day_range_end{background:var(--bx-acc) !important;color:#fff !important;border-radius:50%}
+html[data-layout="bubble"] .bx-daterange .rdp-day_range_middle{background:var(--bx-acc2) !important;color:var(--bx-acc-ink) !important;border-radius:0}
+html[data-layout="bubble"] .bx-daterange .rdp-nav_button,html[data-layout="bubble"] .bx-daterange .rdp-nav button{color:var(--bx-acc)}
+html[data-layout="bubble"] .bx-daterange .rdp-caption_label{font:600 15px var(--bx-display)}
+html[data-layout="bubble"] .bx-daterange .rdp-day{border-radius:50%}
+html[data-layout="bubble"] .bx-daterange{background:var(--bx-card) !important;z-index:70 !important}
+html[data-layout="bubble"] .bx-scrim{z-index:65 !important}
+html[data-layout="bubble"] .bx-daterange .rdp-months{flex-direction:row !important;flex-wrap:nowrap !important}
+html[data-layout="bubble"] .bx-daterange .rdp-day{border:0 !important;background:transparent}
+html[data-layout="bubble"] .bx-daterange .rdp-day:hover:not([disabled]){background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-daterange .rdp-month{background:transparent !important}
+html[data-layout="bubble"] .bx-daterange :is(.rdp-nav_button,.rdp-nav_button svg){color:var(--bx-acc) !important}
+html[data-layout="bubble"] .bx-initials{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 10.5px var(--bx-text)}
+html[data-layout="bubble"] [data-notes-list] .note-card .w-4.h-4.rounded-full{background-clip:padding-box}
+html[data-layout="bubble"] .bx-daterange .rdp-button{border:0 !important}
+html[data-layout="bubble"] .bx-daterange :is(.rdp-selected,.rdp-range_start,.rdp-range_end):not(.rdp-range_middle) .rdp-day_button,html[data-layout="bubble"] .bx-daterange :is(.rdp-selected,.rdp-range_start,.rdp-range_end){--rdp-accent-color:var(--bx-acc)}
+
+
+/* --- accounts panel 1:1: each cluster is its own soft card --- */
+html[data-layout="bubble"] [data-sidebar] [role="list"]{padding:0 10px}
+html[data-layout="bubble"] .bx-chead{margin-top:10px;height:34px;box-sizing:border-box;background:var(--bx-soft);border-radius:14px 14px 0 0;padding:10px 14px 0;display:flex;align-items:center;gap:6px;cursor:pointer;font:700 12px var(--bx-text);color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-chead.is-folded{border-radius:14px}
+html[data-layout="bubble"] .bx-chead .n{margin-left:auto;color:var(--bx-mute);font-weight:600}
+html[data-layout="bubble"] .bx-chead svg{width:13px;height:13px;opacity:0;transition:opacity .12s;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-chead:hover svg{opacity:1}
+html[data-layout="bubble"] .bx-crow{height:50px;box-sizing:border-box;background:var(--bx-soft);padding:4px 6px}
+html[data-layout="bubble"] .bx-crow.is-last{border-radius:0 0 14px 14px}
+html[data-layout="bubble"] .bx-arow{height:42px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 8px;border-radius:11px;cursor:pointer;overflow:hidden}
+html[data-layout="bubble"] .bx-arow:hover{background:#ECEBF3}
+html[data-layout="bubble"] .bx-arow.on{background:var(--bx-card);box-shadow:var(--bx-sh)}
+html[data-layout="bubble"] .bx-arow .bub{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font:700 10.5px var(--bx-text)}
+html[data-layout="bubble"] .bx-arow .bub svg{width:15px;height:15px}
+html[data-layout="bubble"] .bx-arow .nm{flex:1;min-width:0;font:600 13.5px/1.2 var(--bx-text);color:var(--bx-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-layout="bubble"] .bx-arow .nm small{display:block;margin-top:2px;font:500 11.5px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-arow .od{flex:none;min-width:19px;height:19px;border-radius:10px;background:#F25C54;color:#fff;font:700 10.5px var(--bx-text);display:grid;place-items:center;padding:0 5px}
+
+
+/* --- notes column header: toolbar row, intelligence card --- */
+html[data-layout="bubble"] [data-notes-list] > div:first-child .bento-count, html[data-layout="bubble"] [data-notes-list] > div:first-child button[title="Open the account page"] .relative > div.absolute{display:none}
+html[data-layout="bubble"] .bx-toolrow{display:flex;align-items:center;gap:4px}
+html[data-layout="bubble"] .bx-sortwrap{position:relative}
+html[data-layout="bubble"] .bx-sortbtn{height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--bx-soft);color:var(--bx-ink);font:600 13px var(--bx-text);display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+html[data-layout="bubble"] .bx-sortbtn:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-sortmenu{position:absolute;left:0;top:40px;z-index:20;min-width:150px;background:var(--bx-card);border-radius:16px;box-shadow:0 20px 60px rgba(23,22,42,.2);padding:6px}
+html[data-layout="bubble"] .bx-sortmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:11px;padding:8px 12px;font:600 13px var(--bx-text);color:var(--bx-ink);cursor:pointer}
+html[data-layout="bubble"] .bx-sortmenu button:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-sortmenu button.on{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-ic{width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--bx-ink2);display:grid;place-items:center;cursor:pointer;flex:none}
+html[data-layout="bubble"] .bx-ic:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-new{height:34px;padding:0 15px 0 12px;border:0;border-radius:17px;background:var(--bx-acc);color:#fff;font:600 13px var(--bx-text);display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-left:2px}
+html[data-layout="bubble"] .bx-new:hover{background:var(--bx-acc-hover)}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="What's going on"]{width:100%;height:auto;min-height:54px;padding:10px 14px;border:0;border-radius:14px;background:var(--bx-acc2);color:var(--bx-acc-ink);box-shadow:none;display:flex;align-items:center;gap:10px;text-align:left}
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="What's going on"]:hover{background:#E3E1FB}
+html[data-layout="bubble"] .bx-intel{display:flex;flex-direction:column;min-width:0}
+html[data-layout="bubble"] .bx-intel b{font:700 13px var(--bx-text)}
+html[data-layout="bubble"] .bx-intel small{font:500 11.5px var(--bx-text);opacity:.8}
+
+/* --- related notes: quiet line + compact panel --- */
+html[data-layout="bubble"] .bx-notewrap{margin-bottom:8px}
+html[data-layout="bubble"] .bx-relline{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;width:100%;margin:2px 0 0;padding:4px 8px;border:0;background:transparent;border-radius:10px;font:600 12px var(--bx-text);color:var(--bx-acc);cursor:pointer;text-align:left}
+html[data-layout="bubble"] .bx-relline:hover,html[data-layout="bubble"] .bx-relline.is-open{background:var(--bx-acc2)}
+html[data-layout="bubble"] .bx-relline span{display:inline-flex;align-items:center;gap:4px;min-width:0}
+html[data-layout="bubble"] .bx-relline svg{width:12px;height:12px}
+html[data-layout="bubble"] .bx-rl-up b{font-weight:700;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-layout="bubble"] .bx-rel{margin:4px 0 0;padding:10px 12px 12px;border-radius:16px;background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-reltop{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+html[data-layout="bubble"] .bx-relbtn{height:26px;padding:0 10px;border:0;border-radius:13px;background:var(--bx-card);color:var(--bx-ink2);font:600 12px var(--bx-text);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+html[data-layout="bubble"] .bx-relbtn:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-relbtn svg{width:13px;height:13px}
+html[data-layout="bubble"] .bx-relx{margin-left:auto;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--bx-mute);display:grid;place-items:center;cursor:pointer}
+html[data-layout="bubble"] .bx-relx:hover{background:var(--bx-card)}
+html[data-layout="bubble"] .bx-relx svg{width:14px;height:14px}
+html[data-layout="bubble"] .bx-band{margin-top:8px}
+html[data-layout="bubble"] .bx-bandl{font:700 10.5px var(--bx-text);letter-spacing:.04em;text-transform:uppercase;color:var(--bx-mute);margin:0 0 4px 2px}
+html[data-layout="bubble"] .bx-relrow{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:6px 8px;border:0;border-radius:11px;background:var(--bx-card);margin-bottom:4px;text-align:left;cursor:pointer;font:600 12.5px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-relrow:hover{box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .bx-relrow.is-this{cursor:default;box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .bx-relrow .t{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-layout="bubble"] .bx-pill{flex:none;height:20px;padding:0 9px;border-radius:10px;font:700 11px var(--bx-text);display:inline-flex;align-items:center;border:0}
+html[data-layout="bubble"] .bx-pill.k-follows{background:var(--bx-mint);color:var(--bx-mint-ink)}
+html[data-layout="bubble"] .bx-pill.k-blocks{background:#FBE1E1;color:#B3261E}
+html[data-layout="bubble"] .bx-pill.k-references{background:var(--bx-lilac);color:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .bx-pill.k-duplicate{background:var(--bx-butter);color:var(--bx-butter-ink);outline:1.5px dashed currentColor;outline-offset:-1.5px}
+html[data-layout="bubble"] .bx-pill.k-related{background:var(--bx-sky);color:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bx-chips{display:flex;flex-wrap:wrap;gap:6px}
+html[data-layout="bubble"] .bx-pill.chip{height:26px;max-width:100%;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+html[data-layout="bubble"] .bx-more{height:22px;padding:0 9px;border:0;border-radius:11px;background:var(--bx-card);color:var(--bx-acc);font:700 11.5px var(--bx-text);cursor:pointer}
+html[data-layout="bubble"] :is(.bx-chead,.bx-crow){margin-left:10px;margin-right:10px}
+html[data-layout="bubble"] [data-sidebar] [role="listitem"]{background:transparent}
+
+/* AI summary keeps its normal tile size after a summary is generated: the text scrolls inside
+   the bubble (about 9 lines); the enlarge button opens it big, the same button or Esc shrinks it back. */
+html[data-layout="bubble"] .bento-side .t-ai:not(.t-ai-expanded) .bento-ai-body{max-height:210px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+html[data-layout="bubble"] .bento-side .t-ai.t-ai-expanded{display:flex;flex-direction:column}
+html[data-layout="bubble"] .bento-side .t-ai.t-ai-expanded .bento-ai-body{flex:1;min-height:0;overflow-y:auto;max-height:none}
+html[data-layout="bubble"] .bento-side .t-ai.t-ai-expanded .bento-expandbtn{background:#fff;color:var(--bx-ink)}
+
+/* The toolbar now renders a real people icon (.bx-ic); the round-1 pseudo icon drew a second one on top. */
+html[data-layout="bubble"] [data-notes-list] > div:first-child button[title^="Team"]::before{content:none;display:none}
+
+/* AI summary: three sizes (#Bublex). Step 1 grows the tile in its column, step 2 floats a panel of reading width
+   beside the note that only grows as tall as the text, never full screen. */
+html[data-layout="bubble"] .bento-side .t-ai.t-ai-tall .bento-ai-body{max-height:min(520px,60vh)}
+html[data-layout="bubble"] .bento-side .t-ai.t-ai-expanded{inset:auto;top:88px;right:40px;left:auto;bottom:auto;width:min(760px,calc(100vw - var(--bx-dock) - 120px));height:auto;max-height:calc(100vh - 128px)}
+html[data-layout="bubble"] .bento-side .t-ai.t-ai-expanded .bento-ai-body{flex:0 1 auto}
+html[data-layout="bubble"] .bento-side .t-ai .bento-expandbtn[data-step="1"]{background:var(--bx-soft);color:var(--bx-ink)}
+
+/* Note ⋯ menu: the round 28px header-button rule also hit the menu items, so the labels wrapped into each other. */
+html[data-layout="bubble"] [data-note-header] .relative > .absolute button{width:100% !important;height:auto !important;min-height:34px;border-radius:11px !important;white-space:nowrap;justify-content:flex-start;color:var(--bx-ink) !important}
+html[data-layout="bubble"] [data-note-header] .relative > .absolute button:hover{background:var(--bx-soft) !important}
+html[data-layout="bubble"] [data-note-header] .relative > .absolute button.text-red-600,html[data-layout="bubble"] [data-note-header] .relative > .absolute button[class*="text-red"],html[data-layout="bubble"] [data-note-header] .relative > .absolute button.text-error{color:#D64545 !important}
+html[data-layout="bubble"] [data-note-header] .relative > .absolute button svg{flex:none;width:16px;height:16px}
+
+/* BubblePicker: searchable pick list instead of a native select menu (works in every layout, Bubble tokens fall back) */
+.bx-pick{position:relative;flex:1;min-width:0}
+.bx-pick-field{width:100%;height:34px;display:flex;align-items:center;gap:6px;padding:0 10px 0 12px;border:0;border-radius:12px;background:var(--bx-card,#fff);box-shadow:inset 0 0 0 1px var(--bx-line,#E4E4EC);font:600 13px var(--bx-text,inherit);color:var(--bx-ink,#17162A);cursor:pointer;text-align:left}
+.bx-pick-field span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-pick-field span.is-ph{color:var(--bx-mute,#8A89A0);font-weight:500}
+.bx-pick-field svg{flex:none;color:var(--bx-mute,#8A89A0);transition:transform .15s}
+.bx-pick.is-open .bx-pick-field{box-shadow:inset 0 0 0 2px var(--bx-acc,#4F46E5)}
+.bx-pick.is-open .bx-pick-field svg{transform:rotate(180deg)}
+.bx-pick-pop{margin-top:6px;padding:6px;border-radius:14px;background:var(--bx-card,#fff);box-shadow:0 10px 30px rgba(23,22,42,.14),0 0 0 1px var(--bx-line,#E4E4EC);animation:bx-pick-in .14s ease-out}
+.bx-pick-search{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:10px;background:var(--bx-soft,#F4F3F8);color:var(--bx-mute,#8A89A0)}
+.bx-pick-search input{flex:1;min-width:0;border:0;background:transparent;outline:none;font:500 13px var(--bx-text,inherit);color:var(--bx-ink,#17162A)}
+.bx-pick-list{list-style:none;margin:6px 0 0;padding:0;max-height:220px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px}
+.bx-pick-list > li{flex-shrink:0}
+.bx-pick-list button{width:100%;display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;color:var(--bx-ink,#17162A)}
+.bx-pick-list button.is-cur{background:var(--bx-soft,#F4F3F8)}
+.bx-pick-list button.is-sel{background:var(--bx-acc2,#EEF0FF);color:var(--bx-acc-ink,#3730A3)}
+.bx-pick-list button svg{flex:none;color:var(--bx-acc,#4F46E5)}
+.bx-pick-t{flex:1;min-width:0;display:flex;flex-direction:column;font:600 13px/1.3 var(--bx-text,inherit)}
+.bx-pick-t i{font-style:normal;font-weight:500;font-size:11.5px;color:var(--bx-mute,#8A89A0)}
+.bx-pick-empty{padding:8px 10px;font-size:12.5px;color:var(--bx-mute,#8A89A0)}
+@keyframes bx-pick-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+:root[data-mode="dark"] .bx-pick-pop{box-shadow:0 10px 30px rgba(0,0,0,.4),0 0 0 1px var(--bx-line)}
+
+/* link type as small pills */
+.bx-linktypes{display:flex;flex-wrap:wrap;gap:4px}
+.bx-linktypes button{height:26px;padding:0 10px;border:0;border-radius:13px;background:var(--bx-soft,#F4F3F8);font:600 12px var(--bx-text,inherit);color:var(--bx-ink2,#555);cursor:pointer;text-transform:capitalize}
+.bx-linktypes button:hover{color:var(--bx-ink,#17162A)}
+.bx-linktypes button.is-on{background:var(--bx-acc,#4F46E5);color:#fff}
+:root[data-mode="dark"] .bx-linktypes button.is-on{color:#14122B}
+html[data-layout="bubble"] .bento-addform .row .bento-btn.primary{margin-left:auto}

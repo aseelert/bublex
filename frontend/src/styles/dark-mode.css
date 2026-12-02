@@ -1,0 +1,205 @@
+/* ============================================================================
+   dark-mode.css — the shared DARK palette for every layout.
+
+   Applied when <html data-mode="dark"> (see utils/layout/layoutManager.ts). Each
+   layout keeps its own light/dark/system choice, so Bento can stay light (with
+   its dark rail + top bar) while Insights runs dark, or vice versa.
+
+   The app is token-driven (Tailwind colours map to these CSS variables), so
+   swapping the tokens restyles everything. `:root[data-mode="dark"]` outranks the
+   `html[data-layout="bento"]` light overrides in layouts.css regardless of order.
+   ============================================================================ */
+
+:root[data-mode="dark"] {
+  --color-on-accent: #ffffff;
+  --color-brand-wordmark: none; --color-brand-wordmark-solid: #f4f4f6;
+
+  --color-primary:#4f8dff; --color-primary-hover:#7aa9ff; --color-primary-light:#1b2a4a; --color-primary-dark:#a6c8ff;
+  --color-text-link:#7aa9ff; --color-text-link-hover:#a6c8ff; --color-border-focus:#4f8dff;
+
+  --color-secondary:#42be65; --color-secondary-hover:#6fdc8c; --color-secondary-light:#122b1d;
+  --color-success:#42be65; --color-success-hover:#6fdc8c; --color-success-light:#122b1d; --color-success-dark:#6fdc8c;
+  --color-warning:#f1c21b; --color-warning-hover:#fdd13a; --color-warning-light:#3a2c12; --color-warning-dark:#fdd13a;
+  --color-error:#fa4d56; --color-error-hover:#ff8389; --color-error-light:#3a1a1d; --color-error-dark:#ff8389;
+  --color-info:#4f8dff; --color-info-hover:#7aa9ff; --color-info-light:#1b2a4a; --color-info-dark:#a6c8ff;
+
+  --color-highlight-product:#78a9ff; --color-highlight-product-bg:#1b2a4a;
+  --color-highlight-competitor:#ff8389; --color-highlight-competitor-bg:#3a1a1d;
+  --color-highlight-link:#78a9ff;
+
+  --color-status-open:#1b2a4a; --color-status-open-header:rgba(79,141,255,.12); --color-status-open-border:rgba(79,141,255,.35);
+  --color-status-open-light:#1b2a4a; --color-status-open-dark:#a6c8ff;
+  --color-status-progress:#3a2c12; --color-status-progress-header:rgba(249,115,22,.12); --color-status-progress-border:rgba(249,115,22,.35);
+  --color-status-in-progress:#fdd13a; --color-status-in-progress-light:#3a2c12; --color-status-in-progress-dark:#fdd13a;
+  --color-status-completed:#122b1d; --color-status-completed-header:rgba(34,197,94,.12); --color-status-completed-border:rgba(34,197,94,.35);
+  --color-status-completed-light:#122b1d; --color-status-completed-dark:#6fdc8c;
+  --color-status-cancelled:#3a1a1d; --color-status-cancelled-header:rgba(239,68,68,.12); --color-status-cancelled-border:rgba(239,68,68,.35);
+  --color-status-cancelled-light:#3a1a1d; --color-status-cancelled-dark:#ff8389;
+
+  --color-meeting-internal:#9a9aa6; --color-meeting-internal-light:#26262f; --color-meeting-internal-dark:#c9c9d2;
+  --color-meeting-online:#4f8dff; --color-meeting-online-light:#1b2a4a; --color-meeting-online-dark:#a6c8ff;
+  --color-meeting-onsite:#42be65; --color-meeting-onsite-light:#122b1d; --color-meeting-onsite-dark:#6fdc8c;
+  --color-meeting-partner:#a78bfa; --color-meeting-partner-light:#2a1f45; --color-meeting-partner-dark:#d8b4fe;
+  --color-meeting-customer:#4f8dff; --color-meeting-customer-light:#1b2a4a; --color-meeting-customer-dark:#a6c8ff;
+  --color-meeting-email:#f59e0b; --color-meeting-email-light:#3a2c12; --color-meeting-email-dark:#fcd34d;
+  --color-meeting-generic:#9a9aa6; --color-meeting-generic-light:#26262f; --color-meeting-generic-dark:#c9c9d2;
+  --color-techsales-badge:#a78bfa; --color-techsales-badge-light:#2a1f45; --color-techsales-badge-dark:#d8b4fe;
+  --color-product-own:#78a9ff; --color-product-own-light:#1b2a4a;
+  --color-product-competitor:#ff8389; --color-product-competitor-light:#3a1a1d;
+
+  --color-chart-primary:#4f8dff; --color-chart-secondary:#42be65; --color-chart-tertiary:#a78bfa;
+  --color-chart-quaternary:#f1c21b; --color-chart-quinary:#9a9aa6;
+
+  /* surfaces: canvas (secondary) sits darker than the cards (primary) */
+  --color-bg-primary:#1b1b22; --color-bg-secondary:#121217; --color-bg-tertiary:#22222c;
+  --color-bg-overlay: rgba(0,0,0,.7); --color-bg-overlay-light: rgba(0,0,0,.4);
+  --color-text-primary:#f4f4f6; --color-text-secondary:#c9c9d2; --color-text-tertiary:#9a9aa6;
+  --color-text-quaternary:#7a7a86; --color-text-inverse:#15151c;
+  --color-border-light:#2c2c36; --color-border-medium:#3a3a46; --color-border-dark:#52525c;
+
+  --color-gray-50:#16161c; --color-gray-100:#22222c; --color-gray-200:#2c2c36; --color-gray-300:#3a3a46; --color-gray-400:#52525c;
+  --color-gray-500:#8e8e9a; --color-gray-600:#a8a8b4; --color-gray-700:#c9c9d2; --color-gray-800:#e0e0e6; --color-gray-900:#f4f4f6;
+  /* plain Tailwind gray-* */
+  --g-50:#16161c; --g-100:#22222c; --g-200:#2c2c36; --g-300:#3a3a46; --g-400:#52525c;
+  --g-500:#8e8e9a; --g-600:#a8a8b4; --g-700:#c9c9d2; --g-800:#e0e0e6; --g-900:#f4f4f6;
+
+  --shadow-xs: 0 1px 2px 0 rgba(0,0,0,.4);
+  --shadow-sm: 0 1px 3px 0 rgba(0,0,0,.5), 0 1px 2px -1px rgba(0,0,0,.5);
+  --shadow-md: 0 2px 8px rgba(0,0,0,.45);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,.5);
+  --shadow-xl: 0 8px 32px rgba(0,0,0,.55);
+  --shadow-2xl: 0 16px 48px rgba(0,0,0,.6);
+  --shadow-inner: inset 0 2px 4px 0 rgba(0,0,0,.4);
+  --shadow-apple: 0 2px 8px rgba(0,0,0,.45);
+  --shadow-apple-lg: 0 4px 16px rgba(0,0,0,.5);
+}
+
+/* ---- Safety net for UA-default surfaces: form controls and the page body keep a
+   white UA background unless a class sets one, so catch them here. ---- */
+[data-mode="dark"] body { background-color: var(--color-bg-secondary); color: var(--color-text-primary); }
+[data-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+[data-mode="dark"] textarea,
+[data-mode="dark"] select {
+  background-color: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-medium);
+}
+[data-mode="dark"] input::placeholder,
+[data-mode="dark"] textarea::placeholder { color: var(--color-text-tertiary); }
+[data-mode="dark"] ::selection { background: rgba(79,141,255,.35); }
+
+/* ---- Hardcoded Tailwind surfaces that are not token-mapped ---- */
+[data-mode="dark"] .bg-white { background-color: var(--color-bg-primary); }
+[data-mode="dark"] .bg-white\/70, [data-mode="dark"] .bg-white\/80, [data-mode="dark"] .bg-white\/85 {
+  background-color: color-mix(in srgb, var(--color-bg-primary) 85%, transparent);
+}
+[data-mode="dark"] .bg-slate-100 { background-color: var(--color-bg-tertiary); }
+[data-mode="dark"] .text-slate-600 { color: var(--color-text-secondary); }
+[data-mode="dark"] .from-blue-50, [data-mode="dark"] .from-purple-50, [data-mode="dark"] .from-green-50 { --tw-gradient-from: var(--color-bg-tertiary) var(--tw-gradient-from-position); --tw-gradient-to: rgb(0 0 0 / 0) var(--tw-gradient-to-position); }
+[data-mode="dark"] .to-blue-50, [data-mode="dark"] .to-blue-100, [data-mode="dark"] .to-purple-50,
+[data-mode="dark"] .to-purple-100, [data-mode="dark"] .to-green-100 { --tw-gradient-to: var(--color-bg-secondary) var(--tw-gradient-to-position); }
+
+/* ---- Pale status colours (alert boxes, badges): translucent tint + soft text ---- */
+[data-mode="dark"] .bg-red-50, [data-mode="dark"] .bg-red-100, [data-mode="dark"] .hover\:bg-red-50:hover, [data-mode="dark"] .hover\:bg-red-100:hover { background-color: rgba(239,68,68,.14); }
+[data-mode="dark"] .text-red-600, [data-mode="dark"] .text-red-700, [data-mode="dark"] .text-red-800, [data-mode="dark"] .text-red-900, [data-mode="dark"] .hover\:text-red-600:hover, [data-mode="dark"] .hover\:text-red-700:hover, [data-mode="dark"] .hover\:text-red-800:hover, [data-mode="dark"] .hover\:text-red-900:hover { color: #fca5a5; }
+[data-mode="dark"] .border-red-100, [data-mode="dark"] .border-red-200, [data-mode="dark"] .border-red-300 { border-color: rgba(239,68,68,.35); }
+[data-mode="dark"] .bg-green-50, [data-mode="dark"] .bg-green-100, [data-mode="dark"] .hover\:bg-green-50:hover, [data-mode="dark"] .hover\:bg-green-100:hover { background-color: rgba(34,197,94,.14); }
+[data-mode="dark"] .text-green-600, [data-mode="dark"] .text-green-700, [data-mode="dark"] .text-green-800, [data-mode="dark"] .text-green-900, [data-mode="dark"] .hover\:text-green-600:hover, [data-mode="dark"] .hover\:text-green-700:hover, [data-mode="dark"] .hover\:text-green-800:hover, [data-mode="dark"] .hover\:text-green-900:hover { color: #86efac; }
+[data-mode="dark"] .border-green-100, [data-mode="dark"] .border-green-200, [data-mode="dark"] .border-green-300 { border-color: rgba(34,197,94,.35); }
+[data-mode="dark"] .bg-emerald-50, [data-mode="dark"] .bg-emerald-100, [data-mode="dark"] .hover\:bg-emerald-50:hover, [data-mode="dark"] .hover\:bg-emerald-100:hover { background-color: rgba(16,185,129,.14); }
+[data-mode="dark"] .text-emerald-600, [data-mode="dark"] .text-emerald-700, [data-mode="dark"] .text-emerald-800, [data-mode="dark"] .text-emerald-900, [data-mode="dark"] .hover\:text-emerald-600:hover, [data-mode="dark"] .hover\:text-emerald-700:hover, [data-mode="dark"] .hover\:text-emerald-800:hover, [data-mode="dark"] .hover\:text-emerald-900:hover { color: #6ee7b7; }
+[data-mode="dark"] .border-emerald-100, [data-mode="dark"] .border-emerald-200, [data-mode="dark"] .border-emerald-300 { border-color: rgba(16,185,129,.35); }
+[data-mode="dark"] .bg-blue-50, [data-mode="dark"] .bg-blue-100, [data-mode="dark"] .hover\:bg-blue-50:hover, [data-mode="dark"] .hover\:bg-blue-100:hover { background-color: rgba(59,130,246,.14); }
+[data-mode="dark"] .text-blue-600, [data-mode="dark"] .text-blue-700, [data-mode="dark"] .text-blue-800, [data-mode="dark"] .text-blue-900, [data-mode="dark"] .hover\:text-blue-600:hover, [data-mode="dark"] .hover\:text-blue-700:hover, [data-mode="dark"] .hover\:text-blue-800:hover, [data-mode="dark"] .hover\:text-blue-900:hover { color: #93c5fd; }
+[data-mode="dark"] .border-blue-100, [data-mode="dark"] .border-blue-200, [data-mode="dark"] .border-blue-300 { border-color: rgba(59,130,246,.35); }
+[data-mode="dark"] .bg-amber-50, [data-mode="dark"] .bg-amber-100, [data-mode="dark"] .hover\:bg-amber-50:hover, [data-mode="dark"] .hover\:bg-amber-100:hover { background-color: rgba(245,158,11,.14); }
+[data-mode="dark"] .text-amber-600, [data-mode="dark"] .text-amber-700, [data-mode="dark"] .text-amber-800, [data-mode="dark"] .text-amber-900, [data-mode="dark"] .hover\:text-amber-600:hover, [data-mode="dark"] .hover\:text-amber-700:hover, [data-mode="dark"] .hover\:text-amber-800:hover, [data-mode="dark"] .hover\:text-amber-900:hover { color: #fcd34d; }
+[data-mode="dark"] .border-amber-100, [data-mode="dark"] .border-amber-200, [data-mode="dark"] .border-amber-300 { border-color: rgba(245,158,11,.35); }
+[data-mode="dark"] .bg-yellow-50, [data-mode="dark"] .bg-yellow-100, [data-mode="dark"] .hover\:bg-yellow-50:hover, [data-mode="dark"] .hover\:bg-yellow-100:hover { background-color: rgba(234,179,8,.14); }
+[data-mode="dark"] .text-yellow-600, [data-mode="dark"] .text-yellow-700, [data-mode="dark"] .text-yellow-800, [data-mode="dark"] .text-yellow-900, [data-mode="dark"] .hover\:text-yellow-600:hover, [data-mode="dark"] .hover\:text-yellow-700:hover, [data-mode="dark"] .hover\:text-yellow-800:hover, [data-mode="dark"] .hover\:text-yellow-900:hover { color: #fde047; }
+[data-mode="dark"] .border-yellow-100, [data-mode="dark"] .border-yellow-200, [data-mode="dark"] .border-yellow-300 { border-color: rgba(234,179,8,.35); }
+[data-mode="dark"] .bg-orange-50, [data-mode="dark"] .bg-orange-100, [data-mode="dark"] .hover\:bg-orange-50:hover, [data-mode="dark"] .hover\:bg-orange-100:hover { background-color: rgba(249,115,22,.14); }
+[data-mode="dark"] .text-orange-600, [data-mode="dark"] .text-orange-700, [data-mode="dark"] .text-orange-800, [data-mode="dark"] .text-orange-900, [data-mode="dark"] .hover\:text-orange-600:hover, [data-mode="dark"] .hover\:text-orange-700:hover, [data-mode="dark"] .hover\:text-orange-800:hover, [data-mode="dark"] .hover\:text-orange-900:hover { color: #fdba74; }
+[data-mode="dark"] .border-orange-100, [data-mode="dark"] .border-orange-200, [data-mode="dark"] .border-orange-300 { border-color: rgba(249,115,22,.35); }
+[data-mode="dark"] .bg-purple-50, [data-mode="dark"] .bg-purple-100, [data-mode="dark"] .hover\:bg-purple-50:hover, [data-mode="dark"] .hover\:bg-purple-100:hover { background-color: rgba(168,85,247,.14); }
+[data-mode="dark"] .text-purple-600, [data-mode="dark"] .text-purple-700, [data-mode="dark"] .text-purple-800, [data-mode="dark"] .text-purple-900, [data-mode="dark"] .hover\:text-purple-600:hover, [data-mode="dark"] .hover\:text-purple-700:hover, [data-mode="dark"] .hover\:text-purple-800:hover, [data-mode="dark"] .hover\:text-purple-900:hover { color: #d8b4fe; }
+[data-mode="dark"] .border-purple-100, [data-mode="dark"] .border-purple-200, [data-mode="dark"] .border-purple-300 { border-color: rgba(168,85,247,.35); }
+[data-mode="dark"] .bg-violet-50, [data-mode="dark"] .bg-violet-100, [data-mode="dark"] .hover\:bg-violet-50:hover, [data-mode="dark"] .hover\:bg-violet-100:hover { background-color: rgba(139,92,246,.14); }
+[data-mode="dark"] .text-violet-600, [data-mode="dark"] .text-violet-700, [data-mode="dark"] .text-violet-800, [data-mode="dark"] .text-violet-900, [data-mode="dark"] .hover\:text-violet-600:hover, [data-mode="dark"] .hover\:text-violet-700:hover, [data-mode="dark"] .hover\:text-violet-800:hover, [data-mode="dark"] .hover\:text-violet-900:hover { color: #c4b5fd; }
+[data-mode="dark"] .border-violet-100, [data-mode="dark"] .border-violet-200, [data-mode="dark"] .border-violet-300 { border-color: rgba(139,92,246,.35); }
+[data-mode="dark"] .bg-teal-50, [data-mode="dark"] .bg-teal-100, [data-mode="dark"] .hover\:bg-teal-50:hover, [data-mode="dark"] .hover\:bg-teal-100:hover { background-color: rgba(20,184,166,.14); }
+[data-mode="dark"] .text-teal-600, [data-mode="dark"] .text-teal-700, [data-mode="dark"] .text-teal-800, [data-mode="dark"] .text-teal-900, [data-mode="dark"] .hover\:text-teal-600:hover, [data-mode="dark"] .hover\:text-teal-700:hover, [data-mode="dark"] .hover\:text-teal-800:hover, [data-mode="dark"] .hover\:text-teal-900:hover { color: #5eead4; }
+[data-mode="dark"] .border-teal-100, [data-mode="dark"] .border-teal-200, [data-mode="dark"] .border-teal-300 { border-color: rgba(20,184,166,.35); }
+[data-mode="dark"] .bg-cyan-50, [data-mode="dark"] .bg-cyan-100, [data-mode="dark"] .hover\:bg-cyan-50:hover, [data-mode="dark"] .hover\:bg-cyan-100:hover { background-color: rgba(6,182,212,.14); }
+[data-mode="dark"] .text-cyan-600, [data-mode="dark"] .text-cyan-700, [data-mode="dark"] .text-cyan-800, [data-mode="dark"] .text-cyan-900, [data-mode="dark"] .hover\:text-cyan-600:hover, [data-mode="dark"] .hover\:text-cyan-700:hover, [data-mode="dark"] .hover\:text-cyan-800:hover, [data-mode="dark"] .hover\:text-cyan-900:hover { color: #67e8f9; }
+[data-mode="dark"] .border-cyan-100, [data-mode="dark"] .border-cyan-200, [data-mode="dark"] .border-cyan-300 { border-color: rgba(6,182,212,.35); }
+
+/* ---- Bento (dark mode): the notes list + its cards follow the dark surfaces ---- */
+html[data-layout="bento"][data-mode="dark"] .w-\[400px\].bg-surface { background: var(--color-bg-secondary) !important; }
+html[data-layout="bento"][data-mode="dark"] .w-\[400px\] .rounded-lg.overflow-hidden.transition-all { background: var(--color-bg-primary) !important; }
+html[data-layout="bento"][data-mode="dark"] .bento-ltype.lt-related, html[data-layout="bento"][data-mode="dark"] .bento-tag { background: rgba(79,141,255,.16); color: #a6c8ff; }
+html[data-layout="bento"][data-mode="dark"] .bento-ltype.lt-follows { background: rgba(34,197,94,.16); color: #86efac; }
+html[data-layout="bento"][data-mode="dark"] .bento-ltype.lt-blocks, html[data-layout="bento"][data-mode="dark"] .bento-tag.comp,
+html[data-layout="bento"][data-mode="dark"] .bento-add.on { background: rgba(239,68,68,.18); color: #fca5a5; }
+html[data-layout="bento"][data-mode="dark"] .bento-ltype.lt-ref { background: var(--color-bg-tertiary); color: var(--color-text-secondary); }
+html[data-layout="bento"][data-mode="dark"] .bento-ltype.lt-dup { background: rgba(139,92,246,.2); color: #d8b4fe; }
+html[data-layout="bento"][data-mode="dark"] .bento-x:hover { background: rgba(239,68,68,.18); color: #fca5a5; }
+html[data-layout="bento"][data-mode="dark"] .ic-blue { background: rgba(79,141,255,.18); color: #93c5fd; }
+html[data-layout="bento"][data-mode="dark"] .ic-violet { background: rgba(139,92,246,.2); color: #c4b5fd; }
+html[data-layout="bento"][data-mode="dark"] .ic-emerald { background: rgba(16,185,129,.18); color: #6ee7b7; }
+html[data-layout="bento"][data-mode="dark"] .ic-amber { background: rgba(245,158,11,.18); color: #fcd34d; }
+html[data-layout="bento"][data-mode="dark"] .ic-rose { background: rgba(239,68,68,.18); color: #fca5a5; }
+html[data-layout="bento"][data-mode="dark"] .ic-cyan { background: rgba(6,182,212,.18); color: #67e8f9; }
+html[data-layout="bento"][data-mode="dark"] .bento-ck { border-color: #52525c; }
+
+/* ---- Top-bar controls in dark mode on the light (Insights) chrome ---- */
+:root[data-mode="dark"] .topnav-link.is-active { background: var(--color-primary); color: #fff; box-shadow: 0 2px 10px rgba(79,141,255,.35); }
+:root[data-mode="dark"] .notif-toolbar button.is-danger:hover:not(:disabled),
+:root[data-mode="dark"] .filter-clear:hover:not(:disabled) { background: rgba(239,68,68,.18); color: #fca5a5; }
+
+/* ---- Neutral filled buttons/banners (`bg-gray-900 text-white` and friends): the gray
+   scale inverts in dark mode, which would leave white text on a light fill. ---- */
+:root[data-mode="dark"] :is(.bg-apple-gray-600, .bg-apple-gray-700, .bg-apple-gray-800, .bg-apple-gray-900, .bg-gray-600, .bg-gray-700, .bg-gray-800, .bg-gray-900).text-white {
+  background-color: #3f3f4c;
+  box-shadow: inset 0 0 0 1px #52525c;
+}
+:root[data-mode="dark"] :is(.hover\:bg-apple-gray-700, .hover\:bg-apple-gray-800, .hover\:bg-gray-700, .hover\:bg-gray-800):hover.text-white {
+  background-color: #4c4c5a;
+}
+
+/* ---- Notes list: related-note stacks (paper-stack toggle + expanded group) ---- */
+:root[data-mode="dark"] .note-stack.expanded {
+  border-color: #34508f;
+  background: linear-gradient(180deg, #1a2338, #171e30);
+  box-shadow: none;
+}
+:root[data-mode="dark"] .note-stack-toggle { border-color: #34508f; background: #1a2338; color: #a6c8ff; box-shadow: none; }
+:root[data-mode="dark"] .note-stack-toggle::before { border-color: #34508f; background: #172034; box-shadow: none; }
+:root[data-mode="dark"] .note-stack-toggle::after { border-color: #34508f; background: #141b2c; box-shadow: none; }
+:root[data-mode="dark"] .note-stack-toggle:hover { background: #20304f; }
+:root[data-mode="dark"] .note-stack.expanded .note-stack-toggle { background: #1b2a4a; }
+:root[data-mode="dark"] .note-stack.expanded .note-stack-toggle:hover { background: #243a66; border-color: #4f8dff; }
+:root[data-mode="dark"] .note-stack-type { background: color-mix(in srgb, var(--lt) 22%, var(--color-bg-primary)); }
+
+/* ---- Header popups (notifications, filters, workspace) ----
+   They are portaled to <body>, so they do not inherit the nav's token scope. In
+   Bento's dark chrome (light mode) they must still read as part of the dark
+   header instead of opening as light cards under it. In dark mode the root
+   palette already covers them; this keeps both on the same surface colours. */
+html[data-chrome="dark"] .notif-panel {
+  --color-bg-primary:#17171e; --color-bg-secondary:#1b1b22; --color-bg-tertiary:#1d1d25;
+  --color-text-primary:#f4f4f6; --color-text-secondary:#c9c9d2; --color-text-tertiary:#9a9aa6; --color-text-quaternary:#7a7a86;
+  --color-border-light:#2c2c36; --color-border-medium:#3a3a46;
+  --color-primary:#4f8dff; --color-primary-hover:#7aa9ff; --color-primary-light:#1b2a4a;
+  --color-gray-50:#16161c; --color-gray-100:#22222c; --color-gray-200:#2c2c36; --color-gray-300:#3a3a46; --color-gray-400:#52525c;
+  --color-gray-500:#8e8e9a; --color-gray-600:#a8a8b4; --color-gray-700:#c9c9d2; --color-gray-800:#e0e0e6; --color-gray-900:#f4f4f6;
+  --g-50:#16161c; --g-100:#22222c; --g-200:#2c2c36; --g-300:#3a3a46; --g-400:#52525c;
+  --g-500:#8e8e9a; --g-600:#a8a8b4; --g-700:#c9c9d2; --g-800:#e0e0e6; --g-900:#f4f4f6;
+  border-color:#33333d;
+  box-shadow:0 20px 50px -12px rgba(0,0,0,.6),0 4px 12px rgba(0,0,0,.3);
+}
+html[data-chrome="dark"] .notif-panel .notif-item:hover,
+html[data-chrome="dark"] .notif-panel .layout-row:hover { box-shadow:none; }
+html[data-chrome="dark"] .notif-panel .notif-toolbar button.is-danger:hover:not(:disabled),
+html[data-chrome="dark"] .notif-panel .filter-clear:hover:not(:disabled) { background:rgba(239,68,68,.18); color:#fca5a5; }
+:root[data-mode="dark"] .notif-panel { box-shadow:0 20px 50px -12px rgba(0,0,0,.6),0 4px 12px rgba(0,0,0,.3); }

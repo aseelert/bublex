@@ -1,0 +1,156 @@
+/**
+ * Admin API
+ * Feature flags and database migration history (Settings → Admin).
+ */
+import { apiClient } from './client';
+
+export interface FeatureFlag {
+  key: string;
+  label: string;
+  description: string;
+  default: boolean;
+  enabled: boolean;
+  overridden: boolean;
+  requires_db: boolean;
+  issue?: string | null;
+}
+
+export type MigrationState = 'applied' | 'pending' | 'failed' | 'drift' | 'unknown';
+export type MigrationOverallState = 'ok' | 'pending' | 'failed' | 'drift' | 'ahead';
+
+export interface MigrationEntry {
+  id: string;
+  description: string;
+  state: MigrationState;
+  applied_at?: string | null;
+  duration_ms?: number | null;
+  backend_version?: string | null;
+  git_commit?: string | null;
+  git_branch?: string | null;
+  checksum_applied?: string | null;
+  checksum_expected?: string;
+  error?: string | null;
+}
+
+export interface MigrationStatus {
+  state: MigrationOverallState;
+  expected_latest: string | null;
+  applied_latest: string | null;
+  migrations: MigrationEntry[];
+  unknown: MigrationEntry[];
+  backend: { version: string; git_commit: string | null; git_branch: string | null };
+}
+
+export const getFeatureFlags = async (): Promise<FeatureFlag[]> => {
+  const response = await apiClient.get('/admin/features');
+  return response.data;
+};
+
+export const setFeatureFlag = async (key: string, enabled: boolean): Promise<FeatureFlag> => {
+  const response = await apiClient.put(`/admin/features/${key}`, { enabled });
+  return response.data;
+};
+
+export const getMigrationStatus = async (): Promise<MigrationStatus> => {
+  const response = await apiClient.get('/admin/migrations');
+  return response.data;
+};
+
+export const runPendingMigrations = async (): Promise<{ result: { applied: string[]; failed: string | null; backup: string | null }; status: MigrationStatus }> => {
+  const response = await apiClient.post('/admin/migrations/run');
+  return response.data;
+};
+
+/** Cheap reachability probe for the connection banner (Settings → Admin shows the same version). */
+export const pingBackend = async (timeoutMs = 5000): Promise<{ version: string }> => {
+  const response = await apiClient.get('/admin/version', { timeout: timeoutMs });
+  return response.data;
+};
+
+export type UpdateStatusName = 'disabled' | 'unchecked' | 'up_to_date' | 'behind' | 'restart_needed' | 'not_on_main' | 'cannot_check';
+
+/** Result of the update check (Settings → Admin): the running version compared with origin/main. */
+export interface UpdateCheck {
+  status: UpdateStatusName;
+  running_commit: string | null;
+  running_branch: string | null;
+  remote_commit: string | null;
+  behind_count: number;
+  commits: { sha: string; subject: string }[];
+  changelog_titles: string[];
+  restart_needed: boolean;
+  /** git | homebrew | unknown */
+  install_method?: string;
+  steps: string[];
+  /** Exact commands to paste into a terminal (with the real folder). */
+  commands?: string[];
+  checked_at: string | null;
+  message: string | null;
+}
+
+export const getUpdateCheck = async (): Promise<UpdateCheck> => {
+  const response = await apiClient.get('/admin/update-check');
+  return response.data;
+};
+
+/** Running version, as shown in the top bar. */
+export interface VersionInfo {
+  version: string;
+  git_commit: string | null;
+  git_branch: string | null;
+}
+
+export const getVersionInfo = async (): Promise<VersionInfo> => {
+  const response = await apiClient.get('/admin/version');
+  return response.data;
+};
+
+export type InstallMethod = 'git' | 'homebrew' | 'unknown';
+
+/** Preflight of "Update now" (changes nothing). */
+export interface UpdatePlan {
+  install_method: InstallMethod;
+  can_apply: boolean;
+  blockers: string[];
+  current: { version: string; commit: string | null; branch: string | null };
+  target: { commit: string | null; behind_count: number };
+  dependency_files_changed: string[];
+  backup: { directory: string; will_write: string[]; free_bytes: number | null; encrypted: boolean };
+  steps: string[];
+  upgrade_command: string | null;
+}
+
+export type UpdateRunState = 'idle' | 'running' | 'restarting' | 'done' | 'failed';
+export type UpdateStepState = 'pending' | 'running' | 'done' | 'failed';
+
+export interface UpdateStatus {
+  state: UpdateRunState;
+  steps: { name: string; state: UpdateStepState; detail?: string | null }[];
+  backup: { directory: string | null; files: { path: string; size: number }[] } | null;
+  before: { commit: string | null; notes: number; activities: number } | null;
+  after: { commit: string | null; notes: number; activities: number } | null;
+  error: string | null;
+  /** Identifies the run, so a leftover state from an earlier run is not mistaken for this one. */
+  job_id?: string | null;
+}
+
+export const getUpdatePlan = async (): Promise<UpdatePlan> => {
+  const response = await apiClient.get('/admin/update/plan', { timeout: 30000 });
+  return response.data;
+};
+
+export const applyUpdate = async (): Promise<{ job_id: string }> => {
+  const response = await apiClient.post('/admin/update/apply', { confirm: true });
+  return response.data;
+};
+
+export const getUpdateStatus = async (): Promise<UpdateStatus> => {
+  const response = await apiClient.get('/admin/update/status', { timeout: 5000 });
+  return response.data;
+};
+
+/** Check now (git fetch origin main); needs the feature flag `update_check`. */
+export const runUpdateCheck = async (): Promise<UpdateCheck> => {
+  const response = await apiClient.post('/admin/update-check', undefined, { timeout: 60000 });
+  return response.data;
+};

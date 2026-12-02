@@ -1,0 +1,111 @@
+/* Clean-up page (/cleanup, components/cleanup/CleanupPage.tsx).
+   Base rules work in every layout (Insights: white cards); the Bubble block restyles them with the
+   pastel severity tiles of the mockup. Dark mode follows the --bx-* tokens. */
+
+.cu-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 14px}
+.cu-head-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--color-bg-secondary);color:var(--color-primary)}
+.cu-head-tx{flex:1 1 16rem;min-width:0}
+.cu-head-tx h1{margin:0}
+.cu-head-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.cu-tool{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:10px;font:600 13px/1 inherit;cursor:pointer;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);color:inherit}
+.cu-tool:hover:not(:disabled){border-color:var(--color-border-medium,#cbd5e1)}
+.cu-tool:disabled{opacity:.5;cursor:default}
+.cu-tool.is-on{background:var(--color-primary-light);color:var(--color-primary-dark)}
+
+.cu-board{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.cu-card{background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);border-radius:14px;padding:14px 16px}
+.cu-card-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-bottom:8px}
+.cu-card-head h2{font-size:16px;font-weight:700;margin:0}
+.cu-count{min-width:24px;height:22px;padding:0 8px;border-radius:11px;display:inline-grid;place-items:center;font:700 12px inherit;background:rgba(0,0,0,.07)}
+.cu-hint{font-size:12.5px;opacity:.65}
+.cu-list-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.cu-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:9px 4px;border-top:1px solid var(--color-border-light,#e5e7eb);
+  transition:opacity .26s ease,transform .26s ease,max-height .26s ease,padding .26s ease;max-height:400px;overflow:visible}
+.cu-row:first-child{border-top:0}
+.cu-row.is-leaving{opacity:0;transform:translateX(24px);max-height:0;padding-top:0;padding-bottom:0;overflow:hidden;pointer-events:none}
+.cu-row.is-ignored{opacity:.55}
+.cu-row-main{flex:1 1 15rem;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cu-title{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cu-sub{font-size:12.5px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cu-row-fix{display:flex;align-items:center;flex-wrap:wrap;gap:6px;position:relative;justify-content:flex-end}
+.cu-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;font:600 12.5px/1 inherit;cursor:pointer;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);color:inherit;white-space:nowrap}
+.cu-btn:hover:not(:disabled){border-color:var(--color-border-medium,#cbd5e1)}
+.cu-btn.is-primary{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+.cu-btn:disabled,.cu-pill:disabled,.cu-chip:disabled,.cu-pick:disabled{opacity:.55;cursor:default}
+.cu-icon{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:0;background:transparent;color:inherit;opacity:.55;cursor:pointer}
+.cu-icon:hover{opacity:1;background:rgba(0,0,0,.06)}
+.cu-input{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--color-border-light,#e5e7eb);background:var(--color-bg-primary);color:inherit;font:500 12.5px inherit;min-width:9rem}
+.cu-inline{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
+.cu-pills{display:inline-flex;flex-wrap:wrap;gap:4px}
+.cu-pill{height:28px;padding:0 11px;border-radius:14px;font:600 12px/1 inherit;cursor:pointer;background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);color:inherit}
+.cu-pill:hover:not(:disabled){background:var(--color-primary-light);color:var(--color-primary-dark)}
+.cu-pop{flex-basis:100%;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.035);margin-top:2px}
+.cu-chips,.cu-list{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto}
+.cu-list{flex-direction:column;flex-wrap:nowrap;gap:2px}
+.cu-chip{height:28px;padding:0 12px;border-radius:14px;font:600 12.5px/1 inherit;cursor:pointer;background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);color:inherit}
+.cu-chip small{opacity:.6;font-weight:500}
+.cu-chip.is-customer{border-style:dashed}
+.cu-chip:hover:not(:disabled){border-color:var(--color-primary)}
+.cu-pick{text-align:left;padding:6px 10px;border-radius:10px;font:500 13px inherit;background:transparent;border:0;color:inherit;cursor:pointer}
+.cu-pick:hover:not(:disabled){background:var(--color-bg-primary)}
+.cu-none{font-size:12.5px;opacity:.65}
+.cu-more{font-size:12.5px;opacity:.65;margin-top:6px}
+.cu-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
+
+/* ---------------------------------------------------------------- Bubble */
+html[data-layout="bubble"] .cu-page{background:var(--bx-bg) !important;min-height:100vh;font-family:var(--bx-text)}
+html[data-layout="bubble"] .cu-wrap{max-width:none;margin:0;padding:26px 24px 28px 12px}
+html[data-layout="bubble"] .cu-head{padding:6px 8px 4px}
+html[data-layout="bubble"] .cu-head-ic{width:44px;height:44px;background:var(--bx-acc2);color:var(--bx-acc)}
+html[data-layout="bubble"] .cu-head-tx h1{font:600 34px/1.05 var(--bx-display);letter-spacing:-.03em;color:var(--bx-ink)}
+html[data-layout="bubble"] .cu-head-tx p{font:400 14px/1.5 var(--bx-text);color:var(--bx-ink2);margin-top:6px}
+html[data-layout="bubble"] .cu-tool{height:34px;border-radius:17px;border:0;background:var(--bx-card);box-shadow:inset 0 0 0 1px var(--bx-line);color:var(--bx-ink);font:600 13px var(--bx-text)}
+html[data-layout="bubble"] .cu-tool:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--bx-faint);border:0}
+html[data-layout="bubble"] .cu-tool.is-on{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .cu-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+@media (max-width:1100px){html[data-layout="bubble"] .cu-board{grid-template-columns:minmax(0,1fr)}}
+html[data-layout="bubble"] .cu-card{--tile:var(--bx-card);--tink:var(--bx-ink);background:var(--tile);color:var(--bx-ink);border:0;border-radius:var(--bx-r);padding:18px 18px 12px}
+html[data-layout="bubble"] .cu-card.sev-high{--tile:var(--bx-peach);--tink:var(--bx-peach-ink)}
+html[data-layout="bubble"] .cu-card.sev-medium{--tile:var(--bx-butter);--tink:var(--bx-butter-ink)}
+html[data-layout="bubble"] .cu-card.sev-low{--tile:var(--bx-sky);--tink:var(--bx-sky-ink)}
+html[data-layout="bubble"] .cu-card.cu-empty{--tile:var(--bx-mint);--tink:var(--bx-mint-ink)}
+html[data-layout="bubble"] .cu-card.sev-high,html[data-layout="bubble"] .cu-card.sev-medium{grid-column:1/-1}
+@media (min-width:1101px){html[data-layout="bubble"] .cu-card.sev-high,html[data-layout="bubble"] .cu-card.sev-medium{grid-column:auto}}
+html[data-layout="bubble"] .cu-card-head h2{font:600 18px var(--bx-display);letter-spacing:-.01em;color:var(--tink)}
+html[data-layout="bubble"] .cu-count{background:rgba(255,255,255,.7);color:var(--tink);font:700 12px var(--bx-text)}
+html[data-layout="bubble"] .cu-hint{font:500 12.5px var(--bx-text);color:var(--bx-ink2);opacity:.85}
+html[data-layout="bubble"] .cu-row{border-top:1px solid rgba(23,22,42,.08)}
+html[data-layout="bubble"] .cu-title{font:600 14px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .cu-sub{font:500 12.5px var(--bx-text);color:var(--bx-ink2);opacity:.9}
+html[data-layout="bubble"] :is(.cu-btn,.cu-pill,.cu-chip){border:0;background:var(--bx-card);color:var(--bx-ink);box-shadow:inset 0 0 0 1px var(--bx-line);font-family:var(--bx-text)}
+html[data-layout="bubble"] .cu-btn.is-primary{background:var(--bx-acc);color:#fff;box-shadow:none}
+html[data-layout="bubble"] .cu-btn:hover:not(:disabled),html[data-layout="bubble"] .cu-chip:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--bx-acc);border:0}
+html[data-layout="bubble"] .cu-btn.is-primary:hover:not(:disabled){background:var(--bx-acc-hover);box-shadow:none}
+html[data-layout="bubble"] .cu-pill:hover:not(:disabled){background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .cu-input{border:0;background:var(--bx-card);color:var(--bx-ink);box-shadow:inset 0 0 0 1px var(--bx-line);font-family:var(--bx-text)}
+html[data-layout="bubble"] .cu-input:focus{outline:none;box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .cu-icon{color:var(--bx-ink2)}
+html[data-layout="bubble"] .cu-icon:hover{background:rgba(255,255,255,.6)}
+html[data-layout="bubble"] .cu-pop{background:rgba(255,255,255,.55)}
+html[data-layout="bubble"] .cu-pick:hover:not(:disabled){background:var(--bx-card)}
+
+:root[data-mode="dark"][data-layout="bubble"] .cu-card.sev-high{--tile:color-mix(in srgb,var(--bx-peach) 24%,var(--bx-card));--tink:var(--bx-ink)}
+:root[data-mode="dark"][data-layout="bubble"] .cu-card.sev-medium{--tile:color-mix(in srgb,var(--bx-butter) 22%,var(--bx-card));--tink:var(--bx-ink)}
+:root[data-mode="dark"][data-layout="bubble"] .cu-card.sev-low{--tile:color-mix(in srgb,var(--bx-sky) 22%,var(--bx-card));--tink:var(--bx-ink)}
+:root[data-mode="dark"][data-layout="bubble"] .cu-card.cu-empty{--tile:color-mix(in srgb,var(--bx-mint) 22%,var(--bx-card));--tink:var(--bx-ink)}
+:root[data-mode="dark"][data-layout="bubble"] .cu-count{background:rgba(255,255,255,.12)}
+:root[data-mode="dark"][data-layout="bubble"] .cu-row{border-top-color:rgba(255,255,255,.1)}
+:root[data-mode="dark"][data-layout="bubble"] .cu-pop{background:rgba(255,255,255,.07)}
+:root[data-mode="dark"][data-layout="bubble"] .cu-icon:hover{background:rgba(255,255,255,.1)}
+
+/* ---------------------------------------------------------------- Settings: link rows (anchors, not buttons) */
+html[data-layout="bubble"] a.bx-sn-row{text-decoration:none;color:inherit}
+html[data-layout="bubble"] .bx-so-card li a{width:100%;display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;border:0;background:transparent;cursor:pointer;text-align:left;text-decoration:none;color:inherit}
+html[data-layout="bubble"] .bx-so-card li a:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-so-card li a:hover .bx-so-go{color:var(--bx-acc)}
+.cu-showall{margin-top:8px}
+/* the opportunity's own link (Salesforce OI) next to the fixes */
+.cu-open{display:inline-flex;align-items:center;gap:5px;text-decoration:none;background:var(--bx-acc2,#ECEBFF);color:var(--bx-acc-ink,#3F37C9);font-weight:600}
+.cu-open:hover{background:var(--bx-acc,#6C63FF);color:#fff}

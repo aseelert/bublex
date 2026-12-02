@@ -1,0 +1,714 @@
+[
+ {
+  "product_name": "Nimbus Data Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Atlas Warehouse",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Atlas Integration Hub",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Beacon Observability",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Currents Streaming",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Brook Event Bus",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Sentinel Data Security",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Ember Analytics Engine",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Lumen AI Studio",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Lumen Governance",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Tempo Resource Optimizer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Conduit Integration",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Forge Asset Manager",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Prism Reporting",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Keel Container Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Relay Automation",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Swift Transfer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Lumen Data Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Swift Data Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Summit Data Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Brook Data Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Prism Data Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Sentinel Integration Hub",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Keel Integration Hub",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Meridian Integration Hub",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Beacon Integration Hub",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Conduit Integration Hub",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Quill Integration Hub",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Forge Observability",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Vertex Observability",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Nimbus Observability",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Lumen Observability",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Swift Observability",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Summit Observability",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Orbit Streaming",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Aurora Streaming",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Sentinel Streaming",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Keel Streaming",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Meridian Streaming",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Beacon Streaming",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Cobalt Event Bus",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Currents Event Bus",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Forge Event Bus",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Vertex Event Bus",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Nimbus Event Bus",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Lumen Event Bus",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Atlas Data Security",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Tempo Data Security",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Orbit Data Security",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Aurora Data Security",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Keel Data Security",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Relay Analytics Engine",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Cobalt Analytics Engine",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Currents Analytics Engine",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Forge Analytics Engine",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Vertex Analytics Engine",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Prism AI Studio",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Harvest AI Studio",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Atlas AI Studio",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Tempo AI Studio",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Orbit AI Studio",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Aurora AI Studio",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Quill Governance",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Zenith Governance",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Ember Governance",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Relay Governance",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Cobalt Governance",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Currents Governance",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Summit Resource Optimizer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Brook Resource Optimizer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Prism Resource Optimizer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Harvest Resource Optimizer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Atlas Resource Optimizer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Beacon Asset Manager",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Conduit Asset Manager",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Quill Asset Manager",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Zenith Asset Manager",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Ember Asset Manager",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Relay Asset Manager",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Lumen Reporting",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Swift Reporting",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Summit Reporting",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Brook Reporting",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Harvest Reporting",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Meridian Container Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Beacon Container Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Conduit Container Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Quill Container Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Zenith Container Platform",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Vertex Automation",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Nimbus Automation",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Lumen Automation",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Swift Automation",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Summit Automation",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Brook Automation",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Aurora Transfer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Sentinel Transfer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Keel Transfer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Meridian Transfer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Beacon Transfer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Conduit Transfer",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Currents Warehouse",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Forge Warehouse",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Vertex Warehouse",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Nimbus Warehouse",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Lumen Warehouse",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Swift Warehouse",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Tempo Catalog",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Orbit Catalog",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Aurora Catalog",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Sentinel Catalog",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Keel Catalog",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Meridian Catalog",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Relay Workflow",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Cobalt Workflow",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Currents Workflow",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Forge Workflow",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Vertex Workflow",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Nimbus Workflow",
+  "is_competitor": false
+ },
+ {
+  "product_name": "Rival Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Rival Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Rival Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Rival Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Rival Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Rival Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Stratus Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Stratus Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Stratus Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Stratus Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Stratus Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Stratus Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Cumulus Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Cumulus Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Cumulus Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Cumulus Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Cumulus Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Cumulus Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Vortex Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Vortex Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Vortex Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Vortex Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Vortex Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Vortex Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Pioneer Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Pioneer Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Pioneer Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Pioneer Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Pioneer Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Pioneer Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Titan Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Titan Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Titan Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Titan Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Titan Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Titan Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Nova Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Nova Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Nova Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Nova Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Nova Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Nova Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Helix Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Helix Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Helix Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Helix Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Helix Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Helix Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Apex Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Apex Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Apex Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Apex Analytics",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Apex Integration Suite",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Apex Warehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Quantum Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Quantum Lakehouse",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Quantum Data Cloud",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Rival Consulting",
+  "is_competitor": true
+ },
+ {
+  "product_name": "Titan Services",
+  "is_competitor": true
+ }
+]

@@ -1,0 +1,132 @@
+# Admin and feature flags
+
+**Settings → Admin & features** is the control room of your Bublex: whether a newer version exists and how to update,
+which optional features are switched on, and the history of database upgrades.
+
+![Settings, Admin: updates, feature switches and system information](../assets/screenshots/settings-admin.png)
+*Settings → Admin & features: updates at the top, then the feature switches and the migration history.*
+
+## Updates
+
+The **Updates** card tells you whether the version you run is behind the `main` branch of your Bublex folder's git
+server. It is **off by default**, because it contacts that server; switch it on under **Features → Update check**.
+Nothing about your data is sent and nothing is updated automatically.
+
+- **Check now** compares your running version with the newest one. Without a click it checks at most once a day.
+- The result is one of: **Up to date**, **Update available: N new changes**, **Restart to apply the update** (already
+  pulled, still running the old version), **Running branch X, not main**, or **Cannot check** (offline, no remote, or
+  the server needs a login). *Cannot check* is never shown as an error.
+- When an update exists, the card shows the new changelog entries, the changes you do not have yet and the exact steps
+  for your installation, with **Copy the commands**.
+- The same notice appears in the bell and on Today. A dismissed notice returns only when an even newer version appears.
+
+The running version (for example `v1.2.0 - 778801a`) is shown at the top right, above *Made by*. A small dot appears
+when an update exists; click it to open this card.
+
+### Update now
+
+With **Features → Update now** switched on (off by default, needs *Update check*), Bublex can update itself from this
+card. Nothing happens until you click, and an assistant can never start it.
+
+1. **Checks** (nothing changes): you are on `main`, no uncommitted changes, the update applies cleanly, enough free
+   disk space, the backup folder is writable.
+2. **Backup first:** the database and the search index go to `<backup folder>/pre-update/<date>_<time>_<version>/`,
+   encrypted when your backups are. The location is shown **before** anything starts. If the backup fails, nothing is
+   updated.
+3. The new version is downloaded (fast-forward only: never a merge, reset or force).
+4. New dependencies are installed only when they changed.
+5. Everything restarts, backend and frontend; database upgrades run at start.
+6. The result shows the new version, the upgrade state, the index health and the note and activity counts before and
+   after. If something fails, it points to the backup and how to restore it.
+
+The page keeps checking while Bublex restarts and reloads when the new version is up. See also
+[Update Bublex](../getting-started/update.md) for the terminal way.
+
+## Feature flags
+
+Feature flags switch optional or newer functions on and off. Each has a built-in default, so an installation that
+never opens this page behaves as described. A change takes effect at once: the app shows or hides the controls, and
+the backend refuses the matching requests (`403`) while a feature is off. The list is searchable and has an
+*All / On / Off* filter.
+
+| Feature | Default | What it controls |
+| --- | --- | --- |
+| **AI activity from note** (`ai_activity_from_note`) | On | The button that drafts a follow-up activity from a note. |
+| **Related-note stacks** (`related_note_stacks`) | On | Linked notes shown as a stack in the notes list. |
+| **Activities without an account** (`accountless_activities`) | On | Activities that belong to no customer (stored on *General Activities*). |
+| **Prompt management** (`prompt_management`) | On | Custom prompts, language variants and the prompt selectors. See [Prompts](prompts.md). |
+| **Duplicate warnings** (`duplicate_check`) | On | A warning before a new note, colleague, contact or opportunity link duplicates an existing one. |
+| **Transcript attachments as AI context** (`transcript_context`) | On | Transcripts are read by the AI summary even when not vectorized. |
+| **Promises tracker** (`promises_tracker`) | On | *Find promises* in a note and the "N promises found" prompt. See [Promises](../features/promises.md). |
+| **Remember open pages** (`page_tabs`) | On | Pages stay as you left them while you work elsewhere. |
+| **Today digest** (`today_digest`) | On | The Today page and a bell that remembers dismiss and snooze. See [Today and the bell](../features/today-and-notifications.md). |
+| **Email capture** (`email_capture`) | On | Notes from `.eml` files or pasted mails. See [E-mail capture](../features/email-capture.md). |
+| **Email folder watcher** (`email_watcher`) | Off | Imports `.eml` files from a folder every five minutes. |
+| **Calendar (ICS)** (`calendar_ics`) | On | Calendar downloads, the feed and importing invitations. See [Calendar](../features/calendar.md). |
+| **Voice notes** (`voice_notes`) | Off | Local recording and transcription. See [Voice notes](../features/voice-notes.md). |
+| **LinkedIn outreach** (`linkedin_outreach`) | On | LinkedIn contacts and message drafts. See [LinkedIn](../features/linkedin-outreach.md). |
+| **Agent chat** (`agent_chat`) | Off | My AI Bubbler on every page. See [My AI Bubbler](../features/agent-chat.md). |
+| **External models for AI features** (`ai_external_features`) | Off | Lets each AI feature run on Claude, an OpenAI-compatible server or Bob Shell instead of the local Ollama. The text of that feature is then sent to the provider. |
+| **Account export and import** (`account_export_import`) | Off | Hand one account over as a file. See [Account export and import](../features/account-export-import.md). |
+| **Restore from the UI** (`backup_restore`) | On | The Restore and Undo buttons in Backup. The command-line restore always works. |
+| **Encrypted backups** (`backup_encryption`) | Off | Passphrase-encrypted backup files. See [Backup](backup.md#encrypt-backups). |
+| **MCP token required** (`mcp_token_required`) | On | MCP clients must send the access token. Switch off only for a client that cannot send headers. See [MCP service](../features/mcp-service.md#the-access-token). |
+| **Update check** (`update_check`) | Off | Daily check against the git server for a newer version. It never changes anything. |
+| **Update now** (`update_apply`) | Off | The Update now button and the terminal update, backup first. Never available through MCP. |
+| **Personal sources** (`personal_sources`) | Off | My sources: wiki, documents, the activity ledger, Bob Shell tasks (read-only). See [My sources](../features/personal-sources.md). |
+| **PreSales Loop** (`personal_sources_presales_loop`) | On | The activity ledger part of My sources, with its page. Needs Personal sources. |
+| **Default plays** (`personal_sources_default_plays`) | On | Five generic plays when no plays file is set. Needs Personal sources. |
+| **Built-in playbooks** (`personal_sources_builtin_playbooks`) | On | Five built-in sales methods as playbooks. Needs Personal sources. |
+| **Check people in playbook answers** (`personal_sources_verify_people`) | On | Corrects wrong units or titles of people in playbook answers. Needs Personal sources. |
+| **Play status on the account** (`personal_sources_play_status`) | On | Shows per play whether there is an opportunity, only talk, or nothing yet. Needs Personal sources. |
+| **monday.com boards for accounts** (`personal_sources_monday`) | Off | Reads monday.com boards with your own token (read-only). |
+| **News feeds for accounts** (`personal_sources_news`) | Off | Downloads public RSS/Atom feeds and matches them to accounts on your computer. |
+
+## Database migrations
+
+When a new version needs a change to the database, it brings a numbered **migration**. Migrations run by themselves
+when Bublex starts. This panel shows what happened:
+
+| State | Meaning | What to do |
+| --- | --- | --- |
+| **Up to date** | Every migration is applied. | Nothing. |
+| **Pending** | Some are not applied yet. | Restart Bublex or click **Run pending migrations**. |
+| **Failed** | The last attempt failed; the error is shown. | See below. |
+| **Script changed** | An applied migration differs from what ran. | The database may not match this version; ask for help. |
+| **Database is newer** | The database knows migrations this version does not. | Start the newer version again; never go back to older code with a newer database. |
+
+The panel also shows the backend and frontend version and whether they match.
+
+**Your data is protected.** Before the first pending migration runs on an existing database, the database is copied to
+`migration-backups/` next to it. Migrations only add; they never rewrite your notes, accounts, people, activities or
+files.
+
+### If a migration failed
+
+1. Read the error under the failed migration (the same text is in the backend log).
+2. Fix the cause (for example free disk space or a locked database) and click **Run pending migrations**. The run stops
+   at the first failure, so later migrations never run on a half-upgraded database.
+3. If the data looks wrong, stop Bublex, copy the database from `migration-backups/` back over the database file, and
+   start the version that made it. Regular [backups](backup.md) work the same way.
+4. Still stuck? Look at `SELECT * FROM schema_migrations;` in the [SQLite browser](debug-databases.md).
+
+## For developers
+
+- **Prepare a database without starting the server:** `backend/scripts/init_db.py` (`--db <file>`, `--status` to only
+  report). Exit code `0` when everything is applied, `1` when a migration failed.
+- **Add a migration:** prefer no database change. When one is needed, add `scripts/mNNNN_<name>.py` with
+  `MIGRATION = Migration(id, description, up)` (idempotent, keeps existing data), append it to `registry.py`, never edit
+  a released one, extend `test_legacy_upgrade.py`, and add a flag to `FEATURES` in `features.py` if it should be
+  switchable. A changed built-in default stored in the database needs a migration that only replaces unedited values.
+- Each migration attempt is recorded in `schema_migrations` with status, time, duration, version, git commit and
+  branch, checksum and error. Set `APP_GIT_COMMIT` / `APP_GIT_BRANCH` when running without a `.git` folder.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/admin/features`, `PUT /api/admin/features/{key}` | Feature list; `{"enabled": true|false}` |
+| `GET /api/admin/migrations`, `POST /api/admin/migrations/run` | Migration history; retry pending or failed |
+| `GET /api/admin/version` | Version and git information |
+| `GET` / `POST /api/admin/update-check` | Cached check; check now (`403` while off) |
+| `GET /api/admin/update/plan`, `POST /api/admin/update/apply`, `GET /api/admin/update/status` | Update plan, start (`{"confirm": true}`), progress |
+
+MCP: `bublex_get_update_status` (read-only). Updates, feature switches and migrations cannot be changed through MCP.

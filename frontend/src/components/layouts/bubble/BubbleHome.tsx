@@ -1,0 +1,459 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, ArrowUp, CalendarPlus, FileUp, Mail, Mic, NotebookPen, Plus, Search, Users } from 'lucide-react';
+import TopNav from '../../common/TopNav';
+import { SLOGAN } from '../../common/CreditMarker';
+import AiBubbles from '../../common/AiBubbles';
+import IncludePrivateChip, { PersonalLock } from '../../common/IncludePrivateChip';
+import { useIncludePrivate } from '../../../hooks/useIncludePrivate';
+import { useHidePersonalAccounts } from '../../../utils/account/personalAccounts';
+import { getAccounts, getAccountsHealth } from '../../../services/api/accounts.api';
+import { healthBadge, healthClass, healthCounts, healthTooltip, matchesHealthFilter, visibleHealthFilters, type AccountHealth, type HealthFilter } from '../../../utils/account/accountHealth';
+import HealthPopover, { type HealthTarget } from '../../accounts/HealthPopover';
+import { getActionItems } from '../../../services/api/action-items.api';
+import { getOpportunities, type Opportunity } from '../../../services/api/opportunities.api';
+import { useNotifications } from '../../../hooks/useNotifications';
+import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
+import type { Account, ActionItem } from '../../../types';
+import { staleOpportunityCount } from '../../../utils/opportunity/accountStale';
+import { overdueRingWidth, staleOpportunitiesTooltip } from '../../../utils/opportunity/staleBadge';
+import { DEFAULT_STALE_DAYS } from '../../../utils/opportunity/pipeline';
+import { packBubbles } from './packBubbles';
+import BubbleMark from './BubbleMark';
+import { hottestOpportunities } from '../../../utils/opportunity/hottest';
+import { AccountPickDialog, CaptureDialog, TeamsTranscriptDialog } from './BubbleCapture';
+import { stashNewNoteDraft } from '../../../utils/newNoteDraft';
+import { detectCaptureKind, type CaptureKind } from './captureKind';
+import { ACCOUNT_NAME_CLASS, maskAccountText, useAccountMask } from '../../../utils/account/accountMask';
+
+const SUGGESTIONS = ['What changed at my accounts this week?', 'Which renewals are at risk?', 'What do I owe customers this week?'];
+
+type Dlg =
+  | { t: 'pick'; mode: 'note' | 'voice' }
+  | { t: 'capture'; kind: CaptureKind; file?: File | null; text?: string }
+  | { t: 'teams'; file?: File | null };
+
+const STAGES: Array<{ id: string; label: string; color: string }> = [
+  { id: 'engage', label: 'Engage', color: '#A9B4F5' },
+  { id: 'qualify', label: 'Qualify', color: '#7C8BF2' },
+  { id: 'design', label: 'Design', color: '#B39DFF' },
+  { id: 'propose', label: 'Propose', color: '#F2B13A' },
+  { id: 'negotiate', label: 'Negotiate', color: '#F08A5D' },
+  { id: 'closing', label: 'Closing', color: '#3DBE7E' },
+];
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+};
+
+const fmtDue = (d?: string) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : '');
+const isOverdue = (a: ActionItem) => !!a.due_date && a.status !== 'completed' && a.status !== 'cancelled' && new Date(`${a.due_date}T23:59:59`) < new Date();
+const money = (v: number, cur: string) => {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, notation: 'compact', maximumFractionDigits: 2 }).format(v); }
+  catch { return `${Math.round(v / 1000)}k ${cur}`; }
+};
+
+/**
+ * Home board of the Bubble layout (/home): the day at a glance. Today's counts
+ * with an Open link, quick capture, the assistant, accounts drawn as
+ * bubbles (size = notes, red ring = overdue), recently active accounts, the
+ * activity columns and the open pipeline. Everything links to the full page.
+ */
+export default function BubbleHome() {
+  const navigate = useNavigate();
+  /** Makes a whole card a link; buttons, links and fields inside keep their own action. */
+  const cardLink = (to: string, label: string) => ({
+    role: 'link' as const,
+    tabIndex: 0,
+    'aria-label': label,
+    onClick: (e: React.MouseEvent<HTMLElement>) => {
+      if ((e.target as HTMLElement).closest('a,button,input,textarea,select,form,label')) return;
+      navigate(to);
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+      if (e.key === 'Enter' && e.target === e.currentTarget) navigate(to);
+    },
+  });
+  const flags = useFeatureFlags();
+  const todayEnabled = flags('today_digest');
+  const { feed } = useNotifications(todayEnabled);
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [items, setItems] = useState<ActionItem[] | null>(null);
+  const [opps, setOpps] = useState<Opportunity[] | null>(null);
+  const [health, setHealth] = useState<Record<string, AccountHealth>>({});
+  const [healthFilter, setHealthFilter] = useState<HealthFilter>('all');
+  const [healthTarget, setHealthTarget] = useState<HealthTarget | null>(null);
+  const longPress = useRef<{ timer?: number; fired: boolean }>({ fired: false });
+  const [dlg, setDlg] = useState<Dlg | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [question, setQuestion] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const fileKind = useRef<CaptureKind>('email');
+  const assistantOn = flags('agent_chat');
+  const [cloud, setCloud] = useState<HTMLDivElement | null>(null);
+  const [cloudW, setCloudW] = useState(0);
+
+  // the bubble cloud fills the width of its card
+  useEffect(() => {
+    if (!cloud) return;
+    const measure = () => setCloudW(Math.floor(cloud.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(cloud);
+    return () => ro.disconnect();
+  }, [cloud]);
+
+  const openFile = useCallback(async (file: File | null | undefined, hint?: CaptureKind) => {
+    if (!file) return;
+    if (/\.vtt$/i.test(file.name)) { setNotice(null); setDlg({ t: 'teams', file }); return; }
+    let kind = detectCaptureKind(file.name) ?? hint ?? null;
+    if (!kind) kind = detectCaptureKind(null, await file.slice(0, 4000).text().catch(() => ''));
+    if (!kind) { setNotice(`“${file.name}” is not an e-mail (.eml) or an invitation (.ics).`); return; }
+    setNotice(null);
+    setDlg({ t: 'capture', kind, file });
+  }, []);
+
+  // drop an .eml / .ics anywhere on the board, or paste e-mail / invitation text
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+    const over = (e: DragEvent) => { if (hasFiles(e)) { e.preventDefault(); setDragging(true); } };
+    const leave = (e: DragEvent) => { if (!e.relatedTarget) setDragging(false); };
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault(); setDragging(false);
+      void openFile(e.dataTransfer?.files?.[0]);
+    };
+    const paste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      const kind = detectCaptureKind(null, text);
+      if (kind) { e.preventDefault(); setDlg({ t: 'capture', kind, text }); }
+    };
+    window.addEventListener('dragover', over); window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop); window.addEventListener('paste', paste);
+    return () => {
+      window.removeEventListener('dragover', over); window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop); window.removeEventListener('paste', paste);
+    };
+  }, [openFile]);
+
+  const [includePrivate, setIncludePrivate] = useIncludePrivate('home');
+  const hidePersonal = useHidePersonalAccounts();
+  useEffect(() => {
+    // The account list always carries personal accounts (unless hidden); the cross-account numbers leave them out
+    getAccounts().then(setAccounts).catch(() => setAccounts([]));
+    getAccountsHealth(undefined, includePrivate).then(setHealth).catch(() => setHealth({}));
+    getActionItems(includePrivate ? { include_private: true } : undefined).then(setItems).catch(() => setItems([]));
+    getOpportunities(includePrivate ? { include_private: true } : undefined).then(setOpps).catch(() => setOpps([]));
+  }, [includePrivate, hidePersonal]);
+  // Personal accounts take part in the bubbles, recent list and health counts only with "Include private"
+  const shownAccounts = useMemo(() => (accounts ?? []).filter((a) => includePrivate || !a.is_personal), [accounts, includePrivate]);
+
+  const byKind = feed?.counts.by_kind ?? {};
+  const overdue = byKind.activity_overdue ?? 0;
+  const dueSoon = (byKind.activity_due_today ?? 0) + (byKind.activity_due_soon ?? 0);
+  const quiet = byKind.account_stale ?? 0;
+  const staleDays = feed?.thresholds.stale_opportunity_days ?? DEFAULT_STALE_DAYS;
+
+  const overdueByAccount = useMemo(() => {
+    const m = new Map<number, number>();
+    (items ?? []).filter(isOverdue).forEach((a) => m.set(a.account_id, (m.get(a.account_id) ?? 0) + 1));
+    return m;
+  }, [items]);
+
+  const bubbles = useMemo(() => {
+    const top = [...shownAccounts].filter((a) => (a.notes_count ?? 0) > 0)
+      .filter((a) => matchesHealthFilter(health[String(a.id)], healthFilter))
+      .sort((a, b) => (b.notes_count ?? 0) - (a.notes_count ?? 0)).slice(0, 18);
+    return cloudW > 0 ? packBubbles(top.map((a) => ({ id: a.id, value: a.notes_count ?? 1 })), cloudW, 250) : [];
+  }, [shownAccounts, cloudW, health, healthFilter]);
+  const healthTotals = useMemo(() => healthCounts(health, shownAccounts.filter((a) => (a.notes_count ?? 0) > 0).map((a) => a.id)), [shownAccounts, health]);
+  const accountById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a])), [accounts]);
+
+  const recent = useMemo(() => [...shownAccounts].filter((a) => a.last_note_activity)
+    .sort((a, b) => (b.last_note_activity ?? '').localeCompare(a.last_note_activity ?? '')).slice(0, 5), [shownAccounts]);
+
+  const columns = useMemo(() => {
+    const live = (items ?? []).filter((a) => !a.is_archived);
+    const byDue = (x: ActionItem, y: ActionItem) => (x.due_date ?? '9999').localeCompare(y.due_date ?? '9999');
+    return [
+      { key: 'open', label: 'Open', tint: 'var(--bx-sky)', rows: live.filter((a) => a.status === 'open').sort(byDue) },
+      { key: 'in_progress', label: 'In progress', tint: 'var(--bx-butter)', rows: live.filter((a) => a.status === 'in_progress').sort(byDue) },
+      { key: 'completed', label: 'Done', tint: 'var(--bx-mint)', rows: live.filter((a) => a.status === 'completed').sort((x, y) => (y.completed_at ?? '').localeCompare(x.completed_at ?? '')) },
+    ];
+  }, [items]);
+
+  const pipeline = useMemo(() => {
+    const open = (opps ?? []).filter((o) => !o.archived && !o.outcome && o.stage && o.stage !== 'closed');
+    const currency = open.find((o) => o.currency)?.currency ?? 'EUR';
+    const total = open.reduce((s, o) => s + (o.amount ?? 0), 0);
+    const parts = STAGES.map((st) => ({ ...st, value: open.filter((o) => o.stage === st.id).reduce((s, o) => s + (o.amount ?? 0), 0) }))
+      .filter((p) => p.value > 0);
+    return { count: open.length, currency, total, parts, hot: hottestOpportunities(open, 3) };
+  }, [opps]);
+
+  const ask = (text: string) => {
+    const q = text.trim();
+    if (!q) return;
+    window.dispatchEvent(new CustomEvent('bublex:ask', { detail: { text: q, send: true } }));
+    setQuestion('');
+  };
+
+  /** Notes and voice need an account: ask which, then open the editor on it. */
+  const startNote = (mode: 'note' | 'voice') => setDlg({ t: 'pick', mode });
+
+  const openBubbler = () => {
+    const btn = document.querySelector<HTMLButtonElement>('button[aria-label="Open My AI Bubbler"]');
+    if (btn) btn.click(); else navigate('/settings?section=ai');
+  };
+
+  const masked = useAccountMask();
+  const accountName = (id: number) => maskAccountText(accountById.get(id)?.name ?? '', masked);
+  const loading = accounts === null || items === null;
+
+  return (
+    <div className="min-h-screen bx-home">
+      <TopNav />
+      <header className="bx-home-head">
+        <div>
+          <p className="bx-home-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1>{greeting()}</h1>
+          <p className="bx-slogan">{SLOGAN}</p>
+        </div>
+        <div className="bx-home-actions">
+          <Link to="/search" className="bx-home-search"><Search className="w-4 h-4" />Search notes, people, accounts</Link>
+          <Link to="/?new=1" className="bx-pill bx-pill-pri"><Plus className="w-4 h-4" />New note</Link>
+        </div>
+      </header>
+
+      {loading ? (
+        <div className="bx-wait"><AiBubbles variant="field" label="Gathering your day…" /></div>
+      ) : (
+        <div className="bx-board bx-home-board">
+          {/* TODAY */}
+          <section className={`bx-card bx-today b3${todayEnabled ? ' is-link' : ''}`} {...(todayEnabled ? cardLink('/today', 'Open Today') : {})}>
+            <div className="bx-card-h"><h3>Today</h3>{todayEnabled && <Link to="/today" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link>}</div>
+            {todayEnabled ? (
+              <>
+                <div className="bx-today-nums">
+                  <Link to="/today" title="Open Today"><b className="bad">{overdue}</b><small>overdue</small></Link>
+                  <Link to="/today" title="Open Today"><b>{dueSoon}</b><small>due this week</small></Link>
+                  <Link to="/today" title="Open Today"><b className="calm">{quiet}</b><small>quiet accounts</small></Link>
+                </div>
+                {/* Counts and Open only: the bell is where items are worked off (decision 2026-12-02) */}
+                {overdue + dueSoon === 0 && <p className="bx-today-calm">Nothing urgent. Enjoy the quiet.</p>}
+              </>
+            ) : (
+              <p className="bx-today-calm">The Today digest is switched off. Turn it on in Settings, Admin, Features.</p>
+            )}
+          </section>
+
+          {/* CAPTURE */}
+          <section className="bx-card b5">
+            <div className="bx-card-h"><h3>Capture</h3></div>
+            <div className="bx-capture">
+              <button className="c-sky" onClick={() => startNote('note')}><span><NotebookPen /></span>Note</button>
+              <button className="c-peach" onClick={() => startNote('voice')} title="Pick the account, then talk: the recording starts at once and the text goes into a new note"><span><Mic /></span>Voice</button>
+              <button className="c-butter" onClick={() => setDlg({ t: 'capture', kind: 'email' })} title="An e-mail (.eml or pasted text) as a new note"><span><Mail /></span>E-mail</button>
+              <button className="c-mint" onClick={() => setDlg({ t: 'capture', kind: 'ics' })} title="A meeting invitation (.ics) as a new note"><span><CalendarPlus /></span>Invitation</button>
+              <button className="c-lilac" onClick={() => setDlg({ t: 'teams' })} title="A Teams meeting transcript (.vtt or copied text) as a new note"><span><Users /></span>Transcript</button>
+            </div>
+            <button className="bx-drop" onClick={() => { fileKind.current = 'email'; fileRef.current?.click(); }}>
+              <FileUp className="w-4 h-4" />Drop an e-mail, an invitation, a Teams transcript (.vtt) or files anywhere
+            </button>
+            <input ref={fileRef} type="file" hidden accept=".eml,.ics,.vtt,message/rfc822,text/calendar,text/vtt"
+              onChange={(e) => { void openFile(e.target.files?.[0], fileKind.current); e.target.value = ''; }} />
+            {notice && <p className="bx-err" role="alert">{notice}</p>}
+          </section>
+
+          {/* ASK */}
+          <section className="bx-card b4 bx-side bx-askcard">
+            <div className="bx-card-h">
+              <h3>Ask</h3>
+              {assistantOn && (
+                <button type="button" className="bx-bubbler-open" onClick={openBubbler} title="Open the Bubbler, the assistant chat">
+                  <BubbleMark size={18} />Open Bubbler<ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            {assistantOn ? (
+              <>
+                <form className="bx-askbox bx-askbox-lg" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
+                  <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything about your accounts…" aria-label="Ask the Bubbler" />
+                  <button type="submit" disabled={!question.trim()} aria-label="Send"><ArrowUp className="w-4 h-4" /></button>
+                </form>
+                <div className="bx-ask-try">Try</div>
+                <div className="bx-ask-sugs">
+                  {SUGGESTIONS.map((q) => (
+                    <button key={q} type="button" className="bx-ask-sug" onClick={() => ask(q)}>{q}<ArrowRight className="w-3.5 h-3.5" /></button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="bx-today-calm bx-off">The assistant is switched off. <Link to="/settings?section=admin">Turn it on in Settings, Admin, Features</Link>.</p>
+            )}
+          </section>
+
+          {/* ACCOUNTS AS BUBBLES */}
+          <section className="bx-card b8 is-link" {...cardLink('/', 'Open all accounts')}>
+            <div className="bx-card-h"><h3>Accounts</h3><span className="bx-count">{shownAccounts.length}</span>
+              <span className="bx-legend">size = notes · colour = health · red ring = overdue · amber dot = opportunities to check</span>
+              <span onClick={(e) => e.stopPropagation()}><IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} /></span>
+              <Link to="/" className="bx-pill bx-pill-ghost">All accounts</Link></div>
+            <div className="bx-hfilter" role="group" aria-label="Filter by health">
+              {visibleHealthFilters(healthTotals, healthFilter).map((f) => (
+                <button key={f.id} type="button" className={`bx-hchip h-${f.id}${healthFilter === f.id ? ' on' : ''}`} aria-pressed={healthFilter === f.id}
+                  onClick={() => setHealthFilter(f.id)}>{f.label} <b>{healthTotals[f.id]}</b></button>
+              ))}
+            </div>
+            <div className="bx-bubbles" ref={setCloud}>
+              {bubbles.map((b) => {
+                const a = accountById.get(b.id);
+                if (!a) return null;
+                const hue = hueOf(a);
+                const od = overdueByAccount.get(a.id) ?? 0;
+                const stale = staleOpportunityCount(a, staleDays);
+                const ring = overdueRingWidth(od);
+                const h = health[String(a.id)];
+                return (
+                  <button
+                    key={a.id}
+                    className={`bx-bub${h ? ` bx-health ${healthClass(h)}` : ''}${od ? ' has-od' : ''}${od >= 5 ? ' is-hot' : ''}`}
+                    style={{ '--ring': `${ring}px`, left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, ...(h ? {} : { background: `hsl(${hue} 70% 91%)`, color: `hsl(${hue} 45% 28%)` }) } as React.CSSProperties}
+                    title={`${maskAccountText(a.name, masked)}${h ? ` · ${healthTooltip(h)}` : ''} · ${a.notes_count ?? 0} notes${od ? `, ${od} overdue ${od === 1 ? 'activity' : 'activities'}` : ''}${stale ? `, ${staleOpportunitiesTooltip(stale, staleDays)}` : ''}`}
+                    onClick={() => { if (longPress.current.fired) { longPress.current.fired = false; return; } navigate(`/?account=${a.id}`); }}
+                    onContextMenu={(e) => { e.preventDefault(); setHealthTarget({ id: a.id, name: maskAccountText(a.name, masked), health: h, x: e.clientX, y: e.clientY }); }}
+                    onPointerDown={(e) => {
+                      if (e.pointerType === 'mouse') return;
+                      const { clientX: x, clientY: y } = e;
+                      longPress.current.fired = false;
+                      longPress.current.timer = window.setTimeout(() => { longPress.current.fired = true; setHealthTarget({ id: a.id, name: maskAccountText(a.name, masked), health: h, x, y }); }, 550);
+                    }}
+                    onPointerUp={() => window.clearTimeout(longPress.current.timer)}
+                    onPointerLeave={() => window.clearTimeout(longPress.current.timer)}
+                  >
+                    {healthBadge(h) && <i className="bx-hbadge" aria-hidden="true">{healthBadge(h) === 'snoozed' ? '\u{1F319}' : '\u{1F4CC}'}</i>}
+                    <span style={{ fontSize: b.r > 44 ? 13 : 11 }}>{b.r > 34 ? maskAccountText(a.name, masked) : initials(a.name)}{a.is_personal && <PersonalLock className="!ml-1" />}</span>
+                    {b.r > 52 && <small>{a.notes_count} notes</small>}
+                    {stale > 0 && <i className="bx-bub-st" aria-hidden="true" />}
+                    <span className="bx-hmore" role="button" aria-label="Health settings" title="Health settings: expected rhythm, snooze, manual level"
+                      onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setHealthTarget({ id: a.id, name: maskAccountText(a.name, masked), health: h, x: r.left, y: r.bottom + 4 }); }}>…</span>
+                  </button>
+                );
+              })}
+            </div>
+            {healthTarget && <HealthPopover target={healthTarget} onClose={() => setHealthTarget(null)} onChanged={(id, nh) => setHealth((prev) => ({ ...prev, [String(id)]: nh }))} />}
+          </section>
+
+          {/* RECENT */}
+          <section className="bx-card b4 bx-side is-link" {...cardLink('/', 'Open accounts')}>
+            <div className="bx-card-h"><h3>Recently active</h3></div>
+            <ul className="bx-list">
+              {recent.map((a) => (
+                <li key={a.id}>
+                  <button onClick={() => navigate(`/?account=${a.id}`)}>
+                    <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>
+                    <span className="tx"><b><span className={ACCOUNT_NAME_CLASS}>{a.name}</span>{a.is_personal && <PersonalLock />}</b><small>{a.notes_count ?? 0} notes · last note {fmtDue(a.last_note_activity?.slice(0, 10))}</small></span>
+                    {(a.open_action_items_count ?? 0) > 0 && <span className="bx-count">{a.open_action_items_count} open</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* ACTIVITIES */}
+          <section className="bx-card b8 is-link" {...cardLink('/activity', 'Open the activities board')}>
+            <div className="bx-card-h"><h3>Activities</h3><span className="bx-count">{columns[0].rows.length + columns[1].rows.length} open</span><Link to="/activity" className="bx-pill bx-pill-ghost">Board</Link></div>
+            <div className="bx-cols">
+              {columns.map((c) => (
+                <div key={c.key} style={{ background: c.tint }}>
+                  <h4>{c.label}</h4>
+                  {c.rows.slice(0, 3).map((a) => (
+                    <Link key={a.id} to={`/activity?edit=${a.id}`} className="bx-kc">
+                      <b>{a.title}</b>
+                      <small>{accountName(a.account_id)}{a.due_date ? ' · ' : ''}<span className={isOverdue(a) ? 'od' : ''}>{isOverdue(a) ? 'Overdue · ' : ''}{fmtDue(a.due_date)}</span></small>
+                    </Link>
+                  ))}
+                  {c.rows.length === 0 && <p className="bx-none">Nothing here</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* PIPELINE */}
+          <section className="bx-card b4 bx-side is-link" {...cardLink('/opportunities', 'Open Opportunities')}>
+            <div className="bx-card-h"><h3>Pipeline</h3><Link to="/opportunities" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link></div>
+            {pipeline.count === 0 ? <p className="bx-none">No open opportunities with a stage yet.</p> : (
+              <>
+                <div className="bx-big">{money(pipeline.total, pipeline.currency)}</div>
+                <small className="bx-sub">open in {pipeline.count} {pipeline.count === 1 ? 'opportunity' : 'opportunities'}</small>
+                <div className="bx-stagebar">{pipeline.parts.map((p) => <i key={p.id} style={{ flex: p.value, background: p.color }} title={`${p.label}: ${money(p.value, pipeline.currency)}`} />)}</div>
+                <div className="bx-stagekey">{pipeline.parts.map((p) => <span key={p.id}><i style={{ background: p.color }} />{p.label}</span>)}</div>
+                {pipeline.hot.length > 0 && (
+                  <div className="bx-hot">
+                    <div className="bx-hot-h">Hottest</div>
+                    {pipeline.hot.map((o) => {
+                      const st = STAGES.find((x) => x.id === o.stage);
+                      return (
+                        <Link key={o.id} to={`/accounts/${o.account_id}`} className="bx-hot-row" title={`${o.title} (${st?.label ?? o.stage})`} onClick={(e) => e.stopPropagation()}>
+                          <i style={{ background: st?.color }} aria-hidden="true" />
+                          <span className="tx"><b>{o.title}</b><small><span className={ACCOUNT_NAME_CLASS}>{o.account_name}</span> · {st?.label ?? o.stage}</small></span>
+                          {o.amount ? <span className="amt">{money(o.amount, o.currency ?? pipeline.currency)}</span> : null}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+                {(byKind.opportunity_stale ?? 0) > 0 && <p className="bx-sub">{byKind.opportunity_stale} not checked for a while</p>}
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
+      {dragging && <div className="bx-dropveil"><FileUp className="w-6 h-6" />Drop the e-mail (.eml), invitation (.ics) or Teams transcript (.vtt)</div>}
+      {dlg?.t === 'pick' && (
+        <AccountPickDialog
+          accounts={accounts ?? []}
+          title={dlg.mode === 'voice' ? 'Voice note: which account?' : 'New note: which account?'}
+          onClose={() => setDlg(null)}
+          onPick={(id) => { const voice = dlg.mode === 'voice'; setDlg(null); navigate(`/?account=${id}&new=1${voice ? '&record=1' : ''}`); }}
+        />
+      )}
+      {dlg?.t === 'teams' && (
+        <TeamsTranscriptDialog
+          accounts={accounts ?? []}
+          initialFile={dlg.file}
+          onClose={() => setDlg(null)}
+          onCreate={(id, draft) => { stashNewNoteDraft(draft); setDlg(null); navigate(`/?account=${id}&new=1`); }}
+        />
+      )}
+      {dlg?.t === 'capture' && (
+        <CaptureDialog kind={dlg.kind} accounts={accounts ?? []} initialFile={dlg.file} initialText={dlg.text} onClose={() => setDlg(null)} />
+      )}
+    </div>
+  );
+}
+
+function initials(name: string) {
+  return name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+}
+
+/** A stable pastel hue per account: its own colour when it has one, else from the name. */
+function hueOf(a: Account): number {
+  const c = a.color?.match(/^#([0-9a-f]{6})$/i)?.[1];
+  if (c) {
+    const r = parseInt(c.slice(0, 2), 16) / 255, g = parseInt(c.slice(2, 4), 16) / 255, b = parseInt(c.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d > 0.05) {
+      const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return Math.round((h * 60 + 360) % 360);
+    }
+  }
+  let h = 0;
+  for (const ch of a.name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return h;
+}

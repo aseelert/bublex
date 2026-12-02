@@ -1,0 +1,1024 @@
+/* ============================================================================
+   layouts.css — full-page workspace TREATMENTS, ported from the v1-v4 note-view
+   design drafts. Every layout renders
+   the SAME real workspace (accounts sidebar + notes list + note content +
+   insights rail) so nothing is lost; the look is driven entirely by
+   html[data-layout=…] overriding the app's design tokens + a few structural
+   tweaks. `insights` (the candy look) is the default and has no block here. Because the app is fully token-driven, overriding --color-* here
+   restyles the whole page (sidebar, notes, content, rail, inputs).
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   GLOBAL NOTE PANEL — 80% content width across ALL layouts.
+   The note detail column (data-note-col) is flex-1 and fills all space between
+   the notes list and the insights rail. We want content to use ~80% of that
+   column, leaving 10% breathing room on each side.
+   ---------------------------------------------------------------------------- */
+
+/* scroll body: 10% breathing room on each side — content uses 80% of the column */
+[data-note-scroll] { padding-inline: 10% !important; }
+
+/* cancel extra left/right spacing on direct children that hardcode their own
+   horizontal gap (NoteViewer p-6 wrapper, AI summary mx-6 box) — the parent
+   padding-inline already provides the 10% margin */
+[data-note-scroll] > .p-6  { padding-left:  0 !important; padding-right:  0 !important; }
+[data-note-scroll] > .mx-6 { margin-left:   0 !important; margin-right:   0 !important; }
+
+/* header bands: override the hardcoded px-6 on every child div */
+[data-note-header] > div { padding-inline: 10% !important; }
+
+/* ----------------------------------------------------------------------------
+   GLOBAL NOTES LIST PANEL — all font sizes +0.5px across every layout.
+   Tailwind JIT generates fixed-px classes so we override each one individually
+   inside [data-notes-list]. Base font-size raised so all em/% children scale.
+   ---------------------------------------------------------------------------- */
+[data-notes-list] { font-size: calc(1em + 0.5px); }
+[data-notes-list] .text-\[9px\]   { font-size: 9.5px  !important; }
+[data-notes-list] .text-\[9\.5px\]{ font-size: 10px   !important; }
+[data-notes-list] .text-\[10px\]  { font-size: 10.5px !important; }
+[data-notes-list] .text-xs        { font-size: 12.5px !important; }
+[data-notes-list] .text-sm        { font-size: 14.5px !important; }
+
+/* ----------------------------------------------------------------------------
+   V3 — BENTO. Light canvas + card-ified surfaces. Palette from v3-bento.html.
+   ---------------------------------------------------------------------------- */
+html[data-layout="bento"] {
+  --color-text-primary:#1B1B22; --color-text-secondary:#3f3f49; --color-text-tertiary:#6b6b76;
+  --color-primary:#2563EB; --color-primary-hover:#1d4ed8; --color-primary-light:#E3ECFF; --color-primary-dark:#1e40af;
+  --color-text-link:#2563EB; --color-border-focus:#2563EB;
+  --color-bg-primary:#FFFFFF; --color-bg-secondary:#ECECF0; --color-bg-tertiary:#F5F5F7;
+  --color-border-light:#E4E4EA; --color-border-medium:#d6d6de;
+  --color-brand-wordmark:none; --color-brand-wordmark-solid:#1B1B22;
+  --radius-lg:16px; --radius-xl:18px; --radius-md:12px;
+  --color-gray-50:#F5F5F7; --color-gray-100:#ECECF0; --color-gray-200:#E4E4EA; --color-gray-300:#d6d6de; --color-gray-400:#a8a8b2;
+  --color-gray-500:#6b6b76; --color-gray-600:#56565f; --color-gray-700:#3f3f49; --color-gray-800:#2a2a31; --color-gray-900:#1B1B22;
+  /* developer-dashboard type system (Fira Sans body) */
+  --font-sans:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+
+/* ============================================================================
+   BENTO DASHBOARD (v3) — a DARK navigation rail + light notes list (flush
+   columns), then the note decomposed into a modular tile grid on a neutral
+   canvas. Faithful to v3-bento.html (Fira Sans/Code, 16px cards, vibrant icon
+   hues, dark rail). The hero note card spans the left; Action Items / Team /
+   Tags / Attachments sit as a 2×2, and the AI Summary spans wide beneath them.
+   ============================================================================ */
+
+/* ---- DARK navigation rail (mock #15151C). Invert the token gray-scale ONLY on
+   the rail so its token-driven text/borders read on dark; the rest of bento
+   stays light. (bg-surface paints transparent, so set an explicit bg.) ---- */
+html[data-chrome="dark"] [data-sidebar],
+html[data-chrome="dark"] .w-64.bg-surface{
+  background:#15151C !important;border-right-color:#26262f !important;
+  --color-bg-primary:#15151C;--color-bg-secondary:#1b1b22;--color-bg-tertiary:#22222c;
+  --color-text-primary:#f4f4f4;--color-text-secondary:#C9C9D2;--color-text-tertiary:#9a9aa6;--color-text-quaternary:#7a7a86;
+  --color-border-light:#26262f;--color-border-medium:#33333d;
+  --color-gray-50:#1b1b22;--color-gray-100:#22222c;--color-gray-200:#26262f;--color-gray-300:#33333d;--color-gray-400:#52525c;
+  --color-gray-500:#9a9aa6;--color-gray-600:#b6b6c2;--color-gray-700:#C9C9D2;--color-gray-800:#e0e0e6;--color-gray-900:#f4f4f4;
+  --g-50:#1b1b22;--g-100:#22222c;--g-200:#26262f;--g-300:#33333d;--g-400:#52525c;--g-500:#9a9aa6;--g-600:#b6b6c2;--g-700:#C9C9D2;--g-800:#e0e0e6;--g-900:#f4f4f4;
+}
+html[data-chrome="dark"] [data-sidebar] .sticky,
+html[data-chrome="dark"] .w-64.bg-surface .sticky{background:#1b1b22 !important}
+html[data-chrome="dark"] [data-sidebar] input,
+html[data-chrome="dark"] .w-64.bg-surface input{background:#22222c;border-color:#33333d;color:#f4f4f4}
+/* account icons sit on a light chip so DARK brand icons (Olympia, Cedar Bay,
+   AXO…) stay visible on the near-black rail; colored icons read fine too */
+html[data-chrome="dark"] [data-sidebar] .p-2.rounded-lg.flex-shrink-0,
+html[data-chrome="dark"] [data-sidebar] .p-1\.5.rounded-lg,
+html[data-chrome="dark"] .w-64.bg-surface .p-2.rounded-lg.flex-shrink-0{
+  background:#eef0f3 !important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+
+/* ---- DARK header to match the rail (the mock keeps nav inside dark chrome) ---- */
+html[data-chrome="dark"] nav.sticky{
+  background:#15151C !important;border-bottom-color:#26262f !important;box-shadow:none;
+  --color-text-primary:#f4f4f4;--color-text-secondary:#C9C9D2;--color-text-tertiary:#9a9aa6;
+  --color-bg-primary:#15151C;--color-bg-secondary:#1b1b22;--color-bg-tertiary:#22222c;
+  --color-gray-50:#1b1b22;--color-gray-100:#22222c;--color-gray-200:#26262f;--color-gray-300:#33333d;--color-gray-400:#52525c;
+  --color-gray-500:#9a9aa6;--color-gray-600:#b6b6c2;--color-gray-700:#C9C9D2;--color-gray-800:#e0e0e6;--color-gray-900:#f4f4f4;
+  --g-50:#1b1b22;--g-100:#22222c;--g-200:#26262f;--g-300:#33333d;--g-400:#52525c;--g-500:#9a9aa6;--g-600:#b6b6c2;--g-700:#C9C9D2;--g-800:#e0e0e6;--g-900:#f4f4f4;
+  --color-brand-wordmark-solid:#f4f4f4;
+}
+
+/* ---- light notes list with white note cards (mock #F4F4F7 list) ---- */
+html[data-layout="bento"] .w-\[400px\].bg-surface{background:#F1F1F4 !important}
+html[data-layout="bento"] .w-\[400px\] .rounded-lg.overflow-hidden.transition-all{background:#fff !important}
+
+/* ---- bento stage (neutral canvas + scroll) ---- */
+.bento-region{flex:1;min-width:0;min-height:0;overflow-y:auto;background:var(--color-bg-secondary);
+  padding:20px 24px 32px;font-family:"Fira Sans",system-ui,sans-serif}
+.bento-region h1,.bento-region h2,.bento-region h3,.bento-region h4{font-family:"Fira Code",ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:-.01em}
+
+/* hide NoteContentPanel's inline summary box — in bento the summary shows in the
+   AI Summary tile instead. When the side panel is collapsed (data-side-collapsed
+   on bento-region), allow the inline box to show inside the note card. */
+html[data-layout="bento"]:not([data-side-collapsed]) [data-note-scroll] .bg-apple-blue-50.rounded-lg{display:none !important}
+
+/* stage top — breadcrumb */
+.bento-stage-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px}
+.bento-crumb{display:flex;align-items:center;gap:7px;font-family:"Fira Code",monospace;font-size:12px;color:var(--color-gray-500)}
+.bento-crumb b{color:var(--color-gray-700);font-weight:600}
+.bento-crumb .mono{color:var(--color-gray-500)}
+.bento-crumb svg{color:var(--color-gray-400)}
+
+/* GRID: note hero (cols 1-2, full height) · context tiles in cols 3-4 —
+   Action | Team / Tags | Customers / Keywords | Attachments · AI Summary wide.
+   Fixed-height rows so each tile BODY scrolls internally. */
+/* note hero (cols 1-2) gets ~15% more width; the context cards (cols 3-4) are
+   narrower so they don't read as oversized */
+/* two-column dashboard: LEFT = a strip of actionable/link boxes (Action Items ·
+   Links · External Links) above the note hero; RIGHT = people + metadata cards */
+.bento-cols{display:flex;gap:14px;height:calc(100vh - 70px - 118px);min-height:600px}
+.bento-main{flex:1.75;min-width:0;display:flex;flex-direction:column;gap:14px}
+.bento-topstrip{flex:none;height:188px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.bento-topstrip .bento-tile{padding:11px 13px}
+.bento-topstrip .bento-thead{margin-bottom:7px}
+/* compact action-item rows so at least ~3 fit in the small box (rest scroll) */
+.bento-topstrip .bento-ai-item{padding:2px;gap:8px}
+.bento-topstrip .bento-ai-text{gap:2px}
+.bento-topstrip .bento-ai-title{font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.bento-topstrip .bento-stat{font-size:9px;padding:1px 6px}
+.bento-topstrip .bento-tbody{gap:6px}
+/* top strip is narrow: keep every header on ONE line, shrink row text + spacing so
+   Action Items, Related Notes and Links stay readable instead of wrapping/clipping */
+.bento-topstrip{grid-template-columns:minmax(0,1.4fr) minmax(0,1.25fr) minmax(0,.9fr);gap:10px}
+.bento-topstrip .bento-tile{padding:9px 10px}
+.bento-topstrip .bento-thead{gap:6px;margin-bottom:5px;min-width:0;flex-wrap:nowrap}
+.bento-topstrip .bento-ticon{display:none}
+.bento-topstrip .bento-tlabel{font-size:9.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bento-topstrip .bento-tcount{font-size:10px;padding:1px 6px;white-space:nowrap;flex:none}
+.bento-topstrip .bento-add{margin-left:2px;padding:2px 6px;font-size:10px}
+.bento-topstrip .bento-empty-line{font-size:11px}
+.bento-topstrip .bento-tbody{gap:1px}
+.bento-topstrip .bento-link-row{gap:2px}
+.bento-topstrip .bento-link{gap:5px;padding:3px 4px;border-radius:6px}
+.bento-topstrip .bento-link-t{font-size:11px;line-height:1.25}
+.bento-topstrip .bento-ltype{font-size:8px;padding:1px 4px;border-radius:4px}
+.bento-topstrip .bento-x{width:15px;height:15px}
+.bento-topstrip .bento-ai-title{font-size:11px}
+.bento-topstrip .bento-ck{width:15px;height:15px;border-radius:5px;margin-top:1px}
+.bento-topstrip .bento-ai-foot{gap:4px}
+.bento-topstrip .bento-due{font-size:9.5px}
+.bento-note{flex:1;min-height:0}
+/* per-service icon (Mural / Box / Sharetribe / Salesforce…) in External Links */
+.bento-svc{display:inline-flex;align-items:center;flex:none}
+.bento-svc svg{width:14px;height:14px}
+/* ── collapsed bento side strip ── */
+.bento-side-collapsed{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  width:48px;flex:none;padding:8px 0;
+  border-left:1px solid var(--color-border-light);
+  background:var(--color-bg-primary);
+}
+.bento-side-toggle{
+  display:grid;place-items:center;width:32px;height:32px;border-radius:8px;
+  border:none;background:none;cursor:pointer;
+  color:var(--color-gray-500);transition:background .15s,color .15s;
+}
+.bento-side-toggle:hover{background:var(--color-gray-100);color:var(--color-gray-900)}
+.bento-side-icon-btn{
+  position:relative;display:grid;place-items:center;width:34px;height:34px;
+  border-radius:9px;border:none;background:none;cursor:pointer;transition:background .15s;
+}
+.bento-side-icon-btn:hover{background:var(--color-gray-100)}
+.bento-side-badge{
+  position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;padding:0 3px;
+  font-size:9px;font-weight:700;line-height:15px;text-align:center;
+  background:#3b82f6;color:#fff;border-radius:99px;
+}
+.bento-side-tooltip{
+  position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light);
+  border-radius:7px;padding:4px 9px;font-size:11.5px;font-weight:500;
+  color:var(--color-gray-900);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12);
+  pointer-events:none;opacity:0;transition:opacity .12s;
+  z-index:50;
+}
+.group:hover .bento-side-tooltip{opacity:1}
+
+/* ── expanded bento side grid ── */
+.bento-side{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:14px}
+.bento-side .t-team{grid-area:1 / 1 / 2 / 2}
+.bento-side .t-customer{grid-area:1 / 2 / 2 / 3}
+.bento-side .t-tagskw{grid-area:2 / 1 / 3 / 2}
+.bento-side .t-attach{grid-area:2 / 2 / 3 / 3}
+.bento-side .t-ai{grid-area:3 / 1 / 4 / 3}
+.bento-side .t-ai-ph{grid-area:3 / 1 / 4 / 3}
+
+/* Tags + Keywords share one cell as two smaller stacked cards */
+.bento-pair{display:flex;flex-direction:column;gap:14px;min-height:0}
+.bento-pair .bento-tile{flex:1;min-height:0}
+.bento-tile-sm{padding:12px 14px}
+.bento-tile-sm .bento-thead{margin-bottom:8px}
+
+/* Links (related notes) tile */
+.bento-link-row{display:flex;align-items:center;gap:4px}
+.bento-link{flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:none;border:none;text-align:left;cursor:pointer;padding:6px 7px;border-radius:8px;color:var(--color-gray-800)}
+.bento-link:hover{background:#EEF3FF}
+.bento-link .ar{color:var(--color-gray-400);flex:none}
+.bento-link-t{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bento-ltype{flex:none;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:2px 6px;border-radius:5px}
+.bento-ltype.lt-related{background:#E3ECFF;color:#1D4ED8}
+.bento-ltype.lt-follows{background:#DCF3EA;color:#15803d}
+.bento-ltype.lt-blocks{background:#FBE3E3;color:#B91C1C}
+.bento-ltype.lt-ref{background:#ECECF0;color:#56565f}
+.bento-ltype.lt-dup{background:#F1E7FE;color:#7C3AED}
+
+/* every tile body scrolls inside its tile (header + add-form + footer stay put) */
+.bento-tbody{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.bento-tbody.bento-tagcloud{flex-direction:row;flex-wrap:wrap;gap:7px;align-content:flex-start}
+.bento-tbody.bento-attgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;align-content:flex-start}
+
+/* "+ Add" affordance in each tile header + the inline add form / pickers */
+.bento-add{margin-left:8px;display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;
+  font-family:"Fira Code",monospace;color:#2563EB;background:#E3ECFF;border:none;border-radius:7px;padding:3px 8px;cursor:pointer;flex:none}
+.bento-add:hover{background:#d3e0ff}
+.bento-add.on{background:#FBE3E3;color:#B91C1C}
+.bento-add:disabled{opacity:.6;cursor:default}
+.bento-tile.alt .bento-add{background:var(--color-bg-primary)}
+.bento-addform{display:flex;flex-direction:column;gap:6px;padding:8px;margin-bottom:8px;border:1px solid #BCD0FF;background:#F3F7FF;border-radius:10px;flex:none}
+.bento-tile.alt .bento-addform{background:var(--color-bg-primary)}
+.bento-addform .row{display:flex;gap:6px;align-items:center}
+.bento-input{flex:1;min-width:0;font-size:12px;border:1px solid var(--color-border-medium);background:var(--color-bg-primary);border-radius:7px;padding:5px 8px;color:var(--color-gray-800);font-family:"Fira Sans",sans-serif}
+.bento-btn{font-size:11.5px;font-weight:600;font-family:"Fira Code",monospace;border-radius:7px;padding:5px 10px;background:#E4E4EA;color:#3f3f49;border:none;cursor:pointer;flex:none}
+.bento-btn.primary{background:#2563EB;color:#fff}
+.bento-btn:disabled{opacity:.5;cursor:default}
+.bento-pickscroll{display:flex;flex-direction:column;gap:2px;max-height:150px;overflow-y:auto}
+.bento-pickrow{display:flex;align-items:center;gap:8px;text-align:left;font-size:12.5px;color:var(--color-gray-800);background:none;border:none;border-radius:6px;padding:5px 6px;cursor:pointer}
+.bento-pickrow:hover{background:#EEF3FF}
+.bento-pickrow .grow{flex:1;min-width:0}
+.bento-pickrow em{color:var(--color-gray-500);font-style:normal}
+.bento-pickrow svg{color:#2563EB;flex:none}
+/* remove (x) affordances */
+.bento-x{flex:none;width:18px;height:18px;border-radius:5px;display:grid;place-items:center;color:var(--color-gray-400);background:none;border:none;cursor:pointer}
+.bento-x:hover{color:#DC2626;background:#FBE3E3}
+.hidden{display:none}
+
+/* cards */
+.bento-card,.bento-tile{background:var(--color-bg-primary);border:1px solid var(--color-border-light);border-radius:16px;
+  box-shadow:0 1px 2px rgba(20,20,30,.05),0 1px 3px rgba(20,20,30,.04)}
+.bento-card{overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.bento-card > *{flex:1;min-height:0}                     /* NoteContentPanel fills the hero card */
+.bento-tile{padding:16px 18px;display:flex;flex-direction:column;min-height:0;overflow:hidden;transition:box-shadow .16s,transform .16s,border-color .16s}
+.bento-tile:hover{box-shadow:0 2px 6px rgba(20,20,30,.06),0 8px 24px rgba(20,20,30,.07);transform:translateY(-2px);border-color:#DDE3F1}
+.bento-tile.alt{background:var(--color-bg-tertiary)}
+
+/* tile header */
+.bento-thead{display:flex;align-items:center;gap:9px;margin-bottom:12px;flex:none}
+.bento-ticon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+.bento-tlabel{font-family:"Fira Code",monospace;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--color-gray-500);font-weight:600;margin:0}
+.bento-tcount{margin-left:auto;font-family:"Fira Code",monospace;font-size:11px;color:var(--color-gray-500);background:var(--color-bg-tertiary);padding:2px 8px;border-radius:99px;font-weight:600}
+.bento-tile.alt .bento-tcount{background:var(--color-bg-primary)}
+.bento-empty-line{font-size:12.5px;color:var(--color-gray-400);font-style:italic;margin:0}
+/* icon hues */
+.ic-blue{background:#E3ECFF;color:#2563EB}.ic-violet{background:#F1E7FE;color:#7C3AED}
+.ic-emerald{background:#DCF3EA;color:#059669}.ic-amber{background:#FCEEDD;color:#D97706}
+.ic-rose{background:#FBE3E3;color:#DC2626}.ic-cyan{background:#E0F2F4;color:#0E7490}
+
+/* action items tile */
+.bento-ai-item{display:flex;gap:8px;align-items:flex-start;width:100%;padding:3px;border-radius:8px}
+.bento-ai-item:hover{background:var(--color-bg-tertiary)}
+.bento-ck{width:18px;height:18px;border-radius:6px;border:1.5px solid #C4C4CE;flex:none;margin-top:2px;display:grid;place-items:center;color:#fff}
+.bento-ck.done{background:#059669;border-color:#059669}
+.bento-ai-text{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;text-align:left;background:none;border:none;cursor:pointer;padding:0}
+.bento-ai-row1{display:flex;align-items:baseline;gap:6px;min-width:0}
+.bento-ai-row1 .bento-stat{flex:none;align-self:flex-start}
+.bento-ai-title{flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--color-gray-800);line-height:1.3}
+.bento-ai-item.done .bento-ai-title{text-decoration:line-through;color:var(--color-gray-400)}
+.bento-ai-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bento-mini-av{width:18px;height:18px;border-radius:99px;background:#E3ECFF;color:#1D4ED8;font-size:9px;font-weight:700;display:grid;place-items:center}
+.bento-stat{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:2px 7px;border-radius:99px;align-self:flex-start}
+.bento-stat.st-open{background:#E3ECFF;color:#1D4ED8}.bento-stat.st-prog{background:#FCEEDD;color:#B45309}
+.bento-stat.st-done{background:#DCF3EA;color:#15803d}.bento-stat.st-cancel{background:#F0F0F2;color:#6b6b76}
+.bento-due{font-family:"Fira Code",monospace;font-size:10.5px;color:var(--color-gray-500);display:inline-flex;align-items:center;gap:3px}
+.bento-due.over{color:#DC2626;font-weight:600}
+.bento-progress{margin-top:12px;padding-top:12px;border-top:1px solid var(--color-border-light);flex:none}
+.bento-pbar{height:7px;border-radius:99px;background:var(--color-bg-tertiary);overflow:hidden}
+.bento-pfill{height:100%;border-radius:99px;background:linear-gradient(90deg,#059669,#34D399)}
+.bento-pmeta{display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--color-gray-500);font-family:"Fira Code",monospace}
+
+/* team tile */
+.bento-team{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0}
+.bento-member{display:flex;align-items:center;gap:9px;min-width:0}
+.bento-av{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700;font-family:"Fira Code",monospace;font-size:10.5px;flex:none}
+.bento-member-txt{min-width:0}
+.bento-member-txt b{font-size:11.5px;font-weight:600;color:var(--color-gray-900);display:block;line-height:1.25;overflow-wrap:anywhere}
+.bento-role{font-size:10.5px;color:var(--color-gray-500);display:flex;align-items:center;gap:5px;line-height:1.2;overflow-wrap:anywhere}
+.bento-rdot{width:7px;height:7px;border-radius:50%;flex:none}
+
+/* tags / keywords tile — chip cloud with inline remove */
+.bento-tag{font-size:12px;font-weight:600;padding:4px 6px 4px 11px;border-radius:99px;background:#E3ECFF;color:#1D4ED8;
+  display:inline-flex;align-items:center;gap:4px}
+.bento-tag::before{content:"#";opacity:.5;font-family:"Fira Code",monospace;font-weight:700}
+.bento-tag.comp{background:#FBE3E3;color:#B91C1C}
+.bento-tagx{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;background:none;border:none;color:inherit;opacity:.55;cursor:pointer;padding:0}
+.bento-tagx:hover{opacity:1;background:rgba(0,0,0,.1)}
+/* keyword "+" = promote to tag */
+.bento-tagx.promote{opacity:.7}
+.bento-tagx.promote:hover{opacity:1;background:rgba(37,99,235,.16);color:#1D4ED8}
+
+/* attachments tile */
+.bento-attgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;align-content:flex-start;overflow-y:auto;min-height:0}
+.bento-att{position:relative;border-radius:9px;border:1px solid var(--color-border-light);overflow:visible;background:var(--color-bg-primary);display:flex;flex-direction:column;text-decoration:none;padding:0;text-align:left}
+.bento-att:hover{border-color:#CBD5F0;box-shadow:0 1px 3px rgba(20,20,30,.08)}
+/* inner clickable area fills the card */
+.bento-att-inner{display:flex;flex-direction:column;flex:1;width:100%;cursor:pointer;padding:0;background:transparent;border:none;text-align:left;border-radius:9px;overflow:hidden}
+/* small, non-stretched preview thumbnails */
+.bento-att-ph{height:44px;background:linear-gradient(135deg,#EEF3FF,#F6ECFF);display:grid;place-items:center;color:#2563EB;overflow:hidden}
+.bento-att-ph img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.bento-att-nm{font-size:9.5px;color:var(--color-gray-600);padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"Fira Code",monospace}
+
+/* in-app attachment preview (image / pdf / text) — no new page */
+.bento-preview-overlay{position:fixed;inset:0;z-index:100;background:rgba(11,14,20,.66);backdrop-filter:blur(2px);display:grid;place-items:center;padding:32px}
+.bento-preview{width:min(900px,92vw);max-height:88vh;background:var(--color-bg-primary);border-radius:14px;border:1px solid var(--color-border-light);box-shadow:0 24px 60px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden}
+.bento-preview-hd{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--color-border-light)}
+.bento-preview-nm{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--color-gray-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"Fira Code",monospace}
+.bento-preview-act{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--color-gray-600);background:none;border:none;cursor:pointer;text-decoration:none}
+.bento-preview-act:hover{background:var(--color-gray-100);color:var(--color-gray-900)}
+.bento-preview-bd{flex:1;min-height:0;overflow:auto;background:var(--color-bg-secondary);display:flex}
+.bento-preview-bd img{margin:auto;max-width:100%;max-height:84vh;object-fit:contain}
+.bento-preview-bd iframe{flex:1;width:100%;height:80vh;border:0;background:#fff}
+.bento-preview-text{margin:0;padding:16px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--color-gray-800);font-family:"Fira Code",ui-monospace,monospace;width:100%}
+.bento-preview-md{padding:16px 20px;font-size:13px;line-height:1.7;color:var(--color-gray-800);width:100%}
+.bento-preview-md h1,.bento-preview-md h2,.bento-preview-md h3{font-weight:600;margin:1.1em 0 .4em;color:var(--color-gray-900)}
+.bento-preview-md h1{font-size:1.25em}.bento-preview-md h2{font-size:1.1em}.bento-preview-md h3{font-size:1em}
+.bento-preview-md p{margin:.5em 0}.bento-preview-md ul,.bento-preview-md ol{padding-left:1.4em;margin:.4em 0}
+.bento-preview-md li{margin:.2em 0}.bento-preview-md code{font-family:ui-monospace,monospace;font-size:.9em;background:var(--color-gray-100);border-radius:3px;padding:1px 4px}
+.bento-preview-md pre{background:var(--color-gray-100);border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:.88em}
+.bento-preview-md blockquote{border-left:3px solid var(--color-gray-300);margin:.5em 0;padding:.2em .8em;color:var(--color-gray-500)}
+.bento-preview-md a{color:var(--color-blue-600);text-decoration:underline}
+.bento-preview-md table{border-collapse:collapse;font-size:.9em;width:100%}.bento-preview-md th,.bento-preview-md td{border:1px solid var(--color-gray-200);padding:4px 8px}
+.bento-preview-msg{margin:auto;color:var(--color-gray-500);font-size:13px}
+
+/* AI summary tile — the original DARK blue accent card (always shows the note's
+   summary, whether generated from the note toolbar or this tile's button); wide */
+.t-ai{background:linear-gradient(160deg,#11132A,#1E2152);border-color:#2A2E66;color:#D6DAFF}
+.t-ai:hover{border-color:#3A3F8A}
+.t-ai .bento-tlabel{color:#9AA0E8}
+.t-ai .bento-ticon.ai{background:rgba(138,180,255,.16);color:#A9B8FF}
+.bento-ai-body{font-size:13px;color:#C3C8F0;line-height:1.62;flex:1;overflow-y:auto;min-height:0}
+.bento-ai-body p{margin:0 0 8px}
+.bento-ai-body h1,.bento-ai-body h2,.bento-ai-body h3{font-size:13.5px;font-weight:700;color:#fff;margin:8px 0 4px;font-family:"Fira Sans",sans-serif}
+.bento-ai-body ul,.bento-ai-body ol{margin:4px 0 8px;padding-left:18px}
+.bento-ai-body li{margin:2px 0}
+.bento-ai-body strong{color:#fff;font-weight:600}
+.bento-ai-body code{background:rgba(138,180,255,.16);color:#C9D4FF;padding:1px 5px;border-radius:5px;font-size:12px}
+.bento-ai-empty{color:#9AA0E8;font-style:italic}
+.bento-ai-body .bento-ai-bubbles{flex:1;color:#8AB4FF}
+.bento-genbtn:disabled .ai-bubbles{color:#C9D4FF}
+.bento-genbtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:rgba(138,180,255,.14);border:1px solid rgba(138,180,255,.3);color:#C9D4FF;font-size:11.5px;font-weight:600;font-family:"Fira Code",monospace;padding:5px 11px;border-radius:9px;cursor:pointer;transition:.14s}
+.bento-genbtn:hover{background:rgba(138,180,255,.24);color:#fff}
+.bento-genbtn:disabled{opacity:.6;cursor:default}
+.bento-genbtn + .bento-genbtn{margin-left:8px}
+.bento-att-tag{position:absolute;top:3px;left:3px;z-index:2;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#EDE9FE;color:#6D28D9}
+.bento-prompt-select{margin-left:auto;display:inline-flex}
+/* Enlarged AI Summary: floats over the whole side grid (no modal, no backdrop); a
+   placeholder keeps its grid cell so the other tiles do not move */
+.bento-expandbtn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(138,180,255,.14);border:1px solid rgba(138,180,255,.3);color:#C9D4FF;cursor:pointer;transition:.14s;margin-left:8px}
+.bento-expandbtn:hover{background:rgba(138,180,255,.24);color:#fff}
+.bento-side .t-ai-expanded{position:absolute;inset:0;z-index:30;grid-area:auto;transform:none;box-shadow:0 18px 48px rgba(10,12,40,.45),0 4px 12px rgba(10,12,40,.3)}
+.bento-side .t-ai-expanded:hover{transform:none}
+.t-ai-expanded .bento-ai-body{font-size:14px;line-height:1.7}
+/* AI Summary header stays on ONE row: the title truncates, the buttons never shrink,
+   and when the card is narrow the model name and the button labels give way to icons. */
+.t-ai{container-type:inline-size}
+.t-ai .bento-thead{flex-wrap:nowrap}
+.t-ai .bento-tlabel{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-ai .bento-genbtn,.t-ai .bento-expandbtn{flex:none;white-space:nowrap}
+.t-ai .bento-prompt-select{min-width:0;flex:0 1 auto}
+.t-ai .bento-expandbtn{margin-left:0}
+@container (max-width:600px){.t-ai .bento-ai-model{display:none}.t-ai .bento-genbtn:not(.bento-genbtn-primary) .bento-btn-lbl{display:none}}
+@container (max-width:420px){.t-ai .bento-btn-lbl{display:none}.t-ai .bento-genbtn{padding:5px 8px}}
+.t-ai .bento-genbtn{margin-left:0}
+.t-ai .bento-prompt-select{margin-left:auto}
+.bento-prompt-select + .bento-genbtn{margin-left:8px}
+
+.bento-empty{flex:1;display:grid;place-items:center;color:var(--color-text-tertiary);font-size:14px;background:var(--color-bg-secondary)}
+
+/* ============================================================================
+   Notes list cards and related-note stacks.
+   --acct is the account colour (set on the notes panel). Depth comes from soft
+   layered shadows and a hairline border instead of hard outlines.
+   ============================================================================ */
+.note-card,
+.note-stack{
+  --sw:var(--color-bg-primary,#fff);
+  --ink:var(--color-text-primary,#1d1d1f);
+  --hair:color-mix(in srgb,var(--ink) 9%,transparent);
+  --shadow-1:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07);
+  --shadow-2:0 4px 8px -2px rgba(16,24,40,.08),0 12px 24px -8px rgba(16,24,40,.14);
+}
+
+.note-card{
+  position:relative;
+  overflow:hidden;
+  border-radius:14px;
+  border:1px solid var(--hair);
+  background:var(--sw);
+  box-shadow:var(--shadow-1);
+  transition:transform .16s ease,box-shadow .18s ease,border-color .16s ease,background .16s ease;
+}
+.note-card:hover{
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--acct,#94a3b8) 28%,var(--hair));
+  box-shadow:var(--shadow-2);
+}
+.note-card.is-selected{
+  transform:none;
+  border-color:transparent;
+  background:color-mix(in srgb,var(--acct,#94a3b8) 6%,var(--sw));
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--acct,#94a3b8) 65%,transparent),0 10px 22px -8px color-mix(in srgb,var(--acct,#94a3b8) 38%,transparent);
+}
+.note-card-head{
+  border-bottom:1px solid var(--hair);
+}
+.note-card.is-selected .note-card-head{
+  background:color-mix(in srgb,var(--acct,#94a3b8) 8%,transparent);
+  border-bottom-color:color-mix(in srgb,var(--acct,#94a3b8) 22%,transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   Stack of related notes
+   --------------------------------------------------------------------------- */
+.note-stack{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  overflow:visible;
+}
+.note-stack.selected{ background:transparent }
+.note-stack-primary{
+  position:relative;
+  z-index:2;
+}
+
+/* Collapsed: two sheets peek out behind the first note. Nothing overlaps the note itself. */
+.note-stack:not(.expanded) .note-stack-primary{ margin-bottom:17px }
+.note-stack:not(.expanded) .note-stack-primary::before,
+.note-stack:not(.expanded) .note-stack-primary::after{
+  content:"";
+  position:absolute;
+  left:10px;
+  right:10px;
+  top:50%;
+  bottom:-7px;
+  border-radius:0 0 14px 14px;
+  border:1px solid color-mix(in srgb,var(--ink) 13%,transparent);
+  background:color-mix(in srgb,var(--ink) 4%,var(--sw));
+  box-shadow:var(--shadow-1);
+  z-index:-1;
+  pointer-events:none;
+  transition:transform .18s ease;
+}
+.note-stack:not(.expanded) .note-stack-primary::after{
+  left:20px;
+  right:20px;
+  bottom:-14px;
+  background:color-mix(in srgb,var(--ink) 8%,var(--sw));
+  z-index:-2;
+}
+.note-stack:not(.expanded):hover .note-stack-primary::before{ transform:translateY(1px) }
+.note-stack:not(.expanded):hover .note-stack-primary::after{ transform:translateY(2px) }
+
+/* The toggle is a small pill under the stack. */
+.note-stack-toggle{
+  position:relative;
+  align-self:center;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  height:26px;
+  margin:6px 0 2px;
+  max-width:100%;
+  padding:0 10px 0 12px;
+  border:1px solid color-mix(in srgb,var(--acct,#3b82f6) 26%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--acct,#3b82f6) 8%,var(--sw));
+  color:color-mix(in srgb,var(--acct,#3b82f6) 78%,var(--ink));
+  cursor:pointer;
+  box-shadow:var(--shadow-1);
+  transition:transform .16s ease,box-shadow .16s ease,background .14s,border-color .14s;
+}
+.note-stack-toggle:hover{
+  background:color-mix(in srgb,var(--acct,#3b82f6) 15%,var(--sw));
+  border-color:color-mix(in srgb,var(--acct,#3b82f6) 45%,transparent);
+  transform:translateY(-1px);
+  box-shadow:var(--shadow-2);
+}
+.note-stack-toggle:focus-visible{
+  outline:2px solid var(--acct,#3b82f6);
+  outline-offset:2px;
+}
+.note-stack-toggle-text{
+  min-width:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-size:10.5px;
+  font-weight:700;
+}
+.note-stack-types{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  flex:none;
+}
+.note-stack-type{
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  height:16px;
+  padding:0 5px;
+  border-radius:999px;
+  font-family:"Fira Code",ui-monospace,monospace;
+  font-size:9.5px;
+  font-weight:800;
+  color:var(--lt);
+  background:color-mix(in srgb,var(--lt) 14%,var(--sw));
+}
+
+/* Expanded: a soft panel in the account colour that holds the thread. */
+.note-stack.expanded{
+  gap:10px;
+  padding:10px 10px 8px;
+  border:1px solid color-mix(in srgb,var(--acct,#3b82f6) 18%,transparent);
+  border-radius:18px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--acct,#3b82f6) 7%,var(--sw)),color-mix(in srgb,var(--acct,#3b82f6) 3.5%,var(--sw)));
+  box-shadow:var(--shadow-1);
+}
+.note-stack.expanded .note-stack-toggle{
+  height:24px;
+  margin:0;
+  padding:0 10px;
+  background:var(--sw);
+}
+
+/* Link-type palette shared by the stack summary, thread rail, chips and card outlines. */
+[data-link-type="related"]{--lt:#3b82f6}
+[data-link-type="follows"]{--lt:#10b981}
+[data-link-type="blocks"]{--lt:#ef4444}
+[data-link-type="references"]{--lt:#8b5cf6}
+[data-link-type="duplicate"]{--lt:#f59e0b}
+
+/* Expanded thread: a tree. Every note sits in the branch of the note it was reached from (the
+   note before it): a line drops from that note's card to the elbow and dot of the next one. */
+.note-stack-cards{
+  position:relative;
+  z-index:2;
+  min-width:0;
+  padding-left:14px;
+}
+/* The line from the head note down to the first related note, passing beside the toggle.
+   It starts 8px behind the head card (hidden by it) so it meets the card's rounded corner.
+   52px = 8px + the 44px between the card and the first note (9px, the 24px toggle, 11px). */
+.note-stack.expanded .note-stack-primary::after{
+  content:"";
+  position:absolute;
+  left:4px;
+  top:calc(100% - 8px);
+  width:2px;
+  height:52px;
+  z-index:-1;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--acct,#3b82f6) 35%,var(--color-bg-primary,#fff));
+  pointer-events:none;
+}
+.note-thread-branch{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  min-width:0;
+  margin:9px 0 0 14px;
+}
+.note-thread-branch.is-root{margin:0}
+.note-thread-branch.is-deep{margin-left:10px}
+.note-thread-branch.is-flat{margin-left:0}
+.note-thread-item{
+  position:relative;
+  min-width:0;
+}
+/* The line from the note before: starts under its card, runs on to the next sibling. */
+.note-thread-item::before{
+  content:"";
+  position:absolute;
+  left:-9px;
+  top:-15px;
+  bottom:-9px;
+  width:2px;
+  margin-left:-1px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--acct,#3b82f6) 35%,var(--color-bg-primary,#fff));
+  pointer-events:none;
+}
+.note-thread-item:last-child::before{
+  bottom:auto;
+  height:27px;
+}
+.note-thread-branch.is-root > .note-thread-item:first-child::before{top:0}
+.note-thread-branch.is-root > .note-thread-item:first-child:last-child::before{height:12px}
+/* Elbow from the line to the label of this note. */
+.note-thread-item::after{
+  content:"";
+  position:absolute;
+  left:-9px;
+  width:9px;
+  top:10px;
+  height:2px;
+  background:var(--lt);
+  opacity:.85;
+  pointer-events:none;
+}
+.note-thread-item[data-link-type="duplicate"]::after{
+  background:none;
+  border-top:2px dashed var(--lt);
+  height:0;
+}
+/* Dot where the elbow leaves the line. */
+.note-thread-link::before{
+  content:"";
+  position:absolute;
+  left:-14px;
+  top:6px;
+  width:10px;
+  height:10px;
+  box-sizing:border-box;
+  border-radius:50%;
+  border:2px solid var(--lt);
+  background:var(--color-bg-primary);
+  pointer-events:none;
+}
+.note-thread-item[data-link-type="blocks"] .note-thread-link::before{
+  background:var(--lt);
+}
+.note-thread-link{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  max-width:100%;
+  height:22px;
+  margin:0 0 4px;
+  padding:0 8px 0 6px;
+  border:1px solid color-mix(in srgb,var(--lt) 35%,white);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--lt) 11%,white);
+  color:color-mix(in srgb,var(--lt) 78%,black);
+  font-size:10px;
+  line-height:1;
+  cursor:pointer;
+  transition:background .14s;
+}
+.note-thread-link:hover{
+  background:color-mix(in srgb,var(--lt) 20%,white);
+}
+.note-thread-link b{
+  flex:none;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  font-size:9px;
+}
+.note-thread-link span{
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  opacity:.85;
+}
+.note-thread-card{
+  position:relative;
+  z-index:1;
+  border-radius:14px;
+}
+.note-thread-item[data-link-type="blocks"] .note-thread-card{
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--lt) 70%,transparent);
+}
+.note-thread-item[data-link-type="duplicate"] .note-thread-card{
+  box-shadow:none;
+  outline:1.5px dashed color-mix(in srgb,var(--lt) 65%,transparent);
+  outline-offset:0;
+  opacity:.78;
+}
+
+/* responsive: collapse to a single column on narrow viewports */
+@media(max-width:1200px){
+  .bento-cols{flex-direction:column;height:auto}
+  .bento-topstrip{grid-template-columns:1fr;height:auto}
+  .bento-side{grid-template-columns:1fr;grid-template-rows:none}
+  .bento-side .t-team,.bento-side .t-customer,.bento-side .t-tagskw,.bento-side .t-attach,.bento-side .t-ai,.bento-side .t-ai-ph{grid-area:auto}
+  .bento-side .t-ai-ph{min-height:200px}
+  .bento-note{min-height:60vh}
+}
+
+/* ============================================================================
+   TOP NAV — the header top line. Shared structure for Insights (light) and
+   Bento (dark chrome): a hairline accent under the bar, nav links as a
+   segmented pill group, tools clustered, attribution muted.
+   ============================================================================ */
+.topnav{position:sticky;box-shadow:none}
+.topnav::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0%,var(--color-primary) 18%,#8b5cf6 55%,#ec4899 82%,transparent 100%);opacity:.55}
+.topnav-links{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  background:var(--color-bg-tertiary);border:1px solid var(--color-border-light)}
+.topnav-link{position:relative;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500;line-height:1.2;
+  color:var(--color-text-secondary);white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.topnav-link:hover{color:var(--color-text-primary);background:color-mix(in srgb,var(--color-bg-primary) 70%,transparent)}
+.topnav-link.is-active{color:var(--color-primary);font-weight:600;background:var(--color-bg-primary);
+  box-shadow:0 1px 2px rgba(16,24,40,.10),0 0 0 1px var(--color-border-light)}
+.topnav-tools{display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:999px;
+  background:var(--color-bg-tertiary);border:1px solid var(--color-border-light)}
+.topnav-attrib{margin-left:4px;border-left:1px solid var(--color-border-light);opacity:.85}
+.topnav-attrib:hover{opacity:1}
+.topnav-version{display:inline-flex;align-items:center;gap:5px;font-size:10px;line-height:1.3;font-weight:600;
+  font-variant-numeric:tabular-nums;color:var(--color-text-secondary);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.topnav-version:hover{color:var(--color-primary)}
+.topnav-version-dot{width:7px;height:7px;border-radius:999px;background:#f59e0b;flex:none}
+html[data-chrome="dark"] .topnav-version{color:#b6b6c2}
+html[data-chrome="dark"] .topnav-version:hover{color:#fff}
+
+/* Bento: dark chrome — glassy pills, blue active state */
+html[data-chrome="dark"] .topnav::after{opacity:.8;
+  background:linear-gradient(90deg,transparent 0%,#2563EB 20%,#7c3aed 60%,#06b6d4 85%,transparent 100%)}
+html[data-chrome="dark"] .topnav-links,
+html[data-chrome="dark"] .topnav-tools{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.09)}
+html[data-chrome="dark"] .topnav-link{color:#b6b6c2}
+html[data-chrome="dark"] .topnav-link:hover{color:#fff;background:rgba(255,255,255,.08)}
+html[data-chrome="dark"] .topnav-link.is-active{color:#fff;background:#2563EB;
+  box-shadow:0 2px 10px rgba(37,99,235,.45),inset 0 1px 0 rgba(255,255,255,.18)}
+html[data-chrome="dark"] .topnav-attrib{border-left-color:rgba(255,255,255,.12)}
+
+/* TOP NAV — active-filter chips (accounts count · person · search · with notes) */
+.topnav-chips{display:flex;align-items:center;gap:6px}
+.topnav-chip{--chip:var(--color-primary);display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;
+  border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;max-width:200px;
+  color:var(--chip);background:color-mix(in srgb,var(--chip) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--chip) 28%,transparent)}
+.topnav-chip b{font-weight:700;font-variant-numeric:tabular-nums}
+.topnav-chip .chip-of{opacity:.6;margin-left:-3px;font-variant-numeric:tabular-nums}
+.topnav-chip .chip-dot{width:6px;height:6px;border-radius:50%;background:var(--chip);box-shadow:0 0 0 3px color-mix(in srgb,var(--chip) 22%,transparent)}
+.topnav-chip .chip-avatar{display:grid;place-items:center;width:18px;height:18px;margin-left:-5px;border-radius:50%;
+  background:var(--chip);color:#fff;font-size:10px;font-weight:700}
+.topnav-chip .chip-count{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-right:-5px;border-radius:999px;
+  background:color-mix(in srgb,var(--chip) 18%,transparent);font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.topnav-chip .chip-q{overflow:hidden;text-overflow:ellipsis;font-style:italic}
+.topnav-chip.chip-accounts{--chip:#2563EB}
+.topnav-chip.chip-person{--chip:#7c3aed}
+.topnav-chip.chip-search{--chip:#d97706}
+.topnav-chip.chip-notes{--chip:#059669}
+/* dark chrome (bento): lift the hues so they read on #15151C */
+html[data-chrome="dark"] .topnav-chip.chip-accounts{--chip:#60a5fa}
+html[data-chrome="dark"] .topnav-chip.chip-person{--chip:#a78bfa}
+html[data-chrome="dark"] .topnav-chip.chip-search{--chip:#fbbf24}
+html[data-chrome="dark"] .topnav-chip.chip-notes{--chip:#34d399}
+html[data-chrome="dark"] .topnav-chip .chip-avatar{color:#15151C}
+
+/* ============================================================================
+   NOTIFICATION CENTER — bell (inside the top-nav tools pill) + modal popup.
+   Panel is portaled to <body>, so it uses the page tokens (light in both layouts).
+   ============================================================================ */
+.notif-bell,.topnav-tool{position:relative;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  color:var(--color-text-secondary);transition:background .15s,color .15s}
+.notif-bell:hover,.notif-bell.is-open,.topnav-tool:hover,.topnav-tool.is-open{background:var(--color-bg-primary);color:var(--color-primary);
+  box-shadow:0 1px 2px rgba(16,24,40,.10),0 0 0 1px var(--color-border-light)}
+/* the tools pill is as tall as the links pill and the Filters pill (36px) */
+.topnav-tools{gap:2px}
+.notif-badge{position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;
+  background:#ef4444;color:#fff;font-size:10px;font-weight:700;line-height:17px;text-align:center;
+  box-shadow:0 0 0 2px var(--color-bg-primary)}
+html[data-chrome="dark"] .topnav .notif-bell,
+html[data-chrome="dark"] .topnav .topnav-tool{color:#b6b6c2}
+html[data-chrome="dark"] .topnav .notif-bell:hover,
+html[data-chrome="dark"] .topnav .notif-bell.is-open,
+html[data-chrome="dark"] .topnav .topnav-tool:hover,
+html[data-chrome="dark"] .topnav .topnav-tool.is-open{background:rgba(255,255,255,.1);color:#fff;box-shadow:none}
+html[data-chrome="dark"] .topnav .notif-badge{box-shadow:0 0 0 2px #15151C}
+
+.notif-panel{position:fixed;width:400px;max-width:calc(100vw - 24px);max-height:min(620px,calc(100vh - 100px));
+  display:flex;flex-direction:column;overflow:hidden;border-radius:16px;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light);
+  box-shadow:0 20px 50px -12px rgba(16,24,40,.28),0 4px 12px rgba(16,24,40,.08);
+  animation:notif-in .16s ease-out}
+@keyframes notif-in{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.notif-head{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 12px 16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--color-primary) 7%,transparent),transparent)}
+.notif-title{display:flex;align-items:center;gap:10px}
+.notif-title h3{font-size:15px;font-weight:650;color:var(--color-text-primary);letter-spacing:-.01em}
+.notif-title-icon{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;
+  background:var(--color-primary-light);color:var(--color-primary)}
+.notif-unread{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;
+  background:var(--color-primary);color:#fff}
+.notif-iconbtn{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;color:var(--color-text-tertiary);
+  transition:background .15s,color .15s}
+.notif-iconbtn:hover{background:var(--color-bg-tertiary);color:var(--color-text-primary)}
+.notif-toolbar{display:flex;gap:6px;padding:0 14px 10px 16px;border-bottom:1px solid var(--color-border-light)}
+.notif-toolbar button{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;
+  font-size:11.5px;font-weight:500;color:var(--color-text-secondary);background:var(--color-bg-tertiary);transition:background .15s,color .15s}
+.notif-toolbar button:hover:not(:disabled){background:var(--color-primary-light);color:var(--color-primary)}
+.notif-toolbar button.is-danger:hover:not(:disabled){background:#FBE3E3;color:#B91C1C}
+.notif-toolbar button:disabled{opacity:.45;cursor:default}
+.notif-list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--color-bg-tertiary)}
+.notif-item{--n:#2563EB;position:relative;display:flex;gap:11px;padding:11px 10px 11px 12px;border-radius:12px;cursor:pointer;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light);transition:box-shadow .15s,border-color .15s}
+.notif-item:hover{border-color:color-mix(in srgb,var(--n) 40%,var(--color-border-light));box-shadow:0 3px 10px rgba(16,24,40,.07)}
+.notif-item.t-error{--n:#dc2626}.notif-item.t-warning{--n:#d97706}.notif-item.t-success{--n:#059669}.notif-item.t-info{--n:#2563EB}
+.notif-item.is-unread::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--n)}
+.notif-item:not(.is-unread){opacity:.78}
+.notif-ico{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;
+  color:var(--n);background:color-mix(in srgb,var(--n) 12%,transparent)}
+.notif-body{flex:1;min-width:0}
+.notif-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-right:18px}
+.notif-row h4{font-size:13px;font-weight:600;color:var(--color-text-primary)}
+.notif-row time{flex:none;font-size:10.5px;color:var(--color-text-tertiary);font-variant-numeric:tabular-nums}
+.notif-body p{margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--color-text-secondary);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.notif-link{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;font-weight:500;color:var(--n)}
+.notif-link:hover{text-decoration:underline}
+.notif-dismiss{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;
+  color:var(--color-text-tertiary);opacity:0;transition:opacity .15s,background .15s}
+.notif-item:hover .notif-dismiss{opacity:1}
+.notif-dismiss:hover{background:var(--color-bg-tertiary);color:var(--color-text-primary)}
+.notif-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 24px;gap:4px}
+.notif-empty-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;margin-bottom:6px;
+  background:var(--color-primary-light);color:var(--color-primary)}
+.notif-empty p{font-size:14px;font-weight:600;color:var(--color-text-primary)}
+.notif-empty small{font-size:12px;color:var(--color-text-tertiary)}
+
+/* ---- Filters button + popup (reuses the notification popup shell) ---- */
+.filter-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:500;
+  color:var(--color-text-secondary);background:var(--color-bg-tertiary);border:1px solid var(--color-border-light);
+  transition:background .15s,color .15s,border-color .15s}
+.filter-btn:hover,.filter-btn.is-open{color:var(--color-text-primary);background:var(--color-bg-primary);border-color:var(--color-border-medium)}
+.filter-btn.is-active{color:var(--color-primary);border-color:color-mix(in srgb,var(--color-primary) 35%,transparent);
+  background:color-mix(in srgb,var(--color-primary) 9%,transparent)}
+.filter-btn-count{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+  background:var(--color-primary);color:#fff;font-size:10.5px;font-weight:700}
+html[data-chrome="dark"] .topnav .filter-btn{color:#b6b6c2;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.09)}
+html[data-chrome="dark"] .topnav .filter-btn:hover,
+html[data-chrome="dark"] .topnav .filter-btn.is-open{color:#fff;background:rgba(255,255,255,.1)}
+html[data-chrome="dark"] .topnav .filter-btn.is-active{color:#93c5fd;background:rgba(37,99,235,.18);border-color:rgba(96,165,250,.4)}
+
+.filter-panel{width:340px}
+.notif-unread.is-muted{background:var(--color-bg-tertiary);color:var(--color-text-tertiary)}
+.filter-body{display:flex;flex-direction:column;gap:10px;padding:4px 14px 14px;background:var(--color-bg-primary)}
+.filter-field label{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:11px;font-weight:600;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-tertiary)}
+.filter-field select{width:100%;height:36px;padding:0 10px;border-radius:10px;font-size:13px;color:var(--color-text-primary);
+  background:var(--color-bg-tertiary);border:1px solid var(--color-border-light);outline:none}
+.filter-field select:focus{border-color:var(--color-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-primary) 18%,transparent)}
+.filter-switch{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;cursor:pointer;
+  background:var(--color-bg-tertiary);border:1px solid var(--color-border-light);transition:border-color .15s,background .15s}
+.filter-switch:hover{border-color:var(--color-border-medium)}
+.filter-switch.is-on{background:color-mix(in srgb,var(--color-primary) 8%,transparent);border-color:color-mix(in srgb,var(--color-primary) 35%,transparent)}
+.filter-switch-ico{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;
+  background:var(--color-bg-primary);color:var(--color-text-secondary);border:1px solid var(--color-border-light)}
+.filter-switch.is-on .filter-switch-ico{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+.filter-switch-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.filter-switch-text b{font-size:13px;font-weight:600;color:var(--color-text-primary)}
+.filter-switch-text small{font-size:11.5px;color:var(--color-text-tertiary)}
+.filter-switch-track{flex:none;width:34px;height:20px;padding:2px;border-radius:999px;background:var(--color-gray-300);transition:background .15s}
+.filter-switch-track span{display:block;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.filter-switch.is-on .filter-switch-track{background:var(--color-primary)}
+.filter-switch.is-on .filter-switch-track span{transform:translateX(14px)}
+/* Saved views section of the Filters menu */
+.sv-section label{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:11px;font-weight:600;color:var(--color-text-secondary)}
+.sv-empty{margin:0 0 6px;font-size:12px;color:var(--color-text-tertiary)}
+.sv-list{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:4px;max-height:168px;overflow-y:auto}
+.sv-item{display:flex;align-items:center;gap:2px;border:1px solid var(--color-border-light);border-radius:10px;padding:2px 4px 2px 2px;background:var(--color-bg-primary)}
+.sv-item.is-active{border-color:var(--color-primary);background:color-mix(in srgb,var(--color-primary) 8%,transparent)}
+.sv-apply{flex:1;min-width:0;text-align:left;padding:6px 8px;font-size:13px;color:var(--color-text-primary);border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-apply:hover{background:var(--color-bg-secondary)}
+.sv-icon{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;color:var(--color-text-tertiary);flex-shrink:0}
+.sv-icon:hover{background:var(--color-bg-secondary);color:var(--color-text-primary)}
+.sv-save{display:flex;gap:6px}
+.sv-input{flex:1;min-width:0;height:32px;padding:0 10px;border-radius:10px;font-size:13px;color:var(--color-text-primary);background:var(--color-bg-primary);border:1px solid var(--color-border-medium)}
+.sv-input:disabled{opacity:.5}
+.sv-savebtn{height:32px;padding:0 12px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;background:var(--color-primary);flex-shrink:0}
+.sv-savebtn:disabled{opacity:.45;cursor:not-allowed}
+.sv-error{margin:6px 0 0;font-size:12px;color:#B91C1C}
+.filter-foot{padding:10px 14px;border-top:1px solid var(--color-border-light);background:var(--color-bg-primary)}
+.filter-clear{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;height:34px;border-radius:10px;
+  font-size:12.5px;font-weight:600;color:var(--color-text-secondary);background:var(--color-bg-tertiary);transition:background .15s,color .15s}
+.filter-clear:hover:not(:disabled){background:#FBE3E3;color:#B91C1C}
+.filter-clear:disabled{opacity:.5;cursor:default}
+
+/* removable chips */
+.topnav-chip .chip-x{display:grid;place-items:center;width:16px;height:16px;margin-right:-5px;border-radius:50%;
+  color:var(--chip);opacity:.65;transition:opacity .15s,background .15s}
+.topnav-chip .chip-x:hover{opacity:1;background:color-mix(in srgb,var(--chip) 22%,transparent)}
+
+/* ---- Workspace popup (layout switcher): same shell as the notification popup ---- */
+.layout-panel{width:340px}
+.layout-label{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:2px}
+.layout-list{display:flex;flex-direction:column;gap:8px;padding:12px 10px 12px;border-top:1px solid var(--color-border-light);background:var(--color-bg-tertiary)}
+.layout-list .layout-label{padding:0 4px}
+.layout-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:12px;cursor:pointer;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light);transition:border-color .15s,box-shadow .15s}
+.layout-row:hover{border-color:var(--color-border-medium);box-shadow:0 3px 10px rgba(16,24,40,.07)}
+.layout-row.is-on{border-color:color-mix(in srgb,var(--color-primary) 55%,transparent);
+  background:color-mix(in srgb,var(--color-primary) 8%,var(--color-bg-primary))}
+.layout-row-name{display:block;font-size:13px;font-weight:600;color:var(--color-text-primary)}
+.layout-row-desc{display:block;font-size:11.5px;line-height:1.35;color:var(--color-text-tertiary)}
+.layout-foot{padding:12px 14px 14px;border-top:1px solid var(--color-border-light);background:var(--color-bg-primary)}
+.layout-foot .layout-label{margin-bottom:8px}
+
+/* ============================================================================
+   TODAY DIGEST (BL-009) — bell extras + the Today page. Page tokens only, so it
+   follows every layout and light/dark mode.
+   ============================================================================ */
+.notif-toolbar-link{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;font-size:11.5px;font-weight:500;
+  color:var(--color-primary);background:var(--color-primary-light)}
+.notif-toolbar-link:hover{text-decoration:underline}
+.notif-item.has-actions .notif-row{padding-right:50px}
+.notif-actions{position:absolute;top:6px;right:6px;display:flex;gap:2px}
+.notif-actions button{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;color:var(--color-text-tertiary);
+  transition:background .15s,color .15s}
+.notif-actions button:hover{background:var(--color-bg-tertiary);color:var(--color-text-primary)}
+.notif-more{display:flex;align-items:center;justify-content:center;gap:4px;padding:8px;font-size:12px;font-weight:500;color:var(--color-primary)}
+.notif-more:hover{text-decoration:underline}
+.notif-undo{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;font-size:12px;
+  color:var(--color-text-secondary);background:var(--color-bg-primary);border-top:1px solid var(--color-border-light)}
+.notif-undo button{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--color-primary)}
+.notif-undo.is-error{color:var(--color-error)}
+
+.today-logo{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--color-primary-light);color:var(--color-primary)}
+.today-tool{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;
+  color:var(--color-text-secondary);background:var(--color-bg-primary);border:1px solid var(--color-border-light);transition:background .15s,color .15s,border-color .15s}
+.today-tool:hover:not(:disabled){color:var(--color-text-primary);border-color:var(--color-border-medium)}
+.today-tool.is-on{color:var(--color-primary);border-color:color-mix(in srgb,var(--color-primary) 40%,transparent);background:var(--color-primary-light)}
+.today-tool.is-danger:hover:not(:disabled){color:var(--color-error);border-color:var(--color-error)}
+.today-tool:disabled{opacity:.45;cursor:default}
+.today-undo{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:10px;font-size:13px;color:var(--color-text-primary);
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light)}
+.today-undo button:not(.today-icon){display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--color-primary)}
+.today-card{background:var(--color-bg-primary);border:1px solid var(--color-border-light);border-radius:14px;overflow:hidden}
+.today-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 24px;text-align:center}
+.today-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;
+  border-bottom:1px solid var(--color-border-light);background:var(--color-bg-tertiary)}
+.today-collapse{display:inline-flex;align-items:center;gap:8px;color:var(--color-text-primary)}
+.today-collapse h2{font-size:14px;font-weight:650}
+.today-count{min-width:22px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;text-align:center;
+  color:var(--color-text-secondary);background:var(--color-bg-primary);border:1px solid var(--color-border-light)}
+.today-hint{font-size:12px;color:var(--color-text-tertiary)}
+.today-list{list-style:none;margin:0;padding:0}
+.today-row{--n:#2563EB;position:relative;display:flex;align-items:center;gap:12px;padding:9px 14px 9px 16px;
+  border-bottom:1px solid var(--color-border-light)}
+.today-row:last-child{border-bottom:0}
+.today-row:hover{background:var(--color-bg-tertiary)}
+.today-row.t-error{--n:#dc2626}.today-row.t-warning{--n:#d97706}.today-row.t-info{--n:#2563EB}
+.today-row::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--n)}
+.today-row.is-muted{opacity:.7}
+.today-row.is-muted::before{background:var(--color-border-medium)}
+.today-ico{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:var(--n);
+  background:color-mix(in srgb,var(--n) 12%,transparent)}
+.today-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;cursor:pointer}
+.today-title{max-width:100%;font-size:13.5px;font-weight:600;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-main:hover .today-title{color:var(--color-primary)}
+.today-sub{max-width:100%;font-size:12px;color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-actions{flex:none;display:flex;align-items:center;gap:6px}
+.today-state{font-size:11.5px;color:var(--color-text-tertiary)}
+.today-btn{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:7px;font-size:12px;font-weight:500;
+  color:var(--color-text-secondary);background:var(--color-bg-primary);border:1px solid var(--color-border-light)}
+.today-btn:hover{color:var(--color-text-primary);border-color:var(--color-border-medium)}
+.today-btn.is-done:hover{color:var(--color-success);border-color:var(--color-success)}
+.today-snooze{display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 4px 0 8px;border-radius:7px;color:var(--color-text-tertiary);
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light)}
+.today-snooze button{height:20px;padding:0 5px;border-radius:5px;font-size:11.5px;font-weight:600;color:var(--color-text-secondary)}
+.today-snooze button:hover{background:var(--color-bg-tertiary);color:var(--color-primary)}
+.today-icon{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;color:var(--color-text-tertiary)}
+.today-icon:hover{background:var(--color-bg-tertiary);color:var(--color-text-primary)}
+.today-more{display:block;width:100%;padding:8px;font-size:12.5px;font-weight:500;color:var(--color-primary);border-top:1px solid var(--color-border-light)}
+.today-more:hover{background:var(--color-bg-tertiary)}
+@media (max-width:720px){
+  .today-row{flex-wrap:wrap}
+  .today-actions{width:100%;justify-content:flex-end}
+}
+
+/* ---- Collapsible side tiles: only the header stays, like the Insights rail cards ---- */
+.bento-tchev{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;
+  border-radius:6px;color:var(--color-gray-500);cursor:pointer}
+.bento-tchev:hover{background:var(--color-gray-100);color:var(--color-gray-900)}
+.t-ai .bento-tchev{color:#9AA0E8}
+.t-ai .bento-tchev:hover{background:rgba(138,180,255,.16);color:#fff}
+.bento-tile.is-closed{align-self:start;flex:none}
+.bento-tile.is-closed > :not(.bento-thead){display:none}
+.bento-tile.is-closed .bento-thead{margin-bottom:0}
+.bento-tile.is-closed .bento-add,.bento-tile.is-closed .bento-expandbtn,.bento-tile.is-closed .bento-genbtn,.bento-tile.is-closed .bento-prompt-select{display:none}
+.bento-pair .bento-tile.is-closed{flex:none}
+
+/* ---- Side panel arrow (like the Insights rail): ▸ (in the breadcrumb row) collapses everything to the right, ◂ brings it back ---- */
+.bento-side-arrow{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--color-border-light);background:var(--color-bg-primary);color:var(--color-gray-600);transition:background .15s,color .15s}
+.bento-side-arrow:hover{background:var(--color-gray-100);color:var(--color-gray-900)}
+
+/* Search results (Insights and classic layouts; Bubble styles live in bubble/pages-search-report-stats.css) */
+html:not([data-layout="bubble"]) .sv-match{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--color-bg-secondary);color:var(--color-text-secondary)}
+html:not([data-layout="bubble"]) .sv-match-both{background:color-mix(in srgb,var(--color-primary) 12%,transparent);color:var(--color-primary)}
+html:not([data-layout="bubble"]) .sv-meta > .sv-match{margin-left:auto}
+html:not([data-layout="bubble"]) .sv-result mark{background:#FDE68A;color:inherit;border-radius:3px;padding:0 2px}
+.sv-field input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}

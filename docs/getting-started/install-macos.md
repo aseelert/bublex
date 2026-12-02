@@ -1,0 +1,229 @@
+# Install on macOS
+
+This guide takes you from a fresh Mac to Bublex running in your browser. It takes about 15 minutes, most of it waiting for downloads.
+
+You install Bublex with `git clone` and start it with one script. Homebrew is only used for the tools Bublex needs (Python, Node, Git). A Homebrew package of Bublex itself exists as a [beta](install-homebrew.md), but the clone is the tested way.
+
+## The short version
+
+```bash
+# 1. Tools
+brew install python@3.11 node git
+brew install ollama            # then open the Ollama app once
+
+# 2. Get Bublex into a folder you keep
+mkdir -p ~/GitHub && cd ~/GitHub
+git clone https://github.com/aseelert/bublex.git
+cd bublex
+
+# 3. Set it up (Python environment and web packages)
+./scripts/bublex.sh setup
+
+# 4. The two AI models (one-time download, a few GB)
+ollama pull llama3.2
+ollama pull mxbai-embed-large
+
+# 5. Start it
+./scripts/bublex.sh start
+```
+
+Then open <http://localhost:5173>. The steps below explain each part.
+
+!!! note "Before you start"
+    Have a look at the [Requirements](requirements.md). You need a few GB of free disk space for the AI models, and 16 GB of memory is recommended.
+
+## 1. Install the tools
+
+=== "With Homebrew (recommended)"
+
+    If you do not have Homebrew yet, install it from [brew.sh](https://brew.sh):
+
+    ```bash
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    ```
+
+    Then install Python, Node and Git:
+
+    ```bash
+    brew install python@3.11 node git
+    ```
+
+=== "Manual downloads"
+
+    - **Python 3.11**: [python.org/downloads](https://www.python.org/downloads/) (install the `.pkg`)
+    - **Node.js 18 or newer**: [nodejs.org](https://nodejs.org/)
+    - **Git**: comes with the Xcode Command Line Tools, `xcode-select --install`
+
+**Ollama:** download it from [ollama.com](https://ollama.com) (or `brew install ollama`) and open it once. It then runs in the menu bar and answers at `http://localhost:11434`.
+
+Check that everything is there:
+
+```bash
+python3.11 --version
+node --version
+git --version
+ollama --version
+```
+
+## 2. Get the code
+
+Put Bublex in a folder you will keep. We recommend `~/GitHub`: the menu bar app finds it there by itself, and the update steps in the app name this folder.
+
+```bash
+mkdir -p ~/GitHub
+cd ~/GitHub
+git clone https://github.com/aseelert/bublex.git
+cd bublex
+pwd        # shows the full path, for example /Users/you/GitHub/bublex
+```
+
+Run all further commands **inside this folder**. Do not move or rename it later: your data (the `database/` folder), the update commands and the menu bar app all point to it. If you want it somewhere else, clone again and copy `database/` over while Bublex is stopped.
+
+## 3. Set up Bublex
+
+One command creates the Python environment (`backend/venv`, with Python 3.11), installs the backend packages and runs `npm install` for the web interface:
+
+```bash
+./scripts/bublex.sh setup
+```
+
+You can run it again at any time. It repairs a broken environment, for example after a Python upgrade. `start` also installs missing packages by itself when the package lists change.
+
+??? note "Doing it by hand instead"
+    ```bash
+    python3.11 -m venv backend/venv
+    backend/venv/bin/pip install --upgrade pip
+    backend/venv/bin/pip install -r backend/requirements.txt
+    cd frontend && npm install && cd ..
+    ```
+    The environment must be at exactly `backend/venv`; a `backend/.venv` is ignored.
+
+## 4. Download the AI models
+
+```bash
+ollama pull llama3.2            # writes summaries, rewrites and answers
+ollama pull mxbai-embed-large   # search by meaning
+ollama list
+```
+
+You can pick another writing model later in **Settings → AI & prompts**. Keep `mxbai-embed-large` for search.
+
+## 5. Start Bublex
+
+=== "Script (recommended)"
+
+    ```bash
+    ./scripts/bublex.sh start
+    ```
+
+    It starts the backend (port 8000) and the web interface (port 5173), waits until both answer and writes logs to `.run/logs/`. Other commands:
+
+    ```bash
+    ./scripts/bublex.sh status            # what runs: backend, web, MCP, Ollama
+    ./scripts/bublex.sh stop              # stop everything
+    ./scripts/bublex.sh restart           # stop and start again
+    ./scripts/bublex.sh logs backend -f   # follow a log
+    ```
+
+    `status` looks like this:
+
+    ```text
+      ● Backend   running  pid 2246      http://localhost:8000  API docs: /docs
+      ● Frontend  running  pid 53010     http://localhost:5173
+      ● MCP       ...                    http://localhost:8000/mcp
+      ● Ollama    connected, 6 models    http://localhost:11434  chat: llama3.2
+      ● Python    Python 3.11.x          .../backend/venv
+    ```
+
+    The script never stops a program it does not recognise as Bublex. If another app uses a port, it says so. To use other ports:
+
+    ```bash
+    BACKEND_PORT=8001 FRONTEND_PORT=5174 ./scripts/bublex.sh start
+    ```
+
+=== "Mac app"
+
+    The Bublex Mac app (Apple Silicon) starts and stops Bublex for you and shows it in its own window. See [The Bublex Mac app](#the-bublex-mac-app) below.
+
+=== "Two terminals"
+
+    ```bash
+    # Terminal 1: backend
+    cd backend
+    venv/bin/python -m uvicorn app.main:app --reload --port 8000
+    ```
+
+    ```bash
+    # Terminal 2: web interface
+    cd frontend
+    npm run dev
+    ```
+
+## 6. Open the app
+
+Open **<http://localhost:5173>**. On the first start Bublex offers to load [example data](starter-databases.md), so you can look around right away, or to start empty. Then follow the [Quick start](quickstart.md).
+
+The backend's interactive API documentation is at `http://localhost:8000/docs`.
+
+## The Bublex Mac app
+
+The Mac app puts Bublex in your menu bar and opens it in its own window instead of a browser tab. It is only a remote control for `scripts/bublex.sh`, so the terminal and the app always agree.
+
+**You need:** an Apple Silicon Mac, macOS 14 or newer, Xcode 15 or newer (or its Command Line Tools), and the Bublex folder with `./scripts/bublex.sh setup` done.
+
+### Install it
+
+The app is built on your Mac from the code you cloned. Choose one way:
+
+**A. One command.** It builds the app, quits a running copy, copies it to `/Applications/Bublex.app` and starts it. Bublex itself keeps running.
+
+```bash
+./macos-menu-app/quick-build.sh --install
+```
+
+**B. Build, then copy it yourself.**
+
+1. Build without installing: `./macos-menu-app/quick-build.sh --no-install`
+2. Open the folder with the finished app: `open macos-menu-app/.build/Build/Products/Release`
+3. Drag **Bublex.app** into **Applications** (press `Shift-Cmd-A` for a second Finder window). Choose *Replace* if an older one is there.
+4. Open **Bublex** from Applications.
+
+!!! note "First start"
+    The app is not signed with a developer account, so macOS may warn on the first start. Right-click the app in Applications and choose **Open**. Add it to **System Settings → General → Login Items** to start it when you log in.
+
+If your clone is not in `~/GitHub/bublex`, `~/Documents/bublex` or `~/Projects/bublex`, open **Settings…** (⌘,) in the app, tab **Server**, and set the **Folder**.
+
+### What the menu offers
+
+- A **status line** with a green dot when everything runs
+- **Open Bublex** (⌘O) and **Open in Browser**
+- **Restart Bublex** (⌘R): always restarts backend and web interface together
+- **Start Bublex** or **Stop Bublex**, whichever fits
+- **Service Status**: backend, web interface, MCP and Ollama with their addresses
+- **Connect AI Clients**: copy the MCP address or the ready `claude mcp add` command with your token
+- **Troubleshooting**: open the logs, restart only the backend or only the web interface
+- **Settings…** (⌘,) and **Quit Bublex** (⌘Q)
+
+### Settings of the app
+
+- **General:** what happens when Bublex opens (open the window, or start the services in the background) and when it quits (stop the services; off by default, so AI clients can still reach your notes), the Dock icon and notifications.
+- **Server:** the Bublex folder, the ports (8000 and 5173 by default, applied at the next restart), the window address, how often the status is checked, and **Restore Defaults**.
+
+In the app window, ⌘R reloads, ⌘[ and ⌘] go back and forward, and ⌘W hides the window while Bublex keeps running in the menu bar. Downloads ask where to save; links to other websites open in your default browser.
+
+**Remove it:** delete `/Applications/Bublex.app` and, if you added it, remove it from the Login Items. Your data is not touched.
+
+## If something goes wrong
+
+!!! warning "A port is in use"
+    Start with other ports (`BACKEND_PORT` / `FRONTEND_PORT`), or stop the program that uses the port and try again.
+
+!!! note "The backend does not start"
+    Run `./scripts/bublex.sh setup`. It creates `backend/venv` with Python 3.11 and installs the packages. If it cannot find Python 3.11, install it with `brew install python@3.11`.
+
+!!! tip "Read the logs"
+    `.run/logs/backend.log` and `.run/logs/frontend.log` show what went wrong at start. More help is in [Troubleshooting](../troubleshooting.md).
+
+## Next step
+
+Continue with the **[Quick start](quickstart.md)**.

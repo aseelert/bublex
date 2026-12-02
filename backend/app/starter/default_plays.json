@@ -1,0 +1,90 @@
+{
+  "note": "Plays Bublex ships for every account. Generic approaches only: no customer and no person is named here. A plays file set in Settings > My sources > Markdown wiki > Advanced replaces this list.",
+  "plays": [
+    {
+      "name": "Real-time data replication (CDC)",
+      "color": "#0f62fe",
+      "keywords": ["CDC", "change data capture", "replication", "mainframe", "ORBIT2", "Orbit2", "Atlas Replication", "nightly batch", "offload"],
+      "trigger": "The customer moves data in nightly batches, offloads a mainframe or Orbit2, or needs current data in a new platform.",
+      "roles": [
+        {"role": "Economic buyer", "titles": ["cio", "cto", "cdo", "head of it", "vp", "director"]},
+        {"role": "Technical evaluator", "titles": ["architect", "dba", "database", "data engineer", "platform"]},
+        {"role": "Champion", "titles": ["data platform", "integration", "team lead", "product owner"]}
+      ],
+      "discovery": [
+        "How old is the data when the business uses it today?",
+        "Which source systems feed the new platform, and how?",
+        "What does a nightly batch failure cost you?"
+      ],
+      "next_step": "Scope a replication proof of concept on one source table."
+    },
+    {
+      "name": "Event streaming with Confluent",
+      "color": "#7a3ff2",
+      "keywords": ["Kafka", "Confluent", "streaming", "event-driven", "event streaming", "real-time", "Flink"],
+      "trigger": "The customer runs or plans Kafka, an event-driven architecture, or needs real-time integration between systems.",
+      "roles": [
+        {"role": "Economic buyer", "titles": ["cio", "cto", "head of", "vp", "director"]},
+        {"role": "Technical evaluator", "titles": ["architect", "integration", "middleware", "developer", "engineer"]},
+        {"role": "Champion", "titles": ["integration", "platform", "team lead", "product owner"]}
+      ],
+      "discovery": [
+        "Who runs Kafka today, and what does it cost to operate?",
+        "Which processes would change if the data arrived in seconds?",
+        "How do you govern the topics and schemas?"
+      ],
+      "next_step": "Book a joint architecture workshop with the integration team."
+    },
+    {
+      "name": "Data security and compliance (Sentinel)",
+      "color": "#da1e28",
+      "keywords": ["Sentinel", "data security", "audit", "compliance", "DORA", "NIS2", "GDPR", "data access", "encryption"],
+      "trigger": "An audit, a regulation (DORA, NIS2, GDPR) or a security incident puts sensitive data access on the agenda.",
+      "roles": [
+        {"role": "Economic buyer", "titles": ["ciso", "cio", "head of security", "risk", "compliance"]},
+        {"role": "Technical evaluator", "titles": ["security", "dba", "architect", "soc"]},
+        {"role": "Champion", "titles": ["security", "audit", "data protection", "governance"]}
+      ],
+      "discovery": [
+        "Which audit findings on data access are open today?",
+        "How do you know who read sensitive data last month?",
+        "Which regulation sets your next deadline?"
+      ],
+      "next_step": "Agree a short data security assessment on one critical database."
+    },
+    {
+      "name": "Open lakehouse (nimbus.data)",
+      "color": "#198038",
+      "keywords": ["nimbus.data", "lakehouse", "Iceberg", "data warehouse", "Presto", "Spark", "data lake", "Snowflake", "Databricks"],
+      "trigger": "Warehouse costs grow, data sits in several silos, or the customer looks at Iceberg and open formats.",
+      "roles": [
+        {"role": "Economic buyer", "titles": ["cdo", "cio", "head of data", "vp", "director"]},
+        {"role": "Technical evaluator", "titles": ["data architect", "data engineer", "analytics", "bi", "platform"]},
+        {"role": "Champion", "titles": ["data", "analytics", "team lead", "product owner"]}
+      ],
+      "discovery": [
+        "What does the warehouse cost per year, and what grows fastest?",
+        "Where does the same data live in more than one place?",
+        "Which teams wait for data they cannot query today?"
+      ],
+      "next_step": "Book a sizing session with the data platform team."
+    },
+    {
+      "name": "Real-time and agentic AI demo",
+      "color": "#ff832b",
+      "keywords": ["agentic", "AI agent", "nimbus", "telemetry", "predictive maintenance", "connected vehicle", "IoT", "fleet", "GenAI"],
+      "trigger": "The customer explores AI agents, GenAI on its own data, or real-time telemetry use cases.",
+      "roles": [
+        {"role": "Economic buyer", "titles": ["cdo", "cio", "head of digital", "innovation", "vp"]},
+        {"role": "Technical evaluator", "titles": ["ai", "data scientist", "architect", "engineer"]},
+        {"role": "Champion", "titles": ["innovation", "digital", "ai", "product owner"]}
+      ],
+      "discovery": [
+        "Which decision would an agent take first, and who signs it off today?",
+        "Which data would the agent need, and how fresh?",
+        "What has stopped earlier AI pilots from going live?"
+      ],
+      "next_step": "Offer a demo slot with the business owner of one use case."
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+# Search
+
+**Search** finds notes across all your accounts. It looks for your words and for their meaning at the same time, so you find a note even when you only remember the topic. You can narrow the results by account and tag, or browse by tag alone.
+
+![Search across notes with one large search field](../assets/screenshots/search.png)
+*Search across notes with hybrid ranking.*
+
+## How to use it
+
+1. Open **Search** in the dock (or press **/** on the Search page to jump into the field).
+2. Type what you are looking for, for example *renewal risk* or *Atlas Warehouse pricing*. Results appear while you type; **Enter** searches at once.
+3. Optionally pick the **search mode**:
+
+    | Mode | Best for |
+    | --- | --- |
+    | **Hybrid** (default) | Almost everything. Combines word search and meaning search; a note found by both ranks first. |
+    | **Semantic** | When you remember the topic but not the words. "Renewal risk" also finds "the contract might not be extended". |
+    | **Full text** | An exact name, product or phrase. Works even for notes that are not indexed yet. |
+
+4. Narrow the results with the filters on the left:
+    - **Accounts**: one or more accounts (none = all accounts).
+    - **Tags**: only notes that carry **all** chosen tags. The tag list follows the chosen accounts.
+    - **Note type** and **Updated** (past week, month, 3 months, year).
+    - **Include archived** and **Include private**.
+5. Sort with **Best match** or **Newest** above the results.
+6. Click a result (or use **↓ ↑** and **Enter**) to open the note. **Back** brings you to the same search: the words, mode and sort are kept in the address.
+
+## Reading a result
+
+Each result shows:
+
+- the **title** and a **passage around the first hit**, with your words marked in yellow;
+- the **account**, the **note type** and the **date** (the note's date, else the last change) as `DD.MM.YYYY`;
+- **why it was found**: **Words** (contains your words), **Meaning nn %** (close in meaning, without your exact words) or **Words + meaning nn %** (both, ranks highest). The percentage is how close the meaning is;
+- tags (the ones you searched for are highlighted) and people.
+
+When no note contains your words, a line says so and the closest notes by meaning are shown instead.
+
+!!! tip "Search by filters alone"
+    You do not need any text. Pick tags, a note type or a time range: every matching note is listed, newest first.
+
+## Good to know
+
+- **Several words:** when some notes contain all your words, only those are listed by word (plus the notes close in meaning). When no note contains all of them, notes with at least half of the words are listed.
+- **Filler words** such as *how*, *do*, *we*, *the*, *und*, *der* are ignored, so you can type a question: *how do we move data in real time*.
+- Word search also matches **parts of words**: "migration" finds "Datenbankmigration", and "Atlas" finds "Atlas Warehouse". Words shorter than three letters are ignored in word search.
+- **Meaning search** only lists notes that are about as close as the best hit. When even the best hit is a weak match (for a word no note uses), at most eight notes are shown. Meaning search works across languages only partly: an English query finds German notes only when they are very close; search the German word to be sure.
+- Meaning search only covers notes that are **indexed** (vectorized). New and changed notes are indexed in the background after saving. Attached files join the index only when you switch on **Vectorize** for them, see [Attachments](attachments.md).
+- If the local AI (Ollama) or the vector store is not running, Hybrid search keeps working on words alone, and Semantic search falls back to full text.
+- Archived notes and archived accounts are left out unless you switch on **Include archived**.
+- [Personal accounts](sensitive-notes.md) are left out unless you switch on **Include private** for this page.
+- [Sensitive notes](sensitive-notes.md) are found, but their text is never shown in search: the result says *content hidden* and you open the note to read it.
+- **Privacy** above the results hides account names while you share your screen.
+- The same search index feeds the AI answers, see [AI in your notes](ai-services.md).
+
+## For administrators and API users
+
+`GET /api/search` takes `query`, `search_type` (`hybrid`, `fulltext`, `semantic`), `sort` (`relevance`, `newest`), `account_ids`, `tags`, `meeting_types`, `updated_within_days`, `include_archived`, `include_private` and `limit`. Each result adds `snippet`, `match` (`keyword`, `meaning`, `both`, `filter`), `score`, `matched_terms`, `meeting_type`, `meeting_date`, `is_archived` and `is_sensitive`; sensitive notes have an empty `content` and `snippet`.
+
+MCP: `bublex_search_notes` runs the same search (default `hybrid`; arguments `search_type`, `sort`, `meeting_types`, `updated_within_days`, `tags`, `account_id`) and returns compact rows with `match`, `score`, `matched_terms` and `snippet` (none for sensitive notes). `bublex_list_notes` with `query` stays a simple substring filter.
+
+**Index maintenance.** Scores are cosine similarity (0 to 1, higher is better) in the vector collection `notes_embeddings_v2`. An older collection from an earlier version is left untouched; fill the new one once:
+
+```
+POST /api/admin/search/rebuild-vectors                      # copy the old chunks (default); safe to repeat
+POST /api/admin/search/rebuild-vectors?drop_legacy=true     # also drop the old collection afterwards
+POST /api/admin/search/rebuild-vectors?mode=reembed         # build every embedding again with Ollama (background job)
+GET  /api/admin/search/rebuild-vectors/status               # progress of the re-embed job
+GET  /api/admin/search/status                               # state of the word index and the vector index
+POST /api/admin/search/rebuild-fts                          # repair the word index (normally automatic)
+```
+
+`mode=reembed` answers `202` at once and runs in the background. The status shows `status` (`running`, `completed`, `failed`), `total`, `processed`, `succeeded`, `failed` and `stale_removed`. Only one job runs at a time (a second one gets `409`); a restart ends a running job, and starting it again is safe. Run it after you change the embedding model.
+
+**Word index.** The word index (SQLite FTS5) is kept in step by the database itself. Pasted images and very long tokens are left out. On a SQLite build without FTS5 support, search falls back to simple substring matching; `GET /api/admin/search/status` reports this under `fts`.
+
+**Cut-offs.** Two environment variables set the lowest score a passage needs to count (values between 0 and 1):
+
+| Variable | Default | Used for |
+| --- | --- | --- |
+| `SEARCH_MIN_SCORE` | `0.4` | Hybrid and semantic search, and AI answers |
+| `SEARCH_MIN_SCORE_TEAM` | `0.25` | Questions about who works on what |
+| `SEARCH_MEANING_MARGIN` | `0.06` | Search page: a meaning hit must be at most this far below the best one |
+
+The defaults suit `mxbai-embed-large`. If relevant notes are missing, lower `SEARCH_MIN_SCORE` in steps of 0.05 or raise `SEARCH_MEANING_MARGIN` (for example to `0.1`); if unrelated notes show up, do the opposite. Restart the backend afterwards.

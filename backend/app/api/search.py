@@ -1,0 +1,470 @@
+"""
+Advanced Search API Endpoints
+=============================
+
+REST API endpoints for searching notes using hybrid, semantic and fulltext methods.
+
+Endpoints:
+    GET /api/search      - Search notes with multiple modes
+    GET /api/search/tags - Get all unique tags (optionally filtered by account)
+
+Search Types:
+    - 'hybrid' (default): SQLite FTS5 keyword ranking (bm25) fused with the Milvus vector
+      ranking by reciprocal-rank fusion; keeps working on keywords alone when embeddings fail
+    - 'semantic': Vector similarity search via Milvus embeddings
+    - 'fulltext': substring matching on title/content
+
+Query Parameters (GET /api/search):
+    - query: Search text (optional)
+    - account_id: Filter by a single account (optional)
+    - account_ids: Comma-separated account IDs to filter by (optional; none = all accounts)
+    - note_id: Get specific note (optional)
+    - tags: Comma-separated tag filter (optional)
+    - meeting_types: Comma-separated note types (internal, customer, onsite, email, partner, generic)
+    - updated_within_days: Only notes updated in the last N days (optional)
+    - search_type: 'hybrid', 'semantic' or 'fulltext' (default: hybrid)
+    - sort: 'relevance' (default, best match first) or 'newest' (latest change first)
+    - limit: Max results (default: 50)
+    - include_archived / include_private: also archived notes / notes of personal accounts
+
+Filters only (no query): every matching note, newest change first (the limit applies after sorting).
+
+Hybrid Search Flow:
+    1. Filter notes in SQLite (account, tags, types, recency, archived)
+    2. Rank the filtered notes with FTS5 (app/services/fts_service.py); filler words are dropped
+    3. Embed the query and rank the filtered notes by best chunk cosine score (>= SEARCH_MIN_SCORE)
+    4. Keep only meaning hits within SEARCH_MEANING_MARGIN of the best score (only MEANING_WEAK_LIMIT when
+       even the best is below MEANING_WEAK_BEST); for queries of 2+ words keyword-only hits must
+       contain every word when any note does, else at least half of the words
+    5. Fuse both rankings with reciprocal-rank fusion (app/services/hybrid_search.py)
+    Without FTS5 (or with only very short query words) the keyword side falls back to LIKE matching.
+
+Semantic Search Flow:
+    Milvus similarity with the same margin rules; falls back to full text when embeddings fail.
+
+Fulltext Search Flow:
+    Notes with the query words in title, content or tags: every word when any note has them all,
+    else at least half of them. Notes containing more of the words come first, then the phrase in
+    the title, a word in the title, the phrase in the content, the newest.
+
+Response Schema (SearchResult):
+    - note_id, title, content (first 500 characters)
+    - account_id, account_name, tags, assigned_persons, created_at, updated_at
+    - snippet: about 240 characters around the first hit (or the passage that matched by meaning)
+    - match: keyword | meaning | both | filter; score: similarity 0..1 when found by meaning
+    - matched_terms: query words found in title, content or tags
+    - meeting_type, meeting_date (due_date), is_archived, is_sensitive
+    Sensitive notes are found but carry no content, snippet or matched words.
+
+Related Files:
+    - app/services/milvus_service.py: Semantic search
+    - app/services/fts_service.py: FTS5 keyword index
+    - app/services/hybrid_search.py: Rank fusion
+    - app/services/search_snippet.py: query words, matched words, snippet
+    - app/services/embedding_service.py: Query embedding
+    - app/api/mcp.py: bublex_search_notes uses run_search()
+    - frontend/src/components/search/SearchView.tsx: Search UI
+    - frontend/src/services/api/search.api.ts: searchNotes()
+"""
+from datetime import datetime, timedelta
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from sqlalchemy import func
+import logging
+
+from app.config import SEARCH_MEANING_MARGIN, SEARCH_MIN_SCORE
+from app.database import get_db
+from app.models.note import Note as NoteModel, NoteTag
+from app.models.account import Account as AccountModel
+from app.services.milvus_service import MilvusService
+from app.services.embedding_service import EmbeddingService
+from app.services.fts_service import fts_search
+from app.services.hybrid_search import reciprocal_rank_fusion
+from app.services.search_snippet import make_snippet, matched_terms, query_terms
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+# Meaning hits must score within SEARCH_MEANING_MARGIN of the best similarity of the query.
+# When even the best similarity is below this, the meaning side only "guesses": keep a few hits.
+MEANING_WEAK_BEST = 0.55
+MEANING_WEAK_LIMIT = 8
+
+
+def _parse_account_ids(account_id: Optional[int], account_ids: Optional[str]) -> List[int]:
+    """Merge the legacy single account_id with a comma-separated account_ids list."""
+    ids: List[int] = []
+    if account_ids:
+        for part in account_ids.split(","):
+            part = part.strip()
+            if not part:
+                continue
+            try:
+                ids.append(int(part))
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid account id: {part}")
+    if account_id and account_id not in ids:
+        ids.append(account_id)
+    return ids
+
+
+class SearchResult(BaseModel):
+    """Search result schema."""
+    note_id: int
+    title: str
+    content: str  # first 500 characters ('' for sensitive notes)
+    account_id: int
+    account_name: str
+    tags: List[str]
+    assigned_persons: List[str]
+    created_at: str
+    updated_at: str
+    snippet: str = ""  # about 240 characters around the first hit ('' for sensitive notes)
+    match: str = "filter"  # keyword | meaning | both | filter (why the note is in the list)
+    score: Optional[float] = None  # similarity 0..1 when the meaning side found the note
+    matched_terms: List[str] = []  # query words found in title, content or tags
+    meeting_type: str = ""
+    meeting_date: Optional[str] = None  # the note's date (due_date), ISO
+    is_archived: bool = False
+    is_sensitive: bool = False
+
+
+def _note_result(
+    note: NoteModel,
+    *,
+    terms: List[str],
+    match: str,
+    score: Optional[float] = None,
+    chunk: Optional[str] = None,
+) -> dict:
+    """One SearchResult dict. Sensitive notes carry no content, snippet or matched words."""
+    tags = [tag.tag_name for tag in note.tags]
+    sensitive = bool(note.is_sensitive)
+    content = note.content or ""
+    found = [] if sensitive else matched_terms(terms, note.title or "", content, tags=tags)
+    if sensitive:
+        snippet = ""
+    elif found and any(term in content.lower() for term in found):
+        snippet = make_snippet(content, found)
+    else:  # meaning-only hit: the passage that matched, else the start of the note
+        snippet = make_snippet(chunk or content, found)
+    return {
+        "note_id": note.id,
+        "title": note.title,
+        "content": "" if sensitive else content[:500],
+        "account_id": note.account_id,
+        "account_name": note.account.name if note.account else "",
+        "tags": tags,
+        "assigned_persons": [a.person.name for a in note.assignments if a.person],
+        "created_at": note.created_at.isoformat() if note.created_at else "",
+        "updated_at": note.updated_at.isoformat() if note.updated_at else "",
+        "snippet": snippet,
+        "match": match,
+        "score": round(score, 3) if score is not None else None,
+        "matched_terms": found,
+        "meeting_type": "customer" if note.meeting_type == "online" else (note.meeting_type or ""),
+        "meeting_date": note.due_date.isoformat() if note.due_date else None,
+        "is_archived": bool(note.is_archived),
+        "is_sensitive": sensitive,
+    }
+
+
+def _like_ranking(notes: List[NoteModel], query: str) -> List[int]:
+    """Substring fallback used when FTS5 cannot answer: any term in title/content, title hits first."""
+    query_lower = query.lower()
+    terms = query_lower.split()
+    hits = []
+    for note in notes:
+        title = (note.title or "").lower()
+        content = (note.content or "").lower()
+        if any(term in title or term in content for term in terms):
+            hits.append((0 if query_lower in title else 1, note.id))
+    hits.sort(key=lambda hit: hit[0])
+    return [note_id for _, note_id in hits]
+
+
+def _vector_hits(query: str, account_ids: List[int], allowed_ids: set, limit: int) -> dict:
+    """Best chunk per note from Milvus (score >= SEARCH_MIN_SCORE), restricted to allowed_ids.
+
+    Returns {} when embedding or Milvus is unavailable so hybrid search degrades to keywords.
+    """
+    try:
+        query_embedding = EmbeddingService().generate_embedding(query)
+        results = MilvusService().search(
+            query_embedding,
+            account_ids=account_ids or None,
+            limit=max(limit * 3, 30),
+            output_fields=["note_id", "chunk_text"],
+        )
+    except Exception as exc:  # noqa: BLE001 - any embedding/Milvus failure just drops the vector side
+        logger.warning("Hybrid search: vector side unavailable, using keywords only (%s)", exc)
+        return {}
+    hits: dict = {}
+    for result in results:
+        note_id = result.get("note_id")
+        score = result.get("score", 0.0)
+        if note_id not in allowed_ids or score < SEARCH_MIN_SCORE:
+            continue
+        if note_id not in hits or score > hits[note_id]["score"]:
+            hits[note_id] = {"score": score, "chunk_text": result.get("chunk_text") or ""}
+    return hits
+
+
+@router.get("/search/tags")
+def get_all_tags(
+    account_id: Optional[int] = Query(None, description="Filter tags by account ID"),
+    account_ids: Optional[str] = Query(None, description="Comma-separated account IDs to filter tags by"),
+    include_private: bool = Query(False, description="Also count tags of notes in personal accounts when no account is selected"),
+    db: Session = Depends(get_db),
+):
+    """
+    Get all tags currently used in notes (optionally limited to the given accounts).
+
+    Tags are ordered by how many notes use them (most used first, then alphabetically).
+    `counts` maps each tag to its note count.
+    """
+    query = db.query(NoteTag.tag_name, func.count(NoteTag.note_id))
+    
+    selected_account_ids = _parse_account_ids(account_id, account_ids)
+    if selected_account_ids:
+        # Only count tags from notes in these accounts
+        query = query.join(NoteModel).filter(NoteModel.account_id.in_(selected_account_ids))
+    elif not include_private:
+        from app.services.archive_filter import exclude_personal_accounts
+
+        query = exclude_personal_accounts(query.join(NoteModel), NoteModel.account_id)
+    
+    rows = query.group_by(NoteTag.tag_name).all()
+    rows.sort(key=lambda row: (-row[1], row[0].lower()))
+    return {
+        "tags": [row[0] for row in rows],
+        "counts": {row[0]: row[1] for row in rows},
+    }
+
+
+
+
+def _filtered_notes(
+    db: Session,
+    *,
+    selected_account_ids: List[int],
+    note_id: Optional[int],
+    type_list: List[str],
+    updated_within_days: Optional[int],
+    tag_list: List[str],
+    include_archived: bool,
+    include_private: bool,
+) -> List[NoteModel]:
+    """All notes that pass the filters, newest change first (ties: highest id first)."""
+    note_query = db.query(NoteModel).join(AccountModel)
+    if not include_archived:
+        note_query = note_query.filter(NoteModel.is_archived == False)  # noqa: E712
+    if selected_account_ids:
+        note_query = note_query.filter(NoteModel.account_id.in_(selected_account_ids))
+    else:
+        # across accounts: archived accounts are left out (explicit account ids still search them)
+        note_query = note_query.filter(AccountModel.archived_at.is_(None))
+        if not include_private:  # personal accounts only when asked for (or selected explicitly)
+            note_query = note_query.filter(AccountModel.is_personal.is_(False))
+    if note_id:
+        if selected_account_ids:
+            note = db.query(NoteModel).filter(NoteModel.id == note_id).first()
+            if note and note.account_id not in selected_account_ids:
+                raise HTTPException(status_code=400, detail="Note does not belong to the specified account")
+        note_query = note_query.filter(NoteModel.id == note_id)
+    if type_list:
+        if "customer" in type_list and "online" not in type_list:
+            type_list = [*type_list, "online"]  # legacy value, treated as customer
+        note_query = note_query.filter(NoteModel.meeting_type.in_(type_list))
+    if updated_within_days:
+        note_query = note_query.filter(NoteModel.updated_at >= datetime.utcnow() - timedelta(days=updated_within_days))
+    if tag_list:  # notes that carry every selected tag
+        tagged = (
+            db.query(NoteTag.note_id)
+            .filter(NoteTag.tag_name.in_(tag_list))
+            .group_by(NoteTag.note_id)
+            .having(func.count(func.distinct(NoteTag.tag_name)) == len(set(tag_list)))
+        )
+        note_query = note_query.filter(NoteModel.id.in_(tagged))
+    # Explicit order: ties in the rankings below keep it (it used to depend on the index SQLite scanned).
+    return note_query.order_by(NoteModel.updated_at.desc(), NoteModel.id.desc()).all()
+
+
+def _fulltext_ranking(notes: List[NoteModel], query: str, terms: List[str]) -> List[int]:
+    """Notes with at least one term in title, content or tags; best first.
+
+    Order: notes containing more of the words first (all words before some), then the whole
+    phrase in the title, then any word in the title, then the newest change (the input order).
+    """
+    phrase = query.strip().lower()
+    ranked = []
+    for position, note in enumerate(notes):
+        title = (note.title or "").lower()
+        content = (note.content or "").lower()
+        tags = " ".join(tag.tag_name.lower() for tag in note.tags)
+        found = [term for term in terms if term in title or term in content or term in tags]
+        if not found:
+            continue
+        ranked.append((
+            -len(found),
+            0 if phrase and phrase in title else 1,
+            0 if any(term in title for term in found) else 1,
+            0 if phrase and phrase in content else 1,
+            position,
+            note.id,
+        ))
+    ranked.sort()
+    return [row[-1] for row in ranked]
+
+
+def _keep_best_coverage(keyword_ids: List[int], terms: List[str], by_id: dict, keep: set) -> List[int]:
+    """Keyword hits of a multi-word query: when some notes contain every word, only those stay;
+    otherwise notes with at least half of the words. Notes in ``keep`` (meaning hits) always stay."""
+    def coverage(nid: int) -> int:
+        note = by_id[nid]
+        return len(matched_terms(terms, note.title or "", note.content or "", tags=[t.tag_name for t in note.tags]))
+
+    counts = {nid: coverage(nid) for nid in keyword_ids}
+    needed = len(terms) if any(c == len(terms) for c in counts.values()) else (len(terms) + 1) // 2
+    return [nid for nid in keyword_ids if nid in keep or counts[nid] >= needed]
+
+
+def _vector_limit(limit: int, allowed: int) -> int:
+    """How many chunks to fetch from Milvus: enough that filtered searches still fill the page."""
+    return min(max(limit * 4, allowed * 3, 60), 2000)
+
+
+def run_search(
+    db: Session,
+    *,
+    query: Optional[str] = None,
+    account_ids: Optional[List[int]] = None,
+    note_id: Optional[int] = None,
+    meeting_types: Optional[List[str]] = None,
+    updated_within_days: Optional[int] = None,
+    tags: Optional[List[str]] = None,
+    search_type: str = "hybrid",
+    sort: str = "relevance",
+    limit: int = 50,
+    include_archived: bool = False,
+    include_private: bool = False,
+) -> List[dict]:
+    """The search behind GET /api/search and the MCP tool ``bublex_search_notes`` (see the module docstring)."""
+    text = (query or "").strip()
+    type_list = [t.strip().lower() for t in (meeting_types or []) if t and t.strip()]
+    tag_list = [t.strip() for t in (tags or []) if t and t.strip()]
+    if not text and not tag_list and not type_list and not updated_within_days and not note_id:
+        raise HTTPException(status_code=400, detail="Provide a search query, tags, note types or a date range")
+
+    notes = _filtered_notes(
+        db,
+        selected_account_ids=list(account_ids or []),
+        note_id=note_id,
+        type_list=type_list,
+        updated_within_days=updated_within_days,
+        tag_list=tag_list,
+        include_archived=include_archived,
+        include_private=include_private,
+    )
+    if not notes:
+        return []
+    by_id = {note.id: note for note in notes}
+    terms = query_terms(text)
+
+    if not text:  # filters only: newest change first
+        return [_note_result(note, terms=[], match="filter") for note in notes[:limit]]
+
+    allowed_ids = set(by_id)
+    keyword_ids: List[int] = []
+    vector: dict = {}
+    if search_type in ("hybrid", "fulltext"):
+        if search_type == "hybrid":
+            keyword = fts_search(db, text, note_ids=allowed_ids, limit=max(limit * 3, 60))
+            keyword_ids = [nid for nid, _ in keyword] if keyword is not None else _like_ranking(notes, text)
+        else:
+            keyword_ids = _fulltext_ranking(notes, text, terms)
+    if search_type in ("hybrid", "semantic"):
+        vector = _vector_hits(text, list(account_ids or []), allowed_ids, _vector_limit(limit, len(allowed_ids)))
+        if vector:
+            # Only notes close to the best similarity count as "same meaning"; otherwise every note
+            # above the similarity floor joins the list and buries the real hits.
+            best = max(hit["score"] for hit in vector.values())
+            vector = {nid: hit for nid, hit in vector.items() if hit["score"] >= best - SEARCH_MEANING_MARGIN}
+            if best < MEANING_WEAK_BEST:
+                keep = sorted(vector, key=lambda nid: vector[nid]["score"], reverse=True)[:MEANING_WEAK_LIMIT]
+                vector = {nid: vector[nid] for nid in keep}
+    if keyword_ids and len(terms) >= 2:
+        keyword_ids = _keep_best_coverage(keyword_ids, terms, by_id, keep=set(vector))
+    vector_ids = sorted(vector, key=lambda nid: vector[nid]["score"], reverse=True)
+
+    if search_type == "fulltext":
+        ordered = keyword_ids
+    elif search_type == "semantic":
+        ordered = vector_ids
+        if not vector:  # embeddings unavailable or nothing similar: fall back to keywords
+            keyword_ids = _fulltext_ranking(notes, text, terms)
+            ordered = keyword_ids
+    else:
+        ordered = [nid for nid, _ in reciprocal_rank_fusion([keyword_ids, vector_ids])]
+
+    keyword_set = set(keyword_ids)
+    results = []
+    for nid in ordered[:limit]:
+        in_keyword, in_vector = nid in keyword_set, nid in vector
+        match = "both" if in_keyword and in_vector else "meaning" if in_vector else "keyword"
+        results.append(_note_result(
+            by_id[nid],
+            terms=terms,
+            match=match,
+            score=vector[nid]["score"] if in_vector else None,
+            chunk=vector[nid]["chunk_text"] if in_vector else None,
+        ))
+    if sort == "newest":
+        results.sort(key=lambda r: r["updated_at"], reverse=True)
+    return results
+
+
+def _split(value: Optional[str]) -> List[str]:
+    return [part.strip() for part in (value or "").split(",") if part.strip()]
+
+
+@router.get("/search", response_model=List[SearchResult])
+def search_notes(
+    query: Optional[str] = Query(None, description="Search query text (optional if tags are provided)"),
+    account_id: Optional[int] = Query(None, description="Filter by account ID"),
+    account_ids: Optional[str] = Query(None, description="Comma-separated account IDs to filter by (empty = all accounts)"),
+    note_id: Optional[int] = Query(None, description="Filter by specific note ID"),
+    meeting_types: Optional[str] = Query(None, description="Comma-separated note types to filter by"),
+    updated_within_days: Optional[int] = Query(None, ge=1, le=3650, description="Only notes updated within the last N days"),
+    tags: Optional[str] = Query(None, description="Comma-separated list of tags to filter by (a note must carry all)"),
+    search_type: str = Query("hybrid", pattern="^(hybrid|semantic|fulltext)$", description="Search type: hybrid (FTS5 + Milvus), semantic (Milvus) or fulltext (substring)"),
+    sort: str = Query("relevance", pattern="^(relevance|newest)$", description="relevance (best match first) or newest (latest change first)"),
+    limit: int = Query(50, ge=1, le=100, description="Maximum number of results"),
+    include_archived: bool = Query(False, description="Include archived notes in search results"),
+    include_private: bool = Query(False, description="Also search notes of personal accounts when no account is selected (left out by default)"),
+    db: Session = Depends(get_db),
+):
+    """
+    Search notes by text (hybrid, semantic or full text) and/or filters.
+
+    No account = all accounts except archived ones and, unless ``include_private=true``, personal
+    ones. Any filter works without a text query; filter-only results come newest first.
+    Each result says why it matched (``match``), shows a passage around the hit (``snippet``) and,
+    for sensitive notes, never any content.
+    """
+    return run_search(
+        db,
+        query=query,
+        account_ids=_parse_account_ids(account_id, account_ids),
+        note_id=note_id,
+        meeting_types=_split(meeting_types),
+        updated_within_days=updated_within_days,
+        tags=_split(tags),
+        search_type=search_type,
+        sort=sort,
+        limit=limit,
+        include_archived=include_archived,
+        include_private=include_private,
+    )

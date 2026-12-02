@@ -1,0 +1,46 @@
+/* Promises tracker: review card and "You owe / They owe" counts. Bubble uses the --bx-* tokens, other layouts the fallbacks. */
+.pr-card { --pr-card: var(--bx-card, #fff); --pr-soft: var(--bx-soft, #f3f4f6); --pr-ink: var(--bx-ink, #111827); --pr-mute: var(--bx-mute, #6b7280); --pr-acc: var(--bx-acc, #2563eb); --pr-line: var(--bx-line, rgba(0,0,0,.1)); width: min(780px, 94vw); max-height: min(86vh, 760px); display: flex; flex-direction: column; background: var(--pr-card); color: var(--pr-ink); border-radius: 22px; padding: 20px 22px 18px; box-shadow: 0 30px 80px rgba(23,22,42,.25); }
+:root[data-mode="dark"] .pr-card { --pr-card: var(--bx-card, #1f2430); --pr-soft: var(--bx-soft, #2a303d); --pr-ink: var(--bx-ink, #eef0f5); --pr-mute: var(--bx-mute, #9aa3b5); --pr-line: var(--bx-line, rgba(255,255,255,.12)); }
+.pr-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.pr-head h3 { font-size: 18px; font-weight: 700; margin: 0; }
+.pr-sub { font-size: 12.5px; color: var(--pr-mute); margin: 0 0 12px; }
+.pr-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
+.pr-row { display: grid; grid-template-columns: 22px 1fr; gap: 10px; background: var(--pr-soft); border-radius: 16px; padding: 10px 12px; }
+.pr-row.is-off { opacity: .5; }
+.pr-row input[type="checkbox"] { width: 17px; height: 17px; margin-top: 7px; accent-color: var(--pr-acc); }
+.pr-text { width: 100%; background: transparent; border: 0; border-bottom: 1px dashed transparent; font-weight: 600; font-size: 14px; line-height: 1.35; font-family: inherit; color: var(--pr-ink); padding: 3px 0; resize: none; }
+.pr-text:focus { outline: none; border-bottom-color: var(--pr-acc); }
+.pr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.pr-side { height: 24px; padding: 0 11px; border-radius: 12px; border: 0; cursor: pointer; font-weight: 700; font-size: 11.5px; font-family: inherit; }
+.pr-side.is-ours { background: var(--bx-sky, #dbeafe); color: var(--bx-sky-ink, #1d4ed8); }
+.pr-side.is-theirs { background: var(--bx-peach, #fde4d3); color: var(--bx-peach-ink, #b45309); }
+.pr-select, .pr-date { height: 28px; border-radius: 14px; border: 1px solid var(--pr-line); background: var(--pr-card); color: var(--pr-ink); font-size: 12.5px; padding: 0 10px; max-width: 220px; }
+.pr-quote { font-size: 11.5px; color: var(--pr-mute); margin-top: 5px; font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-src { font-size: 10.5px; color: var(--pr-mute); }
+.pr-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.pr-foot .pr-grow { flex: 1; font-size: 12px; color: var(--pr-mute); }
+.pr-btn { height: 34px; padding: 0 16px; border-radius: 17px; border: 0; cursor: pointer; font-weight: 700; font-size: 13px; font-family: inherit; background: var(--pr-soft); color: var(--pr-ink); display: inline-flex; align-items: center; gap: 6px; }
+.pr-btn.primary { background: var(--pr-acc); color: #fff; }
+.pr-btn:disabled { opacity: .5; cursor: default; }
+.pr-empty { padding: 26px 8px; text-align: center; color: var(--pr-mute); font-size: 13px; }
+.pr-error { color: #b3261e; font-size: 12.5px; margin: 8px 0 0; }
+/* prompt after a save */
+.pr-nudge { display: flex; align-items: center; gap: 8px; margin: 6px 12px; padding: 7px 8px 7px 12px; border-radius: 16px; background: var(--bx-lilac, #ede9fe); color: var(--bx-lilac-ink, #5b21b6); font-size: 12.5px; font-weight: 600; }
+.pr-nudge .pr-nudge-t { flex: 1; min-width: 0; }
+.pr-nudge button { border: 0; border-radius: 13px; height: 26px; padding: 0 11px; font-weight: 700; font-size: 12px; font-family: inherit; cursor: pointer; background: rgba(255,255,255,.7); color: inherit; }
+.pr-nudge button.x { background: transparent; padding: 0 6px; }
+/* owed counts in the activities header */
+.pr-owed { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.pr-owed .pr-chip { height: 24px; padding: 0 10px; border-radius: 12px; border: 0; display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 12px; font-family: inherit; background: var(--bx-soft, #f3f4f6); color: var(--bx-mute, #4b5563); cursor: default; }
+.pr-owed .pr-chip b { font-weight: 800; color: var(--bx-ink, #111827); }
+:root[data-mode="dark"] .pr-owed .pr-chip b { color: var(--bx-ink, #eef0f5); }
+.pr-owed button.pr-chip { cursor: pointer; }
+.pr-owed button.pr-chip.is-on { background: var(--bx-peach, #fde4d3); color: var(--bx-peach-ink, #b45309); }
+/* "Find promises" button in the Action items tile header (Bubble): sits left of "+", the collapse chevron moves over */
+html[data-layout="bubble"] .bento-add.pr-find { margin-left: 2px; }
+html[data-layout="bubble"] .bxp-showall + .bento-add.pr-find { margin-left: 2px; }
+html[data-layout="bubble"] .bento-tile:has(.bxp-showall):has(.pr-find) .bento-tchev { right: 111px; }
+html[data-layout="bubble"] .bento-tile:has(.pr-find):not(:has(.bxp-showall)) .bento-tchev { right: 45px; }
+/* the handshake (promises) button: same round size as its neighbours, the icon a touch larger */
+html[data-layout="bubble"] .bento-add.pr-find svg { width: 15px; height: 15px; }
+html[data-layout="bubble"] .bento-add.pr-find:hover { color: var(--bx-acc, #6c63ff); }

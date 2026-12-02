@@ -1,0 +1,338 @@
+#!/usr/bin/env bash
+#
+# migrate-to-github.sh - move an existing Bublex checkout to the new GitHub repository.
+#
+#   ./scripts/migrate-to-github.sh [--force] [--yes] [--dry-run]
+#
+# Bublex moved from its old Git server to a new GitHub repository with a
+# fresh history (no shared commits, so `git pull` cannot work). This script switches your existing checkout to
+# the new history and leaves your data alone. It
+#   1. refuses to run with uncommitted changes to tracked files (unless --force),
+#   2. stops Bublex and backs up database/ (SQLite online backup + tar) to ~/Bublex-backups/pre-github-move-<time>/,
+#   3. points `origin` at the new repository (the old one stays as remote `old-origin`) and fetches,
+#   4. checks out the new `main` WITHOUT touching ignored files (database/, venv, node_modules, .run/ ...),
+#   5. runs setup, starts Bublex and compares note and account counts before and after.
+#
+# It never deletes user data and never runs `git clean`. Running it again on a migrated checkout only updates.
+#
+# Environment overrides (mostly for tests):
+#   BUBLEX_NEW_REMOTE=...      new repository URL (default https://github.com/aseelert/bublex.git)
+#   BUBLEX_CHECKOUT=...        the checkout to migrate (default: the folder this script is in); lets you run a copy
+#                              of the script that you downloaded or cloned elsewhere
+#   BUBLEX_NEW_BRANCH=main     branch to switch to
+#   BUBLEX_BACKUP_ROOT=...     where backups go (default ~/Bublex-backups)
+#   BUBLEX_SKIP_START=1        do not stop, set up or start Bublex (git and backup steps only)
+#   BUBLEX_BACKEND_PORT / BACKEND_PORT  backend port used for the health check (default 8000)
+#
+# Written for bash 3.2 (the macOS default). Everything is inside main() and the script ends with `exit`, because
+# the checkout replaces this very file while it runs.
+
+set -u
+set -o pipefail
+
+main() {
+  local FORCE=0 YES=0 DRY=0 arg
+  for arg in "$@"; do
+    case "${arg}" in
+      --force) FORCE=1 ;;
+      --yes|-y) YES=1 ;;
+      --dry-run) DRY=1 ;;
+      -h|--help) sed -n 2,26p "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; return 0 ;;
+      *) echo "Unknown option '${arg}'. Use: --force --yes --dry-run" >&2; return 1 ;;
+    esac
+  done
+
+  local NEW_REMOTE="${BUBLEX_NEW_REMOTE:-https://github.com/aseelert/bublex.git}"
+  local NEW_BRANCH="${BUBLEX_NEW_BRANCH:-main}"
+  local BACKUP_ROOT="${BUBLEX_BACKUP_ROOT:-${HOME}/Bublex-backups}"
+  local PORT="${BUBLEX_BACKEND_PORT:-${BACKEND_PORT:-8000}}"
+  local SKIP_START="${BUBLEX_SKIP_START:-0}"
+
+  say()  { printf '%s\n' "$*"; }
+  step() { printf '\n== %s\n' "$*"; }
+  die()  { printf '\nSTOPPED: %s\n' "$*" >&2; }
+
+  local ROOT
+  ROOT="$(cd "${BUBLEX_CHECKOUT:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)" || { echo "Folder not found: ${BUBLEX_CHECKOUT:-}" >&2; return 1; }
+  cd "${ROOT}" || return 1
+
+  # ---- Homebrew install: no checkout to move ---------------------------------------------------------------
+  if [[ ! -d "${ROOT}/.git" ]]; then
+    step "This folder is not a git checkout"
+    if [[ "${BUBLEX_INSTALL:-}" == "homebrew" ]] || { command -v brew >/dev/null 2>&1 && brew list --formula 2>/dev/null | grep -qi bublex; }; then
+      say "Looks like a Homebrew install. Your data lives outside the formula, so reinstalling keeps it:"
+      say "  brew uninstall bublex            # or the old formula name from the old tap"
+      say "  brew untap <old tap>             # see 'brew tap' for the old one"
+      say "  brew install aseelert/bublex/bublex   # the new tap (check the README of the new repository)"
+      say "  bublex start"
+      say "The Bublex.app menu bar app points at a folder or at the 'bublex' command, so it keeps working."
+    else
+      say "No .git folder in ${ROOT}. Nothing to migrate here; clone the new repository instead:"
+      say "  git clone ${NEW_REMOTE}"
+    fi
+    return 1
+  fi
+
+  command -v git >/dev/null 2>&1 || { die "git is not installed."; return 1; }
+  command -v sqlite3 >/dev/null 2>&1 || { die "sqlite3 is not installed (needed for the backup)."; return 1; }
+
+  # ---- 1. Preflight ---------------------------------------------------------------------------------------
+  step "1/5 Preflight"
+  local cur_url old_state head_commit head_branch
+  cur_url="$(git remote get-url origin 2>/dev/null || true)"
+  head_commit="$(git rev-parse HEAD 2>/dev/null || echo none)"
+  head_branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo none)"
+  if [[ -z "${cur_url}" ]]; then
+    old_state="no-origin"
+  elif [[ "${cur_url%.git}" == "${NEW_REMOTE%.git}" ]]; then
+    old_state="new"
+  else
+    old_state="old"
+  fi
+  say "Checkout : ${ROOT}"
+  say "Branch   : ${head_branch} (${head_commit:0:7})"
+  say "origin   : ${cur_url:-<none>}  [${old_state}]"
+  say "New repo : ${NEW_REMOTE}"
+
+  local dirty
+  dirty="$(git status --porcelain --untracked-files=no 2>/dev/null || true)"
+  if [[ -n "${dirty}" && ${FORCE} -eq 0 ]]; then
+    printf '%s\n' "${dirty}" | head -20
+    die "You have uncommitted changes to tracked files (listed above). Commit them on a branch
+  (git checkout -b my-work && git commit -am 'my work'), or stash them (git stash), or run again with --force
+  (--force switches anyway; changes that clash with the new files are lost, the data backup does not cover code).
+  Nothing was changed."
+    return 1
+  fi
+  if [[ -n "${dirty}" ]]; then
+    say "WARNING: --force given, continuing with uncommitted changes."
+  fi
+
+  if [[ ${DRY} -eq 1 ]]; then
+    say "Dry run: would back up database/, set origin to ${NEW_REMOTE}, fetch, switch to ${NEW_BRANCH}. Stopping here."
+    return 0
+  fi
+
+  if [[ ${YES} -eq 0 && -t 0 ]]; then
+    printf 'Stop Bublex, back up your data and switch this checkout to the new repository? [y/N] '
+    local answer=""; read -r answer || answer=""
+    case "${answer}" in y|Y|yes|YES) ;; *) say "Aborted. Nothing was changed."; return 0 ;; esac
+  fi
+
+  # ---- 2. Stop and back up ---------------------------------------------------------------------------------
+  step "2/5 Stop Bublex and back up your data"
+  local can_run=0
+  [[ "${SKIP_START}" != "1" && -x "${ROOT}/scripts/bublex.sh" ]] && can_run=1
+  if [[ ${can_run} -eq 1 ]]; then
+    "${ROOT}/scripts/bublex.sh" stop || say "WARNING: could not stop Bublex cleanly; continuing (the backup is an online backup)."
+  fi
+
+  local stamp backup_dir db count_notes_before count_accounts_before
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  backup_dir="${BACKUP_ROOT}/pre-github-move-${stamp}"
+  db="${ROOT}/database/structured/notes.db"
+  mkdir -p "${backup_dir}" || { die "Cannot create ${backup_dir}."; return 1; }
+
+  {
+    echo "date: $(date)"
+    echo "checkout: ${ROOT}"
+    echo "old origin: ${cur_url}"
+    echo "branch: ${head_branch}"
+    echo "commit: ${head_commit}"
+    echo "new remote: ${NEW_REMOTE}"
+    echo "--- git branch -vv"
+    git branch -vv 2>/dev/null
+    echo "--- local commits not on any remote branch"
+    git log --oneline --branches --not --remotes 2>/dev/null | head -50
+  } > "${backup_dir}/old-repo.txt"
+
+  count_notes_before="n/a"; count_accounts_before="n/a"
+  if [[ -f "${db}" ]]; then
+    sqlite3 "${db}" ".backup '${backup_dir}/notes.db'" || { die "SQLite backup failed."; return 1; }
+    local ic
+    ic="$(sqlite3 "${backup_dir}/notes.db" 'PRAGMA integrity_check;' 2>&1 | head -1)"
+    if [[ "${ic}" != "ok" ]]; then
+      die "Backup integrity check failed (${ic}). Backup kept in ${backup_dir}; nothing was changed."
+      return 1
+    fi
+    say "SQLite backup: ${backup_dir}/notes.db (integrity_check: ok)"
+    count_notes_before="$(sqlite3 -readonly "${db}" 'select count(*) from notes' 2>/dev/null || echo n/a)"
+    count_accounts_before="$(sqlite3 -readonly "${db}" 'select count(*) from accounts' 2>/dev/null || echo n/a)"
+  else
+    say "No ${db} yet (nothing to back up)."
+  fi
+  if [[ -d "${ROOT}/database" ]]; then
+    tar -cf "${backup_dir}/database.tar" -C "${ROOT}" database || { die "tar of database/ failed."; return 1; }
+    tar -tf "${backup_dir}/database.tar" >/dev/null || { die "tar of database/ is unreadable."; return 1; }
+    say "Folder backup: ${backup_dir}/database.tar ($(du -h "${backup_dir}/database.tar" | cut -f1))"
+  fi
+  say "Counts before: notes ${count_notes_before}, accounts ${count_accounts_before}"
+
+  # manifest of the data files that git does not track (must be identical after the switch)
+  manifest() {
+    [[ -d "${ROOT}/database" ]] || return 0
+    local f tracked
+    tracked="$(git ls-files -- database 2>/dev/null)"
+    (cd "${ROOT}" && find database -type f | LC_ALL=C sort) | while IFS= read -r f; do
+      if printf '%s\n' "${tracked}" | grep -Fxq -- "${f}"; then continue; fi
+      printf '%s %s %s\n' "$(shasum -a 256 "${ROOT}/${f}" | cut -d' ' -f1)" \
+        "$(stat -f '%z %m' "${ROOT}/${f}" 2>/dev/null || stat -c '%s %Y' "${ROOT}/${f}")" "${f}"
+    done
+  }
+  manifest > "${backup_dir}/database.manifest.before"
+  say "Data manifest: $(wc -l < "${backup_dir}/database.manifest.before" | tr -d ' ') untracked data files recorded"
+
+  # keep every local commit reachable, whatever happens to the branches
+  local keep_branch="pre-github-move-${stamp}"
+  if [[ "${old_state}" != "new" ]]; then
+    git branch -f "${keep_branch}" HEAD >/dev/null 2>&1 && say "Old state kept as local branch ${keep_branch} (${head_commit:0:7})."
+  fi
+
+  restore_hint() {
+    cat <<EOF
+
+How to get back to the old state (nothing was deleted):
+  ./scripts/bublex.sh stop
+  git checkout -f ${keep_branch}          # your old code
+  git remote remove origin; git remote rename old-origin origin   # if old-origin exists
+  cp '${backup_dir}/notes.db' '${db}'     # only if the database is damaged
+  tar -xf '${backup_dir}/database.tar' -C '${ROOT}'   # only if other data files are damaged
+  ./scripts/bublex.sh start
+EOF
+  }
+
+  undo_remote() {
+    if [[ "${old_state}" == "old" ]]; then
+      git remote remove origin 2>/dev/null; git remote rename old-origin origin 2>/dev/null
+    elif [[ "${old_state}" == "no-origin" ]]; then
+      git remote remove origin 2>/dev/null
+    fi
+    [[ ${can_run} -eq 1 ]] && "${ROOT}/scripts/bublex.sh" start >/dev/null 2>&1
+    return 0
+  }
+
+  # ---- 3. Remote and access check ---------------------------------------------------------------------------
+  step "3/5 Point origin at the new repository"
+  if [[ "${old_state}" == "old" ]]; then
+    if git remote get-url old-origin >/dev/null 2>&1; then
+      die "A remote named old-origin already exists. Remove or rename it (git remote -v), then run again."
+      return 1
+    fi
+    git remote rename origin old-origin || { die "Could not rename origin."; return 1; }
+    say "Old remote kept as old-origin (${cur_url})."
+    git remote add origin "${NEW_REMOTE}" || { undo_remote; die "Could not add origin."; return 1; }
+  elif [[ "${old_state}" == "no-origin" ]]; then
+    git remote add origin "${NEW_REMOTE}" || { die "Could not add origin."; return 1; }
+  fi
+
+  if ! git fetch origin "${NEW_BRANCH}" 2>"${backup_dir}/fetch.err"; then
+    cat "${backup_dir}/fetch.err" >&2
+    undo_remote
+    die "Cannot fetch ${NEW_REMOTE}. The new repository is private. Make sure your GitHub account has access, then
+  sign in once:   gh auth login      (GitHub.com, HTTPS, log in with the browser)
+  or use a personal access token or an SSH key, and test with:  git ls-remote ${NEW_REMOTE}
+  Then run this script again. Your remotes were restored, Bublex was started again, your data was not changed
+  (a backup was taken anyway: ${backup_dir})."
+    return 1
+  fi
+  say "Fetched origin/${NEW_BRANCH}: $(git rev-parse --short "origin/${NEW_BRANCH}")"
+
+  # ---- 4. Switch the working tree --------------------------------------------------------------------------
+  step "4/5 Switch to the new history (ignored files stay untouched)"
+  local newref="origin/${NEW_BRANCH}"
+
+  # A file tracked in the new tree at a path where you have ignored local data would be overwritten by checkout.
+  local ignored clash="" p
+  ignored="$(git ls-files --others --ignored --exclude-standard --directory 2>/dev/null)"
+  while IFS= read -r p; do
+    [[ -z "${p}" ]] && continue
+    if [[ "${p}" == */ ]]; then
+      if git ls-tree -r --name-only "${newref}" -- "${p%/}" 2>/dev/null | grep -q .; then clash="${clash}${p}"$'\n'; fi
+    elif git cat-file -e "${newref}:${p}" 2>/dev/null; then
+      clash="${clash}${p}"$'\n'
+    fi
+  done <<EOF
+${ignored}
+EOF
+  if [[ -n "${clash}" ]]; then
+    printf '%s' "${clash}" | head -20
+    undo_remote
+    die "The new repository tracks files at paths where you have ignored local data (listed above). Switching
+  would overwrite them. Move them away yourself first (${backup_dir} holds a copy of database/), then run
+  this script again. Remotes were restored and nothing else was changed."
+    return 1
+  fi
+  say "Pre-check: no ignored local data path is tracked in the new tree."
+
+  if git merge-base HEAD "${newref}" >/dev/null 2>&1; then
+    # same history (already migrated): a normal fast-forward update
+    if [[ "${head_branch}" != "${NEW_BRANCH}" ]]; then
+      git checkout "${NEW_BRANCH}" 2>&1 || { say "ERROR: git checkout failed."; restore_hint; return 1; }
+    fi
+    git merge --ff-only "${newref}" 2>&1 || say "Cannot fast-forward ${NEW_BRANCH} (local commits on it); left as is."
+  else
+    # unrelated histories: move the branch to the new commit; the working tree follows, ignored files are not touched
+    git checkout -B "${NEW_BRANCH}" "${newref}" 2>&1 || { say "ERROR: git checkout failed."; restore_hint; return 1; }
+    git branch --set-upstream-to="${newref}" "${NEW_BRANCH}" >/dev/null 2>&1
+  fi
+  say "Now on ${NEW_BRANCH} at $(git rev-parse --short HEAD)."
+
+  manifest > "${backup_dir}/database.manifest.after"
+  if diff -q "${backup_dir}/database.manifest.before" "${backup_dir}/database.manifest.after" >/dev/null; then
+    say "Data check: all untracked database/ files are identical to before (sha256, size, mtime)."
+  else
+    say "ERROR: database/ files changed during the switch:"
+    diff "${backup_dir}/database.manifest.before" "${backup_dir}/database.manifest.after" | head -20
+    restore_hint
+    return 1
+  fi
+
+  # ---- 5. Setup, start, verify ------------------------------------------------------------------------------
+  step "5/5 Set up, start and verify"
+  if [[ "${SKIP_START}" == "1" ]]; then
+    say "BUBLEX_SKIP_START=1: not running setup or start."
+  else
+    [[ -x "${ROOT}/scripts/bublex.sh" ]] || { say "ERROR: scripts/bublex.sh is missing in the new tree."; restore_hint; return 1; }
+    "${ROOT}/scripts/bublex.sh" setup || { say "ERROR: setup failed."; restore_hint; return 1; }
+    "${ROOT}/scripts/bublex.sh" start || say "WARNING: start reported a problem; checking anyway."
+    local i ok=0 ver=""
+    for i in $(seq 1 90); do
+      ver="$(curl -fsS --max-time 3 "http://localhost:${PORT}/api/admin/version" 2>/dev/null || true)"
+      if [[ -n "${ver}" ]]; then ok=1; break; fi
+      sleep 2
+    done
+    if [[ ${ok} -eq 0 ]]; then
+      say "ERROR: the backend did not answer on port ${PORT} within 3 minutes. See: ./scripts/bublex.sh logs backend"
+      restore_hint
+      return 1
+    fi
+    say "Backend version: ${ver}"
+    say "Git commit     : $(git rev-parse --short HEAD) (${NEW_BRANCH})"
+    local mig
+    mig="$(curl -fsS --max-time 10 "http://localhost:${PORT}/api/admin/migrations" 2>/dev/null || true)"
+    if [[ -n "${mig}" ]]; then printf 'Migrations     : %s\n' "$(printf '%s' "${mig}" | cut -c1-600)"; fi
+  fi
+
+  if [[ -f "${db}" ]]; then
+    local nn na
+    nn="$(sqlite3 -readonly "${db}" 'select count(*) from notes' 2>/dev/null || echo n/a)"
+    na="$(sqlite3 -readonly "${db}" 'select count(*) from accounts' 2>/dev/null || echo n/a)"
+    say "Counts after : notes ${nn}, accounts ${na}"
+    if [[ "${nn}" != "${count_notes_before}" || "${na}" != "${count_accounts_before}" ]]; then
+      say "ERROR: counts differ from before (notes ${count_notes_before}, accounts ${count_accounts_before})."
+      restore_hint
+      return 1
+    fi
+    say "Counts match."
+  fi
+
+  say ""
+  say "Done. Backup: ${backup_dir}"
+  say "From now on: git pull   (or ./scripts/bublex.sh update)"
+  say "Settings in ~/.bublex (or ~/.synaptik) were not touched. Bublex.app keeps working: it points at this folder."
+  say "Homebrew users: brew uninstall the old formula, then brew install from the new tap; data is kept."
+  return 0
+}
+
+main "$@"
+exit $?

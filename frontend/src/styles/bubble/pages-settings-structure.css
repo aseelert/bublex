@@ -1,0 +1,133 @@
+/* Bubble layout: settings-structure sections. Every rule is scoped to html[data-layout="bubble"]. */
+
+/* Structure sections: Clusters, Accounts, Roles, People, Customers + Appearance */
+
+/* pastel count tiles */
+html[data-layout="bubble"] .bx-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+html[data-layout="bubble"] .bx-tile{border-radius:var(--bx-r);padding:14px 18px;display:flex;flex-direction:column;gap:2px}
+html[data-layout="bubble"] .bx-tile b{font:600 28px/1.1 var(--bx-display);letter-spacing:-.02em}
+html[data-layout="bubble"] .bx-tile span{font-size:12.5px;font-weight:600;opacity:.85}
+html[data-layout="bubble"] .bx-tile--acc{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-tile--sun{background:var(--bx-butter);color:var(--bx-butter-ink)}
+html[data-layout="bubble"] .bx-tile--mint{background:var(--bx-mint);color:var(--bx-mint-ink)}
+html[data-layout="bubble"] .bx-tile--sky{background:var(--bx-sky);color:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bx-tile--lilac{background:var(--bx-lilac);color:var(--bx-lilac-ink)}
+
+/* search: white card with one pill field */
+html[data-layout="bubble"] .bx-set-main .bx-ssearch{padding:12px}
+html[data-layout="bubble"] .bx-set-main .bx-sfind input{width:100%;background-color:var(--bx-card);box-shadow:var(--bx-sh)}
+html[data-layout="bubble"] .bx-set-main .bx-sfind > svg{left:16px}
+
+/* lists become a board of cards */
+html[data-layout="bubble"] .bx-set-main .bx-slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:12px;
+  background:transparent;border:0;box-shadow:none;border-radius:0}
+html[data-layout="bubble"] .bx-set-main .bx-slist > *{border:0}
+html[data-layout="bubble"] .bx-set-main .bx-srow{background:var(--bx-card);border-radius:var(--bx-r);box-shadow:var(--bx-sh);padding:16px 18px;min-width:0;
+  transition:box-shadow .15s}
+html[data-layout="bubble"] .bx-set-main .bx-srow:hover{box-shadow:0 1px 2px rgba(23,22,42,.06),0 8px 22px rgba(79,70,229,.10)}
+html[data-layout="bubble"] .bx-set-main .bx-srow:has(.space-y-4){grid-column:1/-1}
+html[data-layout="bubble"] .bx-set-main .bx-srow > .flex.justify-between{gap:14px;align-items:flex-start}
+html[data-layout="bubble"] .bx-set-main .bx-srow > .flex.justify-between > .flex-1,
+html[data-layout="bubble"] .bx-set-main .bx-srow > .flex.justify-between > .flex.flex-1{min-width:0}
+html[data-layout="bubble"] .bx-set-main .bx-srow .font-medium.text-apple-gray-900{font:700 15px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-set-main .bx-srow .text-apple-gray-500{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-set-main .bx-srow .text-xs.font-medium.text-apple-gray-600{color:var(--bx-mute);font-weight:700}
+html[data-layout="bubble"] .bx-set-main .bx-srow .italic{font-style:normal;color:var(--bx-faint)}
+
+/* round avatar */
+html[data-layout="bubble"] .bx-av{flex:none;width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font:700 13px var(--bx-display);color:#17162A}
+html[data-layout="bubble"] .bx-set-main .bx-srow > .flex > .p-2.rounded-lg{border-radius:50%;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center}
+html[data-layout="bubble"] .bx-set-main .bx-srow .bx-rdot{width:14px;height:14px;border:0;box-shadow:0 0 0 3px var(--bx-soft)}
+
+/* chips inside rows: round, soft */
+html[data-layout="bubble"] .bx-set-main .bx-srow :is(span.rounded,span.rounded-lg).text-xs{border-radius:999px;padding:2px 10px;font-weight:600;border-color:transparent}
+html[data-layout="bubble"] .bx-set-main .bx-srow span.bg-apple-gray-50,
+html[data-layout="bubble"] .bx-set-main .bx-srow span.bg-apple-gray-100{background:var(--bx-soft);color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-set-main .bx-srow span.bg-apple-blue-50{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-more{height:22px;padding:0 10px;border-radius:999px;background:var(--bx-card);color:var(--bx-acc);font:700 11.5px var(--bx-text);
+  box-shadow:inset 0 0 0 1px var(--bx-line)}
+html[data-layout="bubble"] .bx-more:hover{background:var(--bx-acc2)}
+
+/* round icon buttons: edit and delete */
+html[data-layout="bubble"] .bx-set-main .bx-ib{width:34px;height:34px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--bx-soft);color:var(--bx-ink2);flex:none}
+html[data-layout="bubble"] .bx-set-main .bx-ib:hover{background:var(--bx-acc2);color:var(--bx-acc)}
+html[data-layout="bubble"] .bx-set-main .bx-ib--del{color:var(--bx-alert)}
+html[data-layout="bubble"] .bx-set-main .bx-ib--del:hover{background:var(--bx-peach);color:var(--bx-alert)}
+html[data-layout="bubble"] .bx-set-main .bx-srow .ml-4{margin-left:0;gap:6px}
+
+/* empty state */
+html[data-layout="bubble"] .bx-set-main .bx-empty{grid-column:1/-1;background:var(--bx-card);border-radius:var(--bx-r);box-shadow:var(--bx-sh);padding:36px 16px;
+  color:var(--bx-mute);font-weight:600}
+
+/* add / edit forms as sheets */
+html[data-layout="bubble"] .bx-set-main .space-y-6 > .rounded-xl.border.p-6{padding:22px 24px;border-radius:var(--bx-r)}
+html[data-layout="bubble"] .bx-set-main .bx-srow:has(.space-y-4) button.bg-success,
+html[data-layout="bubble"] .bx-set-main .space-y-6 > .rounded-xl.border.p-6 button.bg-success{background:var(--bx-acc);color:#fff;height:38px;padding:0 18px}
+html[data-layout="bubble"] .bx-set-main .bx-srow:has(.space-y-4) button.bg-apple-gray-100,
+html[data-layout="bubble"] .bx-set-main .space-y-6 > .rounded-xl.border.p-6 button.bg-apple-gray-100{height:38px;padding:0 18px}
+html[data-layout="bubble"] .bx-set-main .bx-srow:has(.space-y-4) label.block,
+html[data-layout="bubble"] .bx-set-main .space-y-6 > .rounded-xl.border.p-6 label.block{font-size:12.5px;font-weight:700;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-set-main .bx-srow:has(.space-y-4) .bg-apple-gray-50.rounded-lg,
+html[data-layout="bubble"] .space-y-6 > .rounded-xl.border.p-6 .bg-apple-gray-50.rounded-lg{background:var(--bx-soft);border-radius:16px}
+
+/* Appearance: two layout cards */
+html[data-layout="bubble"] .bx-app-grid{max-width:none;gap:16px}
+html[data-layout="bubble"] .bx-set-main .bx-app-card{padding:18px;border-radius:var(--bx-r);background:var(--bx-card);border:0;box-shadow:var(--bx-sh)}
+html[data-layout="bubble"] .bx-set-main .bx-app-card.is-active{background:var(--bx-acc2);box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .bx-app-card > button > span.block:first-of-type + span.block,
+html[data-layout="bubble"] .bx-app-card span.block.font-semibold{font:600 17px var(--bx-display);display:flex !important;align-items:center;gap:10px;margin-top:14px}
+html[data-layout="bubble"] .bx-app-card p{font-size:13px;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-app-now{background:var(--bx-acc);color:#fff;height:22px;font-size:11.5px}
+html[data-layout="bubble"] .bx-app-card .rounded-lg.overflow-hidden{border-radius:14px}
+html[data-layout="bubble"] .bx-app-modes{padding-top:14px;border-top:1px solid var(--bx-line);margin-top:14px}
+html[data-layout="bubble"] .bx-set-main .bx-srow .flex.items-center.justify-between{align-items:flex-start}
+html[data-layout="bubble"] .bx-set-main .bx-srow .flex.items-center.gap-3.flex-1{align-items:flex-start}
+html[data-layout="bubble"] .bx-set-main .bx-srow .flex.items-center.justify-between > .flex.items-center.gap-3 > .p-2{margin-top:2px}
+
+/* ---- Bubble sheets: new and edit forms ---- */
+html[data-layout="bubble"] .bx-set-main .bx-sheet,
+html[data-layout="bubble"] .bx-set-main .bx-srow:has(.space-y-4){border-radius:24px;padding:26px 28px;border:0;box-shadow:var(--bx-sh)}
+html[data-layout="bubble"] .bx-set-main .bx-sheet > h3{font:600 20px var(--bx-display);letter-spacing:-.01em;margin:0 0 18px;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-set-main .bx-sheet > .space-y-4,
+html[data-layout="bubble"] .bx-set-main .bx-srow > .space-y-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+html[data-layout="bubble"] .bx-set-main .bx-sheet .space-y-4 > *,
+html[data-layout="bubble"] .bx-set-main .bx-srow .space-y-4 > *{margin:0;grid-column:1/-1;min-width:0}
+/* rows of inputs become two columns */
+html[data-layout="bubble"] .bx-set-main .space-y-4 > .flex.flex-wrap.gap-2:has(> input){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+html[data-layout="bubble"] .bx-set-main .space-y-4 > .flex.flex-wrap.gap-2:has(> input) > *{min-width:0;width:100%}
+html[data-layout="bubble"] .bx-set-main .space-y-4 > .flex.flex-wrap.gap-2:has(> input:only-child){grid-template-columns:1fr}
+html[data-layout="bubble"] .bx-set-main .space-y-4 label.block{margin-bottom:6px}
+/* multi-select areas: chips on a soft tray */
+html[data-layout="bubble"] .bx-set-main .space-y-4 :is(.max-h-48.overflow-y-auto){display:flex;flex-wrap:wrap;gap:8px;padding:12px;border:0;background:var(--bx-soft);border-radius:18px;max-height:200px}
+html[data-layout="bubble"] .bx-set-main .space-y-4 .max-h-48.overflow-y-auto > button{width:auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;
+  background:var(--bx-card);color:var(--bx-ink2);font:600 12.5px var(--bx-text);box-shadow:inset 0 0 0 1px var(--bx-line)}
+html[data-layout="bubble"] .bx-set-main .space-y-4 .max-h-48.overflow-y-auto > button > span{gap:6px}
+html[data-layout="bubble"] .bx-set-main .space-y-4 .max-h-48.overflow-y-auto > button:is(.bg-apple-blue-50,.ring-2,[class*="ring-current"]){background:var(--bx-acc2);color:var(--bx-acc-ink);box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .bx-set-main .space-y-4 .max-h-48.overflow-y-auto > button.ring-2{--tw-ring-shadow:0 0 #0000;--tw-ring-offset-shadow:0 0 #0000}
+html[data-layout="bubble"] .bx-set-main .space-y-4 .max-h-48.overflow-y-auto > button svg:last-child{color:var(--bx-acc)}
+/* icon and colour picker: round swatches */
+html[data-layout="bubble"] .bx-set-main .space-y-4 button.w-8.h-8.rounded{border-radius:50%;border-width:2px}
+html[data-layout="bubble"] .bx-set-main .space-y-4 input[type=color]{width:44px;height:38px;border-radius:50%;padding:2px;background:var(--bx-soft);border:0;cursor:pointer}
+html[data-layout="bubble"] .bx-set-main .space-y-4 .bg-apple-gray-50.border.rounded-lg{background:var(--bx-soft);border-color:transparent;border-radius:18px}
+/* footer: soft Cancel + indigo Save/Create on the right, with a rule above */
+html[data-layout="bubble"] .bx-set-main .space-y-4 > .flex.gap-2:last-of-type:has(> button),
+html[data-layout="bubble"] .bx-set-main .space-y-4 > .flex.gap-2.pt-2:has(> button){display:flex;flex-direction:row-reverse;justify-content:flex-start;gap:10px;
+  padding-top:18px;border-top:1px solid var(--bx-line)}
+html[data-layout="bubble"] .bx-set-main .space-y-4 > .flex.gap-2 > button{height:40px;padding:0 22px;font-size:13.5px}
+html[data-layout="bubble"] .bx-set-main .space-y-4 > .flex.gap-2 > button.bg-apple-gray-100{background:var(--bx-soft);color:var(--bx-ink2)}
+/* danger zone */
+html[data-layout="bubble"] .bx-danger{display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:18px;background:var(--bx-peach)}
+html[data-layout="bubble"] .bx-danger > div{flex:1;min-width:0}
+html[data-layout="bubble"] .bx-danger b{display:block;font:700 13.5px var(--bx-text);color:var(--bx-peach-ink)}
+html[data-layout="bubble"] .bx-danger small{font-size:12px;color:var(--bx-peach-ink);opacity:.8}
+html[data-layout="bubble"] .bx-danger button{height:36px;padding:0 18px;border-radius:999px;background:var(--bx-card);color:var(--bx-alert);font:700 13px var(--bx-text);box-shadow:inset 0 0 0 1px var(--bx-alert)}
+html[data-layout="bubble"] .bx-danger button:hover{background:var(--bx-alert);color:#fff}
+html[data-layout="bubble"] .bx-sheet-title{font:600 20px var(--bx-display);letter-spacing:-.01em;color:var(--bx-ink);margin:0 0 2px}
+html[data-layout="bubble"] .bx-set-main .space-y-4 > .flex.gap-2:has(> button){display:flex;flex-direction:row-reverse;justify-content:flex-start;gap:10px;
+  padding-top:18px;border-top:1px solid var(--bx-line)}
+/* dark: brand-coloured chips stay readable */
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-srow span.inline-flex.text-xs:not(.bg-apple-blue-50):not(.bg-apple-gray-50):not(.bg-apple-gray-100) svg,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-srow span.inline-flex.text-xs:not(.bg-apple-blue-50):not(.bg-apple-gray-50):not(.bg-apple-gray-100){color:var(--bx-ink) !important}
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-srow span.inline-flex.text-xs{background-image:linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.10))}

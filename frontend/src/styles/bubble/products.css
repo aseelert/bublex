@@ -1,0 +1,75 @@
+/* Product heatmap (/products, components/products/ProductHeatmapPage.tsx).
+   Colour scale: lilac to ink in 5 steps (lv1..lv5); the number is always printed, so colour is never the only cue.
+   Base rules work in every layout; the Bubble block adds the pastel look. Dark mode follows the --bx-* tokens. */
+
+.ph-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 14px}
+.ph-head-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--color-bg-secondary);color:var(--color-primary)}
+.ph-head-tx{flex:1 1 16rem;min-width:0}
+.ph-head-tx h1{margin:0}
+.ph-head-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ph-chips{display:inline-flex;gap:4px}
+.ph-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px;border-radius:16px;font:600 13px/1 inherit;cursor:pointer;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);color:inherit}
+.ph-chip.is-on{background:var(--color-primary-light);color:var(--color-primary-dark)}
+.ph-search{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--color-border-light,#e5e7eb);background:var(--color-bg-primary)}
+.ph-search input{border:0;outline:0;background:transparent;color:inherit;font:500 13px inherit;width:9.5rem}
+.ph-card{background:var(--color-bg-primary);border:1px solid var(--color-border-light,#e5e7eb);border-radius:14px;padding:14px 16px}
+.ph-note{font-size:13px;opacity:.7;padding:6px 2px}
+
+.ph-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;opacity:.85;margin-bottom:12px}
+.ph-legend-sep{display:inline-flex;align-items:center;gap:6px;margin-left:14px}
+.ph-sw{width:18px;height:18px;border-radius:5px;display:inline-block}
+.ph-ring-demo{width:14px;height:14px;border-radius:5px;display:inline-block;box-shadow:0 0 0 2px var(--hm-ring);background:var(--hm-1)}
+.ph-ws-demo{width:14px;height:14px;border-radius:5px;display:inline-block;border:2px dashed var(--hm-gap)}
+
+.ph-page{--hm-0:rgba(120,110,160,.07);--hm-1:#E8E1FA;--hm-2:#C9BAF2;--hm-3:#9C86E3;--hm-4:#6B50C9;--hm-5:#2E2272;--hm-ring:#E08A2C;--hm-gap:#C0558A;
+  --hm-t1:#3B2F6B;--hm-t2:#2E2272;--hm-t3:#fff;--hm-t4:#fff;--hm-t5:#fff}
+:root[data-mode="dark"] .ph-page{--hm-0:rgba(255,255,255,.05);--hm-1:#3A2F66;--hm-2:#53428F;--hm-3:#7C66CE;--hm-4:#A894F0;--hm-5:#D8CFFF;--hm-ring:#F2A95A;--hm-gap:#E389B5;
+  --hm-t1:#E2DBFF;--hm-t2:#F1EDFF;--hm-t3:#fff;--hm-t4:#1B1535;--hm-t5:#1B1535}
+.ph-sw.lv1{background:var(--hm-1)}.ph-sw.lv2{background:var(--hm-2)}.ph-sw.lv3{background:var(--hm-3)}.ph-sw.lv4{background:var(--hm-4)}.ph-sw.lv5{background:var(--hm-5)}
+
+.ph-scroll{overflow:auto;max-height:calc(100vh - 260px)}
+.ph-grid{border-collapse:separate;border-spacing:4px;font-size:13px}
+.ph-grid th,.ph-grid td{padding:0;font-weight:500}
+.ph-col{vertical-align:bottom;height:112px;min-width:40px;max-width:40px;position:sticky;top:0;background:var(--color-bg-primary);z-index:2}
+.ph-col span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;max-height:106px;overflow:hidden;text-overflow:ellipsis;font-weight:600;padding-bottom:4px}
+.ph-corner{position:sticky;left:0;top:0;z-index:3;background:var(--color-bg-primary);text-align:left;vertical-align:bottom;padding:0 8px 4px 0;font-weight:600}
+.ph-row{position:sticky;left:0;z-index:1;background:var(--color-bg-primary);text-align:left;padding:0 10px 0 0;white-space:nowrap;max-width:15rem;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ph-row small{margin-left:8px;font-weight:500;opacity:.55}
+.ph-cell{width:40px;height:34px;border-radius:9px;display:grid;place-items:center;border:0;font:700 13px/1 inherit;background:var(--hm-0);padding:0;color:inherit}
+button.ph-cell{cursor:pointer}
+button.ph-cell:hover,.ph-cell.is-sel{outline:2px solid var(--color-primary,#4F46E5);outline-offset:1px}
+.ph-cell.lv1{background:var(--hm-1);color:var(--hm-t1)}.ph-cell.lv2{background:var(--hm-2);color:var(--hm-t2)}
+.ph-cell.lv3{background:var(--hm-3);color:var(--hm-t3)}.ph-cell.lv4{background:var(--hm-4);color:var(--hm-t4)}.ph-cell.lv5{background:var(--hm-5);color:var(--hm-t5)}
+.ph-cell.is-recent{box-shadow:0 0 0 2px var(--hm-ring)}
+.ph-cell.is-gap{border:2px dashed var(--hm-gap);background:transparent}
+.ph-total{text-align:center;font-weight:700;padding-top:4px !important}
+
+.ph-sheet{position:fixed;right:0;top:0;bottom:0;width:min(380px,92vw);z-index:60;background:var(--color-bg-primary);border-left:1px solid var(--color-border-light,#e5e7eb);
+  box-shadow:-10px 0 30px rgba(0,0,0,.12);padding:18px 16px;overflow:auto}
+.ph-sheet-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ph-sheet-head h2{font-size:18px;font-weight:700;margin:0}
+.ph-sheet-head p{font-size:13px;opacity:.7;margin:2px 0 0}
+.ph-x{width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+.ph-x:hover{background:rgba(0,0,0,.07)}
+.ph-notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ph-notes button{width:100%;text-align:left;border:1px solid var(--color-border-light,#e5e7eb);background:transparent;color:inherit;border-radius:12px;padding:9px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.ph-notes button:hover{border-color:var(--color-primary,#4F46E5)}
+.ph-nt{font-weight:600;font-size:14px;display:flex;align-items:center;gap:5px}
+.ph-ns{font-size:12px;opacity:.65}
+
+html[data-layout="bubble"] .ph-page{background:var(--bx-bg) !important;min-height:100vh;font-family:var(--bx-text)}
+html[data-layout="bubble"] .ph-wrap{max-width:none;margin:0;padding:26px 24px 28px 12px}
+html[data-layout="bubble"] .ph-head{padding:6px 8px 4px}
+html[data-layout="bubble"] .ph-head-ic{width:44px;height:44px;background:var(--bx-lilac);color:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .ph-head-tx h1{font:600 34px/1.05 var(--bx-display);letter-spacing:-.03em;color:var(--bx-ink)}
+html[data-layout="bubble"] .ph-head-tx p{font:400 14px/1.5 var(--bx-text);color:var(--bx-ink2);margin-top:6px}
+html[data-layout="bubble"] .ph-chip,html[data-layout="bubble"] .ph-search{height:34px;border-radius:17px;border:0;background:var(--bx-card);box-shadow:inset 0 0 0 1px var(--bx-line);color:var(--bx-ink);font:600 13px var(--bx-text)}
+html[data-layout="bubble"] .ph-chip.is-on{background:var(--bx-acc);color:#fff;box-shadow:none}
+html[data-layout="bubble"] .ph-card,html[data-layout="bubble"] .ph-sheet{background:var(--bx-card);border:0;border-radius:24px;box-shadow:var(--bx-sh);color:var(--bx-ink)}
+html[data-layout="bubble"] .ph-card{padding:18px 20px}
+html[data-layout="bubble"] .ph-sheet{border-radius:24px 0 0 24px}
+html[data-layout="bubble"] .ph-col,html[data-layout="bubble"] .ph-corner,html[data-layout="bubble"] .ph-row{background:var(--bx-card)}
+html[data-layout="bubble"] .ph-notes button{border:0;background:var(--bx-soft);border-radius:16px}
+html[data-layout="bubble"] .ph-notes button:hover{box-shadow:inset 0 0 0 1px var(--bx-acc)}
+html[data-layout="bubble"] button.ph-cell:hover,html[data-layout="bubble"] .ph-cell.is-sel{outline-color:var(--bx-acc)}

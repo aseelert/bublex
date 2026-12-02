@@ -1,0 +1,120 @@
+# Bublex
+
+**Where notes become answers.** Local-first notes for people who look after customer accounts.
+
+Write down what happened in a meeting, tie the note to the account, the people and the open deals,
+and keep track of what still has to be done. A language model that runs on your own computer
+(through [Ollama](https://ollama.com)) summarises notes, drafts activities and answers questions
+about what you wrote. Nothing is sent to an outside service unless you choose to.
+
+![Bublex Home: today at a glance, quick capture and the account bubbles](docs/assets/screenshots/home.png)
+
+*All screenshots use made-up companies and people.*
+
+**Documentation:** <https://aseelert.github.io/bublex/> (the same pages are in [`docs/`](docs/))
+
+---
+
+## Highlights
+
+- **Notes that stay connected**: types, tags, people, customer contacts, files, links and a lineage of related notes.
+- **One page per account**: team, contacts, activities, opportunities, files and a one-page brief before a meeting.
+- **Activities and promises**: list and board, and the commitments in a note turned into activities with one click.
+- **Today and the bell**: overdue work, quiet accounts and unchecked opportunities, with dismiss and snooze.
+- **Pipeline review**: every opportunity on one board, and a weekly walk through the stale ones.
+- **AI that stays local**: summaries, rewrites, titles, an assistant on every page, all on Ollama by default.
+- **Integrations**: an MCP server for Claude and other AI clients, e-mail and calendar import, voice notes, LinkedIn drafts.
+
+![Notes workspace: accounts, notes, the open note and its context](docs/assets/screenshots/home-notes.png)
+
+## What it is for
+
+| You want to… | Where in Bublex | Docs |
+|---|---|---|
+| See what needs you today and capture something quickly | **Home**: today's counts, quick capture (note, voice, e-mail, invitation, Teams transcript), accounts as bubbles | [Home and workspace](docs/features/workspace-layouts.md) |
+| Write down a meeting and find it again | **Notes**: pick an account, write a note with type, tags, people and files | [Writing notes](docs/features/notes-editor.md) |
+| Keep follow-up notes together | **Related notes**: stacks, a lineage graph with deadlines, merge several notes into one | [Related notes](docs/features/note-lineage.md) |
+| See everything about one account | **Account page**: team, contacts, activities, opportunities, links, files, brief | [Account page](docs/features/account-page.md) |
+| Know what is open and who owns it | **Activities**: list or board, filters by owner and account, recurring items | [Activities](docs/features/activities.md) |
+| Turn "we will send…" into tasks | **Promises**: find the commitments in a note, ours and the customer's | [Promises](docs/features/promises.md) |
+| Work off what is late | **Today** and the **bell**: overdue, due soon, quiet accounts, stale opportunities | [Today and the bell](docs/features/today-and-notifications.md) |
+| Tidy up loose ends | **Clean-up**: incomplete contacts, notes without people, links without a stage | [Clean-up](docs/features/cleanup.md) |
+| Keep the pipeline current | **Opportunities** and the weekly **pipeline review** | [Opportunities](docs/features/opportunities.md) |
+| Find something you wrote | **Search**: by keyword or by meaning, filtered by account and tag | [Search](docs/features/search.md) |
+| Ask the assistant to look something up or prepare a note | **My AI Bubbler**: confirm every change before it is saved | [My AI Bubbler](docs/features/agent-chat.md) |
+| Prepare a status for your manager | **Manager report** and **Week in review** | [Manager report](docs/features/manager-report.md) |
+| See trends and which account needs care | **Statistics**, **Products heatmap**, **Account health** | [Account health](docs/features/account-health.md) |
+| Keep something private on screen | **Sensitive notes**, personal accounts, mask account names | [Privacy on screen](docs/features/sensitive-notes.md) |
+| Hand over an account | **Export and import** one account as a file, optionally encrypted | [Account export and import](docs/features/account-export-import.md) |
+| Use Bublex from Claude or another AI client | **MCP service** at `http://localhost:8000/mcp` | [MCP service](docs/features/mcp-service.md) |
+| Keep an e-mail or invitation with the account | **E-mail capture** and **Calendar (ICS)** | [E-mail capture](docs/features/email-capture.md) · [Calendar](docs/features/calendar.md) |
+| Dictate a note | **Voice notes**, transcribed on your computer | [Voice notes](docs/features/voice-notes.md) |
+| Draft LinkedIn messages for account contacts | **LinkedIn outreach** | [LinkedIn outreach](docs/features/linkedin-outreach.md) |
+| Bring in your own wiki, documents and news feeds | **My sources** (optional, read-only) | [My sources](docs/features/personal-sources.md) |
+
+## Install on a Mac
+
+You need Python 3.11, Node.js 18 or newer, Git and Ollama. Details, Windows and the Mac app are in the
+[install guides](docs/getting-started/install-macos.md).
+
+```bash
+# 1. Tools (with Homebrew)
+brew install python@3.11 node git
+brew install ollama            # then start the Ollama app once
+
+# 2. Get the code into a folder you keep
+mkdir -p ~/GitHub && cd ~/GitHub
+git clone https://github.com/aseelert/bublex.git
+cd bublex
+
+# 3. Python environment and frontend packages
+./scripts/bublex.sh setup
+
+# 4. The two AI models (one-time download, a few GB)
+ollama pull llama3.2
+ollama pull mxbai-embed-large
+
+# 5. Start it
+./scripts/bublex.sh start
+```
+
+Open <http://localhost:5173>. Other commands: `./scripts/bublex.sh status | stop | restart | logs backend -f`.
+
+- **Example data:** on the first start Bublex offers a fictional example database, or you start empty. See [Example data](docs/getting-started/starter-databases.md).
+- **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --install` builds the app that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app).
+- **Windows:** see the [Windows guide](docs/getting-started/install-windows.md).
+- **Update:** `./scripts/bublex.sh update` backs up first, then pulls and restarts. See [Update Bublex](docs/getting-started/update.md).
+
+## Your data
+
+Notes and settings are in a SQLite file (`database/structured/notes.db`), the search index in
+`database/unstructured/milvus_data/`. Both stay on your computer and are not part of the repository.
+Daily backups (optionally encrypted) and restore are under **Settings → Backup**. Before a new version
+changes the database, Bublex keeps a copy in `migration-backups/`. See
+[Backup and attachment storage](docs/settings/backup.md).
+
+## Technology
+
+| Part | Technology |
+|---|---|
+| Backend | FastAPI (Python 3.11), SQLAlchemy, port 8000 |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, port 5173 |
+| Data | SQLite, Milvus Lite for vectors |
+| AI | Ollama on `localhost:11434` by default; optional Claude, OpenAI-compatible services or Bob Shell per feature |
+
+```
+backend/          API, services, models, migrations
+frontend/         web app
+docs/             documentation site (MkDocs)
+scripts/          bublex.sh (setup/start/stop/update), demo/ (example data and screenshots)
+macos-menu-app/   Mac app
+```
+
+## Contributing
+
+Bug reports and ideas are welcome as GitHub issues (*Bug report* or *Feature request*). Changes go
+through a pull request against `main`. Step by step: [Contributing](docs/contributing.md).
+
+More: [How Bublex works](docs/architecture.md) · [Changelog](docs/changelog.md) · [Troubleshooting](docs/troubleshooting.md)
+
+Made by Alexander Seelert.

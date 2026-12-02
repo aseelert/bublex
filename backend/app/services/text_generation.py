@@ -1,0 +1,151 @@
+"""
+Text generation for the AI features
+===================================
+
+One entry point, :func:`complete`, for every AI feature that writes text (summaries, rewrite, titles, manager
+report, LinkedIn drafts, playbooks, ...). Each feature has an id (``FEATURES``) and can be routed to a provider:
+
+* the local Ollama (default; optionally with a specific local model), or
+* a provider of the assistant chat (Claude or an OpenAI-compatible model through its API, or Bob Shell).
+
+Routes live in ``~/.bublex/agent_providers.json`` (key ``feature_models``, see ``agent_providers``), so there is
+no database change and API keys never reach the database or a backup.
+
+Rules
+-----
+* The routes only apply while the feature flag ``ai_external_features`` is on (default off). With the flag off
+  every feature uses the local Ollama exactly as before; a route to Ollama with a specific local model still applies.
+* A provider call is a single answer without tools. On failure ``TextGenerationError`` is raised with a readable
+  message (the API answers 502); there is never a silent fallback to another provider.
+* The provider gets the very same prompt the local model would get (``OllamaService.build_prompt``).
+* Embeddings and the query classifier stay on the local Ollama.
+* Every call is tracked in ``ai_activity`` so the "AI busy" indicator works for providers too.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Dict, List, NamedTuple, Optional
+
+from app.services import agent_providers, ai_activity
+from app.services.ollama_service import OllamaService
+
+logger = logging.getLogger(__name__)
+
+FLAG = "ai_external_features"
+EXTERNAL_MAX_TOKENS = 16000  # room for long rewrites and reports
+DEFAULT_SYSTEM = "Follow the instructions in the user message exactly. Answer with the requested text only."
+
+# feature id -> (label, what it does). The ids are part of the API.
+FEATURES: Dict[str, Dict[str, str]] = {
+    "chat": {"label": "Notes chat", "description": "Questions about notes and accounts (Ask, AI chat with context)."},
+    "title": {"label": "Note title", "description": "Suggests a title for a note."},
+    "summary": {"label": "Note summary", "description": "AI summary of a note and its related notes."},
+    "rewrite": {"label": "Rewrite", "description": "Rewrites or improves the text of a note."},
+    "activity_summary": {"label": "Activity summary", "description": "Summary of an activity with its notes."},
+    "activity_draft": {"label": "Activity from note", "description": "Drafts a follow-up activity from a note."},
+    "manager_report": {"label": "Manager report", "description": "Manager report chat over the activity data."},
+    "linkedin": {"label": "LinkedIn", "description": "LinkedIn outreach drafts and the TL;DR of pasted contact info."},
+    "playbooks": {"label": "Playbooks", "description": "Account playbooks."},
+    "week_review": {"label": "Week in review", "description": "The short 'my week' paragraph of the week in review (Manager report)."},
+    "account_ask": {"label": "Ask about the account", "description": "Questions about an account in the account overview."},
+    "account_brief": {"label": "Account brief", "description": "One-page brief before a meeting: situation, questions to ask and watch-outs."},
+    "prompt_critique": {"label": "Prompt critique", "description": "Reviews a prompt in the prompt editor."},
+}
+
+
+class TextGenerationError(Exception):
+    """The chosen provider could not write the text. The message is meant for the user (the API answers 502)."""
+
+
+class Route(NamedTuple):
+    provider: Optional[Dict[str, Any]]  # resolved external provider, or None for the local Ollama
+    model: Optional[str]  # model override (local model for Ollama, model name for Claude / OpenAI-compatible)
+    label: str  # "Ollama" or the provider name
+
+
+def external_enabled() -> bool:
+    try:
+        from app.database import SessionLocal
+        from app.features import is_enabled
+
+        db = SessionLocal()
+        try:
+            return is_enabled(db, FLAG)
+        finally:
+            db.close()
+    except Exception:
+        return False
+
+
+def _is_local(provider_id: Optional[str]) -> bool:
+    return not provider_id or provider_id in (agent_providers.OLLAMA_ID, agent_providers.LOCAL_ID)
+
+
+def resolve(feature: str) -> Route:
+    """Where ``feature`` runs right now. Raises TextGenerationError when the route names a provider that is gone."""
+    if feature not in FEATURES:
+        raise ValueError(f"Unknown AI feature: {feature}")
+    route = agent_providers.get_feature_models().get(feature) or {}
+    provider_id, model = route.get("provider_id"), route.get("model")
+    if _is_local(provider_id) or not external_enabled():
+        # flag off: external routes are ignored; a local model choice still applies
+        return Route(None, model if _is_local(provider_id) else None, "Ollama")
+    from app.services import agent_service
+
+    try:
+        provider = agent_service.resolve_provider(provider_id, model, None)
+    except agent_service.AgentError as exc:
+        raise TextGenerationError(f"{FEATURES[feature]['label']}: {exc}") from exc
+    return Route(provider, model, provider.get("name") or provider_id)
+
+
+def model_used(feature: str, default: Optional[str] = None) -> Optional[str]:
+    """The model name to show for ``feature`` ("llm_model_used"): the routed model, else ``default`` (the Ollama model)."""
+    try:
+        route = resolve(feature)
+    except Exception:
+        return default
+    if route.provider is not None:
+        return route.provider.get("model") or route.label
+    return route.model or default
+
+
+def complete(prompt: str, *, feature: str, context: Optional[str] = None, system: Optional[str] = None,
+             model: Optional[str] = None, query_classification: Optional[str] = None) -> str:
+    """Write the text for ``prompt`` with the provider chosen for ``feature``.
+
+    ``context`` and ``query_classification`` build the RAG prompt like ``OllamaService.chat``. ``model`` is a model
+    asked for by the caller (the chat's model picker) and applies to the local Ollama only: a routed provider uses
+    the model of its route. Raises TextGenerationError for a provider failure; the local Ollama keeps raising what
+    it raised before."""
+    route = resolve(feature)
+    if route.provider is None:
+        text = f"{system}\n\n{prompt}" if system else prompt
+        extra: Dict[str, Any] = {}
+        if model or route.model:
+            extra["model"] = model or route.model
+        if query_classification:
+            extra["query_classification"] = query_classification
+        return OllamaService().chat(text, context=context, **extra)
+
+    from app.services import agent_service
+
+    full_prompt = OllamaService.build_prompt(prompt, context, query_classification)
+    provider = route.provider
+    turn = agent_service._TURNS[provider["kind"]]
+    transcript: List[Dict[str, Any]] = [{"role": "user", "content": full_prompt}]
+    try:
+        with ai_activity.track("generate"):
+            if provider["kind"] == "anthropic":
+                reply = agent_service._anthropic_turn(provider, system or DEFAULT_SYSTEM, transcript, [], max_tokens=EXTERNAL_MAX_TOKENS)
+            else:
+                reply = turn(provider, system or DEFAULT_SYSTEM, transcript, [])
+    except agent_service.AgentError as exc:
+        raise TextGenerationError(f"{FEATURES[feature]['label']} could not use {route.label}: {exc}") from exc
+    except Exception as exc:  # network and parsing problems of a provider must not become a 500 with a stack trace
+        logger.warning("Provider %s failed for %s: %s", route.label, feature, exc)
+        raise TextGenerationError(f"{FEATURES[feature]['label']} could not use {route.label}: {exc}") from exc
+    text = (reply.get("content") or "").strip()
+    if not text:
+        raise TextGenerationError(f"{route.label} returned an empty answer for {FEATURES[feature]['label'].lower()}")
+    return text

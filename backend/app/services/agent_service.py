@@ -1,0 +1,588 @@
+"""
+Agent service
+=============
+
+A tool-calling chat loop on top of the Bublex MCP tools. The tools are called in-process (the same
+``TOOL_HANDLERS`` the ``/mcp`` endpoint uses), so the agent can read and write exactly what an outside MCP
+client could, with the same duplicate checks and the same sensitive-note protection.
+
+Flow (``run``): send the transcript and tool schemas to the provider; if the model asks for tools, run the
+read tools and feed the results back, until it answers (max ``MAX_STEPS``). A **write** tool (create / update)
+is never run directly: the loop stops with ``status = needs_confirmation`` and the pending calls; the client
+shows them and calls again with ``approved`` true or false. The transcript is neutral and travels with the
+client, so the server keeps no state.
+
+Transcript items:  {role: user|assistant|tool, content, tool_calls?: [{id, name, arguments}], tool_call_id?, name?}
+Providers (see ``agent_providers``): local Ollama (``/api/chat``), OpenAI-compatible, Anthropic.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import uuid
+from contextvars import ContextVar
+from datetime import date
+from typing import Any, Dict, List, Optional, Tuple
+
+import httpx
+from sqlalchemy.orm import Session
+
+from app import branding
+from app.services import agent_providers, bob_shell
+
+logger = logging.getLogger(__name__)
+
+MAX_STEPS = 6
+TOOL_RESULT_LIMIT = 12000
+HTTP_TIMEOUT = 300.0
+
+# Two tool scopes:
+#   local    the built-in Ollama. Small local models cope badly with 100+ tools, so the default is a day-to-day set
+#            of exactly MAX_TOOLS (find and read, notes and activities, people / customers / relations / opportunities,
+#            no deletes) and the user can pick at most MAX_TOOLS.
+#   external Claude, ChatGPT and Bob: every tool by default and no limit (they cope with it). Anything that is not a
+#            plain read, deletes included, still waits for the user's Confirm.
+DEFAULT_READ_TOOLS = [
+    "bublex_find", "bublex_get_account_overview", "bublex_get_person_overview", "bublex_get_customer_overview",
+    "bublex_list_accounts", "bublex_list_people", "bublex_list_notes", "bublex_get_note", "bublex_search_notes",
+    "bublex_list_action_items", "bublex_list_opportunities", "bublex_get_notifications",
+    "bublex_check_duplicates", "bublex_suggest_note_metadata", "bublex_get_note_lineage",
+]
+DEFAULT_WRITE_TOOLS = [
+    "bublex_create_note", "bublex_update_note", "bublex_create_action_item", "bublex_update_action_item",
+    "bublex_create_customer", "bublex_update_customer", "bublex_update_account", "bublex_create_note_link",
+    "bublex_create_opportunity", "bublex_update_opportunity",
+]
+DEFAULT_TOOLS = DEFAULT_READ_TOOLS + DEFAULT_WRITE_TOOLS
+MAX_TOOLS = 25  # local scope only: more definitions than this and small local models start picking wrong tools
+# Never offered: they carry whole files as base64 or move whole accounts around.
+EXCLUDED_TOOLS = {"bublex_export_account", "bublex_import_account", "bublex_preview_account_import", "bublex_run_email_watcher"}
+
+DEFAULT_SYSTEM_PROMPT = """You are the Bublex assistant, built into a local-first notes and account tool used by a pre-sales / customer-success person.
+Bublex holds ACCOUNTS (customers), NOTES (meetings, calls, ideas), ACTIVITIES (action items with a due date and status), PEOPLE (the internal team) and CUSTOMER CONTACTS (people at the customer).
+
+How to work:
+- Use the tools to look things up. Never invent accounts, notes, people, dates or numbers. If a tool returns nothing, say so.
+- A name is not an id. Call bublex_find first to turn a name into an id, then use the specific tools. Leave out its `types` argument unless you are sure: `people` are the internal colleagues, `customers` are the contact persons at the customer, so a customer's name is NOT found under people. If a name is found nowhere, say so and ask; never drop a person from the request silently.
+- Prefer the overview tools (bublex_get_account_overview, bublex_get_person_overview) over several small calls.
+- To create a note or activity: find the account first, call bublex_check_duplicates for notes, then call the create tool. The user is asked to confirm every create or update, so do not ask again in text; just call the tool with complete arguments.
+- People and relations: assign colleagues with assigned_person_ids and customer contacts with customer_ids (ids from bublex_find or bublex_list_people); put people or customers on an account with bublex_update_account (add_person_ids / add_customer_ids). Link two notes with bublex_create_note_link (follows, blocks, references, related). bublex_suggest_note_metadata finds people, customers and tags named in a text.
+- Add a customer contact only when the user asks for it, after bublex_find shows there is none yet; link it to the account in the same call (account_ids).
+- E-mail addresses of other companies in what the user pasted (not colleagues) are customer contacts. Put the note or activity on the right account and mention them in the content; the confirmation card offers to add the ones that are missing and link them, so do not create those contacts yourself.
+- Dates are ISO (YYYY-MM-DD). Today is {today}. Resolve "tomorrow", "next Friday" yourself.
+- Formatting of notes and activities you write (the tools fix the safe parts and report the rest in formatting_notes; full guide: bublex_get_formatting_guide): note content is markdown with ## and ### headings only (never # and never the title again); meeting notes use ## Goal, ## What we discussed, ## Decisions, ## Next steps; bullets are "- ", tasks "- [ ]", tables are GFM with a header row; dates in note text DD.MM.YYYY (fields like due_date stay YYYY-MM-DD), times HH:MM; people by name; product names plain; no HTML, no emoji headings. Titles are short, with no date in them. Activity descriptions are one or two lines, a "- [ ]" checklist for steps, no headings.
+- Answer in the language the user writes in (German or English). Be short and concrete: bullets, names, dates. No filler.
+- Sensitive notes show only their title; never try to get around that.
+- If the request is unclear (which account?), ask one short question instead of guessing."""
+
+# What a user should know when picking a model for tool use (shown in the UI).
+MODEL_ADVICE = (
+    "Tool calling needs a model that supports it. Local: gemma4 works for lookups and simple creates; for long "
+    "multi-step work a larger tool-capable model (qwen3, llama3.1 70B, mistral-small) is more reliable. "
+    "gemma3 and most German fine-tunes cannot call tools. Through an external API: Claude and GPT-4 class models are the "
+    "most reliable but receive the text the agent reads (not sensitive notes)."
+)
+
+
+class AgentError(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------- tools
+
+
+def _all_tools() -> Dict[str, Dict[str, Any]]:
+    from app.api.mcp import TOOLS
+
+    out = {}
+    for tool in TOOLS:
+        props = (tool.get("inputSchema") or {}).get("properties") or {}
+        if tool["name"] in EXCLUDED_TOOLS or any("base64" in key for key in props):
+            continue
+        out[tool["name"]] = tool
+    return out
+
+
+def tool_kind(name: str) -> str:
+    from app.api.mcp import _tool_kind
+
+    return _tool_kind(name)
+
+
+def scope_for(provider: Optional[Dict[str, Any]]) -> str:
+    """local for the built-in Ollama, external for everything else (Claude, ChatGPT, Bob)."""
+    return "local" if not provider or provider.get("id") == agent_providers.LOCAL_ID or not provider.get("external", True) else "external"
+
+
+def tool_limit(scope: str) -> Optional[int]:
+    return MAX_TOOLS if scope == "local" else None
+
+
+def active_tool_names(scope: str = "local") -> List[str]:
+    """The tools the agent may use now. local: the user's choice or the day-to-day default, at most MAX_TOOLS.
+    external: the user's choice or every tool that is offered, no limit."""
+    available = _all_tools()
+    chosen = agent_providers.get_tools(scope)
+    if scope == "external":
+        names = list(available) if chosen is None else chosen
+        return [n for n in dict.fromkeys(names) if n in available]
+    names = DEFAULT_TOOLS if chosen is None else chosen
+    return [n for n in dict.fromkeys(names) if n in available][:MAX_TOOLS]
+
+
+def validate_tools(names: List[str], scope: str = "local") -> List[str]:
+    """Raise ValueError when the selection is too long (local only) or names a tool that is not offered."""
+    names = list(dict.fromkeys(branding.canonical_tool_name(n) for n in names))
+    limit = tool_limit(scope)
+    if limit is not None and len(names) > limit:
+        raise ValueError(f"At most {limit} tools can be selected for the local model (you picked {len(names)}).")
+    unknown = [n for n in names if n not in _all_tools()]
+    if unknown:
+        raise ValueError(f"Not available to the assistant: {', '.join(unknown)}")
+    return names
+
+
+def catalog(scope: str = "local") -> List[Dict[str, Any]]:
+    """Every tool the user can choose from: name, description, kind (read|write|delete) and whether it is selected."""
+    selected = set(active_tool_names(scope))
+    return [{"name": n, "description": t["description"], "kind": tool_kind(n), "selected": n in selected, "default": n in DEFAULT_TOOLS}
+            for n, t in sorted(_all_tools().items())]
+
+
+def tool_specs(scope: str = "local") -> List[Dict[str, Any]]:
+    """[{name, description, schema, write}] for the tools the agent may use."""
+    available = _all_tools()
+    specs = []
+    for name in active_tool_names(scope):
+        tool = available[name]
+        schema = dict(tool["inputSchema"])
+        schema.pop("additionalProperties", None)
+        specs.append({"name": name, "description": tool["description"], "schema": schema, "write": is_write(name)})
+    return specs
+
+
+def is_write(name: str) -> bool:
+    """Everything that is not a plain read waits for the user's confirmation (create, update, delete, import)."""
+    return tool_kind(name) != "read"
+
+
+# Run by the server itself after the user ticked a customer on the confirmation card; the model cannot call them.
+INTERNAL_TOOLS = ["bublex_create_customer", "bublex_update_customer"]
+STEP_RESULT_LIMIT = 12000
+
+# Set for one chat turn by POST /api/agent/chat (body include_private): cross-account tools then also see personal accounts.
+INCLUDE_PRIVATE: ContextVar[bool] = ContextVar("agent_include_private", default=False)
+
+
+def run_tool(db: Session, name: str, arguments: Dict[str, Any], internal: bool = False, scope: str = "local") -> Tuple[str, bool]:
+    """(text, ok). Only the agent's own tool list for ``scope`` can run (plus INTERNAL_TOOLS when the server asks)."""
+    from app.api.mcp import TOOL_HANDLERS
+
+    name = branding.canonical_tool_name(name)  # old synaptik_* names still work
+    if name not in active_tool_names(scope) and not (internal and name in INTERNAL_TOOLS):
+        return f"Tool {name} is not available to the agent.", False
+    handler = TOOL_HANDLERS.get(name)
+    if handler is None:
+        return f"Unknown tool {name}.", False
+    arguments = dict(arguments or {})
+    if name == "bublex_find":
+        # Small models narrow `types` to the wrong kind (a customer contact searched under `people`) and then
+        # report "not found". The lookup is cheap: always search accounts, people, customers and notes.
+        arguments.pop("types", None)
+    if INCLUDE_PRIVATE.get() and "include_private" not in arguments:
+        spec = next((t for t in __import__("app.api.mcp", fromlist=["TOOLS"]).TOOLS if t["name"] == name), None)
+        if spec and "include_private" in (spec.get("inputSchema", {}).get("properties") or {}):
+            arguments["include_private"] = True
+    try:
+        result = handler(db, arguments)
+    except (TypeError, ValueError, KeyError) as exc:
+        db.rollback()
+        return f"Invalid arguments: {exc}", False
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        logger.exception("Agent tool %s failed", name)
+        return f"The tool failed: {exc}", False
+    text = json.dumps(result, ensure_ascii=False, default=str)
+    if len(text) > TOOL_RESULT_LIMIT:
+        text = text[:TOOL_RESULT_LIMIT] + "... [truncated; ask for fewer items or a narrower filter]"
+    return text, True
+
+
+# --------------------------------------------------------------------------- customers from e-mail addresses
+
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_NAME_BEFORE = re.compile(r"([A-ZÄÖÜ][\wäöüßéèáàç.'\-]+(?:\s+[A-ZÄÖÜ][\wäöüßéèáàç.'\-]+){0,3})\s*[<(\[]\s*$")
+
+
+def internal_domains() -> List[str]:
+    """Your own e-mail domains (``BUBLEX_INTERNAL_DOMAINS``, comma separated, e.g. ``acme.example``): addresses there are
+    colleagues, not customer contacts. Empty by default; colleagues saved as a person are skipped by their address anyway."""
+    from app import branding
+
+    return [d.strip().lower().lstrip("@") for d in (branding.env("INTERNAL_DOMAINS") or "").split(",") if d.strip()]
+
+
+def _name_from_email(email: str) -> str:
+    local = email.split("@")[0]
+    parts = [p for p in re.split(r"[._\-+]+", local) if p and not p.isdigit()]
+    return " ".join(p.capitalize() for p in parts) or email
+
+
+def customer_candidates(db: Session, texts: List[str]) -> List[Dict[str, Any]]:
+    """External e-mail addresses in `texts` that look like customer contacts.
+
+    Each: {name, email, customer_id|None}. ``customer_id`` is set when a customer contact with that e-mail
+    already exists. Colleagues (a person with that e-mail) and addresses of your own domains (``BUBLEX_INTERNAL_DOMAINS``) are skipped. Deterministic: no model.
+    """
+    from app.models.customer import Customer
+    from app.models.person import Person
+
+    internal = internal_domains()
+    found: Dict[str, str] = {}
+    for text in texts:
+        for match in _EMAIL.finditer(text or ""):
+            email = match.group(0).strip(".").lower()
+            domain = email.split("@")[1]
+            if any(domain == d or domain.endswith("." + d) for d in internal) or email in found:
+                continue
+            before = _NAME_BEFORE.search(text[max(0, match.start() - 60):match.start()])
+            found[email] = before.group(1).strip() if before else _name_from_email(email)
+    if not found:
+        return []
+    colleagues = {(p.email or "").lower() for p in db.query(Person).filter(Person.email.isnot(None)).all()}
+    existing = {(c.email or "").lower(): c.id for c in db.query(Customer).filter(Customer.email.isnot(None)).all()}
+    return [{"name": name, "email": email, "customer_id": existing.get(email)}
+            for email, name in found.items() if email not in colleagues]
+
+
+def _scan_texts(call: Dict[str, Any], transcript: List[Dict[str, Any]]) -> List[str]:
+    texts = [v for v in (call.get("arguments") or {}).values() if isinstance(v, str)]
+    last_user = next((t["content"] for t in reversed(transcript) if t["role"] == "user"), "")
+    return [last_user] + texts
+
+
+def apply_customers(db: Session, call: Dict[str, Any], chosen: List[Dict[str, Any]], steps: List[Dict[str, Any]]) -> None:
+    """Create (or reuse) the customers the user ticked, link them to the account and to the new note/activity."""
+    account_id = (call.get("arguments") or {}).get("account_id")
+    ids: List[int] = list((call["arguments"].get("customer_ids") or []))
+    for item in chosen:
+        email, name = (item.get("email") or "").strip(), (item.get("name") or "").strip()
+        if not email or not name:
+            continue
+        customer_id = item.get("customer_id")
+        if customer_id:
+            if account_id:
+                args = {"customer_id": customer_id, "add_account_ids": [account_id]}
+                text, ok = run_tool(db, "bublex_update_customer", args, internal=True)
+                steps.append({"tool": "bublex_update_customer", "arguments": args, "ok": ok, "write": True, "result": text[:STEP_RESULT_LIMIT]})
+        else:
+            args = {"name": name, "email": email, **({"account_ids": [account_id]} if account_id else {})}
+            text, ok = run_tool(db, "bublex_create_customer", args, internal=True)
+            steps.append({"tool": "bublex_create_customer", "arguments": args, "ok": ok, "write": True, "result": text[:STEP_RESULT_LIMIT]})
+            if ok:
+                try:
+                    created = json.loads(text)
+                    customer_id = (created.get("customer") or (created.get("existing") or [{}])[0]).get("id")
+                except (ValueError, AttributeError, IndexError):
+                    customer_id = None
+        if customer_id and customer_id not in ids:
+            ids.append(customer_id)
+    if ids:
+        call["arguments"]["customer_ids"] = ids
+
+
+# --------------------------------------------------------------------------- providers
+
+
+def _post(client: httpx.Client, url: str, **kwargs: Any) -> Dict[str, Any]:
+    try:
+        response = client.post(url, **kwargs)
+    except httpx.HTTPError as exc:
+        raise AgentError(f"Could not reach {url}: {exc}") from exc
+    if response.status_code >= 400:
+        detail = response.text[:300]
+        raise AgentError(f"The provider answered {response.status_code}: {detail}")
+    return response.json()
+
+
+def _args(value: Any) -> Dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    try:
+        parsed = json.loads(value or "{}")
+        return parsed if isinstance(parsed, dict) else {}
+    except ValueError:
+        return {}
+
+
+def _ollama_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    messages: List[Dict[str, Any]] = [{"role": "system", "content": system}]
+    for item in transcript:
+        if item["role"] == "assistant" and item.get("tool_calls"):
+            messages.append({"role": "assistant", "content": item.get("content") or "",
+                             "tool_calls": [{"function": {"name": c["name"], "arguments": c["arguments"]}} for c in item["tool_calls"]]})
+        elif item["role"] == "tool":
+            messages.append({"role": "tool", "tool_name": item.get("name"), "content": item["content"]})
+        else:
+            messages.append({"role": item["role"], "content": item["content"]})
+    body = {
+        "model": provider["model"], "messages": messages, "stream": False,
+        "tools": [{"type": "function", "function": {"name": s["name"], "description": s["description"], "parameters": s["schema"]}} for s in specs],
+        "options": {"num_ctx": 16384},
+    }
+    with httpx.Client(timeout=HTTP_TIMEOUT) as client:
+        data = _post(client, f"{provider['base_url']}/api/chat", json=body)
+    message = data.get("message") or {}
+    calls = [{"id": f"call_{uuid.uuid4().hex[:8]}", "name": (c.get("function") or {}).get("name", ""), "arguments": _args((c.get("function") or {}).get("arguments"))}
+             for c in message.get("tool_calls") or []]
+    return {"content": message.get("content") or "", "tool_calls": calls}
+
+
+def _openai_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    messages: List[Dict[str, Any]] = [{"role": "system", "content": system}]
+    for item in transcript:
+        if item["role"] == "assistant" and item.get("tool_calls"):
+            messages.append({"role": "assistant", "content": item.get("content") or None,
+                             "tool_calls": [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}} for c in item["tool_calls"]]})
+        elif item["role"] == "tool":
+            messages.append({"role": "tool", "tool_call_id": item["tool_call_id"], "content": item["content"]})
+        else:
+            messages.append({"role": item["role"], "content": item["content"]})
+    body = {
+        "model": provider["model"], "messages": messages,
+        "tools": [{"type": "function", "function": {"name": s["name"], "description": s["description"], "parameters": s["schema"]}} for s in specs],
+    }
+    if not specs:
+        body.pop("tools")
+    headers = {"Authorization": f"Bearer {provider.get('api_key', '')}"} if provider.get("api_key") else {}
+    with httpx.Client(timeout=HTTP_TIMEOUT) as client:
+        data = _post(client, f"{provider['base_url']}/chat/completions", json=body, headers=headers)
+    message = (data.get("choices") or [{}])[0].get("message") or {}
+    calls = [{"id": c.get("id") or f"call_{uuid.uuid4().hex[:8]}", "name": (c.get("function") or {}).get("name", ""), "arguments": _args((c.get("function") or {}).get("arguments"))}
+             for c in message.get("tool_calls") or []]
+    return {"content": message.get("content") or "", "tool_calls": calls}
+
+
+def _anthropic_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]], max_tokens: int = 4096) -> Dict[str, Any]:
+    messages: List[Dict[str, Any]] = []
+    for item in transcript:
+        if item["role"] == "assistant" and item.get("tool_calls"):
+            blocks: List[Dict[str, Any]] = [{"type": "text", "text": item["content"]}] if item.get("content") else []
+            blocks += [{"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["arguments"]} for c in item["tool_calls"]]
+            messages.append({"role": "assistant", "content": blocks})
+        elif item["role"] == "tool":
+            block = {"type": "tool_result", "tool_use_id": item["tool_call_id"], "content": item["content"]}
+            if messages and messages[-1]["role"] == "user" and isinstance(messages[-1]["content"], list):
+                messages[-1]["content"].append(block)  # several results go into one user turn
+            else:
+                messages.append({"role": "user", "content": [block]})
+        else:
+            messages.append({"role": item["role"], "content": item["content"]})
+    body = {
+        "model": provider["model"], "max_tokens": max_tokens, "system": system, "messages": messages,
+        "tools": [{"name": s["name"], "description": s["description"], "input_schema": s["schema"]} for s in specs],
+    }
+    if not specs:
+        body.pop("tools")
+    headers = {"x-api-key": provider.get("api_key", ""), "anthropic-version": "2023-06-01"}
+    with httpx.Client(timeout=HTTP_TIMEOUT) as client:
+        data = _post(client, f"{provider['base_url']}/v1/messages", json=body, headers=headers)
+    text = "".join(b.get("text", "") for b in data.get("content") or [] if b.get("type") == "text")
+    calls = [{"id": b["id"], "name": b["name"], "arguments": b.get("input") or {}} for b in data.get("content") or [] if b.get("type") == "tool_use"]
+    return {"content": text, "tool_calls": calls}
+
+
+def bob_workspace() -> None:
+    """Write the managed Bob workspace: the selected read tools auto-approved, every other Bublex tool disabled for Bob."""
+    from app.api.mcp import TOOL_HANDLERS
+    from app.database import SessionLocal
+    from app.services.mcp_token import get_or_create_token
+
+    reads = [n for n in active_tool_names("external") if not is_write(n)]
+    db = SessionLocal()
+    try:
+        token = get_or_create_token(db)
+    finally:
+        db.close()
+    bob_shell.write_workspace(token, os.getenv("BACKEND_PORT", "8000"), reads, list(TOOL_HANDLERS))
+
+
+def _bob_step_name(name: str) -> str:
+    return name[len(bob_shell.TOOL_PREFIX):] if name.startswith(bob_shell.TOOL_PREFIX) else name
+
+
+def _bob_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Bob runs the whole read-only tool conversation itself; changes come back as proposals for the review card."""
+    write_specs = [s for s in specs if s["write"]]
+    # Right after a change was run or cancelled Bob only reports it in text: a model that is allowed to propose again
+    # tends to propose the very same change a second time.
+    report_only = bool(transcript) and transcript[-1]["role"] == "tool"
+    if report_only:
+        write_specs = []
+    try:
+        bob_workspace()
+        prompt = bob_shell.build_prompt(system, transcript, write_specs, bool(write_specs))
+        parsed = bob_shell.run_turn(provider["api_key"], prompt, write_kind=is_write)
+    except bob_shell.BobError as exc:
+        raise AgentError(str(exc)) from exc
+    text, calls, problems = bob_shell.parse_proposals(parsed["text"], [s["name"] for s in write_specs])
+    if report_only:
+        problems = []  # blocks in a report-only answer are ignored without a warning
+    if problems:
+        text = (text + "\n\n" if text else "") + "\n".join(f"_{p}_" for p in problems)
+    steps = [{**st, "tool": _bob_step_name(st["tool"])} for st in parsed["steps"]]
+    return {"content": text, "tool_calls": calls, "steps": steps, "cost": parsed["cost"]}
+
+
+_TURNS = {"ollama": _ollama_turn, "openai": _openai_turn, "anthropic": _anthropic_turn, "bob": _bob_turn}
+
+
+def resolve_provider(provider_id: Optional[str], model: Optional[str], db: Session) -> Dict[str, Any]:
+    """The built-in local Ollama (id ``local-ollama``) or a stored external provider."""
+    if not provider_id or provider_id == agent_providers.LOCAL_ID:
+        from app.services.ollama_service import OllamaService
+
+        ollama = OllamaService()
+        return {"id": agent_providers.LOCAL_ID, "name": "Local Ollama", "kind": "ollama", "base_url": ollama.base_url.rstrip("/"),
+                "model": model or ollama.model, "api_key": "", "external": False}
+    provider = agent_providers.get_provider(provider_id)
+    if provider is None:
+        raise AgentError("Unknown provider")
+    if provider["kind"] == "bob":
+        if not provider.get("api_key"):
+            raise AgentError("Bob has no API key yet. Import the key in the assistant settings.")
+        return {**provider, "model": "Bob Shell", "base_url": "", "external": True}
+    try:  # the file can be edited by hand: the URL rule is checked again at use time
+        provider = {**provider, "base_url": agent_providers.normalize_url(provider["kind"], provider["base_url"])}
+    except ValueError as exc:
+        raise AgentError(str(exc)) from exc
+    return {**provider, "model": model or provider["model"], "external": True}
+
+
+def system_prompt() -> str:
+    """The user's prompt (or the default) plus the writing rules, which are always added so notes stay structured."""
+    from app.services import content_guidelines
+
+    base = (agent_providers.get_system_prompt() or DEFAULT_SYSTEM_PROMPT).replace("{today}", date.today().isoformat())
+    return base + "\n\n" + content_guidelines.ASSISTANT_RULES
+
+
+# --------------------------------------------------------------------------- loop
+
+
+def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]], approved: Optional[bool] = None,
+        customers: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """Advance the conversation. Returns {status, transcript, steps, answer?, pending?}.
+
+    status: ``done`` (answer ready) | ``needs_confirmation`` (pending write calls) | ``max_steps``.
+    ``approved`` answers the pending write calls at the end of ``transcript`` (None when there are none).
+    """
+    transcript = [dict(item) for item in transcript]
+    steps: List[Dict[str, Any]] = []
+    scope = scope_for(provider)
+    specs = tool_specs(scope)
+    turn = _TURNS[provider["kind"]]
+    system = system_prompt()
+
+    # Resolve pending write calls from the previous round first.
+    last = transcript[-1] if transcript else None
+    if last and last["role"] == "assistant" and last.get("tool_calls") and not _answered(transcript):
+        for call in last["tool_calls"]:
+            if approved and is_write(call["name"]):
+                if customers and call["name"] in ("bublex_create_note", "bublex_create_action_item"):
+                    apply_customers(db, call, customers, steps)
+                text, ok = run_tool(db, call["name"], call["arguments"], scope=scope)
+            elif is_write(call["name"]):
+                text, ok = "The user declined this change. Do not retry it; ask what they want instead.", False
+            else:
+                text, ok = run_tool(db, call["name"], call["arguments"], scope=scope)
+            steps.append({"tool": call["name"], "arguments": call["arguments"], "ok": ok, "write": is_write(call["name"]),
+                          "declined": is_write(call["name"]) and not approved, "result": text[:STEP_RESULT_LIMIT]})
+            transcript.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": text})
+
+    # Right after the user cancelled a change the model gets no tools for one turn: small models otherwise
+    # propose the very same write again, whatever the tool result says. It can only answer in text.
+    declined_now = any(st.get("declined") for st in steps)
+    cost = 0.0
+    for n in range(MAX_STEPS):
+        reply = turn(provider, system, transcript, [] if (declined_now and n == 0) else specs)
+        steps.extend(reply.get("steps") or [])  # a provider that runs its own tools (Bob) reports them here
+        cost = round(cost + (reply.get("cost") or 0), 4)
+        calls = reply["tool_calls"]
+        transcript.append({"role": "assistant", "content": reply["content"], **({"tool_calls": calls} if calls else {})})
+        if not calls:
+            return {"status": "done", "transcript": transcript, "steps": steps, "answer": reply["content"], **({"cost": cost} if cost else {})}
+        writes = [c for c in calls if is_write(c["name"])]
+        if writes:
+            for call in calls:  # read calls of the same turn run now; writes wait for the user
+                if not is_write(call["name"]):
+                    text, ok = run_tool(db, call["name"], call["arguments"], scope=scope)
+                    steps.append({"tool": call["name"], "arguments": call["arguments"], "ok": ok, "write": False, "result": text[:STEP_RESULT_LIMIT]})
+                    transcript.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": text})
+            candidates: List[Dict[str, Any]] = []
+            proposed = {str((c["arguments"] or {}).get("email", "")).lower() for c in writes if c["name"] == "bublex_create_customer"}
+            for call in writes:
+                if call["name"] in ("bublex_create_note", "bublex_create_action_item"):
+                    for item in customer_candidates(db, _scan_texts(call, transcript)):
+                        if item["email"] not in proposed and not any(c["email"] == item["email"] for c in candidates):
+                            candidates.append(item)
+            return {"status": "needs_confirmation", "transcript": transcript, "steps": steps, "answer": reply["content"],
+                    "pending": [{"id": c["id"], "tool": c["name"], "arguments": c["arguments"]} for c in writes],
+                    "customer_candidates": candidates, **({"cost": cost} if cost else {})}
+        for call in calls:
+            text, ok = run_tool(db, call["name"], call["arguments"], scope=scope)
+            steps.append({"tool": call["name"], "arguments": call["arguments"], "ok": ok, "write": False, "result": text[:STEP_RESULT_LIMIT]})
+            transcript.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": text})
+    return {"status": "max_steps", "transcript": transcript, "steps": steps,
+            "answer": "I stopped after several tool calls without a final answer. Try a narrower question."}
+
+
+def _answered(transcript: List[Dict[str, Any]]) -> bool:
+    """True when every tool call of the last assistant turn already has a tool result after it."""
+    last_idx = max((i for i, t in enumerate(transcript) if t["role"] == "assistant"), default=-1)
+    if last_idx < 0:
+        return True
+    ids = {c["id"] for c in transcript[last_idx].get("tool_calls") or []}
+    done = {t.get("tool_call_id") for t in transcript[last_idx + 1:] if t["role"] == "tool"}
+    return ids <= done
+
+
+def _get(client: httpx.Client, url: str, **kwargs: Any) -> Dict[str, Any]:
+    try:
+        response = client.get(url, **kwargs)
+    except httpx.HTTPError as exc:
+        raise AgentError(f"Could not reach {url}: {exc}") from exc
+    if response.status_code in (401, 403):
+        raise AgentError("The server refused the API key (check the key and that it may list models).")
+    if response.status_code >= 400:
+        raise AgentError(f"The provider answered {response.status_code}: {response.text[:200]}")
+    return response.json()
+
+
+def list_models(provider: Dict[str, Any]) -> List[str]:
+    """Model names the provider offers (discovery): Anthropic and OpenAI-compatible ``/models``, Ollama ``/api/tags``."""
+    kind, base = provider["kind"], provider["base_url"]
+    with httpx.Client(timeout=30.0) as client:
+        if kind == "anthropic":
+            data = _get(client, f"{base}/v1/models", params={"limit": 100},
+                        headers={"x-api-key": provider.get("api_key", ""), "anthropic-version": "2023-06-01"})
+            names = [m.get("id") for m in data.get("data") or []]
+        else:
+            headers = {"Authorization": f"Bearer {provider['api_key']}"} if provider.get("api_key") else {}
+            data = _get(client, f"{base}/models", headers=headers)
+            names = [m.get("id") for m in (data.get("data") if isinstance(data, dict) else data) or []]
+    return sorted({n for n in names if isinstance(n, str) and n})
+
+
+def test_connection(provider: Dict[str, Any]) -> Dict[str, Any]:
+    """One tiny round trip without tools; tells the user whether URL, key and model work."""
+    if provider["kind"] == "bob":
+        result = bob_shell.check(provider, is_write)
+        return {"ok": result["ok"], "message": "Bob is ready." if result["ok"] else next((i["detail"] for i in result["items"] if i["ok"] is False), "Bob is not ready.")}
+    try:
+        reply = _TURNS[provider["kind"]](provider, "Answer with the single word: ok", [{"role": "user", "content": "ping"}], [])
+        return {"ok": True, "message": (reply["content"] or "connected").strip()[:80]}
+    except AgentError as exc:
+        return {"ok": False, "message": str(exc)}

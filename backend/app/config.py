@@ -1,0 +1,114 @@
+"""
+Application Configuration
+=========================
+
+Central configuration file for all application settings.
+
+Environment Variables (all optional with defaults):
+    - DATABASE_URL: SQLite database path (default: sqlite:///notes.db)
+    - MILVUS_DATA_PATH: Milvus Lite data directory (default: ./milvus_data)
+    - OLLAMA_BASE_URL: Ollama API URL (default: http://localhost:11434)
+    - OLLAMA_MODEL: Default chat model (default: llama3.2)
+    - OLLAMA_EMBEDDING_MODEL: Embedding model (default: mxbai-embed-large)
+    - OLLAMA_TIMEOUT: API timeout in seconds (default: 300)
+    - OLLAMA_NUM_CTX: context window in tokens sent with every generate call (default: 16384).
+      Without it Ollama uses its small default and silently cuts long prompts from the start.
+    - SEARCH_MIN_SCORE / SEARCH_MIN_SCORE_TEAM: vector similarity cut-offs in [0, 1] (default: 0.4 / 0.25)
+    - SEARCH_MEANING_MARGIN: Search page, meaning hits must score within this of the best one (default: 0.06)
+    - SEARCH_RRF_K: reciprocal-rank-fusion constant for hybrid search (default: 60)
+    - BUBLEX_ALLOWED_HOSTS: extra Host names (comma separated) the API accepts besides localhost,
+      127.0.0.1 and [::1]; see app/middleware/request_guard.py (BL-001)
+    - BUBLEX_LOG_DIR: folder for app.log / uvicorn.log (default: <project>/logs; the Homebrew install
+      points it into the data folder, outside the Homebrew prefix)
+    - FRONTEND_PORT / BACKEND_PORT: extra local ports whose origins are accepted (scripts/bublex.sh exports them)
+    - UPLOAD_MAX_MB: largest attachment/image upload in MB (default: 100), read per request by services/file_safety.py
+
+Related Files:
+    - app/database.py: Uses DATABASE_URL for SQLite connection
+    - app/services/milvus_service.py: Uses MILVUS_DATA_PATH and MILVUS_COLLECTION_NAME
+    - app/services/ollama_service.py: Uses OLLAMA_* settings
+    - app/main.py: Uses API_V1_PREFIX and CORS_ORIGINS
+
+Note:
+    AI settings (ollama_base_url, models, prompts) can also be configured
+    at runtime via the /api/ai-settings endpoint, stored in SQLite.
+"""
+import os
+from pathlib import Path
+from app import branding
+
+# Base directory
+BASE_DIR = Path(__file__).parent.parent.parent
+
+# Log files (app.log, uvicorn.log). The Homebrew install sets BUBLEX_LOG_DIR so nothing is written into the prefix.
+LOGS_DIR = Path(branding.env("LOG_DIR") or (BASE_DIR / "logs"))
+
+# Database Configuration
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'database' / 'structured' / 'notes.db'}")
+TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
+
+# Milvus Configuration
+MILVUS_DATA_PATH = os.getenv("MILVUS_DATA_PATH", str(BASE_DIR / "database" / "unstructured" / "milvus_data"))
+# Versioned: v1 ("notes_embeddings") used the L2 metric; v2 uses inner product on normalized vectors
+# (cosine). A metric cannot change in place, so the old collection is kept as the legacy source.
+MILVUS_LEGACY_COLLECTION_NAME = "notes_embeddings"
+MILVUS_COLLECTION_NAME = "notes_embeddings_v2"
+MILVUS_EMBEDDING_DIMENSION = 1024  # Default for mxbai-embed-large
+
+# Search scoring. Vector scores are cosine similarity clamped to [0, 1] (higher = better).
+# For unit vectors squared-L2 = 2 - 2*cos, so the old hand-tuned L2 cut-offs 1.2 / 1.5 correspond
+# to scores 0.4 / 0.25, which are the defaults here.
+#
+# Vectors are L2-normalised before insert and before every query (milvus_service.normalize_vector), so
+# the inner-product metric is a true cosine whatever the embedding endpoint returns, and the scores
+# these cut-offs are compared with are always in [0, 1]. Tune per embedding model via the environment.
+def _env_score(name: str, default: float) -> float:
+    """Read a [0, 1] threshold from the environment; invalid or out-of-range values fall back to the default."""
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        value = float("nan")
+    if not 0.0 <= value <= 1.0:  # also rejects NaN
+        import logging
+
+        logging.getLogger(__name__).warning("Ignoring %s=%r (expected a number between 0 and 1); using %s", name, raw, default)
+        return default
+    return value
+
+
+SEARCH_MIN_SCORE = _env_score("SEARCH_MIN_SCORE", 0.4)
+SEARCH_MIN_SCORE_TEAM = _env_score("SEARCH_MIN_SCORE_TEAM", 0.25)  # lenient cut-off for "who / team" questions
+SEARCH_MEANING_MARGIN = _env_score("SEARCH_MEANING_MARGIN", 0.06)  # Search page: distance from the best meaning hit
+SEARCH_RRF_K = int(os.getenv("SEARCH_RRF_K", "60"))  # reciprocal-rank-fusion constant for hybrid search
+
+# Ollama Configuration
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
+OLLAMA_EMBEDDING_MODEL = os.getenv("OLLAMA_EMBEDDING_MODEL", "mxbai-embed-large")
+OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "300"))  # 5 minutes
+OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "16384"))  # tokens; Ollama's own default is far smaller
+OLLAMA_USE_MPS = os.getenv("OLLAMA_USE_MPS", "true").lower() == "true"
+
+# API Configuration
+API_V1_PREFIX = "/api"
+CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:3000",
+]
+
+# Backup Configuration
+BACKUP_DIR = os.getenv("BACKUP_DIR", str(BASE_DIR / "database" / "backups"))
+BACKUP_RETENTION_DAYS = int(os.getenv("BACKUP_RETENTION_DAYS", "7"))
+BACKUP_TIME = os.getenv("BACKUP_TIME", "02:00")  # Default: 2 AM
+# Account export/import (#113): largest .bublex-account file the import endpoints accept, in MB (413 above it)
+ACCOUNT_IMPORT_MAX_MB = int(os.getenv("ACCOUNT_IMPORT_MAX_MB", "200"))
+# Passphrase file for encrypted backups (mode 0600). Keep it OUTSIDE the backup directory: that folder
+# may be synced to cloud storage. BUBLEX_BACKUP_PASSPHRASE (environment) takes precedence over the file.
+BACKUP_KEY_FILE = os.getenv("BACKUP_KEY_FILE") or str(branding.data_path("backup.key"))
+# Auto-archive of old completed activities runs on the same scheduler, after the nightly backup
+AUTO_ARCHIVE_TIME = os.getenv("AUTO_ARCHIVE_TIME", "03:30")  # Default: 3:30 AM

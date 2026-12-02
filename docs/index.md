@@ -1,0 +1,116 @@
+# Bublex
+
+**Where notes become answers.**
+
+Bublex is a notes app for people who look after customer accounts. Write down what happened in a meeting, tie it to the account, the people and the open deals, keep track of what still has to be done, and let an AI model that runs **on your own computer** summarise, draft and answer questions about everything you wrote.
+
+[Install Bublex](getting-started/install-macos.md){ .md-button .md-button--primary }
+[Take the 10-minute tour](getting-started/quickstart.md){ .md-button }
+
+![Bublex Home: today at a glance, quick capture and your accounts as bubbles](assets/screenshots/home.png)
+*Home with the fictional example data: what needs you today, quick capture, your accounts as bubbles and the open pipeline.*
+
+---
+
+## Key features
+
+<div class="grid cards" markdown>
+
+- :material-note-edit: **Notes that stay connected**
+
+    Meeting notes with types, tags, people, customer contacts, files and links. Related notes form a lineage you can follow.
+
+    [:octicons-arrow-right-24: Writing notes](features/notes-editor.md)
+
+- :material-domain: **One page per account**
+
+    Team, contacts, activities, opportunities, files and a one-page brief before you meet the customer.
+
+    [:octicons-arrow-right-24: Account page](features/account-page.md)
+
+- :material-checkbox-marked-circle-outline: **Activities and promises**
+
+    A list and a board of what is open. Bublex finds the promises in a note, yours and the customer's, and turns them into activities.
+
+    [:octicons-arrow-right-24: Activities](features/activities.md) · [Promises](features/promises.md)
+
+- :material-weather-sunny: **Today and the bell**
+
+    Overdue work, quiet accounts and unchecked opportunities in one place. Dismiss and snooze are remembered.
+
+    [:octicons-arrow-right-24: Today and the bell](features/today-and-notifications.md)
+
+- :material-chart-timeline-variant: **Pipeline review**
+
+    All opportunities as a board or list, and a weekly review that walks you through the stale ones card by card.
+
+    [:octicons-arrow-right-24: Opportunities](features/opportunities.md)
+
+- :material-magnify: **Search by word or by meaning**
+
+    Find a note by the exact word or by what it was about, across one or all accounts.
+
+    [:octicons-arrow-right-24: Search](features/search.md)
+
+- :material-robot-happy: **My AI Bubbler**
+
+    An assistant on every page that looks things up and prepares notes and activities. Nothing is saved until you confirm.
+
+    [:octicons-arrow-right-24: My AI Bubbler](features/agent-chat.md)
+
+- :material-file-chart: **Reports and insights**
+
+    Manager report, week in review, statistics, a products heatmap and a health score for every account.
+
+    [:octicons-arrow-right-24: Manager report](features/manager-report.md) · [Account health](features/account-health.md)
+
+- :material-connection: **Works with your tools**
+
+    Connect Claude and other AI clients through MCP, import e-mails and calendar invitations, dictate notes, draft LinkedIn messages.
+
+    [:octicons-arrow-right-24: MCP service](features/mcp-service.md) · [Calendar](features/calendar.md)
+
+</div>
+
+---
+
+## Why local-first
+
+!!! tip "Your notes never leave your computer"
+    Bublex runs completely on your own machine. Notes are stored in a local database, the search index is a local file, and the AI runs in [Ollama](https://ollama.com) on your computer. There is no cloud account, no telemetry and no API key needed.
+
+| | |
+|---|---|
+| :material-laptop: **Runs on your machine** | The app runs in your browser at `localhost`, or in its own window with the Mac app. |
+| :material-brain: **Private AI by default** | Summaries, rewrites, drafts and answers come from a local model. You can add Claude or an OpenAI-compatible service for single features, but only if you choose to. |
+| :material-database-lock: **Your data, your files** | Everything lives in one folder you control. Daily backups, optionally encrypted, are built in. |
+| :material-eye-off: **Safe on a shared screen** | Sensitive notes stay blurred, account names can be masked, and personal accounts stay out of shared views. |
+
+---
+
+## Quick install (macOS)
+
+You need Python 3.11, Node.js 18 or newer, Git and Ollama. The [install guide](getting-started/install-macos.md) explains every step; Windows users follow the [Windows guide](getting-started/install-windows.md).
+
+```bash
+mkdir -p ~/GitHub && cd ~/GitHub
+git clone https://github.com/aseelert/bublex.git
+cd bublex
+./scripts/bublex.sh setup
+ollama pull llama3.2 && ollama pull mxbai-embed-large
+./scripts/bublex.sh start
+```
+
+Open <http://localhost:5173>. On the first start you can load the fictional [example data](getting-started/starter-databases.md) to look around.
+
+---
+
+## Where to go next
+
+- :material-rocket-launch: [Quick start](getting-started/quickstart.md): a short tour of the daily loop
+- :material-view-dashboard: [Home and workspace](features/workspace-layouts.md): the dock, layouts and dark mode
+- :material-cog: [Settings](settings/index.md): every settings page explained
+- :material-sitemap: [How Bublex works](architecture.md): the parts and where your data lives
+- :material-lifebuoy: [Troubleshooting](troubleshooting.md) · :material-history: [Changelog](changelog.md)
+
+<small>Bublex is made by Alexander Seelert. All screenshots use made-up companies and people.</small>

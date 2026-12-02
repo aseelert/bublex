@@ -1,0 +1,282 @@
+#!/usr/bin/env node
+/**
+ * Take the documentation screenshots from the DEMO instance (fictional example data).
+ *
+ *   scripts/demo/run_demo.sh fresh          # start + seed the demo instance (backend 8100, frontend 5273)
+ *   scripts/demo/run_demo.sh screenshots    # same as: node scripts/demo/screenshots.mjs --base ... --api ...
+ *
+ * Options: --base <frontend url>  --api <backend url>  --out <folder>  --only <file-name-part>  --with-ai
+ * Output: docs/assets/screenshots/<name>.png (1440x900, device scale factor 2) and manifest.json (title, docs page,
+ * layout, mode per file). File names are stable: a docs page links to them, so never rename one casually.
+ *
+ * Refuses :5173 / :8000 (your real instance). Needs Playwright with Chromium (npm install in frontend/).
+ * Light mode is the default look; a few screens are also taken in dark mode and in the Insights layout.
+ */
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '..', '..');
+const { chromium } = createRequire(resolve(root, 'frontend', 'package.json'))('playwright');
+
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > -1 ? process.argv[i + 1] : fallback;
+};
+const BASE = arg('base', 'http://127.0.0.1:5273').replace(/\/$/, '');
+const API = arg('api', 'http://127.0.0.1:8100').replace(/\/$/, '');
+const OUT = resolve(root, arg('out', 'docs/assets/screenshots'));
+const ONLY = arg('only', '');
+const WITH_AI = process.argv.includes('--with-ai'); // also generate an AI summary with the local model (slow)
+if (/:5173\b|:8000\b/.test(BASE + API)) throw new Error('Refusing to photograph the default instance (real data). Use the demo instance.');
+mkdirSync(OUT, { recursive: true });
+
+const api = async (path) => (await fetch(`${API}/api${path}`)).json();
+const accounts = await api('/accounts');
+const acct = (name) => accounts.find((a) => a.name === name);
+const noteOf = async (accountName, pattern) => (await api(`/accounts/${acct(accountName).id}/notes`)).find((n) => pattern.test(n.title));
+const acme = acct('Acme Retail');
+const workshop = await noteOf('Acme Retail', /workshop/i);
+const sizing = await noteOf('Acme Retail', /sizing/i);
+const onsite = await noteOf('Acme Retail', /vor-ort|on-site/i);
+const evergreen = acct('Evergreen Bank');
+const version = await api('/admin/version').catch(() => ({}));
+
+const manifest = [];
+const failures = [];
+const browser = await chromium.launch();
+
+/** One browser context per layout + appearance, so every screenshot has a defined look. */
+const contexts = {};
+async function contextFor(layout, mode) {
+  const key = `${layout}-${mode}`;
+  if (contexts[key]) return contexts[key];
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'en-GB', timezoneId: 'Europe/Berlin' });
+  await context.addInitScript(([l, m]) => {
+    try {
+      localStorage.setItem('app-layout', l);
+      localStorage.setItem(`app-mode-${l}`, m);
+    } catch { /* ignore */ }
+  }, [layout, mode]);
+  contexts[key] = { context, page: await context.newPage() };
+  return contexts[key];
+}
+
+const settle = (page, ms = 700) => page.waitForTimeout(ms);
+
+/** Show the normal ports and branch name instead of the demo's. */
+async function mask(page) {
+  await page.evaluate(([branch]) => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      let v = n.nodeValue;
+      v = v.replaceAll('localhost:8100', 'localhost:8000').replaceAll('127.0.0.1:8100', 'localhost:8000');
+      if (branch) v = v.replaceAll(branch, 'main');
+      if (v !== n.nodeValue) n.nodeValue = v;
+    }
+    document.querySelectorAll('input').forEach((el) => {
+      if (/:8100|bublex-demo/.test(el.value)) { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, el.value.replace(':8100', ':8000')); }
+    });
+  }, [version.git_branch || '']);
+}
+
+/**
+ * Define one screenshot. `run(page)` navigates and prepares the screen; the picture is taken afterwards.
+ * `layout`/`mode` choose the look; `doc` is the docs page the picture belongs to.
+ */
+async function shot(file, title, doc, run, { layout = 'bubble', mode = 'light', fullPage = false, clip } = {}) {
+  if (ONLY && !file.includes(ONLY)) return;
+  try {
+    const { page } = await contextFor(layout, mode);
+    await run(page);
+    await settle(page, 600);
+    await mask(page);
+    await page.screenshot({ path: `${OUT}/${file}.png`, fullPage, ...(clip ? { clip } : {}) });
+    manifest.push({ file: `${file}.png`, title, doc, layout, mode });
+    console.log('  ok  ', file);
+  } catch (error) {
+    failures.push(file);
+    console.log('  FAIL', file, '-', String(error.message).split('\n')[0]);
+  }
+}
+
+const go = async (page, path, wait = 1200) => {
+  await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+  await settle(page, wait);
+};
+const clickAny = async (page, candidates) => {
+  for (const make of candidates) {
+    const loc = make(page).first();
+    if (await loc.count()) { await loc.click(); return; }
+  }
+  throw new Error('no matching control');
+};
+const noteUrl = (account, note) => `/?account=${account.id}&note=${note.id}`;
+const settingsUrl = (section) => `/settings?section=${section}`;
+
+console.log(`Photographing ${BASE} (API ${API}) -> ${OUT}`);
+
+// ---------------------------------------------------------------- Home, notes, notes editor
+await shot('home', 'Home: today at a glance, capture tiles and the account bubbles', 'docs/features/index.md', (p) => go(p, '/home', 1800));
+await shot('home-notes', 'Notes workspace: accounts, notes, the open note and its context', 'docs/features/notes-editor.md', (p) => go(p, noteUrl(acme, workshop), 1800));
+await shot('notes-stack', 'Notes list with related notes stacked under their parent', 'docs/features/notes-editor.md',
+  (p) => go(p, noteUrl(acme, workshop), 1500), { clip: { x: 344, y: 10, width: 340, height: 880 } });
+await shot('note-lineage', 'Lineage of a note: what it follows and what follows it', 'docs/features/notes-editor.md', async (p) => {
+  await go(p, noteUrl(acme, workshop), 1500);
+  await p.getByText('Follows').first().click();
+});
+await shot('note-promises', 'Promises in a note: ours and the customer\'s, ready to become activities', 'docs/features/activities.md', async (p) => {
+  await go(p, noteUrl(acme, workshop), 1500);
+  await p.getByRole('button', { name: 'Promises' }).first().click();
+  await settle(p, 1500);
+});
+await shot('note-attachment-image', 'An attached image opened in the viewer', 'docs/features/attachments.md', async (p) => {
+  await go(p, noteUrl(acme, workshop), 1500);
+  await p.getByText('architecture-overview.png').first().click();
+});
+await shot('note-sizing', 'A note with files: spreadsheet, CSV and a Teams transcript', 'docs/features/attachments.md', (p) => go(p, noteUrl(acme, sizing), 1800));
+await shot('note-onsite', 'On-site note with location and photos', 'docs/features/notes-editor.md', (p) => go(p, noteUrl(acme, onsite), 1800));
+await shot('note-versions', 'Version history of a note', 'docs/features/notes-editor.md', async (p) => {
+  const edited = (await api(`/notes/${workshop.id}/versions`).catch(() => [])) || [];
+  const target = (await api(`/accounts/${evergreen.id}/notes`)).find((n) => /zusammengef/i.test(n.title)) || workshop;
+  await go(p, noteUrl(evergreen, target), 1500);
+  await p.locator('button:has(svg.lucide-ellipsis), button:has(svg.lucide-more-horizontal)').first().click();
+  await p.getByText('Version History').first().click();
+  void edited;
+});
+await shot('note-merge', 'Merge several notes into one', 'docs/features/notes-editor.md', async (p) => {
+  await go(p, noteUrl(acme, workshop), 1500);
+  await p.locator('button:has(svg.lucide-ellipsis), button:has(svg.lucide-more-horizontal)').first().click();
+  await p.getByText('Merge with…').first().click();
+  await settle(p, 1200);
+});
+await shot('note-merged', 'A merged note: the originals are archived, the text stays as a version', 'docs/features/notes-editor.md', async (p) => {
+  const target = (await api(`/accounts/${evergreen.id}/notes`)).find((n) => /zusammengef/i.test(n.title));
+  await go(p, noteUrl(evergreen, target), 1800);
+});
+await shot('note-sensitive', 'A sensitive note: only the title shows in lists and search', 'docs/features/sensitive-notes.md', async (p) => {
+  const target = (await api(`/accounts/${acme.id}/notes`)).find((n) => n.is_sensitive);
+  await go(p, noteUrl(acme, target), 1800);
+});
+await shot('note-new-from-template', 'Starting a note from a template', 'docs/features/notes-editor.md', async (p) => {
+  await go(p, `/?account=${acme.id}`, 1500);
+  await p.getByRole('button', { name: /^New/ }).first().click();
+  await settle(p, 900);
+});
+
+// ---------------------------------------------------------------- Account page
+await shot('account-page', 'Account page: team, contacts, activities, opportunities, links', 'docs/features/account-page.md', (p) => go(p, `/accounts/${acme.id}`, 1800));
+await shot('account-page-links', 'Account page: opportunities and links', 'docs/features/account-page.md', async (p) => {
+  await go(p, `/accounts/${acme.id}`, 1500);
+  await p.evaluate(() => document.querySelector('#links')?.scrollIntoView({ block: 'start' }));
+});
+await shot('account-health', 'Account health: score, reasons and the manual settings', 'docs/features/account-page.md', async (p) => {
+  await go(p, `/accounts/${acme.id}`, 1500);
+  await p.getByText(/Health:/).first().click();
+});
+await shot('account-linkedin', 'LinkedIn outreach for an account', 'docs/features/linkedin-outreach.md', (p) => go(p, `/accounts/${acme.id}/linkedin`, 1800));
+
+// ---------------------------------------------------------------- Activities, Today, Clean-up
+await shot('activities', 'Activities board: open, in progress, done', 'docs/features/activities.md', (p) => go(p, '/activity', 1800));
+await shot('today', 'Today: overdue, due this week, stale accounts and opportunities', 'docs/features/today-and-notifications.md', (p) => go(p, '/today', 1800), { fullPage: true });
+await shot('cleanup', 'Clean-up: overdue activities and links without a note, fixed in one click', 'docs/features/today-and-notifications.md', (p) => go(p, '/cleanup', 1800));
+await shot('notifications', 'Notifications: what needs attention, with snooze and dismiss', 'docs/features/today-and-notifications.md', async (p) => {
+  await go(p, '/home', 1500);
+  await p.getByRole('button', { name: /Notifications/ }).first().click();
+});
+
+// ---------------------------------------------------------------- Opportunities
+await shot('opportunities', 'Opportunities: the pipeline as a board', 'docs/settings/opportunities-links.md', (p) => go(p, '/opportunities', 1800));
+await shot('opportunities-list', 'Opportunities: list view', 'docs/settings/opportunities-links.md', async (p) => {
+  await go(p, '/opportunities', 1500);
+  await p.getByRole('button', { name: 'List' }).first().click();
+});
+await shot('pipeline-review', 'Pipeline review: go through stale opportunities one by one', 'docs/settings/opportunities-links.md', async (p) => {
+  await go(p, '/opportunities', 1500);
+  await p.getByRole('button', { name: /Review/ }).first().click();
+});
+
+// ---------------------------------------------------------------- Search, reports, statistics
+await shot('search', 'Search across notes with hybrid ranking', 'docs/features/search.md', async (p) => {
+  await go(p, '/search', 1200);
+  const box = p.getByPlaceholder(/search/i).first();
+  await box.fill('Harbor Insurance pricing');
+  await box.press('Enter');
+  await settle(p, 3000);
+});
+await shot('manager-report', 'Manager report: accounts, activities and highlights for a period', 'docs/features/manager-report.md', (p) => go(p, '/manager-report', 2000));
+await shot('statistics', 'Statistics: notes, activities and usage', 'docs/features/statistics.md', (p) => go(p, '/statistics', 2200));
+await shot('products-heatmap', 'Products: which account talks about which product', 'docs/settings/index.md', (p) => go(p, settingsUrl('products'), 2000));
+await shot('linkedin', 'LinkedIn outreach: contacts and message drafts per account', 'docs/features/linkedin-outreach.md', (p) => go(p, '/linkedin', 1800));
+
+// ---------------------------------------------------------------- Settings
+const SETTINGS = [
+  ['overview', 'settings-overview', 'Settings overview', 'docs/settings/index.md'],
+  ['appearance', 'settings-appearance', 'Appearance: layout, light or dark mode, privacy options', 'docs/features/workspace-layouts.md'],
+  ['clusters', 'settings-clusters', 'Clusters: groups of accounts', 'docs/settings/accounts-clusters.md'],
+  ['accounts', 'settings-accounts', 'Accounts', 'docs/settings/accounts-clusters.md'],
+  ['roles', 'settings-roles', 'Roles', 'docs/settings/people-roles.md'],
+  ['persons', 'settings-people', 'People on your side', 'docs/settings/people-roles.md'],
+  ['customers', 'settings-customers', 'Customer contacts', 'docs/settings/customers.md'],
+  ['opportunities', 'settings-opportunities', 'Opportunities and links', 'docs/settings/opportunities-links.md'],
+  ['product-highlights', 'settings-product-highlights', 'Product highlights', 'docs/settings/product-highlights.md'],
+  ['activities', 'settings-activities', 'Activities: auto-archive and the Today thresholds', 'docs/features/activities.md'],
+  ['calendar', 'settings-calendar', 'Calendar feeds and imports', 'docs/features/calendar.md'],
+  ['email-capture', 'settings-email-capture', 'E-mail capture', 'docs/features/email-capture.md'],
+  ['voice-notes', 'settings-voice-notes', 'Voice notes', 'docs/features/voice-notes.md'],
+  ['images', 'settings-images', 'Images and attachments', 'docs/settings/images.md'],
+  ['my-sources', 'settings-my-sources', 'My sources (off by default)', 'docs/features/personal-sources.md'],
+  ['linkedin', 'settings-linkedin', 'LinkedIn prompts and contacts', 'docs/features/linkedin-outreach.md'],
+  ['mcp', 'settings-mcp', 'MCP: connect other AI tools to your notes', 'docs/features/mcp-service.md'],
+  ['backup', 'settings-backup', 'Backup and scheduler', 'docs/settings/backup.md'],
+  ['import-export', 'settings-import-export', 'Import and export', 'docs/features/account-export-import.md'],
+  ['archive', 'settings-archive', 'Archive: restore archived accounts, notes and more', 'docs/settings/admin.md'],
+  ['admin', 'settings-admin', 'Admin: features and system information', 'docs/settings/admin.md'],
+  ['databases', 'settings-databases', 'Databases: browse the SQLite and Milvus data', 'docs/settings/debug-databases.md'],
+];
+for (const [section, file, title, doc] of SETTINGS) {
+  await shot(file, title, doc, (p) => go(p, settingsUrl(section), 1800));
+}
+await shot('settings-ai-connection', 'AI connection and models (local Ollama)', 'docs/settings/ai-ollama.md', async (p) => {
+  await go(p, settingsUrl('ai'), 1800);
+}, { clip: { x: 0, y: 0, width: 1440, height: 900 } });
+await shot('settings-ai-prompts', 'AI prompts', 'docs/settings/prompts.md', async (p) => {
+  await go(p, settingsUrl('ai'), 1500);
+  await clickAny(p, [(q) => q.getByRole('tab', { name: /Prompts/ }), (q) => q.getByText(/^Prompts/)]);
+  await settle(p, 1200);
+});
+
+// ---------------------------------------------------------------- Dark mode
+await shot('home-dark', 'Home in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, '/home', 1800), { mode: 'dark' });
+await shot('home-notes-dark', 'Notes workspace in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, noteUrl(acme, workshop), 1800), { mode: 'dark' });
+await shot('account-page-dark', 'Account page in dark mode', 'docs/features/account-page.md', (p) => go(p, `/accounts/${acme.id}`, 1800), { mode: 'dark' });
+await shot('today-dark', 'Today in dark mode', 'docs/features/today-and-notifications.md', (p) => go(p, '/today', 1800), { mode: 'dark' });
+await shot('opportunities-dark', 'Opportunities in dark mode', 'docs/settings/opportunities-links.md', (p) => go(p, '/opportunities', 1800), { mode: 'dark' });
+
+// ---------------------------------------------------------------- Insights layout
+await shot('layout-insights', 'Insights layout: the classic workspace with a top bar', 'docs/features/workspace-layouts.md', (p) => go(p, `/?account=${acme.id}`, 1500).then(async () => {
+  const card = p.locator('[data-notes-list] .note-card').filter({ hasText: /workshop/i }).first();
+  if (await card.count()) await card.click();
+  await settle(p, 1200);
+}), { layout: 'insights' });
+await shot('layout-insights-account', 'Insights layout: account page', 'docs/features/workspace-layouts.md', (p) => go(p, `/accounts/${acme.id}`, 1800), { layout: 'insights' });
+await shot('layout-insights-dark', 'Insights layout in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, '/activity', 1800), { layout: 'insights', mode: 'dark' });
+
+if (WITH_AI) {
+  await shot('ai-summary', 'AI summary of a note (local model)', 'docs/features/ai-services.md', async (p) => {
+    await go(p, noteUrl(acme, workshop), 1500);
+    await p.getByRole('button', { name: /Generate summary/ }).first().click();
+    await settle(p, 60000);
+  });
+}
+
+await browser.close();
+manifest.sort((a, b) => a.file.localeCompare(b.file));
+if (!ONLY) writeFileSync(`${OUT}/manifest.json`, JSON.stringify({ generated: new Date().toISOString().slice(0, 10), viewport: '1440x900', deviceScaleFactor: 2, screenshots: manifest }, null, 1) + '\n');
+console.log(`\n${manifest.length} screenshots${ONLY ? '' : ', manifest.json written'}.`);
+if (failures.length) {
+  console.log(`${failures.length} failed: ${failures.join(', ')}`);
+  process.exit(1);
+}

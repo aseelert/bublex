@@ -1,0 +1,8 @@
+From: noreply@vendor.example
+To: alex@example.com
+Subject: Invoice reminder
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Your invoice is due.

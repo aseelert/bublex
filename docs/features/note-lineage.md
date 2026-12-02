@@ -1,0 +1,92 @@
+# Related notes, lineage and merge
+
+Customer work rarely fits in one note. A workshop leads to a follow-up, a security review blocks a contract, two colleagues write about the same call. Bublex lets you **link notes** to each other, see the whole chain at a glance with the deadlines that hang on it, and **merge** notes that really belong together.
+
+![Notes list with related notes stacked under their parent](../assets/screenshots/notes-stack.png)
+*Related notes shown as a stack in the notes list.*
+
+## How to use it
+
+### Link two notes
+
+1. Open a note and go to the **Related notes** tile.
+2. Click **+**, search for the other note and pick it.
+3. Choose the link type:
+
+| Type | Meaning | Colour |
+| --- | --- | --- |
+| **follows** | This note continues the other one | green |
+| **blocks** | This note holds up the other one | red |
+| **references** | This note refers to the other one | grey / violet |
+| **related** | They are about the same topic | blue |
+| **duplicate** | They describe the same thing | amber, dashed |
+
+Arrows show the direction. Click a linked note to open it; × removes the link. A note created with **Duplicate** remembers the note it came from as its parent.
+
+### Stacks in the notes list
+
+Linked notes are grouped in the notes list. The newest note of a group is shown as a normal card; the others sit underneath as a paper stack. Under the card a quiet line names the closest note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain.
+
+### The Lineage graph
+
+Open **… → Lineage graph** for a full-size picture of how a note is connected.
+
+![Lineage of a note: what it follows and what follows it](../assets/screenshots/note-lineage.png)
+*The lineage graph with the deadline strip underneath.*
+
+- **The graph** shows every connected note as a card, from left (where it started) to right (what followed and what is blocked).
+- **Click a note** to select it. Everything before and after it lights up; the rest fades. A red card is blocked by another note, and a banner names the blocker.
+- **The deadline strip** below has one row per linked activity with a due date, on a calendar with a red *today* line. An overdue activity gets a red bar from its due date to today.
+- **Click an activity** to see its full path back to the source notes. **Open activity** opens it.
+- **Zoom and move:** buttons at the top right, `Ctrl/⌘ + scroll`, or drag the canvas. The frame button goes back to 100 %.
+- **The side panel** shows what the selected note comes from, what follows and its activities. **Re-center here** rebuilds the graph around the selected note; **Depth** sets how many link levels are followed. The legend entries filter by link type.
+
+### The Dependencies window
+
+**… → Dependencies** is a compact view with two tabs:
+
+- **Lineage** shows the connected notes left to right, and under each note a timeline for every linked activity with a due date. The line runs from the note to the due date; the dot is *today*.
+
+    | What you see | Meaning |
+    | --- | --- |
+    | Blue dot, "3 days left" | Plenty of time |
+    | Orange dot, "1 day left" or "Due today" | Due within two days |
+    | Red dot, "2 days overdue" | The due date has passed |
+    | Green dot, "Done 2 days early" | Completed |
+    | Grey dot, "Cancelled" | Cancelled |
+
+- **Connections** is a circle graph of how the note links to other notes, activities, opportunities, people, contacts and files.
+
+### Merge notes
+
+Several notes about the same thing can become one.
+
+1. In the notes list press **Select** and tick two or more notes of the same account. Or use **Merge with…** in a note's **…** menu.
+2. Click **Merge n notes**.
+3. Pick the **main note** (default: the newest) and the title.
+4. Check the preview: the merged text and what moves over.
+5. Choose what happens to the other notes: **Archive** (default, you can restore them), **Keep**, or **Delete permanently** (type *delete* to confirm).
+6. Click **Merge**.
+
+![Merge several notes into one](../assets/screenshots/note-merge.png)
+*The merge sheet: main note, title, preview and what happens to the originals.*
+
+The main note keeps its text on top. Every other note follows as its own section `## Title (DD.MM.YYYY)`, newest first. Tags, people, customer contacts, files, activities, opportunities and note links move to the main note.
+
+![A merged note: the originals are archived, the text stays as a version](../assets/screenshots/note-merged.png)
+*The result: one note, the originals archived.*
+
+## Good to know
+
+- The main note's text from before the merge is kept in its version history ("Before merge").
+- If one of the merged notes was sensitive, the result is sensitive.
+- The same **Select** bar also offers **Archive n** to archive several notes at once.
+- The lineage views use only titles and dates, never the text, so a sensitive note shows just a *Sensitive* label.
+- Very large graphs stop at 150 notes and say so. With reduced motion switched on in your system, the moving dots are turned off.
+- Dates count as whole days, so a due date never shifts with your time zone.
+
+## For API and MCP users
+
+- Note links: MCP `bublex_list_note_links`, `bublex_create_note_link`, `bublex_delete_note_link`; `bublex_get_note_lineage` returns the connected notes, links and dated activities (`depth` 0–6, titles and dates only).
+- Merge: `POST /api/notes/merge` (`note_ids`, `target_id`, `title`, `originals`, `dry_run`); MCP `bublex_merge_notes`.
+- Feature flag **Related-note stacks** (on by default).

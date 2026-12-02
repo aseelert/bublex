@@ -1,0 +1,687 @@
+import SwiftUI
+import UserNotifications
+
+@main
+struct BublexApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
+    var body: some Scene {
+        // The window is an AppKit window (BublexWindowController); this scene only supplies the menu bar commands.
+        Settings {
+            EmptyView()
+        }
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { appDelegate.openPreferences() }
+                    .keyboardShortcut(",")
+            }
+            CommandGroup(replacing: .appInfo) {
+                Button("About Bublex") { appDelegate.showAbout() }
+            }
+            CommandMenu("Navigate") {
+                Button("Reload") { appDelegate.reloadPage() }
+                    .keyboardShortcut("r")
+                Button("Back") { appDelegate.windowController?.goBack() }
+                    .keyboardShortcut("[")
+                Button("Forward") { appDelegate.windowController?.goForward() }
+                    .keyboardShortcut("]")
+                Divider()
+                Button("Open Bublex Window") { appDelegate.openBublexWindow() }
+                    .keyboardShortcut("0")
+                Button("Open in Browser") { appDelegate.openFrontendURL() }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                Button("View Logs") { appDelegate.openLogs() }
+                    .keyboardShortcut("l", modifiers: [.command, .shift])
+            }
+        }
+    }
+}
+
+/// One status line in the menu: a coloured dot + headline, and an indented URL line underneath.
+private struct StatusRow {
+    let headline = NSMenuItem()
+    let detail = NSMenuItem()
+
+    init(headlineAction: Selector, detailAction: Selector, target: AnyObject) {
+        headline.action = headlineAction
+        headline.target = target
+        detail.action = detailAction
+        detail.target = target
+        detail.indentationLevel = 1
+    }
+}
+
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    var statusItem: NSStatusItem?
+    var menu: NSMenu?
+    var processManager: ProcessManager?
+    var preferencesWindow: NSWindow?
+    var statusTimer: Timer?
+    var windowController: BublexWindowController?
+    private var flowRunning = false
+
+    private var status: ServiceStatus?
+    private var statusError: String?
+    private var busyLabel: String?
+    private var fetching = false
+    private var didAutoStart = false
+    private var timerInterval: Double = 0
+
+    private var headerItem = NSMenuItem()
+    private var backendRow: StatusRow!
+    private var frontendRow: StatusRow!
+    private var mcpRow: StatusRow!
+    private var ollamaRow: StatusRow!
+    private var pythonItem = NSMenuItem()
+
+    private var startAllItem = NSMenuItem()
+    private var stopAllItem = NSMenuItem()
+    private var restartAllItem = NSMenuItem()
+    private var startBackendItem = NSMenuItem()
+    private var stopBackendItem = NSMenuItem()
+    private var restartBackendItem = NSMenuItem()
+    private var startFrontendItem = NSMenuItem()
+    private var stopFrontendItem = NSMenuItem()
+    private var restartFrontendItem = NSMenuItem()
+    private var openUIItem = NSMenuItem()
+    private var openBrowserItem = NSMenuItem()
+    private var copyMCPItem = NSMenuItem()
+    private var copyClaudeItem = NSMenuItem()
+
+    // MARK: - Lifecycle
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        LegacyMigration.runIfNeeded()  // Synaptik -> Bublex: preferences, support folder, login item (once)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // Keep the menu bar item: it cannot be dragged out with ⌘-drag, and is re-shown on launch/reopen.
+        statusItem?.behavior = []
+        statusItem?.isVisible = true
+        applyDockPreference()
+        setIcon(.stopped)
+
+        processManager = ProcessManager(projectPath: findProjectPath())
+
+        let controller = BublexWindowController()
+        controller.onVisibilityChange = { [weak self] in self?.applyDockPreference() }
+        controller.model.onRetry = { [weak self] in self?.startFlow() }
+        controller.model.onShowLog = { [weak self] in self?.openLogs() }
+        windowController = controller
+
+        setupMenu()
+        updateMenu()
+
+        if UserDefaults.standard.object(forKey: "showNotifications") == nil || UserDefaults.standard.bool(forKey: "showNotifications") {
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        }
+
+        scheduleTimer()
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.scheduleTimer()
+            self?.applyDockPreference()
+        }
+
+        refresh()
+
+        // The window is the app: open it and bring the services up behind the splash.
+        if UserDefaults.standard.object(forKey: "showWindowAtLaunch") as? Bool ?? true {
+            openBublexWindow()
+        }
+    }
+
+    // MARK: - Dock + menu bar
+
+    /// Bublex lives in the menu bar always, and in the Dock while its window is open or "Show in Dock" is on.
+    private func applyDockPreference() {
+        let showInDock = UserDefaults.standard.object(forKey: "showInDock") as? Bool ?? true
+        let windowOpen = windowController?.isVisible ?? false
+        let wanted: NSApplication.ActivationPolicy = (showInDock || windowOpen) ? .regular : .accessory
+        if NSApp.activationPolicy() != wanted {
+            NSApp.setActivationPolicy(wanted)
+            if showInDock || windowOpen { NSApp.activate(ignoringOtherApps: true) }
+        }
+        statusItem?.isVisible = true
+    }
+
+    /// Clicking the Dock icon brings the Bublex window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        statusItem?.isVisible = true
+        if !(windowController?.isVisible ?? false) { openBublexWindow() }
+        return false
+    }
+
+    /// Quit can also stop the services (Preferences → Startup); by default they keep running.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard UserDefaults.standard.bool(forKey: "stopServicesOnQuit"),
+              let manager = processManager, manager.scriptExists else { return .terminateNow }
+        manager.perform(.stop, .all) { _ in NSApp.reply(toApplicationShouldTerminate: true) }
+        return .terminateLater
+    }
+
+    /// Closing the preferences window must not quit the app: it keeps managing the services.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func findProjectPath() -> String {
+        if let customPath = UserDefaults.standard.string(forKey: "projectPath"), !customPath.isEmpty {
+            return customPath
+        }
+        let homeDir = FileManager.default.homeDirectoryForCurrentUser.path
+        let candidates = [
+            "\(homeDir)/GitHub/bublex",
+            "\(homeDir)/GitHub/bulblex",
+            "\(homeDir)/Documents/bublex",
+            "\(homeDir)/Projects/bublex",
+            "\(homeDir)/GitHub/ibmas-horizon-notes-assistant",
+            "\(homeDir)/Documents/ibmas-horizon-notes-assistant",
+            "\(homeDir)/Projects/ibmas-horizon-notes-assistant",
+        ]
+        return candidates.first { FileManager.default.fileExists(atPath: "\($0)/scripts/bublex.sh") || FileManager.default.fileExists(atPath: "\($0)/scripts/synaptik.sh") } ?? candidates[0]
+    }
+
+    private func scheduleTimer() {
+        let stored = UserDefaults.standard.double(forKey: "statusCheckInterval")
+        let interval = stored > 0 ? stored : 5.0
+        guard interval != timerInterval else { return }
+        timerInterval = interval
+        statusTimer?.invalidate()
+        statusTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            self?.refresh()
+        }
+    }
+
+    // MARK: - Menu construction
+
+    func setupMenu() {
+        let menu = NSMenu()
+        menu.delegate = self
+        menu.autoenablesItems = false
+        self.menu = menu
+
+        // A short menu for daily use: status, open, restart. Details and per-service controls live in submenus.
+        headerItem.isEnabled = false
+        menu.addItem(headerItem)
+        menu.addItem(.separator())
+
+        openUIItem = item("Open Bublex", #selector(openBublexWindow), "o")
+        openBrowserItem = item("Open in Browser", #selector(openFrontendURL))
+        menu.addItem(openUIItem)
+        menu.addItem(openBrowserItem)
+        menu.addItem(.separator())
+
+        // Restart always restarts backend and frontend together.
+        restartAllItem = item("Restart Bublex", #selector(restartAll), "r")
+        startAllItem = item("Start Bublex", #selector(startAll), "s")
+        stopAllItem = item("Stop Bublex", #selector(stopAll), "x")
+        [restartAllItem, startAllItem, stopAllItem].forEach { menu.addItem($0) }
+        menu.addItem(.separator())
+
+        backendRow = StatusRow(headlineAction: #selector(openBackendDocs), detailAction: #selector(openBackendURL), target: self)
+        frontendRow = StatusRow(headlineAction: #selector(openFrontendURL), detailAction: #selector(openFrontendURL), target: self)
+        mcpRow = StatusRow(headlineAction: #selector(copyMCPURL), detailAction: #selector(copyMCPURL), target: self)
+        ollamaRow = StatusRow(headlineAction: #selector(openOllamaURL), detailAction: #selector(openOllamaURL), target: self)
+        pythonItem.isEnabled = false
+        var statusChildren: [NSMenuItem] = []
+        for row in [backendRow!, frontendRow!, mcpRow!, ollamaRow!] { statusChildren += [row.headline, row.detail] }
+        statusChildren.append(pythonItem)
+        menu.addItem(submenuItem("Service Status", statusChildren))
+
+        copyMCPItem = item("Copy MCP Address", #selector(copyMCPURL))
+        copyClaudeItem = item("Copy Claude Code Command", #selector(copyClaudeCommand))
+        menu.addItem(submenuItem("Connect AI Clients", [copyMCPItem, copyClaudeItem]))
+
+        // Per-service controls are kept for troubleshooting, out of the way.
+        startBackendItem = item("Start Backend", #selector(startBackend))
+        stopBackendItem = item("Stop Backend", #selector(stopBackend))
+        restartBackendItem = item("Restart Backend", #selector(restartBackend))
+        startFrontendItem = item("Start Frontend", #selector(startFrontend))
+        stopFrontendItem = item("Stop Frontend", #selector(stopFrontend))
+        restartFrontendItem = item("Restart Frontend", #selector(restartFrontend))
+        let logsItem = item("View Logs", #selector(openLogsFromMenu), "l")
+        // Only the two single-service restarts are offered; start/stop always act on both (main menu).
+        restartBackendItem.title = "Restart Backend Only"
+        restartFrontendItem.title = "Restart Frontend Only"
+        menu.addItem(submenuItem("Troubleshooting", [logsItem, .separator(), restartBackendItem, restartFrontendItem]))
+        menu.addItem(.separator())
+
+        menu.addItem(item("Settings…", #selector(openPreferencesFromMenu), ","))
+        menu.addItem(item("Quit Bublex", #selector(quit), "q"))
+
+        statusItem?.menu = menu
+    }
+
+    private func item(_ title: String, _ action: Selector, _ key: String = "") -> NSMenuItem {
+        let menuItem = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        menuItem.target = self
+        return menuItem
+    }
+
+    private func submenuItem(_ title: String, _ children: [NSMenuItem]) -> NSMenuItem {
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        children.forEach { submenu.addItem($0) }
+        let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        parent.submenu = submenu
+        return parent
+    }
+
+    // MARK: - Menu content
+
+    private func dot(_ color: NSColor) -> NSImage {
+        let image = NSImage(size: NSSize(width: 10, height: 10), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1)).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+
+    private func detailTitle(_ text: String) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [
+            .font: NSFont.menuFont(ofSize: 11),
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ])
+    }
+
+    private func set(_ row: StatusRow, up: Bool, warn: Bool = false, headline: String, detail: String) {
+        row.headline.title = headline
+        row.headline.image = dot(up ? .systemGreen : (warn ? .systemOrange : .systemRed))
+        row.detail.attributedTitle = detailTitle(detail)
+    }
+
+    func updateMenu() {
+        let busy = busyLabel != nil
+        let hasScript = processManager?.scriptExists ?? false
+
+        guard let status = status else {
+            headerItem.title = busy ? busyLabel! : (statusError ?? "Checking…")
+            for (row, name) in [(backendRow!, "Backend"), (frontendRow!, "Frontend"), (mcpRow!, "MCP"), (ollamaRow!, "Ollama")] {
+                set(row, up: false, warn: true, headline: "\(name)  —", detail: "unknown")
+            }
+            pythonItem.isHidden = true
+            [startAllItem, stopAllItem, restartAllItem, startBackendItem, stopBackendItem, restartBackendItem,
+             startFrontendItem, stopFrontendItem, restartFrontendItem].forEach { $0.isEnabled = hasScript && !busy }
+            openUIItem.isEnabled = hasScript
+            [openBrowserItem, copyMCPItem, copyClaudeItem].forEach { $0.isEnabled = false }
+            return
+        }
+
+        if let label = busyLabel {
+            headerItem.title = label
+            headerItem.image = dot(.systemOrange)
+        } else if status.allRunning {
+            headerItem.title = "Bublex is running"
+            headerItem.image = dot(.systemGreen)
+        } else if status.anyRunning {
+            headerItem.title = "Bublex is partly running"
+            headerItem.image = dot(.systemOrange)
+        } else {
+            headerItem.title = "Bublex is stopped"
+            headerItem.image = dot(.systemRed)
+        }
+
+        set(backendRow, up: status.backend.running,
+            headline: "Backend  \(status.backend.running ? "Running" : "Stopped")",
+            detail: status.backend.url)
+        set(frontendRow, up: status.frontend.running,
+            headline: "Frontend  \(status.frontend.running ? "Running" : "Stopped")",
+            detail: status.frontend.url)
+
+        if status.mcp.available {
+            let tools = status.mcp.tools.map { "\($0) tools" } ?? "available"
+            set(mcpRow, up: true, headline: "MCP  \(tools)", detail: "\(status.mcp.url)  ·  click to copy")
+        } else {
+            set(mcpRow, up: false, headline: "MCP  Unavailable", detail: "\(status.mcp.url)  ·  needs the backend")
+        }
+
+        if status.ollama.connected {
+            let model = status.ollama.chatModel.map { "  ·  \($0)" } ?? ""
+            set(ollamaRow, up: true, headline: "Ollama  Connected (\(status.ollama.models) models)", detail: "\(status.ollama.url)\(model)")
+        } else {
+            set(ollamaRow, up: false, headline: "Ollama  Not reachable", detail: "\(status.ollama.url)  ·  start it with “ollama serve”")
+        }
+
+        pythonItem.isHidden = false
+        if let version = status.python.version {
+            pythonItem.title = status.python.ok ? "Python \(version)  ·  backend/venv" : "Python \(version), expected \(status.python.expected)  ·  backend/venv"
+        } else {
+            pythonItem.title = "Python environment missing  ·  Start Bublex creates it"
+        }
+
+        // Actions: only offer what makes sense, and nothing while a command is running.
+        let backend = status.backend.running, frontend = status.frontend.running
+        startAllItem.isEnabled = hasScript && !busy && !status.allRunning
+        stopAllItem.isEnabled = hasScript && !busy && status.anyRunning
+        // Show Start only when something is stopped, Stop only when something runs.
+        startAllItem.isHidden = status.allRunning
+        stopAllItem.isHidden = !status.anyRunning
+        restartAllItem.isEnabled = hasScript && !busy
+        startBackendItem.isEnabled = hasScript && !busy && !backend
+        stopBackendItem.isEnabled = hasScript && !busy && backend
+        restartBackendItem.isEnabled = hasScript && !busy
+        startFrontendItem.isEnabled = hasScript && !busy && !frontend
+        stopFrontendItem.isEnabled = hasScript && !busy && frontend
+        restartFrontendItem.isEnabled = hasScript && !busy
+        openUIItem.isEnabled = hasScript
+        openBrowserItem.isEnabled = frontend
+        copyMCPItem.isEnabled = true
+        copyClaudeItem.isEnabled = true
+
+        updateIcon()
+    }
+
+    // MARK: - Menu bar icon
+
+    private enum IconState { case running, partial, stopped, busy }
+
+    /// The Bublex bubble mark as a one-colour template image (adapts to light and dark menu bars).
+    /// A small badge shows when Bublex is not fully running: hollow = partly, slash = stopped, ring = working.
+    private func bubbleIcon(_ state: IconState) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            NSColor.black.setFill()
+            NSColor.black.setStroke()
+            // big bubble, small bubble, spark (mark proportions scaled from the 40pt artwork)
+            let big = NSBezierPath(ovalIn: NSRect(x: 1.2, y: 3.6, width: 12.6, height: 12.6))
+            let small = NSBezierPath(ovalIn: NSRect(x: 10.6, y: 1.4, width: 5.8, height: 5.8))
+            let spark = NSBezierPath(ovalIn: NSRect(x: 14.6, y: 8.4, width: 2.2, height: 2.2))
+            switch state {
+            case .running:
+                big.fill(); small.fill(); spark.fill()
+                // the highlight in the big bubble is cut out
+                NSGraphicsContext.current?.compositingOperation = .clear
+                NSBezierPath(ovalIn: NSRect(x: 4.2, y: 6.8, width: 2.8, height: 2.8)).fill()
+            case .partial:
+                big.fill(); small.lineWidth = 1.2; small.stroke()
+            case .stopped:
+                big.lineWidth = 1.4; big.stroke(); small.lineWidth = 1.2; small.stroke()
+            case .busy:
+                big.lineWidth = 1.4; big.stroke(); small.fill(); spark.fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    private func setIcon(_ state: IconState) {
+        guard let button = statusItem?.button else { return }
+        button.image = bubbleIcon(state)
+        button.image?.accessibilityDescription = {
+            switch state {
+            case .running: return "Bublex is running"
+            case .partial: return "Bublex is partly running"
+            case .stopped: return "Bublex is stopped"
+            case .busy: return "Bublex is working"
+            }
+        }()
+    }
+
+    private func updateIcon() {
+        if busyLabel != nil {
+            setIcon(.busy)
+        } else if let status = status {
+            setIcon(status.allRunning ? .running : (status.anyRunning ? .partial : .stopped))
+            statusItem?.button?.toolTip = headerItem.title
+        } else {
+            setIcon(.stopped)
+        }
+    }
+
+    // MARK: - Status polling
+
+    func menuWillOpen(_ menu: NSMenu) {
+        refresh()
+    }
+
+    func refresh() {
+        guard !fetching, let manager = processManager else { return }
+        fetching = true
+        manager.fetchStatus { [weak self] status, error in
+            guard let self = self else { return }
+            self.fetching = false
+            self.status = status
+            self.statusError = error
+            self.updateMenu()
+            if status == nil { self.updateIcon() }
+
+            // Optional: bring everything up when the app launches.
+            if !self.didAutoStart {
+                self.didAutoStart = true
+                if let status = status, !status.allRunning, UserDefaults.standard.bool(forKey: "autoStartServices") {
+                    self.run(.start, .all, label: "Starting services…", done: "Services started")
+                }
+            }
+        }
+    }
+
+    // MARK: - Actions
+
+    private func run(_ action: ProcessManager.Action, _ service: ProcessManager.Service, label: String, done: String) {
+        guard busyLabel == nil, let manager = processManager else { return }
+        busyLabel = label
+        updateMenu()
+        manager.perform(action, service) { [weak self] outcome in
+            guard let self = self else { return }
+            self.busyLabel = nil
+            if outcome.success {
+                self.notify(title: done, body: "")
+                self.windowAfter(action, service)
+            } else {
+                let lastLine = outcome.output.split(separator: "\n").last.map(String.init) ?? "See View Logs for details."
+                self.notify(title: "\(label.replacingOccurrences(of: "…", with: "")) failed", body: lastLine)
+            }
+            self.refresh()
+        }
+    }
+
+    @objc func startAll() { run(.start, .all, label: "Starting services…", done: "Backend and frontend are running") }
+    @objc func stopAll() { run(.stop, .all, label: "Stopping services…", done: "Backend and frontend stopped") }
+    @objc func restartAll() { run(.restart, .all, label: "Restarting services…", done: "Backend and frontend restarted") }
+    @objc func startBackend() { run(.start, .backend, label: "Starting backend…", done: "Backend is running") }
+    @objc func stopBackend() { run(.stop, .backend, label: "Stopping backend…", done: "Backend stopped") }
+    @objc func restartBackend() { run(.restart, .backend, label: "Restarting backend…", done: "Backend restarted") }
+    @objc func startFrontend() { run(.start, .frontend, label: "Starting frontend…", done: "Frontend is running") }
+    @objc func stopFrontend() { run(.stop, .frontend, label: "Stopping frontend…", done: "Frontend stopped") }
+    @objc func restartFrontend() { run(.restart, .frontend, label: "Restarting frontend…", done: "Frontend restarted") }
+
+    // MARK: - Bublex window and start-up flow
+
+    /// Where the app is served: the address from Preferences, else the frontend port (dev server or built copy).
+    func appURL() -> URL? {
+        let defaults = UserDefaults.standard
+        if let custom = defaults.string(forKey: "appURL")?.trimmingCharacters(in: .whitespaces), !custom.isEmpty,
+           let url = URL(string: custom), url.scheme != nil, url.host != nil {
+            return url
+        }
+        let port = ProcessManager.validPort(defaults.string(forKey: "frontendPort")) ?? "5173"
+        return URL(string: "http://localhost:\(port)/")
+    }
+
+    private func backendHealthURL() -> URL? {
+        let port = ProcessManager.validPort(UserDefaults.standard.string(forKey: "backendPort")) ?? "8000"
+        return URL(string: "http://localhost:\(port)/api/admin/version")
+    }
+
+    @objc func openBublexWindow() {
+        windowController?.show()
+        if let controller = windowController, controller.model.phase != .ready { startFlow() }
+    }
+
+    func reloadPage() { windowController?.reload() }
+
+    private static func isUp(_ url: URL) async -> Bool {
+        var request = URLRequest(url: url, timeoutInterval: 2)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse else { return false }
+        return http.statusCode < 500
+    }
+
+    /// Starts the services if they are not running, waits until the backend answers, then loads the app.
+    func startFlow() {
+        guard !flowRunning, let controller = windowController, let manager = processManager else { return }
+        let model = controller.model
+        guard manager.scriptExists else {
+            model.fail("Script not found: \(manager.scriptPath)\nSet the project folder in Preferences.")
+            return
+        }
+        guard let appURL = appURL(), let healthURL = backendHealthURL() else {
+            model.fail("The app address in Preferences is not a valid URL.")
+            return
+        }
+        flowRunning = true
+        model.setStarting("Checking Bublex…")
+
+        Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            defer { self.flowRunning = false }
+
+            let backendUp = await Self.isUp(healthURL)
+            let appUp = await Self.isUp(appURL)
+            if !(backendUp && appUp) {
+                model.message = "Starting services…"
+                self.busyLabel = "Starting services…"
+                self.updateMenu()
+                let outcome = await withCheckedContinuation { continuation in
+                    manager.perform(.start, .all) { continuation.resume(returning: $0) }
+                }
+                self.busyLabel = nil
+                self.refresh()
+                if !outcome.success {
+                    let lines = outcome.output.split(separator: "\n").suffix(8).joined(separator: "\n")
+                    model.fail(lines.isEmpty ? "The start script failed. See the log for details." : lines)
+                    return
+                }
+            }
+
+            await self.waitThenLoad(model, appURL: appURL, healthURL: healthURL)
+        }
+    }
+
+    /// Waits until the backend and the app answer, gives the dev server a moment to finish
+    /// preparing its scripts, then loads the app (an early load shows only the grey canvas).
+    @MainActor
+    private func waitThenLoad(_ model: BublexModel, appURL: URL, healthURL: URL) async {
+        model.message = "Waiting for Bublex…"
+        let deadline = Date().addingTimeInterval(90)
+        var ready = false
+        while Date() < deadline {
+            let backend = await Self.isUp(healthURL)
+            let app = await Self.isUp(appURL)
+            if backend && app { ready = true; break }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+        guard ready else {
+            model.fail("Bublex did not answer at \(appURL.absoluteString) within 90 seconds. Open the log to see why.")
+            return
+        }
+        // The app's entry script answering means the dev server is serving modules, not only the HTML.
+        if let entry = URL(string: "/src/main.tsx", relativeTo: appURL) {
+            let until = Date().addingTimeInterval(20)
+            while Date() < until, !(await Self.isUp(entry)) { try? await Task.sleep(nanoseconds: 500_000_000) }
+        }
+        model.load(appURL)
+    }
+
+    /// After a restart from the menu the open page must not be reloaded while the servers are still
+    /// coming up (that left a grey window): show the splash, wait, then load the app again.
+    private func reloadWhenUp() {
+        guard !flowRunning, let controller = windowController,
+              let appURL = appURL(), let healthURL = backendHealthURL() else { return }
+        flowRunning = true
+        controller.model.setStarting("Restarting Bublex…")
+        Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            defer { self.flowRunning = false }
+            await self.waitThenLoad(controller.model, appURL: appURL, healthURL: healthURL)
+        }
+    }
+
+    /// After a start/stop/restart from the menu: keep the window in step with the services.
+    private func windowAfter(_ action: ProcessManager.Action, _ service: ProcessManager.Service) {
+        guard let controller = windowController else { return }
+        if action == .stop {
+            if service == .all || service == .backend {
+                controller.model.fail("The services are stopped. Press Try again to start them.")
+            }
+        } else if controller.model.phase == .ready {
+            reloadWhenUp()
+        } else if controller.isVisible {
+            startFlow()
+        }
+    }
+
+    // MARK: - Links and clipboard
+
+    private func open(_ urlString: String?) {
+        if let urlString = urlString, let url = URL(string: urlString) {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func copy(_ text: String, what: String, showText: Bool = true) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        notify(title: "\(what) copied", body: showText ? text : "")
+    }
+
+    @objc func openFrontendURL() { open(appURL()?.absoluteString ?? status?.frontend.url ?? "http://localhost:5173") }
+    @objc func openBackendURL() { open(status?.backend.url ?? "http://localhost:8000") }
+    @objc func openBackendDocs() { open(status?.backend.docsUrl ?? "http://localhost:8000/docs") }
+    @objc func openOllamaURL() { open(status?.ollama.url ?? "http://localhost:11434") }
+
+    @objc func copyMCPURL() { copy(status?.mcp.url ?? "http://localhost:8000/mcp", what: "MCP URL") }
+
+    @objc func copyClaudeCommand() {
+        let url = status?.mcp.url ?? "http://localhost:8000/mcp"
+        // Includes the Authorization header with the MCP token (BL-001) while the backend runs.
+        copy(status?.claudeCommand ?? "claude mcp add --transport http --scope user bublex \(url)", what: "Claude command", showText: false)  // the command contains the MCP token
+    }
+
+    @objc func openLogsFromMenu() { openLogs() }
+
+    func openLogs() {
+        guard let path = processManager?.logsPath else { return }
+        try? FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: path)
+    }
+
+    func openPreferences() {
+        if preferencesWindow == nil {
+            let hostingController = NSHostingController(rootView: PreferencesView())
+            preferencesWindow = NSWindow(contentViewController: hostingController)
+            preferencesWindow?.title = "Bublex Settings"
+            preferencesWindow?.styleMask = [.titled, .closable]
+            preferencesWindow?.center()
+        }
+        preferencesWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc func openPreferencesFromMenu() { openPreferences() }
+
+    func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "Bublex",
+            .credits: NSAttributedString(string: "Where notes become answers.\nBublex runs on your Mac: the window shows the local app.",
+                                         attributes: [.font: NSFont.systemFont(ofSize: 11)]),
+        ])
+    }
+
+    @objc func quit() {
+        NSApplication.shared.terminate(nil)
+    }
+
+    // MARK: - Notifications
+
+    private func notify(title: String, body: String) {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: "showNotifications") == nil || defaults.bool(forKey: "showNotifications") else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+    }
+}
+
+// Made with Bob

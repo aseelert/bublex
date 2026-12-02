@@ -1,0 +1,573 @@
+"""
+AI Settings API Endpoints
+=========================
+
+REST API endpoints for managing Ollama configuration and AI prompts.
+
+Purpose:
+    Provides runtime configuration for AI features without requiring
+    environment variable changes or server restarts.
+
+Endpoints:
+    GET  /api/ai-settings              - Get current AI settings
+    PUT  /api/ai-settings              - Update AI settings
+    POST /api/ai-settings/reset-prompts - Reset prompts to defaults
+    GET  /api/ai-settings/ollama-status - Check Ollama connection
+    POST /api/ai-settings/test-connection - Test connection to URL
+    GET  /api/ai-settings/recommended-models - List recommended models
+    POST /api/ai-settings/pull-model   - Download model from Ollama
+    DELETE /api/ai-settings/delete-model - Remove model from Ollama
+    GET  /api/ai-settings/feature-models - Which provider and model each AI feature uses
+    PUT  /api/ai-settings/feature-models - Choose the provider and model per AI feature
+
+Models per feature (feature-models):
+    Every AI feature that writes text has an id: chat, title, summary, rewrite, activity_summary,
+    activity_draft, manager_report, linkedin, playbooks, prompt_critique. Each can run on the local Ollama
+    (optionally a specific local model) or on a provider of the assistant chat (Claude or an OpenAI-compatible
+    model through its API, Bob Shell). Embeddings always stay on Ollama.
+    GET  returns {"enabled": bool, "features": [{id, label, description, provider_id, model}],
+                  "providers": [{id, label, kind: ollama|openai|anthropic|bob, models: [str]}]}.
+         "ollama" is always the first provider (models = the local models); the others come from the assistant
+         provider registry. API keys are never returned. provider_id null = the local default.
+    PUT  takes {"routes": {"<feature id>": {"provider_id": str|null, "model": str|null}}} and REPLACES all routes:
+         a feature that is not listed (or has neither provider nor model) goes back to the local default.
+         422 for an unknown feature or provider. Answers like GET.
+    "enabled" is the feature flag ``ai_external_features`` (default off). While it is off, routes to external
+    providers are stored but ignored (everything runs on the local Ollama, a local model choice still applies).
+    The routes are stored in ~/.bublex/agent_providers.json (key feature_models): no database change.
+    A failing provider gives a 502 with a readable message on the AI endpoint; there is no fallback.
+    No MCP tool: provider routing is provider configuration (see test_mcp_parity NOT_EXPOSED).
+
+Configurable Settings:
+    - ollama_base_url: Ollama API URL (default: http://localhost:11434)
+    - chat_model: LLM for chat (default: llama3.2)
+    - embedding_model: Model for embeddings (default: mxbai-embed-large)
+    - rewrite_prompt_de: German prompt for AI rewrite feature
+    - rewrite_prompt_en: English prompt for AI rewrite feature
+    - summary_prompt: Prompt template for AI summarization
+
+Recommended Models:
+    - gemma3:27b: #1 — Best DE+EN quality, long context, M4 Max optimised
+    - qwen3:30b: #2 — Excellent DE+EN, long context
+    - gpt-oss:20b: #3 — Great EN, very fast on M4 Max
+    - gemma4: #4 — Google next-gen, top DE+EN quality
+    - glm5: #5 — Strong DE+EN, long context
+    - jobautomation/OpenEuroLLM-German: #6 — Specialised German model
+    - deepseek-r1:32b: #7 — Strong reasoning, good EN
+    - mistral-small3.2: #8 — Fast, good EN
+    - qwen2.5:14b: #9 — Excellent DE+EN, fast
+    - llama3.3:70b: #10 — Top multilingual, slow
+    - mxbai-embed-large: Required for embeddings
+
+Related Files:
+    - app/models/ai_settings.py: AISettings model with default prompts
+    - app/services/ollama_service.py: Loads settings from database
+    - frontend/src/components/SettingsPage.tsx: Settings UI
+    - frontend/src/services/api.ts: API client functions
+
+Singleton Pattern:
+    Only one row exists (id=1). Created automatically on first access.
+"""
+import json
+from typing import Dict, List, Optional
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models.ai_settings import (
+    AISettings as AISettingsModel,
+    DEFAULT_REWRITE_PROMPT_DE,
+    DEFAULT_REWRITE_PROMPT_EN,
+    DEFAULT_SUMMARY_PROMPT,
+    DEFAULT_MANAGER_REPORT_PROMPT,
+    DEFAULT_ACTION_ITEM_SUMMARY_PROMPT,
+    DEFAULT_TITLE_PROMPT_DE,
+    DEFAULT_TITLE_PROMPT_EN,
+    DEFAULT_RAG_CHAT_PROMPT,
+    DEFAULT_CLASSIFICATION_PROMPT,
+    DEFAULT_DOCUMENT_SUMMARY_PROMPT,
+    DEFAULT_MANAGER_REPORT_QUICK_PROMPTS,
+    DEFAULT_LINKEDIN_OUTREACH_PROMPTS,
+    DEFAULT_LINKEDIN_OUTREACH_TEMPLATES,
+    DEFAULT_LINKEDIN_OUTREACH_PRODUCTS,
+    load_linkedin_outreach_prompts,
+    load_linkedin_outreach_templates,
+    load_linkedin_outreach_products,
+)
+from app.services.ollama_service import OllamaService
+from app.services.text_generation import TextGenerationError, complete
+
+router = APIRouter()
+
+
+class OutreachPrompt(BaseModel):
+    """User-defined LinkedIn outreach generation prompt."""
+    id: str
+    name: str
+    prompt: str
+
+
+class LinkedInOutreachTemplate(BaseModel):
+    """Reusable LinkedIn message template (also used for product tags: content = description)."""
+    id: str
+    name: str
+    content: str
+
+
+class AISettingsResponse(BaseModel):
+    """AI settings response schema."""
+    ollama_base_url: str
+    chat_model: str
+    embedding_model: str
+    rewrite_prompt_de: str
+    rewrite_prompt_en: str
+    summary_prompt: str
+    manager_report_prompt: str
+    action_item_summary_prompt: str
+    title_prompt_de: str
+    title_prompt_en: str
+    rag_chat_prompt: str
+    classification_prompt: str
+    document_summary_prompt: str
+    manager_report_quick_prompts: str
+    linkedin_outreach_prompts: List[OutreachPrompt]
+    linkedin_outreach_templates: List[LinkedInOutreachTemplate]
+    # Same shape as templates: content = short product description.
+    linkedin_outreach_products: List[LinkedInOutreachTemplate]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AISettingsUpdate(BaseModel):
+    """AI settings update schema."""
+    ollama_base_url: Optional[str] = None
+    chat_model: Optional[str] = None
+    embedding_model: Optional[str] = None
+    rewrite_prompt_de: Optional[str] = None
+    rewrite_prompt_en: Optional[str] = None
+    summary_prompt: Optional[str] = None
+    manager_report_prompt: Optional[str] = None
+    action_item_summary_prompt: Optional[str] = None
+    title_prompt_de: Optional[str] = None
+    title_prompt_en: Optional[str] = None
+    rag_chat_prompt: Optional[str] = None
+    classification_prompt: Optional[str] = None
+    document_summary_prompt: Optional[str] = None
+    manager_report_quick_prompts: Optional[str] = None
+    linkedin_outreach_prompts: Optional[List[OutreachPrompt]] = None
+    linkedin_outreach_templates: Optional[List[LinkedInOutreachTemplate]] = None
+    linkedin_outreach_products: Optional[List[LinkedInOutreachTemplate]] = None
+
+
+class CritiquePromptRequest(BaseModel):
+    """Request to critique a prompt."""
+    prompt: str
+
+
+class CritiquePromptResponse(BaseModel):
+    """Critique result."""
+    critique: str
+
+
+# Default values keyed by settings field name (used for creation and reset)
+DEFAULT_PROMPT_FIELDS = {
+    "rewrite_prompt_de": DEFAULT_REWRITE_PROMPT_DE,
+    "rewrite_prompt_en": DEFAULT_REWRITE_PROMPT_EN,
+    "summary_prompt": DEFAULT_SUMMARY_PROMPT,
+    "manager_report_prompt": DEFAULT_MANAGER_REPORT_PROMPT,
+    "action_item_summary_prompt": DEFAULT_ACTION_ITEM_SUMMARY_PROMPT,
+    "title_prompt_de": DEFAULT_TITLE_PROMPT_DE,
+    "title_prompt_en": DEFAULT_TITLE_PROMPT_EN,
+    "rag_chat_prompt": DEFAULT_RAG_CHAT_PROMPT,
+    "classification_prompt": DEFAULT_CLASSIFICATION_PROMPT,
+    "document_summary_prompt": DEFAULT_DOCUMENT_SUMMARY_PROMPT,
+    "manager_report_quick_prompts": DEFAULT_MANAGER_REPORT_QUICK_PROMPTS,
+}
+
+
+def _build_response(settings: AISettingsModel) -> "AISettingsResponse":
+    """Build the API response from a settings row, filling prompt defaults if a
+    column is NULL (e.g. an old row migrated before defaults were applied)."""
+    return AISettingsResponse(
+        ollama_base_url=settings.ollama_base_url,
+        chat_model=settings.chat_model,
+        embedding_model=settings.embedding_model,
+        rewrite_prompt_de=settings.rewrite_prompt_de or DEFAULT_REWRITE_PROMPT_DE,
+        rewrite_prompt_en=settings.rewrite_prompt_en or DEFAULT_REWRITE_PROMPT_EN,
+        summary_prompt=settings.summary_prompt or DEFAULT_SUMMARY_PROMPT,
+        manager_report_prompt=settings.manager_report_prompt or DEFAULT_MANAGER_REPORT_PROMPT,
+        action_item_summary_prompt=settings.action_item_summary_prompt or DEFAULT_ACTION_ITEM_SUMMARY_PROMPT,
+        title_prompt_de=settings.title_prompt_de or DEFAULT_TITLE_PROMPT_DE,
+        title_prompt_en=settings.title_prompt_en or DEFAULT_TITLE_PROMPT_EN,
+        rag_chat_prompt=settings.rag_chat_prompt or DEFAULT_RAG_CHAT_PROMPT,
+        classification_prompt=settings.classification_prompt or DEFAULT_CLASSIFICATION_PROMPT,
+        document_summary_prompt=settings.document_summary_prompt or DEFAULT_DOCUMENT_SUMMARY_PROMPT,
+        manager_report_quick_prompts=settings.manager_report_quick_prompts or DEFAULT_MANAGER_REPORT_QUICK_PROMPTS,
+        linkedin_outreach_prompts=[
+            OutreachPrompt(**p) for p in load_linkedin_outreach_prompts(settings.linkedin_outreach_prompts)
+        ],
+        linkedin_outreach_templates=[
+            LinkedInOutreachTemplate(**t) for t in load_linkedin_outreach_templates(settings.linkedin_outreach_templates)
+        ],
+        linkedin_outreach_products=[
+            LinkedInOutreachTemplate(**t) for t in load_linkedin_outreach_products(settings.linkedin_outreach_products)
+        ],
+    )
+
+
+def _create_default_settings() -> AISettingsModel:
+    """Construct a new singleton settings row populated with defaults."""
+    return AISettingsModel(
+        id=1,
+        ollama_base_url="http://localhost:11434",
+        chat_model="llama3.2",
+        embedding_model="mxbai-embed-large",
+        linkedin_outreach_prompts=DEFAULT_LINKEDIN_OUTREACH_PROMPTS,
+        linkedin_outreach_templates=DEFAULT_LINKEDIN_OUTREACH_TEMPLATES,
+        linkedin_outreach_products=DEFAULT_LINKEDIN_OUTREACH_PRODUCTS,
+        **DEFAULT_PROMPT_FIELDS,
+    )
+
+
+class OllamaModelInfo(BaseModel):
+    """Ollama model info."""
+    name: str
+    size: Optional[str] = None
+    modified_at: Optional[str] = None
+
+
+class OllamaStatusResponse(BaseModel):
+    """Ollama connection status response."""
+    connected: bool
+    available_models: List[str]
+    error: Optional[str] = None
+
+
+@router.get("/ai-settings", response_model=AISettingsResponse)
+def get_ai_settings(db: Session = Depends(get_db)):
+    """Get AI settings. Creates default if not exists."""
+    try:
+        settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
+
+        if not settings:
+            # Create default settings
+            settings = _create_default_settings()
+            db.add(settings)
+            db.commit()
+            db.refresh(settings)
+
+        return _build_response(settings)
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Error getting AI settings: {e}", exc_info=True)
+        raise
+
+
+@router.put("/ai-settings", response_model=AISettingsResponse)
+def update_ai_settings(
+    update: AISettingsUpdate,
+    db: Session = Depends(get_db),
+):
+    """Update AI settings."""
+    settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
+
+    if not settings:
+        settings = _create_default_settings()
+        if update.ollama_base_url is not None:
+            settings.ollama_base_url = update.ollama_base_url
+        if update.chat_model is not None:
+            settings.chat_model = update.chat_model
+        if update.embedding_model is not None:
+            settings.embedding_model = update.embedding_model
+        db.add(settings)
+
+    if update.ollama_base_url is not None:
+        settings.ollama_base_url = update.ollama_base_url
+    if update.chat_model is not None:
+        settings.chat_model = update.chat_model
+    if update.embedding_model is not None:
+        settings.embedding_model = update.embedding_model
+    for field in DEFAULT_PROMPT_FIELDS:
+        value = getattr(update, field)
+        if value is not None:
+            setattr(settings, field, value)
+    for field in ("linkedin_outreach_prompts", "linkedin_outreach_templates", "linkedin_outreach_products"):
+        value = getattr(update, field)
+        if value is not None:
+            setattr(settings, field, json.dumps([v.model_dump() for v in value]))
+
+    db.commit()
+    db.refresh(settings)
+
+    return _build_response(settings)
+
+
+@router.post("/ai-settings/reset-prompts", response_model=AISettingsResponse)
+def reset_prompts(db: Session = Depends(get_db)):
+    """Reset prompts to default values."""
+    settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
+
+    if not settings:
+        settings = _create_default_settings()
+        db.add(settings)
+    else:
+        for field, default_value in DEFAULT_PROMPT_FIELDS.items():
+            setattr(settings, field, default_value)
+
+    db.commit()
+    db.refresh(settings)
+
+    return _build_response(settings)
+
+
+class FeatureRoute(BaseModel):
+    provider_id: Optional[str] = None
+    model: Optional[str] = None
+
+
+class FeatureModelsUpdate(BaseModel):
+    routes: Dict[str, FeatureRoute]
+
+
+def _feature_models_response(db: Session) -> dict:
+    from app.features import is_enabled
+    from app.services import agent_providers, text_generation
+
+    routes = agent_providers.get_feature_models()
+    local_models: List[str] = []
+    try:
+        local_models = OllamaService().list_models()
+    except Exception:  # Ollama down: the list stays empty, the routes still show
+        pass
+    providers = [{"id": agent_providers.OLLAMA_ID, "label": "Local Ollama", "kind": "ollama", "models": local_models}]
+    for provider in agent_providers.list_providers():
+        models = [] if provider["kind"] == "bob" else [provider.get("model")] if provider.get("model") else []
+        providers.append({"id": provider["id"], "label": provider.get("name") or provider["id"], "kind": provider["kind"], "models": models})
+    features = [
+        {"id": fid, "label": meta["label"], "description": meta["description"],
+         "provider_id": (routes.get(fid) or {}).get("provider_id"), "model": (routes.get(fid) or {}).get("model")}
+        for fid, meta in text_generation.FEATURES.items()
+    ]
+    return {"enabled": is_enabled(db, text_generation.FLAG), "features": features, "providers": providers}
+
+
+@router.get("/ai-settings/feature-models")
+def get_feature_models(db: Session = Depends(get_db)):
+    """Provider and model per AI feature, the providers to choose from and whether external models are enabled."""
+    return _feature_models_response(db)
+
+
+@router.put("/ai-settings/feature-models")
+def put_feature_models(request: FeatureModelsUpdate, db: Session = Depends(get_db)):
+    """Replace the routes. Unknown feature or provider ids answer 422."""
+    from app.services import agent_providers, text_generation
+
+    known = {p["id"] for p in agent_providers.list_providers()} | {agent_providers.OLLAMA_ID, agent_providers.LOCAL_ID}
+    clean = {}
+    for fid, route in request.routes.items():
+        if fid not in text_generation.FEATURES:
+            raise HTTPException(status_code=422, detail=f"Unknown AI feature: {fid}")
+        if route.provider_id and route.provider_id not in known:
+            raise HTTPException(status_code=422, detail=f"Unknown provider: {route.provider_id}")
+        provider_id = route.provider_id
+        if provider_id == agent_providers.LOCAL_ID:
+            provider_id = agent_providers.OLLAMA_ID
+        clean[fid] = {"provider_id": provider_id, "model": route.model}
+    agent_providers.set_feature_models(clean)
+    return _feature_models_response(db)
+
+
+@router.post("/ai-settings/critique-prompt", response_model=CritiquePromptResponse)
+def critique_prompt(request: CritiquePromptRequest, db: Session = Depends(get_db)):
+    """Ask the configured model to critique a prompt and suggest improvements."""
+    ollama_service = OllamaService()
+
+    critique_instruction = (
+        "You are an expert prompt engineer. Review the following LLM prompt and "
+        "provide a concise, actionable critique. Identify weaknesses (ambiguity, "
+        "missing constraints, unclear formatting, fragile placeholders) and suggest "
+        "concrete improvements. Preserve any template placeholders such as "
+        "{content}, {account_name}, {context}, {query}, {max_length}, "
+        "{lang_instruction}. Respond in Markdown with a short bullet list of "
+        "issues followed by an improved version of the prompt.\n\n"
+        "PROMPT TO REVIEW:\n"
+        f"{request.prompt}"
+    )
+
+    try:
+        critique = complete(critique_instruction, feature="prompt_critique")
+        return CritiquePromptResponse(critique=critique)
+    except TextGenerationError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to critique prompt: {str(e)}")
+
+
+@router.get("/ai-settings/ollama-status", response_model=OllamaStatusResponse)
+def check_ollama_status(db: Session = Depends(get_db)):
+    """Check Ollama connection status and get available models."""
+    settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
+    base_url = settings.ollama_base_url if settings else "http://localhost:11434"
+    
+    try:
+        # Create a temporary service with the configured URL
+        ollama_service = OllamaService()
+        # Override the base URL temporarily
+        original_url = ollama_service.base_url
+        ollama_service.base_url = base_url
+        
+        models = ollama_service.list_models()
+        
+        # Restore original URL
+        ollama_service.base_url = original_url
+        
+        return OllamaStatusResponse(
+            connected=True,
+            available_models=models
+        )
+    except Exception as e:
+        return OllamaStatusResponse(
+            connected=False,
+            available_models=[],
+            error=str(e)
+        )
+
+
+@router.post("/ai-settings/test-connection")
+def test_ollama_connection(url: str = "http://localhost:11434"):
+    """Test connection to a specific Ollama URL."""
+    import httpx
+    
+    try:
+        with httpx.Client(timeout=10.0) as client:
+            response = client.get(f"{url}/api/tags")
+            if response.status_code == 200:
+                data = response.json()
+                models = [m.get("name", "") for m in data.get("models", [])]
+                return {
+                    "connected": True,
+                    "available_models": models,
+                    "error": None
+                }
+            else:
+                return {
+                    "connected": False,
+                    "available_models": [],
+                    "error": f"HTTP {response.status_code}"
+                }
+    except Exception as e:
+        return {
+            "connected": False,
+            "available_models": [],
+            "error": str(e)
+        }
+
+
+class ModelPullRequest(BaseModel):
+    """Request to pull a model."""
+    model_name: str
+    
+    model_config = {"protected_namespaces": ()}
+
+
+class ModelPullStatus(BaseModel):
+    """Status of a model pull operation."""
+    status: str
+    model_name: str
+    progress: Optional[float] = None
+    error: Optional[str] = None
+    
+    model_config = {"protected_namespaces": ()}
+
+
+# Recommended models for the app — ranked by DE/EN quality on Apple M4 Max
+# ratings: 1–5 (maps to filled stars; partial via .5 not used, so integers only)
+RECOMMENDED_MODELS = [
+    {"name": "gemma3:27b",                       "label": "Gemma 3 27B",           "size": "17GB",  "description": "Best DE+EN quality, long context, great speed on M4 Max", "rank": 1,  "medal": "🥇", "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 4, "overall": "10/10"},
+    {"name": "qwen3:30b",                        "label": "Qwen 3 30B",            "size": "19GB",  "description": "Excellent DE+EN, long context, top reasoning",              "rank": 2,  "medal": "🥈", "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 4, "overall": "9.9/10"},
+    {"name": "gpt-oss:20b",                      "label": "GPT-OSS 20B",           "size": "12GB",  "description": "Outstanding EN quality, very fast on M4 Max",              "rank": 3,  "medal": "🥉", "de": 4, "en": 5, "summary": 5, "long_context": 4, "speed": 5, "overall": "9.8/10"},
+    {"name": "gemma4",                           "label": "Gemma 4",               "size": "~17GB", "description": "Google next-gen, top DE+EN quality & long context",        "rank": 4,  "medal": "",   "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 4, "overall": "9.7/10"},
+    {"name": "glm5",                             "label": "GLM-5",                 "size": "~20GB", "description": "Strong DE+EN, excellent long context (if available)",       "rank": 5,  "medal": "",   "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 4, "overall": "9.7/10"},
+    {"name": "jobautomation/OpenEuroLLM-German", "label": "OpenEuroLLM-German",    "size": "~9GB",  "description": "Specialised European German model",                        "rank": 6,  "medal": "",   "de": 5, "en": 3, "summary": 4, "long_context": 4, "speed": 4, "overall": "9.4/10"},
+    {"name": "deepseek-r1:32b",                  "label": "DeepSeek-R1 32B",       "size": "20GB",  "description": "Strong reasoning, excellent EN, long context",             "rank": 7,  "medal": "",   "de": 4, "en": 5, "summary": 4, "long_context": 5, "speed": 4, "overall": "9.3/10"},
+    {"name": "mistral-small3.2",                 "label": "Mistral Small 3.2",     "size": "~15GB", "description": "Fast EN, very good speed on M4 Max",                      "rank": 8,  "medal": "",   "de": 4, "en": 5, "summary": 4, "long_context": 4, "speed": 5, "overall": "9.2/10"},
+    {"name": "qwen2.5:14b",                      "label": "Qwen 2.5 14B",          "size": "9.0GB", "description": "Excellent DE+EN, fast on M4 Max",                         "rank": 9,  "medal": "",   "de": 5, "en": 5, "summary": 4, "long_context": 4, "speed": 5, "overall": "9.1/10"},
+    {"name": "llama3.3:70b",                     "label": "Llama 3.3 70B",         "size": "43GB",  "description": "Top multilingual quality, slow (large model)",             "rank": 10, "medal": "",   "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 2, "overall": "9.0/10"},
+    {"name": "mxbai-embed-large",                "label": "mxbai-embed-large",     "size": "0.7GB", "description": "Embeddings model (required)",                              "rank": None, "medal": "", "de": None, "en": None, "summary": None, "long_context": None, "speed": None, "overall": None},
+]
+
+
+@router.get("/ai-settings/recommended-models")
+def get_recommended_models():
+    """Get list of recommended models for download."""
+    return {"models": RECOMMENDED_MODELS}
+
+
+@router.post("/ai-settings/pull-model")
+def pull_model(request: ModelPullRequest, db: Session = Depends(get_db)):
+    """Start pulling/downloading a model from Ollama registry."""
+    import httpx
+    
+    settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
+    base_url = settings.ollama_base_url if settings else "http://localhost:11434"
+    
+    try:
+        # Start the pull (non-streaming for simplicity)
+        with httpx.Client(timeout=600.0) as client:  # 10 min timeout for large models
+            response = client.post(
+                f"{base_url}/api/pull",
+                json={"name": request.model_name, "stream": False}
+            )
+            
+            if response.status_code == 200:
+                return ModelPullStatus(
+                    status="success",
+                    model_name=request.model_name,
+                    progress=100.0
+                )
+            else:
+                return ModelPullStatus(
+                    status="error",
+                    model_name=request.model_name,
+                    error=f"HTTP {response.status_code}: {response.text}"
+                )
+    except httpx.TimeoutException:
+        return ModelPullStatus(
+            status="error",
+            model_name=request.model_name,
+            error="Download timed out. The model may be too large or the connection is slow."
+        )
+    except Exception as e:
+        return ModelPullStatus(
+            status="error",
+            model_name=request.model_name,
+            error=str(e)
+        )
+
+
+@router.delete("/ai-settings/delete-model")
+def delete_model(model_name: str, db: Session = Depends(get_db)):
+    """Delete a model from Ollama."""
+    import httpx
+    import json
+    
+    settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
+    base_url = settings.ollama_base_url if settings else "http://localhost:11434"
+    
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            response = client.request(
+                "DELETE",
+                f"{base_url}/api/delete",
+                content=json.dumps({"name": model_name}),
+                headers={"Content-Type": "application/json"},
+            )
+            
+            if response.status_code == 200:
+                return {"status": "success", "message": f"Model {model_name} deleted"}
+            else:
+                return {"status": "error", "message": f"HTTP {response.status_code}: {response.text}"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}

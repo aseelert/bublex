@@ -1,0 +1,8 @@
+# Documentation toolchain (MkDocs + Material theme + pymdown extensions).
+# Install:  pip install -r docs/requirements.txt
+# Serve:    mkdocs serve     (live preview at http://127.0.0.1:8000)
+# Build:    mkdocs build     (static site -> ./site)
+# Note: mkdocs-material 9.7.x is the latest maintenance release (v10 not yet stable).
+mkdocs>=1.6,<2.0
+mkdocs-material>=9.7,<10.0
+pymdown-extensions>=12.1,<13.0

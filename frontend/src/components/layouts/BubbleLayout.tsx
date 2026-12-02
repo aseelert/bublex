@@ -1,0 +1,132 @@
+import { useCallback, useEffect, useState } from 'react';
+import { PanelRightClose, PanelRightOpen } from 'lucide-react';
+import AccountsSidebar from '../accounts/AccountsSidebar';
+import NotesListPanel from '../notes/NotesListPanel';
+import NoteContentPanel from '../notes/NoteContentPanel';
+import BubbleContextTiles from './bubble/BubbleContextTiles';
+import AccountPage from '../account-page/AccountPage';
+import BubbleAccountPanel from './bubble/BubbleAccountPanel';
+import BubbleMark from './bubble/BubbleMark';
+import type { AccountSection } from '../../utils/account/accountPanel';
+import type { LayoutProps } from './types';
+
+/**
+ * Bubble (replaces Bento): three soft, rounded panels on a light lilac canvas,
+ * next to the dock. Accounts (collapsible, from AccountsSidebar), the notes of
+ * the account, and the note with its context as one column of coloured tiles.
+ * The tile column collapses to an icon strip (arrow in the breadcrumb row) and
+ * each tile collapses on its own. Every panel is the real component, so all
+ * functions of the Insights layout stay available.
+ */
+export default function BubbleLayout({ accountsSidebar, notesList, noteContent, accountPage }: LayoutProps) {
+  const { note, account } = noteContent;
+  const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem('bentoSideCollapsed') === 'true'; } catch { return false; }
+  });
+  // Account panel: one section of the account (people, opportunities, ...) in place of the context tiles.
+  // Never opens by itself; the last section is stored (bxAccountPanelSection) for the next session.
+  const [panel, setPanel] = useState<{ section: AccountSection; focusId: number | null } | null>(null);
+  const panelAccount = account ?? notesList.account;
+  const openSection = useCallback((section: AccountSection, focusId: number | null = null) => {
+    accountPage?.onClose();
+    setPanel((cur) => (cur && cur.section === section && focusId === null ? null : { section, focusId }));
+    try { localStorage.setItem('bxAccountPanelSection', section); } catch { /* ignore */ }
+  }, [accountPage]);
+  const closePanel = useCallback(() => setPanel(null), []);
+  const clearFocus = useCallback(() => setPanel((cur) => (cur && cur.focusId !== null ? { ...cur, focusId: null } : cur)), []);
+  // A different account: its panel would show the wrong one
+  useEffect(() => { setPanel(null); }, [panelAccount?.id]);
+  const [inlineSummary, setInlineSummary] = useState<string | null>(null);
+
+  const changeSideCollapsed = (collapsed: boolean) => {
+    setSideCollapsed(collapsed);
+    try { localStorage.setItem('bentoSideCollapsed', String(collapsed)); } catch { /* ignore */ }
+  };
+
+  const handleSideChange = (collapsed: boolean, summary: string | null) => {
+    setInlineSummary(collapsed ? summary : null);
+    // CSS shows the note's inline summary only while the tile column is collapsed
+    if (collapsed) document.documentElement.setAttribute('data-side-collapsed', '');
+    else document.documentElement.removeAttribute('data-side-collapsed');
+  };
+
+  const sidePanel = panel && panelAccount ? (
+    <BubbleAccountPanel
+      account={panelAccount}
+      section={panel.section}
+      focusActivityId={panel.focusId}
+      onFocusHandled={clearFocus}
+      note={note ? { id: note.id, title: note.title } : null}
+      onSectionChange={(section) => { setPanel({ section, focusId: null }); try { localStorage.setItem('bxAccountPanelSection', section); } catch { /* ignore */ } }}
+      onClose={closePanel}
+      onAccountChange={notesList.onAccountUpdate}
+      onOpenOpportunity={noteContent.onOpenOpportunity}
+      onOpenAccountPage={(block) => { closePanel(); notesList.onOpenAccountPage?.(block); }}
+    />
+  ) : null;
+
+  return (
+    <div className="bx-ws">
+      <div className="bx-panel bx-accounts"><AccountsSidebar {...accountsSidebar} /></div>
+      <div className="bx-panel bx-notes"><NotesListPanel
+        {...notesList}
+        accountSection={panel?.section ?? null}
+        onOpenAccountSection={(section) => openSection(section)}
+      /></div>
+      <div className="bento-region bx-region">
+        {accountPage ? (
+          <div className="bx-panel bx-accountpage">
+            <AccountPage key={accountPage.accountId} embedded {...accountPage} />
+          </div>
+        ) : note && account ? (
+          <>
+            <BubbleContextTiles
+              note={note}
+              accountId={account.id}
+              onNavigateToActivity={noteContent.onNavigateToActivity}
+              onNoteUpdate={noteContent.onNoteUpdate}
+              onOpenOpportunity={noteContent.onOpenOpportunity}
+              onSideChange={handleSideChange}
+              sideCollapsed={sideCollapsed}
+              onSideCollapsedChange={changeSideCollapsed}
+              sidePanel={sidePanel}
+              onOpenAccountSection={(section, focusId) => openSection(section, focusId ?? null)}
+              notePanel={
+                <div className="bento-card bento-note">
+                  <button
+                    type="button"
+                    onClick={() => changeSideCollapsed(!sideCollapsed)}
+                    title={sideCollapsed ? 'Show the context tiles' : 'Fold the context tiles to the right'}
+                    aria-label={sideCollapsed ? 'Show the context tiles' : 'Fold the context tiles to the right'}
+                    aria-expanded={!sideCollapsed}
+                    className="bx-sidearrow"
+                  >
+                    {sideCollapsed ? <PanelRightOpen className="w-[17px] h-[17px]" /> : <PanelRightClose className="w-[17px] h-[17px]" />}
+                  </button>
+                  <NoteContentPanel
+                    {...noteContent}
+                    renderRail={false}
+                    inlineSummary={sideCollapsed ? inlineSummary : null}
+                  />
+                </div>
+              }
+            />
+          </>
+        ) : sidePanel ? (
+          <div className="bento-cols">
+            <div className="bx-empty">
+              <BubbleMark size={56} />
+              <p>Pick a note to open it here.</p>
+            </div>
+            {sidePanel}
+          </div>
+        ) : (
+          <div className="bx-empty">
+            <BubbleMark size={56} />
+            <p>Pick a note to open it here.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

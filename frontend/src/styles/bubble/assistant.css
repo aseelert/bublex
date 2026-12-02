@@ -1,0 +1,268 @@
+/* ============================================================================
+   assistant.css: "My AI Bubbler" in the Bubble layout, 1:1 with the mockup
+   (#bubbler in backlog/mocks/bublex-2026/c-bubble.html). AgentChat renders
+   `aside.bx-bubbler` only while the Bubble layout is active; everything is
+   scoped to html[data-layout="bubble"], so Insights is untouched. Tokens: --bx-*.
+   ============================================================================ */
+html[data-layout="bubble"] aside.bx-bubbler{
+  position:fixed;right:20px;bottom:88px;z-index:60;display:flex;flex-direction:column;overflow:hidden;
+  width:400px;height:600px;max-width:calc(100vw - 40px);max-height:calc(100vh - 110px);
+  background:var(--bx-card);color:var(--bx-ink);font-family:var(--bx-text);
+  border:0;border-radius:26px 26px 8px 26px;box-shadow:0 30px 80px rgba(23,22,42,.25);
+  transition:width .2s,height .2s}
+html[data-layout="bubble"] aside.bx-bubbler[data-size="wide"]{width:736px;height:720px}
+html[data-layout="bubble"] aside.bx-bubbler[data-size="full"]{width:1100px;height:calc(100vh - 110px)}
+:root[data-mode="dark"][data-layout="bubble"] aside.bx-bubbler{box-shadow:0 30px 80px rgba(0,0,0,.55);outline:1px solid var(--bx-line)}
+
+/* The launcher can be dragged along the right edge (components/ai/useDraggableFab.ts publishes
+   --bx-fab-bottom / --bx-fab-top and data-fab-half on <html>): the panel opens above the button
+   when it is in the lower half of the window and below it in the upper half. */
+html[data-layout="bubble"] aside.bx-bubbler{bottom:calc(var(--bx-fab-bottom,20px) + 68px);max-height:calc(100vh - var(--bx-fab-bottom,20px) - 90px)}
+html[data-layout="bubble"][data-fab-half="top"] aside.bx-bubbler{bottom:auto;top:calc(var(--bx-fab-top,20px) + 68px);max-height:calc(100vh - var(--bx-fab-top,20px) - 90px)}
+
+/* header */
+html[data-layout="bubble"] .bx-bh{display:flex;align-items:center;gap:8px;padding:14px 12px 12px 18px;background:var(--bx-card);flex:none}
+html[data-layout="bubble"] .bx-mark{flex:none}
+html[data-layout="bubble"] .bx-mark-a{fill:#17162A}
+html[data-layout="bubble"] .bx-mark-b{fill:#4F46E5}
+:root[data-mode="dark"][data-layout="bubble"] .bx-mark-a{fill:#ECEBF7}
+:root[data-mode="dark"][data-layout="bubble"] .bx-mark-b{fill:#8C86FF}
+:root[data-mode="dark"][data-layout="bubble"] .bx-mark circle:nth-child(3){fill:#1C1B27}
+html[data-layout="bubble"] .bx-title{font:600 17px var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink);white-space:nowrap;margin:0}
+html[data-layout="bubble"] .bx-pill{height:22px;display:inline-flex;align-items:center;padding:0 10px;border-radius:11px;font:600 12px var(--bx-text);background:var(--bx-soft);color:var(--bx-mute);white-space:nowrap}
+html[data-layout="bubble"] .bx-pill.is-on{background:var(--bx-mint);color:var(--bx-mint-ink)}
+html[data-layout="bubble"] .bx-spacer{flex:1}
+html[data-layout="bubble"] .bx-ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--bx-ink2);background:transparent;border:0;cursor:pointer;transition:background .12s}
+html[data-layout="bubble"] .bx-ic:hover,html[data-layout="bubble"] .bx-ic.is-on{background:var(--bx-soft);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-ic.is-on{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+
+/* body and messages */
+html[data-layout="bubble"] .bx-bubbler .bx-body{padding:4px 16px 12px;display:flex;flex-direction:column;gap:10px}
+html[data-layout="bubble"] .bx-bubbler .bx-body > *{margin:0}
+html[data-layout="bubble"] .bx-bubbler .bx-row-me{justify-content:flex-end}
+html[data-layout="bubble"] .bx-bubbler .bx-me{max-width:85%;background:var(--bx-acc);color:#fff;padding:10px 14px;border-radius:18px 18px 6px 18px;font:500 13.5px/1.5 var(--bx-text);box-shadow:none}
+:root[data-mode="dark"][data-layout="bubble"] .bx-bubbler .bx-me{color:#14122B}
+html[data-layout="bubble"] .bx-bubbler .bx-row-ai{max-width:90%}
+html[data-layout="bubble"] .bx-bubbler .bx-ai{display:block;background:var(--bx-soft);color:var(--bx-ink);padding:10px 14px;border-radius:18px 18px 18px 6px;font:400 13.5px/1.55 var(--bx-text)}
+html[data-layout="bubble"] .bx-bubbler .bx-ai :is(h3,h4){font-family:var(--bx-display);color:var(--bx-ink);letter-spacing:-.01em}
+html[data-layout="bubble"] .bx-bubbler .bx-ai a{color:var(--bx-acc);text-decoration-color:var(--bx-faint)}
+html[data-layout="bubble"] .bx-bubbler .bx-ai :is(pre,table,code){background:var(--bx-card);border-color:var(--bx-line);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-bubbler .bx-ai :is(th,td){border-color:var(--bx-line)}
+html[data-layout="bubble"] .bx-bubbler .bx-ai thead{background:var(--bx-card)}
+html[data-layout="bubble"] .bx-bubbler .bx-model{padding-left:6px;color:var(--bx-mute);font:500 11px var(--bx-text)}
+html[data-layout="bubble"] .bx-bubbler .bx-error{border:0;background:#FBE1E6;color:#A8325A;border-radius:14px}
+:root[data-mode="dark"][data-layout="bubble"] .bx-bubbler .bx-error{background:#3A1B27;color:#F3A3BD}
+
+/* source chips */
+html[data-layout="bubble"] .bx-bubbler .bx-sources{margin-top:8px;padding-top:0;border:0}
+html[data-layout="bubble"] .bx-bubbler .bx-sources > div:first-child{display:none}
+html[data-layout="bubble"] .bx-bubbler .bx-chip{height:26px;padding:0 12px;border:0;border-radius:15px;background:var(--bx-card);box-shadow:none;color:var(--bx-ink2);font:600 12.5px var(--bx-text)}
+html[data-layout="bubble"] .bx-bubbler .bx-chip:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-bubbler .bx-chip > span:first-child{background:transparent;color:var(--bx-mute);padding:0;font-size:10px}
+
+/* tool steps */
+html[data-layout="bubble"] .bx-bubbler .bx-steps{border-left:0;margin:0;padding:6px 10px;border-radius:16px;background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-bubbler .bx-steps > div:first-child{color:var(--bx-mute);font:700 11px var(--bx-text);text-transform:none;letter-spacing:0;padding:2px 4px}
+html[data-layout="bubble"] .bx-bubbler .bx-steps button:hover{background:var(--bx-card)}
+html[data-layout="bubble"] .bx-bubbler .bx-steps :is(.font-mono){color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-bubbler .bx-steps .rounded-md.border{border-color:var(--bx-line);background:var(--bx-card);border-radius:12px}
+
+/* thinking: flowing bubbles */
+html[data-layout="bubble"] .bx-busy{align-self:flex-start;width:min(260px,90%);border-radius:18px 18px 18px 6px;background:var(--bx-soft);overflow:hidden;color:var(--bx-acc)}
+html[data-layout="bubble"] .bx-busy .ai-bubbles-field{min-height:76px;justify-content:flex-start;padding:0 14px}
+html[data-layout="bubble"] .bx-busy .ai-bubbles-label{color:var(--bx-ink2);font:600 12.5px var(--bx-text)}
+
+/* confirm card */
+html[data-layout="bubble"] .bx-conf{border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--bx-line);overflow:hidden;margin-top:4px;background:var(--bx-card)}
+html[data-layout="bubble"] .bx-conf-h{display:flex;align-items:center;gap:6px;background:var(--bx-butter);color:var(--bx-butter-ink);font:700 12px var(--bx-text);padding:8px 14px}
+html[data-layout="bubble"] .bx-conf-h > span{margin-left:auto;font-weight:600;opacity:.85}
+html[data-layout="bubble"] .bx-conf-b{padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:10px}
+html[data-layout="bubble"] .bx-conf-item > b{display:block;font:700 13px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-conf-item dl{display:grid;grid-template-columns:6.5rem 1fr;gap:3px 10px;margin:4px 0 0;font-size:12.5px}
+html[data-layout="bubble"] .bx-conf-item dt{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-conf-item dd{margin:0;color:var(--bx-ink);min-width:0}
+html[data-layout="bubble"] .bx-conf-item dd [class*="bg-orange-50"]{background:var(--bx-acc2);color:var(--bx-acc-ink);border-radius:10px;font-weight:600}
+html[data-layout="bubble"] .bx-conf-item dd .rounded-lg{background:var(--bx-soft);border:0;border-radius:12px;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-cands{border:0;background:var(--bx-soft);border-radius:14px}
+html[data-layout="bubble"] .bx-conf-f{display:flex;justify-content:flex-end;gap:6px;padding:0 12px 12px}
+html[data-layout="bubble"] .bx-btn{height:28px;padding:0 14px;border-radius:14px;display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--bx-text);border:0;cursor:pointer;white-space:nowrap}
+html[data-layout="bubble"] .bx-btn.soft{background:var(--bx-soft);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-btn.pri{background:var(--bx-acc);color:#fff}
+:root[data-mode="dark"][data-layout="bubble"] .bx-btn.pri{color:#14122B}
+html[data-layout="bubble"] .bx-btn:hover{filter:brightness(.96)}
+
+/* empty state and suggestion cards */
+html[data-layout="bubble"] .bx-bubbler .bx-body p.text-xl{font:600 24px var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-bubbler .bx-body p.text-\[13px\]{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-sugs{gap:8px}
+html[data-layout="bubble"] .bx-sugs > button{border:0;background:var(--bx-soft);border-radius:18px 18px 18px 6px;padding:12px 14px;box-shadow:none;transform:none}
+html[data-layout="bubble"] .bx-sugs > button:nth-child(even){background:var(--bx-acc2)}
+html[data-layout="bubble"] .bx-sugs > button:hover{background:var(--bx-acc2);transform:none;box-shadow:none}
+html[data-layout="bubble"] .bx-sugs > button > div:first-child{font:700 13.5px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-sugs > button:nth-child(even) > div:first-child{color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-sugs > button > div + div{font:500 12px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-bubbler details{color:var(--bx-mute)}
+
+/* external-model notice */
+html[data-layout="bubble"] .bx-external{margin:0 16px 6px;border:0;border-radius:14px;background:var(--bx-butter);color:var(--bx-butter-ink);padding:8px 12px}
+
+/* composer: a round soft field */
+html[data-layout="bubble"] .bx-bubbler .bx-foot{padding:0 12px 12px}
+html[data-layout="bubble"] .bx-bubbler .bx-composer{border:0;background:var(--bx-soft);border-radius:20px;box-shadow:none;padding:10px 10px 8px 16px}
+html[data-layout="bubble"] .bx-bubbler .bx-composer:focus-within{box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .bx-bubbler .bx-composer textarea{padding:0;min-height:30px;font:400 13.5px/1.5 var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-bubbler .bx-composer textarea::placeholder{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-bubbler .bx-composer > div{padding:0;gap:6px}
+html[data-layout="bubble"] .bx-model-pick{position:relative;display:inline-flex;align-items:center;min-width:0;max-width:60%}
+html[data-layout="bubble"] .bx-model-ic{position:absolute;left:10px;pointer-events:none;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-model-pick select{max-width:100%;height:28px;padding:0 24px 0 28px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236b6880' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:right 9px center !important;text-overflow:ellipsis;white-space:nowrap;border-radius:14px;background:var(--bx-card);color:var(--bx-ink);font:600 12.5px var(--bx-text);cursor:pointer}
+html[data-layout="bubble"] .bx-bubbler .bx-hint{color:var(--bx-mute);font:500 11px var(--bx-text)}
+html[data-layout="bubble"] .bx-composer select[aria-label="Spoken language"]{height:24px;background:var(--bx-card);border-radius:12px;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-composer button{border-radius:50%}
+html[data-layout="bubble"] .bx-composer button[aria-label="Dictate"]{width:28px;height:28px;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-composer button[aria-label="Dictate"]:hover{background:var(--bx-card);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-composer button[type="submit"]{width:32px;height:32px;background:var(--bx-acc);color:#fff}
+:root[data-mode="dark"][data-layout="bubble"] .bx-composer button[type="submit"]{color:#14122B}
+html[data-layout="bubble"] .bx-composer button[type="submit"]:hover{background:var(--bx-acc-hover)}
+
+/* history */
+html[data-layout="bubble"] .bx-history h4{font:600 17px var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-history input[placeholder^="Search chats"]{border:0;background:var(--bx-soft);border-radius:19px;height:36px;padding:0 14px;font:500 13px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-history .sticky{background:var(--bx-card);color:var(--bx-mute);font:700 11px var(--bx-text);text-transform:none;letter-spacing:0}
+html[data-layout="bubble"] .bx-hist-item{border:0;background:var(--bx-soft);border-radius:16px}
+html[data-layout="bubble"] .bx-hist-item:hover{background:var(--bx-acc2)}
+html[data-layout="bubble"] .bx-hist-item.bg-orange-50{background:var(--bx-acc2);box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .bx-hist-item .truncate{font:700 13.5px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-hist-item button.bg-red-600{background:var(--bx-alert);border-radius:14px}
+html[data-layout="bubble"] .bx-hist-item button{border-radius:14px}
+
+/* settings view: soft cards, round pill buttons */
+html[data-layout="bubble"] .bx-settings{font-family:var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-settings > button:first-child{height:28px;padding:0 12px;border-radius:14px;background:var(--bx-soft);color:var(--bx-ink);font:600 12.5px var(--bx-text)}
+html[data-layout="bubble"] .bx-settings > button:first-child:hover{background:var(--bx-acc2);text-decoration:none}
+html[data-layout="bubble"] .bx-settings h4,html[data-layout="bubble"] .bx-settings h5{font:600 15px var(--bx-display);letter-spacing:-.01em;text-transform:none;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-settings > section{background:var(--bx-soft);border:0;border-radius:18px;padding:14px}
+html[data-layout="bubble"] .bx-settings li.rounded-xl,html[data-layout="bubble"] .bx-settings .rounded-xl.border{background:var(--bx-card);border:0;border-radius:14px;box-shadow:none}
+html[data-layout="bubble"] .bx-settings > section .rounded-xl.border.bg-apple-gray-50\/60{background:var(--bx-card)}
+html[data-layout="bubble"] .bx-settings :is(input:not([type="checkbox"]):not([type="file"]),select,textarea){border:0;background:var(--bx-card);border-radius:14px;color:var(--bx-ink);box-shadow:inset 0 0 0 1px var(--bx-line)}
+html[data-layout="bubble"] .bx-settings :is(input,select,textarea):focus{outline:0;box-shadow:inset 0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .bx-settings textarea{border-radius:16px}
+html[data-layout="bubble"] .bx-settings :is(.bg-orange-600,.bg-apple-blue-600){background:var(--bx-acc);color:#fff;border-radius:14px}
+:root[data-mode="dark"][data-layout="bubble"] .bx-settings :is(.bg-orange-600,.bg-apple-blue-600){color:#14122B}
+html[data-layout="bubble"] .bx-settings :is(.bg-orange-600,.bg-apple-blue-600):hover{background:var(--bx-acc-hover)}
+html[data-layout="bubble"] .bx-settings :is(.text-orange-600,.text-orange-700,.text-apple-blue-600){color:var(--bx-acc)}
+html[data-layout="bubble"] .bx-settings button.border{border:0;background:var(--bx-card);border-radius:14px;box-shadow:inset 0 0 0 1px var(--bx-line);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-settings button.border:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-settings .rounded-full.border{border:0;background:var(--bx-card);box-shadow:inset 0 0 0 1px var(--bx-line);color:var(--bx-ink2);height:26px;padding:0 12px;display:inline-flex;align-items:center;font-weight:600}
+html[data-layout="bubble"] .bx-settings .rounded-full.border:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-tools [role="tablist"]{background:var(--bx-card);border-radius:16px;padding:3px}
+html[data-layout="bubble"] .bx-tools [role="tab"]{border-radius:13px;height:26px}
+html[data-layout="bubble"] .bx-tools [role="tab"][aria-selected="true"]{background:var(--bx-acc2);color:var(--bx-acc-ink);box-shadow:none}
+html[data-layout="bubble"] .bx-tools ul{border:0;border-radius:14px;background:var(--bx-card)}
+html[data-layout="bubble"] .bx-tools li{border-color:var(--bx-line)}
+html[data-layout="bubble"] .bx-tools li label span.rounded{border-radius:9px;padding:1px 8px}
+html[data-layout="bubble"] .bx-settings .text-emerald-600,html[data-layout="bubble"] .bx-settings .text-emerald-700{color:var(--bx-mint-ink)}
+html[data-layout="bubble"] .bx-settings input[type="checkbox"]{accent-color:var(--bx-acc)}
+
+/* the round launcher stays visible while the panel is open (the panel sits above it, as in the mockup) */
+html[data-layout="bubble"] button.bx-fab.bx-fab{
+  position:fixed;top:auto;right:20px;bottom:20px;left:auto;transform:none;z-index:40;width:56px;height:56px;padding:0;border:0;
+  border-radius:28px 28px 8px 28px;background:var(--bx-ink);box-shadow:0 14px 30px rgba(23,22,42,.3);display:flex;align-items:center;justify-content:center;gap:0}
+html[data-layout="bubble"] button.bx-fab.bx-fab:hover{padding:0;transform:translateY(-2px);filter:none}
+html[data-layout="bubble"] button.bx-fab.bx-fab{cursor:grab;transition:transform .15s,box-shadow .15s}
+html[data-layout="bubble"] button.bx-fab.bx-fab[data-dragging]{cursor:grabbing;transform:scale(1.08);box-shadow:0 20px 40px rgba(23,22,42,.38);transition:none}
+html[data-layout="bubble"] button.bx-fab > span:first-child:not(:last-child){display:none}
+html[data-layout="bubble"] button.bx-fab.is-open > span:first-child{display:flex;position:absolute;left:6px;bottom:6px}
+html[data-layout="bubble"] button.bx-fab.is-open::before{content:"";width:22px;height:22px;border-radius:50%;border:3px solid #fff;margin:4px 0 0 -2px}
+html[data-layout="bubble"] button.bx-fab.is-open::after{content:"";position:absolute;top:12px;right:13px;width:10px;height:10px;border-radius:50%;background:#8C86FF}
+/* Launcher idle life: every ~11 s the purple and green dots circle the white ring once (opposite ways) while the ring breathes,
+   then all rest exactly as drawn above. Hover = one quick lap. Paused while dragging; open = a slow, subtle breath only.
+   Pseudo-elements and the status dot are animated with the individual rotate/scale properties, so the nudge animations on the button still work. */
+html[data-layout="bubble"] button.bx-fab::after,html[data-layout="bubble"] button[aria-label="Open My AI Bubbler"]::after{transform-origin:-6px 18px}
+html[data-layout="bubble"] button.bx-fab > span:last-child,html[data-layout="bubble"] button[aria-label="Open My AI Bubbler"] > span:last-child{transform-origin:21px -10px}
+@media (prefers-reduced-motion:no-preference){
+  /* Bubbling: between the orbits the three parts keep floating like bubbles in water, each on its own
+     rhythm (translate + scale), and now and then a dot drifts up and pops back (rotate stays for the orbit). */
+  html[data-layout="bubble"] button[aria-label="Open My AI Bubbler"]:not([data-dragging])::before{animation:bx-fab-breathe 11s ease-in-out infinite,bx-fab-float-ring 5.3s ease-in-out infinite}
+  html[data-layout="bubble"] button[aria-label="Open My AI Bubbler"]:not([data-dragging])::after{animation:bx-fab-orbit 11s cubic-bezier(.45,.05,.55,.95) infinite,bx-fab-bubble-a 6.7s ease-in-out infinite}
+  html[data-layout="bubble"] button[aria-label="Open My AI Bubbler"]:not([data-dragging]) > span:last-child{animation:bx-fab-orbit-rev 11s cubic-bezier(.45,.05,.55,.95) infinite,bx-fab-bubble-b 7.9s ease-in-out infinite}
+  html[data-layout="bubble"] button[aria-label="Open My AI Bubbler"]:not([data-dragging]):hover::before{animation:bx-fab-breathe-q .9s ease-in-out 1}
+  html[data-layout="bubble"] button[aria-label="Open My AI Bubbler"]:not([data-dragging]):hover::after{animation:bx-fab-orbit-q .9s ease-in-out 1}
+  html[data-layout="bubble"] button[aria-label="Open My AI Bubbler"]:not([data-dragging]):hover > span:last-child{animation:bx-fab-orbit-rev-q .9s ease-in-out 1}
+  html[data-layout="bubble"] button.bx-fab.is-open:not([data-dragging])::before{animation:bx-fab-breathe-soft 7s ease-in-out infinite}
+}
+@keyframes bx-fab-orbit{0%,6%{rotate:0deg}20%,100%{rotate:360deg}}
+@keyframes bx-fab-orbit-rev{0%,6%{rotate:0deg}20%,100%{rotate:-360deg}}
+@keyframes bx-fab-breathe{0%,5%{scale:1}9%{scale:.9}15%{scale:1.08}20%,100%{scale:1}}
+@keyframes bx-fab-orbit-q{from{rotate:0deg}to{rotate:360deg}}
+@keyframes bx-fab-orbit-rev-q{from{rotate:0deg}to{rotate:-360deg}}
+@keyframes bx-fab-breathe-q{0%,100%{scale:1}35%{scale:.9}70%{scale:1.08}}
+@keyframes bx-fab-breathe-soft{0%,100%{scale:1}50%{scale:1.05}}
+@keyframes bx-fab-float-ring{0%,100%{translate:0 0}30%{translate:1px -1.5px}60%{translate:-1px 1px}80%{translate:.5px -.5px}}
+@keyframes bx-fab-bubble-a{0%,100%{translate:0 0;scale:1}18%{translate:-2px -3px;scale:1.15}32%{translate:1px -6px;scale:.85}44%{translate:2px -1px;scale:1.1}62%{translate:-1px 2px;scale:.95}80%{translate:1.5px -2px;scale:1.05}}
+@keyframes bx-fab-bubble-b{0%,100%{translate:0 0;scale:1}22%{translate:2px 2px;scale:.9}40%{translate:-1px -5px;scale:1.2}52%{translate:-3px -2px;scale:.9}70%{translate:2px -3px;scale:1.1}86%{translate:-1px 1px;scale:1}}
+:root[data-mode="dark"][data-layout="bubble"] button.bx-fab.bx-fab{background:#2A2850;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+html[data-layout="bubble"] body:has(.mr-page) button.bx-fab{display:none}
+html[data-layout="bubble"] .bx-bubbler .bx-composer .bx-model-pick select{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-bubbler .bx-composer .bx-model-pick select:hover{background:var(--bx-card)}
+html[data-layout="bubble"] .bx-settings > section.bx-bob{background:transparent;padding:0}
+html[data-layout="bubble"] .bx-settings > section.bx-bob > h4{display:none}
+html[data-layout="bubble"] .bx-settings > section.bx-bob > div{background:var(--bx-soft);padding:14px;border-radius:18px}
+html[data-layout="bubble"] .bx-busy .ai-bubbles-field{min-height:92px}
+html[data-layout="bubble"] .bx-busy .ai-bubbles-field i{background:radial-gradient(circle at 30% 30%,var(--bx-acc),color-mix(in srgb,var(--bx-acc) 45%,transparent));border-color:color-mix(in srgb,var(--bx-acc) 60%,transparent)}
+html[data-layout="bubble"] .bx-bubbler .bx-conf{max-width:560px}
+
+/* WebKit (the Mac app window) draws native selects and ignores the padding: draw our own chevron, keep the icon clear. */
+html[data-layout="bubble"] .bx-composer select[aria-label="Spoken language"]{-webkit-appearance:none;appearance:none;padding:0 10px;flex:none}
+
+/* Messages never shrink inside the scrolling chat: the review card has overflow:hidden, so as a flex item it was
+   squeezed to the space left and its Confirm / Cancel row was cut off instead of the chat scrolling. */
+html[data-layout="bubble"] .bx-bubbler .bx-body > *,html[data-layout="bubble"] .bx-body > *{flex-shrink:0}
+
+/* "Bubble with this note?" (works in every layout; the Bubble tokens fall back to neutral colours) */
+.bx-noteask{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:16px;background:var(--bx-acc2,#EEF0FF);color:var(--bx-ink,#17162A);animation:bx-noteask-in .25s ease-out}
+.bx-noteask-ic{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--bx-card,#fff);color:var(--bx-acc,#4F46E5)}
+.bx-noteask-q{font:700 13px var(--bx-text,inherit)}
+.bx-noteask-t{font-size:12px;color:var(--bx-ink2,#555);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-noteask .bx-btn{height:30px;padding:0 14px;border-radius:15px;border:0;font:600 12.5px var(--bx-text,inherit);cursor:pointer;flex:none}
+.bx-noteask .bx-btn.soft{background:var(--bx-card,#fff);color:var(--bx-ink2,#444)}
+.bx-noteask .bx-btn.pri{background:var(--bx-acc,#4F46E5);color:#fff}
+@keyframes bx-noteask-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.bx-notechip{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:0 0 6px 4px;padding:3px 6px 3px 10px;border-radius:12px;background:var(--bx-acc2,#EEF0FF);color:var(--bx-acc-ink,#3730A3);font:600 11.5px var(--bx-text,inherit)}
+.bx-notechip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-notechip button{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;border:0;background:transparent;color:inherit;cursor:pointer;flex:none}
+.bx-notechip button:hover{background:rgba(255,255,255,.6)}
+:root[data-mode="dark"] .bx-noteask .bx-btn.pri{color:#14122B}
+
+/* Model menu (opens upward from the composer; neutral fallbacks outside the Bubble layout) */
+.bx-mm{position:relative;display:inline-flex;min-width:0;max-width:62%}
+.bx-mm-btn{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;height:28px;padding:0 10px;border:0;border-radius:14px;background:var(--bx-soft,#F1F1F5);font:600 12.5px var(--bx-text,inherit);color:var(--bx-ink,#17162A);cursor:pointer}
+.bx-mm-btn span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-mm-btn svg{flex:none;color:var(--bx-ink2,#555)}
+.bx-mm-btn:hover,.bx-mm.is-open .bx-mm-btn{background:var(--bx-card,#fff);box-shadow:inset 0 0 0 1px var(--bx-line,#E4E4EC)}
+.bx-mm-chev{transition:transform .15s;transform:rotate(180deg)}
+.bx-mm.is-open .bx-mm-chev{transform:none}
+.bx-mm-pop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:60;width:max-content;min-width:260px;max-width:min(440px,80vw);max-height:340px;overflow-y:auto;padding:6px;border-radius:16px;
+  background:var(--bx-card,#fff);box-shadow:0 18px 50px rgba(23,22,42,.22),0 0 0 1px var(--bx-line,#E4E4EC);animation:bx-mm-in .14s ease-out}
+.bx-mm-group + .bx-mm-group{margin-top:4px;padding-top:4px;border-top:1px solid var(--bx-line,#E4E4EC)}
+.bx-mm-group small{display:block;padding:6px 10px 4px;font:700 10.5px var(--bx-text,inherit);letter-spacing:.06em;text-transform:uppercase;color:var(--bx-mute,#8A89A0)}
+.bx-mm-group button{width:100%;display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;color:var(--bx-ink,#17162A)}
+.bx-mm-group button.is-cur{background:var(--bx-soft,#F4F3F8)}
+.bx-mm-group button.is-sel{background:var(--bx-acc2,#EEF0FF);color:var(--bx-acc-ink,#3730A3)}
+.bx-mm-group button:disabled{opacity:.45;cursor:not-allowed}
+.bx-mm-group button svg{flex:none;color:var(--bx-acc,#4F46E5)}
+.bx-mm-t{flex:1;min-width:0;display:flex;flex-direction:column;font:600 13px/1.3 var(--bx-text,inherit)}
+.bx-mm-t i{font-style:normal;font-weight:500;font-size:11.5px;color:var(--bx-mute,#8A89A0)}
+@keyframes bx-mm-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+:root[data-mode="dark"] .bx-mm-pop{box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 0 1px var(--bx-line)}
+html[data-layout="bubble"] .bx-composer .bx-mm-btn{border-radius:14px}
+html[data-layout="bubble"] .bx-composer .bx-mm-group button{border-radius:10px}
+
+/* Settings > AI & prompts: the provider panel of the Bubbler as a card (AgentProvidersCard).
+   Models and the provider form on the left, the Bob Shell card on the right. */
+@media (min-width:1024px){
+  .bx-providers > section.bx-bob{grid-column:2;grid-row:1 / span 2}
+  .bx-providers > section:not(.bx-bob){grid-column:1}
+  .bx-providers{grid-auto-flow:dense;grid-template-rows:auto 1fr}
+}
+html[data-layout="bubble"] .bx-providers > section > h4{font-size:15px}

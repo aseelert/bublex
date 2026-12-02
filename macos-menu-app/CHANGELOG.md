@@ -1,0 +1,83 @@
+# Changelog
+
+## Unreleased
+
+### Changed
+- **Renamed to Bublex**: `Bublex.app`, bundle id `com.bublex.app`. First launch migrates the Synaptik preferences, the Application Support folder and the login item; `quick-build.sh` removes the old apps. No database change.
+- **MCP token (BL-001)**: *Copy "claude mcp add" Command* now includes the `Authorization: Bearer` header with the MCP token (read from `synaptik.sh status --json`). The notification no longer shows the copied command.
+
+## Version 1.1 - Integration with synaptik.sh (2026-02-26)
+
+### Changed
+- **Integrated with [`scripts/synaptik.sh`](../scripts/synaptik.sh)**: The menu bar app now uses the project's existing service management script instead of custom process management
+- **Improved Reliability**: Services are now managed with proper PID file tracking, log capture, and graceful shutdown
+- **Background Execution**: Services run in the background with logs captured to `.run/logs/` instead of opening Terminal windows
+
+### Benefits
+1. **Consistency**: Same service management across all tools (CLI and menu bar app)
+2. **Better Process Tracking**: PID files in `.run/` directory track running services
+3. **Log Management**: Service output captured in `.run/logs/backend.log` and `.run/logs/frontend.log`
+4. **Python Cache Clearing**: Automatically clears `__pycache__` on backend restart
+5. **Port Conflict Resolution**: Detects and resolves port conflicts automatically
+6. **Graceful Shutdown**: Proper SIGTERM → SIGKILL sequence for clean shutdowns
+
+### Technical Changes
+
+#### ProcessManager.swift
+- Removed custom Terminal.app integration
+- Now executes `synaptik.sh start|stop|restart|status`
+- Status checking uses `synaptik.sh status` output
+- Simplified from 180 lines to ~100 lines
+
+#### Service Management
+**Before:**
+```swift
+// Custom uvicorn and npm commands
+// Terminal windows for each service
+// pkill for stopping processes
+```
+
+**After:**
+```swift
+// Uses synaptik.sh for all operations
+executeScript("./scripts/synaptik.sh start")
+executeScript("./scripts/synaptik.sh stop")
+executeScript("./scripts/synaptik.sh restart")
+```
+
+### Migration Notes
+
+**For Users:**
+- No action required - the app works the same way
+- Services now run in background (no Terminal windows)
+- View logs using "View Logs" menu item or check `.run/logs/`
+
+**For Developers:**
+- The app now depends on `scripts/synaptik.sh` being present
+- Service management logic is centralized in synaptik.sh
+- Easier to maintain and debug
+
+### Known Behavior Changes
+
+1. **No Terminal Windows**: Services run in background instead of opening Terminal windows
+   - **Benefit**: Cleaner desktop, no window management needed
+   - **Workaround**: Use "View Logs" to monitor output
+
+2. **Both Services Managed Together**: Individual service controls (Backend/Frontend submenus) restart both services
+   - **Reason**: synaptik.sh manages services as a unit for proper startup order
+   - **Benefit**: Ensures consistent state between backend and frontend
+
+3. **Log Files**: Service output goes to `.run/logs/` instead of Terminal
+   - **Benefit**: Persistent logs, easier to review past output
+   - **Access**: Click "View Logs" in menu or use `tail -f .run/logs/*.log`
+
+## Version 1.0 - Initial Release
+
+### Features
+- Menu bar application for macOS
+- Real-time service status monitoring
+- Start/stop/restart controls
+- Quick access to frontend and backend URLs
+- Preferences for customization
+- System notifications
+- Auto-detection of project location

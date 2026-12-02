@@ -1,0 +1,574 @@
+import { useEffect, useRef, useState, useMemo } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { getNote, getAccount, getAccountNotes, getMostRecentNote, getPersons } from '../services/api';
+import TopNav from './common/TopNav';
+import NoteEditor from './notes/editor/NoteEditor';
+import AIChat from './ai/AIChat';
+import LayoutRenderer from './layouts/LayoutRenderer';
+import { useLayoutContext } from '../contexts/LayoutContext';
+import type { Account, Note, Person } from '../types';
+import { readStoredPersonIds, selectionText, type PickerPerson } from '../utils/personPicker';
+import { useAccountMask } from '../utils/account/accountMask';
+import { NEW_NOTE_DRAFT_KEY } from '../utils/newNoteDraft';
+import { DATA_CHANGED_EVENT, type DataChange } from '../utils/agent/dataChanged';
+
+function MainPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  // setSearchParams changes identity on every URL change; keep it out of effect deps (see "Sync URL with state").
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
+  const navigate = useNavigate();
+  const { layout } = useLayoutContext();
+  
+  // URL state management
+  const accountIdParam = searchParams.get('account');
+  const noteIdParam = searchParams.get('note');
+  
+  // Main state
+  const [selectedAccountId, setSelectedAccountId] = useState<number | null>(
+    accountIdParam ? parseInt(accountIdParam) : null
+  );
+  const [selectedNoteId, setSelectedNoteId] = useState<number | null>(
+    noteIdParam ? parseInt(noteIdParam) : null
+  );
+  const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [selectedNote, setSelectedNote] = useState<Note | null>(null);
+  // Account page shown in the content area instead of a note (null = show the note).
+  const [accountView, setAccountView] = useState<{ section: string | null } | null>(null);
+  // Opportunity shown in the content area instead of the note (null = show the note).
+  const [openOppId, setOpenOppId] = useState<number | null>(null);
+  // An opportunity belongs to one account: leave it when another account is picked.
+  useEffect(() => { setOpenOppId(null); }, [selectedAccountId]);
+
+  // The assistant (My AI Bubbler) changed something: refresh the open note, the notes list and the account at once
+  const openRef = useRef({ noteId: selectedNoteId, accountId: selectedAccountId });
+  openRef.current = { noteId: selectedNoteId, accountId: selectedAccountId };
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      const change = (event as CustomEvent<DataChange>).detail;
+      if (!change) return;
+      const { noteId, accountId } = openRef.current;
+      const touchesAccount = accountId !== null && (change.accountIds.includes(accountId) || (noteId !== null && change.noteIds.includes(noteId)));
+      if (noteId !== null && change.noteIds.includes(noteId)) {
+        getNote(noteId).then((fresh) => { if (openRef.current.noteId === fresh.id) setSelectedNote(fresh); }).catch(() => { /* deleted or gone */ });
+      }
+      if (touchesAccount || change.kinds.includes('note')) setRefreshNotesList((n) => n + 1);
+      if (touchesAccount && accountId !== null) {
+        getAccount(accountId).then((acc) => { if (openRef.current.accountId === acc.id) setSelectedAccount(acc); }).catch(() => { /* ignore */ });
+      }
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, onChanged);
+  }, []);
+  
+  // Modal states
+  const [showNoteEditor, setShowNoteEditor] = useState(false);
+  const [editingNote, setEditingNote] = useState<Note | undefined>(undefined);
+  const [duplicateFromNote, setDuplicateFromNote] = useState<Note | undefined>(undefined);
+  const [showAIChat, setShowAIChat] = useState(false);
+  
+  // Filters (managed by AccountsSidebar, passed down)
+  // App-wide "Mask account names" (follows every toggle, not only this page's filters)
+  const masked = useAccountMask();
+  const [filters, setFilters] = useState(() => {
+    // Load filters from localStorage on initial mount
+    const savedFilters = localStorage.getItem('accountFilters');
+    if (savedFilters) {
+      try {
+        const parsed = JSON.parse(savedFilters);
+        return {
+          // Several people; older saves hold a single personId (or the even older techsalesId)
+          personIds: readStoredPersonIds({ ...parsed, personId: parsed.personId ?? parsed.techsalesId }),
+          search: parsed.search || '',
+          onlyWithNotes: parsed.onlyWithNotes || false,
+          maskNames: parsed.maskNames || false,
+        };
+      } catch (error) {
+        console.error('Failed to parse saved filters:', error);
+      }
+    }
+    return {
+      personIds: [] as number[],
+      search: '',
+      onlyWithNotes: false,
+      maskNames: false,
+    };
+  });
+  
+  // Persons for filter display
+  const [persons, setPersons] = useState<Person[]>([]);
+  
+  // Account counts for display
+  const [totalAccountCount, setTotalAccountCount] = useState<number>(0);
+  const [filteredAccountCount, setFilteredAccountCount] = useState<number>(0);
+  
+  // Refresh triggers
+  const [refreshNotesList, setRefreshNotesList] = useState(0);
+  const [refreshAccountsList, setRefreshAccountsList] = useState(0);
+
+  // Load persons for filter display
+  useEffect(() => {
+    const loadPersons = async () => {
+      try {
+        const data = await getPersons();
+        setPersons(data);
+      } catch (error) {
+        console.error('Failed to load persons:', error);
+      }
+    };
+    loadPersons();
+  }, []);
+
+  // Get current selected person name for display
+  const currentPersonName = useMemo(() => {
+    if (filters.personIds.length === 0) return undefined;
+    const known: PickerPerson[] = persons.map(p => ({ id: p.id, name: p.name, role: '' }));
+    // "Alex" or "2 people": the avatar stack in the header shows who, so the text stays short
+    return selectionText(filters.personIds, known, 1) || undefined;
+  }, [filters.personIds, persons]);
+
+  // Names of the selected people (for the avatar stack in the header)
+  const currentPersonNames = useMemo(() => {
+    const byId = new Map(persons.map(p => [p.id, p.name]));
+    return filters.personIds.map(id => byId.get(id)).filter((n): n is string => !!n);
+  }, [filters.personIds, persons]);
+
+  // Count of accounts the filtered person is assigned to
+  const filteredPersonAccountCount = useMemo(() => {
+    if (filters.personIds.length === 0) return undefined;
+    return filteredAccountCount;
+  }, [filters.personIds, filteredAccountCount]);
+
+  // Save filters to localStorage whenever they change
+  useEffect(() => {
+    // Save to both old key (for backward compatibility) and new global key
+    localStorage.setItem('accountFilters', JSON.stringify(filters));
+
+    // Save to global filters with additional metadata
+    const globalFilters = {
+      personIds: filters.personIds,
+      personName: currentPersonName,
+      personNames: currentPersonNames,
+      personAccountCount: filteredPersonAccountCount,
+      search: filters.search,
+      onlyWithNotes: filters.onlyWithNotes,
+      accountCount: totalAccountCount,
+      filteredAccountCount: filteredAccountCount,
+    };
+    localStorage.setItem('globalFilters', JSON.stringify(globalFilters));
+  }, [filters, currentPersonName, currentPersonNames, filteredPersonAccountCount, totalAccountCount, filteredAccountCount]);
+
+  // Load account and note from URL on initial mount, or auto-select most recent note
+  useEffect(() => {
+    const loadFromUrl = async () => {
+      if (accountIdParam) {
+        try {
+          const account = await getAccount(parseInt(accountIdParam));
+          setSelectedAccountId(parseInt(accountIdParam));
+          setSelectedAccount(account);
+          
+          // If there's also a note in URL, load it after account is loaded
+          if (noteIdParam) {
+            try {
+              const note = await getNote(parseInt(noteIdParam));
+              setSelectedNoteId(parseInt(noteIdParam));
+              setSelectedNote(note);
+              
+              // Refresh account to ensure we have the latest opportunities/links
+              const refreshedAccount = await getAccount(parseInt(accountIdParam));
+              setSelectedAccount(refreshedAccount);
+            } catch (error) {
+              console.error('Failed to load note from URL:', error);
+            }
+          }
+        } catch (error) {
+          console.error('Failed to load account from URL:', error);
+        }
+      } else if (noteIdParam) {
+        // If only note is in URL, load note first to get account_id, then load account
+        try {
+          const note = await getNote(parseInt(noteIdParam));
+          setSelectedNoteId(parseInt(noteIdParam));
+          setSelectedNote(note);
+          
+          // Load the account for this note (refresh to ensure we have latest opportunities/links)
+          const account = await getAccount(note.account_id);
+          setSelectedAccountId(note.account_id);
+          setSelectedAccount(account);
+        } catch (error) {
+          console.error('Failed to load note/account from URL:', error);
+        }
+      } else {
+        // No account or note in URL - auto-select most recent note
+        try {
+          const recentNote = await getMostRecentNote();
+          const account = await getAccount(recentNote.account_id);
+          setSelectedAccountId(recentNote.account_id);
+          setSelectedAccount(account);
+          setSelectedNoteId(recentNote.id);
+          setSelectedNote(recentNote);
+        } catch (error) {
+          console.error('Failed to load most recent note:', error);
+        }
+      }
+    };
+    
+    loadFromUrl();
+  }, []); // Only run on mount
+
+  // Follow in-app navigation to another note (Related Notes, Parent, browser back/forward):
+  // those change ?note= while MainPage stays mounted, so the mount-only load above never sees them.
+  useEffect(() => {
+    if (!noteIdParam) return;
+    const targetId = parseInt(noteIdParam);
+    if (Number.isNaN(targetId) || targetId === selectedNoteId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const note = await getNote(targetId);
+        if (cancelled) return;
+        if (note.account_id !== selectedAccountId) {
+          const account = await getAccount(note.account_id);
+          if (cancelled) return;
+          setSelectedAccountId(note.account_id);
+          setSelectedAccount(account);
+        }
+        setAccountView(null);
+        setOpenOppId(null);
+        setSelectedNoteId(targetId);
+        setSelectedNote(note);
+      } catch (error) {
+        console.error('Failed to open linked note:', error);
+      }
+    })();
+    return () => { cancelled = true; };
+    // Only a changed URL param should trigger this; state changes are written back to the URL below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [noteIdParam]);
+
+  // Sync URL with state
+  useEffect(() => {
+    const newParams = new URLSearchParams();
+    if (selectedAccountId) {
+      newParams.set('account', selectedAccountId.toString());
+    }
+    if (selectedNoteId) {
+      newParams.set('note', selectedNoteId.toString());
+    }
+    setSearchParamsRef.current(newParams, { replace: true });
+    // Run on state changes only. Depending on setSearchParams would re-run this on every URL change and
+    // overwrite a freshly navigated ?note= (Related Notes link) with the old selection before it loads.
+  }, [selectedAccountId, selectedNoteId]);
+
+  // Handle account selection
+  const handleAccountSelect = async (account: Account) => {
+    setSelectedAccountId(account.id);
+    setSelectedAccount(account);
+    setSelectedNoteId(null); // Clear note selection when switching accounts
+    setSelectedNote(null);
+    
+    // Auto-select note: if only one note, select it; if multiple, select the most recently created/updated
+    if (account.notes_count && account.notes_count >= 1) {
+      try {
+        // Only the most recently touched note is needed: ask for exactly that one instead of a capped list.
+        const notes = await getAccountNotes(account.id, { sort: 'updated', skip: 0, limit: 1 });
+        if (notes.length > 0) {
+          // Find the most recently created or updated note
+          const mostRecentNote = notes.reduce((latest, current) => {
+            const latestTimestamp = new Date(latest.updated_at || latest.created_at).getTime();
+            const currentTimestamp = new Date(current.updated_at || current.created_at).getTime();
+            return currentTimestamp > latestTimestamp ? current : latest;
+          });
+          
+          setSelectedNoteId(mostRecentNote.id);
+          setSelectedNote(mostRecentNote);
+        }
+      } catch (error) {
+        console.error('Failed to auto-select note:', error);
+      }
+    }
+  };
+
+  // Handle note selection
+  const handleNoteSelect = async (note: Note) => {
+    setAccountView(null);
+    setOpenOppId(null);
+    setSelectedNoteId(note.id);
+    setSelectedNote(note);
+    
+    // Optionally fetch the full note data in the background to ensure we have the latest version
+    try {
+      const fullNote = await getNote(note.id);
+      setSelectedNote(fullNote);
+      
+      // Also refresh the account to ensure we have the latest opportunities/links
+      if (selectedAccountId && selectedAccount) {
+        const refreshedAccount = await getAccount(selectedAccountId);
+        setSelectedAccount(refreshedAccount);
+      }
+    } catch (error) {
+      console.error('Failed to load note:', error);
+    }
+  };
+
+  // Handle new note
+  const handleNewNote = () => {
+    setEditingNote(undefined);
+    setDuplicateFromNote(undefined);
+    setShowNoteEditor(true);
+  };
+
+  // `?new=1` (Capture on the Home board) opens the editor for a new note once an account is selected
+  // `&record=1` (Voice) starts the recorder at once; a draft in sessionStorage (Teams transcript) fills the new note.
+  const wantsNewNote = searchParams.get('new') === '1';
+  const wantsRecording = searchParams.get('record') === '1';
+  const [newNoteDraft, setNewNoteDraft] = useState<{ title?: string; content?: string } | null>(null);
+  useEffect(() => {
+    if (!(wantsNewNote && selectedAccountId)) return;
+    const raw = sessionStorage.getItem(NEW_NOTE_DRAFT_KEY);
+    // Read once (React runs this effect twice in development, so a missing draft must not clear the one just read).
+    if (raw) {
+      sessionStorage.removeItem(NEW_NOTE_DRAFT_KEY);
+      try { setNewNoteDraft(JSON.parse(raw)); } catch { /* ignore a broken draft */ }
+    }
+    handleNewNote();
+    // The flags did their job: drop them so closing the editor does not reopen it on the next render.
+    const next = new URLSearchParams(searchParams);
+    next.delete('new'); next.delete('record');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsNewNote, selectedAccountId]);
+  const [recordOnOpen, setRecordOnOpen] = useState(false);
+  useEffect(() => { if (wantsNewNote) setRecordOnOpen(wantsRecording); }, [wantsNewNote, wantsRecording]);
+  // A draft or "record" only applies to the editor it was opened for: forget both once that editor closes or saves.
+  const editorWasOpen = useRef(false);
+  useEffect(() => {
+    if (editorWasOpen.current && !showNoteEditor) { setNewNoteDraft(null); setRecordOnOpen(false); }
+    editorWasOpen.current = showNoteEditor;
+  }, [showNoteEditor]);
+
+  // Handle edit note
+  const handleEditNote = (note: Note) => {
+    setEditingNote(note);
+    setDuplicateFromNote(undefined);
+    setShowNoteEditor(true);
+  };
+
+  // Handle duplicate note
+  const handleDuplicateNote = (note: Note) => {
+    setDuplicateFromNote(note);
+    setEditingNote(undefined);
+    setShowNoteEditor(true);
+  };
+
+  // Handle note editor close
+  const handleCloseNoteEditor = () => {
+    setShowNoteEditor(false);
+    setEditingNote(undefined);
+    setDuplicateFromNote(undefined);
+  };
+
+  // Handle note editor save
+  const handleSaveNote = async (updatedNote?: Note) => {
+    // If we have an updated note and it's the currently selected note, update it
+    if (updatedNote && selectedNoteId === updatedNote.id) {
+      setSelectedNote(updatedNote);
+    }
+    // Refresh notes list and account to show changes (including OI/Links updates)
+    setRefreshNotesList(prev => prev + 1);
+    setRefreshAccountsList(prev => prev + 1);
+    
+    // Also refresh the selected account to get updated opportunities/links
+    if (selectedAccountId && selectedAccount) {
+      try {
+        const { getAccount } = await import('../services/api');
+        const refreshedAccount = await getAccount(selectedAccountId);
+        setSelectedAccount(refreshedAccount);
+      } catch (error) {
+        console.error('Failed to refresh account:', error);
+      }
+    }
+  };
+
+  // Handle AI Chat toggle
+  const handleToggleAIChat = () => {
+    setShowAIChat(!showAIChat);
+  };
+
+  // Navigate to the Activities dashboard and open an activity editor. When a
+  // note/account is in context, include return-nav params so the editor can
+  // navigate back to this note on close. Shared by the content panel and the
+  // (Wide layout) standalone Insights rail.
+  const handleNavigateToActivity = (activityId: number) => {
+    const returnParams =
+      selectedNoteId && selectedAccountId
+        ? `&returnTo=note&noteId=${selectedNoteId}&accountId=${selectedAccountId}`
+        : '';
+    navigate(`/activity?edit=${activityId}${returnParams}`);
+    setRefreshAccountsList(prev => prev + 1);
+  };
+
+  // Handle keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Cmd+B or Ctrl+B: Toggle left sidebar (future enhancement)
+      if ((event.metaKey || event.ctrlKey) && event.key === 'b') {
+        event.preventDefault();
+        // TODO: Implement sidebar toggle
+      }
+      
+      // Cmd+/ or Ctrl+/: Toggle AI chat
+      if ((event.metaKey || event.ctrlKey) && event.key === '/') {
+        event.preventDefault();
+        if (selectedAccountId) {
+          setShowAIChat(!showAIChat);
+        }
+      }
+      
+      // Escape is handled by the shared dialog stack (AIChat, note editor, ...), see hooks/useDialogClose.
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showNoteEditor, showAIChat, selectedAccountId]);
+
+  return (
+    <div className="h-screen flex flex-col bg-apple-gray-50 overflow-hidden">
+      <TopNav
+        currentFilters={{
+          personName: currentPersonName,
+          personNames: currentPersonNames,
+          personAccountCount: filteredPersonAccountCount,
+          search: filters.search || undefined,
+          onlyWithNotes: filters.onlyWithNotes || undefined,
+          accountCount: totalAccountCount,
+          filteredAccountCount: filteredAccountCount,
+        }}
+        filters={filters}
+        onFiltersChange={setFilters}
+      />
+      
+      {/* Workspace — the panels below are arranged by the selected layout
+          (Standard / Focus / Wide / Compact). All layouts receive identical
+          props, so selection/filters/state are preserved across a switch. */}
+      <LayoutRenderer
+        layout={layout}
+        accountsSidebar={{
+          selectedAccountId,
+          onAccountSelect: handleAccountSelect,
+          filters,
+          onFiltersChange: setFilters,
+          refreshTrigger: refreshAccountsList,
+          onAccountCountsChange: (total, filtered) => {
+            setTotalAccountCount(total);
+            setFilteredAccountCount(filtered);
+          },
+        }}
+        notesList={{
+          account: selectedAccount,
+          selectedNoteId,
+          onNoteSelect: handleNoteSelect,
+          onNewNote: handleNewNote,
+          onToggleAIChat: handleToggleAIChat,
+          onOpenAccountPage: (section) => { setOpenOppId(null); setAccountView({ section: section ?? null }); },
+          accountPageOpen: accountView !== null,
+          refreshTrigger: refreshNotesList,
+          maskAccountNames: masked,
+          onAccountUpdate: (updatedAccount) => {
+            setSelectedAccount(updatedAccount);
+            setRefreshAccountsList(prev => prev + 1);
+          },
+        }}
+        noteContent={{
+          note: selectedNote,
+          account: selectedAccount,
+          maskAccountNames: masked,
+          onEdit: handleEditNote,
+          onDuplicate: handleDuplicateNote,
+          onNoteUpdate: (updatedNote) => {
+            setSelectedNote(updatedNote);
+            setRefreshNotesList(prev => prev + 1);
+          },
+          onNoteDeleted: () => {
+            setSelectedNoteId(null);
+            setSelectedNote(null);
+            setRefreshNotesList(prev => prev + 1);
+            setRefreshAccountsList(prev => prev + 1);
+          },
+          onNavigateToActivity: handleNavigateToActivity,
+          onOpenOpportunity: setOpenOppId,
+          opportunityView:
+            openOppId !== null
+              ? {
+                  opportunityId: openOppId,
+                  onClose: () => {
+                    setOpenOppId(null);
+                    // The opportunity page saves through its own API: pick up the changes
+                    if (selectedAccountId) getAccount(selectedAccountId).then(setSelectedAccount).catch(() => {});
+                  },
+                }
+              : null,
+        }}
+        accountPage={
+          accountView && selectedAccountId
+            ? {
+                accountId: selectedAccountId,
+                focusSection: accountView.section,
+                onClose: () => setAccountView(null),
+                onOpenNote: handleNoteSelect,
+                onAccountChanged: (updatedAccount) => {
+                  setSelectedAccount(updatedAccount);
+                  setRefreshAccountsList(prev => prev + 1);
+                },
+              }
+            : null
+        }
+        rail={{
+          note: selectedNote,
+          opportunities: selectedAccount?.salesforce_opportunities || [],
+          onNavigateToActivity: handleNavigateToActivity,
+          onNoteUpdate: (updatedNote) => {
+            setSelectedNote(updatedNote);
+            setRefreshNotesList(prev => prev + 1);
+          },
+        }}
+      />
+
+      {/* Modals/Overlays */}
+      {showNoteEditor && selectedAccount && (
+        <NoteEditor
+          accountId={selectedAccount.id}
+          note={editingNote}
+          duplicateFrom={duplicateFromNote}
+          startRecording={!editingNote && !duplicateFromNote && recordOnOpen}
+          initialTitle={!editingNote && !duplicateFromNote ? newNoteDraft?.title : undefined}
+          initialContent={!editingNote && !duplicateFromNote ? newNoteDraft?.content : undefined}
+          onClose={handleCloseNoteEditor}
+          onSave={handleSaveNote}
+          onOpenExistingNote={async (noteId) => {
+            // Duplicate warning -> "Open existing": leave the editor without saving and show that note.
+            handleCloseNoteEditor();
+            try {
+              handleNoteSelect(await getNote(noteId));
+            } catch (error) {
+              console.error('Failed to open existing note:', error);
+            }
+          }}
+        />
+      )}
+
+      {showAIChat && selectedAccount && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-lg shadow-2xl w-full max-w-4xl h-[80vh] flex flex-col">
+            <AIChat
+              accountId={selectedAccount.id}
+              onClose={handleToggleAIChat}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default MainPage;

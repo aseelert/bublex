@@ -1,0 +1,78 @@
+/* "Made by Alexander Seelert" credit + version (components/common/CreditMarker.tsx).
+   Bubble: a floating pill at the top right that opens on hover or focus to show the slogan and the version.
+   Insights: avatar, credit and a soft version pill in the top bar (scoped to .topnav). */
+
+/* The Bublex mark needs its Bubble tokens in the Insights top bar too */
+.topnav-mark { display: inline-flex; --bx-ink: #17162A; --bx-acc: #4F46E5; --bx-card: #FFFFFF; }
+html[data-mode="dark"] .topnav-mark, html[data-chrome="dark"] .topnav-mark { --bx-ink: #ECEBF7; --bx-acc: #8C86FF; --bx-card: #1C1B27; }
+
+.credit-avatar {
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  font: 700 10px/1 system-ui, sans-serif; letter-spacing: .02em; color: #fff;
+  background: linear-gradient(135deg, #6C5CE7, #4F46E5);
+}
+.credit-by { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.credit-version {
+  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 9px; border-radius: 10px;
+  font-size: 11px; font-weight: 600; white-space: nowrap; text-decoration: none;
+}
+.credit-dot { width: 7px; height: 7px; border-radius: 999px; background: #f59e0b; flex: none; }
+
+/* Insights top bar */
+.credit-bar { display: flex; align-items: center; gap: 8px; margin-left: 4px; padding-left: 14px; border-left: 1px solid var(--color-border-light, #e5e7eb); }
+.credit-bar .credit-by { color: var(--color-text-secondary, #6b7280); }
+.credit-bar .credit-version { color: var(--color-primary, #4F46E5); background: color-mix(in srgb, currentColor 10%, transparent); }
+.credit-bar .credit-version:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+html[data-chrome="dark"] .credit-bar { border-left-color: rgba(255,255,255,.12); }
+html[data-chrome="dark"] .credit-bar .credit-by { color: #b6b6c2; }
+html[data-chrome="dark"] .credit-bar .credit-version { color: #cfcbff; }
+@media (max-width: 1100px) { .credit-bar .credit-by { display: none; } }
+
+/* Bubble: floating pill */
+html[data-layout="bubble"] .credit-float {
+  position: relative; display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 12px 0 10px; border-radius: 15px; outline: none;
+  background: var(--bx-card); color: var(--bx-ink2); border: 1px solid var(--bx-line);
+  box-shadow: 0 2px 10px rgba(23, 22, 42, .06); font-family: var(--bx-text);
+  transition: box-shadow .15s, border-color .15s;
+}
+html[data-layout="bubble"] .credit-float:hover, html[data-layout="bubble"] .credit-float:focus-within, html[data-layout="bubble"] .credit-float:focus-visible {
+  box-shadow: 0 8px 24px rgba(23, 22, 42, .12); border-color: var(--bx-faint);
+}
+html[data-layout="bubble"] .credit-spark { color: var(--bx-acc); font-size: 12px; }
+html[data-layout="bubble"] .credit-float .credit-by { font: 600 12px var(--bx-text); color: var(--bx-ink2); }
+html[data-layout="bubble"] .credit-more {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+  transition: max-width .25s ease, opacity .2s ease, margin .25s ease;
+}
+html[data-layout="bubble"] .credit-float:hover .credit-more, html[data-layout="bubble"] .credit-float:focus-within .credit-more, html[data-layout="bubble"] .credit-float:focus .credit-more {
+  max-width: 340px; opacity: 1; margin-left: 4px;
+}
+html[data-layout="bubble"] .credit-slogan { font: italic 500 12px var(--bx-text); color: var(--bx-mute); padding-left: 8px; border-left: 1px solid var(--bx-line); }
+html[data-layout="bubble"] .credit-float .credit-version { background: var(--bx-acc2); color: var(--bx-acc-ink); }
+html[data-layout="bubble"] .credit-float:not(:hover):not(:focus-within) .credit-version { pointer-events: none; }
+
+/* The slogan under a page greeting (Home, Settings overview) */
+html:not([data-layout="bubble"]) .bx-slogan { display: none; }
+html[data-layout="bubble"] .bx-slogan { margin: 2px 0 0; font: italic 500 13px var(--bx-text); color: var(--bx-mute); }
+@media (max-width: 900px) { html[data-layout="bubble"] .credit-float .credit-by { display: none; } }
+
+/* Insights: the assistant tab sits at the bottom edge so it does not cover the Insights rail buttons */
+html:not([data-layout="bubble"]) .bx-fab:not(.is-open) { top: auto !important; bottom: 24px; transform: none !important; }
+
+/* Insights top bar: the credit collapses to the avatar and the version when the bar is tight */
+@media (max-width: 1699px) { .credit-bar .credit-by { display: none; } }
+
+/* Bubble: the credit sits in its own slim row at the top of each page (right-aligned, in the flow, so it never covers anything).
+   The notes workspace has no page header: there the credit lives in the dock (the AS avatar). */
+html[data-layout="bubble"] .credit-row { display: flex; justify-content: flex-end; padding: 10px 16px 0; position: relative; z-index: 5; }
+html[data-layout="bubble"] .bx-dock-me .bx-me-card {
+  position: absolute; left: 50px; bottom: 0; display: flex; flex-direction: column; gap: 2px; width: max-content; padding: 10px 14px;
+  border-radius: 14px; background: var(--bx-ink); color: #fff; font: 500 12px var(--bx-text); text-align: left;
+  opacity: 0; pointer-events: none; transform: translateX(-4px); transition: opacity .14s, transform .14s; z-index: 80; box-shadow: 0 8px 24px rgba(23,22,42,.25);
+}
+html[data-layout="bubble"] .bx-dock-me .bx-me-card b { font-weight: 700; }
+html[data-layout="bubble"] .bx-dock-me .bx-me-card i { opacity: .75; }
+html[data-layout="bubble"] .bx-dock-me .bx-me-card em { font-style: normal; opacity: .6; font-size: 11px; }
+html[data-layout="bubble"] .bx-dock-me:hover .bx-me-card, html[data-layout="bubble"] .bx-dock-me:focus-visible .bx-me-card { opacity: 1; transform: none; }
+@media (max-width: 1599px) { .topnav-link { padding: 6px 10px; } }

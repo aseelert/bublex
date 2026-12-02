@@ -1,0 +1,183 @@
+"""
+Starter Databases API
+=====================
+
+A ready-made database for a new installation. They are loaded with the existing restore
+machinery (verify, safety copy, atomic swap, migrations, re-index), so an older template is
+brought up to the current schema like an older backup.
+
+* ``example`` - three made-up accounts with a few people, customer contacts, notes (lineage, links,
+                 blockers, tags), activities, opportunities and Box / Mural links. Fictional only.
+
+A template can be loaded only into an **empty** installation (no notes, activities, customers or
+people, at most the default account). It never replaces data. Restore must be switched on
+(feature flag ``backup_restore``); this is not available through MCP on purpose.
+
+Endpoints:
+    GET  /api/starter                - ``is_empty`` and the templates with their row counts.
+    POST /api/starter/{id}/load      - Body ``{"confirm": true, "passphrase": "..."}`` (the passphrase only for a
+                                       protected template, none ships today; ``400`` when it is missing or wrong, nothing is changed). ``409`` when the installation is not
+                                       empty, ``404`` for an unknown template, ``403`` when restore is off.
+
+The files live in ``backend/app/starter/`` and are rebuilt with ``scripts/demo/build_starter_dbs.sh``.
+
+Related Files:
+    - app/services/restore_service.py: the swap
+    - scripts/demo/build_starter_dbs.sh: builds the templates
+    - frontend/src/components/common/StarterDataDialog.tsx
+"""
+import json
+import logging
+import time
+import sqlite3
+from datetime import date
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.backup_crypto import is_encrypted_file
+from app.database import get_db
+from app.db_backup import BackupError, resolve_sqlite_path
+from app.features import is_enabled
+from app.services import restore_service
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/starter")
+
+STARTER_DIR = Path(__file__).resolve().parent.parent / "starter"
+
+TEMPLATES: Dict[str, Dict[str, str]] = {
+    "example": {
+        "name": "Example",
+        "description": "Made-up data that shows the functions: three accounts, a few people, customer contacts, notes with follow-ups, links and blockers, activities, opportunities and Box / Mural links.",
+    },
+}
+
+
+class LoadRequest(BaseModel):
+    confirm: bool = False
+    passphrase: Optional[str] = None  # only for a protected template; plain str so an error never echoes it
+
+
+def _path(template_id: str) -> Path:
+    """The template file: the encrypted ``<id>.db.enc`` when it exists, else the plain ``<id>.db``."""
+    encrypted = STARTER_DIR / f"{template_id}.db.enc"
+    return encrypted if encrypted.exists() else STARTER_DIR / f"{template_id}.db"
+
+
+def meta_counts(template_id: str) -> Optional[Dict[str, Any]]:
+    """Row counts recorded at build time (``meta.json``); a protected file cannot be opened to count them."""
+    try:
+        return json.loads((STARTER_DIR / "meta.json").read_text(encoding="utf-8")).get(template_id, {}).get("counts")
+    except (OSError, ValueError):
+        return None
+
+
+def built_on(template_id: str) -> Optional[date]:
+    """The day the template's relative dates were created (``starter/meta.json``), if recorded."""
+    try:
+        value = json.loads((STARTER_DIR / "meta.json").read_text(encoding="utf-8")).get(template_id, {}).get("built_on")
+        return date.fromisoformat(value) if value else None
+    except (OSError, ValueError):
+        return None
+
+
+# (table, column): dates that are relative to "today" in the Example data
+_SHIFTED_DATES = (("notes", "due_date"), ("action_items", "due_date"), ("recurring_action_items", "next_generation_date"), ("opportunities", "last_checked"))
+
+
+def _datetime_columns(conn: sqlite3.Connection) -> List[Tuple[str, str]]:
+    """Every DATETIME / TIMESTAMP column of the user tables (not the migration bookkeeping)."""
+    out: List[Tuple[str, str]] = []
+    tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
+    for table in tables:
+        if table in ("schema_migrations", "alembic_version"):
+            continue
+        for _cid, name, col_type, *_rest in conn.execute(f'PRAGMA table_info("{table}")'):
+            t = (col_type or "").upper()
+            if "DATETIME" in t or "TIMESTAMP" in t:
+                out.append((table, name))
+    return out
+
+
+def shift_dates(live_path: str, days: int) -> int:
+    """Move the relative dates of freshly loaded example data forward by ``days`` so overdue / due-today / upcoming look as built."""
+    if days == 0:
+        return 0
+    conn = sqlite3.connect(live_path, timeout=30)
+    try:
+        for table, column in _SHIFTED_DATES:
+            conn.execute(f"UPDATE {table} SET {column} = date({column}, ?) WHERE {column} IS NOT NULL", (f"{days:+d} days",))
+        # Timestamps (created, updated, completed, archived ...) move by the same amount, so "quiet for N days",
+        # "since last visit" and the week in review look the same on any day the example is loaded.
+        for table, column in _datetime_columns(conn):
+            conn.execute(
+                f'UPDATE "{table}" SET "{column}" = datetime("{column}", ?) '
+                f'WHERE "{column}" IS NOT NULL AND datetime("{column}") IS NOT NULL',
+                (f"{days:+d} days",),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    return days
+
+
+def is_empty_installation(counts: Dict[str, Any]) -> bool:
+    """No notes, activities, customers or people, and at most the default account."""
+    return (
+        (counts.get("accounts") or 0) <= 1
+        and not (counts.get("notes") or 0)
+        and not (counts.get("action_items") or 0)
+        and not (counts.get("customers") or 0)
+        and not (counts.get("persons") or 0)
+    )
+
+
+@router.get("")
+def list_starters(db: Session = Depends(get_db)):
+    """Is this installation empty, and which starter databases are available."""
+    live = restore_service.table_counts(resolve_sqlite_path())
+    templates: List[Dict[str, Any]] = []
+    for template_id, meta in TEMPLATES.items():
+        path = _path(template_id)
+        if not path.exists():
+            continue
+        protected = is_encrypted_file(str(path))
+        counts = (meta_counts(template_id) or {}) if protected else restore_service.table_counts(str(path))
+        templates.append({"id": template_id, **meta, "counts": counts, "size_bytes": path.stat().st_size, "encrypted": protected})
+    return {"is_empty": is_empty_installation(live), "restore_enabled": is_enabled(db, "backup_restore"), "templates": templates}
+
+
+@router.post("/{template_id}/load")
+def load_starter(template_id: str, request: LoadRequest, db: Session = Depends(get_db)):
+    """Load a starter database into an empty installation (restore with a safety copy)."""
+    if template_id not in TEMPLATES or not _path(template_id).exists():
+        raise HTTPException(status_code=404, detail="Unknown starter database")
+    if not is_enabled(db, "backup_restore"):
+        raise HTTPException(status_code=403, detail="Restore is switched off (Settings, Admin, Features).")
+    if not request.confirm:
+        raise HTTPException(status_code=400, detail="Send confirm=true to load the starter database")
+    protected = is_encrypted_file(str(_path(template_id)))
+    if protected and not request.passphrase:
+        raise HTTPException(status_code=400, detail="This starter database is password protected. Enter the password you were given.")
+    live_path = resolve_sqlite_path()
+    if not is_empty_installation(restore_service.table_counts(live_path)):
+        raise HTTPException(status_code=409, detail="This installation already has data. A starter database is only loaded into an empty one.")
+    from app.database import engine
+
+    db.close()
+    try:
+        report = restore_service.restore_backup(str(_path(template_id)), live_path, engine, passphrase=request.passphrase if protected else None)
+    except restore_service.RestoreFailed as exc:
+        logger.error("Loading starter %s failed: %s", template_id, exc)
+        raise HTTPException(status_code=500, detail=str(exc))
+    except BackupError as exc:
+        if protected:
+            time.sleep(1)  # slows down guessing through the API; the message never contains the password
+            raise HTTPException(status_code=400, detail="Nothing was changed: the password is wrong, or the file is damaged.")
+        raise HTTPException(status_code=400, detail=f"Nothing was changed: {exc}")
+    shifted = shift_dates(live_path, (date.today() - built_on(template_id)).days) if built_on(template_id) else 0
+    return {"loaded": template_id, "dates_shifted_days": shifted, "report": report}

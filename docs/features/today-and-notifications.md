@@ -1,0 +1,84 @@
+# Today and the bell
+
+The **Today** page answers one question: *what needs me now?* It collects late and upcoming activities, accounts that have gone quiet, opportunities nobody has checked for a while, and notes that did not make it into the search index. The **bell** in the dock is the quick way to work these items off. Everything is calculated on your computer from your own data.
+
+![The Today page with the example data](../assets/screenshots/today.png)
+*Today: overdue, due this week, quiet accounts and stale opportunities.*
+
+## How to use it
+
+1. Open **Today** in the dock. The page greets you with the date and how many things are waiting.
+2. One summary bubble per section shows its count. Click a bubble to jump to the section.
+3. Each item is one line. Click the title to open the activity, account, opportunity or note.
+4. Work the list off:
+    - The **round check** on the left marks an activity as done.
+    - **1d** or **1w** snoozes the line for a day or a week. It comes back by itself if it is still true.
+    - **X** dismisses the line.
+    The buttons appear when you point at a line or move to it with the keyboard.
+5. Each section shows six items first. **Show all** lists the rest, **Show fewer** folds it again.
+
+**Dismiss all** (top right, and in the bell) dismisses everything shown. Every dismiss and snooze offers **Undo**, and **Dismissed & snoozed** lists them again with a **Restore** button.
+
+### What is listed
+
+| Section | What shows up | Default rule |
+| --- | --- | --- |
+| **Overdue** | Open or in-progress activities past their due date | Always |
+| **Due this week** | Open activities due soon | Due within **7 days** |
+| **Quiet accounts** | Accounts where nothing happened for a while | No activity for more than **30 days** |
+| **Stale opportunities** | Open opportunities nobody checked | Not checked for more than **14 days**, or never |
+| **Needs attention** | Notes whose search indexing failed, or notes waiting while nothing is being indexed | Always |
+| **For your information** | For example "N completed activities were archived automatically today" | Always |
+
+Change the three limits in [Settings → Activities](../settings/activities.md).
+
+### The bell
+
+![The bell with what needs attention](../assets/screenshots/notifications.png)
+*The bell lists only what needs action, with snooze and dismiss.*
+
+The bell shows only errors and warnings: overdue, due today, stale and index problems. The red number counts those. Information lines stay on the Today page. **Open Today** takes you to the full page. The bell checks for news every 5 minutes, but not while the browser tab is hidden.
+
+The **Today** card on the Home board shows only the counts and an **Open** link.
+
+![Today in dark mode](../assets/screenshots/today-dark.png)
+*Today in dark mode.*
+
+## Good to know
+
+- **Dismissed stays dismissed.** What you dismiss or snooze is stored in Bublex, not in the browser. It stays gone after a reload, in another browser and tomorrow. A line only comes back when something really new happens:
+
+    | Item | It comes back when… |
+    | --- | --- |
+    | Overdue activity | its due date changes |
+    | Activity due today or soon | it becomes overdue |
+    | Quiet account | it gets new activity and later goes quiet again |
+    | Stale opportunity | it is checked and later goes stale again |
+    | Index problem | you restore it |
+
+    Dismissals older than **90 days** are forgotten. If the item is still true, it shows up again. Nothing in your data is changed by this.
+
+- An account counts as quiet only when **nothing** happened on it: no new or updated note, no activity created, changed or completed, no opportunity created, changed or checked. See [Account health](account-health.md).
+- The built-in *General Activities* account, accounts without notes and archived notes are ignored for quiet accounts.
+- A stale opportunity leaves the list when you set **Last checked** to today, for example in the [pipeline review](opportunities.md).
+- Sensitive notes appear with their **title only**.
+- Archived, completed and cancelled activities never appear.
+- Activities of a [personal account](sensitive-notes.md) appear masked as *Private activity*; the eye shows one for this session.
+- **Clean-up · N** in the header opens the [Clean-up](cleanup.md) page for incomplete data.
+
+### Switching it off
+
+**Settings → Admin → Features → Today digest** (on by default). When off, the Today link disappears and the bell goes back to a simple list of due dates that forgets dismissals on reload.
+
+## For API and MCP users
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/notifications` | The feed. Filters: `status` (`active`, `snoozed`, `dismissed`, `all`), `kind`, `severity`, `account_id`, `include_new_notes`, `limit` |
+| `POST /api/notifications/dismiss` | `{"keys": [...]}` or `{"all": true, "kinds": [...], "account_id": 5}` |
+| `POST /api/notifications/snooze` | `{"keys": [...], "days": 1}` (1 to 30) |
+| `POST /api/notifications/restore` | `{"keys": [...]}` |
+
+Kinds: `activity_overdue`, `activity_due_today`, `activity_due_soon`, `account_stale`, `opportunity_stale`, `index_failed`, `index_pending`, `update_available`, `auto_archived`, `new_notes`. Each row has a stable `key` that contains the state that caused it (for example `activity:12:overdue:2026-10-01`), plus `kind`, `severity`, `title`, `entity_type`, `entity_id` and `account_id`. The thresholds are part of `GET`/`PUT /api/activity-settings`.
+
+MCP: `bublex_get_notifications`, `bublex_dismiss_notification`, `bublex_snooze_notification`, `bublex_restore_notification`. Feature flag `today_digest`, default on; the endpoints answer `403` when it is off.

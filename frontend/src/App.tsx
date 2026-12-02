@@ -1,0 +1,185 @@
+/**
+ * Main Application Component
+ * ==========================
+ * 
+ * Root React component with routing configuration.
+ * 
+ * Routes:
+ *   /                 - AccountList: Browse all customer accounts
+ *   /accounts/:id     - AccountPage: maintain one account (team, contacts, links, activities, images)
+ *   /linkedin - LinkedInLandingPage: pick the account to draft and track LinkedIn outreach for
+ *   /accounts/:id/linkedin - LinkedInOutreachPage: draft and track LinkedIn outreach for one account
+ *   /opportunities    - OpportunitiesPage: the pipeline (board, list, stale filter; /opportunities?stale=1 starts on stale ones)
+ *   /opportunities/:id - OpportunityPage: one opportunity (Salesforce link, stage, amount, last checked)
+ *   /activity         - ActivityDashboard: Recent activity across accounts
+ *   /today            - TodayPage: overdue, due soon, stale accounts and opportunities, index problems
+ *   /cleanup          - CleanupPage: things to tidy, with a one-click fix per row
+ *   /home             - BubbleHome: the day at a glance (Bubble layout's Home board; works in every layout)
+ *   /search           - SearchView: Semantic and fulltext search
+ *   /settings         - SettingsPage: AI settings, Ollama configuration
+ * 
+ * Styling:
+ *   - Tailwind CSS with custom Apple-inspired theme
+ *   - See tailwind.config.js for custom colors (apple-gray, apple-blue)
+ *   - Global styles in src/styles/globals.css
+ * 
+ * Related Files:
+ *   - src/components/*.tsx: Page and UI components
+ *   - src/services/api.ts: API client
+ *   - src/types/index.ts: TypeScript interfaces
+ */
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, type Location } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useFeatureFlags } from './hooks/useFeatureFlags';
+import { ActiveTabContext, PageTabsContext } from './contexts/PageTabsContext';
+import { isKeptFor, lastUrlFor, loadTabs, saveTabs, tabSpecFor, visitTab, type PageTab } from './utils/tabs/pageTabs';
+import MainPage from './components/MainPage';
+import AgentChat from './components/ai/AgentChat';
+import BubblerNudge from './components/ai/BubblerNudge';
+import BubbleHome from './components/layouts/bubble/BubbleHome';
+import ActivityDashboard from './components/activities/ActivityDashboard';
+import SearchView from './components/search/SearchView';
+import TodayPage from './components/today/TodayPage';
+import SettingsPage from './components/settings/SettingsPage';
+import AccountPage from './components/account-page/AccountPage';
+import OpportunityPage from './components/opportunities/OpportunityPage';
+import OpportunitiesPage from './components/opportunities/OpportunitiesPage';
+import CleanupPage from './components/cleanup/CleanupPage';
+import LinkedInOutreachPage from './components/linkedin/LinkedInOutreachPage';
+import LinkedInLandingPage from './components/linkedin/LinkedInLandingPage';
+import ManagerReportPage from './components/manager-report/ManagerReportPage';
+import PresalesLoopPage from './components/personal-sources/PresalesLoopPage';
+import WikiPage from './components/personal-sources/WikiPage';
+import { StatisticsDashboard } from './components/statistics/StatisticsDashboard';
+import { initializeLayout } from './utils/layout/layoutManager';
+import { LayoutProvider } from './contexts/LayoutContext';
+import AppErrorBoundary from './components/common/AppErrorBoundary';
+import AppStatus from './components/common/AppStatus';
+import StarterDataDialog from './components/common/StarterDataDialog';
+import AccountMaskGuard from './components/common/AccountMaskGuard';
+import { ToastContainer } from './components/common/Toast';
+import NotFoundPage, { LegacyNoteRedirect } from './components/common/NotFoundPage';
+// Legacy components - kept for reference
+// import AccountList from './components/accounts/AccountList';
+
+// Restore the saved layout + light/dark mode before the first paint (no flash of the wrong theme)
+initializeLayout();
+
+/** All routes, for one location (a background tab renders with its own last address). */
+function PageRoutes({ location }: { location: Location }) {
+  return (
+    <Routes location={location}>
+      <Route path="/" element={<MainPage />} />
+      <Route path="/home" element={<BubbleHome />} />
+      <Route path="/activity" element={<ActivityDashboard />} />
+      <Route path="/today" element={<TodayPage />} />
+      <Route path="/cleanup" element={<CleanupPage />} />
+      {/* Products lives in Settings now (settings navigation stays visible) */}
+      <Route path="/products" element={<Navigate replace to="/settings?section=products" />} />
+      <Route path="/search" element={<SearchView />} />
+      <Route path="/statistics" element={<StatisticsDashboard />} />
+      <Route path="/manager-report" element={<ManagerReportPage />} />
+      <Route path="/presales-loop" element={<PresalesLoopPage />} />
+      <Route path="/wiki" element={<WikiPage />} />
+      <Route path="/wiki/:slug" element={<WikiPage />} />
+      <Route path="/settings" element={<SettingsPage />} />
+      <Route path="/accounts/:id" element={<AccountPage />} />
+      <Route path="/linkedin" element={<LinkedInLandingPage />} />
+      <Route path="/accounts/:id/linkedin" element={<LinkedInOutreachPage />} />
+      <Route path="/opportunities" element={<OpportunitiesPage />} />
+      <Route path="/opportunities/:id" element={<OpportunityPage />} />
+      <Route path="/account/:accountId/note/:noteId" element={<LegacyNoteRedirect />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+
+/**
+ * The pages. With "Remember open pages" (flag page_tabs) the pages you opened stay mounted and
+ * hidden while another page is shown, so they keep their state, and the dock links back to each
+ * page's last address; the workspace (Notes) is not kept (it restores itself from its address).
+ * A crash in one page shows a recoverable screen; navigating to another route clears it.
+ */
+function RoutedPages() {
+  const location = useLocation();
+  const enabled = useFeatureFlags()('page_tabs');
+  const [tabs, setTabs] = useState<PageTab[]>(() => loadTabs());
+  const clock = useRef(Math.max(0, ...tabs.map((t) => t.used)));
+  const locations = useRef(new Map<string, Location>());
+  const scrolls = useRef(new Map<string, number>());
+  const spec = tabSpecFor(location.pathname);
+  const activeKey = spec?.key ?? null;
+  if (spec) locations.current.set(spec.key, location);
+
+  // Record the visit (and the address to come back to)
+  useEffect(() => {
+    if (!enabled || !spec) return;
+    clock.current += 1;
+    const used = clock.current;
+    setTabs((t) => visitTab(t, spec, location.pathname + location.search, used));
+  }, [enabled, location.pathname, location.search]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (enabled) saveTabs(tabs); }, [enabled, tabs]);
+
+  // Each tab keeps its own scroll position
+  const lastKey = useRef<string | null>(activeKey);
+  useLayoutEffect(() => {
+    const prev = lastKey.current;
+    if (prev === activeKey) return;
+    if (prev) scrolls.current.set(prev, window.scrollY);
+    lastKey.current = activeKey;
+    const y = activeKey ? scrolls.current.get(activeKey) : undefined;
+    window.scrollTo(0, enabled && y !== undefined ? y : 0);
+  }, [activeKey, enabled]);
+
+  const urlFor = useCallback((path: string) => (enabled ? lastUrlFor(tabs, path) : path), [enabled, tabs]);
+  const isKept = useCallback((path: string) => enabled && isKeptFor(tabs, path, activeKey), [enabled, tabs, activeKey]);
+  const ctx = useMemo(() => ({ enabled, tabs, activeKey, urlFor, isKept }), [enabled, tabs, activeKey, urlFor, isKept]);
+
+  // Pages to render: the current one, plus (with tabs on) the kept-alive pages of the other tabs.
+  // One keyed list, so a page keeps its identity (and state) when it becomes current again.
+  const pages: Array<{ key: string; location: Location; active: boolean }> = [];
+  if (enabled) {
+    for (const t of tabs) {
+      const loc = locations.current.get(t.key);
+      if (t.key === activeKey) pages.push({ key: t.key, location, active: true });
+      else if (t.keepAlive && loc) pages.push({ key: t.key, location: loc, active: false });
+    }
+  }
+  if (!pages.some((p) => p.active)) pages.push({ key: activeKey ?? `other:${location.pathname}`, location, active: true });
+
+  return (
+    <PageTabsContext.Provider value={ctx}>
+      {pages.map((p) => (
+        <div key={p.key} hidden={!p.active} className="bx-tabpage">
+          <ActiveTabContext.Provider value={p.active}>
+            <AppErrorBoundary resetKey={p.location.pathname} area="this page">
+              <PageRoutes location={p.location} />
+            </AppErrorBoundary>
+          </ActiveTabContext.Provider>
+        </div>
+      ))}
+    </PageTabsContext.Provider>
+  );
+}
+
+function App() {
+  return (
+    <AppErrorBoundary area="Bublex">
+      <LayoutProvider>
+        <Router>
+          <div className="min-h-screen bg-apple-gray-50">
+            <AccountMaskGuard />
+            <AppStatus />
+            <StarterDataDialog />
+            <RoutedPages />
+            <AgentChat />
+            <ToastContainer />
+            <BubblerNudge />
+          </div>
+        </Router>
+      </LayoutProvider>
+    </AppErrorBoundary>
+  );
+}
+
+export default App;

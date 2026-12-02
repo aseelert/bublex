@@ -1,0 +1,150 @@
+/**
+ * Note Links API Client
+ * =====================
+ * 
+ * API client for managing bi-directional note relationships.
+ * 
+ * Functions:
+ *   - getNoteLinks: Get all links for a note
+ *   - createNoteLink: Create a link between notes
+ *   - deleteNoteLink: Delete a note link
+ *   - getNoteGraph: Get graph data for visualization
+ *   - getNoteLineage: Linked-note graph plus linked activities in one call
+ * 
+ * Related Files:
+ *   - backend/app/api/note_links.py: API endpoints
+ *   - backend/app/models/note_link.py: Database model
+ */
+
+import { apiClient } from './client';
+
+export interface NoteLink {
+  id: number;
+  source_note_id: number;
+  target_note_id: number;
+  link_type: string;
+  created_at: string;
+  source_note_title: string;
+  target_note_title: string;
+}
+
+export interface NoteLinkCreate {
+  target_note_id: number;
+  link_type?: string;
+}
+
+export interface NoteGraphNode {
+  id: number;
+  title: string;
+  account_id: number;
+  meeting_type: string;
+  created_at: string;
+}
+
+export interface NoteGraphEdge {
+  source: number;
+  target: number;
+  link_type: string;
+}
+
+export interface NoteGraphData {
+  nodes: NoteGraphNode[];
+  edges: NoteGraphEdge[];
+}
+
+/**
+ * Get all links for a note (both outgoing and incoming).
+ */
+export async function getNoteLinks(noteId: number): Promise<NoteLink[]> {
+  const response = await apiClient.get(`/notes/${noteId}/links`);
+  return response.data;
+}
+
+/**
+ * Create a link between two notes.
+ */
+export async function createNoteLink(
+  noteId: number,
+  linkData: NoteLinkCreate
+): Promise<NoteLink> {
+  const response = await apiClient.post(`/notes/${noteId}/links`, linkData);
+  return response.data;
+}
+
+/**
+ * Delete a note link.
+ */
+export async function deleteNoteLink(linkId: number): Promise<void> {
+  await apiClient.delete(`/note-links/${linkId}`);
+}
+
+/**
+ * Get graph data for visualizing note relationships.
+ */
+export async function getNoteGraph(
+  noteId: number,
+  depth: number = 2
+): Promise<NoteGraphData> {
+  const response = await apiClient.get(`/notes/${noteId}/graph`, {
+    params: { depth }
+  });
+  return response.data;
+}
+
+/** A note in the lineage graph. Title and metadata only, never content. */
+export interface LineageNode {
+  id: number;
+  title: string;
+  account_id: number;
+  account_name: string | null;
+  meeting_type: string;
+  is_sensitive: boolean;
+  is_archived: boolean;
+  created_at: string | null;
+}
+
+/** A stored note link, source -> target. */
+export interface LineageEdge {
+  id: number;
+  source: number;
+  target: number;
+  link_type: string;
+}
+
+/** An activity linked to at least one note of the graph. */
+export interface LineageActivity {
+  id: number;
+  title: string;
+  status: string;
+  due_date: string | null;
+  completed_at: string | null;
+  is_archived: boolean;
+  account_id: number;
+  note_ids: number[];
+  owners: string[];
+}
+
+export interface NoteLineage {
+  root_note_id: number;
+  depth: number;
+  /** True when more notes were connected than are returned (the walk stops at 150 notes). */
+  truncated: boolean;
+  nodes: LineageNode[];
+  edges: LineageEdge[];
+  activities: LineageActivity[];
+}
+
+/**
+ * Lineage of a note: the notes connected through note links (up to `depth` levels, both
+ * directions), the links between them and the activities linked to any of those notes.
+ */
+export async function getNoteLineage(
+  noteId: number,
+  depth: number = 3,
+  includeArchived: boolean = false
+): Promise<NoteLineage> {
+  const response = await apiClient.get(`/notes/${noteId}/lineage`, {
+    params: { depth, include_archived: includeArchived }
+  });
+  return response.data;
+}

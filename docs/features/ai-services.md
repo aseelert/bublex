@@ -1,0 +1,75 @@
+# AI in your notes
+
+Bublex puts AI helpers right next to your notes: a summary of a note, a cleaner rewrite, a title, a drafted follow-up activity, and answers to questions about your notes. By default all of this runs on your own computer with [Ollama](https://ollama.com), and the search index stays local too. If you want, single features can use Claude or another provider instead.
+
+![AI prompts in Settings](../assets/screenshots/settings-ai-prompts.png)
+*Every AI function has a prompt you can read and change in Settings → AI.*
+
+## How to use it
+
+### Summarize a note
+
+1. Open a note and click **AI summary** (the sparkle; in the Bubble layout the speech bubble at the top of the note's tiles).
+2. The summary appears in the language of the note. While it is written, the button reads **Stop**: click it to cancel.
+3. In the Bubble layout the enlarge button grows the summary in steps, up to a floating panel. **Esc** shrinks it.
+
+The summary also uses:
+
+- **Related notes.** If the note follows, blocks or references other notes, the summary explains how they relate, including reasons and due dates that result from them. Up to five related notes are read. A sensitive related note adds only its title.
+- **Attachments.** Documents you set to **Vectorize** and every **transcript** are summarised and added. Images, spreadsheets and data files are not read. A line **From attachments** says what was used, partly read or skipped. See [Attachments](attachments.md#transcripts).
+
+### Rewrite and title
+
+In the note editor:
+
+- **AI rewrite** tidies the text and keeps every piece of information. Choose **Auto**, **German** or **English** for the output. The preview shows the changes (removed lines red, added lines green). **Side by side** lets you edit the rewrite before you apply it. **Apply** puts it into the editor (not saved yet); **Undo rewrite** brings the old text back.
+- **Generate** next to the title writes a short title from the text.
+
+### Ask questions about your notes
+
+1. Open the chat from the notes list of an account (the chat button), or tick *Search all accounts*.
+2. Ask in your own words, for example *What did Bluefield Energy say about the smart meter rollout?*
+3. The answer is based on the notes that fit the question best. **Sources** under the answer list them; click one to open the note.
+4. Use **Time period** to search only notes created in a period: *All time*, *Last week*, *Last month*, *Last 3 months* or *Custom…*. The row shows how many notes that is.
+
+### Draft a follow-up activity
+
+The **Activity** button on the AI summary drafts a follow-up activity from the note and opens it in the editor. See [Activities](activities.md#let-the-ai-draft-a-follow-up). To turn every commitment in a note into activities, use [Promises](promises.md).
+
+### More AI on the account
+
+The account page has an **account brief** and **Ask about the account**; the Manager report and LinkedIn drafts use the model too. See [Account page](account-page.md), [Manager report](manager-report.md) and [LinkedIn outreach](linkedin-outreach.md).
+
+## Choose the model per feature
+
+By default every feature writes with the local Ollama model from [Settings → AI](../settings/ai-ollama.md). To use another provider for some features:
+
+1. Add the provider under **Settings → AI & prompts → External AI providers** (Claude, an OpenAI-compatible server, or Bob Shell). See [My AI Bubbler](agent-chat.md#choose-the-model).
+2. Switch on **Settings → Admin → Features → External models for AI features** (off by default).
+3. Pick the model per feature, either in **Settings → AI → Models per feature**, or right where you use it: the small model label next to an AI function is a button that opens the model menu.
+
+| Feature | What it writes |
+| --- | --- |
+| Notes chat | Answers to questions about notes |
+| Note title, Note summary, Rewrite | Titles, summaries and rewrites |
+| Activity summary, Activity from note | Summary of an activity, a drafted follow-up |
+| Manager report, Week in review | The report chat, *Write my week* |
+| Account brief, Ask about the account | The account brief and account questions |
+| LinkedIn | Outreach drafts and contact TL;DRs |
+| Playbooks | Account playbooks |
+| Prompt critique | The review of a prompt |
+
+## Good to know
+
+- **Your text leaves the computer** for the features you route to an external provider. Switch the feature flag off to go back to Ollama everywhere; your choices are kept.
+- **No silent fallback.** If the chosen provider fails (wrong key, server down), you see a readable error. Nothing is sent to another provider.
+- **The search index always stays local.** Embeddings and the attachment digests inside a summary are always made by Ollama.
+- **Every prompt is editable.** See [Prompts](../settings/prompts.md). The connection, models and the search index status are in [Settings → AI](../settings/ai-ollama.md).
+- Sensitive notes only give their title to related summaries, and their sources show a lock.
+
+## For API and MCP users
+
+- AI endpoints live under `/api/ai/…`. When the chosen provider fails they answer `502`; `llm_model_used` names the model that wrote the text.
+- `GET/PUT /api/ai-settings/feature-models` reads and sets the model per feature.
+- Feature flag `ai_external_features` (*External models for AI features*), default off. Provider choices are stored in a private file on this computer, not in the database.
+- Provider routing has no MCP tool on purpose.

@@ -1,0 +1,44 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+
+// Build metadata shown in Settings → Admin (compared with the backend's git commit).
+const git = (cmd: string) => {
+  try { return execSync(`git ${cmd}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return '' }
+}
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
+
+// The backend the dev/preview server proxies /api to (scripts/synaptik.sh sets BACKEND_URL for non-default ports).
+const backendUrl = process.env.BACKEND_URL || 'http://127.0.0.1:8000'
+
+// https://vitejs.dev/config/
+export default defineConfig({
+  plugins: [react()],
+  // Escape non-ASCII characters in the bundle (\uXXXX): libraries such as KaTeX contain right-to-left
+  // control characters, which secret and "Trojan Source" scanners refuse in raw form.
+  esbuild: { charset: 'ascii' },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_GIT_COMMIT__: JSON.stringify(process.env.APP_GIT_COMMIT || git('rev-parse --short HEAD')),
+    __APP_GIT_BRANCH__: JSON.stringify(process.env.APP_GIT_BRANCH || git('rev-parse --abbrev-ref HEAD')),
+  },
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: backendUrl,
+        changeOrigin: true,
+      },
+    },
+  },
+  preview: {
+    port: 4173,
+    proxy: {
+      '/api': {
+        target: backendUrl,
+        changeOrigin: true,
+      },
+    },
+  },
+})

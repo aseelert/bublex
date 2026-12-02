@@ -1,0 +1,255 @@
+/* Bubble account panel: one section of the account (people, opportunities, activities, pictures, links) in the
+   right-hand column of the note view, in place of the context tiles. Reuses the account page cards (.bx-acard),
+   so their rows keep working; this file only re-dresses them to fit a narrow column.
+   Components: layouts/bubble/BubbleAccountPanel.tsx, header switch in notes/NotesListPanel.tsx. */
+
+/* ---- header switch in the notes list: five round icon buttons in the toolbar row; the count is a small
+   badge on the top-right corner, outside the glyph ---- */
+html[data-layout="bubble"] .bx-acctseg{display:inline-flex;align-items:center;gap:2px;flex:none}
+html[data-layout="bubble"] .bx-acctseg button{position:relative;width:27px;height:27px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bx-soft);color:var(--bx-ink2);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
+html[data-layout="bubble"] .bx-acctseg button:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-acctseg button.is-on{background:var(--bx-acc);color:#fff;box-shadow:0 1px 3px rgba(79,70,229,.35)}
+html[data-layout="bubble"] .bx-acctseg button:focus-visible{outline:2px solid var(--bx-acc);outline-offset:1px}
+html[data-layout="bubble"] .bx-acctseg i{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--bx-ink);color:var(--bx-card);
+  font:700 9.5px/16px var(--bx-text);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bx-card);pointer-events:none}
+html[data-layout="bubble"] .bx-acctseg button.is-on i{background:var(--bx-acc-ink);color:#fff}
+html[data-layout="bubble"] .bx-acctseg i.is-warn{background:#F2B33D;color:#4A3608}
+html[data-layout="bubble"] .bx-stalechip{flex:none;display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:11px;background:var(--bx-butter);color:var(--bx-butter-ink);font:700 11.5px var(--bx-text)}
+/* compact toolbar: sort, section pill, select, chat as 28px round icons; New is the one primary pill; never wraps */
+html[data-layout="bubble"] [data-notes-list] .bx-toolrow{gap:4px;flex-wrap:nowrap;min-width:0}
+html[data-layout="bubble"] [data-notes-list] .bx-toolrow > *{flex-shrink:0}
+html[data-layout="bubble"] [data-notes-list] .bx-sortbtn{width:28px;height:28px;padding:0;gap:0;justify-content:center;border-radius:50%}
+html[data-layout="bubble"] [data-notes-list] .bx-acctseg{gap:1px;padding:2px;border-radius:999px;background:var(--bx-soft)}
+html[data-layout="bubble"] [data-notes-list] .bx-acctseg button{width:24px;height:24px;background:transparent}
+html[data-layout="bubble"] [data-notes-list] .bx-acctseg button:hover{background:var(--bx-card)}
+html[data-layout="bubble"] [data-notes-list] .bx-acctseg button.is-on{background:var(--bx-acc)}
+html[data-layout="bubble"] [data-notes-list] .bx-acctseg i{top:-7px;right:-5px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;font-size:9px;line-height:14px;box-shadow:0 0 0 1.5px var(--bx-card)}
+html[data-layout="bubble"] [data-notes-list] .nm-selbtn.is-icon{width:28px;height:28px;padding:0;gap:0;justify-content:center;border-radius:50%}
+html[data-layout="bubble"] [data-notes-list] .bx-new{height:30px;padding:0 11px 0 9px;margin-left:0;gap:3px}
+
+/* ---- tile headers: "show all for the account" ---- */
+html[data-layout="bubble"] .bxp-showall{margin-left:auto;width:26px;height:26px;border:0;border-radius:50%;background:rgba(255,255,255,.7);color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+html[data-layout="bubble"] .bxp-showall:hover{background:#fff}
+html[data-layout="bubble"] .bxp-showall + .bento-add{margin-left:2px}
+html[data-layout="bubble"] .t-team .bxp-showall{background:var(--bx-soft)}
+:root[data-mode="dark"][data-layout="bubble"] .bxp-showall{background:rgba(255,255,255,.1)}
+:root[data-mode="dark"][data-layout="bubble"] .bxp-showall:hover{background:rgba(255,255,255,.2)}
+
+html[data-layout="bubble"] .bento-tile:has(.bxp-showall) .bento-tchev{right:78px}
+
+/* ---- the panel ---- */
+html[data-layout="bubble"] .bx-apanel{--p-bg:var(--bx-lilac);--p-ink:var(--bx-lilac-ink);
+  flex:none;width:clamp(330px,30vw,430px);max-width:60%;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  background:var(--bx-card);border-radius:var(--bx-r);box-shadow:var(--bx-sh);font-family:var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-apanel.tone-lilac{--p-bg:var(--bx-lilac);--p-ink:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .bx-apanel.tone-butter{--p-bg:var(--bx-butter);--p-ink:var(--bx-butter-ink)}
+html[data-layout="bubble"] .bx-apanel.tone-mint{--p-bg:var(--bx-mint);--p-ink:var(--bx-mint-ink)}
+html[data-layout="bubble"] .bx-apanel.tone-sky{--p-bg:var(--bx-sky);--p-ink:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bx-apanel.tone-peach{--p-bg:var(--bx-peach);--p-ink:var(--bx-peach-ink)}
+
+html[data-layout="bubble"] .bxp-head{display:flex;align-items:center;gap:9px;padding:14px 14px 12px 16px;background:var(--p-bg);color:var(--p-ink);flex:none}
+html[data-layout="bubble"] .bxp-ic{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.65);display:grid;place-items:center;flex:none}
+html[data-layout="bubble"] .bxp-head h3{margin:0;font:600 17px var(--bx-display);letter-spacing:-.015em;color:inherit}
+html[data-layout="bubble"] .bxp-count{min-width:22px;height:20px;padding:0 7px;border-radius:10px;background:rgba(255,255,255,.65);font:700 11.5px/20px var(--bx-text);text-align:center}
+html[data-layout="bubble"] .bxp-close{margin-left:auto;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.65);color:inherit;display:grid;place-items:center;cursor:pointer}
+html[data-layout="bubble"] .bxp-close:hover{background:#fff}
+:root[data-mode="dark"][data-layout="bubble"] :is(.bxp-ic,.bxp-count,.bxp-close){background:rgba(255,255,255,.12)}
+:root[data-mode="dark"][data-layout="bubble"] .bxp-close:hover{background:rgba(255,255,255,.22)}
+
+/* section switch: icons only, the open one shows its name */
+html[data-layout="bubble"] .bxp-switch{display:flex;gap:4px;padding:10px 12px 4px;flex:none}
+html[data-layout="bubble"] .bxp-switch button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;min-width:34px;padding:0 9px;border:0;border-radius:999px;
+  background:var(--bx-soft);color:var(--bx-ink2);font:600 12.5px var(--bx-text);cursor:pointer;transition:background .15s,color .15s}
+html[data-layout="bubble"] .bxp-switch button{flex:1 1 0}
+html[data-layout="bubble"] .bxp-switch button span{display:none}
+html[data-layout="bubble"] .bxp-switch button.is-on{background:var(--bx-ink);color:var(--bx-card)}
+html[data-layout="bubble"] .bxp-switch button:not(.is-on):hover{background:var(--p-bg);color:var(--p-ink)}
+html[data-layout="bubble"] .bxp-switch button:focus-visible{outline:2px solid var(--bx-acc);outline-offset:1px}
+html[data-layout="bubble"] .bxp-switch i{font:700 10px/16px var(--bx-text);font-style:normal;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--bx-line);color:var(--bx-ink2);text-align:center}
+html[data-layout="bubble"] .bxp-switch button.is-on i{background:rgba(255,255,255,.22);color:inherit}
+
+html[data-layout="bubble"] .bxp-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 6px 10px;scrollbar-width:thin}
+html[data-layout="bubble"] .bxp-loading{padding:24px 12px;text-align:center;font-size:13px;color:var(--bx-mute)}
+html[data-layout="bubble"] .bxp-foot{flex:none;padding:6px 14px 10px;text-align:center}
+html[data-layout="bubble"] .bxp-foot button{display:inline-flex;align-items:center;gap:3px;border:0;background:transparent;color:var(--bx-mute);font:600 12px var(--bx-text);cursor:pointer;padding:4px 8px;border-radius:999px}
+html[data-layout="bubble"] .bxp-foot button:hover{color:var(--bx-acc);background:var(--bx-soft)}
+
+/* ---- account page cards inside the panel: flat, no title row (the panel header names the section) ---- */
+html[data-layout="bubble"] .bx-apanel .bx-acard{background:transparent;box-shadow:none;border-radius:0;display:block;padding:0}
+html[data-layout="bubble"] .bx-apanel .bx-acard + .bx-acard{margin-top:6px;border-top:1px solid var(--bx-line);padding-top:4px}
+html[data-layout="bubble"] .bx-apanel .bx-acard-h{padding:8px 6px 4px;gap:8px;display:flex;flex-wrap:wrap}
+html[data-layout="bubble"] .bx-apanel .bx-acard-h > :is(.bx-acard-ic,h2,h2 + span){display:none}
+html[data-layout="bubble"] .bx-apanel .bx-acard-h > div{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+html[data-layout="bubble"] .bx-apanel .bx-acard-b{padding:6px 6px 8px}
+/* People shows two cards: keep their small titles */
+html[data-layout="bubble"] .bx-apanel.sec-people .bx-acard-h{order:0}
+html[data-layout="bubble"] .bx-apanel.sec-people .bx-acard-h > h2{display:block;font:700 12.5px var(--bx-text);letter-spacing:0;color:var(--bx-ink2);text-transform:none}
+html[data-layout="bubble"] .bx-apanel.sec-people .bx-acard-h > h2 + span{display:inline-block}
+/* the one-line empty state of the account page card layout: keep it a normal block here */
+html[data-layout="bubble"] .bx-apanel .bx-acard:has(> .bx-acard-b > .bx-empty-line:only-child){display:block;padding:0}
+html[data-layout="bubble"] .bx-apanel .bx-acard:has(> .bx-acard-b > .bx-empty-line:only-child) > .bx-acard-h{display:flex}
+html[data-layout="bubble"] .bx-apanel .bx-empty-line{padding:12px 4px;text-align:left;font-size:13px;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-apanel .bx-empty-hint{display:block;margin-top:2px}
+html[data-layout="bubble"] .bx-apanel .bx-empty-sep{display:none}
+
+/* primary add button: compact, in the section colour of the header */
+html[data-layout="bubble"] .bx-apanel .bx-acard button.bg-primary{height:30px;padding:0 13px;font-size:12.5px}
+
+/* rows: roomy, calm dividers, controls on hover */
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) .bx-acard ul.divide-y > li{padding-block:9px;gap:10px;border-radius:12px}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) .bx-acard ul.divide-y > li:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li:not(:hover):not(:focus-within) > :is(button,a).p-1\.5,
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li:not(:hover):not(:focus-within) > button.p-1{opacity:0;pointer-events:none}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li > :is(button,a).p-1\.5,html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li > button.p-1{transition:opacity .12s}
+@media (hover:none){html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li > :is(button,a).p-1\.5,html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li > button.p-1{opacity:1 !important;pointer-events:auto !important}}
+
+/* people: the role select sits under the name, not squeezed beside it */
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)){display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;column-gap:10px;row-gap:0;align-items:center}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > :nth-child(1){grid-row:1 / span 2;grid-column:1}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > :nth-child(2){grid-row:1;grid-column:2;align-self:end}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > button.bx-sel{grid-row:2;grid-column:2;width:fit-content;max-width:100%;height:22px;margin:0 0 0 -8px;padding:0 6px 0 8px;border:0;background:transparent;font-size:12px;color:var(--bx-mute);align-self:start}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > button.bx-sel:hover{background:var(--bx-line);color:var(--bx-ink)}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > button.p-1\.5:nth-of-type(2){grid-row:1 / span 2;grid-column:3}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > :nth-child(5){grid-row:1 / span 2;grid-column:4}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #customers li{flex-wrap:wrap}
+/* pipeline summary: two tiles per row */
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) :is(#links,#opportunities) .grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) :is(#links,#opportunities) .grid > div{padding:8px 12px;border:0;border-radius:14px;background:var(--bx-soft)}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) :is(#links,#opportunities) [aria-label="Open opportunities by stage"] > span{border:0;background:var(--bx-soft)}
+/* opportunity row: the stage pill wraps under a long title */
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) :is(#links,#opportunities) li .group > span:first-child{flex-wrap:wrap;row-gap:2px}
+/* activities / links: the due pill and avatars may wrap below */
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #activities li{flex-wrap:wrap;row-gap:2px}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #activities li > button.flex-1{flex:1 1 150px}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #activities li > span.hidden{display:inline}
+
+/* opportunities / links rows */
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) :is(#links,#opportunities) li{padding-inline:4px}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) :is(#links,#opportunities) .text-amber-700{color:var(--bx-butter-ink);font-weight:600}
+
+/* pictures: two-up thumbnail grid */
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #images ul.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #images ul.grid > li{border:0;border-radius:16px;background:var(--bx-soft);box-shadow:none}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #images ul.grid > li:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #images ul.grid > li > a{border-radius:16px 16px 0 0;overflow:hidden;cursor:zoom-in}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #images ul.grid > li img{transition:transform .25s}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #images ul.grid > li:hover img{transform:scale(1.04)}
+
+/* inputs inside the panel */
+html[data-layout="bubble"] .bx-apanel input:not([type=checkbox]):not([type=file]),html[data-layout="bubble"] .bx-apanel select{border-radius:14px;border-color:var(--bx-line);background:var(--bx-soft);color:var(--bx-ink)}
+
+/* narrow windows: the panel gets more of the row so rows stay readable */
+@media (max-width:1280px){html[data-layout="bubble"] .bx-apanel{width:320px;max-width:45%}}
+
+/* ---- account page (Bubble): two balanced stacks, 7 + 5 of 12 columns ---- */
+html[data-layout="bubble"] .bx-stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+html[data-layout="bubble"] .bx-board > .bx-b7.bx-stack,html[data-layout="bubble"] .bx-board > .bx-b5.bx-stack{align-self:start}
+html[data-layout="bubble"] .bx-stack > .bx-acard{margin:0}
+html[data-layout="bubble"] .bx-stack :is(#links,#opportunities) .grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px}
+html[data-layout="bubble"] .bx-stack :is(#links,#opportunities) .grid > div{padding:8px 12px}
+
+/* ---- Images & files (ImagesCard): real names, file-type faces, list view, delete confirmation ---- */
+#images .bxf-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;line-height:1.3}
+#images .bxf-view button{width:28px;height:24px;display:grid;place-items:center;border-radius:6px;color:#6b6a7d}
+#images .bxf-view button.is-on{background:#fff;color:#17162A;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#images .bxf-kind{height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:600;background:var(--kb);color:var(--k);display:inline-flex;align-items:center;gap:5px}
+#images .bxf-kind span{opacity:.75}
+#images .bxf-kind.is-on{background:var(--k);color:#fff}
+#images .bxf-acts{display:flex;gap:4px}
+#images .bxf-acts-tile{position:absolute;top:6px;right:6px;opacity:0;transition:opacity .15s}
+#images li:hover .bxf-acts-tile,#images li:focus-within .bxf-acts-tile{opacity:1}
+#images .bxf-act{width:28px;height:28px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.95);color:#4B4A5E;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#images .bxf-act:hover{color:#17162A}
+#images .bxf-act-del:hover{color:#C2372D}
+#images .bxf-open{position:absolute;left:8px;top:8px;opacity:.55}
+#images .is-fresh{box-shadow:0 0 0 2px #5B4BC4;animation:bxf-fresh 1.2s ease-out 2}
+@keyframes bxf-fresh{0%{box-shadow:0 0 0 6px rgba(91,75,196,.35)}100%{box-shadow:0 0 0 2px #5B4BC4}}
+#images .bxf-row{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff}
+#images .bxf-row:hover{background:#F7F6FB}
+#images .bxf-row-main{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+#images .bxf-row b{font-size:13px;font-weight:600;color:#17162A}
+#images .bxf-row small{font-size:11.5px;color:#6b6a7d}
+#images .bxf-thumb{width:36px;height:36px;border-radius:9px;flex:none}
+#images .bxf-ico{display:grid;place-items:center;padding:8px}
+#images .bxf-row .bxf-acts{opacity:0;transition:opacity .15s}
+#images .bxf-row:hover .bxf-acts,#images .bxf-row:focus-within .bxf-acts{opacity:1}
+#images .bxf-confirm{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#FFF1F0;border-radius:inherit}
+#images .bxf-confirm.is-tile{flex-direction:column;justify-content:center;text-align:center;background:rgba(255,241,240,.97)}
+#images .bxf-confirm p{margin:0;min-width:0;font-size:12px;line-height:1.35;color:#5a2420}
+#images .bxf-confirm p b{display:block;font-weight:700;word-break:break-word}
+#images .bxf-confirm p span{display:block;opacity:.85}
+#images .bxf-confirm > div{display:flex;gap:6px;flex:none}
+#images .bxf-confirm button{height:28px;padding:0 12px;border-radius:14px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+#images .bxf-keep{background:#fff;color:#17162A;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+#images .bxf-del{background:#D93B30;color:#fff}
+#images .bxf-del:disabled{opacity:.6}
+html[data-layout="bubble"] #images .bxf-list{border:0;border-radius:16px;background:var(--bx-soft)}
+html[data-layout="bubble"] #images .bxf-row{background:transparent}
+html[data-layout="bubble"] #images .bxf-row:hover{background:var(--bx-card)}
+html[data-layout="bubble"] #images .bxf-row b{color:var(--bx-ink)}
+html[data-layout="bubble"] #images .bxf-row small{color:var(--bx-mute)}
+html[data-layout="bubble"] #images .bxf-view{background:var(--bx-soft);border-radius:14px}
+html[data-layout="bubble"] #images .bxf-view button{border-radius:11px}
+html[data-layout="bubble"] #images .bxf-view button.is-on{background:var(--bx-card);color:var(--bx-ink)}
+:root[data-mode="dark"] #images .bxf-row{background:transparent}
+:root[data-mode="dark"] #images .bxf-act{background:rgba(40,38,70,.95);color:#e6e4f5}
+:root[data-mode="dark"] #images .bxf-confirm{background:#3a1f22}
+:root[data-mode="dark"] #images .bxf-confirm.is-tile{background:rgba(58,31,34,.97)}
+:root[data-mode="dark"] #images .bxf-confirm p{color:#f6d6d3}
+:root[data-mode="dark"] #images .bxf-keep{background:var(--bx-card,#25233f);color:var(--bx-ink,#eee)}
+:root[data-mode="dark"] #images .bxf-fileface{filter:saturate(.8) brightness(.85)}
+/* in the list the question opens under the row instead of covering it */
+#images .bxf-row{flex-wrap:wrap}
+#images .bxf-confirm:not(.is-tile){position:static;flex:1 0 100%;border-radius:12px;flex-wrap:wrap}
+#images .bxf-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#images .bxf-chip{height:18px;padding:0 7px;border-radius:9px;font-size:10.5px;font-weight:600;display:inline-flex;align-items:center;background:#ECECF2;color:#4B4A5E}
+#images .bxf-chip.tone-ok{background:#DDF3E4;color:#1E7A45}
+#images .bxf-chip.tone-info{background:#E0F2F1;color:#0F766E}
+#images .bxf-chip.tone-warn{background:#FDEBD9;color:#B5561B}
+:root[data-mode="dark"] #images .bxf-chip{filter:brightness(.8) saturate(.9)}
+
+/* ---- account page: at-a-glance summary strip ---- */
+html[data-layout="bubble"] .bx-strip{gap:10px;margin-top:14px}
+html[data-layout="bubble"] .bx-strip .bx-stat{padding:12px 14px;border-radius:16px}
+html[data-layout="bubble"] .bx-strip .bx-stat > span:last-child > span:first-child{font-size:26px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+html[data-layout="bubble"] .bx-strip .bx-stat > span:last-child > span:nth-child(2){font-size:12.5px;margin-top:3px}
+html[data-layout="bubble"] .bx-strip .bx-stat .bx-sub{font-size:11.5px;font-weight:500;opacity:.7;margin-top:1px;color:inherit}
+
+/* ---- account page: Intelligence is its own zone (chat with the account), the profile below is the facts ---- */
+html[data-layout="bubble"] .bx-intelzone{border-radius:26px;padding:12px;background:linear-gradient(160deg,var(--bx-lilac),var(--bx-acc2));box-shadow:inset 0 0 0 1px rgba(91,63,168,.12)}
+html[data-layout="bubble"] .bx-intelzone > .bx-acard,html[data-layout="bubble"] .bx-intelzone #overview{background:transparent;box-shadow:none}
+html[data-layout="bubble"] .bx-profileh{display:flex;align-items:baseline;gap:10px;margin:22px 4px 0;font:600 20px var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-profileh small{font:500 13px var(--bx-text);letter-spacing:0;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-profileh + .bx-board,html[data-layout="bubble"] .bx-profileh + .bx-stack{margin-top:10px}
+
+/* ---- account page: one card pattern for every profile section (icon chip, title, count, action; rows like contacts) ---- */
+html[data-layout="bubble"] .bx-stack > .bx-acard{--p-bg:var(--bx-soft);--p-ink:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-stack > #team{--p-bg:var(--bx-lilac);--p-ink:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .bx-stack > #customers{--p-bg:var(--bx-mint);--p-ink:var(--bx-mint-ink)}
+html[data-layout="bubble"] .bx-stack > #activities{--p-bg:var(--bx-butter);--p-ink:var(--bx-butter-ink)}
+html[data-layout="bubble"] .bx-stack > #opportunities{--p-bg:var(--bx-butter);--p-ink:var(--bx-butter-ink)}
+html[data-layout="bubble"] .bx-stack > #links{--p-bg:var(--bx-peach);--p-ink:var(--bx-peach-ink)}
+html[data-layout="bubble"] .bx-stack > #images{--p-bg:var(--bx-sky);--p-ink:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bx-stack > #notes{--p-bg:var(--bx-sky);--p-ink:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bx-stack > .bx-acard .bx-acard-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--p-bg);color:var(--p-ink)}
+html[data-layout="bubble"] .bx-stack > .bx-acard .bx-acard-h{align-items:center}
+html[data-layout="bubble"] .bx-stack > .bx-acard .bx-acard-h h2{font-size:16px}
+html[data-layout="bubble"] .bx-stack > .bx-acard .bx-acard-b{padding-top:8px}
+
+/* ---- date separators in the notes list (Today, Yesterday, This week ...): small muted label + thin line, foldable ---- */
+.nl-dategroup{display:flex;flex-direction:column;gap:inherit}
+.nl-datehead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:5px;width:100%;padding:6px 2px 4px;border:0;background:var(--bx-card,var(--color-surface,#fff));
+  color:var(--bx-mute,#8a8a99);font:700 10.5px/1 var(--bx-text,inherit);letter-spacing:.07em;text-transform:uppercase;cursor:pointer;text-align:left}
+.nl-datehead:hover{color:var(--bx-ink,inherit)}
+.nl-datehead i{flex:1;height:1px;background:var(--bx-line,rgba(128,128,128,.25))}
+.nl-datehead b{min-width:16px;height:16px;padding:0 5px;border-radius:8px;background:var(--bx-soft,rgba(128,128,128,.15));color:var(--bx-ink2,inherit);font:700 9.5px/16px var(--bx-text,inherit);text-align:center;letter-spacing:0}
+.nl-datehead:focus-visible{outline:2px solid var(--bx-acc,#4f46e5);outline-offset:1px;border-radius:6px}
+/* note header: the date and "updated …" each stay on one line */
+html[data-layout="bubble"] .bx-nmeta{flex-wrap:wrap;row-gap:2px}
+html[data-layout="bubble"] .bx-nmeta > span{white-space:nowrap}
+/* date group header: never touches the first card (the selected card's ring sits outside its border) */
+.nl-datehead{margin-bottom:6px;padding-top:8px}
+.nl-dategroup + .nl-dategroup{margin-top:4px}
+/* counts sit centred just above their own icon: never over the icon or the next button */
+html[data-layout="bubble"] [data-notes-list] .bx-acctseg{margin-top:6px}
+html[data-layout="bubble"] [data-notes-list] .bx-acctseg i{top:-10px;right:auto;left:50%;transform:translateX(-50%)}

@@ -1,0 +1,147 @@
+/**
+ * AI Settings API
+ * Ollama configuration and model management
+ */
+import { apiClient } from './client';
+
+export interface OutreachPrompt {
+  id: string;
+  name: string;
+  prompt: string;
+}
+
+export interface LinkedInOutreachTemplate {
+  id: string;
+  name: string;
+  content: string;
+}
+
+export interface AISettings {
+  ollama_base_url: string;
+  chat_model: string;
+  embedding_model: string;
+  rewrite_prompt_de: string;
+  rewrite_prompt_en: string;
+  summary_prompt: string;
+  manager_report_prompt: string;
+  action_item_summary_prompt: string;
+  title_prompt_de: string;
+  title_prompt_en: string;
+  rag_chat_prompt: string;
+  classification_prompt: string;
+  /** Per-document digest used when summarizing a note with document attachments. */
+  document_summary_prompt: string;
+  /** Manager-report chat suggested questions, one per line. */
+  manager_report_quick_prompts: string;
+  /** LinkedIn outreach prompts, message templates and product tags. */
+  linkedin_outreach_prompts?: OutreachPrompt[];
+  linkedin_outreach_templates?: LinkedInOutreachTemplate[];
+  linkedin_outreach_products?: LinkedInOutreachTemplate[];
+}
+
+export interface OllamaConnectionStatus {
+  connected: boolean;
+  available_models: string[];
+  error?: string;
+}
+
+export interface RecommendedModel {
+  name: string;
+  label: string;
+  size: string;
+  description: string;
+  rank: number | null;
+  medal: string;
+  de: number | null;
+  en: number | null;
+  summary: number | null;
+  long_context: number | null;
+  speed: number | null;
+  overall: string | null;
+}
+
+export interface ModelPullStatus {
+  status: 'success' | 'error';
+  model_name: string;
+  progress?: number;
+  error?: string;
+}
+
+export const getAISettings = async (): Promise<AISettings> => {
+  const response = await apiClient.get('/ai-settings');
+  return response.data;
+};
+
+export const updateAISettings = async (settings: Partial<AISettings>): Promise<AISettings> => {
+  const response = await apiClient.put('/ai-settings', settings);
+  return response.data;
+};
+
+export const resetAIPrompts = async (): Promise<AISettings> => {
+  const response = await apiClient.post('/ai-settings/reset-prompts');
+  return response.data;
+};
+
+export const critiquePrompt = async (prompt: string): Promise<{ critique: string }> => {
+  const response = await apiClient.post('/ai-settings/critique-prompt', { prompt });
+  return response.data;
+};
+
+export const checkOllamaStatus = async (timeoutMs?: number): Promise<OllamaConnectionStatus> => {
+  const response = await apiClient.get('/ai-settings/ollama-status', timeoutMs ? { timeout: timeoutMs } : undefined);
+  return response.data;
+};
+
+export const testOllamaConnection = async (url: string): Promise<OllamaConnectionStatus> => {
+  const response = await apiClient.post('/ai-settings/test-connection', null, { params: { url } });
+  return response.data;
+};
+
+export const getRecommendedModels = async (): Promise<{ models: RecommendedModel[] }> => {
+  const response = await apiClient.get('/ai-settings/recommended-models');
+  return response.data;
+};
+
+export const pullModel = async (modelName: string): Promise<ModelPullStatus> => {
+  const response = await apiClient.post('/ai-settings/pull-model', { model_name: modelName }, { timeout: 600000 }); // 10 min timeout
+  return response.data;
+};
+
+export const deleteModel = async (modelName: string): Promise<{ status: string; message: string }> => {
+  const response = await apiClient.delete('/ai-settings/delete-model', { params: { model_name: modelName } });
+  return response.data;
+};
+
+// ── Per-feature model routing (external providers, flag `ai_external_features`) ──
+export interface FeatureModelFeature {
+  id: string;
+  label: string;
+  description: string;
+  provider_id: string | null;
+  model: string | null;
+}
+
+export interface FeatureModelProvider {
+  id: string;
+  label: string;
+  kind: 'ollama' | 'openai' | 'anthropic' | 'bob';
+  models: string[];
+}
+
+export interface FeatureModelsResponse {
+  enabled: boolean;
+  features: FeatureModelFeature[];
+  providers: FeatureModelProvider[];
+}
+
+export type FeatureModelRoutes = Record<string, { provider_id: string | null; model: string | null }>;
+
+export const getFeatureModels = async (): Promise<FeatureModelsResponse> => {
+  const response = await apiClient.get('/ai-settings/feature-models');
+  return response.data;
+};
+
+export const saveFeatureModels = async (routes: FeatureModelRoutes): Promise<FeatureModelsResponse> => {
+  const response = await apiClient.put('/ai-settings/feature-models', { routes });
+  return response.data;
+};

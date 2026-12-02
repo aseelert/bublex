@@ -1,0 +1,21 @@
+/* "Since your last visit" card at the top of the notes list: soft lilac bubble, small, closeable. */
+.bx-since{position:relative;margin:2px 0 0;padding:10px 12px 10px;border-radius:18px 18px 18px 6px;background:var(--bx-lilac,#EDE9FE);color:var(--bx-ink,#17162A);font-family:var(--bx-text,inherit);font-size:12px}
+.bx-since.is-plain{background:var(--bx-soft,#F7F6FA);border:1px solid rgba(128,128,128,.25);border-radius:12px}
+.bx-since header{display:flex;align-items:center;gap:6px}
+.bx-since header b{font:600 13px var(--bx-text,inherit);flex:1}
+.bx-since-x{width:22px;height:22px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:rgba(255,255,255,.55);color:var(--bx-ink2,#4B4A63)}
+.bx-since-x:hover{background:var(--bx-card,#fff)}
+.bx-since-sum{margin:3px 0 6px;color:var(--bx-mute,#6B6A80)}
+.bx-since ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.bx-since li button{width:100%;display:flex;align-items:baseline;gap:6px;text-align:left;border:0;border-radius:10px;padding:4px 6px;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.bx-since li button:hover{background:rgba(255,255,255,.6)}
+.bx-since-kind{flex:none;font-weight:600;color:var(--bx-acc-ink,#3730A3);font-size:11px}
+.bx-since-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bx-since-date{flex:none;color:var(--bx-mute,#6B6A80);font-size:11px}
+.bx-since-more{margin:3px 6px 0;color:var(--bx-mute,#6B6A80);font-size:11px}
+.bx-since-ok{margin-top:6px;border:0;border-radius:999px;padding:4px 12px;font:600 11px var(--bx-text,inherit);cursor:pointer;background:var(--bx-card,#fff);color:var(--bx-acc-ink,#3730A3)}
+.bx-since-ok:hover{background:var(--bx-acc,#4F46E5);color:#fff}
+:root[data-mode="dark"] .bx-since{background:rgba(139,124,246,.16)}
+:root[data-mode="dark"] .bx-since.is-plain{background:rgba(255,255,255,.05)}
+:root[data-mode="dark"] .bx-since-x,:root[data-mode="dark"] .bx-since-ok{background:rgba(255,255,255,.1);color:inherit}
+:root[data-mode="dark"] .bx-since li button:hover{background:rgba(255,255,255,.1)}

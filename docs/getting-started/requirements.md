@@ -1,0 +1,62 @@
+# Requirements
+
+Bublex runs on your own computer. Before you install it, check that you have the few tools it needs. Everything on this page is free.
+
+## What you need
+
+| Tool | Version | What it is for |
+|---|---|---|
+| **Python** | 3.11 | Runs the Bublex backend. The setup script looks for exactly Python 3.11. |
+| **Node.js** (with npm) | 18 or newer | Runs the web interface. |
+| **Git** | any recent version | Downloads Bublex and its updates. |
+| **Ollama** | latest | Runs the AI models on your computer. |
+
+Where to get them:
+
+| | macOS | Windows |
+|---|---|---|
+| Python 3.11 | `brew install python@3.11` or [python.org](https://www.python.org/downloads/) | [python.org](https://www.python.org/downloads/) or `winget` |
+| Node.js | `brew install node` or [nodejs.org](https://nodejs.org/) | [nodejs.org](https://nodejs.org/) or `winget` |
+| Git | `brew install git` or the Xcode Command Line Tools | [git-scm.com](https://git-scm.com/) or `winget` |
+| Ollama | [ollama.com](https://ollama.com) or `brew install ollama` | [ollama.com](https://ollama.com) |
+
+Check that everything is installed:
+
+```bash
+python3 --version   # 3.11.x  (on Windows: python --version)
+node --version      # v18 or newer
+npm --version
+git --version
+ollama --version
+```
+
+## The two AI models
+
+Bublex uses two models from Ollama: one that writes text (summaries, rewrites, answers) and one that turns text into numbers for search by meaning. Download them once:
+
+```bash
+ollama pull llama3.2            # writes text
+ollama pull mxbai-embed-large   # search by meaning
+ollama list                     # both should be listed
+```
+
+!!! tip "Choosing a writing model"
+    `llama3.2` is small and quick. Larger models such as `qwen2.5` give better results for mixed German and English notes. Pull any model you like and pick it later in **Settings → AI & prompts**. Keep `mxbai-embed-large` as the search model unless you know why you want another one: if you change it, all notes have to be indexed again.
+
+You can also use Claude or an OpenAI-compatible service with your own API key instead of the local model, for some or all AI features. That is optional and off by default; see [AI in your notes](../features/ai-services.md).
+
+## Memory and disk
+
+| | Recommendation |
+|---|---|
+| **Memory** | 16 GB recommended. 8 GB runs the app, but local AI models need room. |
+| **Disk** | A few GB. Models are 1 to 5 GB each (`llama3.2` about 2 GB, `mxbai-embed-large` about 670 MB), plus the Python and Node packages. |
+| **Graphics** | Optional. On Apple Silicon Ollama uses the graphics chip automatically, which makes answers much faster. |
+
+!!! warning "Keep Ollama running"
+    Bublex talks to Ollama at `http://localhost:11434`. If Ollama is not running, the AI buttons show an error. Your notes are still saved and the rest of the app works. On macOS the Ollama menu bar app keeps it running; on Windows it runs in the background after install.
+
+## Next step
+
+- [Install on macOS](install-macos.md)
+- [Install on Windows](install-windows.md)

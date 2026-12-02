@@ -1,0 +1,358 @@
+/**
+ * Theme CSS Variables
+ *
+ * This file defines all theme-related CSS custom properties (variables) that can be
+ * dynamically changed via JavaScript for theme customization.
+ *
+ * Usage in components:
+ * - Use Tailwind classes that reference these variables (e.g., bg-primary, text-primary)
+ * - For custom styles, use var(--color-primary) directly
+ *
+ * To change theme: Update these CSS variables via JavaScript
+ */
+
+
+:root {
+  /* ============================================
+     PRIMARY BRAND COLORS
+     ============================================ */
+  --color-primary: #0f62fe;
+  --color-primary-hover: #0353e9;
+  --color-primary-light: #e0f2fe;
+  --color-primary-dark: #0a3d91;
+  
+  /* ============================================
+     SECONDARY COLORS
+     ============================================ */
+  --color-secondary: #24a148;
+  --color-secondary-hover: #1e8a3c;
+  --color-secondary-light: #e8f5e9;
+  
+  /* ============================================
+     SEMANTIC COLORS
+     ============================================ */
+  --color-success: #24a148;
+  --color-success-hover: #1e8a3c;
+  --color-success-light: #e8f5e9;
+  --color-success-dark: #1b7f38;
+  
+  --color-warning: #f59e0b;
+  --color-warning-hover: #d97706;
+  --color-warning-light: #fef3c7;
+  --color-warning-dark: #b45309;
+  
+  --color-error: #dc2626;
+  --color-error-hover: #b91c1c;
+  --color-error-light: #fee2e2;
+  --color-error-dark: #991b1b;
+  
+  --color-info: #2563eb;
+  --color-info-hover: #1d4ed8;
+  --color-info-light: #dbeafe;
+  --color-info-dark: #1e40af;
+  
+  /* ============================================
+     HIGHLIGHT COLORS (for content highlighting)
+     ============================================ */
+  --color-highlight-product: #2563eb;
+  --color-highlight-product-bg: #eff6ff;
+  --color-highlight-competitor: #dc2626;
+  --color-highlight-competitor-bg: #fee2e2;
+  --color-highlight-email: #10b981;
+  --color-highlight-email-decoration: #10b981;
+  --color-highlight-link: #2563eb;
+  --color-highlight-link-decoration: #2563eb;
+  
+  /* ============================================
+     STATUS COLORS (for Kanban, action items, etc.)
+     ============================================ */
+  /* Open - Blue */
+  --color-status-open: #dbeafe;
+  --color-status-open-header: rgba(37, 99, 235, 0.08);
+  --color-status-open-border: rgba(37, 99, 235, 0.25);
+  --color-status-open-light: #eff6ff;
+  --color-status-open-dark: #1e40af;
+  
+  /* In Progress - Orange */
+  --color-status-progress: #fed7aa;
+  --color-status-progress-header: rgba(249, 115, 22, 0.08);
+  --color-status-progress-border: rgba(249, 115, 22, 0.25);
+  --color-status-in-progress: #f97316;
+  --color-status-in-progress-light: #ffedd5;
+  --color-status-in-progress-dark: #c2410c;
+  
+  /* Completed - Green */
+  --color-status-completed: #d1fae5;
+  --color-status-completed-header: rgba(34, 197, 94, 0.08);
+  --color-status-completed-border: rgba(34, 197, 94, 0.25);
+  --color-status-completed-light: #dcfce7;
+  --color-status-completed-dark: #15803d;
+  
+  /* Cancelled - Keep as light red/pink */
+  --color-status-cancelled: #fecaca;
+  --color-status-cancelled-header: rgba(239, 68, 68, 0.08);
+  --color-status-cancelled-border: rgba(239, 68, 68, 0.25);
+  --color-status-cancelled-light: #fee2e2;
+  --color-status-cancelled-dark: #991b1b;
+  
+  /* ============================================
+     MEETING TYPE COLORS
+     ============================================ */
+  --color-meeting-internal: #48484a;
+  --color-meeting-internal-light: #f5f5f7;
+  --color-meeting-internal-dark: #1d1d1f;
+  
+  --color-meeting-online: #2563eb;
+  --color-meeting-online-light: #dbeafe;
+  --color-meeting-online-dark: #1e40af;
+  
+  --color-meeting-onsite: #24a148;
+  --color-meeting-onsite-light: #e8f5e9;
+  --color-meeting-onsite-dark: #1b7f38;
+  
+  --color-meeting-partner: #9333ea;
+  --color-meeting-partner-light: #f3e8ff;
+  --color-meeting-partner-dark: #7e22ce;
+
+  /* New note-type taxonomy (5 values): internal / customer / onsite /
+     partner / generic. The legacy meeting-internal / online / onsite /
+     partner tokens above are intentionally left unchanged.
+     - customer (Customer, remote): reuses the prior online hue (blue).
+       text-meeting-customer-dark (#1e40af) on bg #dbeafe ~ 8:1 contrast.
+     - onsite (On-site Customer): keeps its existing dark/onsite hue (green);
+       reuses --color-meeting-onsite-* defined above.
+     - generic (Generic, no interaction): neutral gray; dark text (#3a3a3c)
+       on light bg (#f5f5f7) yields >= 4.5:1 contrast for accessibility. */
+  --color-meeting-customer: #2563eb;
+  --color-meeting-customer-light: #dbeafe;
+  --color-meeting-customer-dark: #1e40af;
+
+  --color-meeting-email: #b45309;
+  --color-meeting-email-light: #fef3c7;
+  --color-meeting-email-dark: #92400e;
+
+  --color-meeting-generic: #6e6e73;
+  --color-meeting-generic-light: #f5f5f7;
+  --color-meeting-generic-dark: #3a3a3c;
+
+  /* ============================================
+     TECH SALES BADGE COLOR
+     ============================================ */
+  --color-techsales-badge: #9333ea;
+  --color-techsales-badge-light: #f3e8ff;
+  --color-techsales-badge-dark: #7e22ce;
+  
+  /* ============================================
+     CHART COLORS
+     ============================================ */
+  --color-chart-primary: #2563eb;
+  --color-chart-secondary: #24a148;
+  --color-chart-tertiary: #9333ea;
+  --color-chart-quaternary: #f59e0b;
+  --color-chart-quinary: #6e6e73;
+  
+  /* ============================================
+     PRODUCT HIGHLIGHT COLORS
+     ============================================ */
+  --color-product-own: #2563eb;
+  --color-product-own-light: #dbeafe;
+  --color-product-competitor: #dc2626;
+  --color-product-competitor-light: #fee2e2;
+  
+  /* ============================================
+     GRAY SCALE (Apple-inspired)
+     ============================================ */
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f5f5f7;
+  --color-gray-200: #e5e5ea;
+  --color-gray-300: #d2d2d7;
+  --color-gray-400: #aeaeb2;
+  --color-gray-500: #8e8e93;
+  --color-gray-600: #6e6e73;
+  --color-gray-700: #48484a;
+  --color-gray-800: #3a3a3c;
+  --color-gray-900: #1d1d1f;
+  
+  /* ============================================
+     BACKGROUND COLORS
+     ============================================ */
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f5f5f7;
+  --color-bg-tertiary: #fafafa;
+  --color-bg-overlay: rgba(0, 0, 0, 0.5);
+  --color-bg-overlay-light: rgba(0, 0, 0, 0.2);
+  
+  /* ============================================
+     TEXT COLORS
+     ============================================ */
+  --color-text-primary: #1d1d1f;
+  --color-text-secondary: #6e6e73;
+  --color-text-tertiary: #8e8e93;
+  --color-text-quaternary: #aeaeb2;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #0f62fe;
+  --color-text-link-hover: #0353e9;
+  
+  /* ============================================
+     BORDER COLORS
+     ============================================ */
+  --color-border-light: #e5e5ea;
+  --color-border-medium: #d2d2d7;
+  --color-border-dark: #aeaeb2;
+  --color-border-focus: #0f62fe;
+  
+  /* ============================================
+     TYPOGRAPHY
+     ============================================ */
+  
+  /* Font Families */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, "Cascadia Code", "Courier New", monospace;
+  
+  /* Font Sizes */
+  --font-size-tiny: 0.625rem;      /* 10px */
+  --font-size-mini: 0.6875rem;     /* 11px */
+  --font-size-xs: 0.75rem;         /* 12px */
+  --font-size-sm: 0.875rem;        /* 14px */
+  --font-size-base: 1rem;          /* 16px */
+  --font-size-lg: 1.125rem;        /* 18px */
+  --font-size-xl: 1.25rem;         /* 20px */
+  --font-size-2xl: 1.5rem;         /* 24px */
+  --font-size-3xl: 1.875rem;       /* 30px */
+  --font-size-4xl: 2.25rem;        /* 36px */
+  --font-size-5xl: 3rem;           /* 48px */
+  --font-size-6xl: 3.75rem;        /* 60px */
+  
+  /* Line Heights */
+  --line-height-tight: 1.1;
+  --line-height-snug: 1.3;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.6;
+  --line-height-loose: 2;
+  
+  /* Font Weights */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  
+  /* Letter Spacing */
+  --letter-spacing-tight: -0.01em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.025em;
+  
+  /* ============================================
+     SPACING & SIZING
+     ============================================ */
+  
+  /* Base Spacing Scale (matches Tailwind) */
+  --space-0: 0;
+  --space-px: 1px;
+  --space-0-5: 0.125rem;   /* 2px */
+  --space-1: 0.25rem;      /* 4px */
+  --space-1-5: 0.375rem;   /* 6px */
+  --space-2: 0.5rem;       /* 8px */
+  --space-2-5: 0.625rem;   /* 10px */
+  --space-3: 0.75rem;      /* 12px */
+  --space-3-5: 0.875rem;   /* 14px */
+  --space-4: 1rem;         /* 16px */
+  --space-5: 1.25rem;      /* 20px */
+  --space-6: 1.5rem;       /* 24px */
+  --space-7: 1.75rem;      /* 28px */
+  --space-8: 2rem;         /* 32px */
+  --space-9: 2.25rem;      /* 36px */
+  --space-10: 2.5rem;      /* 40px */
+  --space-11: 2.75rem;     /* 44px */
+  --space-12: 3rem;        /* 48px */
+  --space-14: 3.5rem;      /* 56px */
+  --space-16: 4rem;        /* 64px */
+  --space-20: 5rem;        /* 80px */
+  --space-24: 6rem;        /* 96px */
+  --space-28: 7rem;        /* 112px */
+  --space-32: 8rem;        /* 128px */
+  
+  /* Component-Specific Sizes */
+  --size-topnav-height: 70px;
+  --size-sidebar-width: 16rem;        /* 256px */
+  --size-kanban-column: 300px;
+  --size-modal-sm: 400px;
+  --size-modal-md: 500px;
+  --size-modal-lg: 600px;
+  --size-modal-xl: 800px;
+  --size-modal-2xl: 1024px;
+  --size-modal-max: 1280px;
+  
+  /* Icon Sizes */
+  --size-icon-xs: 12px;
+  --size-icon-sm: 16px;
+  --size-icon-md: 20px;
+  --size-icon-lg: 24px;
+  --size-icon-xl: 32px;
+  
+  /* ============================================
+     BORDER RADIUS
+     ============================================ */
+  --radius-none: 0;
+  --radius-sm: 0.25rem;    /* 4px */
+  --radius-md: 0.375rem;   /* 6px */
+  --radius-lg: 0.5rem;     /* 8px */
+  --radius-xl: 0.75rem;    /* 12px */
+  --radius-2xl: 1rem;      /* 16px */
+  --radius-3xl: 1.5rem;    /* 24px */
+  --radius-full: 9999px;
+  
+  /* ============================================
+     SHADOWS
+     ============================================ */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --shadow-xl: 0 8px 32px rgba(0, 0, 0, 0.16);
+  --shadow-2xl: 0 16px 48px rgba(0, 0, 0, 0.20);
+  --shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+  
+  /* Apple-style shadows */
+  --shadow-apple: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-apple-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
+  
+  /* ============================================
+     TRANSITIONS
+     ============================================ */
+  --transition-fast: 150ms;
+  --transition-base: 200ms;
+  --transition-slow: 300ms;
+  --transition-slower: 500ms;
+  
+  --transition-timing: cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* ============================================
+     Z-INDEX SCALE
+     ============================================ */
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-popover: 1060;
+  --z-tooltip: 1070;
+  --z-notification: 1080;
+  --z-max: 9999;
+}
+
+/* ============================================
+   DESIGN TOKENS
+   `candy` is the only template: these :root defaults are the production look.
+   ============================================ */
+:root {
+  /* text/icon colour drawn on a --color-primary fill (WCAG). */
+  --color-on-accent: #ffffff;
+  /* brand wordmark: candy = blue→purple gradient */
+  --color-brand-wordmark: linear-gradient(90deg, #2563eb, #9333ea);
+  --color-brand-wordmark-solid: transparent;
+  /* Plain Tailwind `gray-*` backing vars. Defaults == Tailwind's own gray
+     palette so the default look is unchanged. */
+  --g-50:#f9fafb; --g-100:#f3f4f6; --g-200:#e5e7eb; --g-300:#d1d5db; --g-400:#9ca3af;
+  --g-500:#6b7280; --g-600:#4b5563; --g-700:#374151; --g-800:#1f2937; --g-900:#111827;
+}
+

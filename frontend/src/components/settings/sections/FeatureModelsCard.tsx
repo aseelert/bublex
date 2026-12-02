@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Check } from 'lucide-react';
+import { getFeatureModels, saveFeatureModels } from '../../../services/api/ai-settings.api';
+import type { FeatureModelsResponse } from '../../../services/api/ai-settings.api';
+import BxSelect from '../../common/BxSelect';
+
+type Routes = Record<string, { provider_id: string | null; model: string | null }>;
+
+/** Settings card: which provider and model each AI feature uses. */
+export function FeatureModelsCard() {
+  const [data, setData] = useState<FeatureModelsResponse | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const load = () => { getFeatureModels().then(setData).catch(() => setMissing(true)); };
+    load();
+    // A provider added or removed in "External AI providers" (or the Bubbler) changes the choices here
+    window.addEventListener('agent-providers-changed', load);
+    return () => { window.clearTimeout(timer.current); window.removeEventListener('agent-providers-changed', load); };
+  }, []);
+
+  const persist = useCallback(async (featureId: string, provider_id: string | null, model: string | null) => {
+    if (!data) return;
+    const next: FeatureModelsResponse = {
+      ...data,
+      features: data.features.map((f) => (f.id === featureId ? { ...f, provider_id, model } : f)),
+    };
+    setData(next);
+    const routes: Routes = {};
+    next.features.forEach((f) => { routes[f.id] = { provider_id: f.provider_id, model: f.model }; });
+    try {
+      const res = await saveFeatureModels(routes);
+      setData(res);
+      setError(null);
+      setSaved(true);
+      window.dispatchEvent(new Event('feature-models-changed'));
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setSaved(false), 2000);
+    } catch {
+      setError('Could not save');
+    }
+  }, [data]);
+
+  if (missing || !data) return null;
+
+  const providerOf = (id: string | null) => data.providers.find((p) => p.id === id);
+  const local = data.providers.find((p) => p.kind === 'ollama');
+  const anyExternal = data.features.some((f) => {
+    const p = providerOf(f.provider_id);
+    return p && p.kind !== 'ollama';
+  });
+
+  return (
+    <div className="bz-card bz-ai-feature-models" data-testid="feature-models-card">
+      <div className="bz-card-h">
+        <h3>Models per feature</h3>
+        {saved && <span className="bz-status" role="status"><Check className="w-3.5 h-3.5" /> Saved</span>}
+        {error && <span className="bz-status bz-status-off" role="alert">{error}</span>}
+      </div>
+      {!data.enabled && (
+        <p className="bz-sub">
+          Only the local model is used. Turn on External models for AI features in{' '}
+          <Link to="/settings?section=admin">Admin</Link>.
+        </p>
+      )}
+      {data.enabled && anyExternal && (
+        <p className="bz-sub">The note text of features set to an external provider is sent to that provider.</p>
+      )}
+      {data.features.map((f) => {
+        const p = providerOf(f.provider_id) ?? local;
+        const models = p?.models ?? [];
+        const model = f.model ?? '';
+        const options = model && !models.includes(model) ? [model, ...models] : models;
+        const external = !!p && p.kind !== 'ollama';
+        return (
+          <div className="bz-srow" key={f.id} data-feature={f.id}>
+            <div className="bz-tx"><b>{f.label}</b><small>{f.description}</small></div>
+            <div className="bz-ctl">
+              <BxSelect
+                className="bz-pill"
+                aria-label={`${f.label} provider`}
+                disabled={!data.enabled}
+                value={p?.id ?? ''}
+                onChange={(e) => {
+                  const np = providerOf(e.target.value);
+                  persist(f.id, e.target.value || null, np?.models[0] ?? null);
+                }}
+              >
+                {data.providers.map((pr) => <option key={pr.id} value={pr.id}>{pr.label}</option>)}
+              </BxSelect>
+              <BxSelect
+                className="bz-pill"
+                aria-label={`${f.label} model`}
+                disabled={!data.enabled}
+                value={model}
+                onChange={(e) => persist(f.id, p?.id ?? null, e.target.value || null)}
+              >
+                {!model && <option value="">Default</option>}
+                {options.map((m) => <option key={m} value={m}>{m}</option>)}
+              </BxSelect>
+              <small style={{ color: 'var(--bx-peach-ink, #b45309)', minWidth: 104, visibility: external && data.enabled ? 'visible' : 'hidden' }}>Text goes to {p?.label}</small>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

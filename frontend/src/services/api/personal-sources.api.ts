@@ -1,0 +1,427 @@
+import { apiClient } from './client';
+
+/** Personal sources (local markdown wiki, PreSales Loop, Bob Shell), flag personal_sources. */
+export interface PersonalSourcesConfig {
+  wiki: {
+    enabled: boolean;
+    path: string;
+    plays_file: string;
+    org_chart_file: string;
+    /** Older settings only: read as the org chart account when org_chart_account is empty. */
+    plays_account?: string;
+    org_chart_account?: string;
+    extra_paths?: string[];
+  };
+  presales_loop: { enabled: boolean; path: string };
+  bob: { enabled: boolean; db_file: string };
+  /** Source key (wiki page slug or source account name) to Bublex account id; -1 = don't sync. Sent in full, replaces the stored map. */
+  account_map: Record<string, number>;
+  /** Short name to the long names it stands for, e.g. {"uc": ["umbrella"]}, used by name matching. Sent in full. Missing = {}. */
+  account_aliases?: Record<string, string[]>;
+  /** Who Ask and the playbooks help, e.g. "You help a seller at your company". */
+  ask?: { team: string; role: string };
+  owner_person_id: number | null;
+  skills_folders?: string[];
+  playbook_skills?: string[];
+  news?: { feeds: NewsFeed[]; max_age_hours?: number };
+  /** The token is not part of the config: it lives in the system credential store (setMondayToken). */
+  monday?: { me: string; boards: MondayBoard[] };
+  schedule?: { enabled?: boolean; day?: string; time?: string };
+  documents?: { folders: DocumentFolder[] };
+}
+
+export interface DocumentFolder {
+  path: string;
+  /** Bublex account for the whole folder; without one, each subfolder names an account. */
+  account?: string;
+}
+
+export interface MondayBoard {
+  id: string;
+  /** Bublex account for the whole board, or */
+  account?: string;
+  /** a column whose value names the account per item */
+  account_column?: string;
+}
+
+export interface NewsFeed {
+  name: string;
+  url: string;
+  /** ["*"] for every account, or Bublex account names */
+  accounts?: string[];
+}
+
+export interface PersonalSourcesStatus {
+  wiki: { found: boolean; account_pages: number; people_pages: number; next_actions: number; plays: number };
+  presales_loop: { found: boolean; entries: number; todos: number; planned: number; review_pages: number };
+  bob: { found: boolean; open_tasks: number };
+  documents?: { folders: number; found: boolean[]; indexed: number; embedded?: number; updated_at: string | null };
+  monday?: { token_set: boolean; token_stored_in: string };
+}
+
+export interface DocumentsSyncReport {
+  files: number;
+  read: number;
+  unchanged: number;
+  cloud_only: number;
+  too_large: number;
+  unreadable: number;
+  no_account: string[];
+  embedded?: number;
+  passages?: number;
+  removed?: number;
+  embed_errors?: number;
+  missing_folders: string[];
+}
+
+export interface PersonalSources {
+  enabled: boolean;
+  config: PersonalSourcesConfig;
+  status: PersonalSourcesStatus | null;
+  config_file: string;
+}
+
+export interface PersonalSourcesSyncReport {
+  dry_run: boolean;
+  matched: Record<string, string>;
+  skipped: string[];
+  created: Record<string, number>;
+  updated: Record<string, number>;
+  documents?: DocumentsSyncReport;
+}
+
+export interface LedgerEntry {
+  id: string;
+  date: string;
+  account: string;
+  type: string;
+  outcome: string;
+  role: string;
+  title: string;
+  notes?: string;
+  source?: string;
+}
+
+export interface PresalesLoopSummary {
+  found: boolean;
+  entries: number;
+  by_type: Record<string, number>;
+  by_outcome: Record<string, number>;
+  by_account: Record<string, number>;
+  by_role: Record<string, number>;
+  by_month: Record<string, number>;
+  recent: LedgerEntry[];
+  todos: { key: string; label: string; account: string | null }[];
+  planned: { date: string | null; account: string | null; title: string }[];
+  pages: { kind: string; slug: string; title: string; markdown: string }[];
+  review: PresalesReview | null;
+}
+
+export interface Ratio {
+  n: number;
+  d: number;
+  open?: number;
+  stopped?: number;
+  pct: number | null;
+  small_sample?: boolean;
+}
+
+/** Output of the PreSales Loop's own `loop.py review --json` (KPIs and goal checks). */
+export interface PresalesReview {
+  ok: boolean;
+  reason?: string;
+  period?: string;
+  needs?: number;
+  metrics?: {
+    dn: Ratio; qual: Ratio; tw: Ratio; deals: Ratio; nd: Ratio;
+    events: number; reg: number; att: number; eng: number;
+    cust: string[];
+    src: { opps: number; meet: number; held: number };
+    assets: { built: number; reused: number };
+    dnTrend?: { q: string; n: number; d: number }[];
+  };
+  goals?: {
+    title: string;
+    sub?: string;
+    met: number;
+    n: number;
+    band: string;
+    checks: { label: string; status: string; kind: string; a?: number | null; t?: number | null; text?: string }[];
+  }[];
+}
+
+export interface WikiPerson {
+  name: string;
+  org: string | null;
+  unit_title: string | null;
+  customer_id: number | null;
+}
+
+export interface AccountWiki {
+  found: boolean;
+  reason?: string;
+  slug?: string;
+  title?: string;
+  markdown?: string;
+  people?: WikiPerson[];
+  plays?: { play: string; label: string; why: string; people: WikiPerson[] }[];
+}
+
+export const getPersonalSources = async (): Promise<PersonalSources> => (await apiClient.get('/personal-sources')).data;
+
+export const updatePersonalSources = async (config: Partial<PersonalSourcesConfig>): Promise<PersonalSources> =>
+  (await apiClient.put('/personal-sources', config)).data;
+
+export type AccountMatchState = 'mapped' | 'auto' | 'skipped' | 'unmatched';
+
+/** One account found in a source, with what it is matched to. */
+export interface SourceAccount {
+  /** Wiki page slug or source account name: the key in account_map. */
+  key: string;
+  title: string;
+  source: 'wiki' | 'presales_loop' | 'monday';
+  /** Explicit entry in account_map: a Bublex account id, -1 = don't sync, null = none. */
+  mapped: number | null;
+  /** What name matching would pick without an entry. */
+  auto: { id: number; name: string } | null;
+  state: AccountMatchState;
+}
+
+export interface AccountMatches {
+  /** Bublex accounts, sorted by name. */
+  accounts: { id: number; name: string }[];
+  sources: SourceAccount[];
+}
+
+export const getAccountMatches = async (): Promise<AccountMatches> =>
+  (await apiClient.get('/personal-sources/account-matches')).data;
+
+/** Stores the monday.com token in the system credential store; it is never sent back by any endpoint. */
+export const setMondayToken = async (token: string): Promise<{ token_set: boolean; stored_in: string }> =>
+  (await apiClient.put('/personal-sources/monday/token', { token })).data;
+
+/** Tries one feed URL before it is saved (one request, same safety rules as the sync): reachable and readable as RSS/Atom? */
+export interface FeedCheckResult { ok: boolean; items?: number; latest_title?: string; latest_date?: string | null; error?: string }
+export const checkNewsFeed = async (url: string): Promise<FeedCheckResult> =>
+  (await apiClient.post('/personal-sources/news/check', { url })).data;
+
+export const testMondayToken = async (): Promise<{ ok: boolean; name?: string | null; error?: string }> =>
+  (await apiClient.post('/personal-sources/monday/test')).data;
+
+export const deleteMondayToken = async (): Promise<{ token_set: boolean }> =>
+  (await apiClient.delete('/personal-sources/monday/token')).data;
+
+export const syncPersonalSources = async (dryRun: boolean, sources?: string[]): Promise<PersonalSourcesSyncReport> =>
+  (await apiClient.post('/personal-sources/sync', { dry_run: dryRun, sources })).data;
+
+export const getPresalesLoop = async (): Promise<PresalesLoopSummary> => (await apiClient.get('/personal-sources/presales-loop')).data;
+
+export const getAccountWiki = async (accountId: number): Promise<AccountWiki> =>
+  (await apiClient.get(`/personal-sources/accounts/${accountId}/wiki`)).data;
+
+export interface WikiPageRef {
+  slug: string;
+  title: string;
+  type: string;
+}
+
+export interface WikiPage extends WikiPageRef {
+  /** Markdown; links to other wiki pages point to /wiki/<slug>. */
+  markdown: string;
+  backlinks: WikiPageRef[];
+  account_id: number | null;
+}
+
+export const getWikiPages = async (q = ''): Promise<{ found: boolean; pages: WikiPageRef[] }> =>
+  (await apiClient.get('/personal-sources/wiki/pages', { params: q ? { q } : {} })).data;
+
+export const getWikiPage = async (slug: string): Promise<WikiPage> =>
+  (await apiClient.get(`/personal-sources/wiki/pages/${encodeURIComponent(slug)}`)).data;
+
+export interface AccountOverview {
+  account_id: number;
+  wiki_slug: string | null;
+  recent: { date: string; type: string; outcome: string; title: string }[];
+  entries_90_days: number;
+  open_activities: number;
+  next_activities: { id: number; title: string; due_date: string | null }[];
+  overdue_activities?: number;
+  planned: { date: string | null; account: string | null; title: string }[];
+  topics: { topic: string; mentions: number }[];
+  themes: { slug: string; title: string }[];
+  plays: OverviewPlay[];
+  /** What is not set up for this account: wiki, wiki_page, org_chart, contacts, job_titles. */
+  missing?: string[];
+  initiatives?: { slug: string; title: string; pages: number }[];
+  documents?: { count: number; latest: { title: string; modified: string | null; folder: string | null }[] };
+  monday?: { fetched_at: string | null; groups: { board: string; group: string; items: number; open: number; owners: string[]; next: { name: string; due: string }[] }[] };
+  organisation: {
+    units: number;
+    people: number;
+    known: number;
+    covered: OrgUnitRow[];
+    gaps: OrgUnitRow[];
+  } | null;
+}
+
+export interface OrgUnitRow {
+  unit: string;
+  head: { name: string; title: string } | null;
+  people: number;
+  known: number;
+  known_names: string[];
+}
+
+export interface AccountAnswer {
+  question: string;
+  answer: string;
+  sources: {
+    people: { name: string; unit: string; title: string }[];
+    play_groups: { play: string; label: string }[];
+    notes: { id: number; title: string }[];
+    contacts: { name: string; title: string }[];
+    wiki_pages?: { slug: string; title: string }[];
+    wiki_passages?: { title: string; modified: string | null }[];
+    documents?: { title: string; modified: string | null }[];
+  };
+}
+
+export const getAccountOverview = async (accountId: number): Promise<AccountOverview> =>
+  (await apiClient.get(`/personal-sources/accounts/${accountId}/overview`)).data;
+
+/** An earlier turn of the Ask conversation, sent back so the model can follow up on it. */
+export interface AskTurn {
+  question: string;
+  answer: string;
+}
+
+/** `history` = earlier turns of the conversation, oldest first (the caller caps it); left out when empty. */
+export const askAccount = async (accountId: number, question: string, history: AskTurn[] = []): Promise<AccountAnswer> =>
+  (await apiClient.post(
+    `/personal-sources/accounts/${accountId}/ask`,
+    history.length ? { question, history } : { question },
+    { timeout: 300000 },
+  )).data;
+
+/** A play on the account overview: the user's plays file, or a play Bublex ships (``default``), with how it
+ * fits this account, computed from the account's own notes and contact job titles. */
+export interface PlayStatus {
+  kind: 'advanced' | 'early' | 'gap' | 'not_raised';
+  label: string;
+  opportunity: { id: number; title: string; stage: string | null; link: string } | null;
+}
+
+export interface OverviewPlay {
+  play: string;
+  groups: number;
+  people: number;
+  actions: string[];
+  default?: boolean;
+  trigger?: string | null;
+  discovery?: string[];
+  next_step?: string | null;
+  raised?: boolean;
+  mentions?: number;
+  evidence?: { note_id: number; title: string; date: string | null; matched: string[] }[];
+  roles?: { role: string; people: { customer_id: number; name: string; title: string | null }[] }[];
+  /** Contacts linked to the notes that mention the play. */
+  in_notes?: { customer_id: number; name: string; title: string | null }[];
+  /** Potential against progression in one word; absent while the Play status switch is off. */
+  status?: PlayStatus;
+}
+
+export interface Playbook {
+  name: string;
+  description: string;
+  /** The input form the skill asks for (SKILL.md "bublex-form"): a meeting (default) or a pasted offering. */
+  form?: 'meeting' | 'offering';
+}
+
+export interface PlaybookResult {
+  skill: string;
+  request: string;
+  output: string;
+  note_id: number | null;
+  wiki_pages?: { slug: string; title: string }[];
+  /** People whose unit and title were corrected from the org chart, or found in no source. */
+  checked_people?: { name: string; kind: 'corrected' | 'not_found'; claimed: string; real?: string }[];
+}
+
+export const getPlaybooks = async (all = false): Promise<{ playbooks: (Playbook & { selected?: boolean })[] }> =>
+  (await apiClient.get('/personal-sources/playbooks', { params: all ? { all: true } : {} })).data;
+
+export const runPlaybook = async (accountId: number, skill: string, request: string): Promise<PlaybookResult> =>
+  (await apiClient.post(`/personal-sources/accounts/${accountId}/playbook`, { skill, request }, { timeout: 600000 })).data;
+
+export interface NewsItem {
+  source: string;
+  title: string;
+  link: string;
+  date: string | null;
+  summary: string;
+  matched: string[];
+}
+
+export interface AccountNews {
+  enabled: boolean;
+  reason?: string;
+  fetched_at?: string | null;
+  errors?: { feed: string; error: string }[];
+  sources?: string[];
+  plays?: Record<string, NewsItem[]>;
+  customer?: NewsItem[];
+  ibm_and_partners?: NewsItem[];
+}
+
+export const getAccountNews = async (accountId: number, refresh = false): Promise<AccountNews> =>
+  (await apiClient.get(`/personal-sources/accounts/${accountId}/news`, { params: refresh ? { refresh: true } : {}, timeout: 120000 })).data;
+
+export interface ActivityImportRow {
+  date: string | null;
+  account: string | null;
+  matched: string | null;
+  type: string | null;
+  outcome: string | null;
+  title: string | null;
+  problems: string[];
+  warnings: string[];
+}
+
+export interface ActivityImportResult {
+  ok: boolean;
+  error?: string;
+  dry_run?: boolean;
+  rows: ActivityImportRow[];
+  imported?: number;
+  rejected?: number;
+  /** Top-level keys of the pasted JSON that were not used (e.g. "themes" of a weekly summary). */
+  ignored?: string[];
+  created?: Record<string, number>;
+  updated?: Record<string, number>;
+}
+
+export const importActivities = async (text: string, dryRun: boolean): Promise<ActivityImportResult> =>
+  (await apiClient.post('/personal-sources/activities/import', { text, dry_run: dryRun })).data;
+
+export interface SourcesSchedule {
+  schedule: { enabled?: boolean; day?: string; time?: string };
+  next_run: string | null;
+  pre_sync_commands: string[];
+  status: {
+    running?: boolean;
+    last_started?: string;
+    last_finished?: string;
+    trigger?: string;
+    last_result?: {
+      ok: boolean;
+      error?: string;
+      commands?: { command: string; ok: boolean; seconds: number }[];
+      sync?: { created?: Record<string, number>; updated?: Record<string, number>; skipped_accounts?: number };
+    };
+  };
+}
+
+export const getSourcesSchedule = async (): Promise<SourcesSchedule> => (await apiClient.get('/personal-sources/schedule')).data;
+
+export const runSourcesNow = async (): Promise<{ started: boolean; reason?: string }> =>
+  (await apiClient.post('/personal-sources/schedule/run')).data;

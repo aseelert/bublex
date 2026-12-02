@@ -1,0 +1,152 @@
+site_name: Bublex
+site_description: Local-first notes for people who look after customer accounts. Where notes become answers.
+site_author: Alexander Seelert
+# Update if your GitHub Pages base path differs.
+site_url: https://aseelert.github.io/bublex/
+repo_name: bublex
+repo_url: https://github.com/aseelert/bublex
+edit_uri: edit/main/docs/
+docs_dir: docs
+
+# Files that live under docs/ but are not part of the rendered site
+# (CSV import templates).
+exclude_docs: |
+  requirements.txt
+  import-templates/
+
+theme:
+  name: material
+  language: en
+  logo: assets/logo.png
+  favicon: assets/favicon.png
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - navigation.tracking
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+plugins:
+  - search
+
+# Self-hosted Mermaid, so diagrams render without fetching from a CDN.
+extra_javascript:
+  - assets/javascripts/mermaid.min.js
+  - assets/javascripts/mermaid-init.js
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/aseelert/bublex
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Requirements: getting-started/requirements.md
+      - Install on macOS: getting-started/install-macos.md
+      - Install on Windows: getting-started/install-windows.md
+      - Install with Homebrew (beta): getting-started/install-homebrew.md
+      - Quick start: getting-started/quickstart.md
+      - Example data: getting-started/starter-databases.md
+      - Update Bublex: getting-started/update.md
+      - Moving to GitHub and from older versions: getting-started/move-to-github.md
+  - Daily work:
+      - Home and workspace: features/workspace-layouts.md
+      - Notes:
+          - Writing notes: features/notes-editor.md
+          - Note context panel: features/insights-rail.md
+          - Related notes, lineage and merge: features/note-lineage.md
+          - Attachments and transcripts: features/attachments.md
+          - Privacy on screen: features/sensitive-notes.md
+      - Accounts:
+          - Account page: features/account-page.md
+          - Archive and restore: features/archive.md
+          - Saved views: features/saved-views.md
+          - Account export and import: features/account-export-import.md
+      - Activities: features/activities.md
+      - Promises: features/promises.md
+      - Today and the bell: features/today-and-notifications.md
+      - Clean-up: features/cleanup.md
+      - Opportunities and pipeline review: features/opportunities.md
+      - Search: features/search.md
+      - AI assistant:
+          - My AI Bubbler: features/agent-chat.md
+          - AI in your notes: features/ai-services.md
+  - Insights:
+      - Manager report: features/manager-report.md
+      - Week in review: features/week-in-review.md
+      - Statistics: features/statistics.md
+      - Products heatmap: features/products-heatmap.md
+      - Account health: features/account-health.md
+  - Integrations:
+      - MCP service: features/mcp-service.md
+      - LinkedIn outreach: features/linkedin-outreach.md
+      - Calendar (ICS): features/calendar.md
+      - E-mail capture: features/email-capture.md
+      - Voice notes and Teams transcripts: features/voice-notes.md
+      - My sources (wiki, documents, news): features/personal-sources.md
+  - Settings & administration:
+      - Overview: settings/index.md
+      - Accounts and clusters: settings/accounts-clusters.md
+      - People and roles: settings/people-roles.md
+      - Customer contacts: settings/customers.md
+      - Opportunities and links: settings/opportunities-links.md
+      - Product highlights: settings/product-highlights.md
+      - Activities: settings/activities.md
+      - Images and files: settings/images.md
+      - AI and models: settings/ai-ollama.md
+      - Prompts: settings/prompts.md
+      - Backup and attachment storage: settings/backup.md
+      - Databases and maintenance: settings/debug-databases.md
+      - Admin and feature flags: settings/admin.md
+  - Reference:
+      - How Bublex works: architecture.md
+      - Troubleshooting: troubleshooting.md
+      - Contributing: contributing.md
+      - Changelog: changelog.md

@@ -1,0 +1,71 @@
+/* Lineage view of the note dependency viewer: the SVG graph, the activity timelines and the side panel.
+   Everything uses the shared design tokens, so light and dark mode (both layouts) follow the theme. */
+
+:root { --lineage-duplicate: #7c3aed; }
+:root[data-mode="dark"] { --lineage-duplicate: #c4a7fb; }
+
+.lineage { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--color-bg-secondary); color: var(--color-text-primary); }
+.lineage-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 16px; border-bottom: 1px solid var(--color-border-light); background: var(--color-bg-primary); font-size: 12px; color: var(--color-text-secondary); }
+.lineage-toolbar select { background: var(--color-bg-primary); color: var(--color-text-primary); border: 1px solid var(--color-border-medium); border-radius: 6px; padding: 2px 6px; font-size: 12px; }
+.lineage-toolbar .lineage-warn { color: var(--color-warning-dark); }
+.lineage-body { display: flex; flex: 1; min-height: 0; }
+.lineage-canvas { position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.lineage-canvas.is-panning { cursor: grabbing; }
+.lineage-canvas svg { width: 100%; height: 100%; display: block; }
+.lineage-controls { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; }
+.lineage-controls button { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--color-border-light); background: var(--color-bg-primary); color: var(--color-text-secondary); box-shadow: 0 1px 3px rgba(0,0,0,.12); cursor: pointer; }
+.lineage-controls button:hover { color: var(--color-text-primary); background: var(--color-bg-tertiary); }
+.lineage-hint { position: absolute; left: 12px; bottom: 10px; font-size: 11px; color: var(--color-text-tertiary); pointer-events: none; }
+.lineage-state { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 13px; color: var(--color-text-secondary); text-align: center; padding: 24px; }
+
+.lineage-side { width: 300px; flex-shrink: 0; overflow-y: auto; border-left: 1px solid var(--color-border-light); background: var(--color-bg-primary); padding: 16px; display: flex; flex-direction: column; gap: 16px; font-size: 12px; }
+.lineage-side h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-text-tertiary); }
+.lineage-side .lineage-title { font-size: 14px; font-weight: 600; color: var(--color-text-primary); margin: 0; word-break: break-word; }
+.lineage-side .lineage-meta { color: var(--color-text-secondary); margin-top: 2px; }
+.lineage-open { margin-top: 8px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--color-border-medium); background: var(--color-bg-primary); color: var(--color-primary); font-size: 12px; cursor: pointer; }
+.lineage-open:hover { background: var(--color-bg-tertiary); }
+.lineage-chip { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 600; background: var(--color-warning-light); color: var(--color-warning-dark); margin-left: 6px; }
+.lineage-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lineage-list button { all: unset; display: block; width: 100%; box-sizing: border-box; cursor: pointer; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--color-border-light); background: var(--color-bg-secondary); }
+.lineage-list button:hover, .lineage-list button:focus-visible { border-color: var(--color-border-focus); }
+.lineage-list .row-title { color: var(--color-text-primary); font-weight: 500; word-break: break-word; }
+.lineage-list .row-sub { margin-top: 2px; display: flex; justify-content: space-between; gap: 8px; color: var(--color-text-secondary); }
+.lineage-legend { display: flex; flex-direction: column; gap: 5px; color: var(--color-text-secondary); }
+.lineage-legend .item { display: flex; align-items: center; gap: 8px; }
+.lineage-swatch { width: 18px; height: 0; border-top: 3px solid currentColor; flex-shrink: 0; }
+.lineage-swatch.is-dotted { border-top-style: dotted; }
+.lineage-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 2px solid var(--color-bg-primary); box-shadow: 0 0 0 1px var(--color-border-medium); }
+
+/* SVG parts */
+.lg-card rect.card { fill: var(--color-bg-primary); stroke: var(--color-border-medium); stroke-width: 1; }
+.lg-card.is-root rect.card { fill: var(--color-info-light); stroke: var(--color-info); stroke-width: 2; }
+.lg-card.is-active rect.card { stroke: var(--color-border-focus); stroke-width: 2; }
+.lg-card.is-archived { opacity: .6; }
+.lg-card { cursor: pointer; outline: none; }
+.lg-card:focus-visible rect.card { stroke: var(--color-border-focus); stroke-width: 3; }
+.lg-card .title { fill: var(--color-text-primary); font-size: 13px; font-weight: 600; }
+.lg-card .sub { fill: var(--color-text-secondary); font-size: 11px; }
+.lg-tl-bg { fill: var(--color-bg-secondary); stroke: var(--color-border-light); stroke-width: 1; }
+.lg-tl { cursor: pointer; }
+.lg-tl .tl-title { fill: var(--color-text-primary); font-size: 11px; }
+.lg-tl .tl-status { fill: var(--color-text-secondary); font-size: 10px; }
+.lg-tl .tl-label { font-size: 11px; font-weight: 600; }
+.lg-tl .tl-date { fill: var(--color-text-tertiary); font-size: 9px; }
+.lg-tl .tl-track { stroke: var(--color-border-medium); stroke-width: 3; stroke-linecap: round; }
+.lg-tl .tl-progress { stroke-width: 3; stroke-linecap: round; }
+.lg-tl .tl-note { fill: var(--color-text-secondary); }
+.lg-tl .tl-end { fill: var(--color-bg-primary); stroke-width: 2; }
+.lg-tl .tl-now { stroke: var(--color-bg-primary); stroke-width: 2; }
+.lg-tl:hover .tl-title { text-decoration: underline; }
+.lg-tl-more { fill: var(--color-text-secondary); font-size: 10px; font-style: italic; }
+.lg-edge { fill: none; stroke-width: 2; transition: opacity .15s; }
+.lg-edge.is-backward { stroke-dasharray: 6 4; }
+.lg-edge.is-derived { stroke-dasharray: 2 5; stroke-linecap: round; }
+.lg-edge.is-dim { opacity: .2; }
+.lg-edge-dot { stroke: var(--color-bg-primary); stroke-width: 1.5; transition: opacity .15s; }
+.lg-edge-dot.is-dim { opacity: .2; }
+.lg-edge-label { font-size: 10px; font-weight: 600; paint-order: stroke; stroke: var(--color-bg-secondary); stroke-width: 4px; stroke-linejoin: round; }
+.lg-edge-label.is-dim { opacity: .3; }
+
+@media (max-width: 900px) { .lineage-side { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lg-edge, .lg-edge-dot { transition: none; } }

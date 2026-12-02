@@ -1,0 +1,63 @@
+/**
+ * Vector index health API
+ * Background embedding status and re-index requests
+ */
+import { apiClient } from './client';
+
+export type EmbeddingStatus = 'pending' | 'indexed' | 'failed';
+
+export interface IndexHealth {
+  total_notes: number;
+  indexed: number;
+  pending: number;
+  failed: number;
+  /** Never tracked: notes that predate background indexing and have no vectors. */
+  unindexed: number;
+  embedding_model_configured: string;
+  embedding_models_stored: string[];
+  embedding_model_mismatch: boolean;
+  stale_model_notes: number;
+  worker: {
+    worker_running: boolean;
+    queued: number;
+    retrying: number;
+    active_note_id: number | null;
+  };
+  recent_errors: { note_id: number; title: string; error: string | null }[];
+}
+
+export type ReindexScope = 'all' | 'failed' | 'missing';
+
+export const getIndexHealth = async (timeoutMs?: number): Promise<IndexHealth> => {
+  const response = await apiClient.get('/index/health', timeoutMs ? { timeout: timeoutMs } : undefined);
+  return response.data;
+};
+
+export const reindexNotes = async (scope: ReindexScope): Promise<{ scope: string; queued: number }> => {
+  const response = await apiClient.post('/index/reindex', null, { params: { scope } });
+  return response.data;
+};
+
+/** What the AI side is doing right now (cheap, in-memory on the backend). */
+export interface AiActivity {
+  busy: boolean;
+  ollama: {
+    busy: boolean;
+    active: { kind: string; label: string; seconds: number }[];
+    last_finished_at: number | null;
+  };
+  index: {
+    worker_running: boolean;
+    queued: number;
+    retrying: number;
+    active_note_id: number | null;
+    /** queued + retrying + the note being indexed now */
+    backlog: number;
+  };
+  reembed_job: { status: string; processed: number; total: number | null };
+}
+
+export const getAiActivity = async (timeoutMs?: number): Promise<AiActivity> => {
+  const response = await apiClient.get('/index/activity', timeoutMs ? { timeout: timeoutMs } : undefined);
+  return response.data;
+};

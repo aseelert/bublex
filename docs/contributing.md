@@ -1,0 +1,74 @@
+# Contributing
+
+Bublex lives on GitHub at **[aseelert/bublex](https://github.com/aseelert/bublex)**. Ideas, bug reports and pull requests are welcome. `main` is the stable line; every change reaches it through a pull request.
+
+## Report a problem or suggest something
+
+1. Open the repository's **Issues** tab and click **New issue**.
+2. Pick **Bug report** or **Feature request** and fill in the template.
+3. For a bug, say what you did, what you expected and what happened, and add the version shown in **Settings → Admin**. If you paste log lines, remove any customer or personal names first.
+
+From a terminal:
+
+```bash
+gh issue create --title "Short summary" --label bug
+gh issue list
+```
+
+## Change something
+
+```bash
+# 1. Start from an up-to-date main
+git checkout main && git pull
+
+# 2. One branch per change
+git checkout -b fix/short-description      # or feat/..., docs/..., chore/...
+
+# 3. Work, then run the checks
+cd backend  && ./venv/bin/python -m pytest && cd ..
+cd frontend && npx tsc --noEmit -p . && npx vitest run && cd ..
+
+# 4. Commit only the files you changed and publish the branch
+git add <the files you changed>             # avoid "git add -A": stray files slip in
+git commit -m "What changed, in one line"
+git push -u origin fix/short-description
+
+# 5. Open the pull request against main
+gh pr create --base main --fill
+```
+
+Working from a fork works the same way: push the branch to your fork and open the pull request against `aseelert/bublex`.
+
+A pull request is ready to merge when:
+
+- the checklist in the pull request template is ticked;
+- the docs and `docs/changelog.md` describe what users will notice;
+- a change to the database layout, or to a built-in default that is stored in the database, comes with a numbered migration that keeps existing data and user edits (see [Admin](settings/admin.md#database-migrations));
+- nothing in code, tests, docs or screenshots comes from real customers or real people.
+
+!!! note "The built web interface is committed"
+    `frontend/dist` is tracked and only rebuilt in dedicated pull requests. Do not include `dist` changes in a feature pull request. If you hit a conflict there, rebuild (`cd frontend && npm run build`) instead of editing the files.
+
+## Screenshots and demo data
+
+The screenshots in these docs come from a throw-away demo with made-up accounts and people, never from real data:
+
+```bash
+./scripts/demo/run_demo.sh fresh        # separate backend (:8100) and web interface (:5174), seeded
+./scripts/demo/run_demo.sh screenshots  # writes docs/assets/screenshots/
+./scripts/demo/run_demo.sh stop
+```
+
+The demo uses its own database in a temporary folder and refuses the default ports, so your own data is never touched. The fictional data is in `scripts/demo/seed_example.py` and its `_example_*.py` helpers; the [example data](getting-started/starter-databases.md) is built from the same seed.
+
+Before publishing, `python3 scripts/release/check_public.py` scans the files for names, keys and e-mail addresses that must not be published.
+
+## Preview the docs
+
+```bash
+python3 -m venv /tmp/docsvenv && /tmp/docsvenv/bin/pip install -r docs/requirements.txt
+/tmp/docsvenv/bin/mkdocs serve            # http://127.0.0.1:8000, reloads on save
+/tmp/docsvenv/bin/mkdocs build --strict   # the same check the publish step runs
+```
+
+The site is published to GitHub Pages after a merge to `main` (see `.github/workflows/docs.yml`).

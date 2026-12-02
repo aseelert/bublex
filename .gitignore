@@ -1,0 +1,100 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+/backend/venv
+/frontend/node_modules
+.venv/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local databases (SQLite) - runtime data, not source. Only the fictional Example starter database is tracked.
+# Uploaded pictures are stored as BLOBs inside notes.db, so ignoring the databases also keeps user images out of git.
+# Brand/UI assets in frontend/public and frontend/src are intentionally NOT ignored.
+*.db
+!backend/app/starter/example.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db.lock
+.milvus_lite.db.lock
+*.sqlite
+*.sqlite3
+*.enc
+
+# Database data directories (structured = SQLite, unstructured = Milvus vectors)
+database/structured/
+database/unstructured/
+database/backups/
+database/**
+!database/.gitkeep
+!database/README.md
+backups/
+*.bak
+*.dump
+*.tar.gz
+# Personal sources: settings, caches, sync state, document index, secrets fallback, comparisons (real names)
+database/personal_sources*.json
+database/secrets/
+database/compare-*
+backend/notes.db
+
+# Uploaded pictures / user content (in case images are ever exported to disk)
+uploads/
+**/uploads/
+
+# Local environment variables and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+id_rsa*
+backup.key
+secrets/
+agent_providers.json
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+.vscode/
+
+# Runtime files
+.run/
+
+# Logs
+logs/
+*.log
+
+# MkDocs build output
+site/
+
+# Playwright MCP debug artifacts (browser snapshots / console dumps)
+.playwright-mcp/
+
+# macOS menu app build output (built by macos-menu-app/quick-build.sh). Xcode's
+# default build/ dir is ignored too: never commit DerivedData, module caches or
+# the built .app - rebuild with quick-build.sh instead.
+macos-menu-app/.build/
+macos-menu-app/.build.log
+macos-menu-app/build/

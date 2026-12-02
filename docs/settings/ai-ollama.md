@@ -1,0 +1,115 @@
+# AI and models
+
+Bublex uses a language model for summaries, rewrites, titles, answers, reports and drafts, and an embedding model for
+search by meaning. By default both run in **Ollama on your own computer**, so nothing leaves it. This page explains
+**Settings → AI & prompts**: the Ollama connection, the models, optional external providers, which model each feature
+uses, and the search index.
+
+![Settings, AI and prompts: Ollama connection, chat and embedding model, downloads](../assets/screenshots/settings-ai-connection.png)
+*Settings → AI & prompts: connection to the local Ollama and the models Bublex uses.*
+
+A status pill in the header shows the connection: green *Connected · N models*, or red *Disconnected*. The prompts are
+on their own tab, see [Prompts](prompts.md).
+
+## Connect to Ollama
+
+1. Install and start [Ollama](https://ollama.com). It listens on `http://localhost:11434`.
+2. In **Ollama connection**, check the **Base URL** (default `http://localhost:11434`) and click **Test**. The line
+   below says whether it worked and how many models are installed.
+3. To use Ollama on another machine, enter its address, for example `http://192.168.1.50:11434`, and click **Test**.
+
+If the test fails, Ollama is not running or the address is wrong. Start Ollama, check that `…/api/tags` answers, and
+test again.
+
+## Choose the models
+
+| Model | Used for |
+| --- | --- |
+| **Chat model** | Everything that writes text: rewrite, summaries, titles, manager report, questions, prompt checks. Default `llama3.2`. |
+| **Embedding model** | Turning notes into vectors for search by meaning. Use `mxbai-embed-large` (or another embedding model). |
+
+Both lists show only the models installed in the connected Ollama.
+
+!!! tip "Good choices"
+    For mixed German and English notes, `qwen2.5:7b` or `qwen2.5:14b` give strong results. `llama3.1:8b` is a
+    balanced default; `llama3.2:3b` and `mistral:7b` are faster but lighter.
+
+## Download models
+
+- **Custom pull:** type any Ollama model name (for example `qwen2.5:14b`) and click **Pull**.
+- **Recommended list:** each model with its size and a one-line description and a **Download** button. Installed
+  models get a green *Installed* badge and a bin to remove them.
+
+| Model | Size | Notes |
+| --- | --- | --- |
+| `llama3.1:8b` | 4.7 GB | Good balance of quality and speed, multilingual |
+| `llama3.2:3b` | 2.0 GB | Fast and light, good for simple tasks |
+| `qwen2.5:14b` | 9.0 GB | Excellent for German and English |
+| `qwen2.5:7b` | 4.7 GB | Good multilingual support, fast |
+| `mistral:7b` | 4.1 GB | Very fast, good for English |
+| `gemma2:9b` | 5.4 GB | Good quality |
+| `gpt-oss:20b` | 12 GB | Large, high quality for complex tasks |
+| `mxbai-embed-large` | 0.7 GB | Embedding model (**required** for search) |
+
+Big downloads over a slow line may time out; start the pull again and Ollama continues where it stopped.
+
+## External AI providers (optional)
+
+Besides the local Ollama, My AI Bubbler and the AI features can use:
+
+- **Claude** through the Anthropic API (default `https://api.anthropic.com`) with your API key.
+- **OpenAI-compatible** servers (default `https://api.openai.com/v1`, or any server that speaks the same protocol)
+  with your API key.
+- **Bob Shell**, an optional command-line agent, with its own checks, MCP install and key import.
+
+Add one with a preset, enter the key, click **Discover models** and pick one; **Test**, **Edit** and the bin work on
+each saved provider. The address must be `https` (plain `http` only for `localhost`). Keys are stored on this
+computer in a file only you can read, never in the database or backups, and never shown again. This is the same panel
+as in [My AI Bubbler](../features/agent-chat.md)'s settings.
+
+!!! warning "Your text leaves the computer"
+    A feature that runs on an external provider sends the text it works on to that provider. The local Ollama keeps
+    everything on your computer.
+
+## Models per feature
+
+Each AI feature (notes chat, title, summary, rewrite, activity summary, activity from note, manager report, week in
+review, account brief, ask about the account, LinkedIn, playbooks, prompt critique) can use its own provider and
+model. Set them in **Models per feature**, or click the model label next to an AI button where you use it. This needs
+the feature switch **External models for AI features** (off by default). See
+[AI features in notes](../features/ai-services.md#choose-the-model-per-feature).
+
+## Search index
+
+Notes are added to the search index **in the background** after you save, so saving is instant and never fails because
+the AI is down. The **Search index** card shows how many notes are indexed, waiting, failed or never indexed, which
+embedding model the stored vectors came from, and a warning when that differs from the model selected above.
+
+- Failed notes are retried automatically and again at every start.
+- **Reindex failed** retries only failed notes, **Index missing** also covers notes never indexed, **Reindex all**
+  rebuilds everything. Run **Reindex all** after you change the embedding model.
+- In a note's details, *Vectorized* reads **Indexing…** while it waits and **Indexing failed** after a failed attempt.
+
+## Knowing what the AI is doing
+
+- **Activity indicator.** While Ollama is working or notes wait for indexing, the dock shows a round button with
+  rising bubbles and a short line such as *Indexing · 12 notes* or *AI · working* (in Insights a chip in the top bar).
+  Point at it for details, click it to come here. It disappears when everything is idle.
+- **Warnings.** About once a minute Bublex checks Ollama and the index. When something needs you, a small chip appears
+  in the bottom-right corner: *Ollama is not reachable*, *N notes could not be indexed*, *Search indexing is stopped*
+  or *Embedding model changed*. Click it for details; **x** hides it until the problem changes.
+- **Connection lost.** If the browser is offline or Bublex does not answer, a pill says so and keeps retrying;
+  **Retry now** checks at once.
+
+## Good to know
+
+- AI settings are stored in the database, so they survive restarts without environment variables.
+- Embeddings and the file digests inside a summary always stay on the local Ollama.
+- A model that "thinks" (reasoning models) is asked to answer without hidden thinking, so answers are not empty.
+
+## For API and MCP users
+
+- REST: `/api/ai-settings`, `GET` / `PUT /api/ai-settings/feature-models`, `/api/agent/providers`.
+- MCP: `bublex_get_ai_activity`, `bublex_get_index_health`, `bublex_reindex_notes`. Provider settings and routing are
+  not available through MCP.
+- Environment defaults: `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`, `OLLAMA_TIMEOUT`, `OLLAMA_NUM_CTX`.

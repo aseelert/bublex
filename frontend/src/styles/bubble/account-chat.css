@@ -1,0 +1,78 @@
+/* ============================================================================
+   account-chat.css: the account "AI Assistant" chat (AccountChatBubble) in the Bubble layout.
+   It carries the .bx-bubbler classes, so the panel, bubbles, chips, composer and thinking state
+   come from assistant.css; this file adds the bits that are specific to it: the host wrapper,
+   the time period / note filter strip, and the small tools under an answer.
+   ============================================================================ */
+
+/* The old dialog wrappers (dim overlay, white card) become transparent: the panel floats like the Bubbler. */
+html[data-layout="bubble"] div.fixed.inset-0[class]:has(> div > aside.bx-acchat),
+html[data-layout="bubble"] div.fixed.inset-0 > div[class]:has(> aside.bx-acchat),
+html[data-layout="bubble"] div.fixed.inset-0 > div[class]:has(> div > aside.bx-acchat){
+  background:transparent !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  pointer-events:none}
+html[data-layout="bubble"] aside.bx-bubbler.bx-acchat{pointer-events:auto;z-index:61}
+
+/* time period chips and note filter */
+html[data-layout="bubble"] .bx-acchat .bx-ac-scope{flex:none;padding:0 16px 8px;display:flex;flex-direction:column;gap:6px;max-height:55%;overflow-y:auto}
+html[data-layout="bubble"] .bx-acchat .bx-ac-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-filter .bx-ac-chips{max-height:60px;overflow-y:auto}
+html[data-layout="bubble"] .bx-acchat .bx-ac-cal{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-chip{height:24px;padding:0 11px;border:0;border-radius:13px;background:var(--bx-soft);color:var(--bx-ink2);font:600 12px var(--bx-text);cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+html[data-layout="bubble"] .bx-acchat .bx-ac-chip:hover:not(:disabled){background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-chip.is-on{background:var(--bx-acc2);color:var(--bx-acc-ink);box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-chip:disabled{opacity:.45;cursor:default}
+html[data-layout="bubble"] .bx-acchat .bx-ac-notes{margin-left:auto}
+html[data-layout="bubble"] .bx-acchat .bx-ac-note{font:500 12px/1.4 var(--bx-text);color:var(--bx-mute);padding:2px 4px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-note.is-warn{background:var(--bx-butter);color:var(--bx-butter-ink);border-radius:12px;padding:6px 10px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-partial{background:var(--bx-acc2);color:var(--bx-acc-ink);border-radius:14px;padding:6px 12px;margin:0 4px 6px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-filter{background:var(--bx-soft);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-check{display:flex;align-items:center;gap:8px;font:500 12.5px var(--bx-text);color:var(--bx-ink);cursor:pointer}
+html[data-layout="bubble"] .bx-acchat input[type="checkbox"]{accent-color:var(--bx-acc)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-prompt{font:500 12px var(--bx-text);color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-sel{display:flex;gap:6px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-sel button{height:24px;padding:0 11px;border:0;border-radius:13px;background:var(--bx-card);color:var(--bx-ink2);font:600 12px var(--bx-text);cursor:pointer}
+html[data-layout="bubble"] .bx-acchat .bx-ac-sel button:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-notelist{max-height:200px;overflow-y:auto;background:var(--bx-card);border-radius:14px;padding:6px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-group{font:700 11px var(--bx-text);color:var(--bx-mute);padding:6px 6px 2px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-noterow{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px;cursor:pointer;font:500 12.5px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-noterow:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-notetitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout="bubble"] .bx-acchat .bx-ac-notedate{color:var(--bx-mute);font-size:11px;white-space:nowrap}
+
+/* empty state, warning, small tools under an answer */
+html[data-layout="bubble"] .bx-acchat .bx-ac-empty{margin:auto;text-align:center;padding:24px 12px;display:flex;flex-direction:column;gap:6px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-empty p{font:600 22px var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-empty span{font:500 13px/1.5 var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-warn{background:var(--bx-butter);color:var(--bx-butter-ink);border-radius:12px;padding:5px 10px;margin-bottom:8px;font:600 12px var(--bx-text)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-tools{display:flex;align-items:center;gap:8px;padding:4px 0 0 6px;font:500 11px var(--bx-text);color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-tools button{width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--bx-mute);display:grid;place-items:center;cursor:pointer}
+html[data-layout="bubble"] .bx-acchat .bx-ac-tools button:hover{background:var(--bx-soft);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-acchat .bx-chip{text-decoration:none}
+html[data-layout="bubble"] .bx-acchat .bx-chip .bx-ac-meta{color:var(--bx-mute);font-weight:500;font-size:11px;white-space:nowrap}
+html[data-layout="bubble"] .bx-acchat .bx-sources > div:first-child{display:flex}
+
+/* the model pill in the composer: the same soft pill as the Bubbler's model picker */
+html[data-layout="bubble"] .bx-acchat .bx-composer .ai-model-pill{background:var(--bx-card) !important;color:var(--bx-ink) !important;opacity:1 !important;height:28px;padding:0 12px !important;border-radius:14px !important;font:600 12.5px var(--bx-text) !important;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+
+/* Options as toggle chips (instead of square checkboxes), like the rest of the Bubble layout */
+html[data-layout="bubble"] .bx-acchat .bx-ac-opts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-toggle{background:var(--bx-card)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-dot{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--bx-line, rgba(23,22,42,.25));display:grid;place-items:center;flex:none}
+html[data-layout="bubble"] .bx-acchat .bx-ac-toggle.is-on .bx-ac-dot{background:var(--bx-acc);box-shadow:none;color:#fff}
+html[data-layout="bubble"] .bx-acchat .bx-ac-opts .bx-ac-prompt{margin-left:auto}
+
+/* Note list: round bubble checks and a soft highlight for picked notes */
+html[data-layout="bubble"] .bx-acchat input.bx-ac-box{appearance:none;-webkit-appearance:none;margin:0;width:16px;height:16px;flex:none;border-radius:50%;
+  box-shadow:inset 0 0 0 1.5px var(--bx-line, rgba(23,22,42,.25));background:var(--bx-card);cursor:pointer;display:grid;place-items:center;transition:background .12s}
+html[data-layout="bubble"] .bx-acchat input.bx-ac-box:checked{background:var(--bx-acc);box-shadow:none}
+html[data-layout="bubble"] .bx-acchat input.bx-ac-box:checked::after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+html[data-layout="bubble"] .bx-acchat input.bx-ac-box:focus-visible{outline:2px solid var(--bx-acc);outline-offset:2px}
+html[data-layout="bubble"] .bx-acchat .bx-ac-noterow.is-on .bx-ac-notetitle{color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-noterow:not(.is-on) .bx-ac-notetitle{color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-acchat .bx-ac-notedate{font-variant-numeric:tabular-nums}
+
+/* Composer: the model pill shows its whole name, the language picker is a small pill like the others */
+html[data-layout="bubble"] .bx-acchat .bx-composer .ai-model-pill{max-width:min(260px,55%) !important;flex:none;white-space:nowrap}
+html[data-layout="bubble"] .bx-acchat .bx-composer .bx-sel.bx-ac-lang{height:28px;min-height:28px;padding:0 10px;border-radius:14px;background:var(--bx-card);box-shadow:none;font:600 12px var(--bx-text);gap:4px}
+html[data-layout="bubble"] .bx-acchat .bx-composer .bx-sel.bx-ac-lang .bx-sel-chev{width:12px;height:12px}
