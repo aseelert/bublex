@@ -61,6 +61,17 @@ Good to know:
 
 You can run it again at any time; on a moved checkout it only updates. Afterwards `git pull` or `./scripts/bublex.sh update` work as usual.
 
+### After the move
+
+What is worth doing, and what you can skip:
+
+- **Start Bublex only from the new folder.** With *copy* the old folder still holds a full copy of your data. If you start the old checkout again, the two copies drift apart. When you are happy, rename the old folder (for example to `…-old`) or delete it; the backup folder keeps a checked copy either way.
+- **The Mac app** finds `~/GitHub/bublex` by itself. If you set a folder in its settings before, change it under **Settings… → Server → Folder**.
+- **AI clients keep working.** The address and the token did not change. Renaming the client entry from `synaptik` to `bublex` is optional (see step 6 below).
+- **Automatic updates** need **Settings → Admin → Features → Update check** (and *Update now* to install from the app). Both are off by default. The new repository answers without a password prompt when your git already signs in to github.com.
+- **Your own folder names** stay as they are, for example a backup folder in the cloud named after Synaptik. Bublex does not rename folders you chose; change them in **Settings → Backup & Scheduler** if you like.
+- **Not needed after the script:** the manual backup, `setup` and `restart` steps of [Coming from Synaptik](#coming-from-synaptik). The script did them, and the data folders were already renamed on an earlier start.
+
 **Homebrew (beta) users:** the data lives outside the formula, so reinstalling keeps it:
 
 ```bash
