@@ -54,9 +54,9 @@ MIN_BACKUPS_TO_KEEP = 3
 
 
 def default_sqlite_path() -> str:
-    """The legacy default location: ``<project>/database/structured/notes.db``."""
+    """The default location: ``<data dir>/structured/notes.db`` (``<project>/database`` unless BUBLEX_DATA_DIR is set)."""
     from app import config
-    return str(Path(config.BASE_DIR) / "database" / "structured" / "notes.db")
+    return str(Path(config.DATA_DIR) / "structured" / "notes.db")
 
 
 def resolve_sqlite_path(database_url: Optional[str] = None) -> str:

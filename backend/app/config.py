@@ -5,8 +5,12 @@ Application Configuration
 Central configuration file for all application settings.
 
 Environment Variables (all optional with defaults):
-    - DATABASE_URL: SQLite database path (default: sqlite:///notes.db)
-    - MILVUS_DATA_PATH: Milvus Lite data directory (default: ./milvus_data)
+    - BUBLEX_DATA_DIR: folder that holds all data (default: <project>/database). scripts/bublex.sh sets it from
+      the file database/data-location, which scripts/migrate-to-github.sh writes when you keep your data elsewhere.
+      The three paths below default to folders inside it.
+    - DATABASE_URL: SQLite database (default: sqlite:///<data dir>/structured/notes.db)
+    - MILVUS_DATA_PATH: Milvus Lite data directory (default: <data dir>/unstructured/milvus_data)
+    - BACKUP_DIR: backups (default: <data dir>/backups)
     - OLLAMA_BASE_URL: Ollama API URL (default: http://localhost:11434)
     - OLLAMA_MODEL: Default chat model (default: llama3.2)
     - OLLAMA_EMBEDDING_MODEL: Embedding model (default: mxbai-embed-large)
@@ -43,12 +47,15 @@ BASE_DIR = Path(__file__).parent.parent.parent
 # Log files (app.log, uvicorn.log). The Homebrew install sets BUBLEX_LOG_DIR so nothing is written into the prefix.
 LOGS_DIR = Path(branding.env("LOG_DIR") or (BASE_DIR / "logs"))
 
+# Where the data lives: <project>/database unless BUBLEX_DATA_DIR points elsewhere (data kept in another folder).
+DATA_DIR = Path(os.path.expanduser(branding.env("DATA_DIR") or str(BASE_DIR / "database")))
+
 # Database Configuration
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'database' / 'structured' / 'notes.db'}")
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR / 'structured' / 'notes.db'}")
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
 
 # Milvus Configuration
-MILVUS_DATA_PATH = os.getenv("MILVUS_DATA_PATH", str(BASE_DIR / "database" / "unstructured" / "milvus_data"))
+MILVUS_DATA_PATH = os.getenv("MILVUS_DATA_PATH", str(DATA_DIR / "unstructured" / "milvus_data"))
 # Versioned: v1 ("notes_embeddings") used the L2 metric; v2 uses inner product on normalized vectors
 # (cosine). A metric cannot change in place, so the old collection is kept as the legacy source.
 MILVUS_LEGACY_COLLECTION_NAME = "notes_embeddings"
@@ -102,7 +109,7 @@ CORS_ORIGINS = [
 ]
 
 # Backup Configuration
-BACKUP_DIR = os.getenv("BACKUP_DIR", str(BASE_DIR / "database" / "backups"))
+BACKUP_DIR = os.getenv("BACKUP_DIR", str(DATA_DIR / "backups"))
 BACKUP_RETENTION_DAYS = int(os.getenv("BACKUP_RETENTION_DAYS", "7"))
 BACKUP_TIME = os.getenv("BACKUP_TIME", "02:00")  # Default: 2 AM
 # Account export/import (#113): largest .bublex-account file the import endpoints accept, in MB (413 above it)

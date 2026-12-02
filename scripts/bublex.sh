@@ -65,6 +65,20 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BACKEND_DIR="${ROOT_DIR}/backend"
 FRONTEND_DIR="${ROOT_DIR}/frontend"
 
+# Data kept in another folder (written by scripts/migrate-to-github.sh): database/data-location holds its path.
+# BUBLEX_DATA_DIR set in the environment wins. The backend derives the database, vector and backup paths from it.
+DATA_LOCATION_FILE="${ROOT_DIR}/database/data-location"
+if [[ -z "${BUBLEX_DATA_DIR:-}" && -f "${DATA_LOCATION_FILE}" ]]; then
+  _data_dir="$(head -n 1 "${DATA_LOCATION_FILE}" | tr -d '\r')"
+  _data_dir="${_data_dir/#\~/${HOME}}"
+  if [[ -n "${_data_dir}" && -d "${_data_dir}" ]]; then
+    export BUBLEX_DATA_DIR="${_data_dir}"
+  elif [[ -n "${_data_dir}" ]]; then
+    echo "WARNING: database/data-location points at ${_data_dir}, which does not exist. Using ${ROOT_DIR}/database." >&2
+  fi
+  unset _data_dir
+fi
+
 RUN_DIR="${BUBLEX_RUN_DIR:-${ROOT_DIR}/.run}"
 LOG_DIR="${RUN_DIR}/logs"
 BACKEND_PID_FILE="${RUN_DIR}/backend.pid"
@@ -777,7 +791,10 @@ main() {
       exit ${rc}
       ;;
     status)
-      if [[ "${1:-}" == "--json" ]]; then status_report json; else status_report text; fi
+      if [[ "${1:-}" == "--json" ]]; then status_report json; else
+        status_report text
+        echo "Data folder: ${BUBLEX_DATA_DIR:-${ROOT_DIR}/database}"
+      fi
       ;;
     logs)
       local which="${1:-backend}" follow=""

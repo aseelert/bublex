@@ -13,23 +13,64 @@ The public repository has a fresh history, so a plain `git pull` cannot switch y
 
 **You need** a checkout without uncommitted changes to tracked files (commit them on a branch or run `git stash` first).
 
-**Run it.** Clone the new repository anywhere and point the script at your existing checkout:
+There are two ways. Both leave your data alone until you say where it should go.
+
+**Way 1: a fresh clone next to the old checkout** (recommended when you want to keep the old folder as it was). Clone the new repository and tell the script where your old checkout is:
+
+```bash
+git clone https://github.com/aseelert/bublex.git ~/GitHub/bublex
+cd ~/GitHub/bublex
+./scripts/migrate-to-github.sh --from ~/GitHub/<your old checkout>
+```
+
+**Way 2: switch the old checkout in place.** Clone the new repository anywhere and point the script at your existing checkout:
 
 ```bash
 git clone https://github.com/aseelert/bublex.git /tmp/bublex-new
 BUBLEX_CHECKOUT=~/GitHub/<your old checkout> /tmp/bublex-new/scripts/migrate-to-github.sh
 ```
 
-Options: `--dry-run` only shows the checks, `--yes` skips the question, `--force` continues with uncommitted changes (those code changes are not covered by the data backup).
+Options: `--dry-run` only shows the checks, `--yes` skips the questions, `--force` continues with uncommitted changes (those code changes are not covered by the data backup), `--data <choice>` answers the data question below.
+
+### Where your data goes
+
+Your data is everything in the `database/` folder: the notes database, the search index (`unstructured/`), attachments kept in a folder, backups and saved settings files. The script asks where it should live:
+
+| Choice | `--data` | What happens |
+|---|---|---|
+| Copy into the new checkout | `copy` | Way 1 only, and its default. The data is copied and every file is checked. The old folder stays exactly as it was, so you can go back to it. |
+| Move into the new checkout | `move` | Way 1 only. Copied and checked like *copy*; then the old data is put aside into the backup folder (`moved-data`), never deleted. |
+| Keep it where it is | `keep` | Way 1 only. Nothing is copied; the new checkout uses the old folder. Start Bublex only from the new checkout from then on. |
+| Keep it in this checkout | `here` | Way 2 only, and its default. |
+| Copy to another folder | `copy-to:~/Bublex-data` | Copied and checked into that folder (it must be empty or new). The checkout uses it from there. |
+| Move to another folder | `move-to:~/Bublex-data` | Like *copy-to*; then the old data is put aside into the backup folder. |
+
+Good to know:
+
+- **Attachments in a folder** (Settings → Backup & Scheduler → *Attachment storage*): if that folder is inside `database/`, it moves with your data and the setting is updated to the new place. If it is somewhere else, for example in your Documents, it stays there and keeps working.
+- When the data lives outside the checkout, the checkout remembers it in `database/data-location` (one line with the folder). `./scripts/bublex.sh status` shows the folder in use. To change it later, stop Bublex, move the folder, and edit that line; set `BUBLEX_DATA_DIR` instead if you start the backend yourself.
+- The script refuses to copy over a database that already exists in the new checkout.
+- A backup is always written first, whatever you choose.
 
 **What it does:**
 
-1. Stops Bublex and writes a backup to `~/Bublex-backups/pre-github-move-<date>/`: a checked copy of `notes.db`, an archive of the whole `database/` folder, and a note with your old remote and commit.
-2. Renames your current `origin` to `old-origin` and adds the new repository as `origin`. If it cannot reach the new repository, it puts the remotes back and starts Bublex again.
-3. Checks that the new code does not track any path where you keep local data, then switches your checkout to the new `main`. Your old commits stay on a local branch `pre-github-move-<date>`. Nothing is deleted and `git clean` is never used.
-4. Runs `./scripts/bublex.sh setup` and `start`, and shows the new commit, the database updates and the note and account counts before and after. If they differ, it prints how to restore the backup.
+1. Stops Bublex (the old checkout too, with way 1) and writes a backup to `~/Bublex-backups/pre-github-move-<date>/`: a checked copy of `notes.db`, an archive of the whole `database/` folder, and a note with your old remote and commit.
+2. With way 2: renames your current `origin` to `old-origin` and adds the new repository as `origin`. If it cannot reach the new repository, it puts the remotes back and starts Bublex again.
+3. With way 2: checks that the new code does not track any path where you keep local data, then switches your checkout to the new `main`. Your old commits stay on a local branch `pre-github-move-<date>`. Nothing is deleted and `git clean` is never used.
+4. Puts your data where you chose (see above), runs `./scripts/bublex.sh setup` and `start`, and shows the new commit, the database updates and the note and account counts before and after. If they differ, it prints how to restore the backup.
 
 You can run it again at any time; on a moved checkout it only updates. Afterwards `git pull` or `./scripts/bublex.sh update` work as usual.
+
+### After the move
+
+What is worth doing, and what you can skip:
+
+- **Start Bublex only from the new folder.** With *copy* the old folder still holds a full copy of your data. If you start the old checkout again, the two copies drift apart. When you are happy, rename the old folder (for example to `…-old`) or delete it; the backup folder keeps a checked copy either way.
+- **The Mac app** finds `~/GitHub/bublex` by itself. If you set a folder in its settings before, change it under **Settings… → Server → Folder**.
+- **AI clients keep working.** The address and the token did not change. Renaming the client entry from `synaptik` to `bublex` is optional (see step 6 below).
+- **Automatic updates** need **Settings → Admin → Features → Update check** (and *Update now* to install from the app). Both are off by default. The new repository answers without a password prompt when your git already signs in to github.com.
+- **Your own folder names** stay as they are, for example a backup folder in the cloud named after Synaptik. Bublex does not rename folders you chose; change them in **Settings → Backup & Scheduler** if you like.
+- **Not needed after the script:** the manual backup, `setup` and `restart` steps of [Coming from Synaptik](#coming-from-synaptik). The script did them, and the data folders were already renamed on an earlier start.
 
 **Homebrew (beta) users:** the data lives outside the formula, so reinstalling keeps it:
 

@@ -2,7 +2,8 @@
 #
 # migrate-to-github.sh - move an existing Bublex checkout to the new GitHub repository.
 #
-#   ./scripts/migrate-to-github.sh [--force] [--yes] [--dry-run]
+#   ./scripts/migrate-to-github.sh [--force] [--yes] [--dry-run] [--data CHOICE]
+#   ./scripts/migrate-to-github.sh --from <old checkout> [--data CHOICE] [--yes]     (run inside a fresh clone)
 #
 # Bublex moved from its old Git server to a new GitHub repository with a
 # fresh history (no shared commits, so `git pull` cannot work). This script switches your existing checkout to
@@ -14,6 +15,17 @@
 #   5. runs setup, starts Bublex and compares note and account counts before and after.
 #
 # It never deletes user data and never runs `git clean`. Running it again on a migrated checkout only updates.
+#
+# Your data (database, search index, attachments, backups) can stay, be copied or be moved. --data CHOICE, or the
+# question the script asks:
+#   here            keep it in this checkout's database/ (default when switching a checkout in place)
+#   copy            --from: copy it from the old checkout into this one (default with --from; the old one is untouched)
+#   move            --from: copy it, check every file, then put the old data aside into the backup folder
+#   keep            --from: leave it in the old checkout; this checkout uses it from there (database/data-location)
+#   copy-to:PATH    copy it to PATH (an empty folder) and use it from there
+#   move-to:PATH    the same, then put the old data aside into the backup folder
+# Copies are checked file by file (sha256). An attachment folder inside the data folder moves with it and its setting
+# is updated; an attachment folder elsewhere stays where it is.
 #
 # Environment overrides (mostly for tests):
 #   BUBLEX_NEW_REMOTE=...      new repository URL (default https://github.com/aseelert/bublex.git)
@@ -31,16 +43,29 @@ set -u
 set -o pipefail
 
 main() {
-  local FORCE=0 YES=0 DRY=0 arg
-  for arg in "$@"; do
-    case "${arg}" in
+  local FORCE=0 YES=0 DRY=0 FROM="" DATA=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
       --force) FORCE=1 ;;
       --yes|-y) YES=1 ;;
       --dry-run) DRY=1 ;;
-      -h|--help) sed -n 2,26p "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; return 0 ;;
-      *) echo "Unknown option '${arg}'. Use: --force --yes --dry-run" >&2; return 1 ;;
+      --from) shift; FROM="${1:-}" ;;
+      --from=*) FROM="${1#--from=}" ;;
+      --data) shift; DATA="${1:-}" ;;
+      --data=*) DATA="${1#--data=}" ;;
+      -h|--help) sed -n 2,40p "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; return 0 ;;
+      *) echo "Unknown option '$1'. Use: --force --yes --dry-run --from <old checkout> --data <choice>" >&2; return 1 ;;
     esac
+    shift
   done
+  case "${DATA}" in
+    ""|here|copy|move|keep|copy-to:?*|move-to:?*) ;;
+    *) echo "Unknown --data '${DATA}'. Use: here, copy, move, keep, copy-to:PATH or move-to:PATH" >&2; return 1 ;;
+  esac
+  if [[ -z "${FROM}" && ( "${DATA}" == "copy" || "${DATA}" == "move" || "${DATA}" == "keep" ) ]]; then
+    echo "--data ${DATA} needs --from <old checkout>. To put the data somewhere else use copy-to:PATH or move-to:PATH." >&2
+    return 1
+  fi
 
   local NEW_REMOTE="${BUBLEX_NEW_REMOTE:-https://github.com/aseelert/bublex.git}"
   local NEW_BRANCH="${BUBLEX_NEW_BRANCH:-main}"
@@ -75,6 +100,231 @@ main() {
 
   command -v git >/dev/null 2>&1 || { die "git is not installed."; return 1; }
   command -v sqlite3 >/dev/null 2>&1 || { die "sqlite3 is not installed (needed for the backup)."; return 1; }
+
+  # ---- Data helpers (shared by both modes) -------------------------------------------------------------------
+  abspath() { local p="${1/#\~/${HOME}}"; if [[ -d "${p}" ]]; then (cd "${p}" && pwd -P); else printf '%s\n' "${p}"; fi; }
+  # Data folder a checkout uses: the path in its database/data-location, else <checkout>/database.
+  data_dir_of() {
+    local co="$1" loc=""
+    if [[ -f "${co}/database/data-location" ]]; then
+      loc="$(head -n 1 "${co}/database/data-location" | tr -d '\r')"; loc="${loc/#\~/${HOME}}"
+    fi
+    if [[ -n "${loc}" && -d "${loc}" ]]; then abspath "${loc}"; else abspath "${co}/database"; fi
+  }
+  # Top-level entries of a data folder that hold data (not the tracked README/.gitkeep, not the pointer file).
+  data_items() {
+    local e
+    for e in "$1"/* "$1"/.[!.]*; do
+      [[ -e "${e}" ]] || continue
+      case "${e##*/}" in README.md|.gitkeep|data-location|.DS_Store) continue ;; esac
+      printf '%s\n' "${e##*/}"
+    done
+  }
+  # "sha256 size path" for every data file below $1, paths relative to $1.
+  data_manifest() {
+    local d="$1" item f
+    data_items "${d}" | while IFS= read -r item; do (cd "${d}" && find "${item}" -type f); done | LC_ALL=C sort |
+      while IFS= read -r f; do
+        printf '%s %s %s\n' "$(shasum -a 256 "${d}/${f}" | cut -d' ' -f1)" \
+          "$(stat -f '%z' "${d}/${f}" 2>/dev/null || stat -c '%s' "${d}/${f}")" "${f}"
+      done
+  }
+  # Copy the data of $1 into $2 (no existing entry is overwritten) and check every file; $3 = folder for the manifests.
+  copy_data() {
+    local src="$1" dst="$2" logdir="$3" item
+    mkdir -p "${dst}" || { die "Cannot create ${dst}."; return 1; }
+    while IFS= read -r item; do
+      if [[ -e "${dst}/${item}" ]]; then die "${dst}/${item} already exists. Nothing was overwritten; move it away first."; return 1; fi
+    done <<EOF
+$(data_items "${src}")
+EOF
+    data_manifest "${src}" > "${logdir}/data.manifest.source"
+    say "Copying $(wc -l < "${logdir}/data.manifest.source" | tr -d ' ') files from ${src} to ${dst} ..."
+    while IFS= read -r item; do
+      [[ -z "${item}" ]] && continue
+      cp -Rp "${src}/${item}" "${dst}/" || { die "Copying ${item} failed. The source is untouched."; return 1; }
+    done <<EOF
+$(data_items "${src}")
+EOF
+    data_manifest "${dst}" > "${logdir}/data.manifest.copy"
+    if ! diff -q "${logdir}/data.manifest.source" "${logdir}/data.manifest.copy" >/dev/null; then
+      diff "${logdir}/data.manifest.source" "${logdir}/data.manifest.copy" | head -20
+      die "The copy differs from the source (listed above). The source is untouched; remove the copy in ${dst} and try again."
+      return 1
+    fi
+    say "Copy checked: every file is identical (sha256 and size)."
+  }
+  # After a checked copy: put the old data aside into the backup folder (never deleted).
+  set_aside() {
+    local src="$1" aside="$2" item
+    mkdir -p "${aside}" || return 1
+    while IFS= read -r item; do
+      [[ -z "${item}" ]] && continue
+      mv "${src}/${item}" "${aside}/" || { say "WARNING: could not move ${src}/${item} aside; it stays where it is."; }
+    done <<EOF
+$(data_items "${src}")
+EOF
+    say "Old data set aside in ${aside} (delete it once you are happy with the new place)."
+  }
+  # The attachment folder setting: follows the data when it was inside it, otherwise stays.
+  fix_attachment_folder() {
+    local db="$1" src="$2" dst="$3" row folder real new
+    row="$(sqlite3 -separator '|' "${db}" "SELECT coalesce(attachment_storage,''), coalesce(attachment_folder,'') FROM backup_settings WHERE id = 1" 2>/dev/null || true)"
+    folder="${row#*|}"
+    if [[ -z "${row}" || -z "${folder}" ]]; then
+      local where="${row%%|*}"
+      say "Attachments: stored in the ${where:-database} at the default place (they move with the data)."
+      return 0
+    fi
+    real="$(abspath "${folder}")"
+    case "${real}/" in
+      "${src}/"*)
+        new="${dst}${real#${src}}"
+        sqlite3 "${db}" "UPDATE backup_settings SET attachment_folder = '${new//\'/\'\'}' WHERE id = 1" \
+          || { die "Could not update the attachment folder setting."; return 1; }
+        say "Attachment folder moved with the data: ${real} -> ${new}"
+        ;;
+      *)
+        say "Attachment folder stays at ${real} (outside the data folder). Bublex keeps using it there;"
+        say "  to move it later use Settings -> Backup & Scheduler -> Attachment storage."
+        ;;
+    esac
+  }
+  # Point a checkout at a data folder (or back at its own database/ when $2 is empty).
+  point_to() {
+    local co="$1" dir="$2"
+    mkdir -p "${co}/database"
+    if [[ -z "${dir}" ]]; then rm -f "${co}/database/data-location"; return 0; fi
+    printf '%s\n' "${dir}" > "${co}/database/data-location" || { die "Cannot write ${co}/database/data-location."; return 1; }
+    say "This checkout now uses the data in ${dir} (database/data-location)."
+  }
+  # Ask where the data should live; prints the choice. $1 = from|inplace, $2 = source folder.
+  ask_data() {
+    local mode="$1" src="$2" answer="" path=""
+    say "" >&2
+    say "Where should your data live? It is now in ${src}" >&2
+    if [[ "${mode}" == "from" ]]; then
+      say "  1) Copy it into this checkout (recommended; the old folder stays as it is)" >&2
+      say "  2) Move it into this checkout (checked copy; the old data goes into the backup folder)" >&2
+      say "  3) Keep it where it is (this checkout uses it from the old folder)" >&2
+    else
+      say "  1) Keep it in this checkout (recommended)" >&2
+    fi
+    say "  4) Copy it to another folder" >&2
+    say "  5) Move it to another folder" >&2
+    printf 'Choice [1]: ' >&2; read -r answer || answer=""
+    case "${answer:-1}" in
+      1) [[ "${mode}" == "from" ]] && echo copy || echo here ;;
+      2) [[ "${mode}" == "from" ]] && echo move || echo "?" ;;
+      3) [[ "${mode}" == "from" ]] && echo keep || echo "?" ;;
+      4|5)
+        printf 'Folder (empty or new), e.g. ~/Bublex-data: ' >&2; read -r path || path=""
+        [[ -z "${path}" ]] && { echo "?"; return 0; }
+        [[ "${answer}" == "4" ]] && echo "copy-to:${path}" || echo "move-to:${path}" ;;
+      *) echo "?" ;;
+    esac
+  }
+  # Apply a copy-to/move-to/copy/move choice: copy, check, fix the attachment setting, point, set aside.
+  apply_data_choice() {
+    local choice="$1" src="$2" co="$3" logdir="$4" dst
+    case "${choice}" in
+      here|"") return 0 ;;
+      keep) point_to "${co}" "${src}"; return $? ;;
+      copy|move) dst="$(abspath "${co}/database")" ;;
+      copy-to:*|move-to:*) dst="$(abspath "${choice#*:}")" ;;
+    esac
+    if [[ "${dst}" == "${src}" ]]; then say "Data is already in ${dst}; nothing to move."; return 0; fi
+    case "${dst}/" in "${src}/"*) die "The new folder ${dst} is inside the data folder ${src}. Choose another one."; return 1 ;; esac
+    copy_data "${src}" "${dst}" "${logdir}" || return 1
+    if [[ -f "${dst}/structured/notes.db" ]]; then fix_attachment_folder "${dst}/structured/notes.db" "${src}" "${dst}" || return 1; fi
+    case "${choice}" in
+      copy|move) point_to "${co}" "" ;;
+      *) point_to "${co}" "${dst}" || return 1 ;;
+    esac
+    case "${choice}" in move|move-to:*) set_aside "${src}" "${logdir}/moved-data" ;; esac
+    return 0
+  }
+
+  # ---- Fresh clone + old checkout: bring the data over (--from) ----------------------------------------------
+  if [[ -n "${FROM}" ]]; then
+    local OLD src stamp backup_dir src_db nb ab
+    OLD="$(abspath "${FROM}")"
+    step "Bring your data from ${OLD}"
+    [[ -d "${OLD}" ]] || { die "Folder not found: ${FROM}"; return 1; }
+    [[ "${OLD}" != "$(abspath "${ROOT}")" ]] || { die "--from must be the OLD checkout, not this one (${ROOT})."; return 1; }
+    src="$(data_dir_of "${OLD}")"
+    src_db="${src}/structured/notes.db"
+    [[ -f "${src_db}" ]] || { die "No database in ${src} (expected structured/notes.db). Nothing was changed."; return 1; }
+    say "This checkout : ${ROOT}"
+    say "Old checkout  : ${OLD}"
+    say "Data now in   : ${src}"
+    if [[ -f "${ROOT}/database/structured/notes.db" && "$(data_dir_of "${ROOT}")" != "${src}" ]]; then
+      die "This checkout already has its own database (${ROOT}/database/structured/notes.db). Nothing was overwritten.
+  Move it away first if it is a test database, then run again."
+      return 1
+    fi
+    if [[ -z "${DATA}" ]]; then
+      if [[ ${YES} -eq 0 && -t 0 ]]; then DATA="$(ask_data from "${src}")"; else DATA="copy"; fi
+    fi
+    case "${DATA}" in copy|move|keep|copy-to:?*|move-to:?*) ;; *) die "No valid choice (${DATA}). Nothing was changed."; return 1 ;; esac
+    say "Choice        : ${DATA}"
+    if [[ ${DRY} -eq 1 ]]; then say "Dry run: stopping here. Nothing was changed."; return 0; fi
+    if [[ ${YES} -eq 0 && -t 0 ]]; then
+      printf 'Stop Bublex in both folders, back up the database and do this? [y/N] '
+      local ok=""; read -r ok || ok=""
+      case "${ok}" in y|Y|yes|YES) ;; *) say "Aborted. Nothing was changed."; return 0 ;; esac
+    fi
+
+    local old_script=""
+    for old_script in "${OLD}/scripts/bublex.sh" "${OLD}/scripts/synaptik.sh"; do
+      [[ -x "${old_script}" ]] && break
+      old_script=""
+    done
+    if [[ "${SKIP_START}" != "1" ]]; then
+      [[ -n "${old_script}" ]] && { "${old_script}" stop >/dev/null 2>&1 || say "WARNING: could not stop Bublex in the old checkout."; }
+      [[ -x "${ROOT}/scripts/bublex.sh" ]] && "${ROOT}/scripts/bublex.sh" stop >/dev/null 2>&1
+    fi
+
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    backup_dir="${BACKUP_ROOT}/pre-github-move-${stamp}"
+    mkdir -p "${backup_dir}" || { die "Cannot create ${backup_dir}."; return 1; }
+    sqlite3 "${src_db}" ".backup '${backup_dir}/notes.db'" || { die "SQLite backup failed. Nothing was changed."; return 1; }
+    [[ "$(sqlite3 "${backup_dir}/notes.db" 'PRAGMA integrity_check;' 2>&1 | head -1)" == "ok" ]] \
+      || { die "Backup integrity check failed. Backup kept in ${backup_dir}; nothing was changed."; return 1; }
+    nb="$(sqlite3 -readonly "${src_db}" 'select count(*) from notes' 2>/dev/null || echo n/a)"
+    ab="$(sqlite3 -readonly "${src_db}" 'select count(*) from accounts' 2>/dev/null || echo n/a)"
+    { echo "date: $(date)"; echo "old checkout: ${OLD}"; echo "data: ${src}"; echo "new checkout: ${ROOT}"; echo "choice: ${DATA}"; } > "${backup_dir}/move.txt"
+    say "Backup: ${backup_dir}/notes.db (integrity_check: ok). Counts before: notes ${nb}, accounts ${ab}"
+
+    apply_data_choice "${DATA}" "${src}" "${ROOT}" "${backup_dir}" || {
+      say "Your data in ${src} is unchanged; the backup is in ${backup_dir}."
+      [[ -n "${old_script}" && "${SKIP_START}" != "1" ]] && "${old_script}" start >/dev/null 2>&1
+      return 1
+    }
+    if [[ "${DATA}" == "keep" ]]; then
+      say "Start Bublex only from this checkout from now on: both folders would use the same data."
+    fi
+
+    local new_db
+    new_db="$(data_dir_of "${ROOT}")/structured/notes.db"
+    if [[ "${SKIP_START}" != "1" ]]; then
+      step "Set up, start and verify"
+      "${ROOT}/scripts/bublex.sh" setup || { die "setup failed. Your data is safe; fix setup and run ./scripts/bublex.sh start."; return 1; }
+      "${ROOT}/scripts/bublex.sh" start || say "WARNING: start reported a problem; checking anyway."
+    fi
+    local na nn
+    nn="$(sqlite3 -readonly "${new_db}" 'select count(*) from notes' 2>/dev/null || echo n/a)"
+    na="$(sqlite3 -readonly "${new_db}" 'select count(*) from accounts' 2>/dev/null || echo n/a)"
+    say "Database now : ${new_db}"
+    say "Counts after : notes ${nn}, accounts ${na}"
+    if [[ "${nn}" != "${nb}" || "${na}" != "${ab}" ]]; then
+      die "Counts differ from before (notes ${nb}, accounts ${ab}). Your backup: ${backup_dir}/notes.db"
+      return 1
+    fi
+    say "Counts match. Done. Backup: ${backup_dir}"
+    [[ "${DATA}" == "copy" || "${DATA}" == copy-to:* ]] && say "The old data in ${src} is untouched; delete it once you are happy."
+    return 0
+  fi
 
   # ---- 1. Preflight ---------------------------------------------------------------------------------------
   step "1/5 Preflight"
@@ -285,6 +535,19 @@ EOF
     diff "${backup_dir}/database.manifest.before" "${backup_dir}/database.manifest.after" | head -20
     restore_hint
     return 1
+  fi
+
+  # ---- Optional: put the data somewhere else ----------------------------------------------------------------
+  if [[ -z "${DATA}" && ${YES} -eq 0 && -t 0 ]]; then
+    DATA="$(ask_data inplace "$(data_dir_of "${ROOT}")")"
+    [[ "${DATA}" == "?" ]] && { say "No valid choice; your data stays in this checkout."; DATA="here"; }
+  fi
+  if [[ -n "${DATA}" && "${DATA}" != "here" ]]; then
+    step "Put your data into ${DATA#*:}"
+    apply_data_choice "${DATA}" "$(data_dir_of "${ROOT}")" "${ROOT}" "${backup_dir}" || {
+      say "Your data stays in $(data_dir_of "${ROOT}") and was not changed."
+    }
+    db="$(data_dir_of "${ROOT}")/structured/notes.db"
   fi
 
   # ---- 5. Setup, start, verify ------------------------------------------------------------------------------

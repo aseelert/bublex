@@ -169,11 +169,17 @@ The backend's interactive API documentation is at `http://localhost:8000/docs`.
 
 The Mac app puts Bublex in your menu bar and opens it in its own window instead of a browser tab. It is only a remote control for `scripts/bublex.sh`, so the terminal and the app always agree.
 
-**You need:** an Apple Silicon Mac, macOS 14 or newer, Xcode 15 or newer (or its Command Line Tools), and the Bublex folder with `./scripts/bublex.sh setup` done.
+### Do I have to build it myself?
+
+Today, yes: there is no ready-made download yet, and every copy is built from the code you cloned. That takes one command and about a minute. You need Xcode for it, but only once per update of the app, not for using Bublex.
+
+There is one shortcut: the app has nothing personal inside. It finds your Bublex folder by itself (or you set it in its settings) and keeps its settings on your Mac. So a colleague who already built `Bublex.app` can give you their copy, and you skip Xcode. See [Use a copy from someone else](#use-a-copy-from-someone-else).
+
+**You need:** an Apple Silicon Mac, macOS 14 or newer, and the Bublex folder with `./scripts/bublex.sh setup` done. To build the app you also need **Xcode 15 or newer** from the App Store, opened once to accept its licence; the Command Line Tools alone cannot build an app.
 
 ### Install it
 
-The app is built on your Mac from the code you cloned. Choose one way:
+Choose one way:
 
 **A. One command.** It builds the app, quits a running copy, copies it to `/Applications/Bublex.app` and starts it. Bublex itself keeps running.
 
@@ -188,8 +194,17 @@ The app is built on your Mac from the code you cloned. Choose one way:
 3. Drag **Bublex.app** into **Applications** (press `Shift-Cmd-A` for a second Finder window). Choose *Replace* if an older one is there.
 4. Open **Bublex** from Applications.
 
-!!! note "First start"
-    The app is not signed with a developer account, so macOS may warn on the first start. Right-click the app in Applications and choose **Open**. Add it to **System Settings → General → Login Items** to start it when you log in.
+An app you built yourself opens without a warning. Add it to **System Settings → General → Login Items** to start it when you log in.
+
+### Use a copy from someone else
+
+1. Get `Bublex.app` from a colleague, zipped (in Finder: right-click → *Compress*) so it arrives in one piece.
+2. Double-click the zip and drag **Bublex.app** into **Applications**.
+3. Open it. The app is not signed with an Apple developer account, so macOS blocks the first start of a copy that came by download, mail or AirDrop. Open **System Settings → Privacy & Security**, scroll down to the message about Bublex and choose **Open Anyway**. You are asked only once.
+
+    If you prefer Terminal, this removes the download mark instead: `xattr -dr com.apple.quarantine /Applications/Bublex.app`
+
+4. Only take the app from someone you trust, and from the same Bublex version as your folder: a newer folder may need a newer app. When the [changelog](../changelog.md) mentions the Mac app, get a fresh copy or build it.
 
 If your clone is not in `~/GitHub/bublex`, `~/Documents/bublex` or `~/Projects/bublex`, open **Settings…** (⌘,) in the app, tab **Server**, and set the **Folder**.
 

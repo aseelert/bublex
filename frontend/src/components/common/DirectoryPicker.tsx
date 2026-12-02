@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Folder, ChevronRight, Home, Plus, FileText } from 'lucide-react';
 import { getHomeDirectory, listDirectories, createDirectory } from '../../services/api';
 import type { DirectoryListResponse } from '../../types';
@@ -102,9 +103,10 @@ export function DirectoryPicker({ currentPath, onSelect, onClose, title = 'Selec
   // Split path into breadcrumb parts
   const pathParts = directoryData?.current_path.split('/').filter(Boolean) || [];
 
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-surface rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+  // Rendered into <body>: inside a settings panel a transformed ancestor would clip it and the side rail would cover it.
+  return createPortal(
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4" style={{ zIndex: 1000 }} role="dialog" aria-modal="true">
+      <div className="bg-surface rounded-xl shadow-2xl w-full max-h-[90vh] flex flex-col" style={{ maxWidth: 880 }}>
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-apple-gray-200">
           <h2 className="text-lg font-semibold text-apple-gray-900">{title}</h2>
@@ -280,6 +282,7 @@ export function DirectoryPicker({ currentPath, onSelect, onClose, title = 'Selec
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
