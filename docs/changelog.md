@@ -10,6 +10,7 @@ Changes since release **v2.0.0** (2026-12-02, the first commit of the public rep
 
 ### Fixed
 
+- **CI on Linux.** The legacy-upgrade test snapshot used `unistr()`, which older SQLite versions (the Linux CI machines) do not know; it now holds plain text with the same data. `migrate-to-github.sh` used a macOS-only way to read file sizes, so its checks failed on Linux. Tests only and script: no API, MCP or database change, no flag.
 - **Folder picker no longer covered by the side menu.** *Browse* (backup folder, attachment folder) opened its dialog inside the settings page, so the left menu bar covered its left edge; it now opens above everything, centred. The demo seed had a broken colour (`#ORBIT2777`, from the product-name clean-up) that stopped the example data at the roles. No API, MCP or database change, no flag.
 - **Fresh install from the public repository.** `./scripts/bublex.sh setup` failed with `EINTEGRITY` (two damaged hashes in `frontend/package-lock.json`), and the backup settings screen did not compile because the ignore rule `backups/` had also left out `frontend/src/utils/backups/`; the rule now only matches the top-level `backups/` folder. No API, MCP or database change, no flag.
 
