@@ -17,6 +17,10 @@ Changes since release **v2.0.0** (2026-12-02, the first commit of the public rep
 
 - **Choose where your data goes when moving to the new repository.** `scripts/migrate-to-github.sh` asks whether to copy, move or keep the data (database, search index, attachment folder, backups), or copy or move it to another folder; `--data here|copy|move|keep|copy-to:PATH|move-to:PATH` answers it without a question. New: `--from <old checkout>` to run it inside a fresh clone. Every copy is checked file by file (SHA-256); "move" puts the old data aside into the backup folder instead of deleting it; an attachment folder inside the data moves with it and its setting is updated, one elsewhere stays. The data folder can now live outside the checkout: `BUBLEX_DATA_DIR` (set by `./scripts/bublex.sh` from `database/data-location`) moves the default database, vector and backup paths; `bublex.sh status` shows the folder. **API / MCP:** no change. **No database change**, no flag (the default stays `database/` in the checkout).
 
+### Changed
+
+- **Mac app docs: build it or use a copy.** The install page now says plainly that there is no download yet and each copy is built with one command, that building needs Xcode (the Command Line Tools are not enough), and how to use a copy a colleague built (drag to Applications, *Open Anyway* in Privacy & Security once). Docs only: no API, MCP or database change, no flag.
+
 ## [2.0.0] - 2026-12-02 (first public release)
 
 ### Release summary
