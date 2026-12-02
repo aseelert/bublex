@@ -21,18 +21,18 @@ html[data-layout="bubble"] aside.bx-bubbler{bottom:calc(var(--bx-fab-bottom,20px
 html[data-layout="bubble"][data-fab-half="top"] aside.bx-bubbler{bottom:auto;top:calc(var(--bx-fab-top,20px) + 68px);max-height:calc(100vh - var(--bx-fab-top,20px) - 90px)}
 
 /* header */
-html[data-layout="bubble"] .bx-bh{display:flex;align-items:center;gap:8px;padding:14px 12px 12px 18px;background:var(--bx-card);flex:none}
+html[data-layout="bubble"] .bx-bh{display:flex;align-items:center;gap:4px;padding:14px 10px 12px 16px;min-width:0;background:var(--bx-card);flex:none}
 html[data-layout="bubble"] .bx-mark{flex:none}
 html[data-layout="bubble"] .bx-mark-a{fill:#17162A}
 html[data-layout="bubble"] .bx-mark-b{fill:#4F46E5}
 :root[data-mode="dark"][data-layout="bubble"] .bx-mark-a{fill:#ECEBF7}
 :root[data-mode="dark"][data-layout="bubble"] .bx-mark-b{fill:#8C86FF}
 :root[data-mode="dark"][data-layout="bubble"] .bx-mark circle:nth-child(3){fill:#1C1B27}
-html[data-layout="bubble"] .bx-title{font:600 17px var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink);white-space:nowrap;margin:0}
-html[data-layout="bubble"] .bx-pill{height:22px;display:inline-flex;align-items:center;padding:0 10px;border-radius:11px;font:600 12px var(--bx-text);background:var(--bx-soft);color:var(--bx-mute);white-space:nowrap}
+html[data-layout="bubble"] .bx-title{font:600 17px var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink);white-space:nowrap;margin:0 4px 0 2px;flex:none}
+html[data-layout="bubble"] .bx-pill{height:22px;display:inline-flex;align-items:center;padding:0 10px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:11px;font:600 12px var(--bx-text);background:var(--bx-soft);color:var(--bx-mute);white-space:nowrap}
 html[data-layout="bubble"] .bx-pill.is-on{background:var(--bx-mint);color:var(--bx-mint-ink)}
 html[data-layout="bubble"] .bx-spacer{flex:1}
-html[data-layout="bubble"] .bx-ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--bx-ink2);background:transparent;border:0;cursor:pointer;transition:background .12s}
+html[data-layout="bubble"] .bx-ic{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--bx-ink2);background:transparent;border:0;cursor:pointer;transition:background .12s}
 html[data-layout="bubble"] .bx-ic:hover,html[data-layout="bubble"] .bx-ic.is-on{background:var(--bx-soft);color:var(--bx-ink)}
 html[data-layout="bubble"] .bx-ic.is-on{background:var(--bx-acc2);color:var(--bx-acc-ink)}
 
@@ -202,7 +202,6 @@ html[data-layout="bubble"] button.bx-fab > span:last-child,html[data-layout="bub
 @keyframes bx-fab-bubble-a{0%,100%{translate:0 0;scale:1}18%{translate:-2px -3px;scale:1.15}32%{translate:1px -6px;scale:.85}44%{translate:2px -1px;scale:1.1}62%{translate:-1px 2px;scale:.95}80%{translate:1.5px -2px;scale:1.05}}
 @keyframes bx-fab-bubble-b{0%,100%{translate:0 0;scale:1}22%{translate:2px 2px;scale:.9}40%{translate:-1px -5px;scale:1.2}52%{translate:-3px -2px;scale:.9}70%{translate:2px -3px;scale:1.1}86%{translate:-1px 1px;scale:1}}
 :root[data-mode="dark"][data-layout="bubble"] button.bx-fab.bx-fab{background:#2A2850;box-shadow:0 14px 30px rgba(0,0,0,.45)}
-html[data-layout="bubble"] body:has(.mr-page) button.bx-fab{display:none}
 html[data-layout="bubble"] .bx-bubbler .bx-composer .bx-model-pick select{background:var(--bx-soft)}
 html[data-layout="bubble"] .bx-bubbler .bx-composer .bx-model-pick select:hover{background:var(--bx-card)}
 html[data-layout="bubble"] .bx-settings > section.bx-bob{background:transparent;padding:0}
@@ -266,3 +265,6 @@ html[data-layout="bubble"] .bx-composer .bx-mm-group button{border-radius:10px}
   .bx-providers{grid-auto-flow:dense;grid-template-rows:auto 1fr}
 }
 html[data-layout="bubble"] .bx-providers > section > h4{font-size:15px}
+/* The manager report fills the window and has its own chat box in the lower right corner: keep a strip
+   on the right edge free for the Bubbler button, so neither covers the other. */
+html[data-layout="bubble"] .mr-page{padding-right:76px}

@@ -352,7 +352,6 @@ html[data-layout="bubble"] .bx-board.bx-home-board{align-items:stretch}
 :root[data-mode="dark"][data-layout="bubble"] button[aria-label="Open My AI Bubbler"]{background:#2A2850;box-shadow:0 14px 30px rgba(0,0,0,.45)}
 :root[data-mode="dark"][data-layout="bubble"] aside.fixed > header.bg-gradient-to-r{background:#2A2850}
 /* the Manager report has its own chat on the right: keep the composer free */
-html[data-layout="bubble"] body:has(.mr-page) button[aria-label="Open My AI Bubbler"]{display:none}
 
 /* Home: focus rings, capture drop zone, ask box, dialogs */
 .bx-home :is(a,button,input,select,textarea):focus-visible{outline:2px solid var(--bx-acc);outline-offset:2px}
