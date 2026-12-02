@@ -126,7 +126,7 @@ main() {
     data_items "${d}" | while IFS= read -r item; do (cd "${d}" && find "${item}" -type f); done | LC_ALL=C sort |
       while IFS= read -r f; do
         printf '%s %s %s\n' "$(shasum -a 256 "${d}/${f}" | cut -d' ' -f1)" \
-          "$(stat -f '%z' "${d}/${f}" 2>/dev/null || stat -c '%s' "${d}/${f}")" "${f}"
+          "$(wc -c < "${d}/${f}" | tr -d ' ')" "${f}"
       done
   }
   # Copy the data of $1 into $2 (no existing entry is overwritten) and check every file; $3 = folder for the manifests.
@@ -426,7 +426,7 @@ EOF
     (cd "${ROOT}" && find database -type f | LC_ALL=C sort) | while IFS= read -r f; do
       if printf '%s\n' "${tracked}" | grep -Fxq -- "${f}"; then continue; fi
       printf '%s %s %s\n' "$(shasum -a 256 "${ROOT}/${f}" | cut -d' ' -f1)" \
-        "$(stat -f '%z %m' "${ROOT}/${f}" 2>/dev/null || stat -c '%s %Y' "${ROOT}/${f}")" "${f}"
+        "$(if stat --version >/dev/null 2>&1; then stat -c '%s %Y' "${ROOT}/${f}"; else stat -f '%z %m' "${ROOT}/${f}"; fi)" "${f}"
     done
   }
   manifest > "${backup_dir}/database.manifest.before"
