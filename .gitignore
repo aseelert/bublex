@@ -45,7 +45,7 @@ database/backups/
 database/**
 !database/.gitkeep
 !database/README.md
-backups/
+/backups/
 *.bak
 *.dump
 *.tar.gz
