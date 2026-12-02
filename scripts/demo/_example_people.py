@@ -12,7 +12,7 @@ ROLES = [
     ("Solution Architect", "Designs the technical solution", "#7C3AED"),
     ("Technical Specialist", "Hands-on expert for one product area", "#059669"),
     ("Customer Success", "Makes sure the customer gets value", "#D97706"),
-    ("Partner Manager", "Works with integration and delivery partners", "#ORBIT2777"),
+    ("Partner Manager", "Works with integration and delivery partners", "#DB2777"),
     ("Data Scientist", "Models, proofs of concept and AI use cases", "#0D9488"),
     ("Security Specialist", "Security, compliance and data protection", "#DC2626"),
     ("Delivery Lead", "Plans and runs projects after the deal", "#65A30D"),
@@ -119,7 +119,7 @@ ACCOUNTS = [
     # --- Retail & Consumer
     ("Acme Retail", "ShoppingBag", "#2563EB", "Retail & Consumer", "Hamburg", 14, 0, "mix", ["Nimbus Data Platform", "Atlas Warehouse"], ("Kundendatenplattform", "customer data platform"), ["Alex", "Sam", "Jamie", "Taylor", "Casey"]),
     ("Sunrise Supermarkets", "Sun", "#F59E0B", "Retail & Consumer", "Köln", 7, 2, "de", ["Currents Streaming", "Ember Analytics Engine"], ("Echtzeit-Warenwirtschaft", "real-time inventory"), ["Marta", "Felix", "Hanna"]),
-    ("Maple Fashion", "Shirt", "#ORBIT2777", "Retail & Consumer", "Berlin", 3, 21, "en", ["Lumen AI Studio", "Atlas Warehouse"], ("Personalisierung im Webshop", "web shop personalisation"), ["Marta", "Elif"]),
+    ("Maple Fashion", "Shirt", "#DB2777", "Retail & Consumer", "Berlin", 3, 21, "en", ["Lumen AI Studio", "Atlas Warehouse"], ("Personalisierung im Webshop", "web shop personalisation"), ["Marta", "Elif"]),
     ("Corner Café Group", "Coffee", "#92400E", "Retail & Consumer", "München", 2, 75, "de", ["Prism Reporting"], ("Filialreporting", "store reporting"), ["Greta", "Sara"]),
     ("Tulip Home & Garden", "Flower2", "#16A34A", "Retail & Consumer", "Düsseldorf", 3, 40, "mix", ["Nimbus Data Platform", "Conduit Integration"], ("Bestandsdaten zusammenführen", "consolidating stock data"), ["Marta", "Jamie"]),
     ("Orchard Foods", "Apple", "#DC2626", "Retail & Consumer", "Hannover", 4, 12, "mix", ["Ember Analytics Engine", "Tempo Resource Optimizer"], ("Absatzprognose", "demand forecasting"), ["Greta", "Noah", "Oskar"]),
@@ -135,7 +135,7 @@ ACCOUNTS = [
     ("Harbor Insurance", "Umbrella", "#7C3AED", "Financial Services", "Hamburg", 10, 0, "mix", ["Lumen AI Studio", "Ember Analytics Engine"], ("Schadenanalytik", "claims analytics"), ["Jonas", "Sam", "Morgan", "Elif"]),
     ("Cobalt Capital", "TrendingUp", "#1D4ED8", "Financial Services", "Frankfurt", 5, 14, "en", ["Currents Streaming", "Atlas Warehouse"], ("Quant-Plattform", "quant platform"), ["Viktor", "Felix"]),
     ("Lakeside Savings Bank", "PiggyBank", "#0EA5E9", "Financial Services", "Konstanz", 5, 26, "de", ["Sentinel Data Security", "Keel Container Platform"], ("Datenschutz und Zugriffe", "data protection and access"), ["Jonas", "Amara", "Petra"]),
-    ("Meridian Payments", "CreditCard", "#ORBIT2777", "Financial Services", "Berlin", 4, 6, "en", ["Brook Event Bus", "Beacon Observability"], ("Zahlungsströme in Echtzeit", "real-time payment streams"), ["Viktor", "Ines"]),
+    ("Meridian Payments", "CreditCard", "#DB2777", "Financial Services", "Berlin", 4, 6, "en", ["Brook Event Bus", "Beacon Observability"], ("Zahlungsströme in Echtzeit", "real-time payment streams"), ["Viktor", "Ines"]),
     ("Pinecrest Re", "ShieldCheck", "#0D9488", "Financial Services", "München", 2, 90, "en", ["Lumen Governance"], ("Modellrisiko", "model risk"), ["Jonas", "Philipp"]),
     # --- Public & Health
     ("Cedar Health", "Heart", "#DC2626", "Public & Health", "Bremen", 8, 2, "de", ["Atlas Warehouse", "Sentinel Data Security", "Nimbus Data Platform"], ("Patientendatenplattform", "patient data platform"), ["Katrin", "Avery", "Jamie", "Amara"]),
