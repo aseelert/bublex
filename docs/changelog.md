@@ -8,6 +8,14 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.0.0** (2026-12-02, the first commit of the public repository).
 
+### Fixed
+
+- **Fresh install from the public repository.** `./scripts/bublex.sh setup` failed with `EINTEGRITY` (two damaged hashes in `frontend/package-lock.json`), and the backup settings screen did not compile because the ignore rule `backups/` had also left out `frontend/src/utils/backups/`; the rule now only matches the top-level `backups/` folder. No API, MCP or database change, no flag.
+
+### Added
+
+- **Choose where your data goes when moving to the new repository.** `scripts/migrate-to-github.sh` asks whether to copy, move or keep the data (database, search index, attachment folder, backups), or copy or move it to another folder; `--data here|copy|move|keep|copy-to:PATH|move-to:PATH` answers it without a question. New: `--from <old checkout>` to run it inside a fresh clone. Every copy is checked file by file (SHA-256); "move" puts the old data aside into the backup folder instead of deleting it; an attachment folder inside the data moves with it and its setting is updated, one elsewhere stays. The data folder can now live outside the checkout: `BUBLEX_DATA_DIR` (set by `./scripts/bublex.sh` from `database/data-location`) moves the default database, vector and backup paths; `bublex.sh status` shows the folder. **API / MCP:** no change. **No database change**, no flag (the default stays `database/` in the checkout).
+
 ## [2.0.0] - 2026-12-02 (first public release)
 
 ### Release summary
