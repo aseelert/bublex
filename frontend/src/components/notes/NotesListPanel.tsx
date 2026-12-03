@@ -43,7 +43,7 @@ import { ACCOUNT_SECTIONS, accountSectionCounts, type AccountSection } from '../
 import { getNoteLinks, stackNote, unstackNote, type NoteLink } from '../../services/api/note-links.api';
 import NoteStackFrame from './NoteStackFrame';
 import StackOrMergeDialog from './StackOrMergeDialog';
-import { STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
+import { SORT_MIGRATION, STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
 import { showUndoToast } from '../common/UndoToast';
 import AiBubbles from '../common/AiBubbles';
 import { getAccountBrand } from '../../utils/account';
@@ -491,7 +491,7 @@ function NotesListPanel({
   // Created is the default: editing a note never moves it. An old saved "updated" turns into "created" once.
   const [sortOrder, setSortOrder] = useState<'custom' | 'created' | 'updated'>(() =>
     initialSort(localStorage.getItem('notesSortOrder'), localStorage.getItem('notesSortMigrated')));
-  useEffect(() => { localStorage.setItem('notesSortMigrated', '1'); }, []);
+  useEffect(() => { localStorage.setItem('notesSortMigrated', SORT_MIGRATION); }, []);
   const dropSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const sensors = useSensors(

@@ -25,7 +25,7 @@ When you open the app without choosing anything, Bublex opens your most recently
 - **Order.** Sort by newest or oldest activity, newest or oldest created, or A–Z. The date used is shown under each account. Sorting by oldest activity is a quick way to find accounts that have gone quiet.
 - **Badges.** A red circle counts the account's open activities. An amber circle counts opportunities not checked for a while. When an account has both, they overlap as a small stack.
 - **Many notes.** An account shows its first 50 notes. **Load more** adds the next 50. Opening a note that is not loaded yet (from search or a link) keeps loading until it appears.
-- **Note order.** Notes are sorted by the date they were **created**, newest first, so editing an old note does not move it to the top. The sort button also offers *Updated* and *Custom* (drag to reorder).
+- **Note order.** Notes are sorted by the date they were **created**, newest first, so editing an old note does not move it to the top. The sort button also offers *Updated* and *Custom* (drag to reorder). The choice is remembered per browser and per Mac app window, so a browser can show another order than the Mac app; only the date orders are grouped by Today, Yesterday and so on.
 - **Stacks.** Drag a note card onto another to stack it under that note or to merge the two. See [Stack notes by hand](note-lineage.md#stack-notes-by-hand).
 - **Date groups.** When notes are sorted by date, they are grouped like an inbox: Today, Yesterday, This week, Last week, This month and so on. Click a group header to fold it.
 
