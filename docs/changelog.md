@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.0.1** (2026-12-03, the commit tagged `v2.0.1`).
 
+### Changed
+
+- Docs: the Mac app section of *Install on macOS* shows a picture of the Bublex menu in the menu bar. No API or MCP change. No database change, no feature flag.
+
 ## [2.0.1] - 2026-12-03 (the commit tagged v2.0.1)
 
 ### Release summary
