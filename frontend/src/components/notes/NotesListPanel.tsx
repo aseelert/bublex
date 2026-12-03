@@ -25,9 +25,10 @@ import {
   GitMerge,
   Lock,
   X as CloseIcon,
+  Layers,
   type LucideIcon,
 } from 'lucide-react';
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, DragOverlay, closestCenter, pointerWithin, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -39,7 +40,12 @@ import { useNotifications } from '../../hooks/useNotifications';
 import { DEFAULT_STALE_DAYS } from '../../utils/opportunity/pipeline';
 import { staleOpportunityCount } from '../../utils/opportunity/accountStale';
 import { ACCOUNT_SECTIONS, accountSectionCounts, type AccountSection } from '../../utils/account/accountPanel';
-import { getNoteLinks, type NoteLink } from '../../services/api/note-links.api';
+import { getNoteLinks, stackNote, unstackNote, type NoteLink } from '../../services/api/note-links.api';
+import NoteStackFrame from './NoteStackFrame';
+import StackOrMergeDialog from './StackOrMergeDialog';
+import { STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
+import { showUndoToast } from '../common/UndoToast';
+import AiBubbles from '../common/AiBubbles';
 import { getAccountBrand } from '../../utils/account';
 import CompactNoteCard from '../notes/CompactNoteCard';
 import RelatedNotesPanel, { RelatedLine } from './RelatedNotesPanel';
@@ -63,12 +69,20 @@ import type { Account, Note } from '../../types';
 
 type NoteListItem =
   | { type: 'single'; note: Note }
-  | { type: 'group'; id: string; notes: Note[] };
+  | { type: 'group'; id: string; notes: Note[] }
+  | { type: 'stack'; id: string; head: Note; entries: StackEntry<Note>[] };
 
-const STACK_LINK_TYPES = new Set(['related', 'follows', 'blocks', 'references', 'duplicate']);
+const STACK_LINK_TYPES = new Set(['related', 'follows', 'blocks', 'references', 'duplicate', 'stacked']);
 
+/** All notes of an item (a single note, a related-notes group or a stack). */
+const itemNotes = (item: NoteListItem): Note[] =>
+  item.type === 'single' ? [item.note] : item.type === 'group' ? item.notes : [item.head, ...item.entries.map(e => e.note)];
+/** The note that stands for the item (its date places it in the list). */
+const itemLead = (item: NoteListItem): Note => (item.type === 'single' ? item.note : item.type === 'group' ? item.notes[0] : item.head);
+
+// Creation date: editing a note never moves it in the list or in its group.
 const noteTimestamp = (note: Note) =>
-  new Date(note.updated_at || note.created_at || 0).getTime();
+  new Date(note.created_at || note.updated_at || 0).getTime();
 
 /** Notes deeper than this are no longer indented further (the list column is narrow). From level 4 on the step is smaller. */
 const MAX_THREAD_DEPTH = 8;
@@ -87,6 +101,7 @@ const LINK_META: Record<string, { Icon: LucideIcon; label: string }> = {
   blocks: { Icon: Ban, label: 'Blocks' },
   references: { Icon: BookOpen, label: 'References' },
   duplicate: { Icon: Copy, label: 'Duplicate' },
+  stacked: { Icon: Layers, label: 'Stacked' },
 };
 
 // Wording from the viewpoint of `note`, the note being described next to its parent.
@@ -97,6 +112,7 @@ function relationVerb(link: NoteLink, noteId: number): string {
     case 'blocks': return isSource ? 'Blocked by' : 'Blocks';
     case 'references': return isSource ? 'References' : 'Referenced by';
     case 'duplicate': return 'Duplicate of';
+    case 'stacked': return isSource ? 'Has under it' : 'Stacked under';
     default: return 'Related to';
   }
 }
@@ -328,6 +344,24 @@ interface NotesListPanelProps {
   onAccountUpdate: (account: Account) => void;
 }
 
+/**
+ * A note card that can be dragged onto another card (date order): the target gets a frame and a hint, and
+ * dropping asks whether to stack or merge. A short click still opens the note (the drag starts after 6 px).
+ */
+function DragDropCard({ note, children }: { note: Note; children: ReactNode }) {
+  const drag = useDraggable({ id: `note-${note.id}`, data: { noteId: note.id } });
+  const drop = useDroppable({ id: `note-${note.id}`, data: { noteId: note.id } });
+  const setRef = (el: HTMLElement | null) => { drag.setNodeRef(el); drop.setNodeRef(el); };
+  const over = drop.isOver && !drag.isDragging;
+  return (
+    <div ref={setRef} {...drag.listeners} data-note-drop={note.id}
+      className={`ndrop${drag.isDragging ? ' is-dragging' : ''}${over ? ' is-over' : ''}`}>
+      {children}
+      {over && <span className="ndrop-hint" aria-hidden="true"><Layers /> Drop to stack or merge</span>}
+    </div>
+  );
+}
+
 function SortableNoteCard({
   note,
   isSelected,
@@ -435,16 +469,30 @@ function NotesListPanel({
   const [pickedIds, setPickedIds] = useState<number[]>([]);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Drag a card onto another one (date order): ask whether to stack or merge
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [dropAsk, setDropAsk] = useState<{ dragged: Note; target: Note } | null>(null);
+  const [dragMerge, setDragMerge] = useState<Note[] | null>(null);
+  // Stacks the user opened, remembered per browser (a stack holding the open note opens by itself)
+  const [openStacks, setOpenStacks] = useState<Set<string>>(() => parseCollapsed(localStorage.getItem('notesStacksOpen')));
+  const toggleStack = (id: string, isOpen: boolean) => setOpenStacks(prev => {
+    const next = new Set(prev);
+    if (isOpen) next.delete(id); else next.add(id);
+    localStorage.setItem('notesStacksOpen', JSON.stringify([...next]));
+    return next;
+  });
+  const [closedSelectedStacks, setClosedSelectedStacks] = useState<Map<string, number | null>>(new Map());
   // Explicit user choice per stack; a stack with the selected note defaults to open. The choice is
   // remembered with the note that was selected at the time, so selecting another note hidden in the
   // stack (e.g. by clicking a Related Notes link) opens it again instead of keeping it collapsed.
   const [noteStackOverrides, setNoteStackOverrides] = useState<Map<string, { expanded: boolean; at: number | null }>>(new Map());
   
   // Sort order state: 'custom' (drag-and-drop), 'created' (by created date), or 'updated' (by updated date)
-  const [sortOrder, setSortOrder] = useState<'custom' | 'created' | 'updated'>(() => {
-    const saved = localStorage.getItem('notesSortOrder');
-    return (saved === 'created' || saved === 'updated' || saved === 'custom') ? saved : 'custom';
-  });
+  // Created is the default: editing a note never moves it. An old saved "updated" turns into "created" once.
+  const [sortOrder, setSortOrder] = useState<'custom' | 'created' | 'updated'>(() =>
+    initialSort(localStorage.getItem('notesSortOrder'), localStorage.getItem('notesSortMigrated')));
+  useEffect(() => { localStorage.setItem('notesSortMigrated', '1'); }, []);
+  const dropSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -655,9 +703,93 @@ function NotesListPanel({
   const activeNotes = notes.filter(note => !note.is_archived);
   const archivedNotes = notes.filter(note => note.is_archived);
   // 'Related-note stacks' feature switch (Settings → Admin): off = plain flat list.
-  const stackLinks = featureEnabled('related_note_stacks') && !bx ? noteLinks : [];
-  const activeNoteItems = buildGroupedNoteItems(activeNotes, stackLinks);
-  const archivedNoteItems = buildGroupedNoteItems(archivedNotes, stackLinks);
+  // Stacks (notes you put under another one) everywhere; the Insights switch above also groups related notes.
+  const relatedGroups = featureEnabled('related_note_stacks') && !bx;
+  const toItems = (list: Note[]): NoteListItem[] => (relatedGroups ? buildGroupedNoteItems(list, noteLinks) : buildStackItems(list, noteLinks));
+  const activeNoteItems = toItems(activeNotes);
+  const archivedNoteItems = toItems(archivedNotes);
+  // Drag onto another card works in the date orders (in Custom order dragging sorts) and not while selecting
+  const canDropOnto = sortOrder !== 'custom' && !selectMode;
+  const noteTitle = (id: number) =>
+    notes.find(n => n.id === id)?.title ??
+    noteLinks.map(l => (l.source_note_id === id ? l.source_note_title : l.target_note_id === id ? l.target_note_title : '')).find(Boolean) ??
+    `Note #${id}`;
+
+  // Links change in place (optimistic), then the links of the notes involved are read again
+  const refreshLinks = async (ids: number[]) => {
+    const touched = notes.filter(n => ids.includes(n.id));
+    const results = await Promise.allSettled(touched.map(n => getNoteLinks(n.id)));
+    setNoteLinks(prev => {
+      const byId = new Map(prev.filter(l => !(l.link_type === STACKED && (ids.includes(l.source_note_id) || ids.includes(l.target_note_id)))).map(l => [l.id, l] as const));
+      results.forEach(r => { if (r.status === 'fulfilled') r.value.forEach(l => byId.set(l.id, l)); });
+      return Array.from(byId.values());
+    });
+  };
+
+  const placeInStack = async (note: Note, underId: number | null) => {
+    if (underId === null) await unstackNote(note.id);
+    else await stackNote(note.id, underId);
+  };
+
+  const doStack = async (dragged: Note, target: Note) => {
+    setDropAsk(null);
+    // show it at once: the dragged note leaves its old place and sits under the target
+    setNoteLinks(prev => [
+      ...prev.filter(l => !(l.link_type === STACKED && l.target_note_id === dragged.id)),
+      { id: Number.MAX_SAFE_INTEGER - dragged.id, source_note_id: target.id, target_note_id: dragged.id, link_type: STACKED,
+        created_at: new Date().toISOString(), source_note_title: target.title, target_note_title: dragged.title },
+    ]);
+    try {
+      const result = await stackNote(dragged.id, target.id);
+      // open the stack that now holds the note (a stack is named after its top note)
+      const root = stackRoot(target.id, stackParents(noteLinks.filter(l => !(l.link_type === STACKED && l.target_note_id === dragged.id))));
+      setOpenStacks(prev => {
+        const next = new Set(prev).add(`stack-${root}`);
+        localStorage.setItem('notesStacksOpen', JSON.stringify([...next]));
+        return next;
+      });
+      await refreshLinks([dragged.id, target.id, ...(result.previous_under_note_id ? [result.previous_under_note_id] : [])]);
+      showUndoToast({
+        message: `Stacked "${dragged.title}" under "${target.title}".`,
+        onUndo: async () => {
+          await placeInStack(dragged, result.previous_under_note_id);
+          await refreshLinks([dragged.id, target.id, ...(result.previous_under_note_id ? [result.previous_under_note_id] : [])]);
+        },
+      });
+    } catch (e) {
+      const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      showToast(typeof detail === 'string' ? detail : 'The note could not be stacked.', 'error');
+      await refreshLinks([dragged.id, target.id]);
+    }
+  };
+
+  const takeOut = async (note: Note) => {
+    const before = noteLinks.find(l => l.link_type === STACKED && l.target_note_id === note.id)?.source_note_id ?? null;
+    setNoteLinks(prev => prev.filter(l => !(l.link_type === STACKED && l.target_note_id === note.id)));
+    try {
+      await unstackNote(note.id);
+      await refreshLinks([note.id, ...(before ? [before] : [])]);
+      showUndoToast({
+        message: `Took "${note.title}" out of the stack.`,
+        onUndo: async () => {
+          await placeInStack(note, before);
+          await refreshLinks([note.id, ...(before ? [before] : [])]);
+        },
+      });
+    } catch {
+      showToast('The note could not be taken out of the stack.', 'error');
+      await refreshLinks([note.id]);
+    }
+  };
+
+  const noteOfDrag = (id: unknown): Note | undefined => notes.find(n => `note-${n.id}` === String(id));
+  const onDropStart = (event: DragStartEvent) => setDragId(noteOfDrag(event.active.id)?.id ?? null);
+  const onDropEnd = (event: DragEndEvent) => {
+    setDragId(null);
+    const dragged = noteOfDrag(event.active.id);
+    const target = event.over ? noteOfDrag(event.over.id) : undefined;
+    if (dragged && target && dragged.id !== target.id) setDropAsk({ dragged, target });
+  };
 
   const togglePicked = (id: number) =>
     setPickedIds(cur => (cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]));
@@ -708,6 +840,17 @@ function NotesListPanel({
         maskAccountNames={maskAccountNames}
         accounts={accounts}
       />
+    ) : canDropOnto && !note.is_archived ? (
+      <DragDropCard key={note.id} note={note}>
+        <CompactNoteCard
+          note={note}
+          isSelected={note.id === selectedNoteId}
+          onClick={() => onNoteSelect(note)}
+          accountBrandColor={bgColor}
+          maskAccountNames={maskAccountNames}
+          accounts={accounts}
+        />
+      </DragDropCard>
     ) : (
       <CompactNoteCard
         key={note.id}
@@ -721,8 +864,10 @@ function NotesListPanel({
     )
   );
 
+  // stacks are shown by the frame, not as "related" lines
+  const relationLinks = noteLinks.filter(l => l.link_type !== STACKED);
   const renderBubbleNote = (note: Note, draggable: boolean) => {
-    const own = neighboursOf(note.id, noteLinks);
+    const own = neighboursOf(note.id, relationLinks);
     const isAnchor = related?.anchor === note.id;
     const centre = isAnchor ? related!.trail[related!.trail.length - 1] : note.id;
     const titleOf = (id: number) =>
@@ -740,7 +885,7 @@ function NotesListPanel({
         {isAnchor && (
           <RelatedNotesPanel
             centreTitle={titleOf(centre)}
-            neighbours={neighboursOf(centre, noteLinks)}
+            neighbours={neighboursOf(centre, relationLinks)}
             canBack={related!.trail.length > 1}
             onBack={() => setRelated(r => (r && r.trail.length > 1 ? { ...r, trail: r.trail.slice(0, -1) } : r))}
             onPick={(id) => {
@@ -759,6 +904,30 @@ function NotesListPanel({
   const renderNoteItem = (item: NoteListItem, draggable: boolean) => {
     if (item.type === 'single') {
       return bx ? renderBubbleNote(item.note, draggable) : renderCompactNote(item.note, draggable);
+    }
+    if (item.type === 'stack') {
+      const holdsSelected = item.entries.some(e => e.note.id === selectedNoteId);
+      const open = openStacks.has(item.id) || (holdsSelected && closedSelectedStacks.get(item.id) !== selectedNoteId);
+      return (
+        <NoteStackFrame
+          key={item.id}
+          head={item.head}
+          entries={item.entries}
+          open={open}
+          selected={item.head.id === selectedNoteId || holdsSelected}
+          onToggle={() => {
+            toggleStack(item.id, open);
+            setClosedSelectedStacks(prev => {
+              const next = new Map(prev);
+              if (open) next.set(item.id, selectedNoteId); else next.delete(item.id);
+              return next;
+            });
+          }}
+          renderCard={note => (bx ? renderBubbleNote(note, draggable) : renderCompactNote(note, draggable))}
+          titleOf={noteTitle}
+          onTakeOut={note => void takeOut(note)}
+        />
+      );
     }
 
     const [primaryNote, ...relatedNotes] = item.notes;
@@ -1001,7 +1170,7 @@ function NotesListPanel({
       {/* Notes List */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2">
         {loading ? (
-          <div className="text-center text-sm text-apple-gray-500 py-8">Loading notes...</div>
+          <AiBubbles variant="field" label="Loading notes…" />
         ) : notes.length === 0 ? (
           <div className="text-center text-sm text-apple-gray-500 py-8">
             <p className="mb-2">No notes yet</p>
@@ -1017,18 +1186,17 @@ function NotesListPanel({
             <>
               {/* Active Notes */}
               {sortOrder !== 'custom' ? (
-                // Date sort mode (created or updated): no drag-and-drop
+                // Date sort mode (created or updated): drag a card onto another one to stack or merge.
                 // Outlook-style date separators; each can be folded, the one holding the open note stays open
-                <>
+                <DndContext sensors={dropSensors} collisionDetection={pointerWithin} onDragStart={onDropStart} onDragEnd={onDropEnd} onDragCancel={() => setDragId(null)}>
                   {groupByDate(activeNoteItems, item => {
-                    const n = item.type === 'single' ? item.note : item.notes[0];
+                    const n = itemLead(item);
                     return sortOrder === 'created' ? n.created_at : n.updated_at;
                   }).map(section => {
-                    const holdsSelected = section.items.some(item =>
-                      item.type === 'single' ? item.note.id === selectedNoteId : item.notes.some(n => n.id === selectedNoteId));
+                    const holdsSelected = section.items.some(item => itemNotes(item).some(n => n.id === selectedNoteId));
                     // A fold always works; a group folded before the open note moved into it opens again
                     const folded = collapsedDates.has(section.key) && (!holdsSelected || foldedWith.current.get(section.key) === selectedNoteId);
-                    const count = section.items.reduce((c, item) => c + (item.type === 'single' ? 1 : item.notes.length), 0);
+                    const count = section.items.reduce((c, item) => c + itemNotes(item).length, 0);
                     return (
                       <div key={section.key} className="nl-dategroup">
                         <button type="button" className="nl-datehead" aria-expanded={!folded} onClick={() => toggleDateGroup(section.key)}
@@ -1042,7 +1210,12 @@ function NotesListPanel({
                       </div>
                     );
                   })}
-                </>
+                  <DragOverlay dropAnimation={null}>
+                    {dragId !== null && (
+                      <div className="ndrag-ghost"><Layers aria-hidden="true" /><span>{noteTitle(dragId)}</span></div>
+                    )}
+                  </DragOverlay>
+                </DndContext>
               ) : (
                 // Custom sort mode: enable drag-and-drop
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -1113,6 +1286,18 @@ function NotesListPanel({
             title={canMerge(pickedNotes.length) ? 'Merge the selected notes into one' : 'Select between 2 and 20 notes'}>
             <GitMerge className="w-4 h-4" /> Merge {pickedNotes.length} notes
           </button>
+          {pickedIds.length === 2 && (() => {
+            // keyboard way to stack: the second note you picked goes under the first one
+            const [first, second] = pickedIds.map(id => notes.find(n => n.id === id)!);
+            const blocked = !first || !second || wouldLoop(second.id, first.id, noteLinks);
+            return (
+              <button type="button" className="alc-btn" disabled={bulkBusy || blocked}
+                onClick={() => { exitSelect(); void doStack(second, first); }}
+                title={blocked ? 'That would put a note under its own stack' : `Stack "${second?.title}" under "${first?.title}" (the second note you picked goes under the first)`}>
+                <Layers className="w-4 h-4" /> Stack
+              </button>
+            );
+          })()}
           <button type="button" className="alc-btn" disabled={bulkBusy} onClick={() => void archivePicked()} title="Archive the selected notes (restorable)">
             <Archive className="w-4 h-4" /> Archive {pickedNotes.length}
           </button>
@@ -1127,6 +1312,30 @@ function NotesListPanel({
           onMerged={async result => {
             setMergeOpen(false);
             exitSelect();
+            onNoteSelect(result.note);
+            await loadNotes();
+          }}
+        />
+      )}
+
+      {dropAsk && (
+        <StackOrMergeDialog
+          dragged={dropAsk.dragged}
+          target={dropAsk.target}
+          stackBlocked={wouldLoop(dropAsk.dragged.id, dropAsk.target.id, noteLinks)
+            ? `"${dropAsk.target.title}" is already under "${dropAsk.dragged.title}", so it cannot go there.` : null}
+          onStack={() => void doStack(dropAsk.dragged, dropAsk.target)}
+          onMerge={() => { setDragMerge([dropAsk.target, dropAsk.dragged]); setDropAsk(null); }}
+          onCancel={() => setDropAsk(null)}
+        />
+      )}
+
+      {dragMerge && (
+        <NoteMergeSheet
+          notes={dragMerge}
+          onClose={() => setDragMerge(null)}
+          onMerged={async result => {
+            setDragMerge(null);
             onNoteSelect(result.note);
             await loadNotes();
           }}

@@ -67,6 +67,7 @@ def build_note_lineage(
         rows = (
             db.query(NoteLinkModel.source_note_id, NoteLinkModel.target_note_id)
             .filter(or_(NoteLinkModel.source_note_id.in_(frontier), NoteLinkModel.target_note_id.in_(frontier)))
+            .filter(NoteLinkModel.link_type != "stacked")  # stacks only group cards in the list; lineage stays as it was
             .all()
         )
         found: Set[int] = set()
@@ -105,6 +106,7 @@ def build_note_lineage(
     links = (
         db.query(NoteLinkModel)
         .filter(and_(NoteLinkModel.source_note_id.in_(reached), NoteLinkModel.target_note_id.in_(reached)))
+        .filter(NoteLinkModel.link_type != "stacked")
         .order_by(NoteLinkModel.id)
         .all()
     )

@@ -162,7 +162,7 @@ show a preview**; `bublex_get_note` returns the full text. Pass `compact: false`
 | People and contacts | `bublex_create_person`, `bublex_update_person`, `bublex_create_customer`, `bublex_update_customer` |
 | Roles and clusters | `bublex_list_roles`, `bublex_create_role`, `bublex_update_role`, `bublex_delete_role`, `bublex_list_clusters`, `bublex_create_cluster`, `bublex_update_cluster`, `bublex_delete_cluster` |
 | Opportunities | `bublex_list_opportunities` (`stage`, `outcome`, `stale_days`), `bublex_get_opportunity_summary`, `bublex_create_opportunity`, `bublex_update_opportunity` (`action_item_ids`), `bublex_delete_opportunity` |
-| Note links | `bublex_list_note_links`, `bublex_create_note_link`, `bublex_delete_note_link` |
+| Note links and stacks | `bublex_list_note_links`, `bublex_create_note_link`, `bublex_delete_note_link`, `bublex_stack_note` (put a note under another in the notes list), `bublex_unstack_note` |
 | Recurring activities | `bublex_list_recurring_action_items`, `bublex_create_recurring_action_item`, `bublex_update_recurring_action_item`, `bublex_delete_recurring_action_item` |
 | Product highlights | `bublex_list_product_highlights`, `bublex_create_product_highlight`, `bublex_update_product_highlight`, `bublex_delete_product_highlight` |
 | Note templates | `bublex_list_note_templates`, `bublex_create_note_template`, `bublex_update_note_template`, `bublex_delete_note_template` |

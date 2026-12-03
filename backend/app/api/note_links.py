@@ -8,6 +8,9 @@ Endpoints:
     GET  /notes/{note_id}/links          - Get all links for a note
     POST /notes/{note_id}/links          - Create a link between notes
     DELETE /note-links/{link_id}         - Delete a note link
+    POST /notes/{note_id}/stack          - Body {"under_note_id": N}: stack this note under note N (same account;
+                                           moves it when it was stacked elsewhere; 400 when it would loop)
+    DELETE /notes/{note_id}/stack        - Take this note out of its stack
     GET  /notes/{note_id}/graph          - Get graph data for visualization
     GET  /notes/{note_id}/lineage        - Lineage graph + linked activities in one call
 
@@ -198,6 +201,20 @@ def create_note_link(
     # Validate link type
     if link_data.link_type not in [lt.value for lt in NoteLinkType]:
         raise HTTPException(status_code=400, detail=f"Invalid link type: {link_data.link_type}")
+    if link_data.link_type == NoteLinkType.STACKED.value:
+        # stacks keep their rules (one place per note, no loops): the target goes under this note
+        from app.services import note_stacks
+
+        try:
+            result = note_stacks.stack_note(db, link_data.target_note_id, note_id)
+        except note_stacks.StackError as exc:
+            raise HTTPException(status_code=exc.status, detail=str(exc))
+        stacked = db.query(NoteLinkModel).filter(NoteLinkModel.id == result["link_id"]).first()
+        return NoteLinkResponse(
+            id=stacked.id, source_note_id=stacked.source_note_id, target_note_id=stacked.target_note_id,
+            link_type=stacked.link_type, created_at=stacked.created_at.isoformat(),
+            source_note_title=stacked.source_note.title, target_note_title=stacked.target_note.title,
+        )
     
     # Check if both notes exist
     source_note = db.query(NoteModel).filter(NoteModel.id == note_id).first()
@@ -247,6 +264,32 @@ def create_note_link(
         source_note_title=new_link.source_note.title,
         target_note_title=new_link.target_note.title
     )
+
+
+class StackRequest(BaseModel):
+    under_note_id: int
+
+
+@router.post("/notes/{note_id}/stack")
+def stack_note(note_id: int, body: StackRequest, db: Session = Depends(get_db)):
+    """Stack this note under another note of the same account (a ``stacked`` link). Content and versions stay as they are."""
+    from app.services import note_stacks
+
+    try:
+        return note_stacks.stack_note(db, note_id, body.under_note_id)
+    except note_stacks.StackError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+
+
+@router.delete("/notes/{note_id}/stack")
+def unstack_note(note_id: int, db: Session = Depends(get_db)):
+    """Take this note out of its stack. Notes stacked under it stay with it."""
+    from app.services import note_stacks
+
+    try:
+        return note_stacks.unstack_note(db, note_id)
+    except note_stacks.StackError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
 
 
 @router.delete("/note-links/{link_id}")
@@ -349,7 +392,8 @@ def get_note_graph(
         
         # Get outgoing links
         outgoing_links = db.query(NoteLinkModel).filter(
-            NoteLinkModel.source_note_id == current_note_id
+            NoteLinkModel.source_note_id == current_note_id,
+            NoteLinkModel.link_type != NoteLinkType.STACKED.value,  # stacks group cards only, not part of the graph
         ).all()
         
         for link in outgoing_links:
@@ -362,7 +406,8 @@ def get_note_graph(
         
         # Get incoming links
         incoming_links = db.query(NoteLinkModel).filter(
-            NoteLinkModel.target_note_id == current_note_id
+            NoteLinkModel.target_note_id == current_note_id,
+            NoteLinkModel.link_type != NoteLinkType.STACKED.value,
         ).all()
         
         for link in incoming_links:

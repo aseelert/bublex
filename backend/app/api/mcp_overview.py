@@ -611,6 +611,7 @@ _EDGE_MEANING = {
     "references": "{source} references {target}",
     "related": "{source} and {target} are related",
     "duplicate": "{source} and {target} are duplicates",
+    "stacked": "{target} is stacked under {source}",
 }
 
 

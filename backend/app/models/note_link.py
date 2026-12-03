@@ -19,6 +19,8 @@ Link Types:
     - 'blocks': Source note is blocked by target
     - 'references': Source note references target
     - 'duplicate': Notes are duplicates of each other
+    - 'stacked': Target is stacked under source in the notes list (one parent per note, no loops;
+      see app/services/note_stacks.py). Only groups the cards; content and versions stay as they are.
 
 Related Files:
     - app/api/notes.py: CRUD operations for note links
@@ -39,6 +41,7 @@ class NoteLinkType(str, enum.Enum):
     BLOCKS = "blocks"          # Source is blocked by target
     REFERENCES = "references"  # Source references target
     DUPLICATE = "duplicate"    # Notes are duplicates
+    STACKED = "stacked"        # Target is stacked under source in the notes list
 
 
 class NoteLink(Base):

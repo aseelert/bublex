@@ -968,6 +968,10 @@ def _create_note_link(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("Cannot link a note to itself")
     _get(db, NoteModel, source_id, "Note")
     _get(db, NoteModel, target_id, "Note")
+    if link_type == NoteLinkType.STACKED.value:  # stacks keep their rules: one place per note, no loops
+        result = _stack_note(db, {"note_id": target_id, "under_note_id": source_id})
+        link = db.query(NoteLinkModel).filter(NoteLinkModel.id == result["link_id"]).first()
+        return {"created": result["changed"], "link": _note_link(link)}
     existing = (
         db.query(NoteLinkModel)
         .filter(
@@ -984,6 +988,24 @@ def _create_note_link(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     db.commit()
     db.refresh(link)
     return {"created": True, "link": _note_link(link)}
+
+
+def _stack_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import note_stacks
+
+    try:
+        return note_stacks.stack_note(db, int(args["note_id"]), int(args["under_note_id"]))
+    except note_stacks.StackError as exc:
+        raise ValueError(str(exc))
+
+
+def _unstack_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import note_stacks
+
+    try:
+        return note_stacks.unstack_note(db, int(args["note_id"]))
+    except note_stacks.StackError as exc:
+        raise ValueError(str(exc))
 
 
 def _merge_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1860,7 +1882,7 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_create_note_link",
-        "description": "Link two notes. link_type: related, follows, blocks, references or duplicate. Returns the existing link (created: false) if present.",
+        "description": "Link two notes. link_type: related, follows, blocks, references, duplicate or stacked (target stacked under source in the notes list; same as bublex_stack_note). Returns the existing link (created: false) if present.",
         "inputSchema": _schema(
             {
                 "source_note_id": _POSITIVE_ID,
@@ -1869,6 +1891,20 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
             },
             ["source_note_id", "target_note_id"],
         ),
+    },
+    {
+        "name": "bublex_stack_note",
+        "description": (
+            "Stack a note under another note of the same account, like papers on a pile: the notes list shows them as one framed stack with "
+            "note_id under under_note_id. Both notes keep their text, versions and links; nothing is merged. A note sits under one note only, "
+            "so stacking it again moves it. A loop (a note under its own stack) is refused. Undo with bublex_unstack_note."
+        ),
+        "inputSchema": _schema({"note_id": _POSITIVE_ID, "under_note_id": _POSITIVE_ID}, ["note_id", "under_note_id"]),
+    },
+    {
+        "name": "bublex_unstack_note",
+        "description": "Take a note out of its stack (the notes stacked under it stay with it). Returns the note it was under (previous_under_note_id).",
+        "inputSchema": _schema({"note_id": _POSITIVE_ID}, ["note_id"]),
     },
     {
         "name": "bublex_merge_notes",
@@ -2221,6 +2257,8 @@ MANAGE_HANDLERS = {
     "bublex_delete_opportunity": _delete_opportunity,
     "bublex_list_note_links": _list_note_links,
     "bublex_create_note_link": _create_note_link,
+    "bublex_stack_note": _stack_note,
+    "bublex_unstack_note": _unstack_note,
     "bublex_merge_notes": _merge_notes,
     "bublex_delete_note_link": _delete_note_link,
     "bublex_list_recurring_action_items": _list_recurring,

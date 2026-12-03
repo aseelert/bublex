@@ -148,3 +148,23 @@ export async function getNoteLineage(
   });
   return response.data;
 }
+
+export interface StackResult {
+  note_id: number;
+  under_note_id?: number;
+  previous_under_note_id: number | null;
+  link_id?: number;
+  changed: boolean;
+}
+
+/** Stack a note under another note of the same account (moves it when it was stacked elsewhere). */
+export async function stackNote(noteId: number, underNoteId: number): Promise<StackResult> {
+  const response = await apiClient.post(`/notes/${noteId}/stack`, { under_note_id: underNoteId });
+  return response.data;
+}
+
+/** Take a note out of its stack; the notes under it stay with it. */
+export async function unstackNote(noteId: number): Promise<StackResult> {
+  const response = await apiClient.delete(`/notes/${noteId}/stack`);
+  return response.data;
+}
