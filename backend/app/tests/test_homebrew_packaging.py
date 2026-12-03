@@ -1,6 +1,7 @@
 """Checks the Homebrew formula template and wrapper (issue #136). No brew needed."""
 import shutil
 import subprocess
+import re
 from pathlib import Path
 
 import pytest
@@ -98,7 +99,10 @@ def test_committed_formula_is_the_unmodified_remote_formula():
     """The formula in the repository points at github.com/aseelert/bublex. The local test copy is made by local-test.sh."""
     text = "\n".join(line.split("#", 1)[0] for line in FORMULA.read_text().splitlines())
     assert "file://" not in text and "using:    :git" in text  # ssh addresses are not detected as git by themselves
-    assert '"v1.0.0"' in text and "0" * 40 in text  # placeholders until a release exists
+    # tag and full revision of a release (set in a follow-up commit after tagging)
+    assert re.search(r'tag:\s+"v\d+\.\d+\.\d+"', text), "formula tag must be a release tag vX.Y.Z"
+    assert re.search(r'revision:\s+"[0-9a-f]{40}"', text), "formula revision must be a full commit hash"
+    assert "0" * 40 not in text
     # the local test helper replaces only the url, never the committed file
     helper = LOCAL_TEST.read_text()
     assert "using:    :git" in helper and "file://" in helper
