@@ -6,7 +6,19 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 ## [Unreleased]
 
-Changes since release **v2.0.1** (2026-12-03, the commit tagged `v2.0.1`).
+Changes since release **v2.1.0** (2026-12-03, the commit tagged `v2.1.0`).
+
+## [2.1.0] - 2026-12-03 (the commit tagged v2.1.0)
+
+### Release summary
+
+- **Note stacks:** drag a note card onto another and choose *Stack* or *Merge*; stacks get a frame, fold and unfold, and notes can be taken out again (Undo for both). The notes list is now sorted by creation date.
+- **Data storage at a glance:** a drive icon next to *Made by* shows which database, search index and backup folder this Bublex uses, and whether they are writable.
+- **Update notices are on again,** also for Homebrew installs, which now compare with the newest release tag. *Update now* stays off by default.
+- **Releases reach Homebrew automatically:** pushing a release tag writes the GitHub release from this changelog and points `Formula/bublex.rb` at it.
+- **Migrations:** none. **Database:** no change. **Feature flags:** `update_check` default changed from off to on (a value you set yourself is kept); no new flags.
+- **New API:** `POST/DELETE /api/notes/{id}/stack`, `GET /api/admin/storage`, `POST /api/admin/storage/reveal`. **New MCP tools:** `bublex_stack_note`, `bublex_unstack_note`, `bublex_get_storage_info`.
+- **Upgrading:** Homebrew: `brew update && brew upgrade bublex`. Clone: *Update now* in the bell, or `git pull` and `./scripts/bublex.sh restart` (a backup is taken first when you use *Update now*). Previous release: v2.0.1.
 
 ### Added
 
@@ -19,6 +31,10 @@ Changes since release **v2.0.1** (2026-12-03, the commit tagged `v2.0.1`).
 
 - **Update notices are on again, also for Homebrew.** The *Update check* is on by default now that Bublex lives in a public repository on github.com (it was off because the old company repository was not reachable from outside). A `git clone` install still compares with `main`. A Homebrew install, which has no git folder and could never be checked, now compares its version with the newest release tag (`git ls-remote --tags`, nothing about your data is sent) and shows *Bublex X.Y.Z is available* with `bublex upgrade` in Settings, Admin and in the bell. *Update now* (one click, backup first) stays off by default; switch it on once under Features. API: `GET/POST /api/admin/update-check` return `running_version` and `latest_version`; `BUBLEX_UPDATE_RELEASES_URL` points the release check at another repository. MCP: `bublex_update_check` describes the Homebrew fields and the new default. The *What is new* list also shows entries that a release moved out of `[Unreleased]` (it was empty right after 2.0.1). Flag `update_check` default changed from off to on (a value you set yourself is kept). No database change.
 - Docs: the Mac app section of *Install on macOS* shows a picture of the Bublex menu in the menu bar. No API or MCP change. No database change, no feature flag.
+
+### Fixed
+
+- Test: the sensitive-search test looked for the number 37, which could also appear in a timestamp and failed at random in CI; it now uses a word that cannot. No app change.
 
 ## [2.0.1] - 2026-12-03 (the commit tagged v2.0.1)
 
