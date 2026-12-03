@@ -10,6 +10,7 @@ Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 
 ### Fixed
 
+- **Date groups are back in every browser.** The notes list order is remembered per browser; a browser that still had the old *Custom* order showed no Today / Yesterday / Last week groups, while the Mac app did. A saved *Custom* or *Updated* order now switches to *Created* (newest first, grouped by date) once; you can pick *Custom* or *Updated* again in the sort button and that choice is kept. No API or MCP change. No database change, no feature flag.
 - **Stack or merge by dragging also works in the *Custom* order.** Dropping a note card onto another only worked when the list was sorted by date; a browser that had *Custom* saved (the sort is remembered per browser, so the Mac app and a browser can differ) could not stack. Now the card itself drags onto another card in every order, and in *Custom* the grip still reorders. A short click still opens the note (a drag starts after 6 px). No API or MCP change. No database change, no feature flag.
 
 ## [2.2.0] - 2026-12-03 (the commit tagged v2.2.0)

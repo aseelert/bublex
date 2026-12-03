@@ -107,10 +107,14 @@ export function buildStackItems<N extends { id: number }>(notes: N[], links: Sta
   return items;
 }
 
-/** "Created" is the stable order: editing a note never moves it. An old saved "updated" choice becomes "created" once. */
+/**
+ * "Created" is the stable order with date groups (Today, Yesterday, ...): editing a note never moves it.
+ * The choice is saved per browser, so an old saved "updated" or "custom" becomes "created" once (marker
+ * `SORT_MIGRATION`); a choice made after that is kept.
+ */
 export type NotesSort = 'custom' | 'created' | 'updated';
+export const SORT_MIGRATION = '2';
 export function initialSort(saved: string | null, migrated: string | null): NotesSort {
-  if (saved === 'custom') return 'custom';
-  if (saved === 'updated' && migrated) return 'updated';
-  return 'created';
+  if (migrated !== SORT_MIGRATION) return 'created';
+  return saved === 'custom' || saved === 'updated' ? saved : 'created';
 }

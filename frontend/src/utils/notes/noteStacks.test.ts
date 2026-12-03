@@ -41,11 +41,16 @@ describe('wouldLoop', () => {
 });
 
 describe('initialSort', () => {
-  it('starts with created, keeps custom, and turns an old updated into created once', () => {
+  it('starts with created and turns an old updated or custom into created once', () => {
     expect(initialSort(null, null)).toBe('created');
-    expect(initialSort('custom', null)).toBe('custom');
-    expect(initialSort('updated', null)).toBe('created');
-    expect(initialSort('updated', '1')).toBe('updated');
+    expect(initialSort('custom', null)).toBe('created');
+    expect(initialSort('custom', '1')).toBe('created'); // saved before this change
+    expect(initialSort('updated', '1')).toBe('created');
     expect(initialSort('created', null)).toBe('created');
+  });
+  it('keeps a choice made after the switch', () => {
+    expect(initialSort('custom', '2')).toBe('custom');
+    expect(initialSort('updated', '2')).toBe('updated');
+    expect(initialSort('created', '2')).toBe('created');
   });
 });
