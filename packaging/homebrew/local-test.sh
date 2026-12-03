@@ -11,7 +11,7 @@
 #      (for example a new migration) and run this script again with the next tag.
 #   2. tags the HEAD of <workdir>/src with <tag> (a git url needs a tag and a full revision)
 #   3. creates the throwaway tap local/bublex-test (`brew tap-new --no-git`) when it is missing
-#   4. writes a COPY of bublex.rb into that tap, with the github.com url replaced by the local
+#   4. writes a COPY of Formula/bublex.rb into that tap, with the github.com url replaced by the local
 #      git repository (file://), tag/revision set and `using: :git` added (Homebrew only detects the git
 #      strategy by itself for https/ssh/git urls). The formula in the repository is not changed.
 #
@@ -43,7 +43,7 @@ fi
 FORMULA="$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/bublex.rb"
 
 # The committed formula is the single source: only the url block and the head url are replaced.
-cp "${HERE}/bublex.rb" "${FORMULA}"
+cp "${REPO_ROOT}/Formula/bublex.rb" "${FORMULA}"
 SRC_URL="file://${SRC}" TAG="${TAG}" REVISION="${REVISION}" perl -0pi -e '
   s{url "https://github\.com/[^"]+\.git",\s*using:\s*:git,\s*tag:\s*"[^"]*",[^\n]*\n\s*revision:\s*"[0-9a-f]+"[^\n]*}
    {url "$ENV{SRC_URL}",\n      using:    :git,\n      tag:      "$ENV{TAG}",\n      revision: "$ENV{REVISION}"}s or die "url block not found";

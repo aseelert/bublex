@@ -3,12 +3,12 @@
 !!! warning "Beta: not the recommended way"
     The tested way to install Bublex is `git clone`, as described in [Install on macOS](install-macos.md). Updates, the help pages and the Mac app assume a clone. Use the Homebrew package only if you want to try it and can live with rough edges. If anything goes wrong, a clone install always works, and it can use the same data folder.
 
-    The tap is published (`aseelert/homebrew-bublex`, release 2.0.1). Before publishing, the formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs.
+    The Bublex repository is its own tap (`Formula/bublex.rb`, release 2.0.1). Before publishing, the formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs.
 
 ## Install
 
 ```bash
-brew tap aseelert/bublex https://github.com/aseelert/homebrew-bublex.git
+brew tap aseelert/bublex https://github.com/aseelert/bublex.git
 brew trust --formula aseelert/bublex/bublex   # Homebrew 6+ asks you to trust a tap that is not official
 brew install bublex
 bublex start
@@ -72,9 +72,9 @@ Homebrew installs Bublex itself, not the Mac app. A cask for the app needs a sig
 The committed formula points at a release tag. To test it without a release, a script builds a local git repository with a tag and installs a **copy** of the formula that points at it:
 
 ```bash
-ruby -c packaging/homebrew/bublex.rb
+ruby -c Formula/bublex.rb
 brew tap-new --no-git local/bublex-test
-cp packaging/homebrew/bublex.rb "$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/"
+cp Formula/bublex.rb "$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/"
 brew style local/bublex-test/bublex
 brew audit --strict --new local/bublex-test/bublex
 

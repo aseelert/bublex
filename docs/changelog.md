@@ -13,13 +13,13 @@ Changes since release **v2.0.1** (2026-12-03, the commit tagged `v2.0.1`).
 ### Release summary
 
 - **Fixes after the first public release** and the **first Homebrew release**: a fresh clone installs again (npm lockfile, missing files), the move from the old repository asks where your data goes (copy, move, keep, another folder), My AI Bubbler stays reachable, the folder picker is no longer covered, CI runs green on Linux.
-- **Homebrew:** the tap `aseelert/bublex` (repository `aseelert/homebrew-bublex`) is published with the formula for this tag. The Mac app is not part of Homebrew; build it from a clone.
+- **Homebrew:** the Bublex repository is its own tap (`Formula/bublex.rb`), with the formula for this tag. The Mac app is not part of Homebrew; build it from a clone.
 - **Migrations:** none. **Feature flags:** none new or changed.
 - **Upgrading:** clone installs `git pull` and `./scripts/bublex.sh restart` (run `setup` once if the frontend install failed before). Homebrew: `brew update && brew upgrade bublex`. v2.0.0 is tagged on the first public commit.
 
 ### Homebrew
 
-- **Published tap.** `brew tap aseelert/bublex https://github.com/aseelert/homebrew-bublex.git` then `brew install bublex`. The formula installs this tag; the docs (Install with Homebrew, Moving to GitHub) now use the real commands. No API, MCP or database change, no flag.
+- **Published tap.** `brew tap aseelert/bublex https://github.com/aseelert/bublex.git` then `brew install bublex`; the formula moved from `packaging/homebrew/bublex.rb` to `Formula/bublex.rb`. The formula installs this tag; the docs (Install with Homebrew, Moving to GitHub) now use the real commands. No API, MCP or database change, no flag.
 
 ### Fixed
 

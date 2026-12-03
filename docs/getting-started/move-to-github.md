@@ -77,7 +77,7 @@ What is worth doing, and what you can skip:
 ```bash
 brew uninstall bublex          # the formula from the old tap (or: brew uninstall synaptik)
 brew untap <old tap>           # see `brew tap`
-brew tap aseelert/bublex https://github.com/aseelert/homebrew-bublex.git
+brew tap aseelert/bublex https://github.com/aseelert/bublex.git
 brew trust --formula aseelert/bublex/bublex
 brew install bublex
 bublex start
@@ -179,7 +179,7 @@ The formula is now `bublex`; it installs the `bublex` command and keeps `synapti
 
 ```bash
 brew uninstall synaptik
-brew tap aseelert/bublex https://github.com/aseelert/homebrew-bublex.git
+brew tap aseelert/bublex https://github.com/aseelert/bublex.git
 brew trust --formula aseelert/bublex/bublex
 brew install bublex
 ```
