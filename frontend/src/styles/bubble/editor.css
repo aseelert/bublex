@@ -193,3 +193,10 @@ html[data-layout="bubble"] .bxe-ed-scrim .bxe-switch.is-on{background:var(--bx-a
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-switch.is-on i{left:17px}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-switch:disabled{opacity:.55;cursor:default}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-rail select{height:38px}
+/* tag picker: most used first, the rest behind "More tags" */
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-head{padding:6px 10px 3px;font:700 10.5px var(--bx-text);letter-spacing:.06em;text-transform:uppercase;color:var(--bx-mute)}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-tag-count{flex:none;min-width:22px;padding:1px 7px;border-radius:999px;background:var(--bx-soft);color:var(--bx-mute);font:600 11px var(--bx-text);text-align:center}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-more{display:flex;align-items:center;gap:7px;width:100%;margin-top:2px;padding:7px 10px;border:0;border-top:1px solid var(--bx-line);border-radius:0 0 12px 12px;background:transparent;cursor:pointer;color:var(--bx-acc);font:600 12.5px var(--bx-text);text-align:left}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-more:hover,html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-more:focus-visible{background:var(--bx-soft)}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-more svg{width:14px;height:14px}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu.bxe-tag-menu{max-height:min(380px,52vh)}

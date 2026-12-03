@@ -36,6 +36,8 @@ import PromptSelector from '../../common/PromptSelector';
 import AiModelPill from '../../common/AiModelPill';
 import { AttachmentAiBadges, TranscriptToggle } from '../AttachmentAiInfo';
 import { PRODUCT_TAGS, formatAutoSaveTime } from './NoteEditorTypes';
+import { useTagOptions } from '../../../hooks/useTagOptions';
+import { canonicalTag, groupTagOptions } from '../../../utils/editor/tagOptions';
 import type { NoteEditorProps } from './NoteEditorTypes';
 import type { MeetingType } from '../../../types';
 import { describeDraftTime, parseServerTime } from '../../../utils/editor/noteDraft';
@@ -98,6 +100,9 @@ const MEETING_TYPES: ReadonlyArray<{
 
 function NoteEditor(props: NoteEditorProps) {
   const logic = useNoteEditorLogic(props);
+  const { options: tagOptions } = useTagOptions(PRODUCT_TAGS);
+  const [tagMore, setTagMore] = useState(false);
+  const tagGroups = groupTagOptions(tagOptions, logic.selectedTags, logic.tagInput);
   // The Bubble layout draws its own editor (BubbleNoteEditor.tsx); the Insights layout keeps the one below.
   const bubble = useLayoutContext().layout === 'bubble';
   // Quick-add popups: Esc and backdrop ask before throwing away typed input (#156).
@@ -961,21 +966,36 @@ function NoteEditor(props: NoteEditorProps) {
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        logic.addTag();
+                        const tag = canonicalTag(logic.tagInput, tagOptions);
+                        if (tag && !logic.selectedTags.some((t) => t.toLowerCase() === tag.toLowerCase())) logic.toggleTag(tag);
+                        logic.setTagInput('');
                       }
                     }}
                     className="px-2 py-0.5 text-xs border border-apple-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-apple-blue-500 focus:border-apple-blue-500 min-w-[80px] max-w-[120px]"
                     placeholder="Add tag..."
+                    aria-label="Add tag"
                   />
-                  {PRODUCT_TAGS.filter((tag) => !logic.selectedTags.includes(tag)).map((tag) => (
+                  {[...tagGroups.top, ...(tagMore ? tagGroups.more : [])].map(({ tag, count }) => (
                     <button
                       key={tag}
-                      onClick={() => logic.toggleTag(tag)}
+                      type="button"
+                      onClick={() => { logic.toggleTag(tag); logic.setTagInput(''); }}
                       className="px-2 py-0.5 rounded-md text-xs transition-colors bg-apple-blue-50 text-apple-blue-700 hover:bg-apple-blue-100"
+                      title={count > 0 ? `Used on ${count} ${count === 1 ? 'note' : 'notes'}` : 'Example tag'}
                     >
                       {tag}
                     </button>
                   ))}
+                  {tagGroups.more.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTagMore((v) => !v)}
+                      aria-expanded={tagMore}
+                      className="px-2 py-0.5 rounded-md text-xs font-medium text-apple-blue-700 hover:bg-apple-blue-50"
+                    >
+                      {tagMore ? 'Fewer tags' : `+${tagGroups.more.length} more`}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

@@ -39,6 +39,19 @@ When you open the app without choosing anything, Bublex opens your most recently
 6. Add **people**, **customer contacts**, **tags** and **links** in the side fields.
 7. Click **Save** (keeps the editor open) or **Save & Close**. `Cmd/Ctrl+Enter` saves too.
 
+### Tags
+
+Click into **Tags** to see the tags your notes use, the most used first, with how many notes carry each one. The eight most used are always shown; **More tags** opens the rest. Type to search all of them, tags that start with your text come first.
+
+![Tag picker: the most used tags first, the rest under More tags](../assets/screenshots/note-tag-picker.png)
+*The tag picker of a new note in the example data.*
+
+- **A new tag** is added with **Enter** or **Add “…” as a new tag**. Once the note is saved, the tag is offered in every editor from then on.
+- Typing an existing tag in other letters (`analytics` for `Analytics`) uses the existing spelling, so you do not get two versions of one tag.
+- A tag that is no longer on any note disappears from the list. The built-in examples (Data platform, Analytics, Security and so on) are offered at the end while nobody uses them.
+- In the *Insights* layout the same tags show as chips under the field, with **+N more** for the rest.
+- Tags of personal accounts are not counted or offered in business notes.
+
 ### Start from a template
 
 Templates give a note a ready structure, for example a meeting with *Goal*, *What we discussed*, *Decisions* and *Next steps*. Pick one when you create a note; the editor fills in the text and you complete it.

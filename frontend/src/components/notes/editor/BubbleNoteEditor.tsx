@@ -29,6 +29,8 @@ import NoteTemplateSelector from '../NoteTemplateSelector';
 import { AttachmentAiBadges, TranscriptToggle } from '../AttachmentAiInfo';
 import RewriteDiffView from './RewriteDiffView';
 import { PRODUCT_TAGS } from './NoteEditorTypes';
+import { useTagOptions } from '../../../hooks/useTagOptions';
+import { canonicalTag, groupTagOptions, type TagOption } from '../../../utils/editor/tagOptions';
 import AiModelPill from '../../common/AiModelPill';
 import AiBubbles from '../../common/AiBubbles';
 import type { NoteEditorProps } from './NoteEditorTypes';
@@ -152,6 +154,8 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
   const [rewriteMenu, setRewriteMenu] = useState(false);
   const [dateKey, setDateKey] = useState(0);
   const [tagOpen, setTagOpen] = useState(false);
+  const [tagMore, setTagMore] = useState(false);
+  const { options: tagOptions } = useTagOptions(PRODUCT_TAGS);
   const [linkDraft, setLinkDraft] = useState('');
   const [allLinks, setAllLinks] = useState(false);
   const [pendingLink, setPendingLink] = useState<string | null>(null);
@@ -161,7 +165,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
   const tagRef = useRef<HTMLDivElement | null>(null);
   const dateRef = useRef<HTMLInputElement | null>(null);
   useDismiss(rewriteRef, rewriteMenu, () => setRewriteMenu(false));
-  useDismiss(tagRef, tagOpen, () => setTagOpen(false));
+  useDismiss(tagRef, tagOpen, () => { setTagOpen(false); setTagMore(false); });
 
   useEffect(() => {
     let live = true;
@@ -224,10 +228,20 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
     r.tags?.forEach((t) => { if (!logic.selectedTags.includes(t)) logic.toggleTag(t); });
   };
 
-  const tagMatches = Array.from(new Set<string>(PRODUCT_TAGS))
-    .filter((t) => !logic.selectedTags.includes(t))
-    .filter((t) => !logic.tagInput.trim() || t.toLowerCase().includes(logic.tagInput.trim().toLowerCase()))
-    .slice(0, 10);
+  const tagQuery = logic.tagInput.trim();
+  const tagGroups = groupTagOptions(tagOptions, logic.selectedTags, tagQuery);
+  const tagIsNew = !!tagQuery && !tagOptions.some((o) => o.tag.toLowerCase() === tagQuery.toLowerCase())
+    && !logic.selectedTags.some((t) => t.toLowerCase() === tagQuery.toLowerCase());
+  const pickTag = (tag: string) => {
+    if (!logic.selectedTags.some((t) => t.toLowerCase() === tag.toLowerCase())) logic.toggleTag(tag);
+    logic.setTagInput('');
+  };
+  const tagRow = (o: TagOption) => (
+    <button key={o.tag} type="button" role="option" aria-selected={false} className="bxe-menu-row" onClick={() => pickTag(o.tag)}>
+      <span className="bxe-menu-tx"><b>{o.tag}</b></span>
+      {o.count > 0 && <span className="bxe-tag-count" title={`Used on ${o.count} ${o.count === 1 ? 'note' : 'notes'}`}>{o.count}</span>}
+    </button>
+  );
 
   const files = attach.items.filter((a) => a.kind === 'file');
   const busy = logic.loading;
@@ -572,19 +586,26 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
                     value={logic.tagInput}
                     onChange={(e) => { logic.setTagInput(e.target.value); setTagOpen(true); }}
                     onFocus={() => setTagOpen(true)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); logic.addTag(); } }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (tagQuery) pickTag(canonicalTag(tagQuery, tagOptions)); } }}
                     placeholder="Add…"
                     aria-label="Add tag"
                   />
                 </div>
-                {tagOpen && (tagMatches.length > 0 || logic.tagInput.trim()) && (
-                  <div className="bxe-menu" role="listbox" aria-label="Tags">
-                    {logic.tagInput.trim() && !logic.selectedTags.includes(logic.tagInput.trim()) && (
-                      <button type="button" className="bxe-menu-new" onClick={() => logic.addTag()}><Plus /> Add “{logic.tagInput.trim()}”</button>
+                {tagOpen && (tagGroups.top.length > 0 || tagIsNew) && (
+                  <div className="bxe-menu bxe-tag-menu" role="listbox" aria-label="Tags" data-testid="tag-menu">
+                    {tagIsNew && (
+                      <button type="button" className="bxe-menu-new" onClick={() => pickTag(tagQuery)}><Plus /> Add “{tagQuery}” as a new tag</button>
                     )}
-                    {tagMatches.map((t) => (
-                      <button key={t} type="button" role="option" aria-selected={false} className="bxe-menu-row" onClick={() => { logic.toggleTag(t); logic.setTagInput(''); }}>
-                        <span className="bxe-menu-tx"><b>{t}</b></span>
+                    {!tagQuery && tagGroups.top.length > 0 && <div className="bxe-menu-head">Most used</div>}
+                    {tagGroups.top.map(tagRow)}
+                    {tagGroups.more.length > 0 && (tagMore ? (
+                      <>
+                        <div className="bxe-menu-head">All other tags</div>
+                        {tagGroups.more.map(tagRow)}
+                      </>
+                    ) : (
+                      <button type="button" className="bxe-menu-more" onClick={() => setTagMore(true)} aria-expanded={false}>
+                        <ChevronDown /> More tags ({tagGroups.more.length})
                       </button>
                     ))}
                   </div>
