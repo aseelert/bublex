@@ -356,9 +356,9 @@ def test_plan_and_idle_status_endpoints(env):
 
 
 def test_update_apply_flag_defaults_off():
-    # off by default: the repository is not reachable from outside the company network
+    # Update now pulls and restarts: opt-in. The check only tells, and the repository is public: on by default.
     assert features.get_feature("update_apply").default is False
-    assert features.get_feature("update_check").default is False
+    assert features.get_feature("update_check").default is True
 
 
 # ------------------------------------------------------------------ install method

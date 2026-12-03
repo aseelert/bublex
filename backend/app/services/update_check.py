@@ -12,6 +12,11 @@ How it works, with plain git against the ``origin`` remote of the checkout the b
 3. the new ``docs/changelog.md`` titles (bold titles that exist on ``origin/main`` but not in the
    running copy) give a release-style summary
 
+**Homebrew installs** have no git checkout (the code is in Homebrew's Cellar). For them the check lists the
+release tags of the public repository (``git ls-remote --tags``, nothing is downloaded and nothing about
+your data is sent) and compares the newest ``vX.Y.Z`` with the running ``BACKEND_VERSION``. The update
+itself stays ``bublex upgrade`` in a terminal.
+
 Statuses: ``disabled`` (flag off), ``unchecked`` (not checked yet), ``up_to_date``, ``behind``
 (N commits on origin/main that are not running), ``restart_needed`` (the checkout was pulled but the
 backend still runs the old commit), ``not_on_main`` (a feature branch is running, "behind main" would
@@ -29,6 +34,7 @@ import socket
 import subprocess
 import threading
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from urllib.parse import urlparse
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -49,6 +55,30 @@ REACHABLE_TIMEOUT = 3.0
 FETCH_TIMEOUT = 25
 MAX_COMMITS = 30
 MAX_TITLES = 12
+# Where Homebrew installs look for new releases (the tap and the formula live in this repository).
+DEFAULT_RELEASES_URL = "https://github.com/aseelert/bublex.git"
+_TAG_RE = re.compile(r"refs/tags/v(\d+)\.(\d+)\.(\d+)$")
+
+
+def releases_url() -> str:
+    """``BUBLEX_UPDATE_RELEASES_URL`` overrides the public repository (a fork, or a test repository)."""
+    return branding.env("UPDATE_RELEASES_URL", "").strip() or DEFAULT_RELEASES_URL
+
+
+def _version_tuple(text: str) -> Optional[Tuple[int, int, int]]:
+    m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)", (text or "").strip())
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def newer_releases(ls_remote_output: str, running_version: str) -> List[str]:
+    """Release versions (``X.Y.Z``, newest first) in ``git ls-remote --tags`` output that are newer than the running one."""
+    running = _version_tuple(running_version) or (0, 0, 0)
+    found = set()
+    for line in (ls_remote_output or "").splitlines():
+        m = _TAG_RE.search(line.strip())
+        if m:
+            found.add((int(m.group(1)), int(m.group(2)), int(m.group(3))))
+    return [".".join(map(str, v)) for v in sorted((v for v in found if v > running), reverse=True)]
 
 
 def update_commands() -> List[str]:
@@ -152,27 +182,31 @@ def _base(status: str) -> Dict[str, Any]:
         "checked_at": None,
         "message": None,
         "reachable": None,  # False when the git server could not be reached (offline / VPN off)
+        "running_version": version.BACKEND_VERSION,
+        "latest_version": None,  # Homebrew installs: the newest release tag (X.Y.Z) when it is newer
     }
 
 
 def _titles(text: Optional[str]) -> List[str]:
-    """Bold entry titles of the ``[Unreleased]`` section of a changelog text."""
+    """Bold entry titles of a changelog text, newest first. The whole file, not only ``[Unreleased]``: after a
+    release the new entries move into a ``[X.Y.Z]`` section, and the running copy does not have them either."""
     if not text:
         return []
-    section = text.split("## [Unreleased]", 1)[-1].split("\n## ", 1)[0]
-    return [t.strip().rstrip(".") for t in _TITLE_RE.findall(section)]
+    return [t.strip().rstrip(".") for t in _TITLE_RE.findall(text)]
 
 
 def compute_status() -> Dict[str, Any]:
     """Fetch and compare (blocking, a few seconds). Does not touch the cache."""
     result = _base("cannot_check")
     result["checked_at"] = _utc_now().strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not network_allowed():
+        result["message"] = "The check is disabled by BUBLEX_UPDATE_CHECK_NETWORK."
+        return result
+    if result["install_method"] == "homebrew":  # no git checkout: compare release tags instead
+        return _release_status(result)
     running = result["running_commit"]
     if not running:
         result["message"] = "The running commit is unknown (no git information)."
-        return result
-    if not network_allowed():
-        result["message"] = "The check is disabled by BUBLEX_UPDATE_CHECK_NETWORK."
         return result
     remote_url = _git("remote", "get-url", REMOTE)
     if remote_url is None:
@@ -217,6 +251,31 @@ def compute_status() -> Dict[str, Any]:
         new_titles = _titles(_git("show", f"{REMOTE}/{BRANCH}:docs/changelog.md"))
         old_titles = set(_titles(_git("show", f"{running}:docs/changelog.md")))
         result["changelog_titles"] = [t for t in new_titles if t not in old_titles][:MAX_TITLES]
+    else:
+        result["status"] = "up_to_date"
+    return result
+
+
+def _release_status(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Homebrew install: compare the running version with the release tags of the public repository."""
+    url = releases_url()
+    target = remote_host_port(url)
+    if target and not reachable(*target):
+        result["message"] = f"{target[0]} is not reachable (offline?). The update check needs it; nothing is wrong with Bublex."
+        result["reachable"] = False
+        return result
+    done = safe_git.run_git("ls-remote", "--tags", "--refs", url, cwd=Path.home(), timeout=FETCH_TIMEOUT)
+    if not done.ok:
+        result["message"] = "Could not read the releases. Offline, or the repository is not reachable."
+        return result
+    newer = newer_releases(done.stdout, result["running_version"])
+    result["behind_count"] = len(newer)
+    if newer:
+        result["status"] = "behind"
+        result["latest_version"] = newer[0]
+        result["remote_commit"] = f"v{newer[0]}"
+        result["commits"] = [{"sha": f"v{v}", "subject": f"Bublex {v}"} for v in newer[:MAX_COMMITS]]
+        result["message"] = f"Bublex {newer[0]} is available (you run {result['running_version']}). Update with: bublex upgrade"
     else:
         result["status"] = "up_to_date"
     return result

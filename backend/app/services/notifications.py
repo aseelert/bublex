@@ -301,6 +301,15 @@ def _update_candidates(db: Session, now: datetime) -> List[Dict[str, Any]]:
     update_check.refresh_in_background()
     status = update_check.get_cached()
     stamp = (status.get("checked_at") or now.strftime("%Y-%m-%dT%H:%M:%S")).rstrip("Z")
+    if status["status"] == "behind" and status.get("latest_version"):  # Homebrew install: a newer release
+        return [
+            _row(
+                f"update:{status['remote_commit']}", "update_available", "info",
+                f"Bublex {status['latest_version']} is available",
+                f"You run {status.get('running_version')}. Update in a terminal: bublex stop, bublex upgrade, bublex start.",
+                "update", None, stamp,
+            )
+        ]
     if status["status"] == "behind":
         count = status["behind_count"]
         return [

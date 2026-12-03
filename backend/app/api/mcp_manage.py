@@ -1769,7 +1769,7 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_get_update_status",
-        "description": "Read-only: is the running Bublex behind the origin/main branch? Returns status (disabled, unchecked, up_to_date, behind, restart_needed, not_on_main, cannot_check), the running and latest commit, how many commits behind, their subjects, the new changelog titles and the update steps. The check is a feature flag (update_check, off by default) because it contacts the git remote; with check_now=true it checks now, otherwise it returns the last result. This tool never updates anything.",
+        "description": "Read-only: is the running Bublex behind the origin/main branch (git install) or behind the newest release (Homebrew install: running_version, latest_version)? Returns status (disabled, unchecked, up_to_date, behind, restart_needed, not_on_main, cannot_check), the running and latest commit, how many commits behind, their subjects, the new changelog titles and the update steps. The check is a feature flag (update_check, on by default) because it contacts the git remote; with check_now=true it checks now, otherwise it returns the last result. This tool never updates anything.",
         "inputSchema": _schema({"check_now": {"type": "boolean", "default": False}}),
     },
     {

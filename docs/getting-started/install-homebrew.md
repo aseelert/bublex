@@ -51,6 +51,8 @@ Delete the data folder yourself only if you really want the data gone.
 
 ## Update
 
+Bublex tells you when a new release is out: **Settings → Admin → Updates** and the bell show *Bublex X.Y.Z is available*. The check looks only at the release tags of the public repository, once a day, and sends nothing about your data. Updating itself always happens in the terminal:
+
 New versions can change the database when they start, so always back up first. The search index can only be copied while Bublex is stopped, so the backup refuses to run while the backend runs.
 
 ```bash

@@ -57,20 +57,26 @@ export function UpdateCheckCard() {
         <h3 className="text-lg font-semibold text-apple-gray-900 flex items-center gap-2">
           <ArrowUpCircle className="w-5 h-5 text-primary" /> Updates
         </h3>
-        <p className="text-xs text-apple-gray-500">Compares the running version with the <code>main</code> branch of the git remote. The check itself never pulls or restarts; "Update now" does that only after you confirm.</p>
+        <p className="text-xs text-apple-gray-500">
+          {update.install_method === 'homebrew'
+            ? <>Compares the running version with the newest Bublex release. Update a Homebrew install in the terminal with <code>bublex upgrade</code>.</>
+            : <>Compares the running version with the <code>main</code> branch of the git remote. The check itself never pulls or restarts; "Update now" does that only after you confirm.</>}
+        </p>
       </div>
       <div className={`bz-update-tile bz-tone-${headline.tone} rounded-lg border p-3 text-sm ${TONE[headline.tone]}`}>
         <div>{headline.text}</div>
         {update.checked_at && <div className="text-[11px] opacity-70 mt-0.5">Last checked {new Date(update.checked_at).toLocaleString()}</div>}
         <div className="flex items-center gap-2 mt-2 text-[11px]">
-          <GitBranch className="w-3 h-3" /> Running <span className="font-mono">{update.running_commit ?? '?'}</span> on <span className="font-mono">{update.running_branch ?? '?'}</span>
+          <GitBranch className="w-3 h-3" /> Running {update.install_method === 'homebrew'
+            ? <span className="font-mono">{update.running_version ?? '?'}</span>
+            : <><span className="font-mono">{update.running_commit ?? '?'}</span> on <span className="font-mono">{update.running_branch ?? '?'}</span></>}
         </div>
       </div>
       <button
         type="button"
         onClick={check}
         disabled={busy || off}
-        title={off ? 'Switch on "Update check" under Features first' : 'git fetch origin main and compare'}
+        title={off ? 'Switch on "Update check" under Features first' : update.install_method === 'homebrew' ? 'Look for a newer release' : 'git fetch origin main and compare'}
         className="bz-check-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-white text-xs font-medium hover:bg-primary-hover disabled:opacity-50"
       >
         <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} /> {busy ? 'Checking…' : 'Check now'}
@@ -91,7 +97,7 @@ export function UpdateCheckCard() {
           )}
           {update.commits.length > 0 && (
             <div>
-              <div className="font-semibold text-apple-gray-700 mb-1">Commits you do not run yet ({update.behind_count})</div>
+              <div className="font-semibold text-apple-gray-700 mb-1">{update.install_method === 'homebrew' ? `New releases (${update.behind_count})` : `Commits you do not run yet (${update.behind_count})`}</div>
               <ul className="space-y-0.5">
                 {update.commits.map((c) => (
                   <li key={c.sha}><span className="font-mono text-apple-gray-500">{c.sha}</span> {c.subject}</li>
