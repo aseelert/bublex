@@ -13,18 +13,22 @@ class Bublex < Formula
   license :cannot_represent
   head "https://github.com/aseelert/bublex.git", branch: "main"
 
-  # Bublex was called Synaptik: the old formula and its `synaptik` command are replaced by this one.
-  conflicts_with "synaptik", because: "bublex replaces synaptik (the formula was renamed)"
-
   depends_on "node"
   depends_on "python@3.11"
   depends_on "sqlite" # the pre-upgrade backup uses the sqlite3 command
   # Skip it with `brew install --without-ollama bublex` if you already run the Ollama desktop app.
   depends_on "ollama" => :recommended
 
+  # Bublex was called Synaptik: the old formula and its `synaptik` command are replaced by this one.
+  conflicts_with "synaptik", because: "bublex replaces synaptik (the formula was renamed)"
+
   def install
     # The same short commit the git checkout would show; also baked into the built frontend.
-    commit = build.head? ? Utils.git_short_head : stable.specs[:revision][0, 7]
+    commit = if build.head?
+      Utils.git_short_head
+    else
+      stable.specs[:revision][0, 7]
+    end
 
     # The whole app goes into libexec (inside the prefix). User data does NOT.
     libexec.install Dir["*"]
@@ -36,8 +40,8 @@ class Bublex < Formula
     (bin/"bublex").write_env_script libexec/"packaging/homebrew/bublex-wrapper.sh",
       BUBLEX_INSTALL: "homebrew",
       BUBLEX_APP_DIR: libexec.to_s,
-      APP_GIT_COMMIT:   commit,
-      APP_GIT_BRANCH:   "release"
+      APP_GIT_COMMIT: commit,
+      APP_GIT_BRANCH: "release"
     # The old command name keeps working: `synaptik start` runs the same wrapper.
     bin.install_symlink "bublex" => "synaptik"
   end

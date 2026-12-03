@@ -2,8 +2,9 @@
 
 Status: the formula was installed for real with `brew install --build-from-source` from a local test
 tap (see "Testing locally"), including start, backup, upgrade with a new migration and uninstall. It is
-**not published**: the tap repository and the release tag do not exist yet, so the
-formula keeps placeholders for `tag` and `revision`. Not proven yet: see "Not verified".
+**published** in the tap `aseelert/bublex` (repository `aseelert/homebrew-bublex`, `Formula/bublex.rb`) for release
+`v2.0.1`. This copy keeps placeholders for `tag` and `revision`: on each release, copy it to the tap and fill in
+the new tag and its full commit. Not proven yet: see "Not verified".
 
 Files:
 

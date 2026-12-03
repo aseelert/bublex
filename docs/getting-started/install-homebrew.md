@@ -3,7 +3,7 @@
 !!! warning "Beta: not the recommended way"
     The tested way to install Bublex is `git clone`, as described in [Install on macOS](install-macos.md). Updates, the help pages and the Mac app assume a clone. Use the Homebrew package only if you want to try it and can live with rough edges. If anything goes wrong, a clone install always works, and it can use the same data folder.
 
-    The formula was installed and upgraded for real from a local test tap. The first install from the published tap on a clean Mac, `brew services` and `brew test` have not been confirmed yet.
+    The tap is published (`aseelert/homebrew-bublex`, release 2.0.1). Before publishing, the formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs.
 
 ## Install
 
@@ -65,7 +65,7 @@ If the backup fails, nothing is upgraded. A plain `brew upgrade bublex` makes **
 
 ## The Mac app
 
-A Homebrew cask for the Mac app is not available yet (it needs a signed build). Build the app from a clone as described in [Install on macOS](install-macos.md#the-bublex-mac-app).
+Homebrew installs Bublex itself, not the Mac app. A cask for the app needs a signed build and is not available. Build the app from a clone as described in [Install on macOS](install-macos.md#the-bublex-mac-app). The app expects a clone folder; using it with a Homebrew install has not been tested.
 
 ## For maintainers: test the formula locally
 
@@ -95,4 +95,4 @@ brew untap local/bublex-test
 rm -rf /tmp/bublex-brewtest /tmp/bublex-brewdata
 ```
 
-What was tested this way (Homebrew 7, Apple Silicon, a throwaway data folder): `brew style` and `brew audit --strict --new` without findings; install from source; `setup`, `start`, `status --json`, `stop`; all database updates applied; the example data loads; the backup is refused while the backend runs and works after `bublex stop`; an upgrade to a newer tag with a database change keeps notes and accounts; `brew uninstall` leaves the data folder unchanged. Not tested: the published tap, `brew services`, `brew test`, Intel Macs, and the Mac app against a Homebrew install. The full procedure is in `packaging/homebrew/README.md`.
+What was tested this way (Homebrew 7, Apple Silicon, a throwaway data folder): `brew style` and `brew audit --strict --new` without findings; install from source; `setup`, `start`, `status --json`, `stop`; all database updates applied; the example data loads; the backup is refused while the backend runs and works after `bublex stop`; an upgrade to a newer tag with a database change keeps notes and accounts; `brew uninstall` leaves the data folder unchanged. Not tested: `brew services`, `brew test`, Intel Macs, and the Mac app against a Homebrew install. The full procedure is in `packaging/homebrew/README.md`.
