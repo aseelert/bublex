@@ -112,14 +112,14 @@ def test_snippet_shows_the_passage_around_the_first_hit():
 
 def test_sensitive_notes_match_but_never_show_content_in_any_mode():
     account = _account("Snippet Sensitive Co")
-    secret = _note(account, "Pricing review", "Discount of 37 percent for the renewal", is_sensitive=True,
+    secret = _note(account, "Pricing review", "Discount code QXZWV for the renewal", is_sensitive=True,
                    vector_text="Pricing review discount renewal")
     for mode in ("hybrid", "fulltext", "semantic"):
         rows = _search(account, query="discount renewal", search_type=mode)
         row = next(r for r in rows if r["note_id"] == secret)
         assert row["is_sensitive"] is True
         assert row["content"] == "" and row["snippet"] == "" and row["matched_terms"] == []
-        assert "37" not in str(row)
+        assert "QXZWV" not in str(row)  # a word that cannot turn up in an id or a timestamp
     row = _search(account, meeting_types="internal,customer,generic,onsite,email,partner")[0]
     assert row["note_id"] == secret and row["content"] == "" and row["snippet"] == ""
 
