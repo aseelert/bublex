@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 PKG = Path(__file__).resolve().parents[3] / "packaging" / "homebrew"
-FORMULA = PKG / "bublex.rb"
+FORMULA = Path(__file__).resolve().parents[3] / "Formula" / "bublex.rb"  # the repository is its own tap
 WRAPPER = PKG / "bublex-wrapper.sh"
 
 
@@ -78,7 +78,7 @@ def test_wrapper_backup_runs_in_temp_dir(tmp_path):
 
 def test_formula_uses_the_public_github_host():
     """Tap and source come from github.com/aseelert/bublex, with a git url (tag + revision), not a tarball."""
-    path = Path(__file__).resolve().parents[3] / "packaging" / "homebrew" / "bublex.rb"
+    path = FORMULA
     code = [line.split("#", 1)[0] for line in path.read_text(encoding="utf-8").splitlines()]
     text = "\n".join(code)
     assert "https://github.com/aseelert/bublex.git" in text

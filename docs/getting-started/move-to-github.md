@@ -75,13 +75,15 @@ What is worth doing, and what you can skip:
 **Homebrew (beta) users:** the data lives outside the formula, so reinstalling keeps it:
 
 ```bash
-brew uninstall bublex          # the formula from the old tap
+brew uninstall bublex          # the formula from the old tap (or: brew uninstall synaptik)
 brew untap <old tap>           # see `brew tap`
-brew install aseelert/bublex/bublex
+brew tap aseelert/bublex https://github.com/aseelert/bublex.git
+brew trust --formula aseelert/bublex/bublex
+brew install bublex
 bublex start
 ```
 
-**The Mac app** points at your folder (or the `bublex` command) and keeps working.
+**The Mac app** is not part of Homebrew. If you use it, build it from a clone (see [The Bublex Mac app](install-macos.md#the-bublex-mac-app)).
 
 **If something goes wrong,** the script prints the exact commands to go back. In short: `git checkout -f pre-github-move-<date>`, restore the remote with `git remote remove origin && git remote rename old-origin origin`, and copy `notes.db` back from the backup folder only if the database itself is damaged.
 
@@ -177,7 +179,9 @@ The formula is now `bublex`; it installs the `bublex` command and keeps `synapti
 
 ```bash
 brew uninstall synaptik
-brew install aseelert/bublex/bublex
+brew tap aseelert/bublex https://github.com/aseelert/bublex.git
+brew trust --formula aseelert/bublex/bublex
+brew install bublex
 ```
 
 The data folder `~/Library/Application Support/Synaptik` is found by the new formula and moved on the first start.

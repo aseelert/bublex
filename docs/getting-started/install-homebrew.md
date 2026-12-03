@@ -3,12 +3,12 @@
 !!! warning "Beta: not the recommended way"
     The tested way to install Bublex is `git clone`, as described in [Install on macOS](install-macos.md). Updates, the help pages and the Mac app assume a clone. Use the Homebrew package only if you want to try it and can live with rough edges. If anything goes wrong, a clone install always works, and it can use the same data folder.
 
-    The formula was installed and upgraded for real from a local test tap. The first install from the published tap on a clean Mac, `brew services` and `brew test` have not been confirmed yet.
+    The Bublex repository is its own tap (`Formula/bublex.rb`, release 2.0.1). Before publishing, the formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs.
 
 ## Install
 
 ```bash
-brew tap aseelert/bublex https://github.com/aseelert/homebrew-bublex.git
+brew tap aseelert/bublex https://github.com/aseelert/bublex.git
 brew trust --formula aseelert/bublex/bublex   # Homebrew 6+ asks you to trust a tap that is not official
 brew install bublex
 bublex start
@@ -65,16 +65,16 @@ If the backup fails, nothing is upgraded. A plain `brew upgrade bublex` makes **
 
 ## The Mac app
 
-A Homebrew cask for the Mac app is not available yet (it needs a signed build). Build the app from a clone as described in [Install on macOS](install-macos.md#the-bublex-mac-app).
+Homebrew installs Bublex itself, not the Mac app. A cask for the app needs a signed build and is not available. Build the app from a clone as described in [Install on macOS](install-macos.md#the-bublex-mac-app). The app expects a clone folder; using it with a Homebrew install has not been tested.
 
 ## For maintainers: test the formula locally
 
 The committed formula points at a release tag. To test it without a release, a script builds a local git repository with a tag and installs a **copy** of the formula that points at it:
 
 ```bash
-ruby -c packaging/homebrew/bublex.rb
+ruby -c Formula/bublex.rb
 brew tap-new --no-git local/bublex-test
-cp packaging/homebrew/bublex.rb "$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/"
+cp Formula/bublex.rb "$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/"
 brew style local/bublex-test/bublex
 brew audit --strict --new local/bublex-test/bublex
 
@@ -95,4 +95,4 @@ brew untap local/bublex-test
 rm -rf /tmp/bublex-brewtest /tmp/bublex-brewdata
 ```
 
-What was tested this way (Homebrew 7, Apple Silicon, a throwaway data folder): `brew style` and `brew audit --strict --new` without findings; install from source; `setup`, `start`, `status --json`, `stop`; all database updates applied; the example data loads; the backup is refused while the backend runs and works after `bublex stop`; an upgrade to a newer tag with a database change keeps notes and accounts; `brew uninstall` leaves the data folder unchanged. Not tested: the published tap, `brew services`, `brew test`, Intel Macs, and the Mac app against a Homebrew install. The full procedure is in `packaging/homebrew/README.md`.
+What was tested this way (Homebrew 7, Apple Silicon, a throwaway data folder): `brew style` and `brew audit --strict --new` without findings; install from source; `setup`, `start`, `status --json`, `stop`; all database updates applied; the example data loads; the backup is refused while the backend runs and works after `bublex stop`; an upgrade to a newer tag with a database change keeps notes and accounts; `brew uninstall` leaves the data folder unchanged. Not tested: `brew services`, `brew test`, Intel Macs, and the Mac app against a Homebrew install. The full procedure is in `packaging/homebrew/README.md`.

@@ -2,13 +2,15 @@
 
 Status: the formula was installed for real with `brew install --build-from-source` from a local test
 tap (see "Testing locally"), including start, backup, upgrade with a new migration and uninstall. It is
-**not published**: the tap repository and the release tag do not exist yet, so the
-formula keeps placeholders for `tag` and `revision`. Not proven yet: see "Not verified".
+**published**: the Bublex repository is its own tap. The formula lives at `Formula/bublex.rb` in the
+repository root (Homebrew looks there), and users add it with
+`brew tap aseelert/bublex https://github.com/aseelert/bublex.git`. On each release, tag the release commit, then
+set `tag:` and `revision:` in `Formula/bublex.rb` to that tag and its full commit in a follow-up commit on `main`. Not proven yet: see "Not verified".
 
 Files:
 
-- `bublex.rb`: the formula (`class Bublex < Formula`). This is the single source: a tap copies it to
-  `Formula/bublex.rb`. There is deliberately no second copy in the repository.
+- `../../Formula/bublex.rb`: the formula (`class Bublex < Formula`), at the repository root so the repository
+  works as a tap. There is deliberately no second copy.
 - `synaptik.rb`: the old formula, kept so `brew upgrade synaptik` still works. It is deprecated (`deprecate!`) and points to
   `bublex`; both formulas install the same wrapper and conflict with each other (`conflicts_with`).
   `bublex` also installs a `synaptik` alias command. Move over with `brew uninstall synaptik && brew install bublex`;
@@ -56,14 +58,14 @@ Files:
 
 The tap and the source live on GitHub (`github.com/aseelert`).
 
-1. Create a repository named `homebrew-bublex` (`github.com/aseelert/homebrew-bublex`) with a `Formula/` folder.
+1. The Bublex repository is the tap: the formula is `Formula/bublex.rb` in its root (no separate `homebrew-bublex` repository).
 2. Tag a release in the app repository (`github.com/aseelert/bublex`),
    e.g. `v1.0.0`, and note the full commit of the tag (`git rev-parse v1.0.0`).
-3. Copy `bublex.rb` to `Formula/bublex.rb`; set `tag:` and `revision:` in the `url` (a git url, so no
+3. In `Formula/bublex.rb` set `tag:` and `revision:` in the `url` (a git url, so no
    tarball and no `sha256`), and check `homepage` and `desc`. Keep the `.git` suffix of the url: Homebrew
    only chooses its git download for https urls that end in `.git`.
 4. Users run:
-   `brew tap aseelert/bublex https://github.com/aseelert/homebrew-bublex.git && brew install bublex`
+   `brew tap aseelert/bublex https://github.com/aseelert/bublex.git && brew install bublex`
    Homebrew 6 and later also asks you to trust a tap that is not an official one
    ([Tap Trust](https://docs.brew.sh/Tap-Trust)): `brew trust --formula aseelert/bublex/bublex`. This was
    not tried against the published tap (see "Not verified").
@@ -83,9 +85,9 @@ and a test (`test_homebrew_packaging.py`) guards its github.com url.
 
 ```bash
 # 1. static checks on the committed formula (needs the formula in a tap, here a throwaway one)
-ruby -c packaging/homebrew/bublex.rb
+ruby -c Formula/bublex.rb
 brew tap-new --no-git local/bublex-test
-cp packaging/homebrew/bublex.rb "$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/"
+cp Formula/bublex.rb "$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/"
 brew style local/bublex-test/bublex
 brew audit --strict --new local/bublex-test/bublex
 
