@@ -13,6 +13,7 @@ import { useLayoutContext } from '../../contexts/LayoutContext';
 import BubbleDock from '../layouts/bubble/BubbleDock';
 import BubbleMark from '../layouts/bubble/BubbleMark';
 import CreditMarker from './CreditMarker';
+import StorageInfoButton from './StorageInfo';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useStaleOpportunities } from '../../hooks/useStaleOpportunities';
 import { useVersionInfo } from '../../hooks/useVersionInfo';
@@ -277,7 +278,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
   if (layout === 'bubble') {
     return (
       <>
-      {path !== '/' && <div className="credit-row"><CreditMarker variant="float" /></div>}
+      {path !== '/' && <div className="credit-row"><StorageInfoButton /><CreditMarker variant="float" /></div>}
       <BubbleDock
         todayEnabled={todayEnabled}
         todayCount={todayCount}
@@ -440,6 +441,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
             </div>
 
             {/* Attribution: avatar, credit and the version as a soft pill */}
+            <StorageInfoButton />
             <CreditMarker variant="bar" />
           </div>
         </div>

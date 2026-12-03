@@ -629,6 +629,12 @@ def _get_update_status(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return update_check.status_for(db, refresh=bool(args.get("check_now")))
 
 
+def _get_storage_info(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import storage_info
+
+    return storage_info.storage_info(db)
+
+
 def _get_index_health(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.api.index_health import get_index_health
 
@@ -1697,6 +1703,11 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
         "inputSchema": _schema({}),
     },
     {
+        "name": "bublex_get_storage_info",
+        "description": "Read-only: where this Bublex keeps its data and whether it can use it. The data folder (and whether BUBLEX_DATA_DIR, the data-location file or the default chose it), the live SQLite database (path, size, readable/writable, migration state, note and account counts), the search index file (Milvus Lite, indexed notes), the backup folder (writable, last backup) and the code folder (version, commit). Use it before a migration, update or restore to confirm which database is in use. Paths and states only, never note content.",
+        "inputSchema": _schema({}),
+    },
+    {
         "name": "bublex_get_index_health",
         "description": "Read-only: search-index health. Counts of indexed, pending, failed and never-indexed notes, the configured vs stored embedding model (mismatch means a reindex is advised), the background worker state and the most recent indexing errors.",
         "inputSchema": _schema({}),
@@ -2192,6 +2203,7 @@ MANAGE_HANDLERS = {
     "bublex_get_opportunity_summary": _opportunity_summary,
     "bublex_get_auto_archive_status": _auto_archive_status,
     "bublex_get_index_health": _get_index_health,
+    "bublex_get_storage_info": _get_storage_info,
     "bublex_list_backups": _list_backups,
     "bublex_get_attachment_storage": _get_attachment_storage,
     "bublex_update_attachment_storage": _update_attachment_storage,

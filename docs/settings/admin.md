@@ -50,6 +50,31 @@ for a `git clone` install; a Homebrew install shows `bublex upgrade` instead.
 The page keeps checking while Bublex restarts and reloads when the new version is up. See also
 [Update Bublex](../getting-started/update.md) for the terminal way.
 
+## Data storage
+
+Before a migration, an update or a restore you want to be sure which database Bublex is using. The small **drive icon**
+next to *Made by* (at the top right of every page) shows it. Its dot is green when everything is in place and writable,
+amber when something needs a look, and red when the database cannot be used. The same list is the **Data storage**
+card in **Settings → Admin**.
+
+![Data storage: data folder, database, search index, backups and code folder with their state](../assets/screenshots/data-storage.png)
+
+1. Click the drive icon next to *Made by*.
+2. Each row shows a path and its state: **Readable and writable**, **Read only**, **Not created yet** (created on first
+   use, not a problem) or **No access** (for example a cloud folder that macOS does not let Bublex open).
+3. Click the copy icon to copy the full path, or the folder icon to show it in Finder.
+
+| Row | What it tells you |
+| --- | --- |
+| **Data folder** | The folder that holds your data, and where that choice came from: the default `database` folder of the code, `database/data-location` (written by the move script) or `BUBLEX_DATA_DIR`. |
+| **Database (SQLite)** | The live `notes.db`: size, number of notes and accounts, and whether all database migrations are applied. |
+| **Search index (Milvus Lite)** | The `milvus_lite.db` file and how many notes are indexed. |
+| **Backups** | The backup folder from **Settings → Backup & Scheduler**, whether the daily backup is on and when the last one ran. |
+| **Code folder** | The folder the backend runs from, with version and commit. |
+
+**Good to know:** nothing here changes data. Show in Finder works on macOS and only opens these five places. If the
+database is outside the data folder (because `DATABASE_URL` points elsewhere), the panel says so.
+
 ## Feature flags
 
 Feature flags switch optional or newer functions on and off. Each has a built-in default, so an installation that
@@ -134,7 +159,8 @@ files.
 | `GET /api/admin/features`, `PUT /api/admin/features/{key}` | Feature list; `{"enabled": true|false}` |
 | `GET /api/admin/migrations`, `POST /api/admin/migrations/run` | Migration history; retry pending or failed |
 | `GET /api/admin/version` | Version and git information |
+| `GET /api/admin/storage`, `POST /api/admin/storage/reveal` | Data folder, database, search index, backups and code folder with their state; show one in Finder (`{"target": "database"}`) |
 | `GET` / `POST /api/admin/update-check` | Cached check; check now (`403` while off) |
 | `GET /api/admin/update/plan`, `POST /api/admin/update/apply`, `GET /api/admin/update/status` | Update plan, start (`{"confirm": true}`), progress |
 
-MCP: `bublex_get_update_status` (read-only). Updates, feature switches and migrations cannot be changed through MCP.
+MCP: `bublex_get_update_status` and `bublex_get_storage_info` (read-only). Updates, feature switches and migrations cannot be changed through MCP.

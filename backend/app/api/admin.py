@@ -12,6 +12,11 @@ Admin API
     GET  /api/admin/update/plan           Update-now preflight (#136): install method, blockers, target commit, dependency files, backup location. Changes nothing.
     POST /api/admin/update/apply          Body {"confirm": true}: back up SQLite + Milvus, git pull --ff-only, setup if needed, restart. 202 {job_id}; 400 without confirm;
                                           403 while the flag ``update_apply`` (or ``update_check``) is off; 409 while an update runs; 422 with the blockers
+    GET  /api/admin/storage               Where the data lives and whether it can be used: data folder (and its source),
+                                          database file (size, readable/writable, migration state, note/account counts),
+                                          search index file (Milvus Lite), backup folder (writable, last backup), code folder
+    POST /api/admin/storage/reveal        Body {"target": "data_folder|database|search_index|backups|code_folder"}: show it in
+                                          Finder (macOS only, only these known paths). 400 for anything else
     GET  /api/admin/update/status         Progress of the update: state idle|running|restarting|done|failed, steps, backup files, before/after counts (survives the restart)
     GET  /api/admin/search/status         FTS5 + Milvus index state (incl. legacy L2 collection)
     POST /api/admin/search/rebuild-fts    Re-index all notes into the FTS5 table
@@ -60,6 +65,29 @@ def get_migrations():
 def retry_migrations():
     result = run_migrations(engine)
     return {"result": result, "status": migration_status(engine)}
+
+
+class RevealRequest(BaseModel):
+    target: str
+
+
+@router.get("/admin/storage")
+def get_storage(db: Session = Depends(get_db)):
+    """Read-only: the data folder, database, search index and backup folder this backend uses, and whether each is usable."""
+    from app.services import storage_info
+
+    return storage_info.storage_info(db)
+
+
+@router.post("/admin/storage/reveal")
+def reveal_storage(request: RevealRequest, db: Session = Depends(get_db)):
+    """Open one of the known data locations in Finder. Never an arbitrary path; not available through MCP."""
+    from app.services import storage_info
+
+    try:
+        return {"revealed": storage_info.reveal(db, request.target)}
+    except storage_info.RevealError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.get("/admin/version")

@@ -53,6 +53,13 @@
    "mode": "light"
   },
   {
+   "file": "data-storage.png",
+   "title": "Data storage: database, search index and backups this Bublex uses",
+   "doc": "docs/settings/admin.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "home-dark.png",
    "title": "Home in dark mode",
    "doc": "docs/features/workspace-layouts.md",
