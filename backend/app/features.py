@@ -134,8 +134,8 @@ FEATURES: List[Feature] = [
     Feature(
         key="update_check",
         label="Update check",
-        description="Check once a day whether the origin/main branch has newer commits than the running version and tell you in the notification bell and in Settings, Admin. It contacts the git remote of this folder (git fetch, nothing about your data is sent); Off by default because the repository (GitHub Enterprise) is not reachable from outside the company network; switch it on only where it is. It never pulls or restarts anything.",
-        default=False,
+        description="Check once a day whether a newer version exists and tell you in the notification bell and in Settings, Admin. A git checkout compares with the main branch of its git remote (git fetch); a Homebrew install compares with the release tags of the public repository (git ls-remote). Nothing about your data is sent. On by default since the repository is public on github.com; switch it off for a computer that must not contact it. It never pulls or restarts anything.",
+        default=True,
         requires_db=False,
         issue="#122",
     ),

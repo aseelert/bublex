@@ -86,6 +86,10 @@ export interface UpdateCheck {
   commands?: string[];
   checked_at: string | null;
   message: string | null;
+  /** BACKEND_VERSION of the running backend. */
+  running_version?: string;
+  /** Homebrew installs: the newest release (X.Y.Z) when it is newer than the running one. */
+  latest_version?: string | null;
 }
 
 export const getUpdateCheck = async (): Promise<UpdateCheck> => {

@@ -3,7 +3,14 @@ import type { UpdateCheck } from '../../services/api/admin.api';
 export type UpdateTone = 'ok' | 'info' | 'warn' | 'muted';
 
 /** One line for the Settings card (and tests): what the update check found. */
-export function updateHeadline(u: Pick<UpdateCheck, 'status' | 'behind_count' | 'running_branch' | 'running_commit' | 'remote_commit' | 'message'>): { tone: UpdateTone; text: string } {
+export function updateHeadline(
+  u: Pick<UpdateCheck, 'status' | 'behind_count' | 'running_branch' | 'running_commit' | 'remote_commit' | 'message'> & Partial<Pick<UpdateCheck, 'install_method' | 'running_version' | 'latest_version'>>
+): { tone: UpdateTone; text: string } {
+  if (u.install_method === 'homebrew') {
+    // a Homebrew install compares release versions, not commits on main
+    if (u.status === 'behind') return { tone: 'info', text: `Update available: Bublex ${u.latest_version ?? '?'} (you run ${u.running_version ?? '?'}). Update with bublex upgrade.` };
+    if (u.status === 'up_to_date') return { tone: 'ok', text: `Up to date: Bublex ${u.running_version ?? '?'} is the newest release.` };
+  }
   switch (u.status) {
     case 'disabled':
       return { tone: 'muted', text: 'The update check is off. It contacts the git remote, so you switch it on yourself under Features below.' };

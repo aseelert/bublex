@@ -8,12 +8,18 @@ which optional features are switched on, and the history of database upgrades.
 
 ## Updates
 
-The **Updates** card tells you whether the version you run is behind the `main` branch of your Bublex folder's git
-server. It is **off by default**, because it contacts that server; switch it on under **Features → Update check**.
-Nothing about your data is sent and nothing is updated automatically.
+The **Updates** card tells you whether a newer Bublex exists. It is **on by default**, since Bublex lives in a public
+repository on github.com. Switch it off under **Features → Update check** on a computer that must not contact
+github.com. Nothing about your data is sent and nothing is updated automatically.
+
+- **Installed with `git clone`:** the card compares your running version with the `main` branch of your folder's git
+  server.
+- **Installed with Homebrew:** the card compares your version with the newest release (for example `2.0.1`) and shows
+  `bublex upgrade` as the step. Homebrew installs are updated in the terminal, never from the app.
 
 - **Check now** compares your running version with the newest one. Without a click it checks at most once a day.
-- The result is one of: **Up to date**, **Update available: N new changes**, **Restart to apply the update** (already
+- The result is one of: **Up to date**, **Update available: N new changes** (Homebrew: **Bublex X.Y.Z is
+  available**), **Restart to apply the update** (already
   pulled, still running the old version), **Running branch X, not main**, or **Cannot check** (offline, no remote, or
   the server needs a login). *Cannot check* is never shown as an error.
 - When an update exists, the card shows the new changelog entries, the changes you do not have yet and the exact steps
@@ -26,7 +32,9 @@ when an update exists; click it to open this card.
 ### Update now
 
 With **Features → Update now** switched on (off by default, needs *Update check*), Bublex can update itself from this
-card. Nothing happens until you click, and an assistant can never start it.
+card with one click. It stays off by default because it changes your installation and restarts it; switch it on once
+and the button is there from then on. Nothing happens until you click, and an assistant can never start it. This works
+for a `git clone` install; a Homebrew install shows `bublex upgrade` instead.
 
 1. **Checks** (nothing changes): you are on `main`, no uncommitted changes, the update applies cleanly, enough free
    disk space, the backup folder is writable.
@@ -71,7 +79,7 @@ the backend refuses the matching requests (`403`) while a feature is off. The li
 | **Restore from the UI** (`backup_restore`) | On | The Restore and Undo buttons in Backup. The command-line restore always works. |
 | **Encrypted backups** (`backup_encryption`) | Off | Passphrase-encrypted backup files. See [Backup](backup.md#encrypt-backups). |
 | **MCP token required** (`mcp_token_required`) | On | MCP clients must send the access token. Switch off only for a client that cannot send headers. See [MCP service](../features/mcp-service.md#the-access-token). |
-| **Update check** (`update_check`) | Off | Daily check against the git server for a newer version. It never changes anything. |
+| **Update check** (`update_check`) | On | Daily check for a newer version (git clone: the `main` branch; Homebrew: the newest release). It never changes anything. |
 | **Update now** (`update_apply`) | Off | The Update now button and the terminal update, backup first. Never available through MCP. |
 | **Personal sources** (`personal_sources`) | Off | My sources: wiki, documents, the activity ledger, Bob Shell tasks (read-only). See [My sources](../features/personal-sources.md). |
 | **PreSales Loop** (`personal_sources_presales_loop`) | On | The activity ledger part of My sources, with its page. Needs Personal sources. |

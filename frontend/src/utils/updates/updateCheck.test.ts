@@ -16,6 +16,15 @@ describe('updateHeadline', () => {
   });
 });
 
+describe('updateHeadline for Homebrew', () => {
+  it('names release versions instead of commits on main', () => {
+    const brew = { ...base, install_method: 'homebrew', running_version: '2.0.1' };
+    expect(updateHeadline({ ...brew, status: 'behind', behind_count: 1, latest_version: '2.1.0' }).text).toBe('Update available: Bublex 2.1.0 (you run 2.0.1). Update with bublex upgrade.');
+    expect(updateHeadline({ ...brew, status: 'up_to_date' }).text).toBe('Up to date: Bublex 2.0.1 is the newest release.');
+    expect(updateHeadline({ ...brew, status: 'disabled' }).tone).toBe('muted');
+  });
+});
+
 describe('stepsText', () => {
   it('uses the exact commands when the server sends them', () => {
     expect(stepsText(['x'], ['cd "/Users/me/Bublex"', 'git pull', './scripts/bublex.sh setup', './scripts/bublex.sh restart'])).toBe(

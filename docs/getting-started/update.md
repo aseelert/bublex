@@ -26,7 +26,7 @@ The version is shown at the top right of the app, for example `v1.2.0 - 778801a`
 
 === "In the app"
 
-    1. An administrator switches on **Update check** and **Update now** in **Settings → Admin → Features** (both are off by default).
+    1. Switch on **Update now** once in **Settings → Admin → Features** (off by default). **Update check** is on by default.
     2. **Settings → Admin → Updates** then shows whether a newer version exists, what is new and the steps.
     3. Click **Update now**. A confirmation names the new version and the backup folder.
     4. Each step shows its progress. The page reloads when the new version is up.
@@ -49,6 +49,8 @@ The version is shown at the top right of the app, for example `v1.2.0 - 778801a`
     bublex upgrade
     bublex start
     ```
+
+    **Settings → Admin → Updates** and the bell tell you when a new release is out (for example *Bublex 2.1.0 is available*). The update itself always runs in the terminal; `bublex upgrade` backs up your data first.
 
     See [Install with Homebrew](install-homebrew.md).
 
