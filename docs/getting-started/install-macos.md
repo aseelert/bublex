@@ -210,6 +210,10 @@ If your clone is not in `~/GitHub/bublex`, `~/Documents/bublex` or `~/Projects/b
 
 ### What the menu offers
 
+Once **Bublex.app** is in Applications and running, the Bublex icon sits in the menu bar. Click it to open this menu:
+
+![The Bublex menu in the macOS menu bar: status, Open Bublex, Open in Browser, Restart, Stop, Service Status, Connect AI Clients, Troubleshooting, Settings and Quit](../assets/screenshots/macos-menu-app.png){ width="260" }
+
 - A **status line** with a green dot when everything runs
 - **Open Bublex** (⌘O) and **Open in Browser**
 - **Restart Bublex** (⌘R): always restarts backend and web interface together
