@@ -28,7 +28,7 @@ import {
   Layers,
   type LucideIcon,
 } from 'lucide-react';
-import { DndContext, DragOverlay, closestCenter, pointerWithin, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
+import { DndContext, DragOverlay, closestCenter, pointerWithin, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -495,7 +495,8 @@ function NotesListPanel({
   const dropSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    // 6 px before a drag starts, so a click on a card still opens it (the card body drags to stack or merge)
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
@@ -709,7 +710,8 @@ function NotesListPanel({
   const activeNoteItems = toItems(activeNotes);
   const archivedNoteItems = toItems(archivedNotes);
   // Drag onto another card works in the date orders (in Custom order dragging sorts) and not while selecting
-  const canDropOnto = sortOrder !== 'custom' && !selectMode;
+  // Drop a card onto another to stack or merge: in every order (in Custom the grip still reorders), not while selecting.
+  const canDropOnto = !selectMode;
   const noteTitle = (id: number) =>
     notes.find(n => n.id === id)?.title ??
     noteLinks.map(l => (l.source_note_id === id ? l.source_note_title : l.target_note_id === id ? l.target_note_title : '')).find(Boolean) ??
@@ -783,6 +785,11 @@ function NotesListPanel({
   };
 
   const noteOfDrag = (id: unknown): Note | undefined => notes.find(n => `note-${n.id}` === String(id));
+  const customCollision: CollisionDetection = (args) => {
+    const stacking = typeof args.active.id === 'string';
+    const droppableContainers = args.droppableContainers.filter(c => (typeof c.id === 'string') === stacking);
+    return stacking ? pointerWithin({ ...args, droppableContainers }) : closestCenter({ ...args, droppableContainers });
+  };
   const onDropStart = (event: DragStartEvent) => setDragId(noteOfDrag(event.active.id)?.id ?? null);
   const onDropEnd = (event: DragEndEvent) => {
     setDragId(null);
@@ -831,15 +838,28 @@ function NotesListPanel({
 
   const renderPlainCompactNote = (note: Note, draggable: boolean) => (
     draggable ? (
-      <SortableNoteCard
-        key={note.id}
-        note={note}
-        isSelected={note.id === selectedNoteId}
-        onNoteSelect={onNoteSelect}
-        accountBrandColor={bgColor}
-        maskAccountNames={maskAccountNames}
-        accounts={accounts}
-      />
+      canDropOnto && !note.is_archived ? (
+        <DragDropCard key={note.id} note={note}>
+          <SortableNoteCard
+            note={note}
+            isSelected={note.id === selectedNoteId}
+            onNoteSelect={onNoteSelect}
+            accountBrandColor={bgColor}
+            maskAccountNames={maskAccountNames}
+            accounts={accounts}
+          />
+        </DragDropCard>
+      ) : (
+        <SortableNoteCard
+          key={note.id}
+          note={note}
+          isSelected={note.id === selectedNoteId}
+          onNoteSelect={onNoteSelect}
+          accountBrandColor={bgColor}
+          maskAccountNames={maskAccountNames}
+          accounts={accounts}
+        />
+      )
     ) : canDropOnto && !note.is_archived ? (
       <DragDropCard key={note.id} note={note}>
         <CompactNoteCard
@@ -1218,10 +1238,23 @@ function NotesListPanel({
                 </DndContext>
               ) : (
                 // Custom sort mode: enable drag-and-drop
-                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                // Custom order: the grip reorders (sortable ids are note ids), the card body drags onto another
+                // card to stack or merge (ids "note-<id>"); each kind of drag only sees its own targets.
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={customCollision}
+                  onDragStart={(e) => { if (typeof e.active.id === 'string') onDropStart(e); }}
+                  onDragEnd={(e) => { if (typeof e.active.id === 'string') onDropEnd(e); else void handleDragEnd(e); }}
+                  onDragCancel={() => setDragId(null)}
+                >
                   <SortableContext items={activeNotes.map((note) => note.id)} strategy={verticalListSortingStrategy}>
                     {activeNoteItems.map(item => renderNoteItem(item, true))}
                   </SortableContext>
+                  <DragOverlay dropAnimation={null}>
+                    {dragId !== null && (
+                      <div className="ndrag-ghost"><Layers aria-hidden="true" /><span>{noteTitle(dragId)}</span></div>
+                    )}
+                  </DragOverlay>
                 </DndContext>
               )}
               

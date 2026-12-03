@@ -53,7 +53,7 @@ Good to know about stacks:
 - Stacking only groups cards. The text, the version history and the **lineage** of the notes do not change, and stacks do not appear in the Lineage graph.
 - A note sits under one note only. Stacking it again moves it. A note can never end up under itself.
 - Only notes of the same account can be stacked.
-- Dragging onto a card works when the list is sorted by date. In the *Custom* order, dragging reorders the cards as before.
+- Dragging a card onto another works in every order. In the *Custom* order, the grip (⠿) on the left of a card still moves it up or down; dragging the card itself stacks or merges.
 
 ### The Lineage graph
 

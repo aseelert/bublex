@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 
+### Fixed
+
+- **Stack or merge by dragging also works in the *Custom* order.** Dropping a note card onto another only worked when the list was sorted by date; a browser that had *Custom* saved (the sort is remembered per browser, so the Mac app and a browser can differ) could not stack. Now the card itself drags onto another card in every order, and in *Custom* the grip still reorders. A short click still opens the note (a drag starts after 6 px). No API or MCP change. No database change, no feature flag.
+
 ## [2.2.0] - 2026-12-03 (the commit tagged v2.2.0)
 
 ### Release summary
