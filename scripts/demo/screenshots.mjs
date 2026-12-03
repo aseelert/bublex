@@ -182,6 +182,13 @@ await shot('note-sensitive', 'A sensitive note: only the title shows in lists an
   const target = (await api(`/accounts/${acme.id}/notes`)).find((n) => n.is_sensitive);
   await go(p, noteUrl(acme, target), 1800);
 });
+await shot('note-tag-picker', 'Tag picker: the most used tags first, the rest under More tags', 'docs/features/notes-editor.md', async (p) => {
+  await go(p, `/?account=${acme.id}`, 1500);
+  await p.getByRole('button', { name: /^New/ }).first().click();
+  await settle(p, 1200);
+  await p.getByLabel('Add tag').first().click();
+  await p.locator('[data-testid="tag-menu"]').waitFor();
+});
 await shot('note-new-from-template', 'Starting a note from a template', 'docs/features/notes-editor.md', async (p) => {
   await go(p, `/?account=${acme.id}`, 1500);
   await p.getByRole('button', { name: /^New/ }).first().click();

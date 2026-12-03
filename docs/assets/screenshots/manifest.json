@@ -165,6 +165,13 @@
    "mode": "light"
   },
   {
+   "file": "note-tag-picker.png",
+   "title": "Tag picker: the most used tags first, the rest under More tags",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "note-new-from-template.png",
    "title": "Starting a note from a template",
    "doc": "docs/features/notes-editor.md",

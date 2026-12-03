@@ -148,7 +148,7 @@ show a preview**; `bublex_get_note` returns the full text. Pass `compact: false`
 `bublex_get_formatting_guide`, `bublex_get_cleanup`, `bublex_get_account_changes`, `bublex_get_meeting_brief`,
 `bublex_get_product_heatmap`, `bublex_get_week_review`, `bublex_find_note_promises`, `bublex_get_manager_report_data`.
 
-**Read:** `bublex_list_accounts`, `bublex_get_account`, `bublex_list_notes`, `bublex_get_note`, `bublex_search_notes`,
+**Read:** `bublex_list_accounts`, `bublex_get_account`, `bublex_list_notes`, `bublex_get_note`, `bublex_search_notes`, `bublex_list_tags` (tags most used first, with note counts),
 `bublex_list_action_items`, `bublex_list_people`, `bublex_list_customers`, `bublex_get_notifications`,
 `bublex_get_update_status`, `bublex_get_ai_activity`, `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_list_backups`,
 `bublex_get_auto_archive_status`.

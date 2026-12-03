@@ -6,7 +6,20 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 ## [Unreleased]
 
-Changes since release **v2.1.0** (2026-12-03, the commit tagged `v2.1.0`).
+Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
+
+## [2.2.0] - 2026-12-03 (the commit tagged v2.2.0)
+
+### Release summary
+
+- **Tag picker learns your tags:** every tag used on a note is offered from then on, the most used first with their counts, the rest under *More tags*. Before, only 13 fixed example tags were offered.
+- **Migrations:** none. **Database:** no change. **Feature flags:** none new or changed.
+- **New MCP tool:** `bublex_list_tags`.
+- **Upgrading:** Homebrew: `brew update && brew upgrade bublex`. Clone: *Update now* in the bell, or `git pull` and `./scripts/bublex.sh restart`. Previous release: v2.1.0.
+
+### Changed
+
+- **The tag picker offers the tags you use, most used first.** In the note editor, the *Tags* field now lists every tag used on business notes, ordered by how many notes use it and with that number. The eight most used are always shown, *More tags* (Insights: *+N more*) opens the rest, and typing searches all of them (prefix matches first). A new tag is offered in every editor once a note with it is saved; typed text that matches an existing tag in other letters keeps the existing spelling. The built-in examples follow while unused. API: no change (`GET /api/search/tags` already returns tags by use with counts). MCP: new read tool `bublex_list_tags` (`account_id`, `include_private`, `limit`). No database change, no feature flag (better choices in an existing field).
 
 ## [2.1.0] - 2026-12-03 (the commit tagged v2.1.0)
 

@@ -402,6 +402,15 @@ TOOLS: List[Dict[str, Any]] = [
         "inputSchema": _schema({"customer_id": {"type": "integer", "minimum": 1}}, ["customer_id"]),
     },
     {
+        "name": "bublex_list_tags",
+        "description": "List the tags used on notes, most used first, with how many notes use each. These are the tags the note editor offers (the top ones first, the rest under More tags). Personal accounts are left out unless include_private or their account_id is given.",
+        "inputSchema": _schema({
+            "account_id": {"type": "integer", "minimum": 1, "description": "Only tags of this account's notes."},
+            "include_private": {"type": "boolean", "default": False, "description": "Without account_id: also tags of notes in personal accounts."},
+            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_LIMIT, "default": 50},
+        }),
+    },
+    {
         "name": "bublex_delete_tag",
         "description": "Delete a tag name globally from all notes.",
         "inputSchema": _schema({"tag_name": {"type": "string", "minLength": 1}}, ["tag_name"]),
@@ -1326,6 +1335,17 @@ def _delete_customer(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"deleted": True, "resource": "customer", "customer_id": customer_id}
 
 
+def _list_tags(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.search import get_all_tags
+
+    account_id = args.get("account_id")
+    result = get_all_tags(account_id=int(account_id) if account_id else None, account_ids=None,
+                          include_private=bool(args.get("include_private", False)), db=db)
+    limit = _limit(args.get("limit"), 50)
+    rows = [{"tag": tag, "notes": result["counts"][tag]} for tag in result["tags"]]
+    return {"count": len(rows), "tags": rows[:limit], "truncated": len(rows) > limit}
+
+
 def _delete_tag(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     tag_name = str(args.get("tag_name", "")).strip()
     if not tag_name:
@@ -1357,6 +1377,7 @@ TOOL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = 
     "bublex_delete_account": _delete_account,
     "bublex_delete_person": _delete_person,
     "bublex_delete_customer": _delete_customer,
+    "bublex_list_tags": _list_tags,
     "bublex_delete_tag": _delete_tag,
 }
 
