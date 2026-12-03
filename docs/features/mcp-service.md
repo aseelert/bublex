@@ -150,7 +150,7 @@ show a preview**; `bublex_get_note` returns the full text. Pass `compact: false`
 
 **Read:** `bublex_list_accounts`, `bublex_get_account`, `bublex_list_notes`, `bublex_get_note`, `bublex_search_notes`,
 `bublex_list_action_items`, `bublex_list_people`, `bublex_list_customers`, `bublex_get_notifications`,
-`bublex_get_update_status`, `bublex_get_ai_activity`, `bublex_get_index_health`, `bublex_list_backups`,
+`bublex_get_update_status`, `bublex_get_ai_activity`, `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_list_backups`,
 `bublex_get_auto_archive_status`.
 
 `bublex_search_notes` runs the same search as the Search page (`search_type` hybrid by default, fulltext or semantic; `sort` relevance or newest) and says for each note why it matched (`match`, `score`, `matched_terms`) with a `snippet` around the hit. Sensitive notes are listed without any text.

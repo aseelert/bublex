@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.0.1** (2026-12-03, the commit tagged `v2.0.1`).
 
+### Added
+
+- **Data storage: which database am I on?** A drive icon next to *Made by* (and a *Data storage* card in Settings, Admin) lists the data folder and where it came from, the live SQLite database (size, notes, accounts, migration state), the search index file (Milvus Lite), the backup folder (daily backup, last backup) and the code folder, each with readable/writable state, copy path and Show in Finder. The dot is green, amber or red. API: `GET /api/admin/storage`, `POST /api/admin/storage/reveal` (only these five known places, macOS). MCP: new read-only `bublex_get_storage_info`; Show in Finder is not available through MCP. No database change, no feature flag (read-only and additive).
+
 ### Changed
 
 - **Update notices are on again, also for Homebrew.** The *Update check* is on by default now that Bublex lives in a public repository on github.com (it was off because the old company repository was not reachable from outside). A `git clone` install still compares with `main`. A Homebrew install, which has no git folder and could never be checked, now compares its version with the newest release tag (`git ls-remote --tags`, nothing about your data is sent) and shows *Bublex X.Y.Z is available* with `bublex upgrade` in Settings, Admin and in the bell. *Update now* (one click, backup first) stays off by default; switch it on once under Features. API: `GET/POST /api/admin/update-check` return `running_version` and `latest_version`; `BUBLEX_UPDATE_RELEASES_URL` points the release check at another repository. MCP: `bublex_update_check` describes the Homebrew fields and the new default. The *What is new* list also shows entries that a release moved out of `[Unreleased]` (it was empty right after 2.0.1). Flag `update_check` default changed from off to on (a value you set yourself is kept). No database change.

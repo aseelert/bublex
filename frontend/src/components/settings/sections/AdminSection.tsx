@@ -14,6 +14,7 @@ import {
 } from '../../../services/api/admin.api';
 import { SectionHeader } from './SectionHeader';
 import { UpdateCheckCard } from './UpdateCheckCard';
+import { StoragePanel } from '../../common/StorageInfo';
 
 const OVERALL: Record<MigrationOverallState, { label: string; tone: string; hint: string }> = {
   ok: { label: 'Up to date', tone: 'bg-success-light text-success-dark border-success', hint: 'Every migration shipped with this version is applied and unchanged.' },
@@ -206,6 +207,12 @@ export function AdminSection() {
         )}
 
         <div className="bz-card bz-admin-updates"><UpdateCheckCard /></div>
+
+        <div className="bz-card bz-admin-storage" id="admin-storage">
+          <div className="bz-card-h"><h3>Data storage</h3></div>
+          <p className="text-xs text-apple-gray-500 mb-2">The database, search index and backup folder this Bublex uses right now. Check it before a migration, an update or a restore.</p>
+          <StoragePanel />
+        </div>
 
         <div className="bz-card" id="admin-features">
           <div className="bz-card-h">

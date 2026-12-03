@@ -248,6 +248,14 @@ await shot('settings-ai-prompts', 'AI prompts', 'docs/settings/prompts.md', asyn
   await settle(p, 1200);
 });
 
+// ---------------------------------------------------------------- Data storage (drive icon next to the credit)
+await shot('data-storage', 'Data storage: database, search index and backups this Bublex uses', 'docs/settings/admin.md', async (p) => {
+  await go(p, '/today', 1500);
+  await p.locator('.bx-store-btn').first().click();
+  await p.locator('.bx-store-pop .bx-store-row').first().waitFor();
+  await settle(p, 600);
+});
+
 // ---------------------------------------------------------------- Dark mode
 await shot('home-dark', 'Home in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, '/home', 1800), { mode: 'dark' });
 await shot('home-notes-dark', 'Notes workspace in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, noteUrl(acme, workshop), 1800), { mode: 'dark' });

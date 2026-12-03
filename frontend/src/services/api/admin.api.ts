@@ -158,3 +158,46 @@ export const runUpdateCheck = async (): Promise<UpdateCheck> => {
   const response = await apiClient.post('/admin/update-check', undefined, { timeout: 60000 });
   return response.data;
 };
+
+/** One storage location (Settings → Admin, the storage button next to the credit). */
+export type StorageState = 'ok' | 'read_only' | 'missing' | 'blocked';
+export interface StorageItem {
+  path: string;
+  exists: boolean;
+  readable: boolean;
+  writable: boolean;
+  size_bytes: number | null;
+  modified_at: string | null;
+  error: string | null;
+  status: StorageState;
+  in_data_folder?: boolean;
+}
+export type StorageTarget = 'data_folder' | 'database' | 'search_index' | 'backups' | 'code_folder';
+export interface StorageInfo {
+  overall: 'ok' | 'warning' | 'error';
+  problems: string[];
+  /** Worth knowing, not a fault (for example a database outside the data folder). */
+  notices: string[];
+  data_folder: StorageItem & { source: 'default' | 'environment' | 'data_location_file' };
+  database: StorageItem & {
+    migrations: { state: string; applied_latest: string | null; expected_latest: string | null };
+    notes: number | null;
+    accounts: number | null;
+    journal_mode: string | null;
+  };
+  search_index: StorageItem & { folder: string; indexed_notes: number | null; not_indexed_notes: number | null };
+  backups: StorageItem & { enabled: boolean; encrypted: boolean; last_backup_at: string | null };
+  code_folder: StorageItem & { version: string; git_commit: string | null; git_branch: string | null };
+  can_reveal: boolean;
+}
+
+/** Which database, search index and backup folder this backend uses, and whether each is usable. Read-only. */
+export const getStorageInfo = async (): Promise<StorageInfo> => {
+  const response = await apiClient.get('/admin/storage', { timeout: 15000 });
+  return response.data;
+};
+
+/** Show a known data location in Finder (macOS). */
+export const revealStorage = async (target: StorageTarget): Promise<void> => {
+  await apiClient.post('/admin/storage/reveal', { target });
+};
