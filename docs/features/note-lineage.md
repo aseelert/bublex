@@ -23,9 +23,37 @@ Customer work rarely fits in one note. A workshop leads to a follow-up, a securi
 
 Arrows show the direction. Click a linked note to open it; × removes the link. A note created with **Duplicate** remembers the note it came from as its parent.
 
-### Stacks in the notes list
+### Related notes in the notes list
 
-Linked notes are grouped in the notes list. The newest note of a group is shown as a normal card; the others sit underneath as a paper stack. Under the card a quiet line names the closest note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain.
+Under each card a quiet line names the closest linked note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain. In the *Insights* layout, linked notes are also grouped into one paper stack (feature flag **Related-note stacks**).
+
+### Stack notes by hand
+
+Some notes belong together in the list without being one note: the three calls of one topic, a briefing and its readout. Put one under the other, like papers on a pile.
+
+![A note card dropped onto another: stack it under that note or merge the two](../assets/screenshots/note-stack-drop.png)
+*Drop a card onto another one, then choose Stack or Merge.*
+
+1. In the notes list, grab a note card and drag it onto another card of the same account. The card you drop on gets a dashed frame: *Drop to stack or merge*.
+2. Let go. Bublex asks what you want:
+    - **Stack it under this note**: both notes stay as they are. The note you dragged now sits **under** the note you dropped it on.
+    - **Merge into one note**: opens the merge preview with both notes (see [Merge notes](#merge-notes)).
+3. After stacking, a message offers **Undo**.
+
+![A stack of notes: notes put under a note, in a frame, opened](../assets/screenshots/note-stack-frame.png)
+*An opened stack: the top note, then each note under it with "under …" and Take out.*
+
+- A stack has a soft frame around the top note. Folded, the notes under it show as paper edges and a line *2 more in this stack*. Click the line to open or fold the stack; Bublex remembers it.
+- Opened, every note under the top note says which note it is **under**. Hover it to see **Take out**, which puts it back into the list on its own (with Undo).
+- A stack stays in the place of its top note, so the list order does not jump.
+- **Without a mouse:** press **Select**, tick the top note first and then the note to put under it, and click **Stack**.
+
+Good to know about stacks:
+
+- Stacking only groups cards. The text, the version history and the **lineage** of the notes do not change, and stacks do not appear in the Lineage graph.
+- A note sits under one note only. Stacking it again moves it. A note can never end up under itself.
+- Only notes of the same account can be stacked.
+- Dragging onto a card works when the list is sorted by date. In the *Custom* order, dragging reorders the cards as before.
 
 ### The Lineage graph
 
@@ -87,6 +115,7 @@ The main note keeps its text on top. Every other note follows as its own section
 
 ## For API and MCP users
 
+- Stacks: `POST /api/notes/{id}/stack` (`under_note_id`) and `DELETE /api/notes/{id}/stack`; MCP `bublex_stack_note`, `bublex_unstack_note`. A stack is a note link of type `stacked` (top note → note under it).
 - Note links: MCP `bublex_list_note_links`, `bublex_create_note_link`, `bublex_delete_note_link`; `bublex_get_note_lineage` returns the connected notes, links and dated activities (`depth` 0–6, titles and dates only).
 - Merge: `POST /api/notes/merge` (`note_ids`, `target_id`, `title`, `originals`, `dry_run`); MCP `bublex_merge_notes`.
 - Feature flag **Related-note stacks** (on by default).

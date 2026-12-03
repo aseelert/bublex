@@ -123,6 +123,28 @@ await shot('home', 'Home: today at a glance, capture tiles and the account bubbl
 await shot('home-notes', 'Notes workspace: accounts, notes, the open note and its context', 'docs/features/notes-editor.md', (p) => go(p, noteUrl(acme, workshop), 1800));
 await shot('notes-stack', 'Notes list with related notes stacked under their parent', 'docs/features/notes-editor.md',
   (p) => go(p, noteUrl(acme, workshop), 1500), { clip: { x: 344, y: 10, width: 340, height: 880 } });
+await shot('note-stack-frame', 'A stack of notes: notes put under a note, in a frame, opened', 'docs/features/note-lineage.md', async (p) => {
+  await go(p, `/?account=${acme.id}`, 1500);
+  const stack = p.locator('[data-testid="note-stack"]').first();
+  if (!(await stack.locator('.nstack-list').count())) await stack.locator('.nstack-toggle').click();
+}, { clip: { x: 344, y: 10, width: 340, height: 880 } });
+await shot('note-stack-drop', 'A note card dropped onto another: stack it under that note or merge the two', 'docs/features/note-lineage.md', async (p) => {
+  await go(p, `/?account=${acme.id}`, 1500);
+  await p.locator('.nstack.is-open .nstack-toggle').first().click().catch(() => {});
+  await p.locator('.ndrop').filter({ hasText: /^Pricing Acme/ }).first().scrollIntoViewIfNeeded();
+  await settle(p, 300);
+  const cards = p.locator('.ndrop');
+  const a = await cards.filter({ hasText: /^Pricing Acme/ }).first().boundingBox();
+  const all = await cards.evaluateAll((els) => els.map((e) => /^Pricing Acme/.test(e.innerText)));
+  const t = await cards.nth(Math.max(0, all.indexOf(true) - 1)).boundingBox();
+  await p.mouse.move(a.x + a.width / 2, a.y + 20);
+  await p.mouse.down();
+  await p.mouse.move(a.x + a.width / 2, a.y + 40, { steps: 5 });
+  await p.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 15 });
+  await settle(p, 300);
+  await p.mouse.up();
+  await p.locator('.nsdlg').waitFor();
+});
 await shot('note-lineage', 'Lineage of a note: what it follows and what follows it', 'docs/features/notes-editor.md', async (p) => {
   await go(p, noteUrl(acme, workshop), 1500);
   await p.getByText('Follows').first().click();

@@ -1,0 +1,93 @@
+/* Note stacks and drag-onto-a-card (components/notes/NoteStackFrame.tsx, StackOrMergeDialog.tsx, NotesListPanel.tsx).
+   A stack is a soft frame in the account colour around the top note; while folded, paper edges peek out under
+   it. Works in both layouts; Bubble uses its tokens. */
+
+.nstack {
+  --nstack-line: color-mix(in srgb, var(--acct, #4F46E5) 42%, transparent);
+  --nstack-bg: color-mix(in srgb, var(--acct, #4F46E5) 7%, transparent);
+  position: relative; display: flex; flex-direction: column; gap: 0; margin-bottom: 8px;
+  padding: 5px 5px 4px; border-radius: 18px; border: 1.5px solid var(--nstack-line); background: var(--nstack-bg);
+}
+.nstack.is-selected { --nstack-line: color-mix(in srgb, var(--bx-acc, #4F46E5) 70%, transparent); }
+.nstack .bx-notewrap { margin-bottom: 0; }
+.nstack-top { position: relative; z-index: 2; }
+
+/* folded: two sheets of paper under the top card */
+.nstack-pile { position: relative; z-index: 1; height: 9px; margin-top: -2px; }
+.nstack-pile i {
+  position: absolute; left: 10px; right: 10px; top: 0; height: 7px; border-radius: 0 0 10px 10px;
+  background: var(--bx-card, #fff); box-shadow: inset 0 0 0 1px var(--bx-line, #e5e7eb), 0 1px 2px rgba(23, 22, 42, .05);
+}
+.nstack-pile i + i { left: 20px; right: 20px; top: 0; height: 9px; z-index: -1; opacity: .8; }
+.nstack-pile i:only-child { height: 8px; }
+
+.nstack-toggle {
+  display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; margin-top: 2px; padding: 0 8px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--bx-ink2, #4b5563); font: 600 11.5px var(--bx-text, system-ui); cursor: pointer; text-align: left;
+}
+.nstack-toggle:hover, .nstack-toggle:focus-visible { background: color-mix(in srgb, var(--acct, #4F46E5) 12%, transparent); outline: none; }
+.nstack-toggle span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nstack-ic { width: 13px; height: 13px; flex: none; color: color-mix(in srgb, var(--acct, #4F46E5) 80%, var(--bx-ink, #17162A)); }
+.nstack-chev { width: 12px; height: 12px; flex: none; opacity: .7; }
+
+.nstack-list { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 2px; }
+.nstack-entry { margin-left: calc(var(--d, 0) * 10px); padding-left: 10px; border-left: 2px solid var(--nstack-line); }
+.nstack-under { display: flex; align-items: center; gap: 5px; min-height: 22px; font: 500 11px var(--bx-text, system-ui); color: var(--bx-mute, #6b7280); }
+.nstack-under-ic { width: 12px; height: 12px; flex: none; }
+.nstack-under-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nstack-under-text b { font-weight: 600; color: var(--bx-ink2, #4b5563); }
+.nstack-out {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 22px; padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--bx-mute, #6b7280); font: 600 11px var(--bx-text, system-ui); cursor: pointer;
+  opacity: 0; transition: opacity .12s;
+}
+.nstack-out svg { width: 12px; height: 12px; }
+.nstack-entry:hover .nstack-out, .nstack-out:focus-visible { opacity: 1; }
+.nstack-out:hover, .nstack-out:focus-visible { background: color-mix(in srgb, var(--acct, #4F46E5) 14%, transparent); color: var(--bx-ink, #17162A); outline: none; }
+@media (hover: none) { .nstack-out { opacity: 1; } }
+
+/* drag a card onto another one */
+.ndrop { position: relative; border-radius: 16px; touch-action: manipulation; }
+.ndrop.is-dragging { opacity: .35; }
+.ndrop.is-over { outline: 2px dashed var(--bx-acc, #4F46E5); outline-offset: 3px; }
+.ndrop.is-over > :not(.ndrop-hint) { filter: saturate(.85); }
+.ndrop-hint {
+  position: absolute; inset: auto 8px 8px auto; z-index: 5; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+  border-radius: 12px; background: var(--bx-acc, #4F46E5); color: #fff; font: 600 11px var(--bx-text, system-ui); pointer-events: none;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, .3);
+}
+.ndrop-hint svg { width: 12px; height: 12px; }
+.ndrag-ghost {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 300px; height: 34px; padding: 0 14px; border-radius: 17px; cursor: grabbing;
+  background: var(--bx-ink, #17162A); color: #fff; font: 600 12.5px var(--bx-text, system-ui); box-shadow: 0 12px 30px rgba(23, 22, 42, .28);
+}
+.ndrag-ghost svg { width: 14px; height: 14px; flex: none; }
+.ndrag-ghost span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* stack or merge? */
+.nsdlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.nsdlg-head h3 { font: 650 18px var(--bx-text, system-ui); color: var(--bx-ink, #17162A); }
+.nsdlg-x { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--bx-mute, #6b7280); cursor: pointer; }
+.nsdlg-x:hover { background: rgba(127, 127, 150, .12); }
+.nsdlg-x svg { width: 18px; height: 18px; }
+.nsdlg-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; font: 500 13px var(--bx-text, system-ui); color: var(--bx-mute, #6b7280); }
+.nsdlg-pair b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 9px; border-radius: 9px; background: var(--bx-acc2, #EEF0FF); color: var(--bx-acc-ink, #3730a3); font-weight: 600; }
+.nsdlg-choices { display: flex; flex-direction: column; gap: 8px; }
+.nsdlg-choice {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 14px; text-align: left; cursor: pointer;
+  background: var(--bx-card, #fff); border: 1.5px solid var(--bx-line, #e5e7eb); color: var(--bx-ink, #17162A); transition: border-color .12s, box-shadow .12s;
+}
+.nsdlg-choice:hover:not(:disabled), .nsdlg-choice:focus-visible { border-color: var(--bx-acc, #4F46E5); box-shadow: 0 6px 18px rgba(79, 70, 229, .12); outline: none; }
+.nsdlg-choice.is-primary { background: color-mix(in srgb, var(--bx-acc, #4F46E5) 6%, var(--bx-card, #fff)); }
+.nsdlg-choice:disabled { opacity: .55; cursor: not-allowed; }
+.nsdlg-choice > svg { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--bx-acc, #4F46E5); }
+.nsdlg-choice span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.nsdlg-choice b { font: 650 14px var(--bx-text, system-ui); }
+.nsdlg-choice small { font: 500 12px/1.4 var(--bx-text, system-ui); color: var(--bx-mute, #6b7280); }
+.nsdlg-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+html[data-mode="dark"] .nstack-pile i { background: #22212e; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+html[data-mode="dark"] .nsdlg-head h3, html[data-mode="dark"] .nsdlg-choice { color: #ECEBF7; }
+html[data-mode="dark"] .nsdlg-choice { background: #1C1B27; border-color: rgba(255,255,255,.12); }
+html[data-mode="dark"] .nsdlg-choice.is-primary { background: color-mix(in srgb, #8C86FF 10%, #1C1B27); }
+html[data-mode="dark"] .nsdlg-pair b { background: rgba(140,134,255,.18); color: #d6d3ff; }

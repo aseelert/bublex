@@ -130,6 +130,20 @@
    "mode": "light"
   },
   {
+   "file": "note-stack-frame.png",
+   "title": "A stack of notes: notes put under a note, in a frame, opened",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-stack-drop.png",
+   "title": "A note card dropped onto another: stack it under that note or merge the two",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "note-lineage.png",
    "title": "Lineage of a note: what it follows and what follows it",
    "doc": "docs/features/notes-editor.md",

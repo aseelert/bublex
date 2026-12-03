@@ -283,6 +283,17 @@ for account, ids in by_account.items():
         link(first_note(account, "idea"), workshop, "references")
 link(first_note("Sunrise Supermarkets", "weekly") or by_account["Sunrise Supermarkets"][-1], first_note("Sunrise Supermarkets", "email") or by_account["Sunrise Supermarkets"][0], "duplicate")
 
+# stacks: a few notes put under another one in the notes list (a "stacked" link; text and lineage stay)
+stacked = 0
+for account in ("Acme Retail", "Bluefield Energy"):
+    ids = [i for i in by_account.get(account, []) if note_info[i]["scenario"] not in ("personal", "merged", "merged-part")]
+    if len(ids) < 4:
+        continue
+    top = ids[-2]  # a recent note, so the stack shows near the top of the list
+    for child in (ids[-3], ids[-4]):
+        if call("POST", f"/notes/{child}/stack", {"under_note_id": top}, soft=True) is not None:
+            stacked += 1
+
 # edits create versions: about every eighth older note gets an update line
 edited = []
 all_ids = [i for a in by_account.values() for i in a if note_info[i]["days_ago"] > 25 and note_info[i]["scenario"] not in ("personal", "merged")]
@@ -333,6 +344,7 @@ for k, (account, title, url) in enumerate(biz.LINKS):
     call("POST", "/opportunities", body)
 counts["opportunities"] = len(biz.OPPORTUNITIES)
 counts["other links"] = len(biz.LINKS)
+counts["stacked notes"] = stacked
 
 # ---------------------------------------------------------------- activities
 say("Activities ...")
