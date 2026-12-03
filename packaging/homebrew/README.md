@@ -4,8 +4,10 @@ Status: the formula was installed for real with `brew install --build-from-sourc
 tap (see "Testing locally"), including start, backup, upgrade with a new migration and uninstall. It is
 **published**: the Bublex repository is its own tap. The formula lives at `Formula/bublex.rb` in the
 repository root (Homebrew looks there), and users add it with
-`brew tap aseelert/bublex https://github.com/aseelert/bublex.git`. On each release, tag the release commit, then
-set `tag:` and `revision:` in `Formula/bublex.rb` to that tag and its full commit in a follow-up commit on `main`. Not proven yet: see "Not verified".
+`brew tap aseelert/bublex https://github.com/aseelert/bublex.git`. On each release, push the tag `vX.Y.Z` of the
+release commit: `.github/workflows/release.yml` checks the versions, writes the GitHub release from the changelog
+and sets `tag:` and `revision:` in `Formula/bublex.rb` in a follow-up commit on `main` (helper:
+`scripts/release/finish_release.py`). Not proven yet: see "Not verified".
 
 Files:
 

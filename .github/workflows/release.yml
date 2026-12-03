@@ -1,0 +1,65 @@
+name: Release
+
+# Runs when a release tag vX.Y.Z is pushed (or by hand for an existing tag):
+#  1. checks that the tagged commit is prepared (version.py, package.json and a changelog section say X.Y.Z),
+#  2. writes the GitHub release from that changelog section,
+#  3. points Formula/bublex.rb at the tag and its commit and pushes that to main,
+# so Homebrew installs (`brew upgrade bublex`, and the update notice in the app) get every release.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, for example v2.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Check the tagged commit is a prepared release
+        run: |
+          python3 scripts/release/finish_release.py check "${TAG#v}"
+          echo "SHA=$(git rev-parse "${TAG}^{commit}")" >> "$GITHUB_ENV"
+
+      - name: GitHub release from the changelog
+        run: |
+          python3 scripts/release/finish_release.py notes "${TAG#v}" "$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Bublex ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" --verify-tag --title "Bublex ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+
+      - name: Point the Homebrew formula at the release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            git checkout -B main origin/main
+            python3 scripts/release/finish_release.py formula "$TAG" "$SHA"
+            if git diff --quiet -- Formula/bublex.rb; then echo "nothing to change"; exit 0; fi
+            git add Formula/bublex.rb
+            git commit -m "Homebrew: formula points at release ${TAG}"
+            if git push origin main; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          echo "could not push the formula change" >&2
+          exit 1

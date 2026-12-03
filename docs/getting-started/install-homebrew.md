@@ -3,7 +3,7 @@
 !!! warning "Beta: not the recommended way"
     The tested way to install Bublex is `git clone`, as described in [Install on macOS](install-macos.md). Updates, the help pages and the Mac app assume a clone. Use the Homebrew package only if you want to try it and can live with rough edges. If anything goes wrong, a clone install always works, and it can use the same data folder.
 
-    The Bublex repository is its own tap (`Formula/bublex.rb`, release 2.0.1). Before publishing, the formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs.
+    The Bublex repository is its own tap (`Formula/bublex.rb`, always pointing at the newest release). Before publishing, the formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs.
 
 ## Install
 

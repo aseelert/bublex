@@ -6,7 +6,19 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 ## [Unreleased]
 
-Changes since release **v2.0.1** (2026-12-03, the commit tagged `v2.0.1`).
+Changes since release **v2.1.0** (2026-12-03, the commit tagged `v2.1.0`).
+
+## [2.1.0] - 2026-12-03 (the commit tagged v2.1.0)
+
+### Release summary
+
+- **Note stacks:** drag a note card onto another and choose *Stack* or *Merge*; stacks get a frame, fold and unfold, and notes can be taken out again (Undo for both). The notes list is now sorted by creation date.
+- **Data storage at a glance:** a drive icon next to *Made by* shows which database, search index and backup folder this Bublex uses, and whether they are writable.
+- **Update notices are on again,** also for Homebrew installs, which now compare with the newest release tag. *Update now* stays off by default.
+- **Releases reach Homebrew automatically:** pushing a release tag writes the GitHub release from this changelog and points `Formula/bublex.rb` at it.
+- **Migrations:** none. **Database:** no change. **Feature flags:** `update_check` default changed from off to on (a value you set yourself is kept); no new flags.
+- **New API:** `POST/DELETE /api/notes/{id}/stack`, `GET /api/admin/storage`, `POST /api/admin/storage/reveal`. **New MCP tools:** `bublex_stack_note`, `bublex_unstack_note`, `bublex_get_storage_info`.
+- **Upgrading:** Homebrew: `brew update && brew upgrade bublex`. Clone: *Update now* in the bell, or `git pull` and `./scripts/bublex.sh restart` (a backup is taken first when you use *Update now*). Previous release: v2.0.1.
 
 ### Added
 
