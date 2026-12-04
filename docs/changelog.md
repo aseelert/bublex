@@ -22,6 +22,7 @@ Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 
 ### Fixed
 
+- **The Include private switch was too big.** It is now a small toggle with toolbar-size text and no coloured pill, the same size as *Show archived*, on every page; on Settings → Products it had lost its label. *Show archived* and *Include archived* use the same small switch. No API or MCP change. No database change, no feature flag.
 - **Account names on activity rows were hard to read.** The account chip used the account's icon colour for its text, often white on a pale background; it now uses a darker shade of the account colour. No API or MCP change. No database change, no feature flag.
 - **Home showed private activities unmasked.** With *Include private* on, the Activities card on Home listed activities of personal accounts with their titles, and the hottest opportunities showed private ones by name. They are now masked as **Private activity** / **Private opportunity** with a lock and the eye, like on Today and in the bell. No API or MCP change. No database change, no feature flag.
 - **Date groups are back in every browser.** The notes list order is remembered per browser; a browser that still had the old *Custom* order showed no Today / Yesterday / Last week groups, while the Mac app did. A saved *Custom* or *Updated* order now switches to *Created* (newest first, grouped by date) once; you can pick *Custom* or *Updated* again in the sort button and that choice is kept. No API or MCP change. No database change, no feature flag.

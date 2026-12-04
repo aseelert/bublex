@@ -480,13 +480,13 @@ function SearchView() {
                   <span className="block text-xs text-apple-gray-500">Search archived notes too</span>
                 </span>
                 <span
-                  className={`relative w-9 h-5 rounded-full transition-colors flex-shrink-0 ${
+                  className={`relative w-[26px] h-[15px] rounded-full transition-colors flex-shrink-0 ${
                     includeArchived ? 'bg-primary' : 'bg-apple-gray-300'
                   }`}
                 >
                   <span
-                    className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${
-                      includeArchived ? 'translate-x-4' : ''
+                    className={`absolute top-[2px] left-[2px] w-[11px] h-[11px] rounded-full bg-white shadow transition-transform ${
+                      includeArchived ? 'translate-x-[11px]' : ''
                     }`}
                   />
                 </span>

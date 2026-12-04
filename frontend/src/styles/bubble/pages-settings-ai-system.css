@@ -151,7 +151,7 @@ html[data-layout="bubble"] .bx-set-main .bz-frow:last-child{border-bottom:0}
 html[data-layout="bubble"] .bx-set-main .bz-frow .bz-tx{flex:1;min-width:0}
 html[data-layout="bubble"] .bx-set-main .bz-onoff{width:26px;text-align:right;font:700 12px var(--bx-text);color:var(--bx-mute)}
 html[data-layout="bubble"] .bx-set-main .bz-onoff.on{color:var(--bx-mint-ink)}
-html[data-layout="bubble"] .bx-set-main .bz-frow button[role=switch]{width:34px;height:20px;padding:0;min-height:0}
+html[data-layout="bubble"] .bx-set-main .bz-frow button[role=switch]:not(.incl-private){width:34px;height:20px;padding:0;min-height:0}
 
 /* ---------- MCP ---------- */
 html[data-layout="bubble"] .bx-set-main .bz-card code.bz-token,
