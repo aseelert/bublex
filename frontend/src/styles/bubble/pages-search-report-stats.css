@@ -28,7 +28,7 @@ html[data-layout="bubble"] .sv-col .space-y-3 > .sv-result,
 html[data-layout="bubble"] .sv-result{position:relative;border:0;border-radius:var(--bx-r);background:var(--bx-card);box-shadow:var(--bx-sh);padding:16px 18px;transition:transform .15s,box-shadow .15s}
 html[data-layout="bubble"] .sv-result:hover{box-shadow:var(--bx-sh),0 0 0 2px var(--bx-acc2);transform:none}
 html[data-layout="bubble"] .sv-result h3{font:600 17px var(--bx-display);letter-spacing:-.01em;color:var(--bx-ink)}
-html[data-layout="bubble"] .sv-result p{color:var(--bx-ink2);font-size:13.5px}
+html[data-layout="bubble"] .sv-result p{color:var(--bx-ink2);font-size:13px}
 html[data-layout="bubble"] .sv-result mark{background:var(--bx-butter);color:inherit;border-radius:4px;padding:0 3px}
 html[data-layout="bubble"] .sv-result .rounded-full{background:var(--bx-soft);color:var(--bx-ink2)}
 html[data-layout="bubble"] .sv-result svg.lucide-arrow-right{box-sizing:content-box;width:20px;height:20px;padding:14px;border-radius:50%;margin-top:-4px;color:var(--bx-mint-ink);background:var(--bx-mint)}
@@ -280,10 +280,10 @@ html[data-layout="bubble"] .sv-result:hover svg.lucide-arrow-right{transform:tra
 .sv-active-chip:hover svg{opacity:1}
 .sv-active-clear{height:28px;padding:0 8px;border:0;background:transparent;color:var(--color-primary);font-size:12.5px;font-weight:600;cursor:pointer}
 .sv-private{color:var(--color-text-secondary);font-weight:600}
-.sv-private-row .incl-private-row{width:100%;justify-content:flex-start;height:36px}
+.sv-private-row .incl-private-row{width:100%;justify-content:flex-start;height:32px}
 .sv-private-row .incl-private-row span{flex:1;text-align:left}
 html[data-layout="bubble"] .sv-sticky{top:12px}
 html[data-layout="bubble"] .sv-active-chip{background:var(--bx-card);border-color:transparent;box-shadow:0 1px 0 rgba(0,0,0,.05);color:var(--bx-ink)}
 html[data-layout="bubble"] .sv-active-chip:hover{box-shadow:0 0 0 2px var(--bx-acc)}
 html[data-layout="bubble"] .sv-active-clear{color:var(--bx-acc)}
-html[data-layout="bubble"] .sv-private-row .incl-private-row{background:transparent;box-shadow:none;padding:0 2px;color:var(--bx-ink);font-weight:500;font-size:13.5px}
+html[data-layout="bubble"] .sv-private-row .incl-private-row{color:var(--bx-ink)}

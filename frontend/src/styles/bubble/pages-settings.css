@@ -44,10 +44,10 @@ html[data-layout="bubble"] .bx-set-main button.bg-apple-gray-100{background:var(
 html[data-layout="bubble"] .bx-set-main button.bg-apple-gray-100:hover{background:#EEEDF4}
 
 /* toggles 34x20 */
-html[data-layout="bubble"] .bx-set-main button[role=switch]{width:34px;height:20px;min-height:0;padding:0;border-radius:10px}
-html[data-layout="bubble"] .bx-set-main button[role=switch][aria-checked=true]{background:var(--bx-acc)}
-html[data-layout="bubble"] .bx-set-main button[role=switch][aria-checked=false]{background:var(--bx-faint)}
-html[data-layout="bubble"] .bx-set-main button[role=switch] > span{width:14px;height:14px}
+html[data-layout="bubble"] .bx-set-main button[role=switch]:not(.incl-private){width:34px;height:20px;min-height:0;padding:0;border-radius:10px}
+html[data-layout="bubble"] .bx-set-main button[role=switch]:not(.incl-private)[aria-checked=true]{background:var(--bx-acc)}
+html[data-layout="bubble"] .bx-set-main button[role=switch]:not(.incl-private)[aria-checked=false]{background:var(--bx-faint)}
+html[data-layout="bubble"] .bx-set-main button[role=switch]:not(.incl-private) > span{width:14px;height:14px}
 
 /* tabs */
 html[data-layout="bubble"] .bx-set-main [role=tablist] button,
@@ -69,12 +69,12 @@ html[data-layout="bubble"] .bx-set-main tbody tr:hover{background:var(--bx-soft)
 :root[data-mode="dark"][data-layout="bubble"] .bx-set-main button.bg-apple-gray-100:hover{background:var(--bx-line)}
 
 /* setting rows: label (700) + muted description left, short control right, 1px lines */
-html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]){
+html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]:not(.incl-private)){
   padding-top:14px;padding-bottom:14px;border-bottom:1px solid var(--bx-line);align-items:center;gap:16px}
-html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]):last-child{border-bottom:0}
-html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]) > div:first-child > :is(p,span,label,h4):first-child,
-html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]) > :is(label,span):first-child{font-weight:700;color:var(--bx-ink)}
-html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]) :is(.text-xs,.text-sm):not(:first-child){color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]:not(.incl-private)):last-child{border-bottom:0}
+html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]:not(.incl-private)) > div:first-child > :is(p,span,label,h4):first-child,
+html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]:not(.incl-private)) > :is(label,span):first-child{font-weight:700;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-set-main :is(div,label):has(> button[role=switch]:not(.incl-private)) :is(.text-xs,.text-sm):not(:first-child){color:var(--bx-mute)}
 
 /* title badges: mint pill, dark green text */
 html[data-layout="bubble"] .bx-set-main :is(.bg-success-light,.bg-green-100).rounded-full{background:var(--bx-mint);color:var(--bx-mint-ink);font-weight:700}
@@ -86,9 +86,9 @@ html[data-layout="bubble"] .bx-set-main button.w-full.text-left > .flex.justify-
 html[data-layout="bubble"] .bx-set-main button.w-full.text-left > .flex.justify-between > span:first-child{min-width:0;overflow-wrap:anywhere}
 html[data-layout="bubble"] .bx-set-main button.w-full.text-left > .flex.justify-between > span:last-child{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;flex:none}
 html[data-layout="bubble"] .bx-set-main button.w-full.text-left > .flex.justify-between > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
-html[data-layout="bubble"] .bx-set-main button[role=switch]{position:relative;flex:none}
-html[data-layout="bubble"] .bx-set-main button[role=switch] > span{position:absolute;top:3px;left:3px;transform:none;margin:0;transition:left .15s}
-html[data-layout="bubble"] .bx-set-main button[role=switch][aria-checked=true] > span{left:17px}
+html[data-layout="bubble"] .bx-set-main button[role=switch]:not(.incl-private){position:relative;flex:none}
+html[data-layout="bubble"] .bx-set-main button[role=switch]:not(.incl-private) > span{position:absolute;top:3px;left:3px;transform:none;margin:0;transition:left .15s}
+html[data-layout="bubble"] .bx-set-main button[role=switch]:not(.incl-private)[aria-checked=true] > span{left:17px}
 html[data-layout="bubble"] .bx-set-main .grid:has(> .col-span-2){grid-template-columns:260px minmax(0,1fr)}
 html[data-layout="bubble"] .bx-set-main .grid:has(> .col-span-2) > :is(.col-span-2,.col-span-10){grid-column:auto;min-width:0}
 
