@@ -505,3 +505,24 @@ html[data-layout="bubble"] .bx-board.bx-home-board{align-items:stretch}
 .bx-hot-row .tx b{font:600 13px var(--bx-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bx-hot-row .tx small{font:500 11.5px var(--bx-text);color:var(--bx-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bx-hot-row .amt{font:700 13px var(--bx-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Home activity board: drag a card into another column or use its status button; private cards are masked */
+.bx-cols > .bx-col{transition:box-shadow .12s}
+.bx-cols > .bx-col.is-target{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bx-acc) 25%,transparent)}
+.bx-cols > .bx-col.is-over{box-shadow:inset 0 0 0 2px var(--bx-acc)}
+.bx-kc-wrap{position:relative;touch-action:none}
+.bx-kc-wrap.is-dragging{opacity:.35}
+.bx-kc-wrap .bx-kc{padding-right:44px}
+.bx-kc-wrap.has-eye .bx-kc{padding-right:74px}
+.bx-kc-wrap .bx-kc b.private-row-title{display:flex;align-items:center;gap:5px;font-style:italic}
+.bx-kc-tools{position:absolute;top:7px;right:7px;display:flex;align-items:center;gap:2px}
+.bx-kc-tools .private-eye{width:24px;height:24px}
+.bx-kc-st-btn{display:inline-flex;align-items:center;gap:2px;height:24px;padding:0 5px;border:0;border-radius:999px;background:transparent;color:var(--bx-mute);cursor:pointer}
+.bx-kc-st-btn:hover,.bx-kc-st-btn:focus-visible,.bx-kc-st-btn[aria-expanded="true"]{background:var(--bx-soft);color:var(--bx-ink)}
+.st-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:#8aa0b8}
+.st-dot.st-open{background:#3B82F6}.st-dot.st-in_progress{background:#E5A11A}.st-dot.st-completed{background:#22A06B}.st-dot.st-cancelled{background:#9CA3AF}
+.bx-kc-status{position:relative}
+.bx-kc-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:150px;padding:5px;border-radius:14px;background:var(--bx-card);box-shadow:0 0 0 1px var(--bx-line),0 14px 40px rgba(23,22,42,.18)}
+.bx-kc-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:var(--bx-ink);font:500 13px var(--bx-text);text-align:left;cursor:pointer}
+.bx-kc-menu button:hover,.bx-kc-menu button:focus-visible{background:var(--bx-soft)}
+.bx-kc-menu button svg{margin-left:auto;color:var(--bx-acc)}
+.bx-kc-ghost{width:220px;box-shadow:0 12px 30px rgba(23,22,42,.22);cursor:grabbing}

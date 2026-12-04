@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Archive, CalendarPlus, Clock, FileText, Pencil, Users, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { Account, ActionItem, Note } from '../../types';
+import type { Account, ActionItem, ActionItemStatus, ActionItemUpdate, Note, Person } from '../../types';
 import { getNote } from '../../services/api';
+import { updateActionItem } from '../../services/api/action-items.api';
+import { getPersons } from '../../services/api/persons.api';
+import PersonPicker from '../common/PersonPicker';
+import { showToast } from '../common/Toast';
+import AiBubbles from '../common/AiBubbles';
 import NoteViewer from '../notes/NoteViewer';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { activityIcsUrl } from '../../utils/calendar/calendarUrls';
-import { Avatar, getRoleLabel } from './PersonAvatar';
 import { DUE_TONE_CLASS, STATUS_META, archivedLabel, completedLabel, describeDue, formatDueTime } from './activityUtils';
 
 interface ActionItemViewerProps {
@@ -16,17 +20,51 @@ interface ActionItemViewerProps {
   accounts: Account[];
   onEdit: () => void;
   onClose: () => void;
+  /** Called with the saved activity after a quick change (status, owner, due date). */
+  onUpdated?: (item: ActionItem) => void;
 }
 
-/** Read-only view of an activity. Opens first; "Edit" switches to the editor. */
-function ActionItemViewer({ item, accounts, onEdit, onClose }: ActionItemViewerProps) {
+const QUICK_STATUSES: ActionItemStatus[] = ['open', 'in_progress', 'completed', 'cancelled'];
+
+/**
+ * View of an activity. Opens first; status, owner and due date change right here (saved at once), "Edit"
+ * opens the full editor for the title, text, contacts and linked notes.
+ */
+function ActionItemViewer({ item: initial, accounts, onEdit, onClose, onUpdated }: ActionItemViewerProps) {
   const navigate = useNavigate();
   const [viewingNote, setViewingNote] = useState<Note | null>(null);
   const [loadingNoteId, setLoadingNoteId] = useState<number | null>(null);
   const [noteError, setNoteError] = useState<string | null>(null);
 
-  // Read-only view: Esc closes it (the note viewer on top has its own entry in the Esc stack)
+  // Esc closes it (the note viewer on top has its own entry in the Esc stack)
   useEscapeClose(onClose);
+
+  const [item, setItem] = useState<ActionItem>(initial);
+  useEffect(() => setItem(initial), [initial]);
+  const [saving, setSaving] = useState<keyof ActionItemUpdate | null>(null);
+  const [persons, setPersons] = useState<Person[]>([]);
+  useEffect(() => { getPersons().then(setPersons).catch(() => setPersons([])); }, []);
+
+  /** Save one field at once; the view shows the change first and goes back if saving fails. */
+  const quickSave = async (field: keyof ActionItemUpdate, patch: ActionItemUpdate, optimistic: Partial<ActionItem>) => {
+    const before = item;
+    setItem({ ...item, ...optimistic });
+    setSaving(field);
+    try {
+      const saved = await updateActionItem(item.id, patch);
+      setItem(saved);
+      onUpdated?.(saved);
+    } catch {
+      setItem(before);
+      showToast('The change could not be saved.', 'error');
+    } finally {
+      setSaving(null);
+    }
+  };
+  const setStatus = (status: ActionItemStatus) => { if (status !== item.status) void quickSave('status', { status }, { status }); };
+  const setOwners = (ids: number[]) => void quickSave('assigned_person_ids', { assigned_person_ids: ids },
+    { assigned_persons: persons.filter((p) => ids.includes(p.id)) as ActionItem['assigned_persons'] });
+  const setDue = (value: string) => void quickSave('due_date', { due_date: value || null }, { due_date: value || undefined });
 
   const openNote = async (noteId: number) => {
     if (loadingNoteId !== null) return;
@@ -41,7 +79,6 @@ function ActionItemViewer({ item, accounts, onEdit, onClose }: ActionItemViewerP
     }
   };
 
-  const status = STATUS_META[item.status];
   const due = describeDue(item);
   const time = formatDueTime(item);
   const account = accounts.find((a) => a.id === item.account_id);
@@ -51,9 +88,9 @@ function ActionItemViewer({ item, accounts, onEdit, onClose }: ActionItemViewerP
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content max-w-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Activity">
+      <div className="modal-content max-w-2xl aiv" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Activity">
         <div className="flex items-start justify-between gap-4 mb-3">
-          <h2 className="text-xl font-semibold text-apple-gray-900 break-words">{item.title}</h2>
+          <h2 className="aiv-title break-words">{item.title}</h2>
           <div className="flex items-center gap-1 flex-shrink-0">
             {item.due_date && (
               <a
@@ -76,7 +113,6 @@ function ActionItemViewer({ item, accounts, onEdit, onClose }: ActionItemViewerP
         </div>
 
         <div className="flex flex-wrap items-center gap-2 mb-4 text-xs">
-          <span className={`inline-flex items-center px-2 py-0.5 rounded-full border font-medium ${status.tint} ${status.text}`}>{status.label}</span>
           {due && (
             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium ${DUE_TONE_CLASS[due.tone]}`}>
               {due.label}
@@ -97,31 +133,50 @@ function ActionItemViewer({ item, accounts, onEdit, onClose }: ActionItemViewerP
           {!item.is_archived && info && <span className="text-apple-gray-500">{info}</span>}
         </div>
 
+        {/* Quick changes: no need to open the editor for status, owner or due date */}
+        <div className="aiv-quick" data-testid="activity-quick">
+          <div className="aiv-field aiv-field-status">
+            <span className="aiv-lbl">Status{saving === 'status' && <AiBubbles variant="dots" label="Saving" />}</span>
+            <div className="aiv-seg" role="radiogroup" aria-label="Status">
+              {QUICK_STATUSES.map((s) => (
+                <button key={s} type="button" role="radio" aria-checked={item.status === s}
+                  className={`aiv-seg-btn is-${s}${item.status === s ? ' is-on' : ''}`} onClick={() => setStatus(s)} disabled={saving !== null}>
+                  <i className={`st-dot st-${s}`} aria-hidden="true" />{STATUS_META[s].label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="aiv-field">
+            <span className="aiv-lbl">{owners.length > 1 ? 'Owners' : 'Owner'}{saving === 'assigned_person_ids' && <AiBubbles variant="dots" label="Saving" />}</span>
+            <PersonPicker
+              persons={persons.length ? persons : owners}
+              selectedIds={owners.map((o) => o.id)}
+              onChange={setOwners}
+              label="Owner"
+              title="Who owns this activity?"
+              emptyText="Unassigned"
+              variant="field"
+              className="aiv-owner"
+            />
+          </div>
+          <div className="aiv-field">
+            <span className="aiv-lbl">Due date{saving === 'due_date' && <AiBubbles variant="dots" label="Saving" />}</span>
+            <div className="aiv-due">
+              <input type="date" value={item.due_date ?? ''} onChange={(e) => setDue(e.target.value)} aria-label="Due date" disabled={saving !== null} />
+              {item.due_date && <button type="button" className="aiv-clear" onClick={() => setDue('')} title="Remove the due date" aria-label="Remove the due date"><X className="w-3.5 h-3.5" /></button>}
+            </div>
+          </div>
+        </div>
+
         {item.description ? (
-          <div className="prose prose-sm max-w-none mb-4 text-apple-gray-800">
+          <div className="aiv-text">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.description}</ReactMarkdown>
           </div>
         ) : (
-          <p className="text-sm text-apple-gray-400 mb-4">No description.</p>
+          <p className="aiv-text aiv-text-empty">No description. Use Edit to add one.</p>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-          <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-apple-gray-400 mb-1">{owners.length > 1 ? 'Owners' : 'Owner'}</div>
-            {owners.length === 0 ? (
-              <span className="text-apple-gray-500">Unassigned</span>
-            ) : (
-              <ul className="space-y-1">
-                {owners.map((person) => (
-                  <li key={person.id} className="flex items-center gap-2">
-                    <Avatar name={person.name} size="sm" />
-                    <span className="text-apple-gray-900">{person.name}</span>
-                    {getRoleLabel(person) && <span className="text-xs text-apple-gray-500 capitalize">{getRoleLabel(person)}</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
           <div>
             <div className="text-[10px] font-semibold uppercase tracking-wide text-apple-gray-400 mb-1">Customer contacts</div>
             {customers.length === 0 ? (

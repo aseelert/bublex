@@ -253,6 +253,7 @@ export default function ActivitiesCard({ account, accounts, items: allItems, onC
           accounts={accounts.length ? accounts : [account]}
           onEdit={() => { setEditing(viewing); setViewingId(null); }}
           onClose={() => setViewingId(null)}
+          onUpdated={() => onChanged()}
         />
       )}
     </Card>

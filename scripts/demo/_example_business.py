@@ -168,6 +168,10 @@ ACTIVITIES = [
     ("Granite Construction", "Zweiten Workshop terminieren (Kunde verschiebt)", -22, "cancelled", ["Daniel"], [], None, {}),
     ("Maple Fashion", "Pilot with the old project lead", -64, "cancelled", ["Marta"], [], None, {}),
     ("Summit Chemicals", "Besuch im Werk Ludwigshafen (abgesagt)", -40, "cancelled", ["Daniel"], [], None, {}),
+    # personal accounts: shown masked on Home and in their own "Private" box on Activities (with Include private)
+    ("Learning & Enablement", "Finish the cloud architecture course module", 2, "in_progress", [], [], None, {}),
+    ("Career & 1:1s", "Prepare the goals review for the next 1:1", 4, "open", [], [], None, {}),
+    ("Learning & Enablement", "Book the certification exam date", -2, "completed", [], [], None, {}),
 ]
 
 # a few activities archived by hand (title prefixes of ACTIVITIES, status completed)

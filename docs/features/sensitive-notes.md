@@ -32,11 +32,11 @@ Want to keep private notes and to-dos in Bublex without them showing up in your 
 1. Open the account page → **Details**, or Settings → Accounts.
 2. Switch on **Personal account (private space)**. You can have several.
 
-Inside a personal account everything works as usual: notes, activities, files, AI on its notes. But views that look **across** accounts leave it out: search, the manager report, week in review, statistics, products, Home and health, Clean-up, Opportunities, Activities, the calendar feed, AI questions across accounts and My AI Bubbler. On those pages an **Include private** chip brings personal accounts in until you leave the page. Opening a personal account, or picking it explicitly, always works.
+Inside a personal account everything works as usual: notes, activities, files, AI on its notes. But views that look **across** accounts leave it out: search, the manager report, week in review, statistics, products, Home and health, Clean-up, Opportunities, Activities, the calendar feed, AI questions across accounts and My AI Bubbler. On those pages the **Include private** switch (a lock, the label and a toggle, the same on every page) brings personal accounts in until you leave the page. Opening a personal account, or picking it explicitly, always works.
 
 - Personal accounts have a lock and their own **Personal** group at the bottom of the accounts list.
 - They have no health colour, no quiet-account warnings and no Clean-up findings.
-- Their activities do show on Today and in the bell, as **Private activity** with a lock. The eye shows one for this session.
+- Their activities show on Today, in the bell and (with **Include private**) on Home as **Private activity** with a lock; their opportunities on Home as **Private opportunity**. The eye shows one for this session. On the Activities page they sit in their own **Private** box.
 - Empty sections (team, contacts, opportunities, links, LinkedIn) are hidden.
 - **Move to account…** asks first when a note moves between a personal and a business account.
 

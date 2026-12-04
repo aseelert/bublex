@@ -8,8 +8,22 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 
+### Added
+
+- **Change an activity's status on Home.** In the Activities card on Home, drag a card into **Open**, **In progress** or **Done**, or use the small status button on the card (keyboard too); a message offers **Undo**. API: existing `PUT /api/action-items/{id}`. No MCP change (`bublex_update_action_item` already sets the status). No database change, no feature flag.
+- **Status, owner and due date right in the activity window.** Clicking an activity opens it as before, and now the top box changes the status, the owners and the due date at once, without opening the editor. The text is shown in a calmer block with a larger font. API and MCP unchanged. No database change, no feature flag.
+- **Private activities in their own box.** With **Include private** on, the Activities page lists activities of personal accounts in a separate **Private** box at the end of every group and every board column. No API or MCP change. No database change, no feature flag.
+- **Search notes.** The chosen filters show as removable chips above the results with **Clear all** (which now also switches *Include private* off), the search field stays at the top while you scroll, and results of personal accounts carry a **Private** label. No API or MCP change. No database change, no feature flag.
+- Demo data: three activities in the personal accounts.
+
+### Changed
+
+- **Include private is the same switch everywhere.** The chip on Home, Activities, Search, Opportunities, Clean-up, Statistics, Products, the manager report, week in review and the Bubbler is now a lock, the label and a toggle. No API or MCP change. No database change, no feature flag.
+
 ### Fixed
 
+- **Account names on activity rows were hard to read.** The account chip used the account's icon colour for its text, often white on a pale background; it now uses a darker shade of the account colour. No API or MCP change. No database change, no feature flag.
+- **Home showed private activities unmasked.** With *Include private* on, the Activities card on Home listed activities of personal accounts with their titles, and the hottest opportunities showed private ones by name. They are now masked as **Private activity** / **Private opportunity** with a lock and the eye, like on Today and in the bell. No API or MCP change. No database change, no feature flag.
 - **Date groups are back in every browser.** The notes list order is remembered per browser; a browser that still had the old *Custom* order showed no Today / Yesterday / Last week groups, while the Mac app did. A saved *Custom* or *Updated* order now switches to *Created* (newest first, grouped by date) once; you can pick *Custom* or *Updated* again in the sort button and that choice is kept. No API or MCP change. No database change, no feature flag.
 - **Stack or merge by dragging also works in the *Custom* order.** Dropping a note card onto another only worked when the list was sorted by date; a browser that had *Custom* saved (the sort is remembered per browser, so the Mac app and a browser can differ) could not stack. Now the card itself drags onto another card in every order, and in *Custom* the grip still reorders. A short click still opens the note (a drag starts after 6 px). No API or MCP change. No database change, no feature flag.
 

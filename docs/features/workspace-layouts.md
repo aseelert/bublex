@@ -18,8 +18,8 @@ Home (`/home`) is a set of cards. Click any card to open its full page; buttons 
 | **Ask** | A question box and three suggested questions for [My AI Bubbler](agent-chat.md); **Open Bubbler** opens the full chat. |
 | **Accounts** | Your accounts as bubbles. A bigger bubble means more notes. The colour shows the [account health](account-health.md); a red ring means overdue activities (thicker with more), a small amber dot means opportunities nobody checked for a while. |
 | **Recently active** | The accounts you worked on last. |
-| **Activities** | Your activities in columns by status. |
-| **Pipeline** | The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open [Opportunities](opportunities.md). |
+| **Activities** | Your activities in three columns: **Open**, **In progress** and **Done**. Drag a card into another column to change its status, or use the small status button on the card (also with the keyboard). A message offers **Undo**. With **Include private** on, activities of personal accounts show as **Private activity** with a lock; the eye shows one for this session. |
+| **Pipeline** | The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open [Opportunities](opportunities.md). An opportunity of a personal account shows as **Private opportunity**. |
 
 **Capture something in one click:**
 

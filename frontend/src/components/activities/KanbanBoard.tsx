@@ -28,10 +28,10 @@ import {
 import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Plus, Trash2, Edit, Archive, ArchiveRestore, AlertCircle, Clock, UserX } from 'lucide-react';
+import { Plus, Trash2, Edit, Archive, ArchiveRestore, AlertCircle, Clock, UserX, Lock } from 'lucide-react';
 import type { Account, ActionItem, ActionItemStatus } from '../../types';
 import { Avatar, AvatarStack } from './PersonAvatar';
-import { DUE_TONE_CLASS, archivedLabel, completedLabel, describeDue } from './activityUtils';
+import { DUE_TONE_CLASS, archivedLabel, completedLabel, describeDue, splitPrivate } from './activityUtils';
 
 interface KanbanBoardProps {
   actionItems: ActionItem[];
@@ -47,6 +47,8 @@ interface KanbanBoardProps {
   maskAccountNames?: boolean;
   /** Bubble layout: the + of a column creates an activity with that status. */
   onAdd?: (status: ActionItemStatus) => void;
+  /** Activities of personal accounts go into a separate "Private" box at the end of each column. */
+  isPersonal?: (accountId: number) => boolean;
 }
 
 const COLUMNS: {
@@ -222,9 +224,11 @@ function KanbanColumn({
   onDelete,
   onArchive,
   accountOf,
-  onAdd
+  onAdd,
+  isPersonal
 }: {
   column: typeof COLUMNS[0];
+  isPersonal?: (accountId: number) => boolean;
   accountOf?: (item: ActionItem) => string | undefined;
   onAdd?: () => void;
   items: ActionItem[];
@@ -232,6 +236,17 @@ function KanbanColumn({
   onDelete: (id: number) => void;
   onArchive?: (item: ActionItem, archived: boolean) => void;
 }) {
+  const split = splitPrivate(items, isPersonal ?? (() => false));
+  const card = (item: ActionItem) => (
+    <KanbanCard
+      key={item.id}
+      item={item}
+      onEdit={() => onEdit(item)}
+      onDelete={() => onDelete(item.id)}
+      onArchive={onArchive && ((archived) => onArchive(item, archived))}
+      accountName={accountOf?.(item)}
+    />
+  );
   return (
     <div className={`flex-shrink-0 w-[300px] kb-col kb-col-${column.id}`}>
       {/* Column Container */}
@@ -260,16 +275,13 @@ function KanbanColumn({
             strategy={verticalListSortingStrategy}
           >
             <div className="min-h-[100px]">
-              {items.map(item => (
-                <KanbanCard
-                  key={item.id}
-                  item={item}
-                  onEdit={() => onEdit(item)}
-                  onDelete={() => onDelete(item.id)}
-                  onArchive={onArchive && ((archived) => onArchive(item, archived))}
-                  accountName={accountOf?.(item)}
-                />
-              ))}
+              {split.business.map(card)}
+              {split.personal.length > 0 && (
+                <div className="act-private-box kb-private" data-testid="private-box">
+                  <div className="act-private-head"><Lock className="w-3.5 h-3.5" aria-hidden="true" />Private<span>{split.personal.length}</span></div>
+                  {split.personal.map(card)}
+                </div>
+              )}
               {items.length === 0 && (
                 <div className="flex items-center justify-center h-[100px] text-apple-gray-400 text-xs">
                   Drop items here
@@ -283,7 +295,7 @@ function KanbanColumn({
   );
 }
 
-function KanbanBoard({ actionItems, onUpdate, onDelete, onEdit, onArchive, onPositionUpdate, orderBy = 'position', filterStatuses = [], accounts, maskAccountNames = false, onAdd }: KanbanBoardProps) {
+function KanbanBoard({ actionItems, onUpdate, onDelete, onEdit, onArchive, onPositionUpdate, orderBy = 'position', filterStatuses = [], accounts, maskAccountNames = false, onAdd, isPersonal }: KanbanBoardProps) {
   const accountOf = onAdd && accounts ? (it: ActionItem) => (maskAccountNames ? '••••••••' : accounts.find((a) => a.id === it.account_id)?.name) : undefined;
   const [activeId, setActiveId] = useState<number | null>(null);
   const [localItems, setLocalItems] = useState<ActionItem[]>(actionItems);
@@ -421,6 +433,7 @@ function KanbanBoard({ actionItems, onUpdate, onDelete, onEdit, onArchive, onPos
               onArchive={onArchive}
               accountOf={accountOf}
               onAdd={onAdd ? () => onAdd(column.id) : undefined}
+              isPersonal={isPersonal}
             />
           );
         })}

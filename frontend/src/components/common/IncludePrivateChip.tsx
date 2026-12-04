@@ -11,7 +11,7 @@ interface Props {
 }
 
 /**
- * "Include private" switch for a cross-account view. Shown only when at least one personal
+ * "Include private" switch for a cross-account view: the same toggle (lock, label, switch track) on every page. Shown only when at least one personal
  * account exists (and "Hide personal accounts" is off). The choice is kept per page by
  * `useIncludePrivate(pageKey)`.
  */
@@ -29,8 +29,9 @@ export default function IncludePrivateChip({ value, onChange, className = '', ti
       onClick={() => onChange(!value)}
       title={title ?? (value ? 'Personal accounts are included on this page' : 'Personal accounts are left out. Click to include them on this page.')}
     >
-      <Lock className="w-3.5 h-3.5" />
+      <Lock className="w-3.5 h-3.5" aria-hidden="true" />
       <span>Include private</span>
+      <i className="incl-track" aria-hidden="true"><b /></i>
     </button>
   );
 }
