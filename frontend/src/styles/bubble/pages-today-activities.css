@@ -351,3 +351,48 @@ html[data-layout="bubble"] .act-card:hover .act-actions,html[data-layout="bubble
 html[data-layout="bubble"] .act-owners{transition:right .15s}
 html[data-layout="bubble"] .act-card:not(:hover):not(:focus-within) .act-owners{right:12px}
 html[data-layout="bubble"] .act-card:not(:hover):not(:focus-within) .act-card-row{padding-right:110px !important}
+/* Activity window: quick status / owner / due date and a calmer text block (both layouts) */
+.aiv .aiv-title{font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-.01em;color:var(--color-text-primary)}
+.aiv-quick{display:grid;grid-template-columns:1fr;gap:12px;padding:14px;margin:4px 0 16px;border-radius:16px;background:var(--color-bg-secondary)}
+@media (min-width:640px){.aiv-quick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.aiv-field-status{grid-column:1 / -1}}
+.aiv-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.aiv-lbl{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-tertiary)}
+.aiv-seg{display:flex;flex-wrap:wrap;gap:6px}
+.aiv-seg-btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--color-border-medium);background:var(--color-bg-primary);color:var(--color-text-secondary);font-size:13px;font-weight:600;cursor:pointer}
+.aiv-seg-btn:hover{border-color:var(--color-primary);color:var(--color-text-primary)}
+.aiv-seg-btn.is-on{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+.aiv-seg-btn.is-on .st-dot{background:#fff}
+.aiv-seg-btn:disabled{opacity:.7;cursor:wait}
+.aiv-due{display:flex;align-items:center;gap:6px}
+.aiv-due input{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--color-border-medium);background:var(--color-bg-primary);color:var(--color-text-primary);font-size:14px;min-width:0;flex:1}
+.aiv-clear{display:inline-grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:var(--color-text-tertiary);cursor:pointer}
+.aiv-clear:hover{background:var(--color-bg-primary);color:var(--color-text-primary)}
+.aiv-text{margin:0 0 18px;padding:16px 18px;border-radius:16px;border:1px solid var(--color-border-light,rgba(0,0,0,.08));background:var(--color-bg-primary);
+  font-size:15px;line-height:1.65;color:var(--color-text-primary);max-height:46vh;overflow:auto}
+.aiv-text p{margin:0 0 .7em}.aiv-text p:last-child{margin-bottom:0}
+.aiv-text ul,.aiv-text ol{margin:0 0 .7em;padding-left:1.3em}.aiv-text ul{list-style:disc}.aiv-text ol{list-style:decimal}
+.aiv-text li{margin:.2em 0}.aiv-text strong{font-weight:650}
+.aiv-text h1,.aiv-text h2,.aiv-text h3{font-size:15px;font-weight:700;margin:.9em 0 .4em}
+.aiv-text a{color:var(--color-primary);text-decoration:underline}
+.aiv-text code{font-size:13px;padding:1px 5px;border-radius:5px;background:var(--color-bg-secondary)}
+.aiv-text-empty{color:var(--color-text-tertiary);font-size:14px;font-style:italic}
+.st-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:#8aa0b8}
+.st-dot.st-open{background:#3B82F6}.st-dot.st-in_progress{background:#E5A11A}.st-dot.st-completed{background:#22A06B}.st-dot.st-cancelled{background:#9CA3AF}
+html[data-layout="bubble"] .aiv .aiv-title{font-family:var(--bx-display);color:var(--bx-ink)}
+html[data-layout="bubble"] .aiv-quick{background:var(--bx-soft)}
+html[data-layout="bubble"] .aiv-seg-btn{background:var(--bx-card);border-color:transparent;box-shadow:0 1px 0 rgba(0,0,0,.05);color:var(--bx-ink2,var(--bx-mute))}
+html[data-layout="bubble"] .aiv-seg-btn.is-on{background:var(--bx-ink);color:var(--bx-card)}
+html[data-layout="bubble"] .aiv-seg-btn.is-on .st-dot{background:var(--bx-card)}
+html[data-layout="bubble"] .aiv-due input{background:var(--bx-card);border-color:transparent;color:var(--bx-ink)}
+html[data-layout="bubble"] .aiv-text{background:var(--bx-card);border-color:var(--bx-line);font-family:var(--bx-text);color:var(--bx-ink)}
+/* Activities of personal accounts: their own box at the end of every group and board column */
+.act-private-box{margin-top:12px;padding:10px;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--color-text-tertiary) 45%,transparent);
+  background:repeating-linear-gradient(135deg,transparent 0 10px,color-mix(in srgb,var(--color-text-tertiary) 6%,transparent) 10px 20px)}
+.act-private-head{display:flex;align-items:center;gap:7px;margin:0 4px 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-secondary)}
+.act-private-head span{min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:inline-grid;place-items:center;background:var(--color-bg-secondary);font-size:11px;letter-spacing:0}
+.act-private-head small{font-weight:500;text-transform:none;letter-spacing:0;color:var(--color-text-tertiary)}
+.kb-private{margin-top:8px;padding:8px}
+html[data-layout="bubble"] .act-private-box{border-color:color-mix(in srgb,var(--bx-mute) 40%,transparent);
+  background:repeating-linear-gradient(135deg,transparent 0 10px,color-mix(in srgb,var(--bx-mute) 7%,transparent) 10px 20px)}
+html[data-layout="bubble"] .act-private-head{color:var(--bx-ink2,var(--bx-mute))}
+html[data-layout="bubble"] .act-private-head span{background:var(--bx-card)}

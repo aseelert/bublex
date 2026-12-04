@@ -46,6 +46,20 @@
    "mode": "light"
   },
   {
+   "file": "activity-quick.png",
+   "title": "The activity window: status, owner and due date change right there",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "activities-private.png",
+   "title": "Activities with Include private: personal accounts in their own Private box",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "cleanup.png",
    "title": "Clean-up: overdue activities and links without a note, fixed in one click",
    "doc": "docs/features/today-and-notifications.md",

@@ -20,6 +20,8 @@ import { overdueRingWidth, staleOpportunitiesTooltip } from '../../../utils/oppo
 import { DEFAULT_STALE_DAYS } from '../../../utils/opportunity/pipeline';
 import { packBubbles } from './packBubbles';
 import BubbleMark from './BubbleMark';
+import HomeActivityBoard from './HomeActivityBoard';
+import { homeBoardColumns } from './homeBoardColumns';
 import { hottestOpportunities } from '../../../utils/opportunity/hottest';
 import { AccountPickDialog, CaptureDialog, TeamsTranscriptDialog } from './BubbleCapture';
 import { stashNewNoteDraft } from '../../../utils/newNoteDraft';
@@ -176,15 +178,8 @@ export default function BubbleHome() {
   const recent = useMemo(() => [...shownAccounts].filter((a) => a.last_note_activity)
     .sort((a, b) => (b.last_note_activity ?? '').localeCompare(a.last_note_activity ?? '')).slice(0, 5), [shownAccounts]);
 
-  const columns = useMemo(() => {
-    const live = (items ?? []).filter((a) => !a.is_archived);
-    const byDue = (x: ActionItem, y: ActionItem) => (x.due_date ?? '9999').localeCompare(y.due_date ?? '9999');
-    return [
-      { key: 'open', label: 'Open', tint: 'var(--bx-sky)', rows: live.filter((a) => a.status === 'open').sort(byDue) },
-      { key: 'in_progress', label: 'In progress', tint: 'var(--bx-butter)', rows: live.filter((a) => a.status === 'in_progress').sort(byDue) },
-      { key: 'completed', label: 'Done', tint: 'var(--bx-mint)', rows: live.filter((a) => a.status === 'completed').sort((x, y) => (y.completed_at ?? '').localeCompare(x.completed_at ?? '')) },
-    ];
-  }, [items]);
+  const columns = useMemo(() => homeBoardColumns(items ?? []), [items]);
+  const isPersonalAccount = useCallback((id: number) => !!accountById.get(id)?.is_personal, [accountById]);
 
   const pipeline = useMemo(() => {
     const open = (opps ?? []).filter((o) => !o.archived && !o.outcome && o.stage && o.stage !== 'closed');
@@ -367,20 +362,14 @@ export default function BubbleHome() {
           {/* ACTIVITIES */}
           <section className="bx-card b8 is-link" {...cardLink('/activity', 'Open the activities board')}>
             <div className="bx-card-h"><h3>Activities</h3><span className="bx-count">{columns[0].rows.length + columns[1].rows.length} open</span><Link to="/activity" className="bx-pill bx-pill-ghost">Board</Link></div>
-            <div className="bx-cols">
-              {columns.map((c) => (
-                <div key={c.key} style={{ background: c.tint }}>
-                  <h4>{c.label}</h4>
-                  {c.rows.slice(0, 3).map((a) => (
-                    <Link key={a.id} to={`/activity?edit=${a.id}`} className="bx-kc">
-                      <b>{a.title}</b>
-                      <small>{accountName(a.account_id)}{a.due_date ? ' · ' : ''}<span className={isOverdue(a) ? 'od' : ''}>{isOverdue(a) ? 'Overdue · ' : ''}{fmtDue(a.due_date)}</span></small>
-                    </Link>
-                  ))}
-                  {c.rows.length === 0 && <p className="bx-none">Nothing here</p>}
-                </div>
-              ))}
-            </div>
+            <HomeActivityBoard
+              items={items ?? []}
+              onItemsChange={(update) => setItems((prev) => update(prev ?? []))}
+              isPersonalAccount={isPersonalAccount}
+              accountName={accountName}
+              fmtDue={fmtDue}
+              isOverdue={isOverdue}
+            />
           </section>
 
           {/* PIPELINE */}
@@ -398,9 +387,11 @@ export default function BubbleHome() {
                     {pipeline.hot.map((o) => {
                       const st = STAGES.find((x) => x.id === o.stage);
                       return (
-                        <Link key={o.id} to={`/accounts/${o.account_id}`} className="bx-hot-row" title={`${o.title} (${st?.label ?? o.stage})`} onClick={(e) => e.stopPropagation()}>
+                        <Link key={o.id} to={`/accounts/${o.account_id}`} className="bx-hot-row" title={isPersonalAccount(o.account_id) ? 'Private opportunity' : `${o.title} (${st?.label ?? o.stage})`} onClick={(e) => e.stopPropagation()}>
                           <i style={{ background: st?.color }} aria-hidden="true" />
-                          <span className="tx"><b>{o.title}</b><small><span className={ACCOUNT_NAME_CLASS}>{o.account_name}</span> · {st?.label ?? o.stage}</small></span>
+                          {isPersonalAccount(o.account_id)
+                            ? <span className="tx"><b className="private-row-title"><PersonalLock className="!ml-0" />Private opportunity</b><small>Personal account · {st?.label ?? o.stage}</small></span>
+                            : <span className="tx"><b>{o.title}</b><small><span className={ACCOUNT_NAME_CLASS}>{o.account_name}</span> · {st?.label ?? o.stage}</small></span>}
                           {o.amount ? <span className="amt">{money(o.amount, o.currency ?? pipeline.currency)}</span> : null}
                         </Link>
                       );

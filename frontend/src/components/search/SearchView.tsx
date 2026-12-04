@@ -282,7 +282,22 @@ function SearchView() {
     setUpdatedWithinDays(null);
     setSelectedTags([]);
     setIncludeArchived(false);
+    setIncludePrivate(false);
   };
+
+  // The active filters as removable chips above the results (one click takes one filter away)
+  const activeChips: { key: string; label: string; remove: () => void }[] = [
+    ...filterAccountIds.map((id) => ({
+      key: `a${id}`,
+      label: maskAccountNames ? 'Account' : accounts.find((a) => a.id === id)?.name ?? `Account ${id}`,
+      remove: () => setFilterAccountIds((ids) => ids.filter((x) => x !== id)),
+    })),
+    ...selectedTags.map((t) => ({ key: `t${t}`, label: `#${t}`, remove: () => setSelectedTags((ts) => ts.filter((x) => x !== t)) })),
+    ...selectedTypes.map((t) => ({ key: `m${t}`, label: TYPE_LABEL[t] ?? t, remove: () => setSelectedTypes((ts) => ts.filter((x) => x !== t)) })),
+    ...(updatedWithinDays ? [{ key: 'u', label: UPDATED_RANGES.find((r) => r.days === updatedWithinDays)?.label ?? `${updatedWithinDays} days`, remove: () => setUpdatedWithinDays(null) }] : []),
+    ...(includeArchived ? [{ key: 'arch', label: 'With archived', remove: () => setIncludeArchived(false) }] : []),
+    ...(includePrivate ? [{ key: 'priv', label: 'With private', remove: () => setIncludePrivate(false) }] : []),
+  ];
 
   // Selected tags first, then the rest by usage (the API already orders by most used)
   const orderedTags = [...selectedTags, ...availableTags.filter((t) => !selectedTags.includes(t))];
@@ -478,9 +493,10 @@ function SearchView() {
               </button>
             </section>
 
-            {/* Private */}
-            <section>
-              <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} title="Search the notes of personal accounts too" />
+            {/* Private: the same toggle as everywhere, as a row like "Include archived" */}
+            <section className="sv-private-row">
+              <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} className="incl-private-row" title="Search the notes of personal accounts too" />
+              <span className="block text-xs text-apple-gray-500 mt-1 pl-1">Personal accounts are left out unless this is on</span>
             </section>
           </div>
         </aside>
@@ -506,7 +522,7 @@ function SearchView() {
                 Find anything across your accounts by words, meaning or tag. Results appear while you type.
               </p>
 
-              <div className="sv-field flex items-center gap-2 p-1.5 bg-surface rounded-2xl border border-apple-gray-200 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+              <div className="sv-field sv-sticky flex items-center gap-2 p-1.5 bg-surface rounded-2xl border border-apple-gray-200 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
                 <Search className="w-5 h-5 text-apple-gray-400 ml-3 flex-shrink-0" />
                 <input
                   ref={inputRef}
@@ -561,6 +577,18 @@ function SearchView() {
                 </button>
               </div>
             </div>
+
+            {activeChips.length > 0 && (
+              <div className="sv-active" aria-label="Active filters">
+                <span className="sv-active-lbl">Filters</span>
+                {activeChips.map((c) => (
+                  <button key={c.key} type="button" className="sv-active-chip" onClick={c.remove} title={`Remove the filter ${c.label}`}>
+                    <span className={/^a\d/.test(c.key) ? ACCOUNT_NAME_CLASS : undefined}>{c.label}</span><X className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                ))}
+                {activeChips.length > 1 && <button type="button" className="sv-active-clear" onClick={clearFilters}>Clear all</button>}
+              </div>
+            )}
 
             {/* Loading skeleton */}
             {loading && (
@@ -694,6 +722,9 @@ function SearchView() {
                               )}
                               {result.is_archived && (
                                 <span className="sv-flag inline-flex items-center gap-1"><Archive className="w-3 h-3" />Archived</span>
+                              )}
+                              {account?.is_personal && (
+                                <span className="sv-flag sv-private inline-flex items-center gap-1" title="A note of a personal account"><Lock className="w-3 h-3" />Private</span>
                               )}
                               {badge && (
                                 <span className={`sv-match sv-match-${badge.tone}`} title={badge.title}>

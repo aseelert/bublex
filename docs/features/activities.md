@@ -11,7 +11,20 @@ Activities are the things you or the customer still have to do: send a proposal,
 
 1. Open **Activities** in the dock (or the top bar in the Insights layout).
 2. The row of summary bubbles at the top shows **Overdue**, **Due this week**, **Open**, **In progress** and **Completed**. Click one to filter to it; click it again to clear the filter. The numbers follow your other filters.
-3. Click an activity to open it. It opens in **read mode** first (also right after you create or save one). The linked notes are listed there; click one to open it. Press **Edit** to change the activity.
+3. Click an activity to open it. It opens in **read mode** first (also right after you create or save one). The linked notes are listed there; click one to open it. Press **Edit** to change the title, text, contacts or linked notes.
+
+### Change status, owner or due date without editing
+
+The activity window has a box at the top for the things you change most:
+
+![The activity window: status, owner and due date change right there](../assets/screenshots/activity-quick.png)
+*Status, owner and due date are saved as soon as you change them.*
+
+- **Status**: click **Open**, **In progress**, **Completed** or **Cancelled**.
+- **Owner**: click the field and pick one or more people.
+- **Due date**: pick a date, or **×** to remove it.
+
+Each change is saved at once; the bubbles next to the label show while it saves. If saving fails, the old value comes back and a message says so. On Home you can also drag an activity card to another column, see [Home](workspace-layouts.md#home).
 
 ### List or board
 
@@ -39,6 +52,7 @@ The toolbar filters are remembered between sessions.
 | **Group** | None, Due date, Status or Owner (list view). |
 | **Sort** | *My order*, *Due date* (soonest first) or *Newest*. |
 | **Show archived** | Also lists archived activities. Off by default. |
+| **Include private** | Also lists activities of [personal accounts](sensitive-notes.md). They sit in their own **Private** box at the end of every group (and of every board column), so you always see what is private. Off by default. |
 
 A **Clear** button appears while any filter is set. The eye button masks account names for screen sharing (see [Privacy](sensitive-notes.md)).
 

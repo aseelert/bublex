@@ -292,3 +292,11 @@ export const dueSummary = (date: string, allDay: boolean, start: string, end: st
   if (allDay || !start) return `${label}, all day`;
   return end ? `${label}, ${start} to ${end} (${durationLabel(start, end)})` : `${label}, ${start}`;
 };
+
+/** Activities of business accounts first, those of personal accounts apart (shown in their own "Private" box). */
+export function splitPrivate<T extends { account_id: number }>(items: T[], isPersonal: (accountId: number) => boolean): { business: T[]; personal: T[] } {
+  const business: T[] = [];
+  const personal: T[] = [];
+  for (const item of items) (isPersonal(item.account_id) ? personal : business).push(item);
+  return { business, personal };
+}

@@ -1,7 +1,7 @@
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -34,6 +34,7 @@ import {
   ClipboardList,
   Archive,
   CalendarPlus,
+  Lock,
 } from 'lucide-react';
 import {
   getActionItems,
@@ -58,7 +59,7 @@ import ActivityStats, { type DueFilter } from './ActivityStats';
 import FilterPicker, { type FilterOption } from './FilterPicker';
 import PersonPicker from '../common/PersonPicker';
 import { personIdsParam } from '../../utils/personPicker';
-import { ARCHIVED_GROUP_KEY, groupItems, isDueThisWeek, isOverdue, type GroupBy } from './activityUtils';
+import { ARCHIVED_GROUP_KEY, groupItems, isDueThisWeek, isOverdue, splitPrivate, type GroupBy } from './activityUtils';
 import TopNav from '../common/TopNav';
 import { getAccountBrand } from '../../utils/account';
 import BxSelect from '../common/BxSelect';
@@ -292,6 +293,15 @@ function ActivityDashboard() {
     setViewingId(item.id);
   };
 
+  // Activities of personal accounts (only listed with "Include private") sit in their own box in every group
+  const personalIds = useMemo(() => new Set(accounts.filter((a) => a.is_personal).map((a) => a.id)), [accounts]);
+  const isPersonalAccount = useCallback((id: number) => personalIds.has(id), [personalIds]);
+  const privateBox = (items: ActionItem[]) => items.length === 0 ? null : (
+    <div className="act-private-box" data-testid="private-box">
+      <div className="act-private-head"><Lock className="w-3.5 h-3.5" aria-hidden="true" />Private<span>{items.length}</span><small>personal accounts</small></div>
+      <div className="space-y-2.5">{items.map((item) => renderCard(item, false))}</div>
+    </div>
+  );
   const viewingItem = viewingId !== null ? actionItems.find((i) => i.id === viewingId) ?? null : null;
 
   // Return-nav: if we arrived here from a note, navigate back to it
@@ -654,12 +664,14 @@ function ActivityDashboard() {
             }}
             orderBy={orderBy}
             filterStatuses={filterStatuses}
+            isPersonal={isPersonalAccount}
           />
         ) : canReorder ? (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={filteredItems.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-              <div className="space-y-2.5">{filteredItems.map((item) => renderCard(item, true))}</div>
+            <SortableContext items={splitPrivate(filteredItems, isPersonalAccount).business.map((item) => item.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-2.5">{splitPrivate(filteredItems, isPersonalAccount).business.map((item) => renderCard(item, true))}</div>
             </SortableContext>
+            {privateBox(splitPrivate(filteredItems, isPersonalAccount).personal)}
           </DndContext>
         ) : (
           <div className="space-y-6">
@@ -694,7 +706,15 @@ function ActivityDashboard() {
                       <span className="flex-1 h-px bg-apple-gray-200" />
                     </button>
                   )}
-                  {!collapsed && <div className="act-grp-list space-y-2.5">{group.items.map((item) => renderCard(item, false))}</div>}
+                  {!collapsed && (() => {
+                    const split = splitPrivate(group.items, isPersonalAccount);
+                    return (
+                      <div className="act-grp-list space-y-2.5">
+                        {split.business.map((item) => renderCard(item, false))}
+                        {privateBox(split.personal)}
+                      </div>
+                    );
+                  })()}
                 </section>
               );
             })}
@@ -751,6 +771,7 @@ function ActivityDashboard() {
             setShowEditor(true);
           }}
           onClose={closeViewer}
+          onUpdated={(saved) => setActionItems((prev) => prev.map((i) => (i.id === saved.id ? { ...i, ...saved } : i)))}
         />
       )}
     </div>

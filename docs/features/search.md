@@ -21,9 +21,10 @@
     - **Accounts**: one or more accounts (none = all accounts).
     - **Tags**: only notes that carry **all** chosen tags. The tag list follows the chosen accounts.
     - **Note type** and **Updated** (past week, month, 3 months, year).
-    - **Include archived** and **Include private**.
-5. Sort with **Best match** or **Newest** above the results.
-6. Click a result (or use **↓ ↑** and **Enter**) to open the note. **Back** brings you to the same search: the words, mode and sort are kept in the address.
+    - **Include archived** and **Include private** (notes of personal accounts; their results carry a **Private** label).
+5. The filters you chose show as chips above the results. Click a chip to remove that filter, or **Clear all**.
+6. Sort with **Best match** or **Newest** above the results. While you scroll, the search field stays at the top.
+7. Click a result (or use **↓ ↑** and **Enter**) to open the note. **Back** brings you to the same search: the words, mode and sort are kept in the address.
 
 ## Reading a result
 

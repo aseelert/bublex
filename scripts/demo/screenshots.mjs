@@ -210,6 +210,19 @@ await shot('account-linkedin', 'LinkedIn outreach for an account', 'docs/feature
 // ---------------------------------------------------------------- Activities, Today, Clean-up
 await shot('activities', 'Activities board: open, in progress, done', 'docs/features/activities.md', (p) => go(p, '/activity', 1800));
 await shot('today', 'Today: overdue, due this week, stale accounts and opportunities', 'docs/features/today-and-notifications.md', (p) => go(p, '/today', 1800), { fullPage: true });
+await shot('activity-quick', 'The activity window: status, owner and due date change right there', 'docs/features/activities.md', async (p) => {
+  const items = await api('/action-items?limit=200');
+  const it = items.find((a) => a.description && a.status === 'open' && a.account_id === acme.id) ?? items.find((a) => a.status === 'open');
+  await go(p, `/activity?edit=${it.id}`, 1800);
+  await p.locator('[data-testid="activity-quick"]').waitFor();
+});
+await shot('activities-private', 'Activities with Include private: personal accounts in their own Private box', 'docs/features/activities.md', async (p) => {
+  await p.evaluate(() => sessionStorage.setItem('includePrivate:activities', '1'));
+  await go(p, '/activity', 1800);
+  const box = p.locator('[data-testid="private-box"]').first();
+  await box.scrollIntoViewIfNeeded();
+  await settle(p, 300);
+});
 await shot('cleanup', 'Clean-up: overdue activities and links without a note, fixed in one click', 'docs/features/today-and-notifications.md', (p) => go(p, '/cleanup', 1800));
 await shot('notifications', 'Notifications: what needs attention, with snooze and dismiss', 'docs/features/today-and-notifications.md', async (p) => {
   await go(p, '/home', 1500);

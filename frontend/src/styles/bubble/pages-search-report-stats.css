@@ -269,3 +269,21 @@ html[data-layout="bubble"] .sv-result .sv-avatar{width:40px;height:40px;display:
 html[data-layout="bubble"] .sv-result svg.lucide-arrow-right{position:absolute;right:18px;top:50%;margin-top:-22px}
 html[data-layout="bubble"] .sv-result > .flex > .flex-1{padding-right:64px}
 html[data-layout="bubble"] .sv-result:hover svg.lucide-arrow-right{transform:translateX(2px)}
+/* Search: sticky field, active filters as removable chips, private results marked, Include private as a row */
+.sv-sticky{position:sticky;top:8px;z-index:20}
+.sv-active{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-8px 0 16px}
+.sv-active-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-tertiary);margin-right:2px}
+.sv-active-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 12px;border-radius:999px;border:1px solid var(--color-border-medium);background:var(--color-bg-primary);color:var(--color-text-primary);font-size:12.5px;font-weight:600;cursor:pointer;max-width:240px}
+.sv-active-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-active-chip svg{flex:none;opacity:.55}
+.sv-active-chip:hover{border-color:var(--color-primary)}
+.sv-active-chip:hover svg{opacity:1}
+.sv-active-clear{height:28px;padding:0 8px;border:0;background:transparent;color:var(--color-primary);font-size:12.5px;font-weight:600;cursor:pointer}
+.sv-private{color:var(--color-text-secondary);font-weight:600}
+.sv-private-row .incl-private-row{width:100%;justify-content:flex-start;height:36px}
+.sv-private-row .incl-private-row span{flex:1;text-align:left}
+html[data-layout="bubble"] .sv-sticky{top:12px}
+html[data-layout="bubble"] .sv-active-chip{background:var(--bx-card);border-color:transparent;box-shadow:0 1px 0 rgba(0,0,0,.05);color:var(--bx-ink)}
+html[data-layout="bubble"] .sv-active-chip:hover{box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .sv-active-clear{color:var(--bx-acc)}
+html[data-layout="bubble"] .sv-private-row .incl-private-row{background:transparent;box-shadow:none;padding:0 2px;color:var(--bx-ink);font-weight:500;font-size:13.5px}
