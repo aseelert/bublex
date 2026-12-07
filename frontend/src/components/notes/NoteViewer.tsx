@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { X, Edit, Copy, Calendar, MapPin, Database, Car, FileText, MapPinned, StickyNote, Handshake, Network, ShieldAlert, Eye, EyeOff, Mail, CalendarPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
+import MdLink from '../common/MdLink';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import type { Note, SalesforceOpportunity, Account } from '../../types';
@@ -531,14 +532,9 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
                   
                   // Regular links - use blue styling
                   return (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="link-highlight"
-                    >
+                    <MdLink href={href} className="link-highlight">
                       {children}
-                    </a>
+                    </MdLink>
                   );
                 },
                 h1: ({ children }) => <h1 className="font-bold mb-2 mt-3" style={{ fontSize: '15px' }}>{children}</h1>,
