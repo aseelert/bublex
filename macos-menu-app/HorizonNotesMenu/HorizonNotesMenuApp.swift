@@ -104,6 +104,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let controller = BublexWindowController()
         controller.onVisibilityChange = { [weak self] in self?.applyDockPreference() }
         controller.model.onRetry = { [weak self] in self?.startFlow() }
+        controller.model.probe = { [weak self] in
+            guard let self = self, let appURL = self.appURL(), let healthURL = self.backendHealthURL() else { return (false, false) }
+            async let backend = Self.isUp(healthURL)
+            async let app = Self.isUp(appURL)
+            return await (backend, app)
+        }
         controller.model.onShowLog = { [weak self] in self?.openLogs() }
         windowController = controller
 

@@ -18,6 +18,11 @@ final class BublexModel: ObservableObject {
     private var pendingURL: URL?
     var onRetry: (() -> Void)?
     var onShowLog: (() -> Void)?
+    /// Asks whether the backend and the app answer right now (set by the app).
+    var probe: (() async -> (backend: Bool, app: Bool))?
+    /// What the last probe saw; nil while unknown.
+    @Published var backendUp: Bool?
+    @Published var appUp: Bool?
 
     var appHost: String? { appURL?.host }
 
@@ -172,32 +177,44 @@ struct WindowDragArea: NSViewRepresentable {
 // MARK: - Splash
 
 /// The Bublex bubble mark (a speech bubble with its tail) drawn natively.
+/// The Bublex mark of the web app (BubbleMark.tsx): a large ink bubble, a smaller indigo one,
+/// a light highlight and a gold spark. Ink and highlight swap in dark mode like the web app.
 struct BublexMark: View {
-    var body: some View {
-        ZStack {
-            BubbleShape()
-                .fill(LinearGradient(colors: [Color(red: 0.55, green: 0.42, blue: 0.95), Color(red: 0.30, green: 0.55, blue: 0.98)],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-            ForEach([-22.0, 0.0, 22.0], id: \.self) { x in
-                Circle().fill(Color.white.opacity(0.9)).frame(width: 14, height: 14).offset(x: x, y: -8)
-            }
-        }
-        .frame(width: 110, height: 110)
-    }
+    @Environment(\.colorScheme) private var scheme
+    var size: CGFloat = 110
 
-    struct BubbleShape: Shape {
-        func path(in rect: CGRect) -> Path {
-            var path = Path()
-            let body = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * 0.82)
-            path.addRoundedRect(in: body, cornerSize: CGSize(width: rect.width * 0.38, height: rect.width * 0.38))
-            // Tail at the lower left.
-            path.move(to: CGPoint(x: rect.minX + rect.width * 0.22, y: body.maxY - 4))
-            path.addQuadCurve(to: CGPoint(x: rect.minX + rect.width * 0.12, y: rect.maxY),
-                              control: CGPoint(x: rect.minX + rect.width * 0.20, y: rect.maxY - 6))
-            path.addQuadCurve(to: CGPoint(x: rect.minX + rect.width * 0.46, y: body.maxY - 4),
-                              control: CGPoint(x: rect.minX + rect.width * 0.34, y: rect.maxY - 12))
-            path.closeSubpath()
-            return path
+    var body: some View {
+        let ink = scheme == .dark ? Color(red: 0.925, green: 0.922, blue: 0.969) : Color(red: 0.090, green: 0.086, blue: 0.165)
+        let card = scheme == .dark ? Color(red: 0.110, green: 0.106, blue: 0.153) : Color.white
+        let accent = scheme == .dark ? Color(red: 0.549, green: 0.525, blue: 1.0) : Color(red: 0.310, green: 0.275, blue: 0.898)
+        Canvas { context, canvasSize in
+            let k = canvasSize.width / 40
+            func circle(_ cx: Double, _ cy: Double, _ r: Double, _ color: Color) {
+                let rect = CGRect(x: (cx - r) * k, y: (cy - r) * k, width: 2 * r * k, height: 2 * r * k)
+                context.fill(Path(ellipseIn: rect), with: .color(color))
+            }
+            circle(17, 21, 14, ink)
+            circle(29.5, 9.5, 6.5, accent)
+            circle(12, 17, 3.2, card)
+            circle(35, 21, 2.4, Color(red: 0.949, green: 0.694, blue: 0.227))
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// One line of the server check: a dot (green up, red down, grey unknown) and a name.
+struct ServerDot: View {
+    let name: String
+    let up: Bool?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(up == nil ? Color.gray.opacity(0.5) : (up! ? Color.green : Color.red))
+                .frame(width: 8, height: 8)
+            Text(name).font(.system(size: 12)).foregroundStyle(.secondary)
+            Text(up == nil ? "checking" : (up! ? "running" : "not reachable"))
+                .font(.system(size: 12)).foregroundStyle(.tertiary)
         }
     }
 }
@@ -252,6 +269,12 @@ struct SplashView: View {
                 Text("Bublex").font(.system(size: 30, weight: .semibold, design: .rounded))
                 if case .failed(let text) = model.phase {
                     Text("Bublex is not running").font(.headline)
+                    VStack(alignment: .leading, spacing: 4) {
+                        ServerDot(name: "Backend", up: model.backendUp)
+                        ServerDot(name: "App", up: model.appUp)
+                    }
+                    Text("Bublex tries again by itself as soon as the servers answer.")
+                        .font(.system(size: 11)).foregroundStyle(.tertiary)
                     ScrollView {
                         Text(text)
                             .font(.system(size: 12, design: .monospaced))
@@ -277,6 +300,22 @@ struct SplashView: View {
             WindowDragArea()
                 .frame(height: 40)
                 .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .task(id: model.phase) { await watchServers() }
+    }
+
+    /// While the error is shown, look at the servers every 2 seconds. When both answer, try again.
+    private func watchServers() async {
+        guard case .failed = model.phase, let probe = model.probe else { return }
+        while !Task.isCancelled {
+            let result = await probe()
+            model.backendUp = result.backend
+            model.appUp = result.app
+            if result.backend && result.app {
+                model.onRetry?()
+                return
+            }
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
         }
     }
 }

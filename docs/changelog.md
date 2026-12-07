@@ -17,6 +17,7 @@ Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 - Demo data: three activities in the personal accounts.
 
 ### Changed
+- Mac app start screen: shows the same Bublex bubble mark as the web app (light and dark) instead of the old chat bubble. When Bublex is not running it lists whether the backend and the app answer and tries again by itself as soon as both do. Mac app only. No API or MCP change. No database change, no flag.
 
 - **Note references become links.** When a note is created or edited over MCP (or the REST note endpoints that use the same clean-up), text like `Note 130` or `Notiz #37` is turned into a clickable link to that note (`/notes/130`); existing links, inline code and URLs stay as they are, and the clean-up reports `note references turned into links`. No new tool or argument. No database change, no feature flag.
 - **History is written newest first, also in new notes.** The MCP hint of `bublex_create_note` / `bublex_update_note` and the writing guide (`bublex_get_formatting_guide`) now say that history lists and timeline tables put the latest row on top and the oldest at the bottom (updates already went on top via `add_update`). Text change only: no API change, no database change, no feature flag.
