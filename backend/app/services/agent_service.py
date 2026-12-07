@@ -222,10 +222,11 @@ def run_tool(db: Session, name: str, arguments: Dict[str, Any], internal: bool =
         arguments.pop("types", None)
     if name == "bublex_get_note":
         arguments.setdefault("content_limit", 4500)
-    if INCLUDE_PRIVATE.get() and "include_private" not in arguments:
-        spec = next((t for t in __import__("app.api.mcp", fromlist=["TOOLS"]).TOOLS if t["name"] == name), None)
-        if spec and "include_private" in (spec.get("inputSchema", {}).get("properties") or {}):
-            arguments["include_private"] = True
+    # The user's switch decides, never the model: a model that writes include_private=true into a
+    # tool call must not reach personal accounts when the "Include private" chip is off.
+    spec = next((t for t in __import__("app.api.mcp", fromlist=["TOOLS"]).TOOLS if t["name"] == name), None)
+    if spec and "include_private" in (spec.get("inputSchema", {}).get("properties") or {}):
+        arguments["include_private"] = bool(INCLUDE_PRIVATE.get())
     try:
         result = handler(db, arguments)
     except (TypeError, ValueError, KeyError) as exc:
