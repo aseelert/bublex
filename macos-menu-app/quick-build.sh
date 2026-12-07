@@ -5,6 +5,8 @@
 #   ./quick-build.sh              build, then ask whether to install
 #   ./quick-build.sh --install    build, quit the running app, install, relaunch (no questions)
 #   ./quick-build.sh --no-install build only
+#   ./quick-build.sh --prebuilt   install the ready-made app from prebuilt/ (no Xcode needed)
+#   ./quick-build.sh --package    build, then refresh prebuilt/Bublex-macos-arm64.zip (for the repo)
 #
 # The app is built into ./.build (git-ignored), never into tracked files.
 
@@ -17,16 +19,32 @@ MODE="ask"
 case "${1:-}" in
   --install) MODE="yes" ;;
   --no-install) MODE="no" ;;
+  --prebuilt) MODE="prebuilt" ;;
+  --package) MODE="package" ;;
   "") ;;
-  *) echo "Usage: $0 [--install|--no-install]"; exit 1 ;;
+  *) echo "Usage: $0 [--install|--no-install|--prebuilt|--package]"; exit 1 ;;
 esac
 
 DERIVED="${SCRIPT_DIR}/.build"
 APP_BUILT="${DERIVED}/Build/Products/Release/Bublex.app"
 APP_INSTALLED="/Applications/Bublex.app"
 
+PREBUILT_ZIP="${SCRIPT_DIR}/prebuilt/Bublex-macos-arm64.zip"
+
+if [ "${MODE}" = "prebuilt" ]; then
+  # Ready-made app from the repo: Apple Silicon only, no Xcode needed.
+  if [ "$(uname -m)" != "arm64" ]; then echo "❌ The ready-made app is for Apple Silicon (arm64). Build it with ./quick-build.sh --install."; exit 1; fi
+  if [ ! -f "${PREBUILT_ZIP}" ]; then echo "❌ ${PREBUILT_ZIP} not found."; exit 1; fi
+  TMP="$(mktemp -d)"
+  ditto -x -k "${PREBUILT_ZIP}" "${TMP}"
+  APP_BUILT="${TMP}/Bublex.app"
+  MODE="yes"
+  SKIP_BUILD=1
+fi
+
+if [ -z "${SKIP_BUILD:-}" ]; then
 if ! command -v xcodebuild >/dev/null 2>&1; then
-  echo "❌ xcodebuild not found. Install Xcode from the Mac App Store."
+  echo "❌ xcodebuild not found. Install Xcode from the Mac App Store, or use ./quick-build.sh --prebuilt."
   exit 1
 fi
 
@@ -43,6 +61,7 @@ if ! xcodebuild -project HorizonNotesMenu.xcodeproj \
 fi
 rm -f "${DERIVED}.log"
 echo "✅ Build successful: ${APP_BUILT}"
+fi
 
 quit_running() {
   # $1 = executable name, $2 = bundle id. Quits the menu bar app only; backend and frontend keep running.
@@ -71,6 +90,13 @@ install_app() {
 }
 
 case "${MODE}" in
+  package)
+    mkdir -p "$(dirname "${PREBUILT_ZIP}")"
+    rm -f "${PREBUILT_ZIP}"
+    ditto -c -k --keepParent "${APP_BUILT}" "${PREBUILT_ZIP}"
+    echo "📦 Ready-made app: ${PREBUILT_ZIP} ($(du -h "${PREBUILT_ZIP}" | cut -f1))"
+    echo "   Commit it only in a dedicated PR after a change to the app."
+    ;;
   yes) install_app ;;
   no)  echo "📦 Not installed. To install: cp -R \"${APP_BUILT}\" /Applications/" ;;
   ask)

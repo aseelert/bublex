@@ -83,5 +83,5 @@ Your data is safe in the backup. The result tells you which step failed.
 ## Good to know
 
 - After an update that changed `backend/requirements.txt` or `frontend/package-lock.json`, run `./scripts/bublex.sh setup` if you updated by hand.
-- If you use the Mac app, rebuild it after updates that mention it: `./macos-menu-app/quick-build.sh --install`.
+- If you use the Mac app, install the new app after updates that mention it: `./macos-menu-app/quick-build.sh --prebuilt` (ready-made, no Xcode) or `./macos-menu-app/quick-build.sh --install` (builds it).
 - What changed in each version is in the [Changelog](../changelog.md).

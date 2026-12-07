@@ -171,32 +171,42 @@ The Mac app puts Bublex in your menu bar and opens it in its own window instead 
 
 ### Do I have to build it myself?
 
-Today, yes: there is no ready-made download yet, and every copy is built from the code you cloned. That takes one command and about a minute. You need Xcode for it, but only once per update of the app, not for using Bublex.
+No. The repository contains a ready-made app for Apple Silicon Macs: `macos-menu-app/prebuilt/Bublex-macos-arm64.zip` (about 340 KB). One command installs it, and you do not need Xcode:
 
-There is one shortcut: the app has nothing personal inside. It finds your Bublex folder by itself (or you set it in its settings) and keeps its settings on your Mac. So a colleague who already built `Bublex.app` can give you their copy, and you skip Xcode. See [Use a copy from someone else](#use-a-copy-from-someone-else).
+```bash
+./macos-menu-app/quick-build.sh --prebuilt
+```
 
-**You need:** an Apple Silicon Mac, macOS 14 or newer, and the Bublex folder with `./scripts/bublex.sh setup` done. To build the app you also need **Xcode 15 or newer** from the App Store, opened once to accept its licence; the Command Line Tools alone cannot build an app.
+It unpacks the app, quits a running copy, copies it to `/Applications/Bublex.app` and starts it. Bublex itself keeps running. The app has nothing personal inside: it finds your Bublex folder by itself (or you set it in its settings) and keeps its settings on your Mac.
+
+Build it yourself only when you have an Intel Mac or changed the app's code (see below).
+
+**You need:** an Apple Silicon Mac (`uname -m` prints `arm64`), macOS 14 or newer, and the Bublex folder with `./scripts/bublex.sh setup` done. To build the app yourself you also need **Xcode 15 or newer** from the App Store, opened once to accept its licence; the Command Line Tools alone cannot build an app.
 
 ### Install it
 
 Choose one way:
 
-**A. One command.** It builds the app, quits a running copy, copies it to `/Applications/Bublex.app` and starts it. Bublex itself keeps running.
+**A. Ready-made app (no Xcode).** `./macos-menu-app/quick-build.sh --prebuilt`, as above.
+
+**B. Build it yourself, one command.** It builds the app, quits a running copy, copies it to `/Applications/Bublex.app` and starts it. Bublex itself keeps running.
 
 ```bash
 ./macos-menu-app/quick-build.sh --install
 ```
 
-**B. Build, then copy it yourself.**
+**C. Build, then copy it yourself.**
 
 1. Build without installing: `./macos-menu-app/quick-build.sh --no-install`
 2. Open the folder with the finished app: `open macos-menu-app/.build/Build/Products/Release`
 3. Drag **Bublex.app** into **Applications** (press `Shift-Cmd-A` for a second Finder window). Choose *Replace* if an older one is there.
 4. Open **Bublex** from Applications.
 
-An app you built yourself opens without a warning. Add it to **System Settings → General → Login Items** to start it when you log in.
+An app you built yourself or installed with `--prebuilt` opens without a warning, because a file from your own clone has no download mark. If the zip reaches you by download, mail or AirDrop instead, macOS may block the first start: see the next section. Add it to **System Settings → General → Login Items** to start it when you log in.
 
 ### Use a copy from someone else
+
+This also applies to the ready-made zip when you copy it by hand instead of using `--prebuilt`.
 
 1. Get `Bublex.app` from a colleague, zipped (in Finder: right-click → *Compress*) so it arrives in one piece.
 2. Double-click the zip and drag **Bublex.app** into **Applications**.
