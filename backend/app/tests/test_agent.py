@@ -727,3 +727,35 @@ def test_include_private_switch_wins_over_the_model(monkeypatch):
             agent_service.INCLUDE_PRIVATE.reset(token2)
     finally:
         agent_service.INCLUDE_PRIVATE.reset(token)
+
+
+def test_account_chat_pins_every_tool_to_its_account(monkeypatch):
+    """Account Bubbler: the model cannot leave the account, whatever it writes into the arguments."""
+    from app.api import mcp
+    from app.database import SessionLocal
+    from app.models.account import Account
+    from app.models.note import Note
+
+    seen = {}
+    monkeypatch.setattr(agent_service, "active_tool_names", lambda scope="local": ["bublex_list_notes", "bublex_find", "bublex_get_note"])
+    monkeypatch.setitem(mcp.TOOL_HANDLERS, "bublex_list_notes", lambda db, a: seen.update(a) or {"ok": True})
+    with SessionLocal() as db:
+        mine, other = Account(name="Pin Mine"), Account(name="Pin Other")
+        db.add_all([mine, other]); db.commit()
+        foreign = Note(account_id=other.id, title="Foreign", content="x"); db.add(foreign); db.commit()
+        token = agent_service.ACCOUNT_SCOPE.set(mine.id)
+        try:
+            assert [s["name"] for s in agent_service.tool_specs("local")] == ["bublex_list_notes", "bublex_get_note"]
+            text, ok = agent_service.run_tool(db, "bublex_list_notes", {"account_id": other.id})
+            assert ok and seen["account_id"] == mine.id
+            assert agent_service.run_tool(db, "bublex_find", {"query": "x"})[1] is False
+            text, ok = agent_service.run_tool(db, "bublex_get_note", {"note_id": foreign.id})
+            assert not ok and "another account" in text
+            assert "ACCOUNT CHAT" in agent_service.system_prompt()
+        finally:
+            agent_service.ACCOUNT_SCOPE.reset(token)
+        assert "ACCOUNT CHAT" not in agent_service.system_prompt()
+
+
+def test_agent_chat_unknown_account_is_404():
+    assert client.post("/api/agent/chat", json={"transcript": [], "account_id": 99999999}).status_code in (404, 502)

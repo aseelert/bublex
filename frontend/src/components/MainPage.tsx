@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getNote, getAccount, getAccountNotes, getMostRecentNote, getPersons } from '../services/api';
 import TopNav from './common/TopNav';
 import NoteEditor from './notes/editor/NoteEditor';
-import AIChat from './ai/AIChat';
+import AccountBubbler from './ai/AccountBubbler';
 import LayoutRenderer from './layouts/LayoutRenderer';
 import { useLayoutContext } from '../contexts/LayoutContext';
 import type { Account, Note, Person } from '../types';
@@ -561,7 +561,7 @@ function MainPage() {
       {showAIChat && selectedAccount && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-surface rounded-lg shadow-2xl w-full max-w-4xl h-[80vh] flex flex-col">
-            <AIChat
+            <AccountBubbler
               accountId={selectedAccount.id}
               onClose={handleToggleAIChat}
             />

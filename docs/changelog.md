@@ -9,6 +9,8 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 
 ### Added
+- **Account Bubbler**: the Chat button of an account now opens the same agent as My AI Bubbler (tools, steps, confirmation, history, copy buttons), limited to that one account: the server pins every tool call to it and refuses records of other accounts. Titled "<account name> Bubbler" with a dark indigo top bar; time period chips (All time, Last week, Last month, Last 3 months, Custom) and account-specific starter questions (open this week, opportunity status, prepare my next meeting, risks, follow-up); opening it shrinks My AI Bubbler to compact; it sits left of My AI Bubbler so they never overlap. Needs the *Agent chat* flag (default off), otherwise the older chat stays. API: `account_id` on `POST /api/agent/chat` and `/chat/stream`. No new MCP tool. No database change.
+- Links to notes in the account chat open in the same window; the account chat has a copy button on questions too.
 - AI bubble: a copy button appears on hover next to your question, the answer and the Arguments / Result blocks of each tool step (frontend only; no API, MCP or database change, no flag).
 - Ready-made Mac app in the repo: `macos-menu-app/prebuilt/Bublex-macos-arm64.zip` (Apple Silicon, about 340 KB, ad-hoc signed). `./macos-menu-app/quick-build.sh --prebuilt` installs it without Xcode; `--package` refreshes the zip after a change to the app. Docs (install, update) now point to it first. Mac app and docs only. No API or MCP change. No database change, no flag.
 

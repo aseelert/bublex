@@ -179,10 +179,17 @@ def tool_specs(scope: str = "local") -> List[Dict[str, Any]]:
     """[{name, description, schema, write}] for the tools the agent may use."""
     available = _all_tools()
     specs = []
+    pinned = ACCOUNT_SCOPE.get()
     for name in active_tool_names(scope):
         tool = available[name]
+        if pinned is not None and not account_scope_allows(name, tool):
+            continue
         schema = dict(tool["inputSchema"])
         schema.pop("additionalProperties", None)
+        if pinned is not None and "account_id" in (schema.get("properties") or {}) and not name.startswith("bublex_update_"):
+            # the account is fixed: the model neither sees nor needs the argument
+            schema["properties"] = {k: v for k, v in schema["properties"].items() if k != "account_id"}
+            schema["required"] = [r for r in schema.get("required", []) if r != "account_id"]
         specs.append({"name": name, "description": tool["description"], "schema": schema, "write": is_write(name)})
     return specs
 
@@ -205,6 +212,76 @@ INTERNAL_TOOLS = ["bublex_create_customer", "bublex_update_customer"]
 INCLUDE_PRIVATE: ContextVar[bool] = ContextVar("agent_include_private", default=False)
 
 
+# Set for one chat turn by POST /api/agent/chat (body account_id): the "Account Bubbler". Every tool call is then
+# pinned to this one account, whatever the model writes into the arguments.
+ACCOUNT_SCOPE: ContextVar[Optional[int]] = ContextVar("agent_account_scope", default=None)
+
+# Tools that read or change things across accounts (or whole accounts): not offered in an account chat.
+ACCOUNT_SCOPE_EXCLUDED = {
+    "bublex_find", "bublex_list_accounts", "bublex_create_account", "bublex_delete_account", "bublex_archive", "bublex_restore",
+    "bublex_get_person_overview", "bublex_get_customer_overview", "bublex_create_person", "bublex_update_person",
+    "bublex_delete_person", "bublex_create_customer", "bublex_update_customer", "bublex_delete_customer",
+    "bublex_merge_notes", "bublex_get_week_review", "bublex_get_manager_report_data", "bublex_get_notifications",
+    "bublex_get_cleanup", "bublex_get_product_heatmap", "bublex_get_opportunity_summary",
+}
+# Arguments that name one record of an account: the record must belong to the pinned account.
+_OWNED_ID_ARGS = {
+    "note_id": "note", "source_note_id": "note", "target_note_id": "note", "under_note_id": "note", "parent_note_id": "note",
+    "action_item_id": "activity", "opportunity_id": "opportunity",
+}
+
+
+def account_scope_allows(name: str, spec: Optional[Dict[str, Any]]) -> bool:
+    """A tool is offered in an account chat when it can be pinned: it takes an account_id, or names a note, activity or
+    opportunity of an account (checked on every call), and it does not work across accounts."""
+    if name in ACCOUNT_SCOPE_EXCLUDED or not spec:
+        return False
+    props = (spec.get("inputSchema") or {}).get("properties") or {}
+    return "account_id" in props or any(k in props for k in _OWNED_ID_ARGS)
+
+
+def _record_account(db: Session, kind: str, value: Any) -> Optional[int]:
+    from app.models.action_item import ActionItem
+    from app.models.note import Note
+    from app.models.opportunity import Opportunity
+
+    try:
+        model = {"opportunity": Opportunity, "note": Note}.get(kind, ActionItem)
+        row = db.query(model).filter(model.id == int(value)).first()
+    except (TypeError, ValueError):
+        row = None
+    return getattr(row, "account_id", None) if row else None
+
+
+def scope_violation(db: Session, name: str, arguments: Dict[str, Any], account_id: int) -> Optional[str]:
+    """None when the call stays on the account; otherwise the refusal text. Pins account_id in ``arguments``."""
+    spec = next((t for t in _all_tools().values() if t["name"] == name), None)
+    props = ((spec or {}).get("inputSchema") or {}).get("properties") or {}
+    if "account_id" in props:
+        # update_* tools use account_id as "move to this account": never to another one
+        if name.startswith("bublex_update_") and arguments.get("account_id") not in (None, account_id):
+            return "This chat is limited to one account; records cannot be moved to another account."
+        if not name.startswith("bublex_update_"):
+            arguments["account_id"] = account_id
+            if name == "bublex_get_account_overview":
+                arguments.pop("name", None)
+    for key, kind in _OWNED_ID_ARGS.items():
+        values = arguments.get(key)
+        if values in (None, ""):
+            continue
+        for value in (values if isinstance(values, list) else [values]):
+            owner = _record_account(db, kind, value)
+            if owner is not None and owner != account_id:
+                return f"The {kind} {value} belongs to another account. This chat is limited to one account."
+            if owner is None:
+                return f"The {kind} {value} was not found on this account."
+    for value in arguments.get("note_ids") or []:
+        owner = _record_account(db, "note", value)
+        if owner is not None and owner != account_id:
+            return f"The note {value} belongs to another account. This chat is limited to one account."
+    return None
+
+
 def run_tool(db: Session, name: str, arguments: Dict[str, Any], internal: bool = False, scope: str = "local") -> Tuple[str, bool]:
     """(text, ok). Only the agent's own tool list for ``scope`` can run (plus INTERNAL_TOOLS when the server asks)."""
     from app.api.mcp import TOOL_HANDLERS
@@ -216,6 +293,13 @@ def run_tool(db: Session, name: str, arguments: Dict[str, Any], internal: bool =
     if handler is None:
         return f"Unknown tool {name}.", False
     arguments = dict(arguments or {})
+    pinned = ACCOUNT_SCOPE.get()
+    if pinned is not None and not internal:
+        if not account_scope_allows(name, _all_tools().get(name)):
+            return f"Tool {name} is not available in an account chat.", False
+        refusal = scope_violation(db, name, arguments, pinned)
+        if refusal:
+            return refusal, False
     if name == "bublex_find":
         # Small models narrow `types` to the wrong kind (a customer contact searched under `people`) and then
         # report "not found". The lookup is cheap: always search accounts, people, customers and notes.
@@ -539,7 +623,16 @@ def system_prompt() -> str:
     from app.services import content_guidelines
 
     base = (agent_providers.get_system_prompt() or DEFAULT_SYSTEM_PROMPT).replace("{today}", date.today().isoformat())
-    return base + "\n\n" + content_guidelines.ASSISTANT_RULES
+    return base + "\n\n" + content_guidelines.ASSISTANT_RULES + account_scope_prompt()
+
+
+def account_scope_prompt() -> str:
+    """Extra rules for the Account Bubbler (empty in the normal chat)."""
+    if ACCOUNT_SCOPE.get() is None:
+        return ""
+    return ("\n\nACCOUNT CHAT: this conversation is about ONE account only (account id " + str(ACCOUNT_SCOPE.get()) + "). "
+            "Every question refers to that account; the tools are already limited to it and you do not pass an account_id. "
+            "Never answer about other accounts; if asked, say this chat only covers this account and the general Bubbler can answer it.")
 
 
 # --------------------------------------------------------------------------- loop
