@@ -360,7 +360,6 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
   const connected = !unreachable && status.mcp_connected && (current?.external || status.local.connected);
   const toolsInUse = current?.external ? status.tool_counts.external : status.tool_counts.local;
   const names = buildNameIndex(entries.flatMap((e) => (e.kind === 'steps' ? e.steps.map((st) => parseResult(st.result)) : [])).filter((v) => v !== null));
-  const userCount = entries.filter((e) => e.kind === 'user').length;
   const visibleHistory = filterText.trim()
     ? history.filter((c) => c.title.toLowerCase().includes(filterText.trim().toLowerCase()))
     : history;
@@ -402,12 +401,11 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                 className={`bx-pill ${connected ? 'is-on' : ''}`}
                 title={connected ? (current?.external ? `The Bublex MCP server has ${status.mcp_tool_total} tools. ${current.label.split(' (')[0].split(' · ')[0]} uses ${toolsInUse} of them, with no limit; change the selection in the settings. Anything that changes data asks first.` : `The Bublex MCP server has ${status.mcp_tool_total} tools. The local model uses the ${toolsInUse} you selected (at most ${status.max_tools}); change them in the settings. Anything that changes data asks first.`) : 'Not connected: check Ollama or the provider'}
               >
-                {connected ? `${status.mcp_tool_total} tools` : 'Not connected'}
+                {connected ? (bothOpen ? `${toolsInUse}` : `${status.mcp_tool_total} tools`) : (bothOpen ? '!' : 'Not connected')}
               </span>
               <span className="bx-spacer" />
               <button onClick={() => setView(view === 'history' ? 'chat' : 'history')} className={`bx-ic ${view === 'history' ? 'is-on' : ''}`} title="Chat history" aria-label="History"><History className="h-4 w-4" /></button>
               <button onClick={reset} disabled={busy} className="bx-ic disabled:opacity-40" title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
-              <button onClick={clearCurrentContext} disabled={busy || transcript.length === 0} className="bx-ic disabled:opacity-40" title="Clear chat context" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
               <button onClick={() => setView(view === 'settings' ? 'chat' : 'settings')} className={`bx-ic ${view === 'settings' ? 'is-on' : ''}`} title="Models, tools and system prompt" aria-label="Settings"><Settings className="h-4 w-4" /></button>
               <button onClick={() => setSize(nextSize(size))} className="bx-ic" title={`Size: ${size} (click to change)`} aria-label="Change size">
                 {size === 'full' ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -518,7 +516,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                   </div>
                 )}
                 {entries.length === 0 && (
-                  <div className="flex h-full flex-col justify-center pb-6">
+                  <div className={`flex h-full flex-col pb-6 ${acct ? 'justify-start pt-2' : 'justify-center'}`}>
                     <div className="mb-5">
                       <p className="text-xl font-semibold tracking-tight text-apple-gray-900">How can I help?</p>
                       <p className="mt-1 text-[13px] leading-relaxed text-apple-gray-500">{acct ? 'I only look at this account: its notes, activities, people and opportunities. Changes are made after you confirm.' : 'I look things up in your accounts, notes and activities, and write new ones after you confirm.'}</p>
@@ -630,7 +628,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                   <div className="flex items-center gap-2 px-2.5 pb-2">
                     <ModelMenu options={options} value={current?.value ?? ''} onChange={setSelection} />
                     <span className="bx-hint flex-1 truncate text-right text-[10px] text-apple-gray-400">
-                      {stopping ? 'Stopping…' : voice.phase === 'recording' ? 'Recording… click the square to transcribe' : voice.phase === 'transcribing' ? 'Transcribing on this computer…' : userCount > 0 ? '' : 'Enter to send · Shift+Enter for a new line'}
+                      {stopping ? 'Stopping…' : voice.phase === 'recording' ? 'Recording… click the square to transcribe' : voice.phase === 'transcribing' ? 'Transcribing on this computer…' : ''}
                     </span>
                     {voice.availability !== 'off' && (
                       <>
@@ -657,6 +655,9 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                         )}
                       </>
                     )}
+                    {bx && (
+                      <button type="button" onClick={clearCurrentContext} disabled={busy || transcript.length === 0} className="bx-ic bx-clear disabled:opacity-40" title="Clear chat context" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
+                    )}
                     {busy ? (
                       <button type="button" disabled={stopping} onClick={() => {
                         const run = activeRun.current;
@@ -666,7 +667,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                         void stop(run);
                       }} className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-40" aria-label="Stop response" title="Stop response"><Square className="h-3 w-3 fill-current" /></button>
                     ) : (
-                      <button type="submit" disabled={!!pending || !input.trim() || voice.phase !== 'idle'} className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-white transition-opacity hover:bg-orange-700 disabled:opacity-30" aria-label="Send"><ArrowUp className="h-4 w-4" /></button>
+                    <button type="submit" disabled={!!pending || !input.trim() || voice.phase !== 'idle'} className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-white transition-opacity hover:bg-orange-700 disabled:opacity-30" aria-label="Send"><ArrowUp className="h-4 w-4" /></button>
                     )}
                   </div>
                 </form>

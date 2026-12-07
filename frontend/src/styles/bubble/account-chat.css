@@ -128,3 +128,16 @@ html[data-layout="bubble"] .bx-acct .bx-ac-chip:disabled{opacity:.45;cursor:defa
 html[data-layout="bubble"] aside.bx-acct .bx-ac-period{padding:0 2px 8px}
 html[data-layout="bubble"] aside.bx-acct .bx-bh .bx-pill{display:none}
 html[data-layout="bubble"] aside.bx-acct .bx-bh{padding-right:6px;gap:2px}
+
+/* Account Bubbler: dark starter cards like the header, white text */
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button,
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button:nth-child(even){background:linear-gradient(135deg,#16142B 0%,#2E2468 100%);border-radius:18px 18px 18px 6px}
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button:hover,
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button:nth-child(even):hover{background:linear-gradient(135deg,#221F45 0%,#3E3190 100%)}
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button > div:first-child,
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button:nth-child(even) > div:first-child{color:#fff}
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button > div + div{color:rgba(255,255,255,.72)}
+/* header: never clip the close button; the tool pill is only a number while both Bubblers are open */
+html[data-layout="bubble"] .bx-bh{padding-right:8px}
+html[data-layout="bubble"][data-acct-open] .bx-bubbler:not(.bx-acct) .bx-bh .bx-pill{flex:none;padding:0 8px}
+html[data-layout="bubble"] .bx-composer .bx-clear{width:28px;height:28px}
