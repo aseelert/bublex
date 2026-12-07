@@ -50,9 +50,9 @@ export function Block({ label, children }: { label: string; children: React.Reac
 /** One line per tool call; click to open the arguments and the formatted result. */
 export function StepRow({ step }: { step: AgentStep }) {
   const [open, setOpen] = useState(false);
-  const state = step.declined ? 'cancelled' : step.ok ? '' : 'failed';
-  const headline = step.declined ? '' : resultHeadline(step.result);
-  const dot = step.declined ? 'bg-apple-gray-400' : step.ok ? 'bg-emerald-500' : 'bg-red-500';
+  const state = step.running ? 'running' : step.declined ? 'cancelled' : step.ok ? '' : 'failed';
+  const headline = step.declined || step.running ? '' : resultHeadline(step.result);
+  const dot = step.running ? 'animate-pulse bg-orange-500' : step.declined ? 'bg-apple-gray-400' : step.ok ? 'bg-emerald-500' : 'bg-red-500';
   return (
     <li>
       <button className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[11px] transition-colors hover:bg-apple-gray-100" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -66,8 +66,8 @@ export function StepRow({ step }: { step: AgentStep }) {
       {open && (
         <div className="ml-4 mt-1 mb-1.5 space-y-1.5">
           <Block label="Arguments"><JsonView text={JSON.stringify(step.arguments)} /></Block>
-          <Block label={step.write ? 'Result (changed data)' : 'Result'}>
-            {step.declined ? <span className="text-[11px] text-apple-gray-500">Not run: you cancelled it.</span> : <JsonView text={step.result} />}
+          <Block label="Result">
+            {step.running ? <span className="text-[11px] text-apple-gray-500">Running…</span> : step.declined ? <span className="text-[11px] text-apple-gray-500">Cancelled before running.</span> : <JsonView text={step.result} />}
           </Block>
         </div>
       )}
@@ -75,10 +75,10 @@ export function StepRow({ step }: { step: AgentStep }) {
   );
 }
 
-export function StepGroup({ steps }: { steps: AgentStep[] }) {
+export function StepGroup({ steps, live = false }: { steps: AgentStep[]; live?: boolean }) {
   return (
     <div className="bx-steps ml-1 border-l-2 border-apple-gray-200 pl-3">
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-apple-gray-400">Used {steps.length} {steps.length === 1 ? 'tool' : 'tools'}</div>
+      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-apple-gray-400">{live ? 'Tool activity' : `Used ${steps.length} ${steps.length === 1 ? 'tool' : 'tools'}`}</div>
       <ul className="-ml-1 space-y-px">{steps.map((s, i) => <StepRow key={i} step={s} />)}</ul>
     </div>
   );

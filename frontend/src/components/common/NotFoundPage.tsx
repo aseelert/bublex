@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
+import { getNote } from '../../services/api/notes.api';
+import AiBubbles from './AiBubbles';
 import TopNav from './TopNav';
 import BubbleMark from '../layouts/bubble/BubbleMark';
 
@@ -28,4 +31,22 @@ export default function NotFoundPage() {
 export function LegacyNoteRedirect() {
   const { accountId = '', noteId = '' } = useParams<{ accountId: string; noteId: string }>();
   return <Navigate replace to={`/?account=${encodeURIComponent(accountId)}&note=${encodeURIComponent(noteId)}`} />;
+}
+
+/**
+ * Short note address `/notes/:noteId` (the links Bublex writes into notes, "Note 130"): look up the
+ * note's account and open it in the workspace. An unknown note shows the not-found page.
+ */
+export function NoteLinkRedirect() {
+  const { noteId = '' } = useParams<{ noteId: string }>();
+  const [accountId, setAccountId] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    getNote(Number(noteId)).then((n) => { if (alive) setAccountId(n.account_id); }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [noteId]);
+  if (failed) return <NotFoundPage />;
+  if (accountId === null) return <div className="min-h-screen flex items-center justify-center"><AiBubbles variant="field" label="Opening note" /></div>;
+  return <Navigate replace to={`/?account=${accountId}&note=${encodeURIComponent(noteId)}`} />;
 }

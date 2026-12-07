@@ -8,16 +8,16 @@
  * confirmation card. External e-mail addresses in a note or activity to create are offered as customer contacts
  * (tick to add and link). Chats are kept in the browser's localStorage (history view); no AI/sparkle icons by design.
  *
- * Backend: POST /api/agent/chat (backend/app/api/agent.py), the transcript travels with the client.
+ * Backend: POST /api/agent/chat/stream, the transcript travels with the client.
  * Providers (local Ollama, Claude and ChatGPT-style models through their APIs, Bob Shell) and the system prompt are
  * edited in the settings view of this drawer.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowUp, ChevronsRight, FileText, History, Loader2, Maximize2, Mic, Minimize2, Settings, Square, SquarePen, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowUp, ChevronsRight, Eraser, FileText, History, Loader2, Maximize2, Mic, Minimize2, Settings, Square, SquarePen, Trash2, X } from 'lucide-react';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import AiBubbles from '../common/AiBubbles';
 import {
-  agentChat, getAgentStatus, setAgentSystemPrompt,
+  agentChat, getAgentStatus, setAgentSystemPrompt, stopAgentChat,
 } from '../../services/api/agent.api';
 import type {
   AgentPending, AgentStatus, AgentStep, AgentTranscriptItem, CustomerCandidate,
@@ -34,7 +34,7 @@ import AgentTools from './AgentTools';
 import AgentProvidersPanel, { AGENT_PROVIDERS_CHANGED } from './AgentProvidersPanel';
 import type { AgentSize } from '../../utils/agent/agentFormat';
 import { useActiveNote, withNoteContext, type ActiveNote } from '../../utils/agent/activeNote';
-import BxSelect from '../common/BxSelect';
+import VoiceLanguageMenu from './VoiceLanguageMenu';
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useDraggableFab } from './useDraggableFab';
@@ -70,6 +70,9 @@ export default function AgentChat() {
   const [pending, setPending] = useState<AgentPending[] | null>(null);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [liveSteps, setLiveSteps] = useState<AgentStep[]>([]);
+  const activeRun = useRef<{ controller: AbortController; id?: string; stopping: boolean } | null>(null);
   // Cross-account questions may use personal accounts only while this is on (kept for this browser session)
   const [includePrivate, setIncludePrivate] = useIncludePrivate('bubbler');
   // "Bubble with this note?": the note open on screen, the one attached to this chat, and a note the user said no to.
@@ -114,7 +117,8 @@ export default function AgentChat() {
   useEffect(() => { localStorage.setItem(SIZE_KEY, size); }, [size]);
   useEffect(() => { localStorage.setItem(SELECTION_KEY, selection); }, [selection]);
   useEffect(() => { localStorage.setItem('bublex.agent.voiceLang', voiceLanguage); }, [voiceLanguage]);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [entries, busy, pending]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [entries, busy, pending, liveSteps, open, view]);
+  useEffect(() => () => activeRun.current?.controller.abort(), []);
   useEffect(() => {
     const el = inputRef.current;
     if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; }
@@ -147,10 +151,9 @@ export default function AgentChat() {
     setTranscript(result.transcript);
     const next: Entry[] = [];
     if (result.steps.length) next.push({ kind: 'steps', steps: result.steps });
-    // Tell the open pages what the assistant changed, so the note on screen refreshes at once
-    const change = dataChangeFromSteps(result.steps);
-    if (change) window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT, { detail: change }));
-    if (result.answer) next.push({ kind: 'assistant', text: result.answer, model: result.provider.model, external: result.provider.external });
+    if (result.error) next.push({ kind: 'error', text: result.error });
+    if (result.answer) next.push(result.status === 'stopped' ? { kind: 'notice', text: result.answer }
+      : { kind: 'assistant', text: result.answer, model: result.provider.model, external: result.provider.external });
     setEntries((prev) => [...prev, ...next]);
     setPending(result.status === 'needs_confirmation' ? result.pending ?? [] : null);
     const found = result.status === 'needs_confirmation' ? result.customer_candidates ?? [] : [];
@@ -158,35 +161,73 @@ export default function AgentChat() {
     setTicked(Object.fromEntries(found.map((c) => [c.email, true])));
   };
 
-  const send = async (text: string, base = transcript, approved?: boolean, customers?: CustomerCandidate[]) => {
-    setBusy(true);
+  const stop = async (run: NonNullable<typeof activeRun.current>) => {
+    if (!run.id) return;
     try {
-      apply(await agentChat({ provider_id: providerId, model, transcript: base, approved, customers, ...(includePrivate ? { include_private: true } : {}) }));
+      await stopAgentChat(run.id);
+    } catch (e) {
+      if (activeRun.current !== run) return;
+      run.stopping = false;
+      setStopping(false);
+      setEntries((prev) => [...prev, { kind: 'error', text: e instanceof Error ? e.message : 'Could not stop the chat.' }]);
+    }
+  };
+
+  const send = async (base: AgentTranscriptItem[], approved?: boolean, customers?: CustomerCandidate[]) => {
+    const run = { controller: new AbortController(), id: undefined as string | undefined, stopping: false };
+    activeRun.current = run;
+    setBusy(true);
+    setLiveSteps([]);
+    setTranscript(base);
+    const observed: AgentStep[] = [];
+    try {
+      apply(await agentChat({ provider_id: providerId, model, transcript: base, approved, customers, include_private: includePrivate },
+        run.controller.signal, (event) => {
+          if (event.type === 'ready') {
+            run.id = event.run_id;
+            if (run.stopping) void stop(run);
+          }
+          if (event.type !== 'step') return;
+          observed[event.index] = event.step;
+          setLiveSteps([...observed]);
+          const change = dataChangeFromSteps([event.step]);
+          if (change) window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT, { detail: change }));
+        }));
     } catch (e: unknown) {
-      const err = e as { response?: { data?: { detail?: string } }; message?: string };
-      setEntries((prev) => [...prev, { kind: 'error', text: err.response?.data?.detail || err.message || 'The request failed' }]);
+      if (run.controller.signal.aborted) return;
+      const completed = observed.map((step) => step.running ? { ...step, running: false, result: 'No result was received.' } : step);
+      setEntries((prev) => [...prev, ...(completed.length ? [{ kind: 'steps' as const, steps: completed }] : []),
+        { kind: 'error', text: e instanceof Error ? e.message : 'The request failed' }]);
+      // The server may have committed some of the approved calls before the connection was lost.
+      if (approved !== undefined) setTranscript((items) => {
+        const lastUser = items.map((item) => item.role).lastIndexOf('user');
+        return [...items.slice(0, lastUser + 1), { role: 'assistant', content: 'The connection ended while processing the change. Verify the current Bublex data before trying it again.' }];
+      });
     } finally {
+      activeRun.current = null;
+      setLiveSteps([]);
+      setStopping(false);
       setBusy(false);
     }
-    void text;
   };
 
   const submit = async (text: string) => {
     const message = text.trim();
-    if (!message || busy || pending) return;
+    if (!message || activeRun.current || pending) return;
     setInput('');
     setEntries((prev) => [...prev, { kind: 'user', text: message }]);
     // The attached note goes in front of the first question only; the model keeps it from the transcript.
     const content = noteCtx && !ctxSentRef.current ? withNoteContext(message, noteCtx) : message;
     if (noteCtx) ctxSentRef.current = true;
-    await send(message, [...transcript, { role: 'user', content }]);
+    await send([...transcript, { role: 'user', content }]);
   };
 
   const decide = async (approved: boolean) => {
+    if (activeRun.current) return;
     const chosen = approved ? candidates.filter((c) => ticked[c.email]) : [];
     setPending(null);
     setCandidates([]);
-    await send('', transcript, approved, chosen);
+    await send(transcript, approved, chosen);
   };
 
   // `bublex:ask` (Home board, Ask card): open the panel with a text, and send it when `send` is true.
@@ -203,15 +244,30 @@ export default function AgentChat() {
     return () => window.removeEventListener('bublex:ask', onAsk);
   }, []);
 
-  const reset = () => {
+  const clearContext = () => {
     setNoteCtx(null); setDeclinedNote(null); ctxSentRef.current = false;
-    setEntries([]); setTranscript([]); setPending(null); setCandidates([]); const fresh = newConversation(); setConversationId(fresh.id); createdRef.current = fresh.createdAt ?? Date.now(); setView('chat');
+    setTranscript([]); setPending(null); setCandidates([]); setTicked({}); setInput('');
+  };
+
+  const reset = () => {
+    clearContext();
+    setEntries([]);
+    const fresh = newConversation();
+    setConversationId(fresh.id);
+    createdRef.current = fresh.createdAt ?? Date.now();
+    setView('chat');
+  };
+
+  const clearCurrentContext = () => {
+    clearContext();
+    setEntries((prev) => [...prev, { kind: 'notice', text: 'Chat context cleared. Earlier messages are still visible here.' }]);
+    setView('chat');
   };
 
   const openConversation = (c: Conversation) => {
     setNoteCtx(null); ctxSentRef.current = true;
     setConversationId(c.id); createdRef.current = c.createdAt ?? c.updatedAt; setEntries(c.entries); setTranscript(c.transcript); setPending(c.pending);
-    setCandidates(c.candidates ?? []); setTicked(Object.fromEntries((c.candidates ?? []).map((x) => [x.email, true]))); setView('chat');
+    setCandidates(c.candidates ?? []); setTicked(Object.fromEntries((c.candidates ?? []).map((x) => [x.email, true]))); setInput(''); setView('chat');
   };
 
   if (!status?.enabled) return null;
@@ -262,7 +318,8 @@ export default function AgentChat() {
               </span>
               <span className="bx-spacer" />
               <button onClick={() => setView(view === 'history' ? 'chat' : 'history')} className={`bx-ic ${view === 'history' ? 'is-on' : ''}`} title="Chat history" aria-label="History"><History className="h-4 w-4" /></button>
-              <button onClick={reset} className="bx-ic" title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
+              <button onClick={reset} disabled={busy} className="bx-ic disabled:opacity-40" title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
+              <button onClick={clearCurrentContext} disabled={busy || transcript.length === 0} className="bx-ic disabled:opacity-40" title="Clear chat context" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
               <button onClick={() => setView(view === 'settings' ? 'chat' : 'settings')} className={`bx-ic ${view === 'settings' ? 'is-on' : ''}`} title="Models, tools and system prompt" aria-label="Settings"><Settings className="h-4 w-4" /></button>
               <button onClick={() => setSize(nextSize(size))} className="bx-ic" title={`Size: ${size} (click to change)`} aria-label="Change size">
                 {size === 'full' ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -284,7 +341,8 @@ export default function AgentChat() {
                 </span>
               </div>
             </div>
-            <button onClick={reset} className={iconBtn} title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
+            <button onClick={reset} disabled={busy} className={`${iconBtn} disabled:opacity-40`} title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
+            <button onClick={clearCurrentContext} disabled={busy || transcript.length === 0} className={`${iconBtn} disabled:opacity-40`} title="Clear chat context" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
             <button onClick={() => setView(view === 'history' ? 'chat' : 'history')} className={`${iconBtn} ${view === 'history' ? 'bg-white/25 !text-white' : ''}`} title="Chat history" aria-label="History"><History className="h-4 w-4" /></button>
             <button onClick={() => setView(view === 'settings' ? 'chat' : 'settings')} className={`${iconBtn} ${view === 'settings' ? 'bg-white/25 !text-white' : ''}`} title="Models, tools and system prompt" aria-label="Settings"><Settings className="h-4 w-4" /></button>
             <button onClick={() => setSize(nextSize(size))} className={iconBtn} title={`Size: ${size} (click to change)`} aria-label="Change size">
@@ -321,14 +379,14 @@ export default function AgentChat() {
                       {group.items.map((c) => (
                         <li key={c.id} className={`bx-hist-item rounded-xl border px-3 py-2.5 transition-colors ${c.id === conversationId ? 'border-orange-300 bg-orange-50' : 'border-apple-gray-200 hover:border-apple-gray-300 hover:bg-apple-gray-50'}`}>
                           <div className="flex items-start gap-2">
-                            <button className="min-w-0 flex-1 text-left" onClick={() => openConversation(c)}>
+                            <button className="min-w-0 flex-1 text-left disabled:opacity-40" disabled={busy} onClick={() => openConversation(c)}>
                               <div className="truncate text-[13px] font-medium text-apple-gray-900">{c.title}</div>
                               <div className="mt-0.5 text-[11px] text-apple-gray-500">{whenLabel(c.updatedAt)} · {c.entries.filter((e) => e.kind === 'user').length} {c.entries.filter((e) => e.kind === 'user').length === 1 ? 'message' : 'messages'}</div>
                               <div className="text-[10px] text-apple-gray-400">Created {dateTimeLabel(c.createdAt ?? c.updatedAt)} · Updated {dateTimeLabel(c.updatedAt)}</div>
                             </button>
                             {confirmDelete === c.id ? (
                               <span className="flex shrink-0 items-center gap-1 text-[11px]">
-                                <button className="rounded-md bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-700" onClick={() => { const next = remove(history, c.id); setHistory(next); saveHistory(next); setConfirmDelete(null); if (c.id === conversationId) reset(); }}>Delete</button>
+                                <button disabled={busy && c.id === conversationId} className="rounded-md bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-40" onClick={() => { const next = remove(history, c.id); setHistory(next); saveHistory(next); setConfirmDelete(null); if (c.id === conversationId) reset(); }}>Delete</button>
                                 <button className="rounded-md border border-apple-gray-200 px-2 py-1 text-apple-gray-700 hover:bg-apple-gray-50" onClick={() => setConfirmDelete(null)}>Keep</button>
                               </span>
                             ) : (
@@ -341,7 +399,7 @@ export default function AgentChat() {
                   </div>
                 ))}
                 {history.length > 0 && (
-                  <button className="text-xs text-apple-gray-500 hover:text-red-600" onClick={() => { setHistory([]); saveHistory([]); reset(); }}>Clear all history</button>
+                  <button disabled={busy} className="text-xs text-apple-gray-500 hover:text-red-600 disabled:opacity-40" onClick={() => { setHistory([]); saveHistory([]); reset(); }}>Clear all history</button>
                 )}
               </div>
             </div>
@@ -396,6 +454,7 @@ export default function AgentChat() {
                     );
                   }
                   if (entry.kind === 'steps') return <StepGroup key={i} steps={entry.steps} />;
+                  if (entry.kind === 'notice') return <p key={i} className="text-xs text-apple-gray-500" role="status">{entry.text}</p>;
                   if (entry.kind === 'error') {
                     return (
                       <div key={i} className="bx-error flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">
@@ -415,6 +474,7 @@ export default function AgentChat() {
                   <AgentConfirm pending={pending} names={names} candidates={candidates} ticked={ticked} onTick={(email, v) => setTicked({ ...ticked, [email]: v })} onDecide={(ok) => void decide(ok)} />
                 )}
 
+                {liveSteps.length > 0 && <StepGroup steps={liveSteps} live />}
                 {busy && bx && (
                   <div className="bx-busy" role="status">
                     <AiBubbles variant="field" label={`Working with ${current?.label.replace('Local · ', '') ?? 'the model'}…`} />
@@ -457,14 +517,12 @@ export default function AgentChat() {
                   <div className="flex items-center gap-2 px-2.5 pb-2">
                     <ModelMenu options={options} value={current?.value ?? ''} onChange={setSelection} />
                     <span className="bx-hint flex-1 truncate text-right text-[10px] text-apple-gray-400">
-                      {voice.phase === 'recording' ? 'Recording… click the square to transcribe' : voice.phase === 'transcribing' ? 'Transcribing on this computer…' : userCount > 0 ? '' : 'Enter to send · Shift+Enter for a new line'}
+                      {stopping ? 'Stopping…' : voice.phase === 'recording' ? 'Recording… click the square to transcribe' : voice.phase === 'transcribing' ? 'Transcribing on this computer…' : userCount > 0 ? '' : 'Enter to send · Shift+Enter for a new line'}
                     </span>
                     {voice.availability !== 'off' && (
                       <>
                         {voice.phase === 'idle' && voice.availability === 'idle' && (
-                          <BxSelect value={voiceLanguage} onChange={(e) => setVoiceLanguage(e.target.value)} aria-label="Spoken language" title="Spoken language" className="rounded-md border-0 bg-apple-gray-100 py-0.5 pl-1.5 pr-5 text-[10px] text-apple-gray-600 focus:outline-none">
-                            <option value="">Auto</option><option value="de">DE</option><option value="en">EN</option>
-                          </BxSelect>
+                          <VoiceLanguageMenu value={voiceLanguage} onChange={setVoiceLanguage} />
                         )}
                         {voice.phase === 'recording' ? (
                           <>
@@ -486,7 +544,17 @@ export default function AgentChat() {
                         )}
                       </>
                     )}
-                    <button type="submit" disabled={busy || !!pending || !input.trim() || voice.phase !== 'idle'} className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-white transition-opacity hover:bg-orange-700 disabled:opacity-30" aria-label="Send"><ArrowUp className="h-4 w-4" /></button>
+                    {busy ? (
+                      <button type="button" disabled={stopping} onClick={() => {
+                        const run = activeRun.current;
+                        if (!run || run.stopping) return;
+                        run.stopping = true;
+                        setStopping(true);
+                        void stop(run);
+                      }} className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-40" aria-label="Stop response" title="Stop response"><Square className="h-3 w-3 fill-current" /></button>
+                    ) : (
+                      <button type="submit" disabled={!!pending || !input.trim() || voice.phase !== 'idle'} className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-white transition-opacity hover:bg-orange-700 disabled:opacity-30" aria-label="Send"><ArrowUp className="h-4 w-4" /></button>
+                    )}
                   </div>
                 </form>
                 {voice.error && (

@@ -82,6 +82,18 @@ def test_unchanged_save_creates_no_version():
     assert _versions(note_id) == []
 
 
+def test_mcp_shortening_saves_the_latest_full_note_within_the_version_window(monkeypatch):
+    note_id = _new_note("Original workshop notes.")
+    monkeypatch.setattr(mcp_api, "_refresh_embedding", lambda *args, **kwargs: False)
+    with SessionLocal() as db:
+        mcp_api._update_note(db, {"note_id": note_id, "add_update": "First review: the catalog is ready."})
+        full = mcp_api._update_note(db, {"note_id": note_id, "add_update": "Second review: replay is still open."})["note"]["content"]
+        mcp_api._update_note(db, {"note_id": note_id, "content": "## Summary\n\nCatalog ready. Replay open."})
+    versions = _versions(note_id)
+    assert versions[0]["content"] == full
+    assert versions[1]["content"] == "Original workshop notes."
+
+
 def test_title_change_alone_is_versioned():
     note_id = _new_note("body")
     _edit(note_id, title="Renamed")

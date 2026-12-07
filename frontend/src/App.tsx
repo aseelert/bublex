@@ -9,6 +9,7 @@
  *   /accounts/:id     - AccountPage: maintain one account (team, contacts, links, activities, images)
  *   /linkedin - LinkedInLandingPage: pick the account to draft and track LinkedIn outreach for
  *   /accounts/:id/linkedin - LinkedInOutreachPage: draft and track LinkedIn outreach for one account
+ *   /notes/:noteId    - NoteLinkRedirect: the link written into notes ("Note 130"), opens the note in its account
  *   /opportunities    - OpportunitiesPage: the pipeline (board, list, stale filter; /opportunities?stale=1 starts on stale ones)
  *   /opportunities/:id - OpportunityPage: one opportunity (Salesforce link, stage, amount, last checked)
  *   /activity         - ActivityDashboard: Recent activity across accounts
@@ -58,7 +59,7 @@ import AppStatus from './components/common/AppStatus';
 import StarterDataDialog from './components/common/StarterDataDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
-import NotFoundPage, { LegacyNoteRedirect } from './components/common/NotFoundPage';
+import NotFoundPage, { LegacyNoteRedirect, NoteLinkRedirect } from './components/common/NotFoundPage';
 // Legacy components - kept for reference
 // import AccountList from './components/accounts/AccountList';
 
@@ -88,6 +89,7 @@ function PageRoutes({ location }: { location: Location }) {
       <Route path="/accounts/:id/linkedin" element={<LinkedInOutreachPage />} />
       <Route path="/opportunities" element={<OpportunitiesPage />} />
       <Route path="/opportunities/:id" element={<OpportunityPage />} />
+      <Route path="/notes/:noteId" element={<NoteLinkRedirect />} />
       <Route path="/account/:accountId/note/:noteId" element={<LegacyNoteRedirect />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

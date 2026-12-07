@@ -971,7 +971,8 @@ def _create_note_link(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     if link_type == NoteLinkType.STACKED.value:  # stacks keep their rules: one place per note, no loops
         result = _stack_note(db, {"note_id": target_id, "under_note_id": source_id})
         link = db.query(NoteLinkModel).filter(NoteLinkModel.id == result["link_id"]).first()
-        return {"created": result["changed"], "link": _note_link(link)}
+        return {"created": result["changed"], "link": _note_link(link), "account_id": result["account_id"],
+                "previous_under_note_id": result["previous_under_note_id"]}
     existing = (
         db.query(NoteLinkModel)
         .filter(
@@ -1031,9 +1032,10 @@ def _merge_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _delete_note_link(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     link = _get(db, NoteLinkModel, args["link_id"], "Note link")
+    deleted = _note_link(link)
     db.delete(link)
     db.commit()
-    return {"deleted": True, "resource": "note_link", "link_id": args["link_id"]}
+    return {"deleted": True, "resource": "note_link", "link_id": args["link_id"], "link": deleted}
 
 
 # ------------------------------------------------------------------------ recurring activities

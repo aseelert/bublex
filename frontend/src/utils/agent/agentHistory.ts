@@ -5,6 +5,7 @@ export type Entry =
   | { kind: 'user'; text: string }
   | { kind: 'assistant'; text: string; model?: string; external?: boolean }
   | { kind: 'steps'; steps: AgentStep[] }
+  | { kind: 'notice'; text: string }
   | { kind: 'error'; text: string };
 
 export interface Conversation {

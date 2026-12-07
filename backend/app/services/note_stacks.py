@@ -70,7 +70,7 @@ def stack_note(db: Session, note_id: int, under_note_id: int) -> Dict[str, Any]:
     previous = parent_link(db, note_id)
     previous_under = previous.source_note_id if previous else None
     if previous_under == under_note_id:
-        return {"note_id": note_id, "under_note_id": under_note_id, "previous_under_note_id": previous_under,
+        return {"note_id": note_id, "account_id": note.account_id, "under_note_id": under_note_id, "previous_under_note_id": previous_under,
                 "link_id": previous.id, "changed": False}
     # a note sits under one note only: stacking it again moves it (the old link goes)
     for link in db.query(NoteLinkModel).filter(NoteLinkModel.target_note_id == note_id, NoteLinkModel.link_type == STACKED).all():
@@ -80,16 +80,16 @@ def stack_note(db: Session, note_id: int, under_note_id: int) -> Dict[str, Any]:
     db.add(link)
     db.commit()
     db.refresh(link)
-    return {"note_id": note_id, "under_note_id": under_note_id, "previous_under_note_id": previous_under,
+    return {"note_id": note_id, "account_id": note.account_id, "under_note_id": under_note_id, "previous_under_note_id": previous_under,
             "link_id": link.id, "changed": True}
 
 
 def unstack_note(db: Session, note_id: int) -> Dict[str, Any]:
     """Take ``note_id`` out of its stack (the notes stacked under it stay under it)."""
-    _note(db, note_id)
+    note = _note(db, note_id)
     links = db.query(NoteLinkModel).filter(NoteLinkModel.target_note_id == note_id, NoteLinkModel.link_type == STACKED).all()
     previous_under = links[0].source_note_id if links else None
     for link in links:
         db.delete(link)
     db.commit()
-    return {"note_id": note_id, "previous_under_note_id": previous_under, "changed": bool(links)}
+    return {"note_id": note_id, "account_id": note.account_id, "previous_under_note_id": previous_under, "changed": bool(links)}

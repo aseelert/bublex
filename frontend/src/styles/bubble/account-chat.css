@@ -74,5 +74,3 @@ html[data-layout="bubble"] .bx-acchat .bx-ac-notedate{font-variant-numeric:tabul
 
 /* Composer: the model pill shows its whole name, the language picker is a small pill like the others */
 html[data-layout="bubble"] .bx-acchat .bx-composer .ai-model-pill{max-width:min(260px,55%) !important;flex:none;white-space:nowrap}
-html[data-layout="bubble"] .bx-acchat .bx-composer .bx-sel.bx-ac-lang{height:28px;min-height:28px;padding:0 10px;border-radius:14px;background:var(--bx-card);box-shadow:none;font:600 12px var(--bx-text);gap:4px}
-html[data-layout="bubble"] .bx-acchat .bx-composer .bx-sel.bx-ac-lang .bx-sel-chev{width:12px;height:12px}

@@ -47,15 +47,15 @@ export function readOptions(children: ReactNode, group?: string): BxOption[] {
   return out;
 }
 
-type Props = SelectHTMLAttributes<HTMLSelectElement> & { children?: ReactNode };
+type Props = SelectHTMLAttributes<HTMLSelectElement> & { children?: ReactNode; triggerIcon?: ReactNode };
 
-export default function BxSelect(props: Props) {
+export default function BxSelect({ triggerIcon, ...props }: Props) {
   const bubble = useOptionalLayout() === 'bubble';
-  if (!bubble || props.multiple) return <select {...props} />;
-  return <BubbleMenuSelect {...props} />;
+  if ((!bubble && !triggerIcon) || props.multiple) return <select {...props} />;
+  return <BubbleMenuSelect {...props} triggerIcon={triggerIcon} />;
 }
 
-function BubbleMenuSelect({ value, defaultValue, onChange, disabled, className = '', children, title, id, style, ...rest }: Props) {
+function BubbleMenuSelect({ value, defaultValue, onChange, disabled, className = '', children, title, id, style, triggerIcon, ...rest }: Props) {
   const options = useMemo(() => readOptions(children), [children]);
   const [inner, setInner] = useState(() => String(value ?? defaultValue ?? options[0]?.value ?? ''));
   const current = value !== undefined ? String(value) : inner;
@@ -148,8 +148,10 @@ function BubbleMenuSelect({ value, defaultValue, onChange, disabled, className =
         onClick={() => setOpen(o => !o)}
         onKeyDown={onKey}
       >
-        <span className="bx-sel-v">{selected?.label ?? ''}</span>
-        <ChevronDown className="bx-sel-chev" aria-hidden="true" />
+        {triggerIcon ?? <>
+          <span className="bx-sel-v">{selected?.label ?? ''}</span>
+          <ChevronDown className="bx-sel-chev" aria-hidden="true" />
+        </>}
       </button>
       {open && pos && createPortal(
         <div

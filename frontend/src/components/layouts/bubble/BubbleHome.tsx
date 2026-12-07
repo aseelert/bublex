@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUp, CalendarPlus, FileUp, Mail, Mic, NotebookPen, Plus, Search, Users } from 'lucide-react';
 import TopNav from '../../common/TopNav';
@@ -144,13 +145,17 @@ export default function BubbleHome() {
 
   const [includePrivate, setIncludePrivate] = useIncludePrivate('home');
   const hidePersonal = useHidePersonalAccounts();
+  const [reload, setReload] = useState(0);
+  useAgentDataChanged(({ kinds }) => {
+    if (kinds.some((kind) => ['account', 'note', 'activity', 'opportunity'].includes(kind))) setReload((key) => key + 1);
+  });
   useEffect(() => {
     // The account list always carries personal accounts (unless hidden); the cross-account numbers leave them out
     getAccounts().then(setAccounts).catch(() => setAccounts([]));
     getAccountsHealth(undefined, includePrivate).then(setHealth).catch(() => setHealth({}));
     getActionItems(includePrivate ? { include_private: true } : undefined).then(setItems).catch(() => setItems([]));
     getOpportunities(includePrivate ? { include_private: true } : undefined).then(setOpps).catch(() => setOpps([]));
-  }, [includePrivate, hidePersonal]);
+  }, [includePrivate, hidePersonal, reload]);
   // Personal accounts take part in the bubbles, recent list and health counts only with "Include private"
   const shownAccounts = useMemo(() => (accounts ?? []).filter((a) => includePrivate || !a.is_personal), [accounts, includePrivate]);
 

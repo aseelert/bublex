@@ -25,6 +25,7 @@ import { useNotifications } from '../../hooks/useNotifications';
 import { getOpportunitiesSummary, type OpportunitiesSummary } from '../../services/api';
 import { DEFAULT_STALE_DAYS } from '../../utils/opportunity/pipeline';
 import { opportunitiesSubtitle } from '../../utils/opportunity/staleBadge';
+import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { compactMoney } from '../settings/sections/PipelineViews';
 
 export default function OpportunitiesPage() {
@@ -51,6 +52,12 @@ export default function OpportunitiesPage() {
     getOpportunitiesSummary({ stale_days: staleDays, ...(includePrivate ? { include_private: true } : {}) }).then(setSummary).catch(() => { /* tiles stay as they are */ });
   }, [staleDays, includePrivate]);
   useEffect(() => { loadSummary(); }, [loadSummary]);
+  useAgentDataChanged(({ kinds }) => {
+    if (kinds.includes('opportunity')) {
+      loadSummary();
+      setReloadKey((key) => key + 1);
+    }
+  });
 
   const open = summary?.open;
   const won = summary?.outcomes?.won;

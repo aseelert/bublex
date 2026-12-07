@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, ArrowLeft, CalendarCheck, ChevronRight, ExternalLink, FileText, Lock, Save, Check, Target } from 'lucide-react';
 import {
@@ -62,6 +63,7 @@ export default function OpportunityPage({ embedded = false, opportunityId, onClo
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [reload, setReload] = useState(0);
   const bubble = useLayoutContext().layout === 'bubble';
   const [oppNotes, setOppNotes] = useState<Note[]>([]);
   const noteKey = (opp?.note_ids ?? []).join(',');
@@ -86,7 +88,12 @@ export default function OpportunityPage({ embedded = false, opportunityId, onClo
       .then((o) => { if (!cancelled) apply(o); })
       .catch(() => { if (!cancelled) setLoadError(true); });
     return () => { cancelled = true; };
-  }, [id, apply]);
+  }, [id, apply, reload]);
+
+  useAgentDataChanged(({ kinds, accountIds }) => {
+    if (!kinds.includes('opportunity') || saving || (opp && accountIds.length && !accountIds.includes(opp.account_id))) return;
+    if (!opp || JSON.stringify(draft) === JSON.stringify(toDraft(opp))) setReload((key) => key + 1);
+  });
 
   const shell = (children: ReactNode, mainClass = 'max-w-3xl mx-auto px-6 py-6 space-y-5') => (
     <div className={embedded ? 'flex-1 min-w-0 min-h-0 h-full overflow-y-auto bg-apple-gray-50' : 'min-h-screen bg-apple-gray-50'}>

@@ -29,7 +29,7 @@ import type { AgentSize } from '../../utils/agent/agentFormat';
 import { appendDictation, nextSize } from '../../utils/agent/agentFormat';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import { formatDuration } from '../notes/voiceUtils';
-import BxSelect from '../common/BxSelect';
+import VoiceLanguageMenu from './VoiceLanguageMenu';
 
 export interface AccountChatMessage {
   role: 'user' | 'assistant';
@@ -276,9 +276,10 @@ export default function AccountChatBubble(p: Props) {
             {voice.availability !== 'off' && (
               <>
                 {voice.phase === 'idle' && voice.availability === 'idle' && (
-                  <BxSelect value={voiceLanguage} onChange={(e) => { setVoiceLanguage(e.target.value); localStorage.setItem('bublex.agent.voiceLang', e.target.value); }} aria-label="Spoken language" title="Spoken language" className="bx-ac-lang">
-                    <option value="">Auto</option><option value="de">DE</option><option value="en">EN</option>
-                  </BxSelect>
+                  <VoiceLanguageMenu value={voiceLanguage} onChange={(value) => {
+                    setVoiceLanguage(value);
+                    localStorage.setItem('bublex.agent.voiceLang', value);
+                  }} />
                 )}
                 {voice.phase === 'recording' ? (
                   <>

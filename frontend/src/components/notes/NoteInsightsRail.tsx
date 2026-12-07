@@ -41,6 +41,7 @@ import { getProductHighlights, createProductHighlight, deleteProductHighlight, t
 import { getOpportunities, createOpportunity, updateOpportunity, type Opportunity } from '../../services/api/opportunities.api';
 import { getLinkIconInfo } from '../../utils/ui';
 import { noteIndexLabel } from '../../utils/indexing/indexHealth';
+import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import ModalDialog from '../common/ModalDialog';
 import { useDialogClose, useEscapeClose } from '../../hooks/useDialogClose';
 import UnsavedChangesDialog from '../common/UnsavedChangesDialog';
@@ -339,6 +340,13 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
     if (!note?.id) return;
     getActionItems({ note_id: note.id, limit: 100 }).then(setActionItems).catch(() => {});
   };
+
+  useAgentDataChanged((change) => {
+    if (!note || (change.accountIds.length && !change.accountIds.includes(note.account_id) && !change.noteIds.includes(note.id))) return;
+    if (change.kinds.includes('note')) loadLinks();
+    if (change.kinds.includes('activity')) loadActionItems();
+    if (change.kinds.includes('opportunity')) loadExtOpps();
+  });
 
   // an activity drafted from this note was saved → refresh the Action Items box
   useEffect(() => {

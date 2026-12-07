@@ -120,8 +120,7 @@ every match with a hint to narrow it down by id.
 Notes assigned to a person are the notes they are explicitly linked to. Set `include_account_notes: true` on
 `bublex_get_person_overview` to also get the newest notes of all their accounts.
 
-Answers are compact: notes and activities show a short preview and names, not full records. **Sensitive notes never
-show a preview**; `bublex_get_note` returns the full text. Pass `compact: false` to the list tools for full rows.
+Notes and activities show a short preview and names in compact results. Pass `compact: false` to the list tools for full rows. For ordinary notes, `bublex_get_note` returns the full text by default. To read a long note in sections, pass `content_limit` and use the returned `next_content_offset` as `content_offset` on the next call. Sensitive notes leave the content and preview fields empty.
 
 ## Good to know
 

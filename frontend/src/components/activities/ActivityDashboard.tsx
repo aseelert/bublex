@@ -2,6 +2,7 @@ import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -190,6 +191,11 @@ function ActivityDashboard() {
     if (!filtersLoaded) return;
     loadActionItems();
   }, [filterAccountIds, filterPersonIds, orderBy, showArchived, includePrivate, filtersLoaded]);
+
+  useAgentDataChanged(({ kinds }) => {
+    if (filtersLoaded && kinds.includes('activity')) void loadActionItems();
+    if (kinds.includes('account') || kinds.includes('person')) void loadData();
+  });
 
   const loadData = async () => {
     try {
