@@ -100,7 +100,7 @@ When **My AI Bubbler** is switched on (Settings → Admin → Features, *Agent c
 - **Time period chips** above the input: All time, Last week, Last month, Last 3 months or Custom… (calendar). The period is sent with every question, so "what happened" means that period.
 - **Starter questions are about the account**, with its real name: *What is open this week?*, *Opportunity status*, *Catch me up*, *Prepare my next meeting*, *Who is who?*, *Risks and blockers*, *Write a follow-up*, *Create an activity*.
 - The top bar is dark indigo with white icons and is titled "<account name> Bubbler", so you can tell it from My AI Bubbler.
-- When both are open, the Account Bubbler sits to the left of My AI Bubbler and never covers it. Opening it shrinks My AI Bubbler to its compact size (it returns to its size when you close the Account Bubbler); in a narrow window the Account Bubbler sits on top at the right instead.
+- When both are open, they are stacked at the right edge: the Account Bubbler on top, My AI Bubbler below it, and neither covers the other or the round button. Opening the Account Bubbler shrinks My AI Bubbler to its compact size; it returns to its size when you close the Account Bubbler.
 - Its chat history is kept per account, in this browser.
 - With the feature off, or in the Insights layout, the Chat button opens the older note-search chat.
 - Not offered in an account chat: searches across accounts, people and customer contact lists, reports, merging, and creating or deleting accounts.

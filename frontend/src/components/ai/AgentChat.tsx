@@ -146,8 +146,9 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
   // Open Account Bubbler: tell My AI Bubbler, which then shrinks to compact and returns to its size afterwards
   useEffect(() => {
     if (!acct) return undefined;
+    document.documentElement.dataset.acctOpen = '1';
     window.dispatchEvent(new CustomEvent('bublex:account-bubbler', { detail: { open: true } }));
-    return () => { window.dispatchEvent(new CustomEvent('bublex:account-bubbler', { detail: { open: false } })); };
+    return () => { delete document.documentElement.dataset.acctOpen; window.dispatchEvent(new CustomEvent('bublex:account-bubbler', { detail: { open: false } })); };
   }, [acct]);
   const sizeBeforeAcct = useRef<AgentSize | null>(null);
   useEffect(() => {
