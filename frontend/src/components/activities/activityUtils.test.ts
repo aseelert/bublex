@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { ARCHIVED_GROUP_KEY, archivedLabel, completedLabel, addMinutes, describeDue, dueModeOf, dueSummary, durationLabel, endOptions, quickDates, shiftEnd, startOptions, timeOptions, dueTimesError, dueTimesFor, formatDueTime, groupItems, isDueThisWeek, isOverdue } from './activityUtils';
+import { ARCHIVED_GROUP_KEY, archivedLabel, completedLabel, addMinutes, describeDue, dueModeOf, dueSummary, durationLabel, endOptions, quickDates, shiftEnd, startOptions, timeOptions, dueTimesError, dueTimesFor, formatDueTime, groupItems, GROUP_PAGE_SIZE, visibleItems, isDueThisWeek, isOverdue } from './activityUtils';
 import type { ActionItem } from '../../types';
 
 const day = (offset: number) => {
@@ -27,7 +27,7 @@ describe('archived activities', () => {
 
   it('get their own group at the end whatever the grouping', () => {
     const items = [item(1, { due_date: day(-3) }), item(2, { is_archived: true, due_date: day(-3) }), item(3, { status: 'completed' })];
-    for (const by of ['none', 'due', 'status', 'owner'] as const) {
+    for (const by of ['none', 'due', 'status', 'owner', 'account'] as const) {
       const groups = groupItems(items, by);
       const last = groups[groups.length - 1];
       expect(last.key).toBe(ARCHIVED_GROUP_KEY);
@@ -127,5 +127,21 @@ describe('Outlook-style time picker helpers', () => {
     expect(dueSummary('2026-10-21', false, '10:00', '11:30')).toBe('Wed 21 Oct, 10:00 to 11:30 (1 h 30 min)');
     expect(dueSummary('2026-10-21', true, '', '')).toBe('Wed 21 Oct, all day');
     expect(dueSummary('', true, '', '')).toBe('');
+  });
+});
+
+describe('grouping per account and paging', () => {
+  const mk = (id: number, account_id: number, status: ActionItem['status'] = 'open') => item(id, { account_id, status });
+  it('stacks open items per account, the account with most open items first, done items last in its stack', () => {
+    const groups = groupItems([mk(1, 2), mk(2, 2, 'completed'), mk(3, 2), mk(4, 1), mk(5, 3, 'completed')], 'account', (id) => `Acct ${id}`);
+    expect(groups.map((g) => g.label)).toEqual(['Acct 2', 'Acct 1', 'Acct 3']);
+    expect(groups[0].items.map((i) => i.id)).toEqual([1, 3, 2]);
+    expect(groups[0].hint).toBe('2 open · 1 done');
+  });
+  it('lists one page of items per group and all of them on request', () => {
+    const items = Array.from({ length: 40 }, (_, n) => n);
+    expect(visibleItems(items, undefined)).toHaveLength(GROUP_PAGE_SIZE);
+    expect(visibleItems(items, 30)).toHaveLength(30);
+    expect(visibleItems(items, 99)).toHaveLength(40);
   });
 });

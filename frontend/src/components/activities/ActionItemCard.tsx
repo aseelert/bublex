@@ -16,6 +16,7 @@ import { highlightProductNames, highlightDates } from '../../utils/formatting';
 import { wrapAccountNamesWithBlur, getAccountBrand } from '../../utils/account';
 import { Avatar, getRoleLabel } from './PersonAvatar';
 import AiBubbles from '../common/AiBubbles';
+import StatusMenu from './StatusMenu';
 import { DUE_TONE_CLASS, STATUS_META, archivedLabel, completedLabel, describeDue, formatDueTime, nextStatus } from './activityUtils';
 
 interface ActionItemCardProps {
@@ -201,9 +202,7 @@ function ActionItemCard({
               className="flex flex-wrap items-center gap-1.5 mt-2 text-xs"
               onClick={(e) => e.stopPropagation()}
             >
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-medium ${status.tint} ${status.text}`}>
-                {status.label}
-              </span>
+              <StatusMenu status={item.status} onChange={(next) => onStatusChange(item.id, next)} />
               {archived && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-apple-gray-100 text-apple-gray-600 text-[11px] font-medium">
                   <Archive className="w-3 h-3" />

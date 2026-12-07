@@ -33,7 +33,7 @@ Switch between the two views in the header.
 === "List"
     One row per activity: a status circle (click to move it to the next status), the title, a short description, the due date in plain words (*Today*, *Tomorrow*, *5 days overdue*), the account and the linked notes. The owners are always shown on the right, or an amber **Unassigned** marker.
 
-    **Group** the list by *Due date* (Overdue, Today, This week, Later, No due date, Done), *Status* or *Owner*. Each group can be folded; *Done* starts folded so open work is on top. In the Bubble layout every date group sits in its own coloured panel, and the AI, calendar, archive and delete buttons of a card appear when you point at it.
+    **Group** the list by *Due date* (Overdue, Today, This week, Later, No due date, Done), *Status*, *Owner* or *Account*. With *Account* every account is its own stack, the one with the most open work first, open and in-progress activities on top and completed ones at the end of the stack. Each group can be folded; *Done* starts folded so open work is on top. In the Bubble layout every date group sits in its own coloured panel, and the AI, calendar, archive and delete buttons of a card appear when you point at it.
 
     With **Group = None** and **Sort = My order** you can drag rows into your own order. The order is saved.
 
@@ -49,8 +49,9 @@ The toolbar filters are remembered between sessions.
 | **Search** | Finds activities by title, description and owner names. All words must match. |
 | **Owner** | Opens the person picker (below). Pick one or more people, or **Unassigned**. |
 | **Account** | Pick one or more accounts. |
-| **Group** | None, Due date, Status or Owner (list view). |
+| **Group** | None, Due date, Status, Owner or Account (list view). |
 | **Sort** | *My order*, *Due date* (soonest first) or *Newest*. |
+| **Archive done (N)** | Moves every completed and cancelled activity in the current list to the archive in one click. An *Undo* message lets you bring them back. |
 | **Show archived** | Also lists archived activities. Off by default. |
 | **Include private** | Also lists activities of [personal accounts](sensitive-notes.md). They sit in their own **Private** box at the end of every group (and of every board column), so you always see what is private. Off by default. |
 
@@ -82,6 +83,14 @@ Click **New activity** (or **Add** in a note's Action items tile). The same edit
 9. **Save** keeps the editor open; **Save & close** closes it.
 
 Closing with unsaved changes asks **Keep editing**, **Discard changes** or **Save and close**. When you opened the activity from a note, closing takes you back to that note.
+
+### Change the state in the list
+
+Click the state next to an activity (for example **Open**) to get a small menu with Open, In progress, Completed and Cancelled. The round button on the left still moves to the next state with one click.
+
+### Long lists
+
+Every group shows its first 15 activities. **Show next 15** adds the next page, **Show all** lists the rest. When completed work piles up, use **Archive done** (like archiving a finished Trello column) and turn on **Show archived** when you need it again. Auto-archive of old completed activities in the admin settings does the same by itself.
 
 ### Archive an activity
 
