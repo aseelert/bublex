@@ -99,6 +99,8 @@ When **My AI Bubbler** is switched on (Settings → Admin → Features, *Agent c
 
 - **Time period chips** above the input: All time, Last week, Last month, Last 3 months or Custom… (calendar). The period is sent with every question, so "what happened" means that period.
 - **Starter questions are about the account**, with its real name: *What is open this week?*, *Opportunity status*, *Catch me up*, *Prepare my next meeting*, *Who is who?*, *Risks and blockers*, *Write a follow-up*, *Create an activity*.
+- Next to the chips a counter shows **how many notes fall in the chosen period** (for example *10 of 37 notes*).
+- While both Bubblers are open, each has a **reduce** button (arrow up) in its top bar: it folds that Bubbler to its top bar and the other one uses the freed height. Click again to expand.
 - The top bar is dark indigo with white icons and is titled "<account name> Bubbler", so you can tell it from My AI Bubbler.
 - When both are open, they are stacked at the right edge: the Account Bubbler on top, My AI Bubbler below it, and neither covers the other or the round button. Opening the Account Bubbler shrinks My AI Bubbler to its compact size; it returns to its size when you close the Account Bubbler.
 - Its chat history is kept per account, in this browser.

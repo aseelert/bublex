@@ -108,3 +108,12 @@ html[data-layout="bubble"][data-bubbler-open][data-acct-open] aside.bx-bubbler:n
   right:20px;top:auto;bottom:calc(var(--bx-fab-bottom,20px) + 68px);height:var(--bx-stack-h);max-height:none}
 html[data-layout="bubble"][data-bubbler-open][data-acct-open] aside.bx-acct[data-size="wide"]{width:736px}
 html[data-layout="bubble"][data-bubbler-open][data-acct-open] aside.bx-acct[data-size="full"]{width:1100px}
+
+html[data-layout="bubble"] aside.bx-acct .bx-ac-count{margin-left:auto;font:600 12px var(--bx-text);color:var(--bx-acc-ink);background:var(--bx-acc2);border-radius:13px;padding:0 10px;height:24px;line-height:24px;white-space:nowrap}
+/* reduce to the top bar: the other Bubbler takes the freed height */
+html[data-layout="bubble"] aside.bx-bubbler.is-min > :not(header){display:none}
+html[data-layout="bubble"] aside.bx-bubbler.is-min{height:54px !important;min-height:0}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-acct-min]{--bx-stack-big:calc(100vh - var(--bx-fab-bottom,20px) - 68px - 12px - 12px - 54px - 12px)}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-bubbler-min]{--bx-stack-big:calc(100vh - var(--bx-fab-bottom,20px) - 68px - 12px - 12px - 54px - 12px)}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-acct-min]:not([data-bubbler-min]) aside.bx-bubbler:not(.bx-acct){height:var(--bx-stack-big)}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-bubbler-min]:not([data-acct-min]) aside.bx-acct{height:var(--bx-stack-big)}

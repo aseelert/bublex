@@ -30,7 +30,9 @@ import { SIZE_WIDTH, appendDictation, buildNameIndex, modelHint, nextSize, parse
 import { DateRangePicker, formatDateRangeDisplay } from '../common/DateRangePicker';
 import { ALL_TIME, CHAT_RANGE_CHIPS, rangeFromPickerPreset, resolveChatRange } from '../../utils/ai/chatDateRange';
 import type { ChatDateRange } from '../../utils/ai/chatDateRange';
-import { Calendar } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp } from 'lucide-react';
+import { listAccountNotes } from '../../services/api/ai-chat.api';
+import { filterNotesByRange } from '../../utils/ai/chatDateRange';
 import { CopyButton, Markdown, Sources, StepGroup } from './AgentParts';
 import AgentConfirm from './AgentConfirm';
 import ModelMenu from './ModelMenu';
@@ -100,6 +102,30 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
   // Account Bubbler: the time period the questions are about (the same chips as the older account chat)
   const [dateRange, setDateRange] = useState<ChatDateRange>(ALL_TIME);
   const [showPicker, setShowPicker] = useState(false);
+  const [acctNotes, setAcctNotes] = useState<{ created_at: string; due_date?: string | null }[] | null>(null);
+  // Collapse to the top bar (only offered while both Bubblers are open, so the other one gets the space)
+  const [collapsed, setCollapsed] = useState(false);
+  const [bothOpen, setBothOpen] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const read = () => setBothOpen(root.dataset.acctOpen === '1' && root.dataset.bubblerOpen !== undefined);
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(root, { attributes: true, attributeFilter: ['data-acct-open', 'data-bubbler-open'] });
+    return () => mo.disconnect();
+  }, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    const key = acct ? 'acctMin' : 'bubblerMin';
+    if (open && collapsed && bothOpen) root.dataset[key] = '1'; else delete root.dataset[key];
+    return () => { delete root.dataset[key]; };
+  }, [open, collapsed, bothOpen, acct]);
+  useEffect(() => {
+    if (!acct) return;
+    let alive = true;
+    listAccountNotes(accountId!, false).then((d) => { if (alive) setAcctNotes(d.notes as { created_at: string; due_date?: string | null }[]); }).catch(() => { if (alive) setAcctNotes([]); });
+    return () => { alive = false; };
+  }, [acct, accountId]);
   const [stopping, setStopping] = useState(false);
   const [liveSteps, setLiveSteps] = useState<AgentStep[]>([]);
   const activeRun = useRef<{ controller: AbortController; id?: string; stopping: boolean } | null>(null);
@@ -365,7 +391,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
       )}
 
       {open && (
-        <aside data-size={size} className={bx ? `bx-bubbler${acct ? ' bx-acct' : ''}` : `fixed bottom-3 right-3 top-3 z-50 flex max-w-full flex-col overflow-hidden rounded-2xl border border-apple-gray-200 bg-surface shadow-2xl ring-1 ring-black/5 transition-[width] duration-200 ${SIZE_WIDTH[size]}`}>
+        <aside data-size={size} className={bx ? `bx-bubbler${acct ? ' bx-acct' : ''}${collapsed && bothOpen ? ' is-min' : ''}` : `fixed bottom-3 right-3 top-3 z-50 flex max-w-full flex-col overflow-hidden rounded-2xl border border-apple-gray-200 bg-surface shadow-2xl ring-1 ring-black/5 transition-[width] duration-200 ${SIZE_WIDTH[size]}`}>
           {bx ? (
             <header className="bx-bh">
               <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true" className="bx-mark"><circle cx="17" cy="21" r="14" className="bx-mark-a" /><circle cx="29.5" cy="9.5" r="6.5" className="bx-mark-b" /><circle cx="12" cy="17" r="3.2" fill="#fff" /></svg>
@@ -386,6 +412,11 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
               <button onClick={() => setSize(nextSize(size))} className="bx-ic" title={`Size: ${size} (click to change)`} aria-label="Change size">
                 {size === 'full' ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
+              {bothOpen && (
+                <button onClick={() => setCollapsed(!collapsed)} className="bx-ic" title={collapsed ? 'Expand' : 'Reduce to the top bar'} aria-label={collapsed ? 'Expand' : 'Reduce to the top bar'}>
+                  {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+                </button>
+              )}
               <button onClick={() => (acct ? onClose?.() : setOpen(false))} className="bx-ic" title="Close" aria-label="Close"><X className="h-4 w-4" /></button>
             </header>
           ) : (
@@ -565,6 +596,11 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                     <button type="button" onClick={() => setShowPicker(true)} className={`bx-ac-chip ${dateRange.preset === 'custom' ? 'is-on' : ''}`}>
                       {dateRange.preset === 'custom' ? formatDateRangeDisplay('custom', { start: dateRange.start, end: dateRange.end }) : 'Custom…'}
                     </button>
+                    {acctNotes && (
+                      <span className="bx-ac-count" title="Notes of this account dated in the chosen period (the model reads them with its tools)">
+                        {filterNotesByRange(acctNotes as { created_at: string; due_date?: string | null }[], dateRange).length} of {acctNotes.length} notes
+                      </span>
+                    )}
                   </div>
                 )}
                 {noteCtx && (
