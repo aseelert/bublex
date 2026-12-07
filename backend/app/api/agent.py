@@ -41,6 +41,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import features
 from app.database import SessionLocal, get_db
+from app.models.account import Account
 from app.services import agent_providers, agent_service, bob_shell
 from app.services.ollama_service import OllamaService
 
@@ -60,6 +61,7 @@ class ChatBody(BaseModel):
     transcript: List[Dict[str, Any]]
     approved: Optional[bool] = None
     customers: Optional[List[Dict[str, Any]]] = None  # ticked customer candidates: {name, email, customer_id?}
+    account_id: Optional[int] = None  # Account Bubbler: every tool call is pinned to this one account (404 when unknown)
     include_private: bool = False  # this turn's cross-account tool calls also see personal accounts (default: left out)
 
 
@@ -123,10 +125,14 @@ def status(db: Session = Depends(get_db)):
 
 
 def _run_chat(db: Session, provider: Dict[str, Any], body: ChatBody, **options: Any) -> Dict[str, Any]:
+    if body.account_id is not None and not db.query(Account.id).filter(Account.id == body.account_id).first():
+        raise HTTPException(status_code=404, detail="Account not found")
     token = agent_service.INCLUDE_PRIVATE.set(body.include_private)
+    scope_token = agent_service.ACCOUNT_SCOPE.set(body.account_id)
     try:
         result = agent_service.run(db, provider, body.transcript, body.approved, body.customers, **options)
     finally:
+        agent_service.ACCOUNT_SCOPE.reset(scope_token)
         agent_service.INCLUDE_PRIVATE.reset(token)
     result["provider"] = {"id": provider["id"], "name": provider["name"], "model": provider["model"], "external": provider["external"]}
     return result

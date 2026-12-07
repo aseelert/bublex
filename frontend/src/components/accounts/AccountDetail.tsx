@@ -18,7 +18,7 @@ import { getLinkIconInfo, separateOpportunitiesAndLinks } from '../../utils/ui';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
 import NoteCard from '../notes/NoteCard';
 import NoteEditor from '../notes/editor/NoteEditor';
-import AIChat from '../ai/AIChat';
+import AccountBubbler from '../ai/AccountBubbler';
 import NoteViewer from '../notes/NoteViewer';
 import ModalDialog from '../common/ModalDialog';
 import { useEscapeClose } from '../../hooks/useDialogClose';
@@ -822,7 +822,7 @@ function AccountDetail() {
       {showChat && account && (
         <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="w-full max-w-4xl h-[80vh]">
-            <AIChat accountId={account.id} onClose={() => setShowChat(false)} />
+            <AccountBubbler accountId={account.id} onClose={() => setShowChat(false)} />
           </div>
         </div>
       )}

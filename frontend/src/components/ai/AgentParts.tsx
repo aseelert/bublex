@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ChevronRight } from 'lucide-react';
+import { Check, ChevronRight, Copy } from 'lucide-react';
+import MdLink from '../common/MdLink';
 import type { AgentStep } from '../../services/api/agent.api';
 import { argsSummary, extractSources, jqLines, parseResult, resultHeadline } from '../../utils/agent/agentFormat';
 import type { SourceLink } from '../../utils/agent/agentFormat';
@@ -37,12 +38,30 @@ export function JsonView({ text }: { text: string | undefined }) {
   );
 }
 
-/** Arguments and results as a small formatted block with a label. */
-export function Block({ label, children }: { label: string; children: React.ReactNode }) {
+/** Copy button that shows on hover of its (relative, `group`) parent; the text is copied as given. */
+export function CopyButton({ text, className = '', label = 'Copy' }: { text: string; className?: string; label?: string }) {
+  const [done, setDone] = useState(false);
+  const copy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    void navigator.clipboard?.writeText(text).then(() => { setDone(true); window.setTimeout(() => setDone(false), 1500); });
+  };
+  return (
+    <button type="button" onClick={copy} title={done ? 'Copied' : label} aria-label={label}
+      className={`absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-md border border-apple-gray-200 bg-surface text-apple-gray-500 opacity-0 shadow-sm transition-opacity hover:text-apple-gray-900 focus:opacity-100 group-hover:opacity-100 ${className}`}>
+      {done ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+    </button>
+  );
+}
+
+/** Arguments and results as a small formatted block with a label; `copyText` adds a hover copy button. */
+export function Block({ label, children, copyText }: { label: string; children: React.ReactNode; copyText?: string }) {
   return (
     <div>
       <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-apple-gray-400">{label}</div>
-      <div className="max-h-72 overflow-auto rounded-md border border-apple-gray-200 bg-surface p-2">{children}</div>
+      <div className="group relative max-h-72 overflow-auto rounded-md border border-apple-gray-200 bg-surface p-2">
+        {copyText ? <CopyButton text={copyText} label={`Copy ${label.toLowerCase()}`} /> : null}
+        {children}
+      </div>
     </div>
   );
 }
@@ -65,8 +84,8 @@ export function StepRow({ step }: { step: AgentStep }) {
       </button>
       {open && (
         <div className="ml-4 mt-1 mb-1.5 space-y-1.5">
-          <Block label="Arguments"><JsonView text={JSON.stringify(step.arguments)} /></Block>
-          <Block label="Result">
+          <Block label="Arguments" copyText={JSON.stringify(step.arguments, null, 2)}><JsonView text={JSON.stringify(step.arguments)} /></Block>
+          <Block label="Result" copyText={step.running || step.declined ? undefined : (step.result ?? '')}>
             {step.running ? <span className="text-[11px] text-apple-gray-500">Running…</span> : step.declined ? <span className="text-[11px] text-apple-gray-500">Cancelled before running.</span> : <JsonView text={step.result} />}
           </Block>
         </div>
@@ -99,7 +118,7 @@ export function Markdown({ text }: { text: string }) {
         ol: (p) => <ol className="my-1.5 list-decimal space-y-0.5 pl-5 marker:text-apple-gray-400" {...p} />,
         li: (p) => <li className="pl-0.5" {...p} />,
         strong: (p) => <strong className="font-semibold text-apple-gray-900" {...p} />,
-        a: (p) => <a className="text-orange-600 underline decoration-orange-300 underline-offset-2 hover:text-orange-700" target="_blank" rel="noreferrer" {...p} />,
+        a: ({ href, children }) => <MdLink href={href} className="text-orange-600 underline decoration-orange-300 underline-offset-2 hover:text-orange-700">{children}</MdLink>,
         hr: () => <hr className="my-2 border-apple-gray-200" />,
         blockquote: (p) => <blockquote className="my-2 border-l-2 border-orange-300 pl-3 text-apple-gray-600" {...p} />,
         code: ({ className, children, ...rest }) => (className

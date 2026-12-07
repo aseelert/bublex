@@ -92,3 +92,20 @@ The local model gets a day-to-day set of up to 25 tools, because small models ch
 - Live chat uses `POST /api/agent/chat/stream` and sends one JSON event per line. Stop an active run with `POST /api/agent/chat/stream/{run_id}/stop`, using the ID from the stream's first event.
 - The chat calls the MCP tool handlers inside the backend; there is no extra MCP tool for it.
 - Feature flag `agent_chat`, default off.
+
+## Account Bubbler (the chat of one account)
+
+When **My AI Bubbler** is switched on (Settings → Admin → Features, *Agent chat*) and you use the Bubble layout, the **Chat** button of an account opens the **Account Bubbler**. It is the same assistant as My AI Bubbler (tools, steps, confirmation cards, model menu, chat history, copy buttons), but it only knows **this one account**: every question is about it, and every tool call is limited to its notes, activities, people and opportunities. It cannot read or change other accounts, even if the model tries.
+
+- **Time period chips** above the input: All time, Last week, Last month, Last 3 months or Custom… (calendar). The period is sent with every question, so "what happened" means that period.
+- **Starter questions are about the account**, written for "this account" (no name in the input, so the screen-sharing mask never blurs your question): *What is open this week?*, *Opportunity status*, *Catch me up*, *Prepare my next meeting*, *Who is who?*, *Risks and blockers*, *Write a follow-up*, *Create an activity*.
+- Next to the chips a counter shows **how many notes fall in the chosen period** (for example *10 of 37 notes*).
+- While both Bubblers are open, each has a **reduce** button (arrow up) in its top bar: it folds that Bubbler to its top bar and the other one uses the freed height. Click again to expand.
+- The starter questions are dark like the top bar and sit at the top. In both Bubblers, **Clear chat** (it empties the window and the model forgets the chat; the conversation stays in the history list) is now next to the language and microphone buttons at the end of the input, and the keyboard hint is gone.
+- The top bar is dark indigo with white icons and is titled "<account name> Bubbler", so you can tell it from My AI Bubbler.
+- When both are open, they are stacked at the right edge: the Account Bubbler on top, My AI Bubbler below it, and neither covers the other or the round button. Opening the Account Bubbler shrinks My AI Bubbler to its compact size; it returns to its size when you close the Account Bubbler.
+- Its chat history is kept per account, in this browser.
+- With the feature off, or in the Insights layout, the Chat button opens the older note-search chat.
+- Not offered in an account chat: searches across accounts, people and customer contact lists, reports, merging, and creating or deleting accounts.
+
+*For developers / MCP:* `POST /api/agent/chat` and `/api/agent/chat/stream` take an optional `account_id` (404 when unknown). The server pins `account_id` on every tool call, hides cross-account tools and refuses notes, activities and opportunities of another account. No new MCP tool.

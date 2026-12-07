@@ -79,6 +79,8 @@ interface AgentChatBody {
   customers?: CustomerCandidate[];
   /** Cross-account questions may use personal accounts (needs backend support; ignored otherwise). */
   include_private?: boolean;
+  /** Account Bubbler: every tool call is limited to this account. */
+  account_id?: number;
 }
 
 type AgentChatEvent =

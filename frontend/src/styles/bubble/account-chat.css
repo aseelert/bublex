@@ -74,3 +74,74 @@ html[data-layout="bubble"] .bx-acchat .bx-ac-notedate{font-variant-numeric:tabul
 
 /* Composer: the model pill shows its whole name, the language picker is a small pill like the others */
 html[data-layout="bubble"] .bx-acchat .bx-composer .ai-model-pill{max-width:min(260px,55%) !important;flex:none;white-space:nowrap}
+
+/* ============================================================================
+   Account Bubbler (AgentChat with an account): same panel as My AI Bubbler, in the account's colours.
+   - transparent dialog wrapper, like the older account chat
+   - a dark indigo top bar with white icons, so it is never mistaken for My AI Bubbler
+   - it sits left of My AI Bubbler while that one is open (data-bubbler-open on <html>), never over it
+   ============================================================================ */
+html[data-layout="bubble"] div.fixed.inset-0[class]:has(> div > aside.bx-acct),
+html[data-layout="bubble"] div.fixed.inset-0 > div[class]:has(> aside.bx-acct),
+html[data-layout="bubble"] div.fixed.inset-0 > div[class]:has(> div > aside.bx-acct){
+  background:transparent !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;pointer-events:none}
+html[data-layout="bubble"] aside.bx-bubbler.bx-acct{pointer-events:auto;z-index:61;--bx-acc:#6D5BF6;--bx-acc2:#ECE9FF;--bx-acc-ink:#3B2FB5}
+html[data-layout="bubble"] aside.bx-acct .bx-bh{background:linear-gradient(135deg,#16142B 0%,#2E2468 100%);color:#fff;border-radius:26px 26px 0 0}
+html[data-layout="bubble"] aside.bx-acct .bx-title{color:#fff}
+html[data-layout="bubble"] aside.bx-acct .bx-ic{color:rgba(255,255,255,.88)}
+html[data-layout="bubble"] aside.bx-acct .bx-ic:hover,
+html[data-layout="bubble"] aside.bx-acct .bx-ic.is-on{background:rgba(255,255,255,.18);color:#fff}
+html[data-layout="bubble"] aside.bx-acct .bx-mark-a{fill:#fff}
+html[data-layout="bubble"] aside.bx-acct .bx-mark-b{fill:#B7ADFF}
+html[data-layout="bubble"] aside.bx-acct .bx-mark circle:nth-child(3){fill:#2E2468}
+html[data-layout="bubble"] aside.bx-acct .bx-pill{background:rgba(255,255,255,.16);color:#fff}
+html[data-layout="bubble"] aside.bx-acct .bx-pill.is-on{background:rgba(110,231,183,.25);color:#C9FBE5}
+html[data-layout="bubble"] aside.bx-acct .bx-title{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html[data-layout="bubble"] aside.bx-acct .bx-acct-name{color:#fff}
+html[data-layout="bubble"] aside.bx-acct .bx-me{background:#4F46E5;color:#fff}
+
+/* Both open: stacked at the right edge, the Account Bubbler on top and My AI Bubbler below it, above the launcher. */
+html[data-layout="bubble"][data-bubbler-open][data-acct-open]{--bx-stack-h:calc((100vh - var(--bx-fab-bottom,20px) - 68px - 12px - 12px) / 2)}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open] aside.bx-acct{
+  right:20px;left:auto;bottom:auto;top:12px;height:var(--bx-stack-h);max-height:none;max-width:calc(100vw - 40px);z-index:62}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open] aside.bx-bubbler:not(.bx-acct){
+  right:20px;top:auto;bottom:calc(var(--bx-fab-bottom,20px) + 68px);height:var(--bx-stack-h);max-height:none}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open] aside.bx-acct[data-size="wide"]{width:736px}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open] aside.bx-acct[data-size="full"]{width:1100px}
+
+html[data-layout="bubble"] aside.bx-acct .bx-ac-count{margin-left:auto;font:600 12px var(--bx-text);color:var(--bx-acc-ink);background:var(--bx-acc2);border-radius:13px;padding:0 10px;height:24px;line-height:24px;white-space:nowrap}
+/* reduce to the top bar: the other Bubbler takes the freed height */
+html[data-layout="bubble"] aside.bx-bubbler.is-min > :not(header){display:none}
+html[data-layout="bubble"] aside.bx-bubbler.is-min{height:54px !important;min-height:0}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-acct-min]{--bx-stack-big:calc(100vh - var(--bx-fab-bottom,20px) - 68px - 12px - 12px - 54px - 12px)}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-bubbler-min]{--bx-stack-big:calc(100vh - var(--bx-fab-bottom,20px) - 68px - 12px - 12px - 54px - 12px)}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-acct-min]:not([data-bubbler-min]) aside.bx-bubbler:not(.bx-acct){height:var(--bx-stack-big)}
+html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-bubbler-min]:not([data-acct-min]) aside.bx-acct{height:var(--bx-stack-big)}
+
+/* the period chips of the Account Bubbler reuse the chip look of the older account chat */
+html[data-layout="bubble"] .bx-acct .bx-ac-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html[data-layout="bubble"] .bx-acct .bx-ac-cal{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-acct .bx-ac-chip{height:24px;padding:0 11px;border:0;border-radius:13px;background:var(--bx-soft);color:var(--bx-ink2);font:600 12px var(--bx-text);cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+html[data-layout="bubble"] .bx-acct .bx-ac-chip:hover:not(:disabled){background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-acct .bx-ac-chip.is-on{background:var(--bx-acc2);color:var(--bx-acc-ink);box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .bx-acct .bx-ac-chip:disabled{opacity:.45;cursor:default}
+html[data-layout="bubble"] aside.bx-acct .bx-ac-period{padding:0 2px 8px}
+html[data-layout="bubble"] aside.bx-acct .bx-bh .bx-pill{display:none}
+html[data-layout="bubble"] aside.bx-acct .bx-bh{padding-right:6px;gap:2px}
+
+/* Account Bubbler: dark starter cards like the header, white text */
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button,
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button:nth-child(even){background:linear-gradient(135deg,#16142B 0%,#2E2468 100%);border-radius:18px 18px 18px 6px}
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button:hover,
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button:nth-child(even):hover{background:linear-gradient(135deg,#221F45 0%,#3E3190 100%)}
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button > div:first-child,
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button:nth-child(even) > div:first-child{color:#fff}
+html[data-layout="bubble"] aside.bx-acct .bx-sugs > button > div + div{color:rgba(255,255,255,.72)}
+/* header: never clip the close button; the tool pill is only a number while both Bubblers are open */
+html[data-layout="bubble"] .bx-bh{padding-right:8px}
+html[data-layout="bubble"][data-acct-open] .bx-bubbler:not(.bx-acct) .bx-bh .bx-pill{flex:none;padding:0 8px}
+html[data-layout="bubble"] .bx-composer .bx-clear{width:28px;height:28px}
+
+/* the white-icon rule is for the dark top bar only: buttons in the composer keep the normal colours */
+html[data-layout="bubble"] aside.bx-acct .bx-composer .bx-ic{color:var(--bx-ink2)}
+html[data-layout="bubble"] aside.bx-acct .bx-composer .bx-ic:hover:not(:disabled){background:var(--bx-soft);color:var(--bx-ink)}

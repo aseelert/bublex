@@ -16,7 +16,7 @@ import { ArrowUp, Calendar, Check, ChevronDown, ChevronUp, Copy, FileText, Filte
 import AiBubbles from '../common/AiBubbles';
 import AiModelPill from '../common/AiModelPill';
 import PromptSelector from '../common/PromptSelector';
-import { Markdown } from './AgentParts';
+import { CopyButton, Markdown } from './AgentParts';
 import { DateRangePicker, formatDateRangeDisplay } from '../common/DateRangePicker';
 import { CHAT_RANGE_CHIPS, rangeFromPickerPreset } from '../../utils/ai/chatDateRange';
 import { germanDate } from '../../utils/noteMerge';
@@ -212,7 +212,10 @@ export default function AccountChatBubble(p: Props) {
           </div>
         )}
         {p.messages.map((m, i) => m.role === 'user' ? (
-          <div key={i} className="flex justify-end bx-row-me"><div className="bx-me whitespace-pre-wrap break-words">{m.content}</div></div>
+          <div key={i} className="group relative flex justify-end bx-row-me">
+            <CopyButton text={m.content} label="Copy question" className="!right-auto !top-0 left-0" />
+            <div className="bx-me whitespace-pre-wrap break-words">{m.content}</div>
+          </div>
         ) : (
           <div key={i} className="min-w-0 bx-row-ai group">
             <div className="bx-ai">
