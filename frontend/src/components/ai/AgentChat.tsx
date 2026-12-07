@@ -58,16 +58,16 @@ const SUGGESTIONS: { title: string; hint: string; prompt: string }[] = [
   { title: 'Write down a call', hint: 'New note with people and customers', prompt: 'Create a note on account ' },
 ];
 
-/** Starter questions of the Account Bubbler: the daily work on one account, phrased with its name. */
-const accountSuggestions = (name: string): { title: string; hint: string; prompt: string }[] => [
-  { title: 'What is open this week?', hint: 'Activities due or overdue', prompt: `What is open this week for ${name}? Group it by due date and owner.` },
-  { title: 'Opportunity status', hint: 'Stage, amount, last check', prompt: `Show me the state of the opportunities of ${name}: stage, amount, when each was last checked and what the next step is.` },
-  { title: 'Catch me up', hint: 'What happened in the chosen period', prompt: `Catch me up on ${name}: what happened in the chosen period, what was decided, what is still open?` },
-  { title: 'Prepare my next meeting', hint: 'Context, people, open points, questions', prompt: `Prepare my next meeting with ${name}: latest situation, who is involved, open points and three questions I should ask.` },
-  { title: 'Who is who?', hint: 'Team and customer contacts', prompt: `Who is on the team of ${name} and who are the customer contacts? Note roles and what each person works on.` },
-  { title: 'Risks and blockers', hint: 'What could slow this account down', prompt: `What are the risks and blockers on ${name}, judging by the notes and open activities?` },
-  { title: 'Write a follow-up', hint: 'Draft e-mail from the last notes', prompt: `Draft a short follow-up e-mail to the customer of ${name} based on the latest meeting note.` },
-  { title: 'Create an activity', hint: 'With a due date', prompt: `Create an activity on ${name}: ` },
+/** Starter questions of the Account Bubbler: the daily work on one account, phrased for "this account" (the name stays out of the input, so masking does not blur it). */
+const accountSuggestions = (): { title: string; hint: string; prompt: string }[] => [
+  { title: 'What is open this week?', hint: 'Activities due or overdue', prompt: `What is open this week for this account? Group it by due date and owner.` },
+  { title: 'Opportunity status', hint: 'Stage, amount, last check', prompt: `Show me the state of the opportunities of this account: stage, amount, when each was last checked and what the next step is.` },
+  { title: 'Catch me up', hint: 'What happened in the chosen period', prompt: `Catch me up on this account: what happened in the chosen period, what was decided, what is still open?` },
+  { title: 'Prepare my next meeting', hint: 'Context, people, open points, questions', prompt: `Prepare my next meeting with this account: latest situation, who is involved, open points and three questions I should ask.` },
+  { title: 'Who is who?', hint: 'Team and customer contacts', prompt: `Who is on the team of this account and who are the customer contacts? Note roles and what each person works on.` },
+  { title: 'Risks and blockers', hint: 'What could slow this account down', prompt: `What are the risks and blockers on this account, judging by the notes and open activities?` },
+  { title: 'Write a follow-up', hint: 'Draft e-mail from the last notes', prompt: `Draft a short follow-up e-mail to the customer of this account based on the latest meeting note.` },
+  { title: 'Create an activity', hint: 'With a due date', prompt: `Create an activity on this account: ` },
 ];
 
 interface AgentChatProps {
@@ -522,7 +522,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                       <p className="mt-1 text-[13px] leading-relaxed text-apple-gray-500">{acct ? 'I only look at this account: its notes, activities, people and opportunities. Changes are made after you confirm.' : 'I look things up in your accounts, notes and activities, and write new ones after you confirm.'}</p>
                     </div>
                     <div className="bx-sugs grid gap-2 sm:grid-cols-2">
-                      {(acct ? accountSuggestions(accountName || 'this account').slice(0, size === 'compact' ? 4 : 6) : SUGGESTIONS).map((sg) => (
+                      {(acct ? accountSuggestions().slice(0, size === 'compact' ? 4 : 6) : SUGGESTIONS).map((sg) => (
                         <button key={sg.title} onClick={() => { setInput(sg.prompt); inputRef.current?.focus(); }} className="rounded-xl border border-apple-gray-200 bg-surface p-3 text-left transition-all hover:-translate-y-px hover:border-orange-300 hover:shadow-md">
                           <div className="text-[13px] font-medium text-apple-gray-900">{sg.title}</div>
                           <div className="mt-0.5 text-[11px] text-apple-gray-500">{sg.hint}</div>
