@@ -101,7 +101,7 @@ When **My AI Bubbler** is switched on (Settings → Admin → Features, *Agent c
 - **Starter questions are about the account**, written for "this account" (no name in the input, so the screen-sharing mask never blurs your question): *What is open this week?*, *Opportunity status*, *Catch me up*, *Prepare my next meeting*, *Who is who?*, *Risks and blockers*, *Write a follow-up*, *Create an activity*.
 - Next to the chips a counter shows **how many notes fall in the chosen period** (for example *10 of 37 notes*).
 - While both Bubblers are open, each has a **reduce** button (arrow up) in its top bar: it folds that Bubbler to its top bar and the other one uses the freed height. Click again to expand.
-- The starter questions are dark like the top bar and sit at the top. In both Bubblers, **Clear chat context** is now next to the language and microphone buttons at the end of the input, and the keyboard hint is gone.
+- The starter questions are dark like the top bar and sit at the top. In both Bubblers, **Clear chat** (it empties the window and the model forgets the chat; the conversation stays in the history list) is now next to the language and microphone buttons at the end of the input, and the keyboard hint is gone.
 - The top bar is dark indigo with white icons and is titled "<account name> Bubbler", so you can tell it from My AI Bubbler.
 - When both are open, they are stacked at the right edge: the Account Bubbler on top, My AI Bubbler below it, and neither covers the other or the round button. Opening the Account Bubbler shrinks My AI Bubbler to its compact size; it returns to its size when you close the Account Bubbler.
 - Its chat history is kept per account, in this browser.

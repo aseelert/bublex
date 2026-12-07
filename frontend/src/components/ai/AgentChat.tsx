@@ -344,11 +344,8 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
     setView('chat');
   };
 
-  const clearCurrentContext = () => {
-    clearContext();
-    setEntries((prev) => [...prev, { kind: 'notice', text: 'Chat context cleared. Earlier messages are still visible here.' }]);
-    setView('chat');
-  };
+  // Clear: the model forgets the chat and the window is emptied. The conversation stays in the history list.
+  const clearCurrentContext = () => { reset(); };
 
   const openConversation = (c: Conversation) => {
     setNoteCtx(null); ctxSentRef.current = true;
@@ -433,7 +430,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
               </div>
             </div>
             <button onClick={reset} disabled={busy} className={`${iconBtn} disabled:opacity-40`} title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
-            <button onClick={clearCurrentContext} disabled={busy || transcript.length === 0} className={`${iconBtn} disabled:opacity-40`} title="Clear chat context" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
+            <button onClick={clearCurrentContext} disabled={busy || (transcript.length === 0 && entries.length === 0)} className={`${iconBtn} disabled:opacity-40`} title="Clear the chat (it stays in the history)" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
             <button onClick={() => setView(view === 'history' ? 'chat' : 'history')} className={`${iconBtn} ${view === 'history' ? 'bg-white/25 !text-white' : ''}`} title="Chat history" aria-label="History"><History className="h-4 w-4" /></button>
             <button onClick={() => setView(view === 'settings' ? 'chat' : 'settings')} className={`${iconBtn} ${view === 'settings' ? 'bg-white/25 !text-white' : ''}`} title="Models, tools and system prompt" aria-label="Settings"><Settings className="h-4 w-4" /></button>
             <button onClick={() => setSize(nextSize(size))} className={iconBtn} title={`Size: ${size} (click to change)`} aria-label="Change size">
@@ -656,7 +653,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                       </>
                     )}
                     {bx && (
-                      <button type="button" onClick={clearCurrentContext} disabled={busy || transcript.length === 0} className="bx-ic bx-clear disabled:opacity-40" title="Clear chat context" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
+                      <button type="button" onClick={clearCurrentContext} disabled={busy || (transcript.length === 0 && entries.length === 0)} className="bx-ic bx-clear disabled:opacity-40" title="Clear the chat (it stays in the history)" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
                     )}
                     {busy ? (
                       <button type="button" disabled={stopping} onClick={() => {
