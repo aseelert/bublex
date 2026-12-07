@@ -27,7 +27,7 @@ import type { Conversation, Entry } from '../../utils/agent/agentHistory';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import { formatDuration } from '../notes/voiceUtils';
 import { SIZE_WIDTH, appendDictation, buildNameIndex, modelHint, nextSize, parseResult, toolCountLabel } from '../../utils/agent/agentFormat';
-import { Markdown, Sources, StepGroup } from './AgentParts';
+import { CopyButton, Markdown, Sources, StepGroup } from './AgentParts';
 import AgentConfirm from './AgentConfirm';
 import ModelMenu from './ModelMenu';
 import AgentTools from './AgentTools';
@@ -448,7 +448,8 @@ export default function AgentChat() {
                 {entries.map((entry, i) => {
                   if (entry.kind === 'user') {
                     return (
-                      <div key={i} className="flex justify-end bx-row-me">
+                      <div key={i} className="group relative flex justify-end bx-row-me">
+                        <CopyButton text={entry.text} label="Copy question" className="!right-auto !top-0 left-0" />
                         <div className="bx-me max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-orange-600 px-3.5 py-2 text-[13px] leading-relaxed text-white shadow-sm">{entry.text}</div>
                       </div>
                     );
@@ -463,7 +464,8 @@ export default function AgentChat() {
                     );
                   }
                   return (
-                    <div key={i} className="min-w-0 bx-row-ai">
+                    <div key={i} className="group relative min-w-0 bx-row-ai">
+                      <CopyButton text={entry.text} label="Copy answer" className="!top-0" />
                       <div className="bx-ai text-[13px] leading-relaxed text-apple-gray-800"><Markdown text={entry.text} /><Sources steps={stepsFor(entries, i)} /></div>
                       {entry.model && <div className="bx-model mt-1.5 text-[10px] text-apple-gray-400">{entry.model}</div>}
                     </div>
