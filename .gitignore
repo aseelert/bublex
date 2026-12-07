@@ -94,7 +94,8 @@ site/
 
 # macOS menu app build output (built by macos-menu-app/quick-build.sh). Xcode's
 # default build/ dir is ignored too: never commit DerivedData, module caches or
-# the built .app - rebuild with quick-build.sh instead.
+# the built .app - rebuild with quick-build.sh instead. The one exception is the small
+# ready-made zip in macos-menu-app/prebuilt/ (made by quick-build.sh --package).
 macos-menu-app/.build/
 macos-menu-app/.build.log
 macos-menu-app/build/

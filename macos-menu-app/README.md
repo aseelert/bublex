@@ -37,7 +37,7 @@ browser (for example assistant chat history, layout choice) starts empty in the 
 ./macos-menu-app/quick-build.sh --install
 ```
 
-Builds the app, quits any running Synaptik or Bublex, installs to `/Applications/Bublex.app`, and removes the old `Synaptik.app` and `HorizonNotesMenu.app` if present, and launches it. On first launch Bublex imports the old Synaptik settings (see the [usage guide](USAGE_GUIDE.md#moving-from-synaptik)). Backend and frontend services keep running. Use `./quick-build.sh --no-install` to build only.
+Builds the app, quits any running Synaptik or Bublex, installs to `/Applications/Bublex.app`, and removes the old `Synaptik.app` and `HorizonNotesMenu.app` if present, and launches it. On first launch Bublex imports the old Synaptik settings (see the [usage guide](USAGE_GUIDE.md#moving-from-synaptik)). Backend and frontend services keep running. Use `./quick-build.sh --no-install` to build only. `./quick-build.sh --prebuilt` installs the ready-made `prebuilt/Bublex-macos-arm64.zip` without Xcode (Apple Silicon). After a change to the app, refresh that zip with `./quick-build.sh --package` and commit it in a dedicated PR.
 
 The app is built from source on each machine into `macos-menu-app/.build/`, which is git-ignored. No built `.app` or Xcode build output (`build/`, DerivedData, module caches) is committed, so run the script after cloning.
 

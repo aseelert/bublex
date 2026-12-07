@@ -81,7 +81,7 @@ ollama pull mxbai-embed-large
 Open <http://localhost:5173>. Other commands: `./scripts/bublex.sh status | stop | restart | logs backend -f`.
 
 - **Example data:** on the first start Bublex offers a fictional example database, or you start empty. See [Example data](docs/getting-started/starter-databases.md).
-- **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --install` builds the app that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app).
+- **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --prebuilt` installs the ready-made app (no Xcode; `--install` builds it yourself) that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app).
 - **Windows:** see the [Windows guide](docs/getting-started/install-windows.md).
 - **Update:** `./scripts/bublex.sh update` backs up first, then pulls and restarts. See [Update Bublex](docs/getting-started/update.md).
 

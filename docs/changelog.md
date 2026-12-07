@@ -9,6 +9,7 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 
 ### Added
+- Ready-made Mac app in the repo: `macos-menu-app/prebuilt/Bublex-macos-arm64.zip` (Apple Silicon, about 340 KB, ad-hoc signed). `./macos-menu-app/quick-build.sh --prebuilt` installs it without Xcode; `--package` refreshes the zip after a change to the app. Docs (install, update) now point to it first. Mac app and docs only. No API or MCP change. No database change, no flag.
 
 - **Change an activity's status on Home.** In the Activities card on Home, drag a card into **Open**, **In progress** or **Done**, or use the small status button on the card (keyboard too); a message offers **Undo**. API: existing `PUT /api/action-items/{id}`. No MCP change (`bublex_update_action_item` already sets the status). No database change, no feature flag.
 - **Status, owner and due date right in the activity window.** Clicking an activity opens it as before, and now the top box changes the status, the owners and the due date at once, without opening the editor. The text is shown in a calmer block with a larger font. API and MCP unchanged. No database change, no feature flag.
