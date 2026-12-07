@@ -141,3 +141,7 @@ html[data-layout="bubble"] aside.bx-acct .bx-sugs > button > div + div{color:rgb
 html[data-layout="bubble"] .bx-bh{padding-right:8px}
 html[data-layout="bubble"][data-acct-open] .bx-bubbler:not(.bx-acct) .bx-bh .bx-pill{flex:none;padding:0 8px}
 html[data-layout="bubble"] .bx-composer .bx-clear{width:28px;height:28px}
+
+/* the white-icon rule is for the dark top bar only: buttons in the composer keep the normal colours */
+html[data-layout="bubble"] aside.bx-acct .bx-composer .bx-ic{color:var(--bx-ink2)}
+html[data-layout="bubble"] aside.bx-acct .bx-composer .bx-ic:hover:not(:disabled){background:var(--bx-soft);color:var(--bx-ink)}
