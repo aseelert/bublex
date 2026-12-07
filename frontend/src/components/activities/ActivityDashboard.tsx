@@ -2,6 +2,7 @@ import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useCallback, useEffect, useState, useMemo } from 'react';
+import { showUndoToast } from '../common/UndoToast';
 import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -60,7 +61,7 @@ import ActivityStats, { type DueFilter } from './ActivityStats';
 import FilterPicker, { type FilterOption } from './FilterPicker';
 import PersonPicker from '../common/PersonPicker';
 import { personIdsParam } from '../../utils/personPicker';
-import { ARCHIVED_GROUP_KEY, groupItems, isDueThisWeek, isOverdue, splitPrivate, type GroupBy } from './activityUtils';
+import { ARCHIVED_GROUP_KEY, GROUP_PAGE_SIZE, groupItems, isClosed, visibleItems, isDueThisWeek, isOverdue, splitPrivate, type GroupBy } from './activityUtils';
 import TopNav from '../common/TopNav';
 import { getAccountBrand } from '../../utils/account';
 import BxSelect from '../common/BxSelect';
@@ -415,7 +416,27 @@ function ActivityDashboard() {
     return items;
   }, [searchedItems, filterStatuses, dueFilter]);
 
-  const groups = useMemo(() => groupItems(filteredItems, groupBy), [filteredItems, groupBy]);
+  const accountNameOf = useCallback((id: number) => accounts.find((a) => a.id === id)?.name ?? `Account ${id}`, [accounts]);
+  const groups = useMemo(() => groupItems(filteredItems, groupBy, accountNameOf), [filteredItems, groupBy, accountNameOf]);
+  // "Show next 15": how many items each group lists (default one page)
+  const [shownByGroup, setShownByGroup] = useState<Record<string, number>>({});
+  // Completed and cancelled activities that are not archived yet: the "Archive done" button moves them all at once
+  const doneToArchive = useMemo(() => filteredItems.filter((i) => isClosed(i.status) && !i.is_archived), [filteredItems]);
+  const archiveDone = async () => {
+    const ids = doneToArchive.map((i) => i.id);
+    if (ids.length === 0) return;
+    setActionItems((prev) => prev.map((i) => (ids.includes(i.id) ? { ...i, is_archived: true } : i)));
+    try {
+      await Promise.all(ids.map((id) => archiveActionItem(id)));
+      showUndoToast({
+        message: `Archived ${ids.length} done activit${ids.length === 1 ? 'y' : 'ies'}`,
+        onUndo: async () => { await Promise.all(ids.map((id) => unarchiveActionItem(id))); loadActionItems(); },
+      });
+    } catch (error) {
+      console.error('Failed to archive done activities:', error);
+    }
+    loadActionItems();
+  };
 
   const accountOptions: FilterOption[] = useMemo(
     () =>
@@ -610,6 +631,7 @@ function ActivityDashboard() {
                 <option value="due">Due date</option>
                 <option value="status">Status</option>
                 <option value="owner">Owner</option>
+                <option value="account">Account</option>
               </BxSelect>
             </label>
           )}
@@ -637,6 +659,15 @@ function ActivityDashboard() {
             <Archive className="w-4 h-4" />
             Show archived
           </button>
+
+          {doneToArchive.length > 0 && (
+            <button type="button" onClick={() => void archiveDone()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-apple-gray-200 bg-surface px-3 py-1.5 text-xs font-medium text-apple-gray-700 hover:bg-apple-gray-100"
+              title="Move every completed and cancelled activity in this list to the archive (you can undo it)">
+              <Archive className="w-4 h-4" />
+              Archive done ({doneToArchive.length})
+            </button>
+          )}
 
           <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} />
 
@@ -704,7 +735,7 @@ function ActivityDashboard() {
                         <ChevronDown className="w-4 h-4 text-apple-gray-400" />
                       )}
                       <span className={`w-2.5 h-2.5 rounded-full ${group.accent}`} />
-                      <span className="text-sm font-semibold text-apple-gray-900">{group.label}</span>
+                      <span className={`text-sm font-semibold text-apple-gray-900${groupBy === 'account' && group.key !== ARCHIVED_GROUP_KEY ? ' acct-name' : ''}`}>{group.label}</span>
                       {group.hint && <span className="text-xs text-apple-gray-500 capitalize">{group.hint}</span>}
                       <span className="px-2 py-0.5 rounded-full bg-apple-gray-200 text-apple-gray-700 text-xs font-medium">
                         {group.items.length}
@@ -713,11 +744,23 @@ function ActivityDashboard() {
                     </button>
                   )}
                   {!collapsed && (() => {
-                    const split = splitPrivate(group.items, isPersonalAccount);
+                    const shown = shownByGroup[group.key] ?? GROUP_PAGE_SIZE;
+                    const split = splitPrivate(visibleItems(group.items, shown), isPersonalAccount);
+                    const more = group.items.length - shown;
                     return (
                       <div className="act-grp-list space-y-2.5">
                         {split.business.map((item) => renderCard(item, false))}
                         {privateBox(split.personal)}
+                        {more > 0 && (
+                          <div className="act-more flex items-center gap-2">
+                            <button type="button" className="act-more-btn rounded-full border border-apple-gray-200 bg-surface px-3 py-1.5 text-xs font-medium text-apple-gray-700 hover:bg-apple-gray-100"
+                              onClick={() => setShownByGroup((prev) => ({ ...prev, [group.key]: shown + GROUP_PAGE_SIZE }))}>
+                              Show next {Math.min(GROUP_PAGE_SIZE, more)} <span className="text-apple-gray-400">({more} more)</span>
+                            </button>
+                            <button type="button" className="text-xs text-apple-gray-500 hover:text-apple-gray-800"
+                              onClick={() => setShownByGroup((prev) => ({ ...prev, [group.key]: group.items.length }))}>Show all</button>
+                          </div>
+                        )}
                       </div>
                     );
                   })()}

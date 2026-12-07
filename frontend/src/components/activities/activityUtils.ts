@@ -98,7 +98,10 @@ export const DUE_TONE_CLASS: Record<DueTone, string> = {
   done: 'bg-apple-gray-50 text-apple-gray-500 border-apple-gray-200',
 };
 
-export type GroupBy = 'none' | 'due' | 'status' | 'owner';
+export type GroupBy = 'none' | 'due' | 'status' | 'owner' | 'account';
+
+/** Items shown per group before "Show next" (the list stays short even with hundreds of activities). */
+export const GROUP_PAGE_SIZE = 15;
 
 export interface ItemGroup {
   key: string;
@@ -130,17 +133,31 @@ const dueBucket = (item: ActionItem): string => {
 export const ARCHIVED_GROUP_KEY = 'archived';
 
 /** Groups the list; archived items (only present when "Show archived" is on) go in their own group at the end. */
-export const groupItems = (items: ActionItem[], groupBy: GroupBy): ItemGroup[] => {
+export const groupItems = (items: ActionItem[], groupBy: GroupBy, accountName: (id: number) => string = (id) => `Account ${id}`): ItemGroup[] => {
   const active = items.filter((i) => !i.is_archived);
   const archived = items.filter((i) => i.is_archived);
-  const groups = groupActive(active, groupBy);
+  const groups = groupActive(active, groupBy, accountName);
   if (archived.length > 0) {
     groups.push({ key: ARCHIVED_GROUP_KEY, label: 'Archived', accent: 'bg-apple-gray-400', items: archived });
   }
   return groups;
 };
 
-const groupActive = (items: ActionItem[], groupBy: GroupBy): ItemGroup[] => {
+const groupActive = (items: ActionItem[], groupBy: GroupBy, accountName: (id: number) => string): ItemGroup[] => {
+  if (groupBy === 'account') {
+    // One stack per account: open and in-progress first, completed and cancelled at the end of the stack.
+    const byAccount = new Map<number, ActionItem[]>();
+    for (const item of items) byAccount.set(item.account_id, [...(byAccount.get(item.account_id) ?? []), item]);
+    return [...byAccount.entries()]
+      .map(([id, list]) => {
+        const ordered = [...list.filter((i) => !isClosed(i.status)), ...list.filter((i) => isClosed(i.status))];
+        const open = list.length - list.filter((i) => isClosed(i.status)).length;
+        const done = list.length - open;
+        return { key: `a${id}`, label: accountName(id), hint: `${open} open${done ? ` · ${done} done` : ''}`, accent: 'bg-primary', items: ordered, open };
+      })
+      .sort((a, b) => b.open - a.open || a.label.localeCompare(b.label))
+      .map(({ open: _open, ...group }) => group);
+  }
   if (groupBy === 'due') {
     return DUE_GROUPS.map((g) => ({ ...g, items: items.filter((i) => dueBucket(i) === g.key) })).filter((g) => g.items.length > 0);
   }
@@ -300,3 +317,6 @@ export function splitPrivate<T extends { account_id: number }>(items: T[], isPer
   for (const item of items) (isPersonal(item.account_id) ? personal : business).push(item);
   return { business, personal };
 }
+
+/** Items of a group that are shown now: the first `shown`, or all of them. */
+export const visibleItems = <T,>(items: T[], shown: number | undefined): T[] => items.slice(0, shown ?? GROUP_PAGE_SIZE);
