@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Check, ChevronRight, Copy } from 'lucide-react';
+import MdLink from '../common/MdLink';
 import type { AgentStep } from '../../services/api/agent.api';
 import { argsSummary, extractSources, jqLines, parseResult, resultHeadline } from '../../utils/agent/agentFormat';
 import type { SourceLink } from '../../utils/agent/agentFormat';
@@ -117,7 +118,7 @@ export function Markdown({ text }: { text: string }) {
         ol: (p) => <ol className="my-1.5 list-decimal space-y-0.5 pl-5 marker:text-apple-gray-400" {...p} />,
         li: (p) => <li className="pl-0.5" {...p} />,
         strong: (p) => <strong className="font-semibold text-apple-gray-900" {...p} />,
-        a: (p) => <a className="text-orange-600 underline decoration-orange-300 underline-offset-2 hover:text-orange-700" target="_blank" rel="noreferrer" {...p} />,
+        a: ({ href, children }) => <MdLink href={href} className="text-orange-600 underline decoration-orange-300 underline-offset-2 hover:text-orange-700">{children}</MdLink>,
         hr: () => <hr className="my-2 border-apple-gray-200" />,
         blockquote: (p) => <blockquote className="my-2 border-l-2 border-orange-300 pl-3 text-apple-gray-600" {...p} />,
         code: ({ className, children, ...rest }) => (className
