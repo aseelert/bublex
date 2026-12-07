@@ -28,6 +28,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import mermaid from 'mermaid';
 import { Copy, Check } from 'lucide-react';
+import MdLink from './MdLink';
 
 interface EnhancedMarkdownProps {
   content: string;
@@ -226,15 +227,9 @@ function EnhancedMarkdown({ content, className = '' }: EnhancedMarkdownProps) {
             
             // Regular link
             return (
-              <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-info hover:text-blue-800 underline"
-                {...props}
-              >
+              <MdLink href={href} className="text-info hover:text-blue-800 underline">
                 {children}
-              </a>
+              </MdLink>
             );
           },
           code({ node, className, children, ...props }: any) {

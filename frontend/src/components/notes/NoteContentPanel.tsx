@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useCancelableRequest, isRequestCanceled } from '../../hooks/useCancelableRequest';
 import { Edit, Copy, Sparkles, Trash2, Calendar, Clock, MapPin, Database, MoreHorizontal, Users, Handshake, FileText, StickyNote, MapPinned, RefreshCw, Network, GitBranch, History, Archive, ArchiveRestore, ShieldAlert, Eye, EyeOff, Mail, ListPlus, FileDown, GitMerge, ArrowRightLeft, type LucideIcon } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import MdLink from '../common/MdLink';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 import { getActionItems } from '../../services/api';
@@ -791,9 +792,9 @@ function NoteContentPanel({
                     em: ({ children }) => <em className="italic">{children}</em>,
                     code: ({ children }) => <code className="bg-apple-blue-100 text-apple-blue-900 px-1 py-0.5 rounded text-xs">{children}</code>,
                     a: ({ children, href }) => (
-                      <a href={href} target="_blank" rel="noreferrer" className="text-apple-blue-700 underline hover:text-apple-blue-900">
+                      <MdLink href={href} className="text-apple-blue-700 underline hover:text-apple-blue-900">
                         {children}
-                      </a>
+                      </MdLink>
                     ),
                   }}
                 >

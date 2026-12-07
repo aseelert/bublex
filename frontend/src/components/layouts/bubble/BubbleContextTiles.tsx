@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useCancelableRequest, isRequestCanceled } from '../../../hooks/useCancelableRequest';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
+import MdLink from '../../common/MdLink';
 import remarkGfm from 'remark-gfm';
 import {
   ListChecks, Users, Contact, Tag, Hash, Image as ImageIcon, Sparkles, Calendar, Check,
@@ -1030,7 +1031,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
         </div>
         <div className={`bento-ai-body bento-tbody${note.is_sensitive && !revealed ? ' blur-sm select-none' : ''}`}>
           {summarizing ? <AiBubbles variant="field" label="Generating summary…" className="bento-ai-bubbles" />
-            : summary ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{summary}</ReactMarkdown>
+            : summary ? <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({ children, href }) => <MdLink href={href}>{children}</MdLink> }}>{summary}</ReactMarkdown>
             : <p className="bento-ai-empty">No summary yet. Generate a one-paragraph recap with key risks and next steps from this note.</p>}
           {!summarizing && <SummaryContext items={summaryContext} blurred={!!note.is_sensitive && !revealed} />}
         </div>

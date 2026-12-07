@@ -43,6 +43,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
+import MdLink from '../common/MdLink';
 import { deleteNote, regenerateNoteEmbedding, summarizeNote, getActionItems, getAccounts, getNoteImages, deleteImage, type NoteImage } from '../../services/api';
 import type { Note, SalesforceOpportunity, ActionItem, Account, MeetingType } from '../../types';
 
@@ -438,6 +439,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
                 li: ({ children }) => <li className="mb-0.5 ml-0">{children}</li>,
                 // Don't render images in account view preview
                 img: () => null,
+                a: ({ children, href }) => <MdLink href={href} className="underline">{children}</MdLink>,
               }}
             >
               {cleanMarkdownContent(note.content)}
@@ -670,6 +672,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
                 pre: ({ children }) => <pre className="bg-gray-200 p-2 rounded text-xs overflow-x-auto mb-2 text-gray-800">{children}</pre>,
                 ul: ({ children }) => <ul className="list-disc list-inside mb-2 space-y-1">{children}</ul>,
                 ol: ({ children }) => <ol className="list-decimal list-inside mb-2 space-y-1">{children}</ol>,
+                a: ({ children, href }) => <MdLink href={href} className="underline">{children}</MdLink>,
               }}
             >
               {cleanMarkdownContent(summary)}
