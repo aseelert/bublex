@@ -77,6 +77,111 @@ def test_read_tool_runs_and_answer_returned(monkeypatch):
     assert r["steps"][0]["tool"] == "bublex_list_accounts" and r["steps"][0]["ok"] is True
 
 
+def test_stream_finishes_a_note_review_beyond_six_rounds(monkeypatch):
+    seen = _scripted(monkeypatch, [
+        *[{"content": "", "tool_calls": [{"id": f"c{i}", "name": "bublex_list_notes", "arguments": {"skip": i}}]} for i in range(8)],
+        {"content": "Reviewed all notes.", "tool_calls": []},
+    ])
+    payload = {"transcript": [{"role": "user", "content": "Review all notes"}]}
+    response = client.post("/api/agent/chat/stream", json=payload)
+    events = [json.loads(line) for line in response.text.splitlines() if line]
+    assert events[0]["type"] == "ready"
+    assert events[1]["step"]["running"] and events[1]["step"]["tool"] == "bublex_list_notes"
+    assert events[2]["step"]["ok"] and not events[2]["step"].get("running")
+    assert events[-1]["result"]["answer"] == "Reviewed all notes."
+    assert len(seen) == 9 and len(events[-1]["result"]["steps"]) == 8
+
+
+def test_mixed_stack_proposal_waits_for_confirmation_and_does_not_repeat_reads(monkeypatch):
+    seen = []
+    monkeypatch.setattr(agent_service, "run_tool", lambda db, name, args, **kw: (seen.append(name) or "{}", True))
+    _scripted(monkeypatch, [
+        {"content": "", "tool_calls": [
+            {"id": "st", "name": "bublex_stack_note", "arguments": {"note_id": 11, "under_note_id": 144}},
+            {"id": "lk", "name": "bublex_list_note_links", "arguments": {"note_id": 144}},
+        ]},
+        {"content": "Stacked.", "tool_calls": []},
+    ])
+    first = client.post("/api/agent/chat", json={"transcript": [{"role": "user", "content": "stack it"}]}).json()
+    assert first["status"] == "needs_confirmation" and seen == ["bublex_list_note_links"]
+    response = client.post("/api/agent/chat/stream", json={"transcript": first["transcript"], "approved": True})
+    events = [json.loads(line) for line in response.text.splitlines() if line]
+    assert seen == ["bublex_list_note_links", "bublex_stack_note"]
+    assert events[2]["step"]["write"] and events[2]["step"]["ok"]
+    assert events[-1]["result"]["answer"] == "Stacked."
+
+
+def test_merge_preview_runs_before_confirmation_for_the_actual_merge(monkeypatch):
+    seen = []
+    monkeypatch.setattr(agent_service, "run_tool", lambda db, name, args, **kw: (seen.append(args.get("dry_run")) or "{}", True))
+    _scripted(monkeypatch, [
+        {"content": "", "tool_calls": [
+            {"id": "preview", "name": "bublex_merge_notes", "arguments": {"note_ids": [11, 12], "dry_run": True}},
+        ]},
+        {"content": "", "tool_calls": [
+            {"id": "merge", "name": "bublex_merge_notes", "arguments": {"note_ids": [11, 12]}},
+        ]},
+    ])
+    result = client.post("/api/agent/chat", json={"transcript": [{"role": "user", "content": "Merge my notes"}]}).json()
+    assert result["status"] == "needs_confirmation"
+    assert result["steps"][0]["write"] is False
+    assert [call["id"] for call in result["pending"]] == ["merge"]
+    assert seen == [True]
+
+
+def test_stop_between_approved_writes_keeps_first_result(monkeypatch):
+    from threading import Event
+
+    stop = Event()
+    seen = []
+
+    def run_tool(db, name, args, **kwargs):
+        seen.append(args["note_id"])
+        stop.set()
+        return "{}", True
+
+    monkeypatch.setattr(agent_service, "run_tool", run_tool)
+    transcript = [
+        {"role": "user", "content": "Stack both notes."},
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"id": str(i), "name": "bublex_stack_note", "arguments": {"note_id": i, "under_note_id": 144}}
+            for i in (11, 12)
+        ]},
+    ]
+    result = agent_service.run(None, {"kind": "ollama"}, transcript, approved=True, stop=stop)
+    assert result["status"] == "stopped" and seen == [11]
+    assert result["steps"][0]["ok"]
+    assert [item["tool_call_id"] for item in result["transcript"] if item["role"] == "tool"] == ["11", "12"]
+
+
+def test_oversized_account_note_list_keeps_working_pagination():
+    rows = [{"id": i, "title": f"Note {i}", "preview": "long excerpt " * 70} for i in range(35)]
+    result = json.loads(agent_service.format_result({"notes": rows, "total": 40, "skip": 5, "has_more": False}, 1600))
+    ids = [row["id"] for row in result["notes"]]
+    assert ids == list(range(len(ids))) and ids
+    assert result["has_more"] and result["total"] == 40 and result["next_skip"] == 5 + len(ids)
+
+
+def test_context_compaction_preserves_pending_calls_and_next_note_offsets():
+    from app.services.agent_context import compact_transcript
+
+    note = {"id": 11, "title": "Kafka", "account_id": 1, "content": "x" * 8000, "content_offset": 4500, "next_content_offset": 12500}
+    old = [{"role": "user", "content": "x" * 12000}, {"role": "assistant", "content": "Earlier answer."}]
+    current = [
+        {"role": "user", "content": "Stack the Kafka notes."},
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"id": "r", "name": "bublex_get_note", "arguments": {"note_id": 11}},
+            {"id": "w", "name": "bublex_stack_note", "arguments": {"note_id": 11, "under_note_id": 144}},
+        ]},
+        {"role": "tool", "tool_call_id": "r", "name": "bublex_get_note", "content": json.dumps({"note": note})},
+    ]
+    compacted = compact_transcript(old + current, 2500, agent_service.is_write)
+    compact_note = json.loads(compacted[-1]["content"])["note"]
+    assert compacted[0] == current[0]
+    assert compact_note["next_content_offset"] == 4500 + len(compact_note["content"])
+    assert [call["id"] for call in agent_service._unanswered_calls(compacted)] == ["w"]
+
+
 def test_write_waits_for_confirmation_then_runs(monkeypatch):
     calls = []
     monkeypatch.setattr(agent_service, "run_tool", lambda db, n, a, internal=False, scope="local": (calls.append(n) or "{}", True))

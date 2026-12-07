@@ -7,7 +7,7 @@ A tool-calling chat loop on top of the Bublex MCP tools. The tools are called in
 client could, with the same duplicate checks and the same sensitive-note protection.
 
 Flow (``run``): send the transcript and tool schemas to the provider; if the model asks for tools, run the
-read tools and feed the results back, until it answers (max ``MAX_STEPS``). A **write** tool (create / update)
+read tools and feed the results back, until it answers or reaches the turn budget. A **write** tool (create / update)
 is never run directly: the loop stops with ``status = needs_confirmation`` and the pending calls; the client
 shows them and calls again with ``approved`` true or false. The transcript is neutral and travels with the
 client, so the server keeps no state.
@@ -17,26 +17,34 @@ Providers (see ``agent_providers``): local Ollama (``/api/chat``), OpenAI-compat
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
 import re
 import uuid
 from contextvars import ContextVar
+from copy import deepcopy
 from datetime import date
-from typing import Any, Dict, List, Optional, Tuple
+from threading import Event
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import httpx
 from sqlalchemy.orm import Session
 
 from app import branding
 from app.services import agent_providers, bob_shell
+from app.services.agent_context import compact_transcript, format_result
 
 logger = logging.getLogger(__name__)
 
-MAX_STEPS = 6
+MAX_STEPS = {"local": 12, "external": 20}
+CONTEXT_BUDGET = {"local": 28000, "external": 160000}  # serialized transcript characters, excluding system and tools
 TOOL_RESULT_LIMIT = 12000
 HTTP_TIMEOUT = 300.0
+_GPT_REASONING = re.compile(r"^(?:gpt-[5-9]|o[134])(?:[.\-]|$)", re.I)
+_CLAUDE_EFFORT = re.compile(r"^claude-(?:opus-4-[5-8]|sonnet-4-6|(?:opus|sonnet|haiku|fable|mythos)-5|mythos-preview)(?:-|$)", re.I)
+_CLAUDE_ADAPTIVE_4 = re.compile(r"^claude-(?:opus-4-[6-8]|sonnet-4-6)(?:-|$)", re.I)
 
 # Two tool scopes:
 #   local    the built-in Ollama. Small local models cope badly with 100+ tools, so the default is a day-to-day set
@@ -67,6 +75,7 @@ How to work:
 - Use the tools to look things up. Never invent accounts, notes, people, dates or numbers. If a tool returns nothing, say so.
 - A name is not an id. Call bublex_find first to turn a name into an id, then use the specific tools. Leave out its `types` argument unless you are sure: `people` are the internal colleagues, `customers` are the contact persons at the customer, so a customer's name is NOT found under people. If a name is found nowhere, say so and ask; never drop a person from the request silently.
 - Prefer the overview tools (bublex_get_account_overview, bublex_get_person_overview) over several small calls.
+- For requests covering all notes on an account, page through bublex_list_notes until has_more is false. Use topic searches and their snippets to assess relevance, and read notes or additional content sections when needed. For stacking, check existing stack links and gather the full set before proposing changes together. Use bublex_stack_note, or bublex_create_note_link with link_type "stacked" (source is the parent, target is the child). Report what actually changed and any notes you could not assess.
 - To create a note or activity: find the account first, call bublex_check_duplicates for notes, then call the create tool. The user is asked to confirm every create or update, so do not ask again in text; just call the tool with complete arguments.
 - People and relations: assign colleagues with assigned_person_ids and customer contacts with customer_ids (ids from bublex_find or bublex_list_people); put people or customers on an account with bublex_update_account (add_person_ids / add_customer_ids). Link two notes with bublex_create_note_link (follows, blocks, references, related). bublex_suggest_note_metadata finds people, customers and tags named in a text.
 - Add a customer contact only when the user asks for it, after bublex_find shows there is none yet; link it to the account in the same call (account_ids).
@@ -88,6 +97,21 @@ MODEL_ADVICE = (
 
 class AgentError(Exception):
     pass
+
+
+class AgentStopped(Exception):
+    pass
+
+
+StepUpdate = Callable[[int, Dict[str, Any]], None]
+_STOP: ContextVar[Optional[Event]] = ContextVar("agent_stop", default=None)
+_BOB_UPDATE: ContextVar[Optional[StepUpdate]] = ContextVar("agent_bob_update", default=None)
+
+
+def _check_stopped() -> None:
+    event = _STOP.get()
+    if event is not None and event.is_set():
+        raise AgentStopped
 
 
 # --------------------------------------------------------------------------- tools
@@ -168,9 +192,14 @@ def is_write(name: str) -> bool:
     return tool_kind(name) != "read"
 
 
+def _is_write_call(call: Dict[str, Any]) -> bool:
+    if branding.canonical_tool_name(call["name"]) == "bublex_merge_notes" and call["arguments"].get("dry_run") is True:
+        return False
+    return is_write(call["name"])
+
+
 # Run by the server itself after the user ticked a customer on the confirmation card; the model cannot call them.
 INTERNAL_TOOLS = ["bublex_create_customer", "bublex_update_customer"]
-STEP_RESULT_LIMIT = 12000
 
 # Set for one chat turn by POST /api/agent/chat (body include_private): cross-account tools then also see personal accounts.
 INCLUDE_PRIVATE: ContextVar[bool] = ContextVar("agent_include_private", default=False)
@@ -191,6 +220,8 @@ def run_tool(db: Session, name: str, arguments: Dict[str, Any], internal: bool =
         # Small models narrow `types` to the wrong kind (a customer contact searched under `people`) and then
         # report "not found". The lookup is cheap: always search accounts, people, customers and notes.
         arguments.pop("types", None)
+    if name == "bublex_get_note":
+        arguments.setdefault("content_limit", 4500)
     if INCLUDE_PRIVATE.get() and "include_private" not in arguments:
         spec = next((t for t in __import__("app.api.mcp", fromlist=["TOOLS"]).TOOLS if t["name"] == name), None)
         if spec and "include_private" in (spec.get("inputSchema", {}).get("properties") or {}):
@@ -204,10 +235,7 @@ def run_tool(db: Session, name: str, arguments: Dict[str, Any], internal: bool =
         db.rollback()
         logger.exception("Agent tool %s failed", name)
         return f"The tool failed: {exc}", False
-    text = json.dumps(result, ensure_ascii=False, default=str)
-    if len(text) > TOOL_RESULT_LIMIT:
-        text = text[:TOOL_RESULT_LIMIT] + "... [truncated; ask for fewer items or a narrower filter]"
-    return text, True
+    return format_result(result, TOOL_RESULT_LIMIT), True
 
 
 # --------------------------------------------------------------------------- customers from e-mail addresses
@@ -263,7 +291,7 @@ def _scan_texts(call: Dict[str, Any], transcript: List[Dict[str, Any]]) -> List[
     return [last_user] + texts
 
 
-def apply_customers(db: Session, call: Dict[str, Any], chosen: List[Dict[str, Any]], steps: List[Dict[str, Any]]) -> None:
+def apply_customers(call: Dict[str, Any], chosen: List[Dict[str, Any]], execute: Callable) -> None:
     """Create (or reuse) the customers the user ticked, link them to the account and to the new note/activity."""
     account_id = (call.get("arguments") or {}).get("account_id")
     ids: List[int] = list((call["arguments"].get("customer_ids") or []))
@@ -275,12 +303,10 @@ def apply_customers(db: Session, call: Dict[str, Any], chosen: List[Dict[str, An
         if customer_id:
             if account_id:
                 args = {"customer_id": customer_id, "add_account_ids": [account_id]}
-                text, ok = run_tool(db, "bublex_update_customer", args, internal=True)
-                steps.append({"tool": "bublex_update_customer", "arguments": args, "ok": ok, "write": True, "result": text[:STEP_RESULT_LIMIT]})
+                execute({"name": "bublex_update_customer", "arguments": args}, internal=True)
         else:
             args = {"name": name, "email": email, **({"account_ids": [account_id]} if account_id else {})}
-            text, ok = run_tool(db, "bublex_create_customer", args, internal=True)
-            steps.append({"tool": "bublex_create_customer", "arguments": args, "ok": ok, "write": True, "result": text[:STEP_RESULT_LIMIT]})
+            text, ok = execute({"name": "bublex_create_customer", "arguments": args}, internal=True)
             if ok:
                 try:
                     created = json.loads(text)
@@ -296,15 +322,44 @@ def apply_customers(db: Session, call: Dict[str, Any], chosen: List[Dict[str, An
 # --------------------------------------------------------------------------- providers
 
 
-def _post(client: httpx.Client, url: str, **kwargs: Any) -> Dict[str, Any]:
+async def _cancellable_post(stop: Event, url: str, **kwargs: Any) -> httpx.Response:
+    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
+        task = asyncio.create_task(client.post(url, **kwargs))
+        try:
+            while not stop.is_set():
+                done, _ = await asyncio.wait({task}, timeout=0.1)
+                if done:
+                    return task.result()
+            raise AgentStopped
+        finally:
+            if not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+
+def _post(url: str, *, optional_params: Tuple[str, ...] = (), **kwargs: Any) -> Dict[str, Any]:
     try:
-        response = client.post(url, **kwargs)
+        stop = _STOP.get()
+        if stop is None:
+            with httpx.Client(timeout=HTTP_TIMEOUT) as client:
+                response = client.post(url, **kwargs)
+        else:
+            _check_stopped()
+            response = asyncio.run(_cancellable_post(stop, url, **kwargs))
     except httpx.HTTPError as exc:
         raise AgentError(f"Could not reach {url}: {exc}") from exc
     if response.status_code >= 400:
         detail = response.text[:300]
+        lower = detail.lower()
+        if (response.status_code in (400, 422) and any(key in lower for key in optional_params)
+                and re.search(r"unsupported|not support|unknown|unrecognized|extra inputs|unexpected", lower)):
+            body = {key: value for key, value in kwargs.pop("json").items() if key not in optional_params}
+            return _post(url, json=body, **kwargs)
         raise AgentError(f"The provider answered {response.status_code}: {detail}")
-    return response.json()
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise AgentError("The provider returned an invalid response.") from exc
 
 
 def _args(value: Any) -> Dict[str, Any]:
@@ -332,8 +387,7 @@ def _ollama_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[st
         "tools": [{"type": "function", "function": {"name": s["name"], "description": s["description"], "parameters": s["schema"]}} for s in specs],
         "options": {"num_ctx": 16384},
     }
-    with httpx.Client(timeout=HTTP_TIMEOUT) as client:
-        data = _post(client, f"{provider['base_url']}/api/chat", json=body)
+    data = _post(f"{provider['base_url']}/api/chat", json=body)
     message = data.get("message") or {}
     calls = [{"id": f"call_{uuid.uuid4().hex[:8]}", "name": (c.get("function") or {}).get("name", ""), "arguments": _args((c.get("function") or {}).get("arguments"))}
              for c in message.get("tool_calls") or []]
@@ -356,9 +410,11 @@ def _openai_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[st
     }
     if not specs:
         body.pop("tools")
+    if _GPT_REASONING.match(provider["model"]) and "-chat-latest" not in provider["model"]:
+        body["reasoning_effort"] = "medium"
     headers = {"Authorization": f"Bearer {provider.get('api_key', '')}"} if provider.get("api_key") else {}
-    with httpx.Client(timeout=HTTP_TIMEOUT) as client:
-        data = _post(client, f"{provider['base_url']}/chat/completions", json=body, headers=headers)
+    data = _post(f"{provider['base_url']}/chat/completions", json=body, headers=headers,
+                 optional_params=("reasoning_effort",) if "reasoning_effort" in body else ())
     message = (data.get("choices") or [{}])[0].get("message") or {}
     calls = [{"id": c.get("id") or f"call_{uuid.uuid4().hex[:8]}", "name": (c.get("function") or {}).get("name", ""), "arguments": _args((c.get("function") or {}).get("arguments"))}
              for c in message.get("tool_calls") or []]
@@ -367,10 +423,15 @@ def _openai_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[st
 
 def _anthropic_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]], max_tokens: int = 4096) -> Dict[str, Any]:
     messages: List[Dict[str, Any]] = []
+    model = provider["model"]
+    effort = _CLAUDE_EFFORT.match(model)
+    origin = [provider.get("id"), model]
     for item in transcript:
         if item["role"] == "assistant" and item.get("tool_calls"):
             blocks: List[Dict[str, Any]] = [{"type": "text", "text": item["content"]}] if item.get("content") else []
             blocks += [{"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["arguments"]} for c in item["tool_calls"]]
+            if item.get("anthropic_origin") == origin and item.get("anthropic_blocks"):
+                blocks = item["anthropic_blocks"]  # Claude requires signed thinking blocks in their original order.
             messages.append({"role": "assistant", "content": blocks})
         elif item["role"] == "tool":
             block = {"type": "tool_result", "tool_use_id": item["tool_call_id"], "content": item["content"]}
@@ -386,12 +447,20 @@ def _anthropic_turn(provider: Dict[str, Any], system: str, transcript: List[Dict
     }
     if not specs:
         body.pop("tools")
+    if effort:
+        body["output_config"] = {"effort": "medium"}
+        if max_tokens == 4096:
+            body["max_tokens"] = 16000
+    if _CLAUDE_ADAPTIVE_4.match(model):
+        body["thinking"] = {"type": "adaptive"}
     headers = {"x-api-key": provider.get("api_key", ""), "anthropic-version": "2023-06-01"}
-    with httpx.Client(timeout=HTTP_TIMEOUT) as client:
-        data = _post(client, f"{provider['base_url']}/v1/messages", json=body, headers=headers)
-    text = "".join(b.get("text", "") for b in data.get("content") or [] if b.get("type") == "text")
-    calls = [{"id": b["id"], "name": b["name"], "arguments": b.get("input") or {}} for b in data.get("content") or [] if b.get("type") == "tool_use"]
-    return {"content": text, "tool_calls": calls}
+    data = _post(f"{provider['base_url']}/v1/messages", json=body, headers=headers,
+                 optional_params=tuple(key for key in ("output_config", "thinking") if key in body))
+    blocks = data.get("content") or []
+    text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+    calls = [{"id": b["id"], "name": b["name"], "arguments": b.get("input") or {}} for b in blocks if b.get("type") == "tool_use"]
+    replay = {"anthropic_origin": origin, "anthropic_blocks": blocks} if calls and any(b["type"] in ("thinking", "redacted_thinking") for b in blocks) else {}
+    return {"content": text, "tool_calls": calls, **replay}
 
 
 def bob_workspace() -> None:
@@ -424,7 +493,10 @@ def _bob_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, 
     try:
         bob_workspace()
         prompt = bob_shell.build_prompt(system, transcript, write_specs, bool(write_specs))
-        parsed = bob_shell.run_turn(provider["api_key"], prompt, write_kind=is_write)
+        on_step = _BOB_UPDATE.get()
+        live = {"on_step": lambda i, step: on_step(i, {**step, "tool": _bob_step_name(step["tool"])}),
+                "stop": _STOP.get()} if on_step else {}
+        parsed = bob_shell.run_turn(provider["api_key"], prompt, write_kind=is_write, **live)
     except bob_shell.BobError as exc:
         raise AgentError(str(exc)) from exc
     text, calls, problems = bob_shell.parse_proposals(parsed["text"], [s["name"] for s in write_specs])
@@ -473,80 +545,144 @@ def system_prompt() -> str:
 
 
 def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]], approved: Optional[bool] = None,
-        customers: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
-    """Advance the conversation. Returns {status, transcript, steps, answer?, pending?}.
-
-    status: ``done`` (answer ready) | ``needs_confirmation`` (pending write calls) | ``max_steps``.
-    ``approved`` answers the pending write calls at the end of ``transcript`` (None when there are none).
-    """
-    transcript = [dict(item) for item in transcript]
+        customers: Optional[List[Dict[str, Any]]] = None, *, stop: Optional[Event] = None,
+        on_step: Optional[StepUpdate] = None) -> Dict[str, Any]:
+    """Advance the conversation, optionally reporting tool progress as each call runs."""
+    transcript = deepcopy(transcript)
     steps: List[Dict[str, Any]] = []
     scope = scope_for(provider)
     specs = tool_specs(scope)
     turn = _TURNS[provider["kind"]]
     system = system_prompt()
-
-    # Resolve pending write calls from the previous round first.
-    last = transcript[-1] if transcript else None
-    if last and last["role"] == "assistant" and last.get("tool_calls") and not _answered(transcript):
-        for call in last["tool_calls"]:
-            if approved and is_write(call["name"]):
-                if customers and call["name"] in ("bublex_create_note", "bublex_create_action_item"):
-                    apply_customers(db, call, customers, steps)
-                text, ok = run_tool(db, call["name"], call["arguments"], scope=scope)
-            elif is_write(call["name"]):
-                text, ok = "The user declined this change. Do not retry it; ask what they want instead.", False
-            else:
-                text, ok = run_tool(db, call["name"], call["arguments"], scope=scope)
-            steps.append({"tool": call["name"], "arguments": call["arguments"], "ok": ok, "write": is_write(call["name"]),
-                          "declined": is_write(call["name"]) and not approved, "result": text[:STEP_RESULT_LIMIT]})
-            transcript.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": text})
-
-    # Right after the user cancelled a change the model gets no tools for one turn: small models otherwise
-    # propose the very same write again, whatever the tool result says. It can only answer in text.
-    declined_now = any(st.get("declined") for st in steps)
     cost = 0.0
-    for n in range(MAX_STEPS):
-        reply = turn(provider, system, transcript, [] if (declined_now and n == 0) else specs)
-        steps.extend(reply.get("steps") or [])  # a provider that runs its own tools (Bob) reports them here
+
+    def execute(call: Dict[str, Any], *, internal: bool = False, declined: bool = False) -> Tuple[str, bool]:
+        _check_stopped()
+        name, args = call["name"], call["arguments"]
+        step = {"tool": name, "arguments": args, "write": _is_write_call(call), "ok": False}
+        index = len(steps)
+        steps.append(step)
+        if on_step and not declined:
+            on_step(index, {**step, "running": True})
+        if declined:
+            text, ok = "The user declined this change. Do not retry it; ask what they want instead.", False
+        elif internal:
+            text, ok = run_tool(db, name, args, internal=True)
+        else:
+            text, ok = run_tool(db, name, args, scope=scope)
+        step.update(ok=ok, result=text, **({"declined": True} if declined else {}))
+        if not internal:
+            transcript.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": text})
+        if on_step:
+            on_step(index, step)
+        return text, ok
+
+    def request(available: List[Dict[str, Any]], prompt: str = system) -> Dict[str, Any]:
+        nonlocal cost
+        _check_stopped()
+        context = compact_transcript(transcript, CONTEXT_BUDGET[scope], is_write)
+        offset = len(steps)
+
+        def bob_step(index: int, step: Dict[str, Any]) -> None:
+            index += offset
+            if index == len(steps):
+                steps.append(step)
+            else:
+                steps[index] = step
+            if on_step:
+                on_step(index, step)
+
+        token = _BOB_UPDATE.set(bob_step if on_step else None)
+        try:
+            reply = turn(provider, prompt, context, available)
+        finally:
+            _BOB_UPDATE.reset(token)
+        if len(steps) == offset:  # Bob's completed steps when no callback was used.
+            steps.extend(reply.get("steps") or [])
         cost = round(cost + (reply.get("cost") or 0), 4)
-        calls = reply["tool_calls"]
-        transcript.append({"role": "assistant", "content": reply["content"], **({"tool_calls": calls} if calls else {})})
-        if not calls:
-            return {"status": "done", "transcript": transcript, "steps": steps, "answer": reply["content"], **({"cost": cost} if cost else {})}
-        writes = [c for c in calls if is_write(c["name"])]
-        if writes:
-            for call in calls:  # read calls of the same turn run now; writes wait for the user
-                if not is_write(call["name"]):
-                    text, ok = run_tool(db, call["name"], call["arguments"], scope=scope)
-                    steps.append({"tool": call["name"], "arguments": call["arguments"], "ok": ok, "write": False, "result": text[:STEP_RESULT_LIMIT]})
-                    transcript.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": text})
+        _check_stopped()
+        return reply
+
+    def finish(status: str, answer: str = "", **extra: Any) -> Dict[str, Any]:
+        return {"status": status, "transcript": compact_transcript(transcript, CONTEXT_BUDGET[scope], is_write),
+                "steps": steps, "answer": answer, **({"cost": cost} if cost else {}), **extra}
+
+    def answer(status: str, content: str, **extra: Any) -> Dict[str, Any]:
+        if content:
+            transcript.append({"role": "assistant", "content": content})
+        return finish(status, content, **extra)
+
+    def advance() -> Dict[str, Any]:
+        # A previous response may have already run some reads alongside the pending writes.
+        for call in _unanswered_calls(transcript):
+            write = _is_write_call(call)
+            if approved and write and customers and call["name"] in ("bublex_create_note", "bublex_create_action_item"):
+                apply_customers(call, customers, execute)
+            execute(call, declined=write and not approved)
+
+        declined_now = any(step.get("declined") for step in steps)
+        for n in range(MAX_STEPS[scope]):
+            # A declined write gets an answer with no tools, so it cannot be proposed again immediately.
+            reply = request([] if declined_now and n == 0 else specs)
+            calls = reply["tool_calls"]
+            if not calls:
+                return answer("done", reply["content"] or "The model returned no answer.")
+            transcript.append({"role": "assistant", "content": reply["content"], "tool_calls": calls,
+                               **{key: reply[key] for key in ("anthropic_origin", "anthropic_blocks") if key in reply}})
+            writes = [call for call in calls if _is_write_call(call)]
+            for call in calls:
+                if not _is_write_call(call):
+                    execute(call)
+            if not writes:
+                continue
+            _check_stopped()
             candidates: List[Dict[str, Any]] = []
-            proposed = {str((c["arguments"] or {}).get("email", "")).lower() for c in writes if c["name"] == "bublex_create_customer"}
+            proposed = {str(c["arguments"].get("email", "")).lower() for c in writes if c["name"] == "bublex_create_customer"}
             for call in writes:
                 if call["name"] in ("bublex_create_note", "bublex_create_action_item"):
                     for item in customer_candidates(db, _scan_texts(call, transcript)):
                         if item["email"] not in proposed and not any(c["email"] == item["email"] for c in candidates):
                             candidates.append(item)
-            return {"status": "needs_confirmation", "transcript": transcript, "steps": steps, "answer": reply["content"],
-                    "pending": [{"id": c["id"], "tool": c["name"], "arguments": c["arguments"]} for c in writes],
-                    "customer_candidates": candidates, **({"cost": cost} if cost else {})}
-        for call in calls:
-            text, ok = run_tool(db, call["name"], call["arguments"], scope=scope)
-            steps.append({"tool": call["name"], "arguments": call["arguments"], "ok": ok, "write": False, "result": text[:STEP_RESULT_LIMIT]})
-            transcript.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"], "content": text})
-    return {"status": "max_steps", "transcript": transcript, "steps": steps,
-            "answer": "I stopped after several tool calls without a final answer. Try a narrower question."}
+            return finish("needs_confirmation", reply["content"],
+                          pending=[{"id": c["id"], "tool": c["name"], "arguments": c["arguments"]} for c in writes],
+                          customer_candidates=candidates)
+
+        finish_prompt = system + "\n\nThe tool round budget is exhausted. Give a final answer using the results already obtained. State what was completed and what remains unchecked or unchanged."
+        reply = request([], finish_prompt)
+        notice = "This run reached its tool limit."
+        content = reply["content"]
+        return answer("max_steps", f"{notice}\n\n{content}" if content else notice)
+
+    token = _STOP.set(stop)
+    try:
+        return advance()
+    except (AgentStopped, AgentError) as exc:
+        if isinstance(exc, AgentError) and stop is None:
+            raise  # preserve the non-streaming API's HTTP error response
+        # Close off unstarted calls so future messages have a valid tool transcript and cannot replay writes.
+        stopped = isinstance(exc, AgentStopped)
+        for call in _unanswered_calls(transcript):
+            transcript.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"],
+                               "content": "This tool did not run. The request ended."})
+        for index, step in enumerate(steps):
+            if step.get("running"):
+                steps[index] = {**step, "running": False, "result": "No result was received."}
+        if stopped:
+            return answer("stopped", "Response stopped.")
+        return answer("error", "", error=str(exc))
+    finally:
+        _STOP.reset(token)
 
 
-def _answered(transcript: List[Dict[str, Any]]) -> bool:
-    """True when every tool call of the last assistant turn already has a tool result after it."""
-    last_idx = max((i for i, t in enumerate(transcript) if t["role"] == "assistant"), default=-1)
-    if last_idx < 0:
-        return True
-    ids = {c["id"] for c in transcript[last_idx].get("tool_calls") or []}
-    done = {t.get("tool_call_id") for t in transcript[last_idx + 1:] if t["role"] == "tool"}
-    return ids <= done
+def _unanswered_calls(transcript: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Only unmatched calls from the trailing assistant message are pending."""
+    done = set()
+    for item in reversed(transcript):
+        if item["role"] == "tool":
+            done.add(item.get("tool_call_id"))
+        else:
+            return [call for call in item.get("tool_calls") or [] if call["id"] not in done]
+    return []
 
 
 def _get(client: httpx.Client, url: str, **kwargs: Any) -> Dict[str, Any]:

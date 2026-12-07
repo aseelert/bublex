@@ -8,6 +8,8 @@ Gated by the feature flag ``agent_chat`` (default off).
 
     GET    /api/agent/status                 flag, local Ollama state, providers, tools, system prompt, model advice
     POST   /api/agent/chat                   {provider_id?, model?, transcript, approved?} -> status/transcript/steps/answer/pending
+    POST   /api/agent/chat/stream            same request, streams NDJSON tool progress and a terminal result
+    POST   /api/agent/chat/stream/{run_id}/stop   cancel the active stream, preserving completed changes
     GET    /api/agent/providers              configured external providers (API keys are never returned: has_key)
     POST   /api/agent/providers              add or update {id?, name, kind openai|anthropic|bob, base_url, model, api_key, expires_at (bob)}
                                              anthropic / openai take any https URL (or http on localhost), default https://api.anthropic.com / https://api.openai.com/v1; 422 otherwise
@@ -24,18 +26,27 @@ Gated by the feature flag ``agent_chat`` (default off).
 
 MCP: not exposed. It is a client of the MCP tools, not a data resource (see test_mcp_parity NOT_EXPOSED).
 """
+import asyncio
+import json
+import logging
+from threading import Event
 from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app import features
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.services import agent_providers, agent_service, bob_shell
 from app.services.ollama_service import OllamaService
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+_active_runs: Dict[str, Event] = {}  # accessed on the API event loop only
 
 
 def _require(db: Session) -> None:
@@ -111,20 +122,90 @@ def status(db: Session = Depends(get_db)):
     }
 
 
-@router.post("/agent/chat")
-def chat(body: ChatBody, db: Session = Depends(get_db)):
-    _require(db)
+def _run_chat(db: Session, provider: Dict[str, Any], body: ChatBody, **options: Any) -> Dict[str, Any]:
+    token = agent_service.INCLUDE_PRIVATE.set(body.include_private)
     try:
-        provider = agent_service.resolve_provider(body.provider_id, body.model, db)
-        token = agent_service.INCLUDE_PRIVATE.set(bool(body.include_private))
-        try:
-            result = agent_service.run(db, provider, body.transcript, body.approved, body.customers)
-        finally:
-            agent_service.INCLUDE_PRIVATE.reset(token)
-    except agent_service.AgentError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        result = agent_service.run(db, provider, body.transcript, body.approved, body.customers, **options)
+    finally:
+        agent_service.INCLUDE_PRIVATE.reset(token)
     result["provider"] = {"id": provider["id"], "name": provider["name"], "model": provider["model"], "external": provider["external"]}
     return result
+
+
+def _chat_provider(db: Session, body: ChatBody) -> Dict[str, Any]:
+    _require(db)
+    try:
+        return agent_service.resolve_provider(body.provider_id, body.model, db)
+    except agent_service.AgentError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/agent/chat")
+def chat(body: ChatBody, db: Session = Depends(get_db)):
+    provider = _chat_provider(db, body)
+    try:
+        return _run_chat(db, provider, body)
+    except agent_service.AgentError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/agent/chat/stream")
+async def chat_stream(body: ChatBody):
+    def resolve():
+        with SessionLocal() as db:
+            return _chat_provider(db, body)
+
+    provider = await run_in_threadpool(resolve)
+
+    async def events():
+        run_id = uuid4().hex
+        stop = Event()
+        queue: asyncio.Queue = asyncio.Queue()
+        loop = asyncio.get_running_loop()
+
+        def emit(event: Dict[str, Any]) -> None:
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(queue.put_nowait, event)
+
+        def worker() -> None:
+            try:
+                # The worker owns this session even if the client disconnects during a tool.
+                with SessionLocal() as db:
+                    result = _run_chat(db, provider, body, stop=stop,
+                                       on_step=lambda index, step: emit({"type": "step", "index": index, "step": step}))
+                emit({"type": "result", "result": result})
+            except Exception:
+                logger.exception("Bubbler chat stream failed")
+                emit({"type": "error", "message": "The Bubbler request failed."})
+
+        _active_runs[run_id] = stop
+        task = asyncio.create_task(run_in_threadpool(worker))
+        try:
+            yield json.dumps({"type": "ready", "run_id": run_id}) + "\n"
+            while True:
+                try:
+                    event = await asyncio.wait_for(queue.get(), timeout=10)
+                except asyncio.TimeoutError:
+                    yield "\n"
+                    continue
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+                if event["type"] in ("result", "error"):
+                    await task
+                    return
+        finally:
+            stop.set()
+            _active_runs.pop(run_id, None)
+
+    return StreamingResponse(events(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+@router.post("/agent/chat/stream/{run_id}/stop")
+async def stop_chat_stream(run_id: str):
+    stop = _active_runs.get(run_id)
+    if stop is not None:
+        stop.set()
+    return {"stopping": stop is not None}
 
 
 @router.get("/agent/providers")

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 /**
  * After the assistant (My AI Bubbler) wrote something through its tools, the open pages refresh
  * at once: AgentChat announces `bublex:data-changed` with what changed, MainPage reloads the open
@@ -9,6 +11,7 @@ export interface AgentStepLike {
   ok?: boolean;
   write?: boolean;
   declined?: boolean;
+  running?: boolean;
   result?: string;
 }
 
@@ -32,40 +35,68 @@ const KIND_BY_WORD: Array<[RegExp, string]> = [
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : null);
 
-function idsFromResult(result: string | undefined, key: 'note' | 'account'): number[] {
-  if (!result) return [];
-  try {
-    const data = JSON.parse(result);
-    const out: number[] = [];
-    const entity = data?.[key];
-    if (entity && num(entity.id) !== null) out.push(num(entity.id)!);
-    if (key === 'account' && data?.note && num(data.note.account_id) !== null) out.push(num(data.note.account_id)!);
-    if (key === 'account' && data?.action_item && num(data.action_item.account_id) !== null) out.push(num(data.action_item.account_id)!);
-    return out;
-  } catch {
-    return [];
-  }
-}
-
 /** What the successful write steps of one assistant turn changed (null when nothing was written). */
 export function dataChangeFromSteps(steps: AgentStepLike[]): DataChange | null {
-  const writes = steps.filter((s) => s.write && s.ok !== false && !s.declined);
-  if (writes.length === 0) return null;
   const kinds = new Set<string>();
   const noteIds = new Set<number>();
   const accountIds = new Set<number>();
-  for (const s of writes) {
+  const addIds = (set: Set<number>, values: unknown[]) => {
+    for (const value of values) {
+      const id = num(value);
+      if (id !== null) set.add(id);
+    }
+  };
+  for (const s of steps) {
+    if (!s.write || !s.ok || s.declined || s.running) continue;
+    let data;
+    try { data = JSON.parse(s.result ?? 'null'); } catch { data = null; }
+    if (data?.changed === false || data?.created === false || data?.dry_run === true) continue;
     const name = s.tool.toLowerCase();
-    const kind = KIND_BY_WORD.find(([re]) => re.test(name))?.[1] ?? 'other';
-    kinds.add(kind);
     const args = s.arguments ?? {};
-    const noteId = num(args.note_id);
-    if (noteId !== null) noteIds.add(noteId);
-    for (const id of Array.isArray(args.note_ids) ? args.note_ids : []) { const n = num(id); if (n !== null) noteIds.add(n); }
-    const accountId = num(args.account_id);
-    if (accountId !== null) accountIds.add(accountId);
-    idsFromResult(s.result, 'note').forEach((id) => noteIds.add(id));
-    idsFromResult(s.result, 'account').forEach((id) => accountIds.add(id));
+    const kind = name === 'bublex_archive' || name === 'bublex_restore'
+      ? String(args.kind ?? data?.kind ?? 'other')
+      : KIND_BY_WORD.find(([re]) => re.test(name))?.[1] ?? 'other';
+    kinds.add(kind);
+    const link = data?.link;
+    addIds(noteIds, [
+      args.note_id, args.under_note_id, args.source_note_id, args.target_note_id,
+      data?.note?.id, data?.note_id, data?.previous_under_note_id, link?.source_note_id, link?.target_note_id,
+      ...(Array.isArray(args.note_ids) ? args.note_ids : []),
+      ...(Array.isArray(data?.action_item?.note_ids) ? data.action_item.note_ids : []),
+    ]);
+    addIds(accountIds, [args.account_id, data?.kind === 'account' ? data.id : undefined, data?.account_id, data?.account?.id, data?.note?.account_id,
+      data?.action_item?.account_id, data?.opportunity?.account_id]);
   }
-  return { kinds: [...kinds], noteIds: [...noteIds], accountIds: [...accountIds] };
+  return kinds.size ? { kinds: [...kinds], noteIds: [...noteIds], accountIds: [...accountIds] } : null;
+}
+
+/** Refresh open surfaces after a write. Coalesce successive commits in a stack or other batch. */
+export function useAgentDataChanged(onChange: (change: DataChange) => void): void {
+  const handler = useRef(onChange);
+  handler.current = onChange;
+  useEffect(() => {
+    let timer: number | undefined;
+    let changes: DataChange[] = [];
+    const listener = (event: Event) => {
+      const change = (event as CustomEvent<DataChange>).detail;
+      if (!change) return;
+      changes.push(change);
+      if (timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        const batch = changes;
+        changes = [];
+        timer = undefined;
+        handler.current({
+          kinds: [...new Set(batch.flatMap((item) => item.kinds))],
+          noteIds: [...new Set(batch.flatMap((item) => item.noteIds))],
+          accountIds: [...new Set(batch.flatMap((item) => item.accountIds))],
+        });
+      }, 120);
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, listener);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, listener);
+      window.clearTimeout(timer);
+    };
+  }, []);
 }

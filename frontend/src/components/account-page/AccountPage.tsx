@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -185,6 +186,13 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
   const loadImages = useCallback(async () => setImages(await getAllImages({ account_id: accountId })), [accountId]);
   const loadPersons = useCallback(async () => setPersons(await getPersons()), []);
   const loadCustomers = useCallback(async () => setCustomers(await getCustomers()), []);
+  useAgentDataChanged((change) => {
+    if (change.accountIds.length && !change.accountIds.includes(accountId)) return;
+    if (change.kinds.includes('activity')) void loadItems().catch(() => {});
+    if (change.kinds.includes('note') || change.kinds.includes('account')) void loadAccount().catch(() => {});
+    if (change.kinds.includes('person')) void loadPersons().catch(() => {});
+    if (change.kinds.includes('customer')) void loadCustomers().catch(() => {});
+  });
   const loadClusters = useCallback(async () => {
     const [list, updated] = await Promise.all([getClusters().catch(() => [] as Cluster[]), getAccount(accountId)]);
     setClusters(list);

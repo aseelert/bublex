@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { ArrowUpRight, Image as ImageIcon, Link2, ListChecks, Target, Users, X } from 'lucide-react';
 import {
   getAccount,
@@ -81,6 +82,11 @@ export default function BubbleAccountPanel({ account, section, focusActivityId, 
     setPersons(p); setCustomers(c); setRoles(r);
   }, []);
   const reloadAccount = useCallback(async () => onAccountChange(await getAccount(accountId)), [accountId, onAccountChange]);
+  useAgentDataChanged((change) => {
+    if (change.accountIds.length && !change.accountIds.includes(accountId)) return;
+    if (change.kinds.includes('activity')) void loadItems().catch(() => {});
+    if (peopleLoaded.current && change.kinds.some((kind) => kind === 'person' || kind === 'customer')) void loadPeople().catch(() => {});
+  });
 
   // Counts for the switch: activities and pictures load once per account.
   useEffect(() => {

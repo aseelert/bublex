@@ -21,6 +21,7 @@ import { getAccounts } from '../../../services/api/accounts.api';
 import { getRoles } from '../../../services/api/roles.api';
 import { getProductHighlights, type ProductHighlight } from '../../../services/api/product-highlights.api';
 import { getNoteLinks, createNoteLink, deleteNoteLink, type NoteLink } from '../../../services/api/note-links.api';
+import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { getOpportunities, createOpportunity, updateOpportunity, type Opportunity } from '../../../services/api/opportunities.api';
 import { getAllAccountNotes, getNote, updateNote } from '../../../services/api/notes.api';
 import AiModelPill from '../../common/AiModelPill';
@@ -252,6 +253,13 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   const loadLinks = () => getNoteLinks(note.id).then(setLinks).catch(() => {});
   const loadExtOpps = () => getOpportunities({ account_id: accountId })
     .then(d => setExtOpps(d.filter(o => (o.note_ids ?? []).includes(note.id)))).catch(() => {});
+
+  useAgentDataChanged((change) => {
+    if (change.accountIds.length && !change.accountIds.includes(accountId) && !change.noteIds.includes(note.id)) return;
+    if (change.kinds.includes('note')) void loadLinks();
+    if (change.kinds.includes('activity')) void loadActionItems();
+    if (change.kinds.includes('opportunity')) void loadExtOpps();
+  });
 
   useEffect(() => {
     setActionItems([]); setImages([]); setLinks([]); setExtOpps([]); setSummary(null); setSummaryContext([]); setPreview(null); setSummaryExpanded(false);

@@ -10,7 +10,7 @@ import type { Account, Note, Person } from '../types';
 import { readStoredPersonIds, selectionText, type PickerPerson } from '../utils/personPicker';
 import { useAccountMask } from '../utils/account/accountMask';
 import { NEW_NOTE_DRAFT_KEY } from '../utils/newNoteDraft';
-import { DATA_CHANGED_EVENT, type DataChange } from '../utils/agent/dataChanged';
+import { useAgentDataChanged } from '../utils/agent/dataChanged';
 
 function MainPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -43,23 +43,24 @@ function MainPage() {
   // The assistant (My AI Bubbler) changed something: refresh the open note, the notes list and the account at once
   const openRef = useRef({ noteId: selectedNoteId, accountId: selectedAccountId });
   openRef.current = { noteId: selectedNoteId, accountId: selectedAccountId };
-  useEffect(() => {
-    const onChanged = (event: Event) => {
-      const change = (event as CustomEvent<DataChange>).detail;
-      if (!change) return;
-      const { noteId, accountId } = openRef.current;
-      const touchesAccount = accountId !== null && (change.accountIds.includes(accountId) || (noteId !== null && change.noteIds.includes(noteId)));
-      if (noteId !== null && change.noteIds.includes(noteId)) {
-        getNote(noteId).then((fresh) => { if (openRef.current.noteId === fresh.id) setSelectedNote(fresh); }).catch(() => { /* deleted or gone */ });
-      }
-      if (touchesAccount || change.kinds.includes('note')) setRefreshNotesList((n) => n + 1);
-      if (touchesAccount && accountId !== null) {
-        getAccount(accountId).then((acc) => { if (openRef.current.accountId === acc.id) setSelectedAccount(acc); }).catch(() => { /* ignore */ });
-      }
-    };
-    window.addEventListener(DATA_CHANGED_EVENT, onChanged);
-    return () => window.removeEventListener(DATA_CHANGED_EVENT, onChanged);
-  }, []);
+  useAgentDataChanged((change) => {
+    const { noteId, accountId } = openRef.current;
+    const touchesNote = noteId !== null && change.noteIds.includes(noteId);
+    const touchesAccount = accountId !== null && (change.accountIds.includes(accountId) || touchesNote || !change.accountIds.length);
+    if (touchesNote && change.kinds.includes('note')) {
+      getNote(noteId).then((fresh) => { if (openRef.current.noteId === fresh.id) setSelectedNote(fresh); }).catch((error) => {
+        if (error?.response?.status === 404 && openRef.current.noteId === noteId) {
+          setSelectedNote(null);
+          setSelectedNoteId(null);
+        }
+      });
+    }
+    if (touchesAccount && change.kinds.includes('note')) setRefreshNotesList((n) => n + 1);
+    if (change.kinds.some((kind) => ['account', 'note', 'person', 'customer'].includes(kind))) setRefreshAccountsList((n) => n + 1);
+    if (touchesAccount) {
+      getAccount(accountId).then((acc) => { if (openRef.current.accountId === acc.id) setSelectedAccount(acc); }).catch(() => {});
+    }
+  });
   
   // Modal states
   const [showNoteEditor, setShowNoteEditor] = useState(false);

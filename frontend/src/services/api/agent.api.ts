@@ -14,7 +14,7 @@ export interface AgentTranscriptItem {
   tool_call_id?: string;
   name?: string;
 }
-export interface AgentStep { tool: string; arguments: Record<string, unknown>; ok: boolean; write: boolean; declined?: boolean; result?: string }
+export interface AgentStep { tool: string; arguments: Record<string, unknown>; ok: boolean; write: boolean; declined?: boolean; result?: string; running?: boolean }
 export interface CustomerCandidate { name: string; email: string; customer_id: number | null }
 export interface AgentPending { id: string; tool: string; arguments: Record<string, unknown> }
 
@@ -48,10 +48,11 @@ export interface AgentStatus {
 }
 
 export interface AgentChatResult {
-  status: 'done' | 'needs_confirmation' | 'max_steps';
+  status: 'done' | 'needs_confirmation' | 'max_steps' | 'stopped' | 'error';
   transcript: AgentTranscriptItem[];
   steps: AgentStep[];
   answer?: string;
+  error?: string;
   pending?: AgentPending[];
   customer_candidates?: CustomerCandidate[];
   cost?: number;
@@ -70,7 +71,7 @@ export interface ProviderInput {
 
 export const getAgentStatus = async (): Promise<AgentStatus> => (await apiClient.get('/agent/status')).data;
 
-export const agentChat = async (body: {
+interface AgentChatBody {
   provider_id?: string;
   model?: string;
   transcript: AgentTranscriptItem[];
@@ -78,7 +79,52 @@ export const agentChat = async (body: {
   customers?: CustomerCandidate[];
   /** Cross-account questions may use personal accounts (needs backend support; ignored otherwise). */
   include_private?: boolean;
-}): Promise<AgentChatResult> => (await apiClient.post('/agent/chat', body, { timeout: 330000 })).data;
+}
+
+type AgentChatEvent =
+  | { type: 'ready'; run_id: string }
+  | { type: 'step'; index: number; step: AgentStep }
+  | { type: 'result'; result: AgentChatResult }
+  | { type: 'error'; message: string };
+
+export async function agentChat(body: AgentChatBody, signal: AbortSignal, onEvent: (event: AgentChatEvent) => void): Promise<AgentChatResult> {
+  const response = await fetch(apiClient.getUri({ url: '/agent/chat/stream' }), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(typeof data?.detail === 'string' ? data.detail : `Chat request failed (${response.status})`);
+  }
+  if (!response.body) throw new Error('The chat stream is unavailable.');
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      while (buffer.includes('\n')) {
+        const newline = buffer.indexOf('\n');
+        const line = buffer.slice(0, newline);
+        buffer = buffer.slice(newline + 1);
+        if (!line.trim()) continue;
+        const event = JSON.parse(line) as AgentChatEvent;
+        if (event.type === 'result') return event.result;
+        if (event.type === 'error') throw new Error(event.message);
+        onEvent(event);
+      }
+      if (done) throw new Error('The chat connection ended before a final answer.');
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+export const stopAgentChat = async (runId: string): Promise<void> => {
+  await apiClient.post(`/agent/chat/stream/${runId}/stop`, null, { timeout: 5000 });
+};
 
 export const saveAgentProvider = async (input: ProviderInput): Promise<AgentProvider> =>
   (await apiClient.post('/agent/providers', input)).data;

@@ -19,7 +19,7 @@ How Bublex fits in
   ``BOBSHELL_API_KEY`` environment variable of the child process; it is scrubbed from everything returned.
 * ``--accept-license`` is never passed: the license has to be accepted in Bob itself.
 
-Everything that spawns Bob goes through ``_run`` so tests can replace it.
+Connection checks use ``_run``. Live chat turns use ``_live_turn`` for progress and cancellation.
 """
 from __future__ import annotations
 
@@ -28,11 +28,16 @@ import logging
 import os
 import re
 import shutil
+import signal
 import subprocess
+import tempfile
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from queue import Empty, Queue
+from threading import Event, Thread
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 from app import branding
 
 logger = logging.getLogger(__name__)
@@ -249,14 +254,14 @@ def parse_proposals(text: str, allowed: List[str]) -> Tuple[str, List[Dict[str, 
 # --------------------------------------------------------------------------- reading Bob's stream
 
 
-def parse_stream(stdout: str, write_kind: Any = None) -> Dict[str, Any]:
+def parse_stream(stdout: str | Iterable[str], write_kind: Any = None, on_step: Optional[Callable] = None) -> Dict[str, Any]:
     """Events of ``--format stream-json`` -> {text, steps, cost, status, error}. ``write_kind(name)`` says if a Bublex tool changes data."""
     steps: List[Dict[str, Any]] = []
-    by_id: Dict[str, Dict[str, Any]] = {}
+    by_id: Dict[str, int] = {}
     text_parts: List[str] = []
     cost: Optional[float] = None
     status, error = "unknown", None
-    for line in (stdout or "").splitlines():
+    for line in stdout.splitlines() if isinstance(stdout, str) else stdout:
         try:
             event = json.loads(line)
         except ValueError:
@@ -272,14 +277,20 @@ def parse_stream(stdout: str, write_kind: Any = None) -> Dict[str, Any]:
             name = str(event.get("tool_name", ""))
             changes = bool(write_kind and name.startswith(TOOL_PREFIX) and write_kind(name[len(TOOL_PREFIX):]))
             step = {"tool": name, "arguments": args if isinstance(args, dict) else {}, "ok": True, "write": changes, "result": ""}
+            index = len(steps)
             steps.append(step)
-            by_id[str(event.get("tool_id"))] = step
+            by_id[str(event.get("tool_id"))] = index
+            if on_step:
+                on_step(index, {**step, "running": True, "ok": False})
             text_parts = []  # what Bob said before a tool call is thinking aloud, not the answer
         elif kind == "tool_result":
-            step = by_id.get(str(event.get("tool_id")))
-            if step is not None:
+            index = by_id.get(str(event.get("tool_id")))
+            if index is not None:
+                step = steps[index]
                 step["ok"] = event.get("status") == "success"
                 step["result"] = str(event.get("output", ""))[:RESULT_LIMIT]
+                if on_step:
+                    on_step(index, dict(step))
         elif kind == "message" and event.get("role") == "assistant":
             text_parts.append(str(event.get("content", "")))
         elif kind == "result":
@@ -315,11 +326,81 @@ def _base_args(fmt: str, max_turns: int) -> List[str]:
             "--workspace", str(workspace_dir()), "--disable-tool-groups", DISABLED_GROUPS]
 
 
-def run_turn(api_key: str, prompt: str, write_kind: Any = None) -> Dict[str, Any]:
+def _live_turn(api_key: str, args: List[str], write_kind: Any, on_step: Callable, stop: Event) -> Tuple[int, Dict[str, Any], str]:
+    binary = find_bob()
+    if not binary:
+        raise BobError("Bob Shell is not installed (the `bob` command was not found).")
+    env = {k: v for k, v in os.environ.items() if k != "BOB_API_KEY"}
+    env["BOBSHELL_API_KEY"] = api_key
+    with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as stderr:
+        try:
+            proc = subprocess.Popen([binary, *args], cwd=workspace_dir(), env=env, stdin=subprocess.DEVNULL, start_new_session=os.name == "posix",
+                                    stdout=subprocess.PIPE, stderr=stderr, text=True, errors="replace")
+        except OSError as exc:
+            raise BobError(f"Bob could not be started: {exc}") from exc
+        output: Queue = Queue()
+        deadline = time.monotonic() + TURN_TIMEOUT
+
+        def pump_stdout() -> None:
+            try:
+                for line in proc.stdout:
+                    output.put(line.replace(api_key, "<key>") if api_key else line)
+            finally:
+                output.put(None)
+
+        def lines() -> Iterable[str]:
+            while not stop.is_set():
+                if time.monotonic() >= deadline:
+                    raise BobError(f"Bob did not answer within {TURN_TIMEOUT} seconds.")
+                try:
+                    line = output.get(timeout=0.1)
+                except Empty:
+                    continue
+                if line is None:
+                    return
+                yield line
+
+        reader = Thread(target=pump_stdout, daemon=True)
+        reader.start()
+        completed = False
+        try:
+            parsed = parse_stream(lines(), write_kind, on_step)
+            while not stop.is_set():
+                try:
+                    proc.wait(timeout=0.1)
+                    completed = True
+                    break
+                except subprocess.TimeoutExpired:
+                    if time.monotonic() >= deadline:
+                        raise BobError(f"Bob did not answer within {TURN_TIMEOUT} seconds.")
+        finally:
+            if not completed:
+                try:
+                    if os.name == "posix":
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    elif proc.poll() is None:
+                        proc.kill()
+                except ProcessLookupError:
+                    pass
+                proc.wait()
+            reader.join()
+            proc.stdout.close()
+        stderr.seek(0)
+        err = _clean(stderr.read())
+    return proc.returncode, parsed, err.replace(api_key, "<key>") if api_key else err
+
+
+def run_turn(api_key: str, prompt: str, write_kind: Any = None, *, on_step: Optional[Callable] = None, stop: Optional[Event] = None) -> Dict[str, Any]:
     """One chat turn through ``bob run``. Raises BobError with a user-facing message when Bob fails."""
     workspace_dir().mkdir(parents=True, exist_ok=True)
-    rc, out, err = _run([*_base_args("stream-json", MAX_TURNS), prompt], api_key=api_key, cwd=workspace_dir(), timeout=TURN_TIMEOUT)
-    parsed = parse_stream(out, write_kind)
+    args = [*_base_args("stream-json", MAX_TURNS), prompt]
+    if on_step and stop is not None:
+        rc, parsed, err = _live_turn(api_key, args, write_kind, on_step, stop)
+        if stop.is_set():
+            return parsed
+    else:
+        rc, out, err = _run(args, api_key=api_key, cwd=workspace_dir(), timeout=TURN_TIMEOUT)
+        parsed = parse_stream(out, write_kind)
     if rc != 0 or parsed["error"]:
         raise BobError(friendly_error(err) if err.strip() else (parsed["error"] or "Bob failed."))
     return parsed

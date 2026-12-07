@@ -19,4 +19,11 @@ describe('dataChangeFromSteps', () => {
     expect(change?.noteIds).toEqual([200]);
     expect(change?.accountIds).toEqual([5]);
   });
+  it('refreshes both stack parents and the child as soon as the stack write finishes', () => {
+    const step = { tool: 'bublex_stack_note', write: true, ok: true, arguments: { note_id: 11, under_note_id: 144 } };
+    expect(dataChangeFromSteps([{ ...step, running: true }])).toBeNull();
+    expect(dataChangeFromSteps([{ ...step, result: '{"changed":false}' }])).toBeNull();
+    expect(dataChangeFromSteps([{ ...step, result: '{"changed":true,"previous_under_note_id":33,"account_id":1}' }]))
+      .toEqual({ kinds: ['note'], noteIds: [11, 144, 33], accountIds: [1] });
+  });
 });

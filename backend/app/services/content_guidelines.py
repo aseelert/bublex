@@ -24,9 +24,10 @@ ACTIVITY_DESCRIPTION_MAX = 600
 # Short hint appended to the create/update tool descriptions (the model reads it on every call).
 HINT_NOTE = (
     "Write content as clean markdown: no # H1 (the title is separate), ## and ### headings, '- ' bullets, GFM tables with a "
-    "header row, dates as DD.MM.YYYY, times as HH:MM, people by name, no HTML. Long input gets a ## Summary first, next steps as "
-    "'- [ ] **Owner**: action (by DD.MM.YYYY)'; when updating, keep the existing content and add to it: a new event goes on TOP "
-    "as '## Update DD.MM.YYYY' (newest first; use add_update on bublex_update_note). Safe fixes are applied "
+    "header row, dates as DD.MM.YYYY, times as HH:MM, people by name, no HTML. Preserve supplied Markdown and table rows when asked. "
+    "Notes drafted from long raw material get a ## Summary first, next steps as "
+    "'- [ ] **Owner**: action (by DD.MM.YYYY)'; preserve existing content unless the user asks for an edit or a shorter rewrite. A new event goes on TOP "
+    "as '## Update DD.MM.YYYY' (newest first; use add_update on bublex_update_note). Mention other notes as 'Note 130' (it becomes a link /notes/130). History lists and timeline tables run newest first (latest row on top, oldest at the bottom). Safe fixes are applied "
     "automatically and reported in formatting_notes; tables, summaries and updates: bublex_get_formatting_guide."
 )
 HINT_ACTIVITY = (
@@ -61,12 +62,16 @@ WRITING = "writing"
 GUIDE_WRITING = """WRITING PLAYBOOK (what to use when)
 Choose the form by the content:
 - Table: three or more items that share the same two to four attributes (participants with role and company, products with
-  quantity and price, options compared side by side, a timeline of dates). Two items or free text: bullets. Never a
+  quantity and price, options compared side by side, a timeline of dates). Two items or free text: bullets.
+  A history or timeline table (also in a new note) is sorted newest first: the latest row on top, the oldest at the bottom,
+  with a Status column (Current / Open / Done / Superseded) when entries are outdated by later ones. Never a
   one-column table, never a table for a single item, no long sentences in cells.
 - Bullets for facts and findings, '1.' for steps in order, '- [ ]' only for things somebody has to do.
 - **Bold** the decision, the number or the date a reader looks for; at most a few per section.
 Summarising:
-- Long input (a transcript, a chat, an e-mail thread, more than about 15 lines): start the note with ## Summary, two to
+- When the user supplies prepared Markdown to save or asks for the full text, keep its wording, sections and table rows.
+  Length alone is no reason to condense it. Apply the summary guidance below when drafting from raw material or when the user asks for a summary.
+- Long raw material (a transcript, a chat or an e-mail thread): start the note with ## Summary, two to
   four bullets: what happened, what was decided, the next step with owner and date. Then the detailed sections.
 - Condense, do not copy: one bullet per point, the speaker's name when it matters ('Sam Rivera: approval runs
   through the company'). Quote a sentence word for word only when the exact wording matters, as a '> ' quote with the name.
@@ -77,7 +82,8 @@ Action items:
 - Next steps with an owner and a date are candidates for activities: offer to create them (one activity per outcome,
   short verb title, linked to the note with note_ids) instead of repeating the note text in the description.
 Updating an existing note:
-- Read it first (bublex_get_note) and send the full new content: keep its structure, headings and wording.
+- For a full rewrite, read the note with bublex_get_note and follow next_content_offset until null. Keep its structure, headings
+  and wording wherever the user did not request a change. For an additive update, use add_update to preserve the original on the server.
 - Put new information into the section where it belongs (a new decision under ## Decisions, a new task under
   ## Next steps). When it is a new event (a call, an answer from the customer), add a section '## Update DD.MM.YYYY'
   at the TOP of the note, above everything else, with the source ('Chat with Sam Rivera'): the newest update comes
@@ -126,6 +132,8 @@ _TASK_FIX = re.compile(r"^(\s*[-] )\[( |x|X)?\][ \t]+(?=\S)")
 _LIST_LINE = re.compile(r"^\s*(?:[-*+]|\d{1,3}[.)])\s+")
 _TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
 _TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
+_NOTE_REF = re.compile(r"\b(Notes?|Notiz(?:en)?)(\s+)#?(\d{1,6})\b(?!\]|\()", re.IGNORECASE)
+_PROTECTED = re.compile(r"(\[[^\]]*\]\([^)]*\)|`[^`]*`|https?://\S+)")
 _DOTTED_DATE = re.compile(r"(?<![\w./:-])\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}(?![\w.]*\d)(?![/\w-])")
 _ISO_DATE = re.compile(r"(?<![\w./:-])(?:19|20)\d{2}-\d{2}-\d{2}(?![\w-])")
 _SLASH_DATE = re.compile(r"(?<![\w./:-])\d{1,2}/\d{1,2}/(?:\d{2}|\d{4})(?![\w/])")
@@ -181,6 +189,14 @@ def check_title(title: Optional[str], kind: str, has_date: bool = True) -> Norma
     if result.text.isupper() and len(result.text) > 6:
         result.warnings.append("title is ALL CAPS; use sentence case")
     return result
+
+
+def _link_note_refs(line: str) -> str:
+    """'Note 130' / 'Notiz 130' -> '[Note 130](/notes/130)', leaving existing links, inline code and URLs alone."""
+    parts = _PROTECTED.split(line)
+    for i in range(0, len(parts), 2):  # even parts are outside the protected spans
+        parts[i] = _NOTE_REF.sub(lambda m: f"[{m.group(1)}{m.group(2)}{m.group(3)}](/notes/{m.group(3)})", parts[i])
+    return "".join(parts)
 
 
 def normalize_markdown(text: Optional[str], kind: str = NOTE, title: Optional[str] = None) -> Normalized:
@@ -258,6 +274,10 @@ def normalize_markdown(text: Optional[str], kind: str = NOTE, title: Optional[st
         if t and t.group(0) != f"{t.group(1)}[{(t.group(2) or ' ').lower()}] ":
             line = f"{t.group(1)}[{(t.group(2) or ' ').lower()}] " + line[t.end():]
             fix("task list boxes normalised to '- [ ]' / '- [x]'")
+        linked = _link_note_refs(line)
+        if linked != line:
+            fix("note references turned into links")
+            line = linked
         out.append(line)
 
     # 3. Headings: drop a duplicated title, then keep the hierarchy under ## (the title is the H1).

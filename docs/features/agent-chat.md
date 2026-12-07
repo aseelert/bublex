@@ -16,7 +16,7 @@
 
 1. Click the button. The chat panel opens.
 2. Type a question, for example *What is open for Harbor Insurance?* or *Create an activity for Sam Rivera to send the Atlas Warehouse sizing by Friday*.
-3. The assistant looks things up and answers. Each step it took is listed as one line with the tool name (for example `bublex_find`). Click a line to see what it sent and what came back.
+3. Each tool appears as soon as it starts, with its name (for example `bublex_find`) and status. Click a line to see its arguments and result. Use **Stop response** while it is working to stop further processing. A change already committed stays saved.
 4. **Sources** under the answer link to the notes, activities, accounts and opportunities it read.
 5. When the assistant wants to create or change something, a **review card** shows exactly what will be written. Nothing is saved until you click **Confirm**. **Cancel** drops it.
 
@@ -25,6 +25,7 @@ More controls in the panel:
 - The **size** button switches between narrow, wide and full width.
 - The **model** menu under the input picks the model: *On this computer* (Ollama) or *External*.
 - The **clock** lists earlier chats (kept in this browser, up to 30). The **pencil** starts a new chat; the bin deletes one chat.
+- The **eraser** clears the model's context in the current chat while keeping earlier messages visible. In long chats the assistant also reduces older tool results automatically. It reads long notes in sections as needed.
 - The **gear** opens the settings: tools, providers and the system prompt.
 
 ### Talk about the open note
@@ -33,7 +34,7 @@ When a note is open and you start a new chat, the assistant asks **Bubble with t
 
 ### Speak instead of typing
 
-With [Voice notes](voice-notes.md) switched on and ready, a microphone appears in the message box. Click it, speak, then click the square. The recording is transcribed on your computer and added to the input, so you can edit it before sending. Nothing is stored. The small menu next to it sets the language (Auto, DE, EN). Recording stops after five minutes.
+With [Voice notes](voice-notes.md) switched on and ready, a microphone appears in the message box. Click it, speak, then click the square. The recording is transcribed on your computer and added to the input, so you can edit it before sending. Nothing is stored. Click the globe next to the microphone to choose **Auto-detect**, **German** or **English**. Recording stops after five minutes.
 
 ### Move the button
 
@@ -41,7 +42,7 @@ In the Bubble layout you can drag the button up and down the right edge. The pla
 
 ## Choose the model
 
-The local Ollama model is the default and keeps everything on your computer. Tool calling needs a model that supports it: a small local model works for lookups and simple creates; for longer, multi-step requests a larger tool-capable model is more reliable. Large hosted models are the most reliable.
+The local Ollama model is the default and keeps everything on your computer. Tool calling needs a model that supports it: a small local model works for lookups and simple creates; for longer, multi-step requests a larger tool-capable model is more reliable. Supported GPT and Claude models start at medium reasoning effort.
 
 ### Add Claude or an OpenAI-compatible server
 
@@ -82,10 +83,12 @@ The local model gets a day-to-day set of up to 25 tools, because small models ch
 - **Customers from e-mail addresses.** When text you ask it to save contains e-mail addresses of other companies (for example a pasted e-mail), the review card lists those people with a tick box: *New customer contact* or *Already a customer contact: will be linked*. Only ticked people are created and linked. Your colleagues are never offered. To mark your own company's domains as internal, set `BUBLEX_INTERNAL_DOMAINS`.
 - **System prompt.** The gear holds the instructions the model gets. Edit them or restore the default. The writing rules (tables, summaries, next steps, adding to an existing note) are always added, see [MCP service](mcp-service.md#formatting-guidelines-for-ai-clients).
 - [Personal accounts](sensitive-notes.md) are left out of questions across accounts unless you include them.
-- After the assistant changes a note, activity or opportunity, the open page reloads by itself.
+- Open lists and details refresh as the assistant's approved changes are saved.
+- Ask the Bubbler to keep prepared Markdown in full to preserve its wording and tables. When you approve replacing a long note with a shorter version, the previous text is saved in its version history.
 
 ## For API and MCP users
 
 - REST: `GET /api/agent/status`, `POST /api/agent/chat`, `GET/POST/DELETE /api/agent/providers`, `POST /api/agent/providers/test`, `POST /api/agent/providers/models`, `GET/PUT /api/agent/tools` (`scope` `local` or `external`), `PUT /api/agent/system-prompt`, `GET /api/agent/bob/status`, `POST /api/agent/bob/install`, `POST /api/agent/bob/check`.
+- Live chat uses `POST /api/agent/chat/stream` and sends one JSON event per line. Stop an active run with `POST /api/agent/chat/stream/{run_id}/stop`, using the ID from the stream's first event.
 - The chat calls the MCP tool handlers inside the backend; there is no extra MCP tool for it.
 - Feature flag `agent_chat`, default off.

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Archive, ArrowUpRight, FileText, Lock, RefreshCw } from 'lucide-react';
 import { getAccountNotes } from '../../services/api';
+import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import type { Account, Note } from '../../types';
 import { Avatar } from '../activities/PersonAvatar';
 import { Card, EmptyState, SearchField, buttonPrimary, firstPage, isBubbleLayout } from './ui';
@@ -32,8 +33,12 @@ export default function NotesCard({ account, onOpenNote }: NotesCardProps) {
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [reload, setReload] = useState(0);
   const requestId = useRef(0);
   const first = firstPage(FIRST_PAGE);
+  useAgentDataChanged(({ kinds, accountIds }) => {
+    if (kinds.includes('note') && (!accountIds.length || accountIds.includes(account.id))) setReload((n) => n + 1);
+  });
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), 300);
@@ -68,7 +73,7 @@ export default function NotesCard({ account, onOpenNote }: NotesCardProps) {
         if (id === requestId.current) setLoading(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account.id, debounced, includeArchived]);
+  }, [account.id, debounced, includeArchived, reload]);
 
   const loadMore = async () => {
     const id = requestId.current;

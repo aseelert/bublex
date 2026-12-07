@@ -122,7 +122,7 @@ TOOLS: List[Dict[str, Any]] = [
         "description": (
             "List notes, newest first, filtered by account, assigned person (person_id, or person_ids for several: any of them), linked customer contact, tag, "
             "text or update date. Rows are compact (no full content); use bublex_get_note for the full text. "
-            "The result carries total (all matching notes) and has_more: when has_more is true, call again with a larger skip."
+            "The result carries total (all matching notes) and has_more: when true, use next_skip if present, or skip plus the number of returned notes."
         ),
         "inputSchema": _schema(
             {
@@ -143,8 +143,12 @@ TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_get_note",
-        "description": "Get one note with content, tags, account, people, and customer contacts.",
-        "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"]),
+        "description": "Get one note with content, tags, account, people, and customer contacts. For long notes, pass next_content_offset back as content_offset to read the next section.",
+        "inputSchema": _schema({
+            "note_id": {"type": "integer", "minimum": 1},
+            "content_offset": {"type": "integer", "minimum": 0, "description": "Starting character in the note content."},
+            "content_limit": {"type": "integer", "minimum": 1, "maximum": 6000, "description": "Maximum content characters in one section."},
+        }, ["note_id"]),
     },
     {
         "name": "bublex_search_notes",
@@ -294,7 +298,7 @@ TOOLS: List[Dict[str, Any]] = [
         "description": (
             "Update an existing note: text, metadata, assignments, tags, or move it to another account (account_id). "
             "For news on a note (a call, an answer, a status) use add_update: it is put on TOP as '## Update DD.MM.YYYY', newest first. "
-            "A title/content change keeps the previous text as a version (at most one per 10 minutes). "
+            "A title/content change keeps the previous text as a version. Shortening a note saves its immediate prior text even within the usual 10-minute limit. "
             "Embedding refresh is best-effort. " + content_guidelines.HINT_NOTE
         ),
         "inputSchema": _schema(
@@ -594,7 +598,9 @@ def _note(note: NoteModel, include_content: bool = True) -> Dict[str, Any]:
         "created_at": _iso(note.created_at),
         "updated_at": _iso(note.updated_at),
     }
-    if include_content:
+    if note.is_sensitive:
+        result["content" if include_content else "content_preview"] = None
+    elif include_content:
         result["content"] = note.content
     else:
         result["content_preview"] = (note.content or "")[:500]
@@ -784,7 +790,16 @@ def _get_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     note = _note_query(db).filter(NoteModel.id == args["note_id"]).first()
     if not note:
         raise ValueError("Note not found")
-    return {"note": _note(note)}
+    row = _note(note)
+    if row["content"] is not None and ("content_limit" in args or "content_offset" in args):
+        content = row["content"]
+        offset = _skip(args.get("content_offset"))
+        limit = min(6000, max(1, int(args.get("content_limit") or 6000)))
+        end = offset + limit
+        row["content"] = content[offset:end]
+        row["content_offset"] = offset
+        row["next_content_offset"] = end if end < len(content) else None
+    return {"note": row}
 
 
 def _search_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1053,7 +1068,7 @@ def _parent_note_id(db: Session, note_id: Optional[int], parent_id: Optional[int
 
 
 def _snapshot_version(db: Session, note: NoteModel, args: Dict[str, Any]) -> None:
-    """Keep the pre-edit title/content as a note version, at most one per VERSION_THROTTLE."""
+    """Keep pre-edit content, bypassing the version throttle when a replacement removes text."""
     new_title = str(args["title"]).strip() if "title" in args else note.title
     new_content = args["content"] if "content" in args else note.content
     if new_title == note.title and (new_content or "") == (note.content or ""):
@@ -1063,7 +1078,8 @@ def _snapshot_version(db: Session, note: NoteModel, args: Dict[str, Any]) -> Non
         if (last.title, last.content or "") == (note.title, note.content or ""):
             return
         created = last.created_at.replace(tzinfo=None) if last.created_at else None
-        if created and datetime.utcnow() - created < VERSION_THROTTLE:
+        shortened = len(new_content or "") < len(note.content or "")
+        if not shortened and created and datetime.utcnow() - created < VERSION_THROTTLE:
             return
     version = add_note_version(db, note.id, note.title, note.content, "mcp", "Before MCP update")
     cleanup_old_versions(note.id, db, protect_ids={version.id})
@@ -1528,7 +1544,12 @@ def _tool_kind(name: str) -> str:
     name = branding.canonical_tool_name(name)
     if name == "bublex_preview_account_import":
         return "read"
-    if name in ("bublex_archive", "bublex_restore"):
+    if name in (
+        "bublex_archive", "bublex_restore", "bublex_stack_note", "bublex_unstack_note",
+        "bublex_merge_notes", "bublex_set_account_health", "bublex_reindex_notes",
+        "bublex_run_auto_archive", "bublex_restore_auto_archived", "bublex_dismiss_notification",
+        "bublex_restore_notification", "bublex_snooze_notification",
+    ):
         return "write"
     if name == "bublex_export_account":
         return "write"  # writes a file into the backup folder

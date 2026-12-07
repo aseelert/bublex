@@ -175,3 +175,19 @@ def test_mcp_update_note_add_update_goes_on_top():
     assert content.index("Customer confirmed SSO") < content.index("## Summary")
     again = _call("bublex_update_note", {"note_id": note["id"], "add_update": "Pricing sent", "update_date": "2026-12-03"})["note"]["content"]
     assert again.index("## Update 03.12.2026") < again.index("## Update 01.12.2026")
+
+
+def test_history_tables_are_asked_newest_first():
+    from app.services.content_guidelines import HINT_NOTE
+    assert "newest first" in HINT_NOTE and "timeline" in HINT_NOTE
+    guide = guide_text("writing")
+    assert "sorted newest first" in guide and "oldest at the bottom" in guide
+
+
+def test_note_references_become_links():
+    text = "Siehe Note 130 und Notiz #37.\n\nSchon verlinkt: [Note 5](/notes/5), `Note 9`, https://x.de/Note 7"
+    out = normalize_markdown(text, NOTE, "T")
+    assert "[Note 130](/notes/130)" in out.text and "[Notiz 37](/notes/37)" in out.text
+    assert "[Note 5](/notes/5)" in out.text and "[[Note 5]" not in out.text
+    assert "`Note 9`" in out.text and "[Note 9]" not in out.text
+    assert "note references turned into links" in out.fixed

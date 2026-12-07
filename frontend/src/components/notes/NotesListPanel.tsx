@@ -538,7 +538,7 @@ function NotesListPanel({
       if (id !== requestId.current) return;
       loadedAccountId.current = account.id;
       applyPage(result.items, result.total, result.hasMore);
-      await loadNoteLinks(result.items, true);
+      await loadNoteLinks(result.items, true, id);
     } catch (error) {
       console.error('Failed to load notes:', error);
       if (id === requestId.current) setNoteLinks([]);
@@ -556,7 +556,7 @@ function NotesListPanel({
       if (id !== requestId.current) return;
       const added = result.items.slice(notes.length);
       applyPage(result.items, result.total, result.hasMore);
-      await loadNoteLinks(added, false);
+      await loadNoteLinks(added, false, id);
     } catch (error) {
       console.error('Failed to load more notes:', error);
     } finally {
@@ -565,13 +565,14 @@ function NotesListPanel({
   };
 
   // Links of the notes just loaded; `replace` starts a fresh set, otherwise they are added.
-  const loadNoteLinks = async (notesToLoad: Note[], replace: boolean) => {
+  const loadNoteLinks = async (notesToLoad: Note[], replace: boolean, id: number) => {
     if (notesToLoad.length === 0) {
       if (replace) setNoteLinks([]);
       return;
     }
 
     const results = await Promise.allSettled(notesToLoad.map(note => getNoteLinks(note.id)));
+    if (id !== requestId.current) return;
     const fresh = new Map<number, NoteLink>();
 
     results.forEach(result => {
