@@ -117,3 +117,14 @@ html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-acct-min]{--b
 html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-bubbler-min]{--bx-stack-big:calc(100vh - var(--bx-fab-bottom,20px) - 68px - 12px - 12px - 54px - 12px)}
 html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-acct-min]:not([data-bubbler-min]) aside.bx-bubbler:not(.bx-acct){height:var(--bx-stack-big)}
 html[data-layout="bubble"][data-bubbler-open][data-acct-open][data-bubbler-min]:not([data-acct-min]) aside.bx-acct{height:var(--bx-stack-big)}
+
+/* the period chips of the Account Bubbler reuse the chip look of the older account chat */
+html[data-layout="bubble"] .bx-acct .bx-ac-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html[data-layout="bubble"] .bx-acct .bx-ac-cal{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-acct .bx-ac-chip{height:24px;padding:0 11px;border:0;border-radius:13px;background:var(--bx-soft);color:var(--bx-ink2);font:600 12px var(--bx-text);cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+html[data-layout="bubble"] .bx-acct .bx-ac-chip:hover:not(:disabled){background:var(--bx-acc2);color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-acct .bx-ac-chip.is-on{background:var(--bx-acc2);color:var(--bx-acc-ink);box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .bx-acct .bx-ac-chip:disabled{opacity:.45;cursor:default}
+html[data-layout="bubble"] aside.bx-acct .bx-ac-period{padding:0 2px 8px}
+html[data-layout="bubble"] aside.bx-acct .bx-bh .bx-pill{display:none}
+html[data-layout="bubble"] aside.bx-acct .bx-bh{padding-right:6px;gap:2px}
