@@ -54,11 +54,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.services.citations import build_citations
 from app.services.milvus_service import MilvusService
 from app.services.ollama_service import OllamaService
-from app.services.text_generation import TextGenerationError, complete, model_used
+from app.services.text_generation import TextGenerationError, complete, complete_stream, model_used
+from app.services.sse import sse_response
 from app.services.query_service import QueryService
 from app.services.rag_guard import LANGUAGE_INSTRUCTION, answer_language, check_citations, no_context_answer
 
@@ -347,6 +348,47 @@ def _format_metadata_response(metadata_result: dict) -> str:
 def chat(request: ChatRequest, db: Session = Depends(get_db)):
     """Chat with notes using AI with hybrid context."""
     try:
+        gen = _chat_run(request, db, lambda prompt, **kw: [complete(prompt, **kw)])
+        while True:
+            next(gen)
+    except StopIteration as stop:
+        return stop.value
+    except TextGenerationError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error processing chat: {str(e)}")
+
+
+@router.post("/ai/chat/stream")
+def chat_stream(request: ChatRequest, http_request: Request):
+    """Same as POST /ai/chat, streamed as server-sent events (see services/sse.py).
+
+    ``token`` events carry the raw model text as it is written; the final ``done`` event carries the complete
+    ChatResponse (answer with the sources section, citations, debug info) and replaces the streamed text.
+    A disconnect of the browser stops the model."""
+    def events():
+        db = SessionLocal()  # own session: the stream outlives the request's dependency scope
+        try:
+            gen = _chat_run(request, db, lambda prompt, **kw: complete_stream(prompt, **kw))
+            try:
+                while True:
+                    yield ("token", {"t": next(gen)})
+            except StopIteration as stop:
+                yield ("done", stop.value.model_dump())
+        except TextGenerationError as e:
+            yield ("error", {"detail": str(e), "status": 502})
+        except Exception as e:
+            yield ("error", {"detail": f"Error processing chat: {str(e)}", "status": 500})
+        finally:
+            db.close()
+
+    return sse_response(http_request, events)
+
+
+def _chat_run(request: ChatRequest, db: Session, text_source):
+    """Generator behind both chat endpoints: yields the model's text pieces, returns the ChatResponse.
+    ``text_source(prompt, **kwargs)`` gives the pieces (one piece for the non-streaming call)."""
+    if True:
         query_service = QueryService(db)
         ollama_service = OllamaService()
         milvus_titles: List[str] = []
@@ -478,13 +520,17 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         lang_prefix = f"{LANGUAGE_INSTRUCTION[forced_lang]}\n\n" if forced_lang else ""
 
         # Get AI response using specified model or default, passing classification
-        response = complete(
+        pieces: List[str] = []
+        for piece in text_source(
             f"{lang_prefix}{request.message}",
             feature="chat",
             context=context,
             model=request.model,
-            query_classification=query_classification
-        )
+            query_classification=query_classification,
+        ):
+            pieces.append(piece)
+            yield piece
+        response = "".join(pieces)
 
         def _strip_section(text: str, headings: List[str]) -> str:
             lines = text.splitlines()
@@ -571,10 +617,6 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
             citations=build_citations(db, milvus_results),
             debug_info=debug_info,
         )
-    except TextGenerationError as e:
-        raise HTTPException(status_code=502, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error processing chat: {str(e)}")
 
 
 @router.get("/ai/milvus/context", response_model=MilvusContextResponse)
@@ -904,13 +946,66 @@ def summarize_note(request: SummarizeNoteRequest, http_request: Request, db: Ses
     Stopping: when the browser aborts the request (the AI button is clicked again) the
     remaining model calls are skipped and nothing is returned (HTTP 499).
     """
+
+    import logging
+    logger = logging.getLogger(__name__)
+    try:
+        gen = _summarize_run(request, http_request, db, lambda prompt, **kw: [complete(prompt, **kw)])
+        while True:
+            next(gen)
+    except StopIteration as stop:
+        return stop.value
+    except HTTPException:
+        raise
+    except TextGenerationError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+    except SummaryCancelled:
+        logger.info("Summary of note %s stopped by the user", request.note_id)
+        raise HTTPException(status_code=499, detail="Summary stopped")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error summarizing note: {str(e)}")
+
+
+@router.post("/ai/summarize-note/stream")
+def summarize_note_stream(request: SummarizeNoteRequest, http_request: Request):
+    """Same as POST /ai/summarize-note, streamed as server-sent events (see services/sse.py).
+
+    The attached documents are digested first (no tokens yet); then ``token`` events carry the note summary as it is
+    written, and ``done`` carries the complete SummarizeNoteResponse (including the document section). The HTTP errors
+    of the plain endpoint (404, 400, 502, 500) arrive as an ``error`` event with the same status. A disconnect stops the model."""
+    def events():
+        db = SessionLocal()
+        try:
+            gen = _summarize_run(request, http_request, db, lambda prompt, **kw: complete_stream(prompt, **kw))
+            try:
+                while True:
+                    yield ("token", {"t": next(gen)})
+            except StopIteration as stop:
+                yield ("done", stop.value.model_dump())
+        except HTTPException as e:
+            yield ("error", {"detail": str(e.detail), "status": e.status_code})
+        except TextGenerationError as e:
+            yield ("error", {"detail": str(e), "status": 502})
+        except SummaryCancelled:
+            return
+        except Exception as e:
+            yield ("error", {"detail": f"Error summarizing note: {str(e)}", "status": 500})
+        finally:
+            db.close()
+
+    return sse_response(http_request, events)
+
+
+def _summarize_run(request: SummarizeNoteRequest, http_request: Request, db: Session, text_source):
+    """Generator behind both summary endpoints: yields the note summary's text pieces, returns the SummarizeNoteResponse."""
     import logging
     logger = logging.getLogger(__name__)
 
     def _stop() -> bool:
         return _client_gone(http_request)
 
-    try:
+    if True:
+
         from app.models.note import Note as NoteModel
         from app.models.account import Account as AccountModel
         
@@ -1036,7 +1131,11 @@ def summarize_note(request: SummarizeNoteRequest, http_request: Request, db: Ses
         # Get AI response
         if _stop():
             raise SummaryCancelled()
-        summary = complete(prompt, feature="summary")
+        pieces: List[str] = []
+        for piece in text_source(prompt, feature="summary"):
+            pieces.append(piece)
+            yield piece
+        summary = "".join(pieces)
 
         # Compose: the note summary, then a per-document summary section.
         if doc_summaries:
@@ -1050,15 +1149,6 @@ def summarize_note(request: SummarizeNoteRequest, http_request: Request, db: Ses
             llm_model_used=model_used("summary", ollama_service.model),
             context_attachments=context_attachments,
         )
-    except HTTPException:
-        raise
-    except TextGenerationError as e:
-        raise HTTPException(status_code=502, detail=str(e))
-    except SummaryCancelled:
-        logger.info("Summary of note %s stopped by the user", request.note_id)
-        raise HTTPException(status_code=499, detail="Summary stopped")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error summarizing note: {str(e)}")
 
 
 @router.get("/ai/ollama/status", response_model=OllamaStatusResponse)

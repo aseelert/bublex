@@ -24,7 +24,7 @@ Rules
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, NamedTuple, Optional
+from typing import Any, Dict, Iterator, List, NamedTuple, Optional
 
 from app.services import agent_providers, ai_activity
 from app.services.ollama_service import OllamaService
@@ -150,3 +150,23 @@ def complete(prompt: str, *, feature: str, context: Optional[str] = None, system
     if not text:
         raise TextGenerationError(f"{route.label} returned an empty answer for {FEATURES[feature]['label'].lower()}")
     return text
+
+
+def complete_stream(prompt: str, *, feature: str, context: Optional[str] = None, system: Optional[str] = None,
+                    model: Optional[str] = None, query_classification: Optional[str] = None) -> Iterator[str]:
+    """Like :func:`complete`, but yields the text in pieces as the model writes it.
+
+    The local Ollama streams token by token. A routed provider (Claude, OpenAI-compatible, Bob Shell) answers in one
+    piece, so it yields its whole text once. Closing the generator stops the local model."""
+    route = resolve(feature)
+    if route.provider is None:
+        text = f"{system}\n\n{prompt}" if system else prompt
+        extra: Dict[str, Any] = {}
+        if model or route.model:
+            extra["model"] = model or route.model
+        if query_classification:
+            extra["query_classification"] = query_classification
+        yield from OllamaService().chat_stream(text, context=context, **extra)
+        return
+    yield complete(prompt, feature=feature, context=context, system=system, model=model,
+                   query_classification=query_classification)

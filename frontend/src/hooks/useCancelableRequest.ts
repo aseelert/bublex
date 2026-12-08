@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 /** True when an error comes from an aborted request (not a real failure). */
 export function isRequestCanceled(error: unknown): boolean {
@@ -18,6 +18,8 @@ export function useCancelableRequest() {
     controller.current = new AbortController();
     return controller.current.signal;
   }, []);
+  // leaving the screen stops the request (for a streamed answer: the model too)
+  useEffect(() => () => controller.current?.abort(), []);
   const cancel = useCallback(() => {
     controller.current?.abort();
     controller.current = null;

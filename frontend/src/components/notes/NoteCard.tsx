@@ -45,7 +45,7 @@ import { CSS } from '@dnd-kit/utilities';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router-dom';
 import MdLink from '../common/MdLink';
-import { deleteNote, regenerateNoteEmbedding, summarizeNote, getActionItems, getAccounts, getNoteImages, deleteImage, type NoteImage } from '../../services/api';
+import { deleteNote, regenerateNoteEmbedding, summarizeNoteStream, getActionItems, getAccounts, getNoteImages, deleteImage, type NoteImage } from '../../services/api';
 import type { Note, SalesforceOpportunity, ActionItem, Account, MeetingType } from '../../types';
 
 // Note-type taxonomy. Legacy 'online' value maps to 'customer';
@@ -242,9 +242,10 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
     setSummaryModelUsed(null);
     const signal = summaryRequest.start();
     try {
-      const response = await summarizeNote(note.id, accountId, signal);
-      setSummary(response.summary);
+      setSummary('');
       setShowSummary(true);
+      const { done: response } = await summarizeNoteStream(note.id, accountId, { signal, onToken: (_p, text) => setSummary(text) });
+      setSummary(response.summary);
       setSummaryModelUsed(response.model_used || null);
     } catch (error) {
       if (isRequestCanceled(error)) return;
@@ -642,13 +643,13 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
         </div>
       </div>
 
-      {isSummarizing && (
+      {isSummarizing && !summary && (
         <div role="presentation" className="mt-4 p-3 rounded-lg bg-apple-blue-50 border border-apple-blue-200 text-apple-blue-600" onClick={(e) => e.stopPropagation()}>
           <AiBubbles variant="field" label="Summarizing…" />
         </div>
       )}
 
-      {showSummary && summary && !isSummarizing && (
+      {showSummary && summary && (
         <div className="mt-4 p-3 rounded-lg bg-apple-gray-50 border border-apple-gray-200">
           <div className="flex items-start justify-between mb-2">
             <h4 className="text-xs font-semibold text-apple-gray-700">AI Summary</h4>

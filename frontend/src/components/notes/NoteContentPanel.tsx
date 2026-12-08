@@ -8,7 +8,7 @@ import MdLink from '../common/MdLink';
 import { getActionItems } from '../../services/api';
 import { getNoteLinks } from '../../services/api/note-links.api';
 import { relationFor } from '../../utils/lineage';
-import { deleteNote, summarizeNote, getAccounts, regenerateNoteEmbedding, archiveNote, unarchiveNote, markNoteSensitive, unmarkNoteSensitive, getAISettings, createActionItem, updateActionItem } from '../../services/api';
+import { deleteNote, summarizeNoteStream, getAccounts, regenerateNoteEmbedding, archiveNote, unarchiveNote, markNoteSensitive, unmarkNoteSensitive, getAISettings, createActionItem, updateActionItem } from '../../services/api';
 import { suggestActivityFromNote, type ActivityDraft } from '../../services/api/ai-operations.api';
 import ActionItemEditor from '../activities/ActionItemEditor';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
@@ -232,10 +232,11 @@ function NoteContentPanel({
     setIsSummarizing(true);
     const signal = summaryRequest.start();
     try {
-      const response = await summarizeNote(note.id, account.id, signal);
+      setSummary('');
+      setShowSummary(true);
+      const { done: response } = await summarizeNoteStream(note.id, account.id, { signal, onToken: (_p, text) => setSummary(text) });
       setSummary(response.summary);
       setSummaryContext(response.context_attachments ?? []);
-      setShowSummary(true);
       // Broadcast so the Bento AI Summary tile (and any listener) can show it in
       // its blue box, even when summarize is triggered from this note toolbar.
       window.dispatchEvent(new CustomEvent('note-summary-generated', { detail: { noteId: note.id, summary: response.summary, context: response.context_attachments ?? [] } }));
@@ -760,13 +761,13 @@ function NoteContentPanel({
         })()}
         {/* Running indicator. Same classes as the summary box below on purpose: the Bento
             layout hides that box (the summary tile shows its own bubbles instead). */}
-        {isSummarizing && (
+        {isSummarizing && !summary && (
           <div className="mx-6 mt-4 mb-3 p-3 bg-apple-blue-50 rounded-lg border border-apple-blue-200 text-apple-blue-600">
             <AiBubbles variant="field" label="Generating summary…" />
           </div>
         )}
         {/* Summary Display - Inside scrollable area */}
-        {showSummary && summary && !isSummarizing && (() => {
+        {showSummary && summary && (() => {
           // Apply account name masking to summary if enabled
           const processedSummary = maskAccountNames && accounts.length > 0
             ? wrapAccountNamesWithBlur(summary, accounts, maskAccountNames)

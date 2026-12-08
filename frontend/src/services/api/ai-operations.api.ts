@@ -3,6 +3,7 @@
  * Summarization, rewrite, and title generation
  */
 import { apiClient } from './client';
+import { postEventStream, type StreamHandlers, type StreamResult } from './stream';
 
 /** An attachment considered for the AI summary and what became of it. */
 export interface ContextAttachment {
@@ -36,6 +37,10 @@ export const summarizeNote = async (noteId: number, accountId: number, signal?: 
   }, { signal });
   return response.data;
 };
+
+/** Same as `summarizeNote`, streamed: `onToken` gets the summary text as it is written. */
+export const summarizeNoteStream = (noteId: number, accountId: number, handlers: StreamHandlers = {}): Promise<StreamResult<SummarizeNoteResponse>> =>
+  postEventStream<SummarizeNoteResponse>('/ai/summarize-note/stream', { note_id: noteId, account_id: accountId }, handlers);
 
 export const summarizeActionItem = async (actionItemId: number): Promise<SummarizeNoteResponse> => {
   const response = await apiClient.post(`/action-items/${actionItemId}/summarize`);

@@ -26,7 +26,7 @@ import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { getOpportunities, createOpportunity, updateOpportunity, type Opportunity } from '../../../services/api/opportunities.api';
 import { getAllAccountNotes, getNote, updateNote } from '../../../services/api/notes.api';
 import AiModelPill from '../../common/AiModelPill';
-import { summarizeNote } from '../../../services/api/ai-operations.api';
+import { summarizeNoteStream } from '../../../services/api/ai-operations.api';
 import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
 import PromptSelector from '../../common/PromptSelector';
 import AiBubbles from '../../common/AiBubbles';
@@ -545,7 +545,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
     if (summarizing) { summaryRequest.cancel(); setSummarizing(false); return; } // second click stops it
     setSummarizing(true);
     const signal = summaryRequest.start();
-    try { const r = await summarizeNote(note.id, accountId, signal); setSummary(r.summary); setSummaryContext(r.context_attachments ?? []); }
+    try { setSummary(''); setSummaryContext([]); const { done: r } = await summarizeNoteStream(note.id, accountId, { signal, onToken: (_p, text) => setSummary(text) }); setSummary(r.summary); setSummaryContext(r.context_attachments ?? []); }
     catch (e) { if (!isRequestCanceled(e)) setSummary('Could not generate a summary. Please try again.'); }
     finally { if (!signal.aborted) setSummarizing(false); }
   };
@@ -1031,7 +1031,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           {!summaryExpanded && <TileChevron k="ai" label="AI Summary" />}
         </div>
         <div className={`bento-ai-body bento-tbody${note.is_sensitive && !revealed ? ' blur-sm select-none' : ''}`}>
-          {summarizing ? <AiBubbles variant="field" label="Generating summary…" className="bento-ai-bubbles" />
+          {summarizing && !summary ? <AiBubbles variant="field" label="Generating summary…" className="bento-ai-bubbles" />
             : summary ? <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({ children, href }) => <MdLink href={href}>{children}</MdLink> }}>{summary}</ReactMarkdown>
             : <p className="bento-ai-empty">No summary yet. Generate a one-paragraph recap with key risks and next steps from this note.</p>}
           {!summarizing && <SummaryContext items={summaryContext} blurred={!!note.is_sensitive && !revealed} />}
