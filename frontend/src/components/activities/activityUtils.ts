@@ -1,4 +1,5 @@
 import type { ActionItem, ActionItemStatus } from '../../types';
+import { daysUntilDay, formatDayShort, parseLocalDay, parseServerDate as parseServerDateShared } from '../../utils/date';
 
 export const STATUS_ORDER: ActionItemStatus[] = ['open', 'in_progress', 'completed', 'cancelled'];
 
@@ -15,17 +16,13 @@ export const nextStatus = (status: ActionItemStatus): ActionItemStatus =>
 export const isClosed = (status: ActionItemStatus) => status === 'completed' || status === 'cancelled';
 
 /** Server timestamps are UTC without a zone suffix; read them as UTC, not local time. */
-export const parseServerDate = (value: string) => new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(value) || !value.includes('T') ? value : `${value}Z`);
+export const parseServerDate = parseServerDateShared;
 
 export const formatServerDate = (value?: string | null): string | null => {
   if (!value) return null;
   const date = parseServerDate(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
-  });
+  return formatDayShort(date);
 };
 
 /** "Completed on 3 Mar" for a completed activity with a completion date. */
@@ -41,23 +38,11 @@ export const archivedLabel = (item: Pick<ActionItem, 'archived_by' | 'archived_a
   return date ? `Auto-archived ${date}` : 'Auto-archived';
 };
 
-const startOfToday = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-
 /** Parses a YYYY-MM-DD (or ISO) due date as a local calendar day. */
-const parseDay = (value: string) => {
-  const [y, m, d] = value.slice(0, 10).split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-};
+const parseDay = (value: string) => parseLocalDay(value) ?? new Date(NaN);
 
 /** Whole days from today until the due date (negative = overdue). */
-export const daysUntil = (due?: string | null): number | null => {
-  if (!due) return null;
-  return Math.round((parseDay(due).getTime() - startOfToday().getTime()) / 86_400_000);
-};
+export const daysUntil = (due?: string | null): number | null => daysUntilDay(due);
 
 /** Archived activities never count as overdue or due soon: they are out of the way on purpose. */
 export const isOverdue = (item: Pick<ActionItem, 'due_date' | 'status' | 'is_archived'>) => {
@@ -76,11 +61,7 @@ export const describeDue = (item: Pick<ActionItem, 'due_date' | 'status' | 'is_a
   const days = daysUntil(item.due_date);
   if (days === null || !item.due_date) return null;
   const dueDay = parseDay(item.due_date);
-  const absolute = dueDay.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    ...(dueDay.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
-  });
+  const absolute = formatDayShort(dueDay);
   if (isClosed(item.status) || item.is_archived) return { label: absolute, tone: 'done' };
   if (days < -1) return { label: `${-days} days overdue`, tone: 'overdue' };
   if (days === -1) return { label: 'Yesterday', tone: 'overdue' };
