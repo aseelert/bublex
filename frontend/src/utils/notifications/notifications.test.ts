@@ -48,6 +48,11 @@ describe('groupNotifications', () => {
     expect(sections[1].items.map((i) => i.key)).toEqual(['d', 'c']); // today before soon
   });
 
+  it('lists backup warnings under Needs attention', () => {
+    const sections = groupNotifications([n({ key: 'b', kind: 'backup_stale', severity: 'warning', entity_type: 'backup' })]);
+    expect(sections.map((s) => s.id)).toEqual(['attention']);
+  });
+
   it('puts the longest stale and never-checked entries first', () => {
     const stale = [
       n({ key: 'x', kind: 'opportunity_stale', severity: 'warning', days: 20 }),
@@ -74,6 +79,7 @@ describe('notificationPath', () => {
     expect(notificationPath({ entity_type: 'note', entity_id: 3, account_id: 5 })).toBe('/?account=5&note=3');
     expect(notificationPath({ entity_type: 'index', entity_id: null, account_id: null })).toBe('/settings?section=ai');
     expect(notificationPath({ entity_type: 'activities', entity_id: null, account_id: null })).toBe('/activity');
+    expect(notificationPath({ entity_type: 'backup', entity_id: null, account_id: null })).toBe('/settings?section=backup');
   });
 });
 

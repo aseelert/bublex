@@ -4,8 +4,11 @@ Admin API
 
     GET  /api/admin/features              Feature registry with effective state
     PUT  /api/admin/features/{key}        Enable/disable a feature
-    GET  /api/admin/migrations            Migration history + expected-vs-applied audit
+    GET  /api/admin/migrations            Migration history + expected-vs-applied audit + pre_migration_backup (status ok|unverified|failed|skipped, path, error)
     POST /api/admin/migrations/run        Retry pending/failed migrations
+    GET  /api/admin/doctor                One read-only health check: versions (Python, Node, Ollama + models), disk space, database integrity,
+                                          migrations (incl. the backup taken before the last run), search index vs database, backup age. Shape:
+                                          {overall: ok|warning|error, checks: [{id, label, status, detail}], generated_at}
     GET  /api/admin/version               Backend version + git metadata
     GET  /api/admin/update-check          Cached result of the update check (status disabled while the flag ``update_check`` is off)
     POST /api/admin/update-check          Check now: git fetch origin main and compare with the running commit (403 while the flag is off)
@@ -88,6 +91,14 @@ def reveal_storage(request: RevealRequest, db: Session = Depends(get_db)):
         return {"revealed": storage_info.reveal(db, request.target)}
     except storage_info.RevealError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/admin/doctor")
+def get_doctor(db: Session = Depends(get_db)):
+    """Diagnostics of this installation (read-only; contacts only the configured local Ollama). Same result as ``./scripts/bublex.sh doctor``."""
+    from app.services import doctor
+
+    return doctor.run_doctor(db)
 
 
 @router.get("/admin/version")

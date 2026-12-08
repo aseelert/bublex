@@ -402,6 +402,7 @@ class RestoreReport(BaseModel):
     backup_contents: dict
     after: dict
     notes_queued_for_reindex: int
+    verification: Optional[dict] = None
     steps: List[str]
     started_at: str
     finished_at: str
@@ -417,6 +418,16 @@ class RestoreStatus(BaseModel):
 def restore_status():
     """Whether a restore is running and what the last restore in this backend run did."""
     return {"in_progress": restore_service.is_restoring(), "last_report": restore_service.last_report()}
+
+
+@router.get("/backup-settings/restore/verify")
+def verify_restore(db: Session = Depends(get_db)):
+    """Is the database whole and does the search index agree with it? integrity_check plus the note counts of the database
+    against the search index (indexed / waiting / vectors present / vectors of notes that are gone). Read-only; run it after a
+    restore, and again once the re-index has caught up (``status`` ok)."""
+    from app.services.doctor import verify_consistency
+
+    return verify_consistency(db)
 
 
 @router.post("/backup-settings/restore", response_model=RestoreReport)

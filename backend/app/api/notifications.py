@@ -15,7 +15,7 @@ Endpoints:
 Query parameters (GET):
     - status: active (default) | snoozed | dismissed | all
     - kind: comma separated kinds: activity_overdue, activity_due_today, activity_due_soon,
-      account_stale, opportunity_stale, index_failed, index_pending, auto_archived, new_notes
+      account_stale, opportunity_stale, index_failed, index_pending, backup_stale, update_available, auto_archived, new_notes
     - severity: error | warning | info
     - account_id: only notifications of this account
     - include_new_notes: also add "N new notes in the last 24 hours" (default false)

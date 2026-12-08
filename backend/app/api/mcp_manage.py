@@ -635,6 +635,12 @@ def _get_storage_info(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return storage_info.storage_info(db)
 
 
+def _get_doctor(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import doctor
+
+    return doctor.run_doctor(db)
+
+
 def _get_index_health(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.api.index_health import get_index_health
 
@@ -1732,6 +1738,11 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
         "inputSchema": _schema({}),
     },
     {
+        "name": "bublex_get_doctor",
+        "description": "Read-only diagnostics of this installation in one call: versions (Bublex, Python, Node, Ollama reachable and the configured models present), free disk space, database integrity_check, migration state (and the backup taken before the last migration run), search index against database note counts, and backup age. Returns overall (ok | warning | error) and checks [{id, label, status, detail}]. Never returns note content.",
+        "inputSchema": _schema({}),
+    },
+    {
         "name": "bublex_get_index_health",
         "description": "Read-only: search-index health. Counts of indexed, pending, failed and never-indexed notes, the configured vs stored embedding model (mismatch means a reindex is advised), the background worker state and the most recent indexing errors.",
         "inputSchema": _schema({}),
@@ -2240,6 +2251,7 @@ MANAGE_HANDLERS = {
     "bublex_list_opportunities": _list_opportunities,
     "bublex_get_opportunity_summary": _opportunity_summary,
     "bublex_get_auto_archive_status": _auto_archive_status,
+    "bublex_get_doctor": _get_doctor,
     "bublex_get_index_health": _get_index_health,
     "bublex_get_storage_info": _get_storage_info,
     "bublex_list_backups": _list_backups,

@@ -52,8 +52,13 @@ folder again.
 5. A report shows the numbers of accounts, notes, activities and people before and after. Reload the page.
 
 Your backup settings (folder, schedule, retention, encryption) stay as they are now. All notes are queued for
-re-indexing, so search by meaning can miss some notes for a while. If anything fails after the swap, the safety copy
-is put back automatically.
+re-indexing (the same as *Reindex missing* in Settings, AI / Ollama), so search by meaning can miss some notes for a
+while. If anything fails after the swap, the safety copy is put back automatically.
+
+The restore report ends with a **check of the restored data**: the database passes `integrity_check`, and the number of
+notes in the database is compared with the notes the search index knows. Right after a restore some notes are still
+waiting for the index; run the check again later (`GET /api/backup-settings/restore/verify`, or the **Doctor** card in
+Settings, Admin) and it turns green once the re-indexing has caught up.
 
 !!! tip "Undo a restore"
     The **Safety copies** card lists every database saved before a restore. **Undo** puts that state back (and saves
@@ -108,6 +113,10 @@ never deletes or overwrites your files.
   after a failed backup.
 - The database runs in WAL mode: `notes.db-wal` and `notes.db-shm` next to it belong to it. Keep the database on a
   local disk, not on a network share or a synced folder.
+- **Backup warnings.** The Today page and the bell warn you (*Needs attention*) when the newest backup is older than
+  2 days or there is none yet, when the backup folder is on the same disk as the database, or when the backup before
+  the last database update failed. Dismiss or snooze them like any other notification. Choose a folder on another disk
+  or a cloud-synced folder to get rid of the same-disk warning.
 - Restoring is not available through MCP on purpose: it stays a decision a person confirms.
 
 ### Restore from the command line
@@ -130,6 +139,8 @@ line. Afterwards rebuild the search index with `venv/bin/python scripts/reindex_
   `GET` / `PUT /api/attachment-storage`, `GET` / `POST /api/attachment-storage/move`,
   `GET /api/attachment-storage/orphans`.
 - MCP: `bublex_list_backups` (read-only, `verify: true` checks plain backups), `bublex_get_attachment_storage`,
-  `bublex_update_attachment_storage`. Restore and the passphrase are not available.
+  `bublex_update_attachment_storage`, `bublex_get_doctor`. Restore and the passphrase are not available.
+- `GET /api/backup-settings/restore/verify`: integrity_check plus database-versus-search-index note counts (read-only;
+  the restore report contains the same result as `verification`).
 - Feature flags: **Restore from the UI** (`backup_restore`, on), **Encrypted backups** (`backup_encryption`, off).
 - The backed-up database is the one in `DATABASE_URL`; the key file location can be changed with `BACKUP_KEY_FILE`.

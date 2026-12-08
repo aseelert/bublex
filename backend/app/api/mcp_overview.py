@@ -777,7 +777,7 @@ def _restore_notification(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 _NOTIFICATION_KINDS = [
     "activity_overdue", "activity_due_today", "activity_due_soon", "account_stale", "opportunity_stale",
-    "index_failed", "index_pending", "auto_archived", "new_notes",
+    "index_failed", "index_pending", "backup_stale", "update_available", "auto_archived", "new_notes",
 ]
 _KEYS_SCHEMA = {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 500, "description": "Notification keys from bublex_get_notifications"}
 
@@ -787,7 +787,7 @@ OVERVIEW_TOOLS.append(
         "description": (
             "The Today digest in ONE call (read-only): overdue activities, activities due today / soon, stale accounts (no note for "
             "stale_account_days, default 30), stale open opportunities (not checked for stale_opportunity_days, default 14), notes "
-            "whose search-index job failed, activities archived automatically today and optionally the number of new notes in the last "
+            "whose search-index job failed, backup warnings (kind backup_stale: newest backup older than 2 days, backups on the data disk, failed backup before a migration), activities archived automatically today and optionally the number of new notes in the last "
             "24 hours. Compact rows with a stable `key`, kind, severity (error | warning | info), title, subtitle, the entity to open "
             "(entity_type + entity_id) and state. Dismissed and snoozed items are left out unless status is snoozed, dismissed or all. "
             "Sensitive notes appear with their title only. Thresholds are in `thresholds` (change them with "

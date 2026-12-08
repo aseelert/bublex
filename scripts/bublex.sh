@@ -9,6 +9,7 @@
 #   ./scripts/bublex.sh status  [--json]       URLs and health of backend, frontend, MCP and Ollama
 #   ./scripts/bublex.sh logs    [backend|frontend] [-f]
 #   ./scripts/bublex.sh open                   open the web UI
+#   ./scripts/bublex.sh doctor [--json]        health check: versions, Ollama and models, disk, database integrity, migrations, index, backups
 #   ./scripts/bublex.sh update [--check] [--yes] [--no-restart]   back up, pull and restart (docs/getting-started/update.md)
 #
 # One Python environment: backend/venv on Python 3.11, created on demand. The macOS menu
@@ -715,6 +716,29 @@ cmd_update() {
   return "${rc}"
 }
 
+# doctor: ask the running backend (same answer as Settings, Admin); when it is not running, run the same checks in-process.
+cmd_doctor() {
+  local json=0; [[ "${1:-}" == "--json" ]] && json=1
+  local url="http://127.0.0.1:${BACKEND_PORT}/api/admin/doctor"
+  if backend_healthy; then
+    if [[ ${json} -eq 1 ]]; then
+      curl -fsS --max-time 60 "${url}"; local rc=$?; echo; return ${rc}
+    fi
+    curl -fsS --max-time 60 "${url}" | "${VENV_PY}" -c 'import json,sys; sys.path.insert(0, sys.argv[1]); from app.services.doctor import format_text; r=json.load(sys.stdin); print(format_text(r)); sys.exit(1 if r["overall"]=="error" else 0)' "${BACKEND_DIR}"
+    return $?
+  fi
+  [[ -x "${VENV_PY}" ]] || { err "No Python environment yet. Run: ./scripts/bublex.sh setup"; return 1; }
+  info "The backend is not running; checking the data folder directly (read-only)."
+  (
+    cd "${BACKEND_DIR}" || exit 1
+    if [[ ${json} -eq 1 ]]; then
+      "${VENV_PY}" -c 'import json; from app.database import SessionLocal; from app.services.doctor import run_doctor; db=SessionLocal(); print(json.dumps(run_doctor(db), indent=2))'
+    else
+      "${VENV_PY}" -m app.services.doctor
+    fi
+  )
+}
+
 # ---------------------------------------------------------------------------- main
 
 usage() {
@@ -729,6 +753,7 @@ Commands:
   status  [--json]            URLs and health of backend, frontend, MCP and Ollama
   logs    [backend|frontend] [-f]
   open                        Open the web UI in the browser
+  doctor  [--json]            Health check of this installation (exit 1 when a check fails)
   update  [--check] [--yes] [--no-restart]
                               Back up SQLite and Milvus, pull the new version, restart.
                               --check only shows the plan (exit 2 when blocked)
@@ -808,6 +833,10 @@ main() {
       ;;
     open)
       open "http://localhost:${FRONTEND_PORT}"
+      ;;
+    doctor)
+      cmd_doctor "$@"
+      exit $?
       ;;
     update)
       cmd_update "$@"

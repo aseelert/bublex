@@ -38,6 +38,8 @@ export interface MigrationStatus {
   applied_latest: string | null;
   migrations: MigrationEntry[];
   unknown: MigrationEntry[];
+  /** The backup taken before the last migration run (status ok | unverified | failed). */
+  pre_migration_backup?: { status: 'ok' | 'unverified' | 'failed'; path: string | null; error: string | null; migration_id: string | null; at: string } | Record<string, never>;
   backend: { version: string; git_commit: string | null; git_branch: string | null };
 }
 
@@ -50,6 +52,21 @@ export const setFeatureFlag = async (key: string, enabled: boolean): Promise<Fea
   const response = await apiClient.put(`/admin/features/${key}`, { enabled });
   return response.data;
 };
+
+export type DoctorStatus = 'ok' | 'warning' | 'error';
+export interface DoctorCheck {
+  id: string;
+  label: string;
+  status: DoctorStatus;
+  detail: string;
+}
+/** One read-only health check of this installation (Settings → Admin → Doctor, `./scripts/bublex.sh doctor`). */
+export interface DoctorReport {
+  overall: DoctorStatus;
+  checks: DoctorCheck[];
+  generated_at: string;
+}
+export const getDoctor = async (): Promise<DoctorReport> => (await apiClient.get('/admin/doctor', { timeout: 60000 })).data;
 
 export const getMigrationStatus = async (): Promise<MigrationStatus> => {
   const response = await apiClient.get('/admin/migrations');

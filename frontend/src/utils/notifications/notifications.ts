@@ -21,7 +21,7 @@ const SECTION_DEFS: Array<Omit<TodaySection, 'items'>> = [
   { id: 'due', title: 'Due this week', hint: 'Due today or soon', kinds: ['activity_due_today', 'activity_due_soon'] },
   { id: 'stale_accounts', title: 'Stale accounts', hint: 'No note for a while', kinds: ['account_stale'] },
   { id: 'stale_opportunities', title: 'Stale opportunities', hint: 'Open deals that were not checked', kinds: ['opportunity_stale'] },
-  { id: 'attention', title: 'Needs attention', hint: 'Search index problems', kinds: ['index_failed', 'index_pending'] },
+  { id: 'attention', title: 'Needs attention', hint: 'Search index and backup problems', kinds: ['index_failed', 'index_pending', 'backup_stale'] },
   { id: 'info', title: 'For your information', hint: 'Nothing to do', kinds: ['update_available', 'auto_archived', 'new_notes'] },
 ];
 
@@ -72,6 +72,8 @@ export function notificationPath(n: Pick<AppNotification, 'entity_type' | 'entit
       return '/activity';
     case 'update':
       return '/settings?section=admin';
+    case 'backup':
+      return '/settings?section=backup';
     default:
       return '/';
   }
