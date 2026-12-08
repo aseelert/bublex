@@ -2,14 +2,14 @@
  * FilterPanel Component
  * Filter controls for manager report (date range, accounts, options)
  */
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Calendar, Building2, Plus, Check, Sparkles, Database, Archive, Target, ListChecks } from 'lucide-react';
-import { getAccounts } from '../../services/api/accounts.api';
+import { useAccountsQuery } from '../../hooks/queries/useAccountsQuery';
 import IncludePrivateChip, { PersonalLock } from '../common/IncludePrivateChip';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import AccountPickerModal from '../common/AccountPickerModal';
 import { DateRangePicker, formatDateRangeDisplay, type DateRangePreset, type CustomDateRange } from '../common/DateRangePicker';
-import type { ManagerReportFilters, Account, ActionItemStatus } from '../../types';
+import type { ManagerReportFilters, ActionItemStatus } from '../../types';
 
 interface FilterPanelProps {
   filters: ManagerReportFilters;
@@ -24,7 +24,7 @@ export default function FilterPanel({
   onGenerate,
   loading = false,
 }: FilterPanelProps) {
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const { data: accounts = [] } = useAccountsQuery();
   const [includePrivate, setIncludePrivate] = useIncludePrivate('manager-report');
   const [showAccountSelector, setShowAccountSelector] = useState(false);
   const [showDateRangePicker, setShowDateRangePicker] = useState(false);
@@ -33,19 +33,6 @@ export default function FilterPanel({
     start: filters.dateRange.start,
     end: filters.dateRange.end,
   });
-
-  useEffect(() => {
-    loadAccounts();
-  }, []);
-
-  const loadAccounts = async () => {
-    try {
-      const data = await getAccounts();
-      setAccounts(data);
-    } catch (error) {
-      console.error('Failed to load accounts:', error);
-    }
-  };
 
   const handleDateRangeApply = (preset: DateRangePreset, customRange: CustomDateRange) => {
     setDateRangePreset(preset);

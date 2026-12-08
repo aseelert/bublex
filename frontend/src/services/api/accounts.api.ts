@@ -7,6 +7,8 @@ import { fetchAllRows } from '../../utils/notes/notePaging';
 import type { Account, Cluster, ClusterCreate, ClusterUpdate } from '../../types';
 import { rememberAccountNames } from '../../utils/account/accountMask';
 import { isHidePersonalOn, rememberPersonalAccounts } from '../../utils/account/personalAccounts';
+import { queryClient } from '../../lib/query/queryClient';
+import { queryKeys } from '../../lib/query/queryKeys';
 import type { AccountHealth, HealthSettingsPatch } from '../../utils/account/accountHealth';
 
 // Accounts
@@ -58,16 +60,19 @@ export const getAccount = async (id: number): Promise<Account> => {
 
 export const createAccount = async (account: Partial<Account>): Promise<Account> => {
   const response = await apiClient.post('/accounts', account);
+  void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
   return response.data;
 };
 
 export const updateAccount = async (id: number, account: Partial<Account>): Promise<Account> => {
   const response = await apiClient.put(`/accounts/${id}`, account);
+  void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
   return response.data;
 };
 
 export const deleteAccount = async (id: number): Promise<void> => {
   await apiClient.delete(`/accounts/${id}`);
+  void queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
 };
 
 // Clusters
