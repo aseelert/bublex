@@ -109,6 +109,7 @@ nav:
           - Archive and restore: features/archive.md
           - Saved views: features/saved-views.md
           - Account export and import: features/account-export-import.md
+          - Merge, CSV import and data export: features/merge-import-export.md
       - Activities: features/activities.md
       - Promises: features/promises.md
       - Change history: features/change-history.md

@@ -8,6 +8,7 @@ import { ImportPanel, useAccountExportEnabled } from '../../account-export';
 import { SectionHeader } from './SectionHeader';
 import { useLayoutContext } from '../../../contexts/LayoutContext';
 import BxSelect from '../../common/BxSelect';
+import { CsvImportWizardCard, ExportDataCard, MergeDuplicatesCard } from './DataToolsCards';
 
 interface ImportExportSectionProps {
   accounts: Account[];
@@ -69,6 +70,10 @@ export function ImportExportSection({ accounts, onOpenAdmin }: ImportExportSecti
           </button>
         </div>
       </div>
+
+      <ExportDataCard />
+      <CsvImportWizardCard />
+      <MergeDuplicatesCard />
 
       {enabled === false && (
         <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5 flex flex-wrap items-center gap-3 bz-card">

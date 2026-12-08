@@ -37,13 +37,12 @@ COVERED = {
     "saved-views": ("saved_view", CRUD),
 }
 # Covered by a differently named read tool.
-SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history"}
+SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history", "merge": "merge_records", "data-export": "export_data", "import": "import_csv"}
 
 # Deliberately not exposed through MCP. Add a reason; do not add a tag just to silence the test.
 NOT_EXPOSED = {
     "agent": "the agent chat is itself a client of the MCP tools (in-process), not a data resource",
     "ai": "interactive chat/summary calls run in the UI against local Ollama",
-    "import": "CSV import is an admin/UI workflow",
     "user-preferences": "per-user UI state",
     "images": "binary uploads are not suited to MCP",
     "ai-settings": "model and prompt configuration is admin only; the per-feature provider routes (feature-models) are provider configuration and stay out of MCP",
@@ -77,6 +76,10 @@ def test_every_rest_resource_is_decided_for_mcp():
         f"REST resources without an MCP decision: {undecided}. Add MCP tools for them "
         "(backend/app/api/mcp*.py) and list them in COVERED, or add them to NOT_EXPOSED with a reason."
     )
+
+
+def test_merge_and_csv_tools_exist():
+    assert {"merge_records", "find_merge_candidates", "export_data", "preview_csv_import", "import_csv"} <= TOOLS
 
 
 def test_note_lineage_endpoint_has_its_mcp_tool():
