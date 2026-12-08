@@ -46,6 +46,23 @@ interface CompactNoteCardProps {
   accounts?: Account[];
 }
 
+// Cards of a long list unmount and mount again while you scroll (see WindowedItem): keep the last
+// answer for a short while and share a running request, so scrolling does not refetch every card.
+const ACTION_CACHE_MS = 10_000;
+const actionCache = new Map<number, { at: number; items: ActionItem[] }>();
+const actionInflight = new Map<number, Promise<ActionItem[]>>();
+function loadActionItemsCached(noteId: number): Promise<ActionItem[]> {
+  const hit = actionCache.get(noteId);
+  if (hit && Date.now() - hit.at < ACTION_CACHE_MS) return Promise.resolve(hit.items);
+  const running = actionInflight.get(noteId);
+  if (running) return running;
+  const request = getActionItems({ note_id: noteId })
+    .then((items) => { actionCache.set(noteId, { at: Date.now(), items }); return items; })
+    .finally(() => { actionInflight.delete(noteId); });
+  actionInflight.set(noteId, request);
+  return request;
+}
+
 function CompactNoteCard({
   note,
   isSelected,
@@ -60,7 +77,7 @@ function CompactNoteCard({
   const onClickRef = useRef(onClickProp);
   onClickRef.current = onClickProp;
   const onClick = () => onClickRef.current();
-  const [actionItems, setActionItems] = useState<ActionItem[]>([]);
+  const [actionItems, setActionItems] = useState<ActionItem[]>(() => actionCache.get(note.id)?.items ?? []);
   const assignees = [
     ...(note.assigned_persons ?? []).map(p => ({ id: p.id, name: p.name, kind: 'person' as const })),
     ...(note.assigned_customers ?? []).map(c => ({ id: c.id, name: c.name, kind: 'customer' as const })),
@@ -70,7 +87,7 @@ function CompactNoteCard({
   useEffect(() => {
     const loadActionItems = async () => {
       try {
-        const items = await getActionItems({ note_id: note.id });
+        const items = await loadActionItemsCached(note.id);
         setActionItems(items);
       } catch (error) {
         console.error('Failed to load action items:', error);
