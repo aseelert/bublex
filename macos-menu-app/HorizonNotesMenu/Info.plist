@@ -28,6 +28,10 @@
 	<string>Copyright © 2026. All rights reserved.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Bublex uses the microphone for dictation and voice notes. The audio is transcribed on your Mac.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Bublex reads your calendar on this Mac to create a meeting note from your next event. Events are only sent to Bublex on this Mac.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Bublex reads your calendar on this Mac to create a meeting note from your next event. Events are only sent to Bublex on this Mac.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

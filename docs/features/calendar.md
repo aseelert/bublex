@@ -45,6 +45,12 @@ organizer, attendees and description. A real place makes it an *on-site* note; n
 it a *customer* meeting. A recurring event imports its first date only. Importing the same event again shows a
 warning with a link to the existing note.
 
+### Create a meeting note from your Mac calendar
+
+The Bublex Mac app can read your calendar (Apple Calendar, and every account that is set up there, such as Outlook or Google). Click the menu bar icon, **Capture**, **Create Meeting Note from Next Event**. The first time, macOS asks whether Bublex may read your calendars; choose **Allow** (you can change this under *System Settings, Privacy & Security, Calendars*). Bublex then takes the next event of today or tomorrow that has not ended and creates the note with title, start date, place, organizer and attendees, exactly as for an imported invitation. The same event is never imported twice.
+
+The events stay on your Mac: the app reads them with Apple's calendar service, sends only the chosen event to Bublex on `localhost` and stores nothing itself.
+
 ## What a calendar entry looks like
 
 | Field | Content |

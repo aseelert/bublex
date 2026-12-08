@@ -31,6 +31,24 @@ What ends up in the note:
 | Text | The body. Plain text is preferred; an HTML-only mail is converted to text (links keep their address). |
 | Attachments | Note attachments (pictures appear in the text, other files in the attachment list) |
 
+## Send a mail from your Mac (no browser)
+
+You can push a mail into Bublex without opening Settings.
+
+**From the command line.** `scripts/send_to_bublex.sh` reads a `.eml` file, text from a pipe or the clipboard and creates the note. It prints the link to the note.
+
+```bash
+./scripts/send_to_bublex.sh message.eml
+pbpaste | ./scripts/send_to_bublex.sh
+./scripts/send_to_bublex.sh --clipboard --account "Acme Retail"
+```
+
+Without `--account` the note goes to the default account of this page. A calendar invitation (text with `BEGIN:VCALENDAR`) is detected and becomes a meeting note. Use `--sensitive`, `--allow-duplicate` or `--quiet` (link only); `--help` lists everything. The script only talks to Bublex on your own Mac and refuses any other address.
+
+**From Apple Mail or Outlook.** Open `scripts/send_to_bublex_mail.applescript` in Script Editor, set the path to the script (and, if you like, an account name) at the top and run it with a mail selected. It saves the selected mails as `.eml`, calls the script above and opens the first new note. To put it on a button, use it in a **Shortcuts** action *Run AppleScript* (then add the shortcut to the Mail menu or the menu bar), or save it as an Automator Quick Action.
+
+**From the Bublex Mac app.** Menu bar icon, **Capture**, **Capture Clipboard as Note**, or press **Control-Option-Command-B** anywhere. The clipboard may hold a mail (copied text or source) or an invitation. The note is created and opened.
+
 ## Watch a folder (optional)
 
 If your mail program can save messages into a folder, Bublex can import them by itself.
