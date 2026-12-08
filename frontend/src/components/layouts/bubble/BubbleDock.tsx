@@ -140,6 +140,7 @@ export default function BubbleDock(p: Props) {
         {isNativeApp() && (
           <button type="button" className="bx-dock-btn" aria-label="Refresh" onClick={() => window.location.reload()}>
             <RotateCw />
+            {labelled && <span className="bx-dock-label">Refresh</span>}
             <span className="bx-tip">Refresh (⌘R)</span>
           </button>
         )}

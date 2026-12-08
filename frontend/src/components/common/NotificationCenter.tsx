@@ -85,6 +85,7 @@ function BellShell({
         aria-expanded={showPanel}
       >
         <Bell className="w-[18px] h-[18px]" />
+        <span className="bx-tool-label">Notifications</span>
         {badge > 0 && <span className="notif-badge">{badge > 9 ? '9+' : badge}</span>}
       </button>
 

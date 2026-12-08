@@ -294,7 +294,6 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
         tools={
           <>
             <AiActivityIndicator />
-            <AiStatusPill variant="dock" />
             <FilterMenu filters={filters || localFilters} onFiltersChange={onFiltersChange || handleLocalFiltersChange} />
             <NotificationCenter />
             <LayoutSwitcher />

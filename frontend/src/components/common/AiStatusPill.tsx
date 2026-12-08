@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
 import { useAiStatus } from '../../hooks/useAiStatus';
 
 /**
@@ -20,8 +19,9 @@ export default function AiStatusPill({ variant = 'round' }: { variant?: 'round' 
         data-state={status.state}
         aria-label={`${status.label}. ${status.detail}`}
       >
-        <Sparkles />
+        <span className="bx-ai-mark" aria-hidden="true">AI</span>
         {dot}
+        <span className="bx-tool-label">{status.label}</span>
         <span className="bx-tip">{status.label}</span>
       </Link>
     );
@@ -34,7 +34,7 @@ export default function AiStatusPill({ variant = 'round' }: { variant?: 'round' 
       data-state={status.state}
       aria-label={`${status.label}. ${status.detail}`}
     >
-      <Sparkles />
+      <span className="bx-ai-mark" aria-hidden="true">AI</span>
       {dot}
       <span className="bx-aistatus-tip" role="tooltip">{status.label}</span>
     </Link>

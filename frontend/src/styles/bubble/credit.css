@@ -174,3 +174,9 @@ html[data-mode="dark"] .bx-aistatus-tip { background: #ECEBF7; color: #17162A; }
 .bx-aistatus-dock { position: relative; }
 .bx-aistatus-dock .bx-store-dot { top: 6px; right: 6px; border-color: var(--bx-card, #fff); }
 .bx-aistatus-dock[data-state="down"] svg { color: #ef4444; }
+
+/* AI status: the letters AI in a circle instead of an icon */
+.bx-ai-mark{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.8px solid currentColor;
+  font:800 10px/1 var(--bx-text);letter-spacing:.02em;flex:none}
+.bx-aistatus-dock[data-state="down"] .bx-ai-mark{color:#ef4444}
+.bx-aistatus-btn .bx-ai-mark{width:20px;height:20px;font-size:9px}

@@ -43,6 +43,7 @@ export default function LayoutSwitcher() {
         className="topnav-tool"
       >
         {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        <span className="bx-tool-label">{isDark ? 'Light mode' : 'Dark mode'}</span>
       </button>
       <button
         ref={btnRef}
@@ -54,6 +55,7 @@ export default function LayoutSwitcher() {
         className={`topnav-tool${open ? ' is-open' : ''}`}
       >
         <LayoutGrid className="w-4 h-4" />
+        <span className="bx-tool-label">Layout</span>
       </button>
 
       {open && panelPos && createPortal(

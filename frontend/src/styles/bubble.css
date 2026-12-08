@@ -563,3 +563,19 @@ html[data-layout="bubble"][data-dock-labels="on"] .bx-dropveil{inset:12px 12px 1
 .bx-firstrun-tick{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:var(--bx-mute);margin-top:1px}
 .bx-firstrun-list li.is-done .bx-firstrun-tick{background:#2E9E6A;color:#fff}
 .bx-firstrun-list li.is-done .tx b{text-decoration:line-through;opacity:.6}
+
+/* Labelled dock: every tool gets its name, aligned left like the pages; badges sit at the right edge */
+.bx-tool-label{display:none}
+.bx-dock.is-labelled .bx-tool-label{display:inline;font:600 13px var(--bx-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-dock.is-labelled .bx-dock-tools > .relative.flex{align-items:stretch}
+.bx-dock.is-labelled .filter-btn,.bx-dock.is-labelled .notif-bell,.bx-dock.is-labelled .topnav-tool,.bx-dock.is-labelled .bx-aistatus-dock{
+  width:auto;justify-content:flex-start;gap:10px;padding:0 12px;height:40px;border-radius:20px;display:flex;align-items:center}
+.bx-dock.is-labelled .filter-btn-count,.bx-dock.is-labelled .notif-badge{top:50%;right:8px;margin-top:-9.5px}
+.bx-dock.is-labelled .bx-aistatus-dock .bx-store-dot{top:50%;right:12px;margin-top:-4px}
+.bx-dock.is-labelled .bx-aistatus-dock .bx-tip{display:none}
+.bx-dock.is-labelled .bx-dock-tools{gap:4px}
+.bx-dock.is-labelled .bx-dock-tools > .filter-btn,.bx-dock.is-labelled .bx-dock-tools > div > .notif-bell,.bx-dock.is-labelled .bx-dock-tools .notif-bell,.bx-dock.is-labelled .bx-dock-tools .filter-btn{width:100%;box-sizing:border-box}
+.bx-dock.is-labelled .bx-dock-tools > *{align-self:stretch}
+.bx-dock.is-labelled .bx-dock-tools > .relative{display:flex;flex-direction:column;align-items:stretch}
+html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,html[data-layout="bubble"] .bx-dock.is-labelled .notif-bell .notif-badge{top:50%;right:10px;margin-top:-9.5px;position:absolute}
+.bx-dock.is-labelled .filter-btn .filter-btn-count,.bx-dock.is-labelled .notif-bell .notif-badge{top:50% !important;right:10px !important;margin-top:-9.5px !important}
