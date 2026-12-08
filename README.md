@@ -49,6 +49,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Use Bublex from Claude or another AI client | **MCP service** at `http://localhost:8000/mcp` | [MCP service](docs/features/mcp-service.md) |
 | Keep an e-mail or invitation with the account | **E-mail capture** and **Calendar (ICS)** | [E-mail capture](docs/features/email-capture.md) · [Calendar](docs/features/calendar.md) |
 | Dictate a note | **Voice notes**, transcribed on your computer | [Voice notes](docs/features/voice-notes.md) |
+| Call the API from scripts, or get called when something changes | **REST API** and **Webhooks** | [REST API](docs/features/rest-api.md), [Webhooks](docs/features/webhooks.md) |
 | Draft LinkedIn messages for account contacts | **LinkedIn outreach** | [LinkedIn outreach](docs/features/linkedin-outreach.md) |
 | Bring in your own wiki, documents and news feeds | **My sources** (optional, read-only) | [My sources](docs/features/personal-sources.md) |
 

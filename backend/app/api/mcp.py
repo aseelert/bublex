@@ -39,8 +39,10 @@ from app.services.person_filter import parse_person_ids
 from app.services import content_guidelines
 from app.services.note_redaction import redact_note_fields
 from app.api.mcp_manage import MANAGE_HANDLERS, MANAGE_TOOLS, _duplicates
+from app.services import webhooks
 from app.api.mcp_personal_sources import PERSONAL_SOURCES_HANDLERS, PERSONAL_SOURCES_TOOLS
 from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
+from app.api.mcp_webhooks import WEBHOOK_HANDLERS, WEBHOOK_TOOLS
 from app.api.opportunities import purge_account_refs, purge_action_item_refs, purge_note_refs
 from app.api.mcp_overview import (
     OVERVIEW_HANDLERS,
@@ -1050,6 +1052,7 @@ def _create_note_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     _set_note_tags(db, note.id, args.get("tags") or [])
     db.commit()
     note = _note_query(db).filter(NoteModel.id == note.id).one()
+    webhooks.emit(db, "note.created", webhooks.note_payload(note))
     # Indexing runs in the background, so the vectors are never ready at this point.
     return {"note": _note(note), "embedding_ready": False, "embedding_queued": _refresh_embedding(note, account)}
 
@@ -1232,6 +1235,7 @@ def _update_action_item_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]
         item.position = args["position"]
     if "description" in args:
         item.description = args["description"]
+    was_completed = item.status == ActionItemStatus.COMPLETED
     if "status" in args:
         set_status(item, ActionItemStatus(args["status"]))
     if "due_date" in args:
@@ -1258,6 +1262,8 @@ def _update_action_item_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]
         set_archived(db, item.id, bool(args["is_archived"]))
         db.commit()
     item = _action_query(db).filter(ActionItemModel.id == item.id).one()
+    if item.status == ActionItemStatus.COMPLETED and not was_completed:
+        webhooks.emit(db, "activity.completed", webhooks.activity_payload(item))
     return {"action_item": _action_item(item)}
 
 
@@ -1449,6 +1455,8 @@ TOOLS.extend(PERSONAL_SOURCES_TOOLS)
 TOOL_HANDLERS.update(PERSONAL_SOURCES_HANDLERS)
 TOOLS.extend(LINKEDIN_TOOLS)
 TOOL_HANDLERS.update(LINKEDIN_HANDLERS)
+TOOLS.extend(WEBHOOK_TOOLS)
+TOOL_HANDLERS.update(WEBHOOK_HANDLERS)
 
 
 def _initialize(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

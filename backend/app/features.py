@@ -240,6 +240,14 @@ FEATURES: List[Feature] = [
         requires_db=False,
         issue="promises-tracker",
     ),
+    Feature(
+        key="webhooks",
+        label="Outgoing webhooks",
+        description="Call a URL when a note is created, an activity is completed or the stage of an opportunity changes (Settings → Webhooks). The call carries ids and titles only, never note text, and is signed with a secret (HMAC-SHA256). Local addresses are normal; a webhook to an address on the internet is marked and sends event data off this computer. While off, nothing is sent; the saved webhooks are kept.",
+        default=False,
+        requires_db=False,
+        issue="webhooks",
+    ),
 ]
 
 _BY_KEY = {f.key: f for f in FEATURES}

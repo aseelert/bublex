@@ -912,6 +912,7 @@ def _create_opportunity(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _update_opportunity(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     row = _opportunity_row(db, args["opportunity_id"])
+    previous_stage = row.stage
     # Validate the pipeline on a copy first so a rejected value leaves the row untouched
     pipeline = {k: v for k, v in row.to_dict().items() if k in _PIPELINE_KEYS}
     _apply_pipeline(pipeline, args)
@@ -940,6 +941,9 @@ def _update_opportunity(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         row.position = max((o.position for o in target.opportunities), default=-1) + 1
     db.commit()
     db.refresh(row)
+    if row.stage != previous_stage:
+        from app.services import webhooks
+        webhooks.emit(db, "opportunity.stage_changed", webhooks.opportunity_payload(row, previous_stage))
     return {"opportunity": _opportunity(row)}
 
 

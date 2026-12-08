@@ -58,6 +58,7 @@ export type SettingsSection =
   | 'admin'
   | 'mcp'
   | 'linkedin'
+  | 'webhooks'
   | 'ai'
   | 'accounts'
   | 'persons'
@@ -90,7 +91,7 @@ const DEEP_LINK_SECTIONS: readonly SettingsSection[] = [
   'statistics', 'products', 'archive', 'appearance', 'clusters', 'accounts', 'roles', 'persons', 'customers',
   'activities', 'opportunities', 'product-highlights', 'images',
   'email-capture', 'calendar', 'voice-notes', 'my-sources',
-  'ai', 'linkedin', 'mcp', 'import-export', 'backup', 'admin', 'debug', 'databases',
+  'ai', 'linkedin', 'webhooks', 'mcp', 'import-export', 'backup', 'admin', 'debug', 'databases',
 ];
 
 function initialSection(): SettingsSection {

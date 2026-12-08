@@ -127,6 +127,8 @@ nav:
   - Integrations:
       - MCP service: features/mcp-service.md
       - LinkedIn outreach: features/linkedin-outreach.md
+      - REST API: features/rest-api.md
+      - Webhooks: features/webhooks.md
       - Calendar (ICS): features/calendar.md
       - E-mail capture: features/email-capture.md
       - Voice notes and Teams transcripts: features/voice-notes.md

@@ -467,6 +467,7 @@ def update_opportunity(
 ):
     """Update an existing opportunity/link."""
     opp = _get_or_404(db, opportunity_id)
+    previous_stage = opp.stage
 
     sent = opportunity.model_fields_set
     if opportunity.title is not None:
@@ -507,6 +508,9 @@ def update_opportunity(
 
     db.commit()
     db.refresh(opp)
+    if opp.stage != previous_stage:
+        from app.services import webhooks
+        webhooks.emit(db, "opportunity.stage_changed", webhooks.opportunity_payload(opp, previous_stage))
     return _build_response(opp)
 
 
