@@ -168,8 +168,9 @@ def test_statistics_open_counts_skip_archived():
 
     stats = client.get("/api/statistics/overview", params={"account_ids": str(account_id)}).json()
     assert stats["action_items_open"] == 1 and stats["action_items_in_progress"] == 0
-    # creation totals are history and keep every item
-    assert stats["total_action_items"] == 3
+    # one shared definition (services/counts.py): the total is what is not archived, archived ones are listed apart
+    assert stats["total_action_items"] == 1
+    assert stats["action_items_archived"] == 2
 
     recent = client.get("/api/statistics/recent-activity", params={"account_ids": str(account_id)}).json()
     text_blob = str(recent)

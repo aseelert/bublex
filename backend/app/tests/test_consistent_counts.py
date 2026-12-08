@@ -46,8 +46,19 @@ def _item(account_id, title, days=None, status="open"):
     return response.json()["id"]
 
 
+def _counts(**params):
+    return client.get("/api/action-items/counts", params=params).json()
+
+
+def _delta(now, before, key):
+    return now[key] - before[key]
+
+
 @pytest.fixture(scope="module")
 def seeded():
+    # other test modules share this process and database: compare against a baseline taken before seeding
+    base = {"plain": _counts(), "private": _counts(include_private=True), "stats": client.get("/api/statistics/overview", params={"include_private": True}).json(),
+            "stats_plain": client.get("/api/statistics/overview").json()}
     a, b = _account("Acme Retail"), _account("Bluefield Energy")
     personal, archived_acc = _account("Private things"), _account("Old customer")
     db = SessionLocal()
@@ -55,23 +66,23 @@ def seeded():
     db.commit()
     db.close()
     ids = {
-        "overdue": _item(a, "overdue", -3),
-        "today": _item(a, "today", 0),
-        "soon": _item(b, "soon", 4),
-        "far": _item(b, "far", 40),
-        "progress": _item(b, "progress", -1, "in_progress"),
-        "done": _item(a, "done", None, "completed"),
-        "cancelled": _item(a, "cancelled", None, "cancelled"),
-        "to_archive": _item(a, "archived", -9),
-        "private": _item(personal, "private open", -2),
-        "of_archived_account": _item(archived_acc, "hidden", -5),
+        "overdue": _item(a, "cnt overdue", -3),
+        "today": _item(a, "cnt today", 0),
+        "soon": _item(b, "cnt in four days", 4),
+        "far": _item(b, "cnt far", 40),
+        "progress": _item(b, "cnt progress", -1, "in_progress"),
+        "done": _item(a, "cnt done", None, "completed"),
+        "cancelled": _item(a, "cnt cancelled", None, "cancelled"),
+        "to_archive": _item(a, "cnt archived", -9),
+        "private": _item(personal, "cnt private open", -2),
+        "of_archived_account": _item(archived_acc, "cnt hidden", -5),
     }
     assert client.put(f"/api/action-items/{ids['to_archive']}/archive").status_code == 200
     db = SessionLocal()
     db.execute(text("UPDATE accounts SET archived_at = CURRENT_TIMESTAMP WHERE id = :i"), {"i": archived_acc})
     db.commit()
     db.close()
-    return {"a": a, "b": b, "personal": personal, "ids": ids}
+    return {"a": a, "b": b, "personal": personal, "ids": ids, "base": base}
 
 
 def _list(**params):
@@ -85,28 +96,27 @@ def _list(**params):
 
 
 def test_shared_counts_match_the_seed(seeded):
-    c = client.get("/api/action-items/counts").json()
-    # a: overdue, today, done, cancelled (archived one is separate); b: soon, far, progress
-    assert c["open"] == 5  # overdue, today, soon, far, progress
-    assert c["in_progress"] == 1
-    assert c["completed"] == 1 and c["cancelled"] == 1
-    assert c["archived"] == 1
-    assert c["active"] == 7 and c["total"] == 8
-    assert c["overdue"] == 2  # overdue + progress (due yesterday)
-    assert c["due_today"] == 1 and c["due_soon"] == 1  # soon (4 days); far (40) is neither
-    assert c["open_accounts"] == 2
+    c, base = _counts(), seeded["base"]["plain"]
+    # a: overdue, today, done, cancelled (+1 archived); b: soon, far, progress
+    assert _delta(c, base, "open") == 5  # overdue, today, soon, far, progress
+    assert _delta(c, base, "in_progress") == 1
+    assert _delta(c, base, "completed") == 1 and _delta(c, base, "cancelled") == 1
+    assert _delta(c, base, "archived") == 1
+    assert _delta(c, base, "active") == 7 and _delta(c, base, "total") == 8
+    assert _delta(c, base, "overdue") == 2  # overdue + progress (due yesterday)
+    assert _delta(c, base, "due_today") == 1 and _delta(c, base, "due_soon") == 1  # far (40 days) is neither
+    assert _delta(c, base, "open_accounts") == 2
 
 
 def test_private_accounts_only_with_include_private(seeded):
-    c = client.get("/api/action-items/counts", params={"include_private": True}).json()
-    assert c["open"] == 6 and c["overdue"] == 3 and c["open_accounts"] == 3
+    c, base = _counts(include_private=True), seeded["base"]["private"]
+    assert _delta(c, base, "open") == 6 and _delta(c, base, "overdue") == 3 and _delta(c, base, "open_accounts") == 3
     # an explicit personal account always works
-    own = client.get("/api/action-items/counts", params={"account_id": seeded["personal"]}).json()
-    assert own["open"] == 1
+    assert _counts(account_id=seeded["personal"])["open"] == 1
 
 
 def test_list_endpoint_agrees_with_counts(seeded):
-    counts = client.get("/api/action-items/counts").json()
+    counts = _counts()
     visible = _list()
     open_rows = [r for r in visible if r["status"] in ("open", "in_progress")]
     assert len(open_rows) == counts["open"]
@@ -118,7 +128,7 @@ def test_list_endpoint_agrees_with_counts(seeded):
 
 
 def test_statistics_overview_agrees(seeded):
-    counts = client.get("/api/action-items/counts").json()
+    counts = _counts()
     stats = client.get("/api/statistics/overview").json()
     assert stats["total_action_items"] == counts["active"]
     assert stats["action_items_open_total"] == counts["open"]
@@ -128,35 +138,36 @@ def test_statistics_overview_agrees(seeded):
     assert stats["action_items_overdue"] == counts["overdue"]
     assert stats["action_items_archived"] == counts["archived"]
     with_private = client.get("/api/statistics/overview", params={"include_private": True}).json()
-    assert with_private["action_items_open_total"] == 6
+    assert with_private["action_items_open_total"] == _counts(include_private=True)["open"]
+    assert with_private["action_items_open_total"] - seeded["base"]["stats"]["action_items_open_total"] == 6
 
 
 def test_today_feed_counts_and_rows_agree(seeded):
-    feed = client.get("/api/notifications", params={"kind": "activity_overdue,activity_due_today,activity_due_soon"}).json()
-    counts = client.get("/api/action-items/counts", params={"include_private": True}).json()
+    feed = client.get("/api/notifications").json()
+    counts = _counts(include_private=True)
     assert feed["counts"]["activities"]["open"] == counts["open"]
     assert feed["counts"]["activities"]["overdue"] == counts["overdue"]
     by_kind = feed["counts"]["by_kind"]
+    # every overdue / due-today / due-soon activity is one row of the feed: the rows add up to the shared numbers
+    assert by_kind.get("activity_overdue", 0) + by_kind.get("activity_due_today", 0) + by_kind.get("activity_due_soon", 0) \
+        == counts["overdue"] + counts["due_today"] + counts["due_soon"]
     assert by_kind.get("activity_overdue", 0) == counts["overdue"]
     assert by_kind.get("activity_due_today", 0) == counts["due_today"]
     assert by_kind.get("activity_due_soon", 0) == counts["due_soon"]
 
 
 def test_mcp_tools_agree(seeded):
-    counts = client.get("/api/action-items/counts").json()
-    listed = mcp_api.TOOL_HANDLERS["bublex_list_action_items"](_session(), {"limit": 100})
-    assert listed["counts"] == shared.activity_counts(_session())
-    assert listed["counts"]["open"] == counts["open"]
+    db = _session()
+    listed = mcp_api.TOOL_HANDLERS["bublex_list_action_items"](db, {"limit": 100})
+    assert listed["counts"] == shared.activity_counts(db)
+    assert listed["counts"]["open"] == _counts()["open"]
     feed = _mcp_notifications()
-    assert feed["counts"]["activities"]["open"] == client.get("/api/action-items/counts", params={"include_private": True}).json()["open"]
+    assert feed["counts"]["activities"]["open"] == _counts(include_private=True)["open"]
 
 
 def test_account_list_open_counts_use_the_same_rule(seeded):
-    rows = {a["id"]: a for a in client.get("/api/accounts").json()}
-    assert rows[seeded["a"]]["open_action_items_count"] == 2  # overdue + today
-    assert rows[seeded["b"]]["open_action_items_count"] == 3  # soon, far, progress
-    total = sum(r.get("open_action_items_count") or 0 for r in rows.values() if r["id"] in (seeded["a"], seeded["b"]))
-    assert total == client.get("/api/action-items/counts").json()["open"]
+    assert client.get(f"/api/accounts/{seeded['a']}").json()["open_action_items_count"] == 2  # overdue + today
+    assert client.get(f"/api/accounts/{seeded['b']}").json()["open_action_items_count"] == 3  # in four days, far, progress
 
 
 def test_note_counts_split_archived(seeded):
