@@ -21,7 +21,7 @@ Flow:
     3. A failure is retried with backoff (RETRY_DELAYS_SECONDS), then left ``failed``.
     4. On startup, startup_sweep() re-queues every ``pending``/``failed`` note, marks
        notes that predate this feature as ``indexed`` when Milvus already holds vectors
-       for them, and removes vectors of notes that no longer exist.
+       for them, and removes vectors of notes that no longer exist and of sensitive notes (never embedded).
     5. Deleting a note or an account calls forget_notes(): the notes leave the queue and
        their vectors are removed (after the database commit).
 
@@ -383,6 +383,7 @@ class EmbeddingQueue:
         try:
             self._adopt_legacy(db)
             self._purge_orphans(db)
+            self._purge_sensitive(db)
             ids = [
                 row[0]
                 for row in db.query(Note.id).filter(Note.embedding_status.in_([PENDING, FAILED])).all()
@@ -436,6 +437,24 @@ class EmbeddingQueue:
                 milvus.delete_embeddings(orphans)
         except Exception as exc:  # noqa: BLE001 - Milvus unavailable: try again at the next start
             logger.warning("Embedding sweep: could not clean orphan vectors (%s)", exc)
+
+    @staticmethod
+    def _purge_sensitive(db) -> None:
+        """Remove vectors of sensitive notes (indexed before sensitive notes were kept out of the AI)."""
+        from app.models.note import Note
+        from app.services.milvus_service import MilvusService
+
+        try:
+            sensitive = {row[0] for row in db.query(Note.id).filter(Note.is_sensitive.is_(True)).all()}
+            if not sensitive:
+                return
+            milvus = MilvusService()
+            leftovers = sorted(sensitive & set(milvus.list_note_ids()))
+            if leftovers:
+                logger.info("Embedding sweep: removing vectors of %s sensitive note(s)", len(leftovers))
+                milvus.delete_embeddings(leftovers)
+        except Exception as exc:  # noqa: BLE001 - Milvus unavailable: try again at the next start
+            logger.warning("Embedding sweep: could not clean vectors of sensitive notes (%s)", exc)
 
 
 embedding_queue = EmbeddingQueue()
