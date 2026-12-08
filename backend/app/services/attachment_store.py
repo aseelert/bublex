@@ -344,6 +344,9 @@ def _candidates(engine: Engine, direction: str) -> List[str]:
 def _move_one(engine: Engine, folder: str, image_id: str, direction: str) -> Optional[str]:
     """Move one attachment; returns an error text or None."""
     with engine.begin() as conn:
+        from app.database import begin_immediate
+
+        begin_immediate(conn)  # write lock up front (busy timeout honoured); one file per transaction
         row = conn.execute(text("SELECT storage_path, data FROM note_images WHERE id = :i"), {"i": image_id}).first()
         if row is None:
             return None
@@ -423,10 +426,14 @@ def start_move(engine: Engine, direction: str, background: bool = True) -> Dict[
         _move.update(state="failed", error=f"Backup before moving failed, nothing was moved: {exc}")
         _move_lock.release()
         raise ValueError(_move["error"]) from exc
+    from app import database as _database
+
+    # The move runs on the background engine (long busy timeout) so it never fails a request and queues behind them.
+    worker_engine = _database.background_engine if engine is _database.engine else engine
     if background:
-        threading.Thread(target=_run_move, args=(engine, direction), daemon=True, name="attachment-move").start()
+        threading.Thread(target=_run_move, args=(worker_engine, direction), daemon=True, name="attachment-move").start()
     else:
-        _run_move(engine, direction)
+        _run_move(worker_engine, direction)
     return move_state()
 
 

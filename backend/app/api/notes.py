@@ -72,6 +72,7 @@ from app.schemas.note import MetadataSuggestRequest, MetadataSuggestions, Note, 
 from app.services.metadata_suggestions import suggest_metadata
 from app.services.person_filter import PERSON_IDS_DESCRIPTION, person_ids_or_422
 from app.services.embedding_service import EmbeddingService
+from app.services.fts_service import substring_filter
 from app.services.milvus_service import MilvusService
 from app.services.embedding_queue import embedding_queue, forget_notes, schedule_note_embedding
 from app.config import MILVUS_EMBEDDING_DIMENSION
@@ -561,13 +562,18 @@ def list_account_notes(
 
     # Apply search filter
     if search:
-        search_term = f"%{search}%"
-        query = query.filter(
-            or_(
-                NoteModel.title.ilike(search_term),
-                NoteModel.content.ilike(search_term)
+        # FTS5 trigram index (migration 0013, app/services/fts_service.py) when it can answer, else LIKE.
+        fts_clause = substring_filter(db, search)
+        if fts_clause is not None:
+            query = query.filter(fts_clause)
+        else:
+            search_term = f"%{search}%"
+            query = query.filter(
+                or_(
+                    NoteModel.title.ilike(search_term),
+                    NoteModel.content.ilike(search_term)
+                )
             )
-        )
     
     # Total before paging, so clients can tell when the list is incomplete
     total = query.with_entities(func.count(func.distinct(NoteModel.id))).scalar() or 0
