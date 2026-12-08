@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUp, CalendarPlus, FileUp, Mail, Mic, NotebookPen, Plus, Search, Users } from 'lucide-react';
@@ -51,7 +52,7 @@ const greeting = () => {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 };
 
-const fmtDue = (d?: string) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : '');
+const fmtDue = (d?: string) => formatDueShort(d);
 const isOverdue = (a: ActionItem) => !!a.due_date && a.status !== 'completed' && a.status !== 'cancelled' && new Date(`${a.due_date}T23:59:59`) < new Date();
 const money = (v: number, cur: string) => {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, notation: 'compact', maximumFractionDigits: 2 }).format(v); }
