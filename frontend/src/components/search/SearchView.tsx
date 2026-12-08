@@ -51,10 +51,13 @@ const UPDATED_RANGES: { days: number | null; label: string }[] = [
   { days: 365, label: 'Past year' },
 ];
 
+/** Longest search text: more is never a search, and the field would grow past the card. */
+export const SEARCH_MAX_CHARS = 200;
+
 function SearchView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
+  const [query, setQuery] = useState(() => (searchParams.get('q') ?? '').slice(0, SEARCH_MAX_CHARS));
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -531,10 +534,14 @@ function SearchView() {
                   autoFocus
                   className="flex-1 min-w-0 px-2 py-2.5 bg-transparent text-base text-apple-gray-900 placeholder:text-apple-gray-400 focus:outline-none"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  maxLength={SEARCH_MAX_CHARS}
+                  onChange={(e) => setQuery(e.target.value.slice(0, SEARCH_MAX_CHARS))}
                   onKeyDown={handleKeyDown}
                   placeholder={selectedTags.length > 0 ? 'Add keywords (optional, tags selected)' : 'Search notes, decisions, people…'}
                 />
+                {query.length >= SEARCH_MAX_CHARS - 20 && (
+                  <span className={`text-xs tabular-nums ${query.length >= SEARCH_MAX_CHARS ? 'text-warning' : 'text-apple-gray-400'}`} aria-live="polite">{query.length}/{SEARCH_MAX_CHARS}</span>
+                )}
                 {query && (
                   <button
                     onClick={() => setQuery('')}

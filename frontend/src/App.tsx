@@ -51,7 +51,7 @@ import LinkedInLandingPage from './components/linkedin/LinkedInLandingPage';
 import ManagerReportPage from './components/manager-report/ManagerReportPage';
 import PresalesLoopPage from './components/personal-sources/PresalesLoopPage';
 import WikiPage from './components/personal-sources/WikiPage';
-import { StatisticsDashboard } from './components/statistics/StatisticsDashboard';
+import StatisticsPage from './components/statistics/StatisticsPage';
 import { initializeLayout } from './utils/layout/layoutManager';
 import { LayoutProvider } from './contexts/LayoutContext';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
@@ -78,7 +78,7 @@ function PageRoutes({ location }: { location: Location }) {
       {/* Products lives in Settings now (settings navigation stays visible) */}
       <Route path="/products" element={<Navigate replace to="/settings?section=products" />} />
       <Route path="/search" element={<SearchView />} />
-      <Route path="/statistics" element={<StatisticsDashboard />} />
+      <Route path="/statistics" element={<StatisticsPage />} />
       <Route path="/manager-report" element={<ManagerReportPage />} />
       <Route path="/presales-loop" element={<PresalesLoopPage />} />
       <Route path="/wiki" element={<WikiPage />} />
@@ -168,7 +168,7 @@ function App() {
   return (
     <AppErrorBoundary area="Bublex">
       <LayoutProvider>
-        <Router>
+        <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <div className="min-h-screen bg-apple-gray-50">
             <AccountMaskGuard />
             <AppStatus />

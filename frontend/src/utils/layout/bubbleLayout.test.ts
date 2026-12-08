@@ -67,3 +67,14 @@ describe('packBubbles', () => {
     expect(packBubbles([], 100, 100)).toEqual([]);
   });
 });
+
+describe('appearance default', () => {
+  beforeEach(() => store.clear());
+
+  it('follows the OS until a choice is saved, then keeps the choice', () => {
+    expect(getMode('bubble')).toBe('system');
+    expect(getMode('insights')).toBe('system');
+    localStorage.setItem('app-mode-bubble', 'light');
+    expect(getMode('bubble')).toBe('light');
+  });
+});

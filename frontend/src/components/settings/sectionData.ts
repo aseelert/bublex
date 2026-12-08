@@ -19,6 +19,6 @@ export const SETTINGS_NAV_GROUPS: ReadonlyArray<{ label: string; ids: readonly S
   { label: 'Work', ids: ['activities', 'calendar'] },
   { label: 'Capture', ids: ['email-capture', 'voice-notes', 'images', 'my-sources'] },
   { label: 'AI', ids: ['ai', 'linkedin', 'mcp'] },
-  { label: 'System', ids: ['backup', 'import-export', 'archive', 'admin'] },
+  { label: 'System', ids: ['backup', 'import-export', 'archive', 'admin', 'about'] },
   { label: 'Developer', ids: ['debug', 'databases'] },
 ];

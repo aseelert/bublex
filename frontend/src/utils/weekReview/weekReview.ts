@@ -54,6 +54,15 @@ export function deltaText(delta: number): string {
 export type DeltaTone = 'up' | 'down' | 'flat';
 export const deltaTone = (delta: number): DeltaTone => (delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat');
 
+/**
+ * Colour class of a week delta. Only numbers with a good direction (`lowerIsBetter` set, "Overdue now")
+ * get green / red; every other number is a plain count and stays neutral.
+ */
+export function weekDeltaClass(tone: DeltaTone, lowerIsBetter?: boolean): 'good' | 'bad' | 'flat' {
+  if (tone === 'flat' || lowerIsBetter === undefined) return 'flat';
+  return (tone === 'up') !== lowerIsBetter ? 'good' : 'bad';
+}
+
 export const KEY_NUMBERS: Array<{ key: keyof WeekReviewTotals; label: string; lowerIsBetter?: boolean }> = [
   { key: 'notes', label: 'Notes' },
   { key: 'customer_meetings', label: 'Customer meetings' },

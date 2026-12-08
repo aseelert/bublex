@@ -368,6 +368,9 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
               <Link to={urlFor('/manager-report')} className={linkClass('/manager-report')}>
                 Manager Reports
               </Link>
+              <Link to={urlFor('/statistics')} className={linkClass('/statistics')}>
+                Statistics
+              </Link>
               {presalesLoopEnabled && (
                 <Link to={urlFor('/presales-loop')} className={linkClass('/presales-loop')}>
                   PreSales Loop

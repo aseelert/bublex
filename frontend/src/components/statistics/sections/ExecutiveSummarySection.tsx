@@ -1,3 +1,4 @@
+import { growthSentence } from '../../../utils/statistics/trend';
 import { FileText, CalendarClock, Building2, ListChecks, Lightbulb } from 'lucide-react';
 import { KpiTile, DonutChart, WeeklyColumns, MEETING_COLORS } from '../components';
 import type {
@@ -78,7 +79,7 @@ export function ExecutiveSummarySection({
     highlights.push(`${topAccount.account_name} gets the most attention with ${topAccount.count} notes (${topShare}% of the total).`);
   }
   if (growth && growth.growth > 0) {
-    highlights.push(`Fastest-growing account: ${growth.account_name} (${growth.previous_count} → ${growth.recent_count} notes).`);
+    highlights.push(`Fastest-growing account: ${growth.account_name} (${growthSentence(growth.previous_count, growth.recent_count)}).`);
   }
   if (overview.total_action_items > 0) {
     highlights.push(`${backlog} action item${backlog === 1 ? '' : 's'} still open; ${completionRate}% of all activities completed.`);

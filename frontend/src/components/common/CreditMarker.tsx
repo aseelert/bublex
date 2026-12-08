@@ -14,15 +14,16 @@ export default function CreditMarker({ variant }: { variant: 'bar' | 'float' }) 
   const { version, update } = useVersionInfo();
   const dot = showUpdateDot(update?.status);
   const label = version ? versionLabel(version) : null;
-  const versionLink = label && (
+  // The build hash is not shown on every page; it lives in Settings > About. Only a pending update shows a dot.
+  const versionLink = dot && label && (
     <Link
-      to="/settings?section=admin"
+      to="/settings?section=about"
       className="credit-version"
       title={versionTooltip(version!, update?.checked_at, update?.status)}
-      aria-label={`Version ${label}${dot ? ', update available' : ''}`}
+      aria-label={`Update available, ${label}`}
     >
-      {dot && <span className="credit-dot" />}
-      {label}
+      <span className="credit-dot" />
+      Update
     </Link>
   );
 

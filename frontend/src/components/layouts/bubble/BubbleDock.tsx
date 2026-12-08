@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  BookOpen, House, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target,
+  BookOpen, House, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3,
 } from 'lucide-react';
 import BubbleMark from './BubbleMark';
 import { usePageTabs } from '../../../contexts/PageTabsContext';
@@ -64,6 +64,7 @@ export default function BubbleDock(p: Props) {
     },
     { to: '/search', label: 'Search', icon: <Search /> },
     { to: '/manager-report', label: 'Manager report', icon: <FileText /> },
+    { to: '/statistics', label: 'Statistics', icon: <BarChart3 /> },
     { to: '/wiki', label: 'Wiki', icon: <BookOpen />, show: p.wikiEnabled },
     { to: '/presales-loop', label: 'PreSales Loop', icon: <Repeat2 />, show: p.presalesLoopEnabled },
     { to: '/linkedin', label: 'LinkedIn outreach', icon: <Linkedin />, show: p.linkedInEnabled },
@@ -103,7 +104,7 @@ export default function BubbleDock(p: Props) {
           <span className="bx-tip">Settings</span>
         </Link>
         <Link
-          to="/settings?section=admin"
+          to="/settings?section=about"
           className="bx-dock-me"
           aria-label={p.versionLabel ? `Version ${p.versionLabel}${p.updateDot ? ', update available' : ''}` : 'Admin'}
         >
@@ -111,7 +112,6 @@ export default function BubbleDock(p: Props) {
           <span className="bx-me-card" role="tooltip">
             <b>Made by Alexander Seelert</b>
             <i>Where notes become answers</i>
-            {p.versionLabel && <em>{p.versionLabel}</em>}
           </span>
           {p.updateDot && <span className="bx-dock-update" />}
         </Link>

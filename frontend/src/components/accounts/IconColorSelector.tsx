@@ -16,8 +16,6 @@ const COMMON_ICONS = [
 const ALL_ICONS = (() => {
   try {
     const allKeys = Object.keys(LucideIcons);
-    console.log(`IconColorSelector: Total keys in LucideIcons: ${allKeys.length}`);
-    
     const skipNames = new Set([
       'LucideIcon', 
       'createLucideIcon',
@@ -66,72 +64,6 @@ const ALL_ICONS = (() => {
     // Convert set to sorted array
     const iconArray = Array.from(iconBaseNames).sort();
     
-    console.log(`IconColorSelector: Found ${iconArray.length} valid icons from lucide-react`);
-    if (iconArray.length > 0) {
-      console.log(`IconColorSelector: Sample icons (first 10): ${iconArray.slice(0, 10).join(', ')}`);
-      // Verify some common icons exist
-      const testIcons = ['Zap', 'Truck', 'Building2', 'Rocket', 'Ship'];
-      testIcons.forEach(testIcon => {
-        const exists = iconArray.includes(testIcon);
-        const hasBase = testIcon in LucideIcons;
-        const hasIcon = `${testIcon}Icon` in LucideIcons;
-        console.log(`IconColorSelector: Icon "${testIcon}" - in array: ${exists}, base in LucideIcons: ${hasBase}, Icon suffix in LucideIcons: ${hasIcon}`);
-      });
-    } else {
-      console.error('IconColorSelector: ERROR - No icons found!');
-      console.log('IconColorSelector: Total keys:', allKeys.length);
-      console.log('IconColorSelector: First 50 keys:', allKeys.slice(0, 50));
-      // Try to find any icon that's a function
-      const sampleKeys = allKeys.slice(0, 30);
-      let functionCount = 0;
-      sampleKeys.forEach(key => {
-        try {
-          const val = LucideIcons[key as keyof typeof LucideIcons];
-          const isFunc = typeof val === 'function';
-          if (isFunc) functionCount++;
-          if (sampleKeys.indexOf(key) < 10) { // Only log first 10 to avoid spam
-            console.log(`IconColorSelector: Key "${key}" - type: ${typeof val}, is function: ${isFunc}`);
-          }
-        } catch (e) {
-          console.log(`IconColorSelector: Key "${key}" - error accessing: ${e}`);
-        }
-      });
-      console.log(`IconColorSelector: Found ${functionCount} functions in first 30 keys`);
-      
-      // If we still have no icons, try a different approach - just get all keys that are functions
-      if (iconArray.length === 0) {
-        console.log('IconColorSelector: Trying alternative approach - collecting all function keys');
-        const allFunctionKeys: string[] = [];
-        for (const key of allKeys) {
-          if (skipNames.has(key)) continue;
-          if (key.length === 0 || key[0] !== key[0].toUpperCase()) continue;
-          if (key.startsWith('Icon') && !key.endsWith('Icon')) continue;
-          try {
-            const val = LucideIcons[key as keyof typeof LucideIcons];
-            // Accept both functions and objects (React components)
-            if (val && (typeof val === 'function' || typeof val === 'object')) {
-              if (key.endsWith('Icon')) {
-                const baseName = key.slice(0, -4);
-                if (baseName.length > 0) {
-                  allFunctionKeys.push(baseName); // Remove "Icon" suffix
-                }
-              } else {
-                allFunctionKeys.push(key);
-              }
-            }
-          } catch (e) {
-            // Ignore
-          }
-        }
-        const uniqueKeys = Array.from(new Set(allFunctionKeys)).sort();
-        console.log(`IconColorSelector: Alternative approach found ${uniqueKeys.length} icons`);
-        if (uniqueKeys.length > 0) {
-          console.log(`IconColorSelector: Sample from alternative: ${uniqueKeys.slice(0, 10).join(', ')}`);
-          return uniqueKeys;
-        }
-      }
-    }
-    
     return iconArray;
   } catch (error) {
     console.error('IconColorSelector: Error loading icons:', error);
@@ -167,7 +99,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
   // Sync localIconName with iconName prop when it changes (from parent)
   useEffect(() => {
     if (iconName !== undefined && iconName !== localIconName) {
-      console.log(`IconColorSelector: Syncing localIconName from prop: "${iconName}"`);
       setLocalIconName(iconName);
     }
   }, [iconName, localIconName]);
@@ -201,7 +132,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
       const common = COMMON_ICONS.filter(name => ALL_ICONS.includes(name));
       const others = ALL_ICONS.filter(name => !COMMON_ICONS.includes(name));
       const result = [...common, ...others];
-      console.log(`IconColorSelector: Showing ${result.length} icons (${common.length} common, ${others.length} others)`);
       return result;
     }
     
@@ -237,7 +167,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
       return a.localeCompare(b);
     });
     
-    console.log(`IconColorSelector: Search "${searchTerm}" found ${sorted.length} icons`);
     return sorted;
   }, [iconSearch]);
 
@@ -246,7 +175,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
     let iconToUse: any;
     const iconToDisplay = localIconName || iconName;
     
-    console.log(`IconColorSelector: Looking up icon "${iconToDisplay}" (localIconName="${localIconName}", iconName="${iconName}")`);
     
     if (iconToDisplay && iconToDisplay.trim()) {
       // Try multiple lookup strategies
@@ -261,7 +189,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
           IconComponent = LucideIcons[iconToDisplay as keyof typeof LucideIcons];
           // React components can be functions or objects (forwardRef)
           if (IconComponent && (typeof IconComponent === 'function' || typeof IconComponent === 'object')) {
-            console.log(`IconColorSelector: Found icon with exact match: "${iconToDisplay}" (type: ${typeof IconComponent})`);
             iconToUse = IconComponent as any;
             return iconToUse;
           }
@@ -276,7 +203,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
         try {
           IconComponent = LucideIcons[iconWithSuffix as keyof typeof LucideIcons];
           if (IconComponent && (typeof IconComponent === 'function' || typeof IconComponent === 'object')) {
-            console.log(`IconColorSelector: Found icon with "Icon" suffix: "${iconWithSuffix}" (type: ${typeof IconComponent})`);
             iconToUse = IconComponent as any;
             return iconToUse;
           }
@@ -307,7 +233,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
         try {
           IconComponent = LucideIcons[foundKey as keyof typeof LucideIcons];
           if (IconComponent && (typeof IconComponent === 'function' || typeof IconComponent === 'object')) {
-            console.log(`IconColorSelector: Found icon with case-insensitive match: "${foundKey}" (type: ${typeof IconComponent})`);
             iconToUse = IconComponent as any;
             return iconToUse;
           }
@@ -338,7 +263,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
         try {
           IconComponent = LucideIcons[startsWithMatch as keyof typeof LucideIcons];
           if (IconComponent && (typeof IconComponent === 'function' || typeof IconComponent === 'object')) {
-            console.log(`IconColorSelector: Found icon with starts-with match: "${startsWithMatch}" for "${iconToDisplay}" (type: ${typeof IconComponent})`);
             if (typeof IconComponent === 'function') {
               iconToUse = IconComponent as LucideIcon;
             } else {
@@ -365,7 +289,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
       iconToUse = LucideIcons.Building2 as LucideIcon;
     } else {
       // Default to Building2
-      console.log('IconColorSelector: No icon specified, using Building2');
       iconToUse = LucideIcons.Building2 as LucideIcon;
     }
     
@@ -396,7 +319,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
 
   // Handle icon selection
   const handleIconSelect = (selectedIconName: string) => {
-    console.log(`IconColorSelector: Icon selected: "${selectedIconName}"`);
     
     // Verify the icon exists before setting it
     let iconToVerify = LucideIcons[selectedIconName as keyof typeof LucideIcons];
@@ -404,12 +326,10 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
       // Try with Icon suffix
       iconToVerify = LucideIcons[`${selectedIconName}Icon` as keyof typeof LucideIcons];
       if (iconToVerify && typeof iconToVerify === 'function') {
-        console.log(`IconColorSelector: Icon "${selectedIconName}" found as "${selectedIconName}Icon"`);
       } else {
         console.warn(`IconColorSelector: Selected icon "${selectedIconName}" not found in LucideIcons!`);
       }
     } else {
-      console.log(`IconColorSelector: Icon "${selectedIconName}" verified in LucideIcons`);
     }
     
     // Update local state immediately for instant preview update
@@ -452,7 +372,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
   const displayIconColor = iconColorInput || iconColor || '#FFFFFF';
 
   // Debug: Log what icon we're trying to render
-  console.log(`IconColorSelector: Rendering preview with iconName="${localIconName || iconName}", CurrentIcon type:`, typeof CurrentIcon, 'CurrentIcon value:', CurrentIcon);
   
   // Create a renderable icon component
   const PreviewIconComponent = CurrentIcon && (typeof CurrentIcon === 'function' || typeof CurrentIcon === 'object') 
