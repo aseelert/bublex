@@ -128,6 +128,14 @@ Add Salesforce, Box, SharePoint, Mural, monday.com and other links to a note. Th
 - **Closing with unsaved changes** asks **Save and close**, **Discard changes** or **Keep editing**. Nothing is thrown away silently. The same rule applies to every window in Bublex.
 - If the note was saved somewhere else after your draft started (another computer, an AI client), the banner tells you, and you choose which version to keep.
 
+### Two windows, one note
+
+If the note was saved somewhere else after you opened it (a second window or tab, another computer, or an AI client through MCP), saving does not silently overwrite it. Bublex shows **This was changed elsewhere** with three choices:
+
+- **Reload** puts the newer saved version into the editor and drops your edits.
+- **Keep my version** saves your text over the newer one. The newer text stays in the version history.
+- **Cancel** leaves the editor as it is so you can copy what you need first.
+
 !!! warning "Drafts on a shared computer"
     Drafts are stored as plain text in the browser, including the text of sensitive notes. On a shared computer, use your own browser profile.
 
@@ -175,3 +183,4 @@ Besides PDF and versions, the **…** menu of a note has **Duplicate**, **Move t
 - Duplicates: `POST /api/duplicates/check`.
 - MCP: `bublex_list_notes`, `bublex_get_note`, `bublex_create_note`, `bublex_update_note` (with `add_update` to add news on top of a note), `bublex_delete_note`, `bublex_check_duplicates`, `bublex_suggest_note_metadata`, and `bublex_list/create/update/delete_note_template` for templates. Notes written by AI clients follow the [formatting guide](mcp-service.md).
 - Feature flag **Duplicate warnings** (on by default).
+- Conflicts: send the `updated_at` you loaded as `expected_updated_at` in the body of `PUT /api/notes/{id}`. If the stored value differs, the answer is `409` with `detail = {code: "edit_conflict", message, current_updated_at, current}` (`current` is the note as stored) and nothing is changed. Leave the field out and the last write wins, as before. Times are compared as UTC moments, so `Z`, an offset or JavaScript's millisecond precision all work. `bublex_update_note` takes the same optional `expected_updated_at`; on a conflict the tool result is an error (`isError`) with `current_updated_at`.

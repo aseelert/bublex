@@ -10,7 +10,11 @@ Endpoints:
     POST /accounts/{account_id}/notes    - Create new note (auto-generates embedding)
     POST /notes/suggest-metadata         - Tag, person and customer suggestions for a note text
                                            (read-only, rule based, never changes data)
-    PUT  /notes/{note_id}                - Update note (auto-regenerates embedding)
+    PUT  /notes/{note_id}                - Update note (auto-regenerates embedding). Optional body field
+                                           ``expected_updated_at`` (the updated_at the client loaded):
+                                           a different stored value answers 409 with
+                                           ``detail = {code: "edit_conflict", message, current_updated_at, current: <note>}``
+                                           and changes nothing; absent = last write wins (old behaviour).
     PUT  /notes/{note_id}/position       - Update note position (drag-and-drop)
     POST /notes/{note_id}/embedding      - Force regenerate embedding
     DELETE /notes/{note_id}              - Delete note (also deletes from Milvus)
@@ -56,6 +60,8 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from fastapi.encoders import jsonable_encoder
+from app.services.optimistic_lock import EditConflict, check_expected
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, text, or_
 from sqlalchemy.orm import Session, joinedload, object_session, selectinload
@@ -859,9 +865,25 @@ def update_note(note_id: int, note_update: NoteUpdate, db: Session = Depends(get
         logger.exception(f"Error in update_note for note {note_id}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to update note: {str(e)}")
 
+    # Optimistic locking: refuse when the note changed since the client loaded it.
+    try:
+        check_expected(note_update.expected_updated_at, db_note.updated_at)
+    except EditConflict as conflict:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "edit_conflict",
+                "message": str(conflict),
+                "current_updated_at": conflict.current_updated_at,
+                "current": jsonable_encoder(get_note(note_id, db)),
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
     # Snapshot the previous title/content as a version (throttled so autosave does not
     # spam). Added to the session here, so it commits atomically with the update below.
-    changes = note_update.model_dump(exclude_unset=True)
+    changes = note_update.model_dump(exclude_unset=True, exclude={"expected_updated_at"})
     if "title" in changes or "content" in changes:
         snapshot_before_update(
             db_note,
@@ -884,7 +906,7 @@ def update_note(note_id: int, note_update: NoteUpdate, db: Session = Depends(get
             logger.info(f"Note {note_id} moved from account {db_note.account_id} to account {new_account_id}")
 
     # Update basic fields (excluding account_id which was handled above)
-    update_data = note_update.model_dump(exclude_unset=True, exclude={"assigned_person_ids", "customer_ids", "tags", "account_id"})
+    update_data = note_update.model_dump(exclude_unset=True, exclude={"assigned_person_ids", "customer_ids", "tags", "account_id", "expected_updated_at"})
     for field, value in update_data.items():
         setattr(db_note, field, value)
 

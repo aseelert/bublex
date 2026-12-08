@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { parseEditConflict, withExpectedUpdatedAt, type EditConflict } from '../../../utils/editConflict';
 import type { Customer, MeetingType, Note, NoteCreate, NoteUpdate, Person, Role, SalesforceOpportunity } from '../../../types';
 import {
   createNote,
@@ -155,6 +156,10 @@ export function useNoteEditorLogic({
   const [showUndoConfirm, setShowUndoConfirm] = useState(false);
   const [showApplyConfirm, setShowApplyConfirm] = useState(false);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  // Optimistic locking: the note was saved elsewhere since this editor loaded it.
+  const [editConflict, setEditConflict] = useState<EditConflict<Note> | null>(null);
+  const lockBaseRef = useRef<string | null>(null); // updated_at this editor last saw (sent as expected_updated_at)
+  const overwriteOnceRef = useRef(false); // the user chose "Keep my version"
   const [targetLanguage, setTargetLanguage] = useState<'auto' | 'de' | 'en'>('auto');
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
@@ -200,6 +205,7 @@ export function useNoteEditorLogic({
   const pendingDraftRef = useRef<NoteDraft | null>(null); // a found draft the user has not decided on yet
   const pendingServerUpdatedAtRef = useRef<string | null>(null);
   const baseUpdatedAtRef = useRef<string | null>(null);
+
   const lastMirroredRef = useRef<string | null>(null);
   const readyRef = useRef(false); // set once the editor shows the saved note (before that, empty fields are not an edit)
   const discardedRef = useRef(false); // the user threw the changes away: do not mirror them again
@@ -274,6 +280,20 @@ export function useNoteEditorLogic({
       .catch(() => {});
     return () => { active = false; };
   }, [showNewPerson, roles.length]);
+
+  // The version this editor loaded. Only an own save moves it: a refreshed copy of the note from
+  // the parent must not, or a change made elsewhere would go unnoticed. (It is filled in late when
+  // the note arrived without a timestamp.)
+  const lockNoteIdRef = useRef<number | null | undefined>(undefined);
+  useEffect(() => {
+    const id = duplicateFrom ? null : (note?.id ?? null);
+    if (lockNoteIdRef.current !== id) {
+      lockNoteIdRef.current = id;
+      lockBaseRef.current = null;
+      setEditConflict(null);
+    }
+    if (!duplicateFrom && lockBaseRef.current === null && note?.updated_at) lockBaseRef.current = note.updated_at;
+  }, [note?.id, note?.updated_at, duplicateFrom]);
 
   // Track initial state for unsaved changes detection
   useEffect(() => {
@@ -440,6 +460,34 @@ export function useNoteEditorLogic({
     setDraftBanner(null);
   }, [clearDraft]);
 
+  // Conflict dialog: "Reload" takes the stored version into the editor, "Keep my version" saves over it.
+  const reloadAfterConflict = useCallback(() => {
+    const current = editConflict?.current;
+    setEditConflict(null);
+    if (!current) return;
+    const f = fieldsFromNote(current);
+    setTitle(f.title);
+    setContent(f.content);
+    setDueDate(f.dueDate);
+    setMeetingType(normalizeMeetingType(f.meetingType));
+    setLocationCity(f.locationCity);
+    setLocationAddress(f.locationAddress);
+    setSelectedPersons(f.selectedPersons);
+    setSelectedCustomers(f.selectedCustomers);
+    setSelectedTags(f.selectedTags);
+    lockBaseRef.current = current.updated_at;
+    baseUpdatedAtRef.current = current.updated_at;
+    initialStateRef.current = JSON.stringify(f);
+    discardDraft();
+    onSave(current);
+  }, [editConflict, discardDraft, onSave]);
+
+  const overwriteAfterConflict = useCallback(() => {
+    if (editConflict?.currentUpdatedAt) lockBaseRef.current = editConflict.currentUpdatedAt;
+    overwriteOnceRef.current = true;
+    void saveNote(false).then((ok) => { if (ok) setEditConflict(null); });
+  }, [editConflict]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Handle close request with unsaved changes check
   const handleCloseRequest = useCallback(() => {
     if (hasUnsavedChanges()) {
@@ -538,6 +586,7 @@ export function useNoteEditorLogic({
       const draftTitle = opportunityTitle.trim();
       const draftLink = opportunityLink.trim();
       const targetId = note?.id ?? autoSavedNoteId;
+      if (editConflict && !overwriteOnceRef.current) return false; // wait for the user's choice in the conflict dialog
       const opportunitiesToSave =
         draftTitle && draftLink
           ? [
@@ -568,7 +617,18 @@ export function useNoteEditorLogic({
           tags: selectedTags,
         };
 
-        const updatedNote = await updateNote(targetId, update);
+        const overwrite = overwriteOnceRef.current;
+        overwriteOnceRef.current = false;
+        let updatedNote: Note;
+        try {
+          updatedNote = await updateNote(targetId, withExpectedUpdatedAt(update, lockBaseRef.current, overwrite));
+        } catch (error) {
+          const conflict = parseEditConflict<Note>(error);
+          if (!conflict) throw error;
+          setEditConflict(conflict);
+          return false;
+        }
+        lockBaseRef.current = updatedNote.updated_at;
         savedNote = updatedNote;
         const timestamp = updatedNote.updated_at.endsWith('Z') ? updatedNote.updated_at : updatedNote.updated_at + 'Z';
         setLastAutoSavedAt(new Date(timestamp));
@@ -644,6 +704,7 @@ export function useNoteEditorLogic({
 
         const createdNote = await createNote(create);
         savedNote = createdNote;
+        lockBaseRef.current = createdNote.updated_at;
         setAutoSavedNoteId(createdNote.id);
         const timestamp = createdNote.updated_at.endsWith('Z') ? createdNote.updated_at : createdNote.updated_at + 'Z';
         setLastAutoSavedAt(new Date(timestamp));
@@ -1292,6 +1353,10 @@ export function useNoteEditorLogic({
     showApplyConfirm,
     setShowApplyConfirm,
     showCloseConfirm,
+    editConflict,
+    dismissEditConflict: () => setEditConflict(null),
+    reloadAfterConflict,
+    overwriteAfterConflict,
     setShowCloseConfirm,
     targetLanguage,
     setTargetLanguage,

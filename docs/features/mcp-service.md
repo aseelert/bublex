@@ -211,6 +211,7 @@ use only what the note editor can show. Read them with `bublex_get_formatting_gu
 | A longer note (briefing layout) | `## Summary` starts with a `>` quote holding the current status, then two to four bullets. Next steps follow, then the overview sections, then the updates, each update opening with a `>` quote with its key message. Tables stay narrow (two or three short columns); contact details of the main person go in one line below the table. `---` only separates the big parts. |
 | Things somebody has to do | Under `## Next steps` as `- [ ] **Owner**: action (by DD.MM.YYYY)`. Steps with owner and date are offered as activities. |
 | Adding to an existing note | The note is kept. A new event goes **on top** as `## Update DD.MM.YYYY`, newest first. `bublex_update_note` takes `add_update` (plus optional `update_source`, `update_date`) and inserts it itself. |
+| Protecting a change from lost updates | `bublex_update_note` and `bublex_update_action_item` take an optional `expected_updated_at` (the `updated_at` you read). If the record changed since, nothing is written and the result is an error (`isError`, `error: edit_conflict`) with `current_updated_at`: read it again, merge and retry, or leave the argument out to overwrite. |
 | A chat answer (not stored) | One sentence first, then bullets; notes named as `#136 Title`. |
 
 **Fixed automatically** (the meaning never changes): a first heading that repeats the title is dropped, `#` becomes

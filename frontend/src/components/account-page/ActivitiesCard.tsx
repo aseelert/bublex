@@ -236,6 +236,7 @@ export default function ActivitiesCard({ account, accounts, items: allItems, onC
             const saved = editing ? await updateActionItem(editing.id, data) : await createActionItem(data);
             setSavedId(saved.id);
             await onChanged();
+            return saved;
           }}
           onArchiveChange={() => onChanged()}
           onClose={() => {

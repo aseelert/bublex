@@ -382,6 +382,7 @@ function ActivityDashboard() {
       setSavedId(saved.id);
       // The editor decides when to close.
       loadActionItems();
+      return saved;
     } catch (error) {
       console.error('Failed to save action item:', error);
       throw error;

@@ -295,6 +295,8 @@ export interface NoteUpdate {
   assigned_person_ids?: number[];
   customer_ids?: number[];
   tags?: string[];
+  /** Optimistic locking: the updated_at you loaded. A newer stored version answers 409. */
+  expected_updated_at?: string;
 }
 
 export interface OllamaStatus {
@@ -402,6 +404,8 @@ export interface ActionItemUpdate {
   note_ids?: number[];
   position?: number;
   is_archived?: boolean;
+  /** Optimistic locking: the updated_at you loaded. A newer stored version answers 409. */
+  expected_updated_at?: string;
 }
 
 export interface SearchResult {

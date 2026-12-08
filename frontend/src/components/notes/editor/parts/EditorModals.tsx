@@ -1,6 +1,7 @@
 // Quick-add popups, confirmations, drawing canvas, lightbox and file preview of the note editor (moved verbatim from NoteEditor.tsx).
 import { X, Download, Users, Contact } from 'lucide-react';
 import { getImageUrl, getDownloadUrl } from '../../../../services/api';
+import { EDIT_CONFLICT_MESSAGE, EDIT_CONFLICT_TITLE } from '../../../../utils/editConflict';
 import ModalDialog from '../../../common/ModalDialog';
 import UnsavedChangesDialog from '../../../common/UnsavedChangesDialog';
 import DuplicateWarningDialog from '../../../common/DuplicateWarningDialog';
@@ -256,6 +257,19 @@ export function EditorModals({ ctx }: { ctx: EditorCtx }) {
           onUseExisting={logic.duplicatePrompt.useExisting}
           onCreateAnyway={logic.duplicatePrompt.createAnyway}
           onCancel={logic.cancelDuplicatePrompt}
+        />
+      )}
+
+      {logic.editConflict && (
+        <ModalDialog
+          title={EDIT_CONFLICT_TITLE}
+          message={EDIT_CONFLICT_MESSAGE}
+          confirmLabel="Keep my version"
+          onConfirm={logic.overwriteAfterConflict}
+          secondaryLabel="Reload"
+          onSecondary={logic.reloadAfterConflict}
+          cancelLabel="Cancel"
+          onCancel={logic.dismissEditConflict}
         />
       )}
 
