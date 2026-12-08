@@ -412,6 +412,8 @@ app.include_router(week_review.router, prefix=API_V1_PREFIX, tags=["week-review"
 app.include_router(history.router, prefix=API_V1_PREFIX, tags=["history"])
 from app.api import product_heatmap  # noqa: E402
 app.include_router(product_heatmap.router, prefix=API_V1_PREFIX, tags=["statistics"])
+from app.api import statistics_insights  # noqa: E402
+app.include_router(statistics_insights.router, prefix=API_V1_PREFIX, tags=["statistics"])
 
 
 @app.get("/")

@@ -1503,6 +1503,44 @@ TOOLS.append(
 )
 TOOL_HANDLERS["bublex_get_product_heatmap"] = _get_product_heatmap
 
+
+def _get_statistics_insights(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Trending tags/products/accounts, sensitive-note counts, activity runtime and weekly flow (counts only)."""
+    from app.services.statistics_insights import SECTIONS, build_insights
+
+    ids = [int(i) for i in (args.get("account_ids") or [])] or None
+    sections = [s for s in (args.get("sections") or []) if s in SECTIONS] or None
+    return build_insights(
+        db,
+        account_ids=ids,
+        include_private=bool(args.get("include_private")),
+        window_days=int(args.get("window_days") or 30),
+        weeks=int(args.get("weeks") or 26),
+        sections=sections,
+    )
+
+
+TOOLS.append(
+    {
+        "name": "bublex_get_statistics_insights",
+        "description": (
+            "Statistics insights (read-only, counts only): trending tags, products, accounts (recent window vs the one before, state, sparkline), "
+            "sensitive notes as counts (never title or text), activity runtime open to done (median, p90, on-time, gantt), weekly flow, "
+            "calendar, weekday x hour rhythm. `sections` picks some."
+        ),
+        "inputSchema": _schema(
+            {
+                "account_ids": {"type": "array", "items": {"type": "integer"}, "description": "Only these accounts"},
+                "window_days": {"type": "integer", "minimum": 7, "maximum": 90, "default": 30, "description": "Recent window, days"},
+                "weeks": {"type": "integer", "minimum": 8, "maximum": 52, "default": 26, "description": "Weeks shown"},
+                "sections": {"type": "array", "items": {"type": "string", "enum": ["weekly", "calendar", "rhythm", "trending", "sensitive", "runtime"]}},
+                "include_private": {"type": "boolean", "default": False, "description": "Also personal accounts"},
+            }
+        ),
+    }
+)
+TOOL_HANDLERS["bublex_get_statistics_insights"] = _get_statistics_insights
+
 def _get_history(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     """Change history (read-only): who/what changed which record and when, newest first."""
     compact = args.get("compact", True)

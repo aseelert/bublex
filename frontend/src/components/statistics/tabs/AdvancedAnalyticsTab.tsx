@@ -1,5 +1,5 @@
 /**
- * Advanced Analytics Tab - Advanced charts and insights
+ * Advanced Analytics: weekday pattern, quarters, account heat, last 12 months, engagement, growth and tags.
  */
 import React from 'react';
 import type { AdvancedStatistics, NotesStatistics } from '../../../types';
@@ -10,26 +10,9 @@ interface AdvancedAnalyticsTabProps {
   notesStats: NotesStatistics | null;
 }
 
-export const AdvancedAnalyticsTab: React.FC<AdvancedAnalyticsTabProps> = ({
-  advancedStats,
-  notesStats,
-}) => {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="text-lg font-semibold text-apple-gray-900">Advanced Analytics</h3>
-        <p className="text-sm text-apple-gray-600 mt-1">
-          Deep insights, patterns, and trends across your data
-        </p>
-      </div>
-      
-      {advancedStats && (
-        <AdvancedChartsSection advancedStats={advancedStats} />
-      )}
-      
-      {notesStats && (
-        <NotesTrendSection notesStats={notesStats} />
-      )}
-    </div>
-  );
-};
+export const AdvancedAnalyticsTab: React.FC<AdvancedAnalyticsTabProps> = ({ advancedStats, notesStats }) => (
+  <div className="si-stack">
+    {advancedStats && <AdvancedChartsSection advancedStats={advancedStats} />}
+    {notesStats && <NotesTrendSection notesStats={notesStats} />}
+  </div>
+);
