@@ -2,10 +2,8 @@ import { pastelAvatar, isDarkMode } from '../../utils/bubbleAvatar';
 import { useState, useEffect } from 'react';
 import { useCancelableRequest, isRequestCanceled } from '../../hooks/useCancelableRequest';
 import { Edit, Copy, Sparkles, Trash2, Calendar, Clock, MapPin, Database, MoreHorizontal, Users, Handshake, FileText, StickyNote, MapPinned, RefreshCw, Network, GitBranch, History, Archive, ArchiveRestore, ShieldAlert, Eye, EyeOff, Mail, ListPlus, FileDown, GitMerge, ArrowRightLeft, type LucideIcon } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
+import MarkdownView from '../common/MarkdownView';
 import MdLink from '../common/MdLink';
-import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
 import { getActionItems } from '../../services/api';
 import { getNoteLinks } from '../../services/api/note-links.api';
 import { relationFor } from '../../utils/lineage';
@@ -768,9 +766,7 @@ function NoteContentPanel({
                 </button>
               </div>
               <div className={`prose prose-xs max-w-none text-xs text-apple-blue-800 leading-relaxed${note.is_sensitive && !revealed ? ' blur-sm select-none' : ''}`}>
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  rehypePlugins={[rehypeRaw]}
+                <MarkdownView
                   components={{
                     h1: ({ children }) => <h3 className="text-sm font-bold mb-1 mt-2 text-apple-blue-900">{children}</h3>,
                     h2: ({ children }) => <h4 className="text-xs font-bold mb-1 mt-2 text-apple-blue-900">{children}</h4>,
@@ -790,7 +786,7 @@ function NoteContentPanel({
                   }}
                 >
                   {processedSummary}
-                </ReactMarkdown>
+                </MarkdownView>
               </div>
               <SummaryContext items={summaryContext} blurred={!!note.is_sensitive && !revealed} />
             </div>
