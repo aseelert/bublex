@@ -44,6 +44,7 @@ export * from './account-brief.api';
 export * from './cleanup.api';
 export * from './product-heatmap.api';
 export * from './account-changes.api';
+export * from './timeline.api';
 export * from './week-review.api';
 export * from './archive.api';
 export * from './attachment-storage.api';

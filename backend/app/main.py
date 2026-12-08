@@ -264,6 +264,8 @@ from app.api import account_brief  # noqa: E402
 app.include_router(account_brief.router, prefix=API_V1_PREFIX, tags=["accounts"])
 from app.api import account_changes  # noqa: E402
 app.include_router(account_changes.router, prefix=API_V1_PREFIX, tags=["accounts"])
+from app.api import account_timeline  # noqa: E402
+app.include_router(account_timeline.router, prefix=API_V1_PREFIX, tags=["accounts"])
 app.include_router(notes.router, prefix=API_V1_PREFIX, tags=["notes"])
 app.include_router(persons.router, prefix=API_V1_PREFIX, tags=["persons"])
 app.include_router(customers.router, prefix=API_V1_PREFIX, tags=["customers"])

@@ -922,7 +922,48 @@ OVERVIEW_TOOLS.append(
     }
 )
 
+def _get_account_timeline(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Timeline of an account, customer or person (read-only; sensitive notes title only)."""
+    from app.api.account_timeline import build_timeline
+
+    given = [(k, args.get(k)) for k in ("account_id", "customer_id", "person_id") if args.get(k) is not None]
+    if len(given) != 1 or not isinstance(given[0][1], int):
+        raise ValueError("give exactly one of account_id, customer_id, person_id (an integer)")
+    kind = given[0][0][:-3]
+    try:
+        return build_timeline(db, kind, given[0][1], args.get("types"), args.get("since"),
+                              _clamp(args.get("limit"), 20, 200), args.get("cursor"))
+    except LookupError as exc:
+        raise ValueError(str(exc))
+
+
+OVERVIEW_TOOLS.append(
+    {
+        "name": "bublex_get_account_timeline",
+        "description": (
+            "Newest-first timeline of ONE account (or one customer contact or person) from existing data: notes and e-mails "
+            "(created), activities (created, due, completed), opportunities (created, changed, checked), attached files and "
+            "LinkedIn outreaches. Give exactly one of account_id, customer_id, person_id. Filters: `types`, `since`; page with "
+            "`limit` and `cursor` (the previous next_cursor). Returns {items, total, has_more, next_cursor}. Sensitive notes "
+            "appear with their title only; archived records are left out."
+        ),
+        "inputSchema": _schema(
+            {
+                "account_id": {"type": "integer", "description": "Account id"},
+                "customer_id": {"type": "integer", "description": "Customer contact id (instead of account_id)"},
+                "person_id": {"type": "integer", "description": "Person (team member) id (instead of account_id)"},
+                "types": {"type": "array", "items": {"type": "string", "enum": ["note", "email", "activity", "opportunity", "file", "linkedin"]},
+                          "description": "Only these kinds of events (default all)"},
+                "since": {"type": "string", "description": "ISO date or timestamp; only events at or after it"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 20, "description": "Items per page"},
+                "cursor": {"type": "string", "description": "next_cursor of the previous page"},
+            }
+        ),
+    }
+)
+
 OVERVIEW_HANDLERS = {
+    "bublex_get_account_timeline": _get_account_timeline,
     "bublex_get_account_changes": _get_account_changes,
     "bublex_get_note_lineage": _get_note_lineage,
     "bublex_check_duplicates": _check_duplicates,
