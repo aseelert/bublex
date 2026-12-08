@@ -141,4 +141,4 @@ def test_mcp_tool_returns_suggestions_and_refuses_sensitive(monkeypatch):
     result = call({"note_id": note["id"], "use_model": False})["result"]["structuredContent"]
     assert result["count"] == 4 and result["promises"][0]["owner_side"] in ("ours", "customer")
     _, _, _, sensitive = _setup(sensitive=True)
-    assert "error" in call({"note_id": sensitive["id"]})
+    assert call({"note_id": sensitive["id"]})["result"]["isError"] is True

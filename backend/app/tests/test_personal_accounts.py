@@ -339,15 +339,15 @@ def test_mcp_list_and_find_tools_take_include_private():
     n_priv = _note(personal, f"mcp {tag}")
     a_priv = _activity(personal, f"mcp {tag}")
     r_priv = _deal(personal, f"mcpd{tag}", stage="qualify")
-    accounts = lambda **a: {x["id"] for x in _mcp("bublex_list_accounts", {"query": tag, "limit": 200, **a})["accounts"]}  # noqa: E731
+    accounts = lambda **a: {x["id"] for x in _mcp("bublex_list_accounts", {"query": tag, "limit": 200, **a})["items"]}  # noqa: E731
     assert biz in accounts() and personal not in accounts() and personal in accounts(include_private=True)
-    notes = lambda **a: {x["id"] for x in _mcp("bublex_list_notes", {"query": f"mcp {tag}", "limit": 200, **a})["notes"]}  # noqa: E731
+    notes = lambda **a: {x["id"] for x in _mcp("bublex_list_notes", {"query": f"mcp {tag}", "limit": 200, **a})["items"]}  # noqa: E731
     assert n_priv not in notes() and n_priv in notes(include_private=True) and n_priv in notes(account_id=personal)
-    assert n_priv not in {x["id"] for x in _mcp("bublex_search_notes", {"query": f"mcp {tag}"})["notes"]}
-    assert n_priv in {x["id"] for x in _mcp("bublex_search_notes", {"query": f"mcp {tag}", "include_private": True})["notes"]}
-    acts = lambda **a: {x["id"] for x in _mcp("bublex_list_action_items", {"query": f"mcp {tag}", "limit": 200, **a})["action_items"]}  # noqa: E731
+    assert n_priv not in {x["id"] for x in _mcp("bublex_search_notes", {"query": f"mcp {tag}"})["items"]}
+    assert n_priv in {x["id"] for x in _mcp("bublex_search_notes", {"query": f"mcp {tag}", "include_private": True})["items"]}
+    acts = lambda **a: {x["id"] for x in _mcp("bublex_list_action_items", {"query": f"mcp {tag}", "limit": 200, **a})["items"]}  # noqa: E731
     assert a_priv not in acts() and a_priv in acts(include_private=True) and a_priv in acts(account_id=personal)
-    deals = lambda **a: {x["id"] for x in _mcp("bublex_list_opportunities", a)["opportunities"]}  # noqa: E731
+    deals = lambda **a: {x["id"] for x in _mcp("bublex_list_opportunities", a)["items"]}  # noqa: E731
     assert r_priv not in deals() and r_priv in deals(include_private=True) and r_priv in deals(account_id=personal)
     found = lambda **a: {x["id"] for x in _mcp("bublex_find", {"query": f"Priv {tag}", **a})["accounts"]}  # noqa: E731
     assert personal not in found() and personal in found(include_private=True)
@@ -396,7 +396,7 @@ def test_agent_turn_include_private_reaches_the_tools_and_health_list_drops_pers
     biz, personal, tag = _pair()
     db = SessionLocal()
     try:
-        names = lambda: {a["id"] for a in __import__("json").loads(agent_service.run_tool(db, "bublex_list_accounts", {"query": f"Priv {tag}"}, internal=True)[0])["accounts"]}  # noqa: E731
+        names = lambda: {a["id"] for a in __import__("json").loads(agent_service.run_tool(db, "bublex_list_accounts", {"query": f"Priv {tag}"}, internal=True)[0])["items"]}  # noqa: E731
         assert personal not in names()
         token = agent_service.INCLUDE_PRIVATE.set(True)
         try:

@@ -41,8 +41,9 @@ def format_result(result: Any, limit: int) -> str:
         }})
 
     compact = {"truncated": True, **_shorten(result, min(300, limit // 4))}
-    if isinstance(compact.get("notes"), list):
-        for row in compact["notes"]:
+    rows_key = "items" if isinstance(compact.get("items"), list) else "notes"
+    if isinstance(compact.get(rows_key), list):
+        for row in compact[rows_key]:
             if not isinstance(row, dict):
                 continue
             for key in ("preview", "content_preview", "snippet"):

@@ -120,7 +120,45 @@ every match with a hint to narrow it down by id.
 Notes assigned to a person are the notes they are explicitly linked to. Set `include_account_notes: true` on
 `bublex_get_person_overview` to also get the newest notes of all their accounts.
 
-Notes and activities show a short preview and names in compact results. Pass `compact: false` to the list tools for full rows. For ordinary notes, `bublex_get_note` returns the full text by default. To read a long note in sections, pass `content_limit` and use the returned `next_content_offset` as `content_offset` on the next call. Sensitive notes leave the content and preview fields empty.
+Notes and activities show a short preview in compact results, and the people and contacts on them as `{id, name}` (no e-mail or phone). Pass `detail: true` (or `compact: false` on notes and activities) to the list tools for full rows, or `fields: ["name", "title"]` to get only some fields per row. For ordinary notes, `bublex_get_note` returns the full text by default. To read a long note in sections, pass `content_limit` and use the returned `next_content_offset` as `content_offset` on the next call. Sensitive notes leave the content and preview fields empty.
+
+## Names instead of ids
+
+The create and update tools for notes, activities and opportunities accept the **account by name** (`account`, name or id) and
+**people by name** (`assignees`, a list of names or ids on notes and activities). The list tools take `account` and
+`person_names` as filters. A name must match exactly one record; otherwise the tool says so and lists the candidates
+("`Quirin` matches 2 people: Quirin Beta (id 7), Quirin Gamma (id 8). Use a fuller name or pass the id."). A misspelled
+name gets a "Did you mean ...?" answer. Ids keep working everywhere; a name and an id for the same record can be sent together.
+
+`bublex_create_action_items` creates up to 50 activities in one call. Top-level `account`, `assignees`, `due_date` and `status`
+are defaults for every item. Rows are independent: a failed row is reported with its reason and the others are created.
+
+## One list format
+
+Every list tool returns the same envelope: `items`, `total` (all matches), `skip`, `has_more`, `next_skip` (the `skip` for the
+next page, `null` on the last page) and `entity` (what the rows are). Pass `skip` and `limit` (up to 100) to page. The
+search tool returns the best hits only (`total` is what it returned; raise `limit` for more).
+
+## Toolsets
+
+A client that wants fewer tool definitions can ask `tools/list` for a subset: `POST /mcp?toolset=read`, the header
+`X-Bublex-Toolset: core`, or `params.toolset` in the request. Several sets can be combined with commas (`read,admin`).
+Without a toolset you get every tool, as before. A toolset only shortens the list; every tool stays callable.
+
+| Toolset | What is in it |
+| --- | --- |
+| `read` | About 15 read-only tools that answer most questions: find, the overviews, list and search notes, activities, accounts, people, opportunities, Today, duplicate and tag suggestions, note lineage. |
+| `core` | `read` plus the day-to-day writes: notes, activities (also in batch), accounts, contacts, note links, opportunities, and the formatting guide. |
+| `write` | Everything except the admin set. |
+| `admin` | Settings, storage and index, backups, import and export, e-mail and voice, and all delete tools. |
+| `all` | Every tool (default). |
+
+## Errors
+
+A tool that cannot do what you asked answers with a normal result that has `isError: true` and one sentence that says
+what to change ("No account named 'Acmee'. Did you mean: Acme Retail (id 3)?"). Bublex writes that sentence itself; the
+text of an unexpected server error is never sent to the client (it is in the Bublex log). JSON-RPC error `-32602` is
+used only for a malformed request: an unknown tool name, no `name`, `arguments` that is not an object, or an unknown toolset.
 
 ## Good to know
 
@@ -156,7 +194,7 @@ Notes and activities show a short preview and names in compact results. Pass `co
 
 | Area | Tools |
 | --- | --- |
-| Notes and activities | `bublex_create_note`, `bublex_update_note` (also `add_update`, move to another account), `bublex_merge_notes`, `bublex_create_action_item`, `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`) |
+| Notes and activities | `bublex_create_note`, `bublex_update_note` (also `add_update`, move to another account), `bublex_merge_notes`, `bublex_create_action_item`, `bublex_create_action_items` (batch), `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`) |
 | Accounts | `bublex_create_account`, `bublex_update_account`, `bublex_set_account_health`, `bublex_get_account_impact`, `bublex_archive`, `bublex_restore` |
 | People and contacts | `bublex_create_person`, `bublex_update_person`, `bublex_create_customer`, `bublex_update_customer` |
 | Roles and clusters | `bublex_list_roles`, `bublex_create_role`, `bublex_update_role`, `bublex_delete_role`, `bublex_list_clusters`, `bublex_create_cluster`, `bublex_update_cluster`, `bublex_delete_cluster` |
@@ -238,7 +276,8 @@ AI provider runs a feature.
 ## For API and MCP users
 
 **Protocol.** Streamable HTTP with JSON-RPC at `/mcp`: `initialize` (protocol versions `2025-06-18`, `2025-03-26`,
-`2024-11-05`), `tools/list` and `tools/call`. Notifications get `202 Accepted`. A `GET` with
+`2024-11-05`), `tools/list` (every tool carries `annotations`: `readOnlyHint`, `destructiveHint`, `idempotentHint`; optional `toolset`) and
+`tools/call` (a failing tool is a result with `isError: true`). Notifications get `202 Accepted`. A `GET` with
 `Accept: text/event-stream` returns `405`; a plain `GET` returns server metadata.
 
 ```bash

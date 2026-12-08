@@ -100,7 +100,7 @@ def test_briefing_layout_is_in_the_playbook_and_the_tool_hint():
     from app.services.content_guidelines import HINT_NOTE
     playbook = guide_text("writing")
     assert "briefing" in playbook and "'> ' quote" in playbook and "two or three columns" in playbook
-    assert "status quote" in HINT_NOTE
+    assert "status quote" in guide_text("note") and "bublex_get_formatting_guide" in HINT_NOTE
 
 
 def test_assistant_prompt_always_has_writing_rules(monkeypatch):
@@ -148,7 +148,7 @@ def test_sensitive_note_content_still_hidden_in_reads():
     note = _call("bublex_create_note", {"account_id": account_id, "title": "Secret plan", "content": "TOP SECRET TEXT", "is_sensitive": True})["note"]
     listed = _call("bublex_list_notes", {"account_id": account_id})
     assert "TOP SECRET TEXT" not in str(listed)
-    assert "TOP SECRET TEXT" not in str(_call("bublex_search_notes", {"query": "TOP SECRET TEXT"})["notes"])
+    assert "TOP SECRET TEXT" not in str(_call("bublex_search_notes", {"query": "TOP SECRET TEXT"})["items"])
     created = _call("bublex_create_note", {"account_id": account_id, "title": "Secret 2", "content": "# Secret 2\n* HIDDEN WORDS", "is_sensitive": True})
     assert "HIDDEN WORDS" not in str(created.get("formatting_notes", []))
 
@@ -186,7 +186,7 @@ def test_mcp_update_note_add_update_goes_on_top():
 
 def test_history_tables_are_asked_newest_first():
     from app.services.content_guidelines import HINT_NOTE
-    assert "newest first" in HINT_NOTE and "timeline" in HINT_NOTE
+    assert "newest first" in guide_text("note") and "timeline" in guide_text("note")
     guide = guide_text("writing")
     assert "sorted newest first" in guide and "oldest at the bottom" in guide
 

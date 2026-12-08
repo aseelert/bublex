@@ -459,7 +459,7 @@ def test_mcp_can_change_run_and_restore_auto_archive():
     status = call("bublex_update_auto_archive_settings", {"auto_archive_days": 30, "auto_archive_enabled": True})
     assert status["auto_archive_days"] == 30
     r = c.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "bublex_update_auto_archive_settings", "arguments": {"auto_archive_days": 2}}})
-    assert "error" in r.json()
+    assert r.json()["result"]["isError"] is True
     assert "archived" in call("bublex_run_auto_archive")
     assert "restored" in call("bublex_restore_auto_archived")
     call("bublex_update_auto_archive_settings", {"auto_archive_days": 90})

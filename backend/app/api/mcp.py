@@ -37,6 +37,10 @@ from app.services.action_item_status import set_status
 from app.services.archive_filter import apply_archive_flags, exclude_archived_accounts, exclude_personal_accounts
 from app.services.person_filter import parse_person_ids
 from app.services import content_guidelines
+from app.api import mcp_common
+from app.api.mcp_common import InvalidParams
+from app.api import mcp_common
+from app.api.mcp_common import InvalidParams
 from app.api.mcp_manage import MANAGE_HANDLERS, MANAGE_TOOLS, _duplicates
 from app.api.mcp_personal_sources import PERSONAL_SOURCES_HANDLERS, PERSONAL_SOURCES_TOOLS
 from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
@@ -48,6 +52,7 @@ from app.api.mcp_overview import (
     name_score,
     note_row,
     person_ref,
+    ref,
 )
 
 router = APIRouter()
@@ -705,6 +710,18 @@ def _accounts_query(db: Session) -> Any:
     )
 
 
+def _account_compact(row: Dict[str, Any]) -> Dict[str, Any]:
+    """Account row without e-mail / phone of the people: team and contacts as [{id, name}]."""
+    short = lambda r: {"id": r["id"], "name": r["name"]}  # noqa: E731
+    return {**row, "assigned_persons": [short(p) for p in row["assigned_persons"]], "assigned_customers": [short(c) for c in row["assigned_customers"]]}
+
+
+def _account_compact(row: Dict[str, Any]) -> Dict[str, Any]:
+    """Account row without e-mail / phone of the people: team and contacts as [{id, name}]."""
+    short = lambda r: {"id": r["id"], "name": r["name"]}  # noqa: E731
+    return {**row, "assigned_persons": [short(p) for p in row["assigned_persons"]], "assigned_customers": [short(c) for c in row["assigned_customers"]]}
+
+
 def _list_accounts(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     query = apply_archive_flags(_accounts_query(db), AccountModel, bool(args.get("include_archived")), bool(args.get("archived_only")))
     if args.get("query"):
@@ -716,12 +733,16 @@ def _list_accounts(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     people = parse_person_ids(args.get("person_id"), args.get("person_ids"))
     if people:
         query = query.filter(AccountModel.assigned_persons.any(PersonModel.id.in_(people)))
-    rows = query.order_by(AccountModel.name).offset(_skip(args.get("skip"))).limit(_limit(args.get("limit"))).all()
+    total = query.with_entities(func.count(func.distinct(AccountModel.id))).scalar() or 0
+    skip = _skip(args.get("skip"))
+    rows = query.order_by(AccountModel.name).offset(skip).limit(_limit(args.get("limit"))).all()
     counts = _account_counts(db, [row.id for row in rows])
     from app.services.account_health import health_for_accounts
 
     health = health_for_accounts(db, [row.id for row in rows])
-    return {"accounts": [_account(row, counts[row.id], health[row.id]) for row in rows]}
+    full = bool(args.get("detail"))
+    items = [_account(row, counts[row.id], health[row.id]) for row in rows]
+    return {"accounts": items if full else [_account_compact(item) for item in items], "total": total, "skip": skip}
 
 
 def _get_account(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -781,7 +802,7 @@ def _list_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     )
     # total = all notes matching the filters; has_more tells the caller to ask again with a larger skip.
     paging = {"total": total, "skip": skip, "has_more": skip + len(rows) < total}
-    if args.get("compact", True):
+    if args.get("compact", True) and not args.get("detail"):
         return {"notes": [note_row(row) for row in rows], **paging}
     return {"notes": [_note(row, include_content=False) for row in rows], **paging}
 
@@ -840,7 +861,8 @@ def _search_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
             "snippet": None if note.is_sensitive else hit["snippet"],
         })
         notes.append(row)
-    return {"notes": notes, "query": args["query"], "search_type": search_type, "total": len(notes)}
+    # Ranked top hits (no offset): the envelope reports what was returned; raise limit for more.
+    return {"notes": notes, "query": args["query"], "search_type": search_type, "total": len(notes), "skip": 0}
 
 
 def _list_action_items(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -881,53 +903,75 @@ def _list_action_items(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         order = (ActionItemModel.updated_at.desc(), ActionItemModel.id.desc())
     else:
         order = (ActionItemModel.position.asc(), ActionItemModel.id.asc())
-    rows = query.order_by(*order).limit(_limit(args.get("limit"))).all()
-    if args.get("compact", True):
-        return {"action_items": [activity_row(row) for row in rows]}
-    return {"action_items": [_action_item(row) for row in rows]}
+    total = query.with_entities(func.count(func.distinct(ActionItemModel.id))).scalar() or 0
+    skip = _skip(args.get("skip"))
+    rows = query.order_by(*order).offset(skip).limit(_limit(args.get("limit"))).all()
+    paging = {"total": total, "skip": skip}
+    if args.get("compact", True) and not args.get("detail"):
+        return {"action_items": [activity_row(row) for row in rows], **paging}
+    return {"action_items": [_action_item(row) for row in rows], **paging}
+
+
+def _matching_ids(db: Session, query: Any, model: Any, text: str, skip: int, limit: int) -> tuple:
+    """Name search (case and accent insensitive) without loading whole rows: ids of one page and the total."""
+    scored = []
+    for row_id, name in query.with_entities(model.id, model.name).order_by(model.name).all():
+        score = name_score(text, name)
+        if score is not None:
+            scored.append((row_id, name.casefold()))
+    return [row_id for row_id, _ in scored[skip:skip + limit]], len(scored)
+
+
+def _matching_ids(query: Any, model: Any, text: str, skip: int, limit: int) -> tuple:
+    """Name search (case and accent insensitive) on (id, name) only: ids of one page and the total."""
+    ids = [row_id for row_id, name in query.with_entities(model.id, model.name).order_by(model.name, model.id).all() if name_score(text, name) is not None]
+    return ids[skip:skip + limit], len(ids)
 
 
 def _list_people(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    query = apply_archive_flags(
-        db.query(PersonModel).options(joinedload(PersonModel.role), joinedload(PersonModel.accounts)),
-        PersonModel, bool(args.get("include_archived")), bool(args.get("archived_only")),
-    )
+    query = apply_archive_flags(db.query(PersonModel), PersonModel, bool(args.get("include_archived")), bool(args.get("archived_only")))
     if args.get("role_type"):
         query = query.filter(PersonModel.role_type == args["role_type"])
     if args.get("account_id"):
         query = query.filter(PersonModel.accounts.any(AccountModel.id == args["account_id"]))
-    rows = query.order_by(PersonModel.name).all()
+    skip, limit = _skip(args.get("skip")), _limit(args.get("limit"), 100)
+    load = (joinedload(PersonModel.role), selectinload(PersonModel.accounts))
     if args.get("query"):
-        rows = [row for row in rows if name_score(str(args["query"]), row.name) is not None]
+        ids, total = _matching_ids(query, PersonModel, str(args["query"]), skip, limit)
+        rows = db.query(PersonModel).options(*load).filter(PersonModel.id.in_(ids)).order_by(PersonModel.name, PersonModel.id).all() if ids else []
+    else:
+        total = query.with_entities(func.count(PersonModel.id)).scalar() or 0
+        rows = query.options(*load).order_by(PersonModel.name, PersonModel.id).offset(skip).limit(limit).all()
     people = []
-    for row in rows[: _limit(args.get("limit"), 100)]:
+    for row in rows:
         entry = {**person_ref(row), "account_count": len([a for a in row.accounts if a.archived_at is None]), "archived_at": _iso(row.archived_at)}
+        if args.get("detail"):
+            entry.update({"role_id": row.role_id, "title": row.title, "email": row.email, "phone": row.phone, "address": row.address,
+                          "show_in_main_filter": row.show_in_main_filter})
         if args.get("include_accounts"):
             entry["accounts"] = [{"id": account.id, "name": account.name} for account in row.accounts if account.archived_at is None]
         people.append(entry)
-    return {"people": people}
+    return {"people": people, "total": total, "skip": skip}
 
 
 def _list_customers(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    query = apply_archive_flags(
-        db.query(CustomerModel).options(joinedload(CustomerModel.accounts)),
-        CustomerModel, bool(args.get("include_archived")), bool(args.get("archived_only")),
-    )
+    query = apply_archive_flags(db.query(CustomerModel), CustomerModel, bool(args.get("include_archived")), bool(args.get("archived_only")))
     if args.get("account_id"):
         query = query.filter(CustomerModel.accounts.any(AccountModel.id == args["account_id"]))
-    rows = query.order_by(CustomerModel.name).all()
+    skip, limit = _skip(args.get("skip")), _limit(args.get("limit"), 100)
+    load = (selectinload(CustomerModel.accounts),)
     if args.get("query"):
-        rows = [row for row in rows if name_score(str(args["query"]), row.name) is not None]
-    return {
-        "customers": [
-            {
-                **_customer(row),
-                "accounts": [{"id": account.id, "name": account.name} for account in row.accounts if account.archived_at is None],
-                "created_at": _iso(row.created_at),
-            }
-            for row in rows[: _limit(args.get("limit"), 100)]
-        ]
-    }
+        ids, total = _matching_ids(query, CustomerModel, str(args["query"]), skip, limit)
+        rows = db.query(CustomerModel).options(*load).filter(CustomerModel.id.in_(ids)).order_by(CustomerModel.name, CustomerModel.id).all() if ids else []
+    else:
+        total = query.with_entities(func.count(CustomerModel.id)).scalar() or 0
+        rows = query.options(*load).order_by(CustomerModel.name, CustomerModel.id).offset(skip).limit(limit).all()
+    items = []
+    for row in rows:
+        base = _customer(row) if args.get("detail") else {"id": row.id, "name": row.name, "title": row.title, "archived_at": _iso(row.archived_at)}
+        items.append({**base, "accounts": [{"id": account.id, "name": account.name} for account in row.accounts if account.archived_at is None],
+                      "created_at": _iso(row.created_at)})
+    return {"customers": items, "total": total, "skip": skip}
 
 
 def _get_manager_report_data(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1357,9 +1401,7 @@ def _list_tags(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     account_id = args.get("account_id")
     result = get_all_tags(account_id=int(account_id) if account_id else None, account_ids=None,
                           include_private=bool(args.get("include_private", False)), db=db)
-    limit = _limit(args.get("limit"), 50)
-    rows = [{"tag": tag, "notes": result["counts"][tag]} for tag in result["tags"]]
-    return {"count": len(rows), "tags": rows[:limit], "truncated": len(rows) > limit}
+    return {"tags": [{"tag": tag, "notes": result["counts"][tag]} for tag in result["tags"]]}
 
 
 def _delete_tag(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1446,6 +1488,94 @@ TOOL_HANDLERS.update(PERSONAL_SOURCES_HANDLERS)
 TOOLS.extend(LINKEDIN_TOOLS)
 TOOL_HANDLERS.update(LINKEDIN_HANDLERS)
 
+MAX_BATCH = 50
+
+
+def _create_action_items(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Create several activities in one call. Each row is handled on its own: a bad row is reported, the others are kept."""
+    rows = args.get("items")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("items must be a non-empty list of activities (a title each, and an account or account_id).")
+    if len(rows) > MAX_BATCH:
+        raise ValueError(f"At most {MAX_BATCH} activities per call; send the rest in another call.")
+    defaults = {k: args[k] for k in ("account", "account_id", "assignees", "assigned_person_ids", "customer_ids", "status", "due_date", "include_in_calendar") if k in args}
+    single = TOOL_HANDLERS["bublex_create_action_item"]
+    results: List[Dict[str, Any]] = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            results.append({"index": index, "ok": False, "error": "Each item must be an object with at least a title."})
+            continue
+        merged = {**defaults, **row}
+        if "account" in row or "account_id" in row:  # the row's own account replaces the default one
+            for key in ("account", "account_id"):
+                if key not in row:
+                    merged.pop(key, None)
+        try:
+            out = single(db, merged)
+            results.append({"index": index, "ok": True, **out})
+        except Exception as exc:  # noqa: BLE001
+            db.rollback()
+            if not isinstance(exc, (ValueError, KeyError, TypeError, HTTPException)):
+                logger.exception("MCP batch item failed")
+            results.append({"index": index, "ok": False, "title": row.get("title"), "error": mcp_common.error_text(exc)})
+    created = sum(1 for r in results if r["ok"])
+    return {"results": results, "created": created, "failed": len(results) - created}
+
+
+TOOLS.append(
+    {
+        "name": "bublex_create_action_items",
+        "description": (
+            "Create up to 50 activities in one call (same fields as bublex_create_action_item per item; top-level account, "
+            "assignees, due_date and status act as defaults). Rows are independent: failed rows are reported with a reason, "
+            "the others are created."
+        ),
+        "inputSchema": _schema(
+            {
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": MAX_BATCH,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "account": {"type": "string", "description": "Account name or id; replaces the default account."},
+                            "account_id": {"type": "integer", "minimum": 1},
+                            "title": {"type": "string", "minLength": 1},
+                            "description": {"type": "string"},
+                            "status": {"type": "string", "enum": [status.value for status in ActionItemStatus]},
+                            "due_date": {"type": "string", "format": "date"},
+                            "due_time": {"type": ["string", "null"]},
+                            "due_end_time": {"type": ["string", "null"]},
+                            "include_in_calendar": {"type": "boolean"},
+                            "note_ids": {"type": "array", "items": {"type": "integer"}},
+                            "assigned_person_ids": {"type": "array", "items": {"type": "integer"}},
+                            "assignees": {"type": "array", "items": {"type": ["string", "integer"]}},
+                            "customer_ids": {"type": "array", "items": {"type": "integer"}},
+                        },
+                        "required": ["title"],
+                    },
+                },
+                "account": {"type": "string", "description": "Default account (name or id) for items without their own."},
+                "account_id": {"type": "integer", "minimum": 1},
+                "assignees": {"type": "array", "items": {"type": ["string", "integer"]}, "description": "Default people (names or ids)."},
+                "assigned_person_ids": {"type": "array", "items": {"type": "integer"}},
+                "customer_ids": {"type": "array", "items": {"type": "integer"}},
+                "status": {"type": "string", "enum": [status.value for status in ActionItemStatus]},
+                "due_date": {"type": "string", "format": "date"},
+                "include_in_calendar": {"type": "boolean"},
+            },
+            ["items"],
+        ),
+    }
+)
+TOOL_HANDLERS["bublex_create_action_items"] = _create_action_items
+
+# Names instead of ids, the one list envelope, short descriptions (see mcp_common). Order matters.
+mcp_common.augment_schemas(TOOLS)
+mcp_common.shorten_descriptions(TOOLS)
+mcp_common.wrap_handlers(TOOLS, TOOL_HANDLERS)
+
 
 def _initialize(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     # Echo the client's protocol version when we support it, else offer our newest.
@@ -1474,36 +1604,70 @@ def _error(request_id: Any, code: int, message: str, data: Optional[Any] = None)
     return {"jsonrpc": JSONRPC_VERSION, "id": request_id, "error": error}
 
 
-def _handle(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def _listed_tools(toolset: Optional[str] = None) -> List[Dict[str, Any]]:
+    """The tools/list payload: every tool with annotations; ``toolset`` narrows it (default all)."""
+    names = mcp_common.toolset_names(toolset, TOOLS, _tool_kind)
+    return [
+        {**tool, "annotations": mcp_common.annotations_for(tool["name"], _tool_kind(tool["name"]))}
+        for tool in TOOLS
+        if tool["name"] in names
+    ]
+
+
+def _call_tool(params: Dict[str, Any]) -> Dict[str, Any]:
+    """Run one tool. A failing tool is a normal result with isError true; only a malformed request raises InvalidParams."""
+    name = params.get("name")
+    if not isinstance(name, str) or not name:
+        raise InvalidParams("tools/call needs params.name (the tool name).")
+    arguments = params.get("arguments")
+    if arguments is None:
+        arguments = {}
+    if not isinstance(arguments, dict):
+        raise InvalidParams("params.arguments must be an object.")
+    # Hidden aliases: calls to the old synaptik_* names run the bublex_* tool (they are not listed).
+    canonical = branding.canonical_tool_name(name)
+    handler = TOOL_HANDLERS.get(canonical)
+    if not handler:
+        raise InvalidParams(f"Unknown tool: {name}. Call tools/list for the tool names.")
+    spec = next((t for t in TOOLS if t["name"] == canonical), None)
+    problem = mcp_common.validate_arguments(spec["inputSchema"], arguments) if spec else None
+    if problem:
+        return mcp_common.tool_error_result(f"{problem} (tool {canonical})")
+    db = SessionLocal()
+    try:
+        return _content(handler(db, arguments))
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        if not isinstance(exc, (ValueError, KeyError, TypeError, HTTPException)):
+            logger.exception("MCP tool %s failed", canonical)  # the text stays on the server
+        return mcp_common.tool_error_result(mcp_common.error_text(exc))
+    finally:
+        db.close()
+
+
+def _handle(payload: Dict[str, Any], toolset: Optional[str] = None) -> Optional[Dict[str, Any]]:
     request_id = payload.get("id")
     method = payload.get("method")
     params = payload.get("params") or {}
     is_notification = "id" not in payload
     try:
+        if not isinstance(params, dict):
+            raise InvalidParams("params must be an object.")
         if method == "initialize":
             return None if is_notification else _result(request_id, _initialize(params))
         if method == "notifications/initialized":
             return None
         if method == "tools/list":
-            return None if is_notification else _result(request_id, {"tools": TOOLS})
+            return None if is_notification else _result(request_id, {"tools": _listed_tools(params.get("toolset") or toolset)})
         if method == "tools/call":
-            name = params.get("name")
-            # Hidden aliases: calls to the old synaptik_* names run the bublex_* tool (they are not listed).
-            handler = TOOL_HANDLERS.get(branding.canonical_tool_name(name))
-            if not handler:
-                raise ValueError(f"Unknown tool: {name}")
-            db = SessionLocal()
-            try:
-                tool_result = handler(db, params.get("arguments") or {})
-            finally:
-                db.close()
-            return None if is_notification else _result(request_id, _content(tool_result))
+            result = _call_tool(params)
+            return None if is_notification else _result(request_id, result)
         return None if is_notification else _error(request_id, -32601, f"Method not found: {method}")
-    except (TypeError, ValueError) as exc:
+    except InvalidParams as exc:
         return None if is_notification else _error(request_id, -32602, str(exc))
-    except Exception as exc:  # noqa: BLE001
-        logger.exception("MCP request failed: %s", exc)
-        return None if is_notification else _error(request_id, -32000, "Bublex MCP tool failed", str(exc))
+    except Exception:  # noqa: BLE001
+        logger.exception("MCP request failed")
+        return None if is_notification else _error(request_id, -32603, "Bublex MCP request failed (details are in the Bublex log).")
 
 
 @router.get("/mcp")
@@ -1530,14 +1694,15 @@ async def mcp_rpc(request: Request) -> Any:
         payload = await request.json()
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=400, detail=f"Invalid JSON body: {exc}") from exc
+    toolset = request.query_params.get("toolset") or request.headers.get("x-bublex-toolset")
     if isinstance(payload, list):
-        responses = [response for response in (_handle(item) for item in payload if isinstance(item, dict)) if response]
+        responses = [response for response in (_handle(item, toolset) for item in payload if isinstance(item, dict)) if response]
         # A batch made only of notifications gets 202 and no body.
         return responses if responses else Response(status_code=202)
     if not isinstance(payload, dict):
         return _error(None, -32600, "Invalid Request")
     # Notifications produce no JSON-RPC response: reply 202 Accepted with an empty body.
-    return _handle(payload) or Response(status_code=202)
+    return _handle(payload, toolset) or Response(status_code=202)
 
 
 def _tool_kind(name: str) -> str:

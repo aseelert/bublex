@@ -190,8 +190,8 @@ def _mcp_ok(name, arguments=None):
 
 def _mcp_error(name, arguments=None):
     payload = _mcp(name, arguments)
-    assert "error" in payload, payload
-    return payload["error"]["message"]
+    assert "error" not in payload and payload["result"]["isError"] is True, payload
+    return payload["result"]["content"][0]["text"]
 
 
 # ---------------------------------------------------------------------------- feature flag
@@ -526,7 +526,7 @@ def test_mcp_sensitive_export_needs_a_passphrase_and_never_echoes_it(stub, flag_
     assert SECRET_BODY.encode() not in blob
     assert json.loads(backup_crypto.decrypt_bytes(blob, secret))["notes"][0]["content"] == SECRET_BODY
     short = _mcp("bublex_export_account", {"account_id": account["id"], "passphrase": "tiny"})
-    assert "error" in short and "tiny" not in json.dumps(short)
+    assert short["result"]["isError"] is True and "tiny" not in json.dumps(short)
 
 
 def test_mcp_preview_and_import_from_the_exports_folder(stub, flag_on, export_dir):
@@ -566,7 +566,7 @@ def test_mcp_encrypted_import_wrong_passphrase_is_an_error_without_echo(stub, fl
     (export_dir / "x.bublex-account.enc").write_bytes(backup_crypto.encrypt_bytes(json.dumps(_bundle()).encode(), PASS))
     wrong = "totally-wrong-pass"
     payload = _mcp("bublex_import_account", {"file_path": "x.bublex-account.enc", "passphrase": wrong})
-    assert "error" in payload and wrong not in json.dumps(payload)
+    assert payload["result"]["isError"] is True and wrong not in json.dumps(payload)
     assert _mcp_ok("bublex_preview_account_import", {"file_path": "x.bublex-account.enc", "passphrase": PASS})
 
 

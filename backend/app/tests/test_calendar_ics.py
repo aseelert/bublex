@@ -446,8 +446,8 @@ def test_mcp_export_and_import_tools(data):
     assert feed["event_count"] >= 1 and "feed.ics" in feed["feed_url"]
     note = _call("bublex_export_ics", {"note_id": data["note"]["id"], "tz": "UTC"})["result"]["structuredContent"]
     assert "DTSTART:20261013T080000Z" in note["ics"]
-    assert "error" in _call("bublex_export_ics", {})
-    assert "no due date" in _call("bublex_export_ics", {"activity_id": _post("/api/action-items", {"account_id": data["account"]["id"], "title": "Undated"})["id"]})["error"]["message"]
+    assert _call("bublex_export_ics", {})["result"]["isError"] is True
+    assert "no due date" in _call("bublex_export_ics", {"activity_id": _post("/api/action-items", {"account_id": data["account"]["id"], "title": "Undated"})["id"]})["result"]["content"][0]["text"]
 
     ics_text = _fixture("outlook_invite.ics").decode()
     preview = _call("bublex_import_ics", {"ics_text": ics_text, "preview_only": True})["result"]["structuredContent"]
@@ -455,7 +455,7 @@ def test_mcp_export_and_import_tools(data):
     created = _call("bublex_import_ics", {"ics_base64": base64.b64encode(ics_text.encode()).decode(), "account_id": data["other"]["id"], "allow_duplicate": True})["result"]["structuredContent"]
     assert created["created"] is True and created["note"]["account_id"] == data["other"]["id"]
     assert _call("bublex_import_ics", {"ics_text": ics_text})["result"]["structuredContent"]["duplicate"] is True
-    assert "error" in _call("bublex_import_ics", {})
+    assert _call("bublex_import_ics", {})["result"]["isError"] is True
     kinds = {t["name"]: t["kind"] for t in client.get("/api/mcp/status").json()["tools"]}
     assert kinds["bublex_export_ics"] == "read" and kinds["bublex_import_ics"] == "write"
 

@@ -162,4 +162,4 @@ def test_lineage_over_mcp_is_compact_and_has_no_content():
         json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
               "params": {"name": "bublex_get_note_lineage", "arguments": {"note_id": 999999}}},
     ).json()
-    assert "error" in missing and "not found" in missing["error"]["message"]
+    assert missing["result"]["isError"] is True and "not found" in missing["result"]["content"][0]["text"]

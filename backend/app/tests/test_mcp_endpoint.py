@@ -40,6 +40,14 @@ def _call_tool(name: str, arguments: dict | None = None, request_id: int = 10):
     return result["structuredContent"]
 
 
+def _call_tool_failure(name: str, arguments: dict | None = None, request_id: int = 30) -> str:
+    """A failing tool is a normal result with isError true; returns its message."""
+    result = _rpc("tools/call", {"name": name, "arguments": arguments or {}}, request_id=request_id)
+    assert result["isError"] is True, result
+    assert "structuredContent" not in result
+    return result["content"][0]["text"]
+
+
 def _call_tool_error(name: str, arguments: dict | None = None, request_id: int = 20):
     response = client.post(
         "/mcp",
@@ -106,12 +114,12 @@ def test_mcp_can_create_read_search_and_link_core_records():
     )["action_item"]
 
     fetched_note = _call_tool("bublex_get_note", {"note_id": note["id"]}, request_id=6)["note"]
-    search_results = _call_tool("bublex_search_notes", {"query": "JSON-RPC", "limit": 5}, request_id=7)["notes"]
+    search_results = _call_tool("bublex_search_notes", {"query": "JSON-RPC", "limit": 5}, request_id=7)["items"]
     action_items = _call_tool(
         "bublex_list_action_items",
         {"account_id": account["id"], "note_id": note["id"]},
         request_id=8,
-    )["action_items"]
+    )["items"]
     report = _call_tool(
         "bublex_get_manager_report_data",
         {"start_date": "2000-01-01", "end_date": "2099-12-31", "account_ids": [account["id"]]},
@@ -194,9 +202,9 @@ def test_mcp_can_delete_allowed_records_and_global_tags():
         "bublex_list_action_items",
         {"account_id": account["id"], "note_id": note["id"]},
         request_id=110,
-    )["action_items"] == []
-    assert _call_tool_error("bublex_get_note", {"note_id": note["id"]}, request_id=111)["code"] == -32602
-    assert _call_tool_error("bublex_get_account", {"account_id": account["id"]}, request_id=112)["code"] == -32602
+    )["items"] == []
+    assert "not found" in _call_tool_failure("bublex_get_note", {"note_id": note["id"]}, request_id=111)
+    assert "not found" in _call_tool_failure("bublex_get_account", {"account_id": account["id"]}, request_id=112)
     assert client.get(f"/api/persons/{person_id}").status_code == 404
     assert client.get(f"/api/customers/{customer_id}").status_code == 404
 
@@ -373,7 +381,7 @@ def test_mcp_person_overview_limits_ambiguity_and_account_notes():
 
     nobody = _call_tool("bublex_get_person_overview", {"names": ["nobody-by-that-name"]})
     assert nobody["results"][0]["matches"] == [] and "No people found" in nobody["hint"]
-    assert _call_tool_error("bublex_get_person_overview", {})["code"] == -32602
+    assert "Provide names" in _call_tool_failure("bublex_get_person_overview", {})
 
 
 def test_mcp_account_and_customer_overview_bundle_relationships():
@@ -402,29 +410,29 @@ def test_mcp_list_tools_filter_by_person_customer_and_due_state():
     ids = _seed_overview_data()
 
     paged = _call_tool("bublex_list_notes", {"person_id": ids["zora"], "limit": 2})
-    by_person = paged["notes"]
+    by_person = paged["items"]
     assert [n["title"] for n in by_person] == ["Zora newest note", "Secret note"]
     # a capped result says so: total counts all matches, has_more tells the caller to page on
     assert paged["total"] >= 3 and paged["has_more"] is True and paged["skip"] == 0
     rest = _call_tool("bublex_list_notes", {"person_id": ids["zora"], "skip": 2, "limit": 50})
     assert rest["total"] == paged["total"] and rest["has_more"] is False
-    assert len(rest["notes"]) == paged["total"] - 2
-    assert _call_tool("bublex_list_notes", {"customer_id": ids["contact"]})["notes"][0]["title"] == "Acme only note"
-    verbose = _call_tool("bublex_list_notes", {"person_id": ids["zora"], "compact": False})["notes"][0]
+    assert len(rest["items"]) == paged["total"] - 2
+    assert _call_tool("bublex_list_notes", {"customer_id": ids["contact"]})["items"][0]["title"] == "Acme only note"
+    verbose = _call_tool("bublex_list_notes", {"person_id": ids["zora"], "compact": False})["items"][0]
     assert "assigned_persons" in verbose
 
-    overdue = _call_tool("bublex_list_action_items", {"overdue": True, "account_id": ids["acme"]})["action_items"]
+    overdue = _call_tool("bublex_list_action_items", {"overdue": True, "account_id": ids["acme"]})["items"]
     assert {a["title"] for a in overdue} == {"Zora overdue", "Nobody owns this"}
-    by_due = _call_tool("bublex_list_action_items", {"account_id": ids["acme"], "sort": "due_date"})["action_items"]
+    by_due = _call_tool("bublex_list_action_items", {"account_id": ids["acme"], "sort": "due_date"})["items"]
     assert [a["due_date"] for a in by_due] == sorted(a["due_date"] for a in by_due)
-    assert _call_tool("bublex_list_action_items", {"query": "soon"})["action_items"][0]["owners"] == ["Zora Haupt"]
+    assert _call_tool("bublex_list_action_items", {"query": "soon"})["items"][0]["owners"] == [{"id": ids["zora"], "name": "Zora Haupt"}]
 
-    people = _call_tool("bublex_list_people", {"account_id": ids["globex"]})["people"]
+    people = _call_tool("bublex_list_people", {"account_id": ids["globex"]})["items"]
     assert {p["name"] for p in people} == {"Zora Haupt", "Anna Zeta"}
     assert "accounts" not in people[0] and people[0]["account_count"] >= 1
-    with_accounts = _call_tool("bublex_list_people", {"query": "zorro", "include_accounts": True})["people"]
+    with_accounts = _call_tool("bublex_list_people", {"query": "zorro", "include_accounts": True})["items"]
     assert with_accounts[0]["accounts"] == [{"id": ids["acme"], "name": "Overview Acme"}]
-    assert _call_tool("bublex_list_customers", {"query": "carla"})["customers"][0]["id"] == ids["contact"]
+    assert _call_tool("bublex_list_customers", {"query": "carla"})["items"][0]["id"] == ids["contact"]
 
 
 def test_old_synaptik_tool_names_are_hidden_aliases():

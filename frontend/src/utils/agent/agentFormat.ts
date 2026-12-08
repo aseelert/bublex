@@ -223,7 +223,9 @@ export function extractSources(results: unknown[], limit = 12): SourceLink[] {
       else if (looksNote && accountId !== null) add({ key: `n${id}`, label: title, href: `/?account=${accountId}&note=${id}`, kind: 'note' });
       else if ((hint === 'accounts' || 'regional_zuordnung' in o || 'region' in o) && !looksNote) add({ key: `c${id}`, label: title, href: `/accounts/${id}`, kind: 'account' });
     }
-    for (const [key, child] of Object.entries(o)) visit(child, key, accountId, depth + 1);
+    // list tools return {items, entity: 'notes' | 'action_items' | ...}: the rows keep the hint of their entity
+    const entity = typeof o.entity === 'string' ? o.entity : '';
+    for (const [key, child] of Object.entries(o)) visit(child, key === 'items' && entity ? entity : key, accountId, depth + 1);
   };
 
   results.forEach((r) => visit(r, '', null, 0));
