@@ -12,9 +12,7 @@ import type { RewriteUndoEntry } from '../../utils/editor/rewriteUndo';
 import RewriteDiffView from '../notes/editor/RewriteDiffView';
 import { getAllAccountNotes, getAccountPersons, getCustomers, rewriteNote, generateTitle, getDefaultActivityAccount, archiveActionItem, unarchiveActionItem } from '../../services/api';
 import type { ActionItem, ActionItemStatus, Account, Person, Note, Customer } from '../../types';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
+import MarkdownView from '../common/MarkdownView';
 import { getAccountBrand } from '../../utils/account';
 import { DEFAULT_EVENT_MINUTES, addMinutes, archivedLabel, completedLabel, dueSummary, dueTimesError, dueTimesFor, endOptions, quickDates, shiftEnd, startOptions } from './activityUtils';
 import LexicalEditor from '../ai/LexicalEditor';
@@ -1058,7 +1056,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
                             font-size: 0.75rem !important;
                           }
                         `}</style>
-                        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
+                        <MarkdownView>
                           {(() => {
                             let processed = highlightProductNames(description, productHighlights);
                             processed = highlightDates(processed);
@@ -1066,7 +1064,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
                             processed = highlightLinks(processed);
                             return processed;
                           })()}
-                        </ReactMarkdown>
+                        </MarkdownView>
                       </div>
                     </div>
                   </div>
@@ -1116,9 +1114,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
                               font-size: 0.75rem !important;
                             }
                           `}</style>
-                          <ReactMarkdown
-                            remarkPlugins={[remarkGfm]}
-                            rehypePlugins={[rehypeRaw]}
+                          <MarkdownView
                             components={{
                               code: ({ children, className }) => {
                                 const isBlock = className?.includes('language-');
@@ -1153,7 +1149,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
                               processed = highlightLinks(processed);
                               return processed;
                             })()}
-                          </ReactMarkdown>
+                          </MarkdownView>
                         </div>
                       ) : (
                         <SmartTextarea

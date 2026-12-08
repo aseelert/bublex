@@ -15,9 +15,7 @@ import {
   AlertCircle, Archive, ArchiveRestore, Calendar, CalendarPlus, Check, ChevronDown, Contact, Eye, FileText, Globe,
   RefreshCw, Search, Sparkles, Trash2, UserX, WandSparkles, X as XIcon,
 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
+import MarkdownView from '../common/MarkdownView';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { ActionItem, ActionItemStatus, Account, Customer, Note, Person } from '../../types';
 import { getAccountBrand } from '../../utils/account';
@@ -432,7 +430,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
                   <div>
                     <div className="bxe-cap">Original</div>
                     <div className="bxe-pane note-content">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>{mdHighlight(s.description, s.productHighlights) || '*No content yet*'}</ReactMarkdown>
+                      <MarkdownView>{mdHighlight(s.description, s.productHighlights) || '*No content yet*'}</MarkdownView>
                     </div>
                   </div>
                   <div>
@@ -444,7 +442,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
                     </div>
                     {s.showRewriteRenderedPreview ? (
                       <div className="bxe-pane note-content">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>{mdHighlight(s.editableRewrittenContent, s.productHighlights)}</ReactMarkdown>
+                        <MarkdownView>{mdHighlight(s.editableRewrittenContent, s.productHighlights)}</MarkdownView>
                       </div>
                     ) : (
                       <SmartTextarea
@@ -470,7 +468,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
               />
             ) : view === 'preview' ? (
               <div className="note-content bxe-preview">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>{mdHighlight(s.description, s.productHighlights) || '*No content yet*'}</ReactMarkdown>
+                <MarkdownView>{mdHighlight(s.description, s.productHighlights) || '*No content yet*'}</MarkdownView>
               </div>
             ) : (
               <LexicalEditor

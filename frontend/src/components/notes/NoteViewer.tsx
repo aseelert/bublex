@@ -1,10 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { X, Edit, Copy, Calendar, MapPin, Database, Car, FileText, MapPinned, StickyNote, Handshake, Network, ShieldAlert, Eye, EyeOff, Mail, CalendarPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
+import MarkdownView from '../common/MarkdownView';
 import MdLink from '../common/MdLink';
-import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
 import type { Note, SalesforceOpportunity, Account } from '../../types';
 import { getProductHighlights, getAccounts, type ProductHighlight } from '../../services/api';
 import { highlightProductNames } from '../../utils/formatting';
@@ -436,9 +434,7 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
                   text-underline-offset: 2px;
                 }
               `}</style>
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                rehypePlugins={[rehypeRaw]}
+              <MarkdownView
                 components={{
                 a: ({ href, children }) => {
                   if (!href) return <a>{children}</a>;
@@ -634,7 +630,7 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
                 }}
               >
                 {processedContent}
-              </ReactMarkdown>
+              </MarkdownView>
             </div>
           );
         })()}

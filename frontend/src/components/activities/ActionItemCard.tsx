@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Trash2, Archive, ArchiveRestore, GripVertical, CheckCircle2, Circle, Clock, XCircle, Building2, FileText, Sparkles, UserX, Users, CalendarPlus, CalendarOff } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
+import MarkdownView from '../common/MarkdownView';
 import type { ActionItem, ActionItemStatus, Account, Note } from '../../types';
 import { activityIcsUrl } from '../../utils/calendar/calendarUrls';
 import ModalDialog from '../common/ModalDialog';
@@ -393,9 +391,7 @@ function ActionItemCard({
                   padding: 0 2px;
                 }
               `}</style>
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                rehypePlugins={[rehypeRaw]}
+              <MarkdownView
                 components={{
                   p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
                   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
@@ -408,7 +404,7 @@ function ActionItemCard({
                 }}
               >
                 {processSummary(summary)}
-              </ReactMarkdown>
+              </MarkdownView>
             </div>
           </div>
         )}
