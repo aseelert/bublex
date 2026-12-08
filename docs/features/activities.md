@@ -49,13 +49,17 @@ The toolbar filters are remembered between sessions.
 | **Search** | Finds activities by title, description and owner names. All words must match. |
 | **Owner** | Opens the person picker (below). Pick one or more people, or **Unassigned**. |
 | **Account** | Pick one or more accounts. |
-| **Group** | None, Due date, Status, Owner or Account (list view). |
-| **Sort** | *My order*, *Due date* (soonest first) or *Newest*. |
+| **Group** | None, Due date (Overdue, Today, This week, Later, No due date, Done), Status, Owner or Account (list view). |
+| **Sort** | *Manual order* (the order you dragged the cards into, only with Group: None), *Due date* (soonest first) or *Newest*. |
 | **Archive done (N)** | Moves every completed and cancelled activity in the current list to the archive in one click. An *Undo* message lets you bring them back. |
 | **Show archived** | Also lists archived activities. Off by default. |
 | **Include private** | Also lists activities of [personal accounts](sensitive-notes.md). They sit in their own **Private** box at the end of every group (and of every board column), so you always see what is private. Off by default. |
 
-A **Clear** button appears while any filter is set. The eye button masks account names for screen sharing (see [Privacy](sensitive-notes.md)).
+Every active filter also shows as a removable chip under the toolbar (owner, account, status, due, search, archived). Click the **x** on a chip to remove that filter, or **Clear all**. **Save view** next to the chips stores the current filters, grouping and sort under a name; pick it again later from the same menu (the views are shared with the assistant, see below). The eye button masks account names for screen sharing (see [Privacy](sensitive-notes.md)).
+
+### Calendar
+
+Choose **Calendar** next to List and Board to see the activities by due date. **Week** shows a day per column with a row for whole-day activities and the timed ones in order of start time; **Month** shows the whole month. Use the arrows and **Today** to move. Click an activity to open it. Drag it to another day to change its due date (the time stays); a message offers **Undo**. The calendar uses the same filters as the list. Activities without a due date are not shown; a note under the grid says how many there are.
 
 ### Choosing people (the person picker)
 
@@ -148,4 +152,5 @@ Click an activity or `Tab` into the list, then `j` / `k` move the highlight, `En
 - `POST /api/ai/suggest-activity` with `{"note_id": …}` returns a draft and saves nothing (feature *AI activity from note*, on).
 - Conflicts: send the `updated_at` you loaded as `expected_updated_at` in the body of `PUT /api/action-items/{id}`. If the activity changed since, the answer is `409` with `detail = {code: "edit_conflict", message, current_updated_at, current}` and nothing is changed; without the field the last write wins. The activity editor does this for you and shows **This was changed elsewhere** with **Reload** (take the newer version), **Keep my version** (overwrite) and **Cancel**. `bublex_update_action_item` takes the same optional `expected_updated_at` and answers a conflict as an error result (`isError`) with `current_updated_at`.
 - Recurring templates: `/api/recurring-action-items` (`is_archived` via `PATCH`).
+- Saved views: scope `activities` with `person_ids`, `account_ids`, `statuses`, `due`, `search`, `show_archived`, `order_by`, `group_by` via `/api/saved-views` or `bublex_create_saved_view`. Moving an activity in the calendar uses `PUT /api/action-items/{id}` with `due_date`.
 - MCP: `bublex_list_action_items`, `bublex_create_action_item`, `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`), `bublex_delete_action_item`, and the `bublex_*_recurring_action_item(s)` tools. See [MCP service](mcp-service.md).

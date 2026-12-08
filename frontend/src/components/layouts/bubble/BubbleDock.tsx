@@ -5,6 +5,7 @@ import {
   BookOpen, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3,
 } from 'lucide-react';
 import BubbleMark from './BubbleMark';
+import { appStorage } from '../../../utils/storage';
 import { usePageTabs } from '../../../contexts/PageTabsContext';
 import { DOCK_LABELS_KEY, readDockPref, resolveDockLabels, type DockLabelsPref } from '../../../utils/onboarding/dockLabels';
 import { isOpportunitiesPath, opportunitiesDockTooltip } from '../../../utils/opportunity/staleBadge';
@@ -80,7 +81,7 @@ export default function BubbleDock(p: Props) {
   const toggleLabels = () => {
     const next: DockLabelsPref = labelled ? 'off' : 'on';
     setPref(next);
-    try { localStorage.setItem(DOCK_LABELS_KEY, next); } catch { /* private window */ }
+    try { appStorage.setItem(DOCK_LABELS_KEY, next); } catch { /* private window */ }
   };
   const keptTip = 'the dot means this page stays open and returns as you left it';
 

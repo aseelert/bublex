@@ -1,4 +1,5 @@
 /** First-run checklist on Home: which steps are done, and whether the card shows. */
+import { appStorage } from '../storage';
 export const ONBOARDING_KEY = 'bublex.onboarding';
 
 export type StepId = 'account' | 'note' | 'ai' | 'example' | 'mcp';
@@ -32,7 +33,7 @@ export interface ChecklistStep {
 
 export const emptyState = (): OnboardingState => ({ dismissed: false, manual: [] });
 
-export function readState(storage: Pick<Storage, 'getItem'> = localStorage): OnboardingState {
+export function readState(storage: Pick<Storage, 'getItem'> = appStorage): OnboardingState {
   try {
     const raw = storage.getItem(ONBOARDING_KEY);
     if (!raw) return emptyState();
@@ -43,7 +44,7 @@ export function readState(storage: Pick<Storage, 'getItem'> = localStorage): Onb
   }
 }
 
-export function writeState(state: OnboardingState, storage: Pick<Storage, 'setItem'> = localStorage): void {
+export function writeState(state: OnboardingState, storage: Pick<Storage, 'setItem'> = appStorage): void {
   try { storage.setItem(ONBOARDING_KEY, JSON.stringify(state)); } catch { /* private window: shows again, nothing lost */ }
 }
 

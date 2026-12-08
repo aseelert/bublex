@@ -1,5 +1,6 @@
 /** Matching and "recent items" storage for the command palette (pure, tested). */
 
+import { appStorage } from '../storage';
 /** 0 = no match. Exact 100, prefix 90, word prefix 80, contains 70, letters in order up to 60. */
 export function fuzzyScore(text: string, query: string): number {
   const t = text.toLowerCase();
@@ -59,7 +60,7 @@ export const RECENT_MAX = 6;
 
 export function loadRecent(): RecentEntry[] {
   try {
-    const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const v = JSON.parse(appStorage.getItem(RECENT_KEY) || '[]');
     return Array.isArray(v) ? v.filter((x) => x && typeof x.key === 'string' && typeof x.path === 'string').slice(0, RECENT_MAX) : [];
   } catch {
     return [];
@@ -68,6 +69,6 @@ export function loadRecent(): RecentEntry[] {
 
 export function pushRecent(entry: RecentEntry): RecentEntry[] {
   const next = [entry, ...loadRecent().filter((r) => r.key !== entry.key)].slice(0, RECENT_MAX);
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
+  try { appStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
   return next;
 }

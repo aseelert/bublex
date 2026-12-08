@@ -216,6 +216,12 @@ await shot('activity-quick', 'The activity window: status, owner and due date ch
   await go(p, `/activity?edit=${it.id}`, 1800);
   await p.locator('[data-testid="activity-quick"]').waitFor();
 });
+await shot('activities-calendar', 'Activities calendar: week view with whole-day and timed activities, filter chips', 'docs/features/activities.md', async (p) => {
+  await go(p, '/activity', 300);
+  await p.evaluate(() => { localStorage.setItem('activityCalendarView', 'week'); localStorage.setItem('activityFilters', JSON.stringify({ viewMode: 'calendar', groupBy: 'due', orderBy: 'position', filterStatuses: ['open', 'in_progress'] })); });
+  await go(p, '/activity', 1800);
+  await p.locator('[data-testid="activity-calendar"]').waitFor();
+});
 await shot('activities-private', 'Activities with Include private: personal accounts in their own Private box', 'docs/features/activities.md', async (p) => {
   await p.evaluate(() => sessionStorage.setItem('includePrivate:activities', '1'));
   await go(p, '/activity', 1800);

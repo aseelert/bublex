@@ -2,10 +2,11 @@
  * A fresh profile (no saved filters, no open-page memory, never visited) lands on Home, not on a note.
  * The marker is written once the app has started, so only the very first start counts as fresh.
  */
+import { appStorage } from '../storage';
 export const VISITED_KEY = 'bublex.visited';
 const HISTORY_KEYS = ['accountFilters', 'globalFilters', 'bxPageTabs', 'notesSortOrder', 'bublex.starter.dismissed', 'bublex.onboarding'];
 
-export function isFreshProfile(storage: Pick<Storage, 'getItem'> = localStorage): boolean {
+export function isFreshProfile(storage: Pick<Storage, 'getItem'> = appStorage): boolean {
   try {
     if (storage.getItem(VISITED_KEY)) return false;
     return !HISTORY_KEYS.some((k) => storage.getItem(k) !== null);
@@ -21,7 +22,7 @@ export function startedAsFreshProfile(): boolean {
   return startedFresh;
 }
 
-export function markVisited(storage: Pick<Storage, 'setItem'> = localStorage): void {
+export function markVisited(storage: Pick<Storage, 'setItem'> = appStorage): void {
   try { storage.setItem(VISITED_KEY, '1'); } catch { /* private window */ }
 }
 

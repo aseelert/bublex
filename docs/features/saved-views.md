@@ -29,5 +29,5 @@ Open **Filters** in the dock (or the top bar in Insights). **Saved views** is be
 
 ## For API and MCP users
 
-- REST: `GET/POST /api/saved-views`, `GET/PUT/DELETE /api/saved-views/{id}`, `POST /api/saved-views/import`. Scopes are `accounts` (the Filters menu), `notes` and `activities`. The filters of an `accounts` view are `person_ids`, `search` and `only_with_notes` (older views with a single `person_id` still work).
+- REST: `GET/POST /api/saved-views`, `GET/PUT/DELETE /api/saved-views/{id}`, `POST /api/saved-views/import`. Scopes are `accounts` (the Filters menu), `notes` and `activities`. The filters of an `accounts` view are `person_ids`, `search` and `only_with_notes` (older views with a single `person_id` still work). The filters of an `activities` view are `person_ids` (`-1` = Unassigned), `account_ids`, `statuses`, `due` (`overdue` or `week`), `search`, `show_archived`, `order_by` and `group_by`; the Activities page saves them with **Save view**.
 - MCP: `bublex_list_saved_views`, `bublex_create_saved_view` (returns the existing view with `created: false` when the name is taken), `bublex_update_saved_view`, `bublex_delete_saved_view`.

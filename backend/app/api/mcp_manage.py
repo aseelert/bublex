@@ -2297,12 +2297,12 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_list_saved_views",
-        "description": "List saved views (named filter presets, the 'Saved views' in the Filters menu), with their filters, ordered as in the UI. Scope 'accounts' holds person_ids (array; the older single person_id is still read), search and only_with_notes.",
+        "description": "List saved views (named filter presets, the 'Saved views' in the Filters menu), with their filters, ordered as in the UI. Scope 'accounts' holds person_ids (array; the older single person_id is still read), search and only_with_notes. Scope 'activities' holds person_ids (-1 = unassigned), account_ids, statuses, due (overdue|week), search, show_archived, order_by (position|due_date|created_at) and group_by (none|due|status|owner|account).",
         "inputSchema": _schema({"scope": {"type": "string", "enum": list(SAVED_VIEW_SCOPES)}}),
     },
     {
         "name": "bublex_create_saved_view",
-        "description": "Save a named filter combination. Returns the existing view (created: false) when the name is already used in that scope. For scope 'accounts' the filters are person_ids (array of integers; the older single person_id is still understood), search (string) and only_with_notes (boolean).",
+        "description": "Save a named filter combination. Returns the existing view (created: false) when the name is already used in that scope. For scope 'accounts' the filters are person_ids (array of integers; the older single person_id is still understood), search (string) and only_with_notes (boolean). For scope 'activities' use person_ids, account_ids, statuses (open|in_progress|completed|cancelled), due (overdue|week), search, show_archived, order_by (position|due_date|created_at) and group_by (none|due|status|owner|account).",
         "inputSchema": _schema(
             {
                 "scope": {"type": "string", "enum": list(SAVED_VIEW_SCOPES)},

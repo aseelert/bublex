@@ -35,6 +35,7 @@ import {
   Search,
   LayoutList,
   LayoutGrid,
+  CalendarDays,
   ChevronDown,
   ChevronRight,
   ClipboardList,
@@ -67,6 +68,12 @@ import ActivityCalendarBox from './ActivityCalendarBox';
 import { ActionItemEditor } from '../common/lazyModals';
 import ActionItemViewer from '../activities/ActionItemViewer';
 import KanbanBoard from '../activities/KanbanBoard';
+import ActivityCalendar from './ActivityCalendar';
+import FilterChips from './FilterChips';
+import ActivityViewsMenu from './ActivityViewsMenu';
+import { buildChips, fromActivityViewFilters, toActivityViewFilters, type FilterChip } from '../../utils/activityViews';
+import type { CalendarView } from '../../utils/activityCalendar';
+import type { SavedView } from '../../services/api/saved-views.api';
 import ActivityStats, { type DueFilter } from './ActivityStats';
 import FilterPicker, { type FilterOption } from './FilterPicker';
 import PersonPicker from '../common/PersonPicker';
@@ -75,7 +82,7 @@ import { ARCHIVED_GROUP_KEY, GROUP_PAGE_SIZE, groupItems, isClosed, visibleItems
 import TopNav from '../common/TopNav';
 import { getAccountBrand } from '../../utils/account';
 import BxSelect from '../common/BxSelect';
-import { getString, appStorage } from '../../utils/storage';
+import { getString, setString, appStorage } from '../../utils/storage';
 
 const UNASSIGNED_ID = -1;
 
@@ -90,7 +97,7 @@ function ActivityDashboard() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [persons, setPersons] = useState<Person[]>([]);
 
-  const [viewMode, setViewMode] = useState<'list' | 'kanban'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'kanban' | 'calendar'>('list');
 
   // Filters
   const [filterAccountIds, setFilterAccountIds] = useState<number[]>([]);
@@ -147,7 +154,7 @@ function ActivityDashboard() {
         if (parsed.filterPersonIds) setFilterPersonIds(parsed.filterPersonIds);
         if (parsed.filterStatuses) setFilterStatuses(parsed.filterStatuses);
         if (parsed.orderBy) setOrderBy(parsed.orderBy);
-        if (parsed.viewMode) setViewMode(parsed.viewMode);
+        if (['list', 'kanban', 'calendar'].includes(parsed.viewMode)) setViewMode(parsed.viewMode);
         if (parsed.groupBy) setGroupBy(parsed.groupBy);
         if (parsed.showArchived) setShowArchived(true);
       } catch (err) {
@@ -300,6 +307,39 @@ function ActivityDashboard() {
     setSearchQuery('');
   };
 
+  const personNameOf = (id: number) => persons.find((p) => p.id === id)?.name ?? `Person ${id}`;
+  const chips = buildChips(
+    { accountIds: filterAccountIds, personIds: filterPersonIds, statuses: filterStatuses, due: dueFilter, search: searchQuery, showArchived },
+    personNameOf,
+    (id) => accounts.find((a) => a.id === id)?.name ?? `Account ${id}`,
+  );
+  const removeChip = (chip: FilterChip) => {
+    if (chip.kind === 'owner') setFilterPersonIds((p) => p.filter((id) => id !== chip.value));
+    else if (chip.kind === 'account') setFilterAccountIds((p) => p.filter((id) => id !== chip.value));
+    else if (chip.kind === 'status') setFilterStatuses((p) => p.filter((s) => s !== chip.value));
+    else if (chip.kind === 'due') setDueFilter(null);
+    else if (chip.kind === 'search') setSearchQuery('');
+    else if (chip.kind === 'archived') setShowArchived(false);
+  };
+  const currentViewFilters = toActivityViewFilters({
+    accountIds: filterAccountIds, personIds: filterPersonIds, statuses: filterStatuses, due: dueFilter,
+    search: searchQuery, showArchived, orderBy, groupBy,
+  });
+  const applyView = (view: SavedView) => {
+    const v = fromActivityViewFilters(view.filters, {
+      personIds: new Set(persons.map((p) => p.id)),
+      accountIds: new Set(accounts.map((a) => a.id)),
+    });
+    setFilterAccountIds(v.accountIds);
+    setFilterPersonIds(v.personIds);
+    setFilterStatuses(v.statuses);
+    setDueFilter(v.due);
+    setSearchQuery(v.search);
+    setShowArchived(v.showArchived);
+    setOrderBy(v.orderBy ?? 'position');
+    setGroupBy(v.groupBy ?? 'due');
+  };
+
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
@@ -318,6 +358,28 @@ function ActivityDashboard() {
       }
     } catch (error) {
       console.error('Failed to update positions:', error);
+      loadActionItems();
+    }
+  };
+
+  const [calendarView, setCalendarView] = useState<CalendarView>(() => (getString('activityCalendarView') === 'week' ? 'week' : 'month'));
+
+  // Drag in the calendar: the due date changes at once, Undo puts it back.
+  const handleMoveDue = async (item: ActionItem, day: string) => {
+    const before = item.due_date ?? null;
+    setActionItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, due_date: day } : i)));
+    try {
+      await updateActionItem(item.id, { due_date: day });
+      showUndoToast({
+        message: `Moved "${item.title}" to ${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`,
+        onUndo: async () => {
+          setActionItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, due_date: before ?? undefined } : i)));
+          await updateActionItem(item.id, { due_date: before });
+          loadActionItems();
+        },
+      });
+    } catch (error) {
+      console.error('Failed to move activity:', error);
       loadActionItems();
     }
   };
@@ -650,6 +712,7 @@ function ActivityDashboard() {
               {([
                 { mode: 'list', label: 'List', Icon: LayoutList },
                 { mode: 'kanban', label: 'Board', Icon: LayoutGrid },
+                { mode: 'calendar', label: 'Calendar', Icon: CalendarDays },
               ] as const).map(({ mode, label, Icon }) => (
                 <button
                   key={mode}
@@ -753,7 +816,7 @@ function ActivityDashboard() {
               Group
               <BxSelect value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupBy)} className={selectClass}>
                 <option value="none">None</option>
-                <option value="due">Due date</option>
+                <option value="due">Due date (Overdue, Today, This week, Later)</option>
                 <option value="status">Status</option>
                 <option value="owner">Owner</option>
                 <option value="account">Account</option>
@@ -763,7 +826,7 @@ function ActivityDashboard() {
           <label className="inline-flex items-center gap-2 text-xs text-apple-gray-500">
             Sort
             <BxSelect value={orderBy} onChange={(e) => setOrderBy(e.target.value as OrderBy)} className={selectClass}>
-              <option value="position">My order</option>
+              <option value="position">Manual order</option>
               <option value="due_date">Due date</option>
               <option value="created_at">Newest</option>
             </BxSelect>
@@ -803,20 +866,27 @@ function ActivityDashboard() {
 
           <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} />
 
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-error-dark bg-error-light hover:opacity-90 transition-opacity"
-            >
-              <X className="w-3.5 h-3.5" />
-              Clear
-            </button>
-          )}
         </div>
+
+        <FilterChips
+          chips={chips}
+          onRemove={removeChip}
+          onClearAll={clearFilters}
+          trailing={<ActivityViewsMenu current={currentViewFilters} onApply={applyView} />}
+        />
 
         {/* Results */}
         <div ref={listRef} tabIndex={-1} data-hotkey-list aria-label="Activities" className="outline-none">
-        {viewMode === 'kanban' ? (
+        {viewMode === 'calendar' ? (
+          <ActivityCalendar
+            items={filteredItems}
+            onOpen={handleEdit}
+            onMove={handleMoveDue}
+            accountName={accountNameOf}
+            initialView={calendarView}
+            onViewChange={(v) => { setCalendarView(v); setString('activityCalendarView', v); }}
+          />
+        ) : viewMode === 'kanban' ? (
           <KanbanBoard
             actionItems={filteredItems}
             onUpdate={async (item) => {

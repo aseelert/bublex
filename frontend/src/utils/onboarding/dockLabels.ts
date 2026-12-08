@@ -1,10 +1,11 @@
 /** Labelled (expanded) dock: the user's choice wins; without a choice labels show on wide windows. */
+import { appStorage } from '../storage';
 export const DOCK_LABELS_KEY = 'bublex.dock.labels';
 export const DOCK_AUTO_WIDTH = 1600;
 
 export type DockLabelsPref = 'on' | 'off' | null;
 
-export function readDockPref(storage: Pick<Storage, 'getItem'> = localStorage): DockLabelsPref {
+export function readDockPref(storage: Pick<Storage, 'getItem'> = appStorage): DockLabelsPref {
   try {
     const v = storage.getItem(DOCK_LABELS_KEY);
     return v === 'on' || v === 'off' ? v : null;
