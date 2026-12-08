@@ -1030,6 +1030,41 @@ def _merge_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _compact_bulk(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Counts, ids that changed or were already in the wanted state, and the failed ids with their reason."""
+    rows = result["results"]
+    return {
+        "action": result["action"], "dry_run": result["dry_run"], "total": result["total"], "ok": result["ok"], "failed": result["failed"],
+        "changed_ids": [r["id"] for r in rows if r["status"] == "ok" and r.get("changed")],
+        "unchanged_ids": [r["id"] for r in rows if r["status"] == "ok" and not r.get("changed")],
+        "failures": [{"id": r["id"], "reason": r["reason"]} for r in rows if r["status"] == "failed"],
+    }
+
+
+def _bulk_update_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import bulk_actions
+
+    try:
+        return _compact_bulk(bulk_actions.bulk_notes(
+            db, args.get("note_ids") or [], str(args.get("action") or ""),
+            {k: args.get(k) for k in ("tag", "person_id", "account_id")}, bool(args.get("dry_run", False)),
+        ))
+    except bulk_actions.BulkError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def _bulk_update_action_items(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import bulk_actions
+
+    try:
+        return _compact_bulk(bulk_actions.bulk_action_items(
+            db, args.get("action_item_ids") or [], str(args.get("action") or ""),
+            {k: args.get(k) for k in ("status", "due_date", "person_id", "account_id")}, bool(args.get("dry_run", False)),
+        ))
+    except bulk_actions.BulkError as exc:
+        raise ValueError(str(exc)) from exc
+
+
 def _delete_note_link(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     link = _get(db, NoteLinkModel, args["link_id"], "Note link")
     deleted = _note_link(link)
@@ -1929,6 +1964,48 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
         ),
     },
     {
+        "name": "bublex_bulk_update_notes",
+        "description": (
+            "Apply ONE action to up to 200 notes in one transaction (same as the selection bar in the notes list). "
+            "action: archive, unarchive, add_tag, remove_tag (tag), assign_person, unassign_person (person_id), move (account_id). "
+            "Unknown ids fail individually and never block the others; the import audit tag cannot be removed. Changed notes are re-indexed. "
+            "Answer is compact: counts, changed_ids, unchanged_ids and failures (id + reason), never note text. "
+            "Use dry_run first to see what would change without writing."
+        ),
+        "inputSchema": _schema(
+            {
+                "note_ids": {"type": "array", "items": {"type": "integer"}, "minItems": 1, "maxItems": 200},
+                "action": {"type": "string", "enum": ["archive", "unarchive", "add_tag", "remove_tag", "assign_person", "unassign_person", "move"]},
+                "tag": {"type": "string", "description": "For add_tag / remove_tag."},
+                "person_id": {"type": "integer", "minimum": 1, "description": "For assign_person / unassign_person."},
+                "account_id": {"type": "integer", "minimum": 1, "description": "For move: the target account."},
+                "dry_run": {"type": "boolean", "default": False},
+            },
+            ["note_ids", "action"],
+        ),
+    },
+    {
+        "name": "bublex_bulk_update_action_items",
+        "description": (
+            "Apply ONE action to up to 200 activities in one transaction (same as the selection bar in the activities list). "
+            "action: archive, unarchive, set_status (status open|in_progress|completed|cancelled), set_due_date (due_date YYYY-MM-DD, null clears it), "
+            "assign_person, unassign_person (person_id), move (account_id). Unknown ids or an impossible due date fail individually. "
+            "Answer is compact: counts, changed_ids, unchanged_ids and failures (id + reason). Use dry_run first to see what would change."
+        ),
+        "inputSchema": _schema(
+            {
+                "action_item_ids": {"type": "array", "items": {"type": "integer"}, "minItems": 1, "maxItems": 200},
+                "action": {"type": "string", "enum": ["archive", "unarchive", "set_status", "set_due_date", "assign_person", "unassign_person", "move"]},
+                "status": {"type": "string", "enum": ["open", "in_progress", "completed", "cancelled"]},
+                "due_date": {"type": ["string", "null"], "description": "YYYY-MM-DD, or null to clear (also clears the times)."},
+                "person_id": {"type": "integer", "minimum": 1},
+                "account_id": {"type": "integer", "minimum": 1},
+                "dry_run": {"type": "boolean", "default": False},
+            },
+            ["action_item_ids", "action"],
+        ),
+    },
+    {
         "name": "bublex_delete_note_link",
         "description": "Delete a note link by id (see bublex_list_note_links).",
         "inputSchema": _schema({"link_id": _POSITIVE_ID}, ["link_id"]),
@@ -2262,6 +2339,8 @@ MANAGE_HANDLERS = {
     "bublex_stack_note": _stack_note,
     "bublex_unstack_note": _unstack_note,
     "bublex_merge_notes": _merge_notes,
+    "bublex_bulk_update_notes": _bulk_update_notes,
+    "bublex_bulk_update_action_items": _bulk_update_action_items,
     "bublex_delete_note_link": _delete_note_link,
     "bublex_list_recurring_action_items": _list_recurring,
     "bublex_create_recurring_action_item": _create_recurring,

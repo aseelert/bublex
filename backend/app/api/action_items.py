@@ -5,12 +5,20 @@
 empty entries ignored, non-integers answer 422), ``status``, ``due_date_from`` / ``due_date_to``,
 ``include_archived`` / ``archived``, ``include_private`` (activities of personal accounts, hidden in cross-account lists by default),
 ``order_by`` (position | due_date | created_at), ``skip`` / ``limit``.
+
+``POST /api/action-items/bulk``: body ``{"ids": [..max 200], "action": archive | unarchive | set_status | set_due_date |
+assign_person | unassign_person | move, "status", "due_date" (YYYY-MM-DD or null), "person_id", "account_id", "dry_run"}``.
+One transaction, answer ``{action, dry_run, total, ok, failed, results: [{id, status: ok|failed, changed | reason}]}``;
+unknown ids or an impossible due date fail per id, an invalid request answers 422. Status changes keep ``completed_at``
+in step, archiving does not move ``updated_at``. Optional ``Idempotency-Key`` header (a repeat returns the first answer).
+See app/services/bulk_actions.py.
 """
 import logging
 from typing import List, Optional
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_, and_
 
@@ -208,6 +216,38 @@ def list_action_items(
     except Exception as e:
         logger.error(f"Error listing action items: {e}", exc_info=True)
         raise
+
+
+class BulkRequest(BaseModel):
+    ids: List[int] = Field(..., description="Activity ids, 1 to 200")
+    action: str
+    status: Optional[str] = None
+    due_date: Optional[str] = None
+    person_id: Optional[int] = None
+    account_id: Optional[int] = None
+    dry_run: bool = False
+
+
+@router.post("/action-items/bulk")
+def bulk_action_items_endpoint(
+    request: BulkRequest,
+    idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key"),
+    db: Session = Depends(get_db),
+):
+    """Apply one action to many activities in one transaction; per-id result list."""
+    from app.services import bulk_actions
+
+    def run():
+        try:
+            return bulk_actions.bulk_action_items(
+                db, request.ids, request.action,
+                {"status": request.status, "due_date": request.due_date, "person_id": request.person_id, "account_id": request.account_id},
+                request.dry_run,
+            )
+        except bulk_actions.BulkError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+
+    return bulk_actions.idempotent(None if request.dry_run else idempotency_key, "action-items", run)
 
 
 @router.get("/action-items/default-account")

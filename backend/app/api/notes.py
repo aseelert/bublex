@@ -14,8 +14,17 @@ Endpoints:
     PUT  /notes/{note_id}/position       - Update note position (drag-and-drop)
     POST /notes/{note_id}/embedding      - Force regenerate embedding
     DELETE /notes/{note_id}              - Delete note (also deletes from Milvus)
+    POST /notes/bulk                     - One action on up to 200 notes (BulkRequest, see below)
     POST /notes/merge                    - Merge 2-20 notes of one account into one (see MergeRequest;
                                            originals archived by default, dry_run previews)
+
+Bulk: ``POST /notes/bulk`` body ``{"ids": [..max 200], "action": archive | unarchive | add_tag | remove_tag |
+assign_person | unassign_person | move, "tag", "person_id", "account_id", "dry_run"}``. One transaction, answer
+``{action, dry_run, total, ok, failed, results: [{id, status: ok|failed, changed | reason}]}``; unknown ids and the audit
+tag fail per id, an invalid request (unknown action, missing parameter, empty or more than 200 ids) answers 422.
+Changed notes are re-queued for indexing like ``PUT /notes/{id}``; results carry no titles or text (sensitive notes stay
+sealed). Optional ``Idempotency-Key`` header: a repeated key returns the first answer (``replayed: true``) without writing
+again. See app/services/bulk_actions.py.
 
 Response shape: ``parent_note`` is a compact reference (id, title, type, dates, tags; no body,
 persons or customers). The list endpoint loads people, customers, tags and parents in a fixed
@@ -56,7 +65,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy import func, text, or_
 from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
@@ -1276,6 +1285,36 @@ class MergeRequest(BaseModel):
     title: Optional[str] = Field(None, max_length=500, description="Title of the merged note; default: the main note's title")
     originals: Literal["archive", "delete", "keep"] = "archive"
     dry_run: bool = False
+
+
+class BulkRequest(BaseModel):
+    ids: List[int] = Field(..., description="Note ids, 1 to 200")
+    action: str
+    tag: Optional[str] = None
+    person_id: Optional[int] = None
+    account_id: Optional[int] = None
+    dry_run: bool = False
+
+
+@router.post("/notes/bulk")
+def bulk_notes_endpoint(
+    request: BulkRequest,
+    idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key"),
+    db: Session = Depends(get_db),
+):
+    """Apply one action to many notes in one transaction; per-id result list."""
+    from app.services import bulk_actions
+
+    def run():
+        try:
+            return bulk_actions.bulk_notes(
+                db, request.ids, request.action,
+                {"tag": request.tag, "person_id": request.person_id, "account_id": request.account_id}, request.dry_run,
+            )
+        except bulk_actions.BulkError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+
+    return bulk_actions.idempotent(None if request.dry_run else idempotency_key, "notes", run)
 
 
 @router.post("/notes/merge")

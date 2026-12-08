@@ -153,3 +153,7 @@ def test_formatting_guide_is_readable_over_mcp():
 def test_archive_tools_exist_and_purge_content_does_not():
     assert {"archive", "restore", "get_account_impact"} <= TOOLS
     assert not [t for t in TOOLS if "purge" in t]
+
+
+def test_bulk_tools_exist():
+    assert {"bulk_update_notes", "bulk_update_action_items"} <= TOOLS

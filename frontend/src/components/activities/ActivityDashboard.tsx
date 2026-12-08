@@ -3,6 +3,7 @@ import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { showUndoToast } from '../common/UndoToast';
+import { showToast } from '../common/Toast';
 import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -37,6 +38,8 @@ import {
   Archive,
   CalendarPlus,
   Lock,
+  Check,
+  CheckSquare,
 } from 'lucide-react';
 import {
   getActionItems,
@@ -45,6 +48,7 @@ import {
   updateActionItemPosition,
   deleteActionItem,
   archiveActionItem,
+  bulkActionItems,
   unarchiveActionItem,
   getAccounts,
   getPersons,
@@ -53,6 +57,8 @@ import {
 } from '../../services/api';
 import type { ActionItem, ActionItemStatus, Account, Person } from '../../types';
 import ActionItemCard from '../activities/ActionItemCard';
+import BulkActionBar from '../common/BulkActionBar';
+import * as sel from '../../utils/selection/selection';
 import ActivityCalendarBox from './ActivityCalendarBox';
 import ActionItemEditor from '../activities/ActionItemEditor';
 import ActionItemViewer from '../activities/ActionItemViewer';
@@ -90,6 +96,19 @@ function ActivityDashboard() {
   const [groupBy, setGroupBy] = useState<GroupBy>('due');
   const [searchQuery, setSearchQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
+  // Select mode (list view): tick activities for one bulk action. Works on ids, so paged-out rows stay selected.
+  const [selectMode, setSelectMode] = useState(false);
+  const [selection, setSelection] = useState<sel.SelectionState>(sel.emptySelection);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  useEffect(() => { setSelection((cur) => sel.prune(cur, actionItems.map((i) => i.id))); }, [actionItems]);
+  useEffect(() => {
+    if (!selectMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !sel.isTypingTarget(e.target)) { setSelectMode(false); setSelection(sel.emptySelection); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selectMode]);
   const [includePrivate, setIncludePrivate] = useIncludePrivate('activities');
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set(['closed', ARCHIVED_GROUP_KEY]));
 
@@ -481,7 +500,63 @@ function ActivityDashboard() {
     );
   }
 
-  const renderCard = (item: ActionItem, draggable: boolean) => (
+  const shownOrder = () => groups.flatMap((g) => visibleItems(g.items, shownByGroup[g.key] ?? GROUP_PAGE_SIZE)).map((i) => i.id);
+  const exitSelect = () => { setSelectMode(false); setSelection(sel.emptySelection); };
+
+  const runBulk = async (opts: {
+    action: Parameters<typeof bulkActionItems>[1];
+    params?: Parameters<typeof bulkActionItems>[2];
+    optimistic: (i: ActionItem) => ActionItem;
+    verb: string;
+    undo?: { action: Parameters<typeof bulkActionItems>[1]; params?: Parameters<typeof bulkActionItems>[2] };
+  }) => {
+    const ids = selection.ids.slice(0, sel.BULK_MAX);
+    if (ids.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    const before = actionItems;
+    setActionItems((prev) => prev.map((i) => (ids.includes(i.id) ? opts.optimistic(i) : i)));
+    try {
+      const answer = await bulkActionItems(ids, opts.action, opts.params);
+      const okIds = answer.results.filter((r) => r.status === 'ok').map((r) => r.id);
+      const message = sel.resultMessage('activity', opts.verb, answer).replace('activitys', 'activities');
+      if (opts.undo && okIds.length > 0) {
+        showUndoToast({ message, onUndo: async () => { await bulkActionItems(okIds, opts.undo!.action, opts.undo!.params); loadActionItems(); } });
+      } else {
+        showToast(message, answer.failed ? 'warning' : 'success');
+      }
+      const failed = answer.results.filter((r) => r.status === 'failed').map((r) => r.id);
+      if (failed.length === 0) exitSelect(); else setSelection({ ids: failed, anchor: null });
+    } catch {
+      setActionItems(before);
+      showToast('The bulk action failed. Nothing was changed.', 'error');
+    } finally {
+      setBulkBusy(false);
+      loadActionItems();
+    }
+  };
+
+  const renderCard = (item: ActionItem, draggable: boolean) => {
+    const card = renderPlainCard(item, draggable);
+    if (!selectMode || viewMode !== 'list') return card;
+    const picked = selection.ids.includes(item.id);
+    return (
+      <div key={item.id} className={`bulk-pick${picked ? ' is-picked' : ''}`}
+        onClickCapture={(e) => {
+          if ((e.target as HTMLElement).closest('.bulk-box')) return;
+          if (e.shiftKey || e.metaKey || e.ctrlKey) { e.preventDefault(); e.stopPropagation(); setSelection((cur) => sel.click(cur, item.id, shownOrder(), { shift: e.shiftKey })); }
+        }}
+        onKeyDown={(e) => { if (e.key === 'x' && e.target === e.currentTarget) { e.preventDefault(); setSelection((cur) => sel.toggle(cur, item.id)); } }}
+        tabIndex={0}>
+        <button type="button" role="checkbox" aria-checked={picked} aria-label={`Select ${item.title}`} className="bulk-box"
+          onClick={(e) => setSelection((cur) => sel.click(cur, item.id, shownOrder(), { shift: e.shiftKey }))}>
+          {picked && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+        </button>
+        {card}
+      </div>
+    );
+  };
+
+  const renderPlainCard = (item: ActionItem, draggable: boolean) => (
     <ActionItemCard
       key={item.id}
       item={item}
@@ -669,6 +744,13 @@ function ActivityDashboard() {
             </button>
           )}
 
+          {viewMode === 'list' && (
+            <button type="button" className="nm-selbtn" aria-pressed={selectMode} onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
+              title="Select activities: Shift-click for a range, x toggles, Esc clears">
+              <CheckSquare className="w-3.5 h-3.5" />Select
+            </button>
+          )}
+
           <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} />
 
           {hasActiveFilters && (
@@ -797,6 +879,26 @@ function ActivityDashboard() {
           </div>
         )}
       </div>
+
+      {selectMode && viewMode === 'list' && selection.ids.length > 0 && (
+        <BulkActionBar
+          kind="activities"
+          count={selection.ids.length}
+          allInView={sel.allInViewSelected(selection, shownOrder())}
+          busy={bulkBusy}
+          persons={persons}
+          accounts={accounts}
+          onToggleAll={() => setSelection((cur) => sel.toggleAllInView(cur, shownOrder()))}
+          onClear={exitSelect}
+          onArchive={() => void runBulk({ action: 'archive', optimistic: (i) => ({ ...i, is_archived: true }), verb: 'Archived', undo: { action: 'unarchive' } })}
+          onUnarchive={actionItems.some((i) => selection.ids.includes(i.id) && i.is_archived)
+            ? () => void runBulk({ action: 'unarchive', optimistic: (i) => ({ ...i, is_archived: false }), verb: 'Restored' }) : undefined}
+          onAssign={(personId, remove) => void runBulk({ action: remove ? 'unassign_person' : 'assign_person', params: { person_id: personId }, verb: remove ? 'Unassigned' : 'Assigned', optimistic: (i) => i })}
+          onStatus={(status) => void runBulk({ action: 'set_status', params: { status }, verb: 'Updated', optimistic: (i) => ({ ...i, status }) })}
+          onDueDate={(due) => void runBulk({ action: 'set_due_date', params: { due_date: due }, verb: 'Updated', optimistic: (i) => ({ ...i, due_date: due ?? undefined }) })}
+          onMove={(accountId) => void runBulk({ action: 'move', params: { account_id: accountId }, verb: 'Moved', optimistic: (i) => ({ ...i, account_id: accountId }) })}
+        />
+      )}
 
       {showEditor && (
         <ActionItemEditor
