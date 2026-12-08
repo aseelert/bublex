@@ -19,6 +19,15 @@ Endpoints:
                                        protected template, none ships today; ``400`` when it is missing or wrong, nothing is changed). ``409`` when the installation is not
                                        empty, ``404`` for an unknown template, ``403`` when restore is off.
 
+    POST /api/starter/restore-backup - Body ``{"filename": "notes_YYYY-MM-DD.db[.enc]", "source": "backup", "confirm": true, "passphrase": "..."}``:
+                                       restore a backup found in the backup folder (first start, "Restore an existing database").
+    POST /api/starter/restore-upload - Multipart form ``file`` (a backup chosen on disk), ``confirm=true``, optional ``passphrase``.
+                                       The upload is limited to ``RESTORE_UPLOAD_MAX_MB`` (default 4096, ``413``), is streamed to a
+                                       private temporary file that is always removed, and is verified like any restore (``400`` and
+                                       nothing changed for a file that is not a Bublex database, a damaged one, an encrypted one
+                                       without or with a wrong passphrase). Both restore endpoints give ``409`` unless the installation is
+                                       empty, ``403`` when restore is off. The passphrase is never logged or returned.
+
 The files live in ``backend/app/starter/`` and are rebuilt with ``scripts/demo/build_starter_dbs.sh``.
 
 Related Files:
@@ -28,13 +37,16 @@ Related Files:
 """
 import json
 import logging
+import os
+import shutil
+import tempfile
 import time
 import sqlite3
 from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -42,7 +54,8 @@ from app.backup_crypto import is_encrypted_file
 from app.database import get_db
 from app.db_backup import BackupError, resolve_sqlite_path
 from app.features import is_enabled
-from app.services import restore_service
+from app import config
+from app.services import backup_service, restore_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/starter")
@@ -181,3 +194,93 @@ def load_starter(template_id: str, request: LoadRequest, db: Session = Depends(g
         raise HTTPException(status_code=400, detail=f"Nothing was changed: {exc}")
     shifted = shift_dates(live_path, (date.today() - built_on(template_id)).days) if built_on(template_id) else 0
     return {"loaded": template_id, "dates_shifted_days": shifted, "report": report}
+
+
+# ---- First start: restore an existing database (same guards as a starter: empty installation only) ----
+
+READ_CHUNK = 1024 * 1024
+
+
+class RestoreBackupRequest(BaseModel):
+    filename: str
+    source: str = "backup"
+    confirm: bool = False
+    passphrase: Optional[str] = None  # plain str so an error never echoes it
+
+
+def _guard_empty_restore(db: Session, confirm: bool) -> str:
+    """Flag on, confirmed and the installation empty. Returns the live database path."""
+    if not is_enabled(db, "backup_restore"):
+        raise HTTPException(status_code=403, detail="Restore is switched off (Settings, Admin, Features).")
+    if not confirm:
+        raise HTTPException(status_code=400, detail="Send confirm=true to restore the database")
+    live_path = resolve_sqlite_path()
+    if not is_empty_installation(restore_service.table_counts(live_path)):
+        raise HTTPException(status_code=409, detail="This installation already has data. Restoring from the first-start window is only possible into an empty one (use Settings, Backup for the rest).")
+    return live_path
+
+
+def _run_restore(db: Session, path: str, live_path: str, passphrase: Optional[str]):
+    from app.database import engine
+
+    encrypted = is_encrypted_file(path)
+    if encrypted and not passphrase:
+        raise HTTPException(status_code=400, detail="this backup is encrypted: a passphrase is required")
+    db.close()
+    try:
+        return restore_service.restore_backup(path, live_path, engine, passphrase=passphrase if encrypted else None)
+    except restore_service.RestoreFailed as exc:
+        logger.error("First-start restore failed: %s", exc)
+        raise HTTPException(status_code=500, detail=str(exc))
+    except BackupError as exc:
+        if encrypted:
+            time.sleep(1)  # slows down guessing; the message never contains the passphrase
+            raise HTTPException(status_code=400, detail="Nothing was changed: the passphrase is wrong, or the file is damaged.")
+        raise HTTPException(status_code=400, detail=f"Nothing was changed: {exc}")
+
+
+@router.post("/restore-backup")
+def restore_listed_backup(request: RestoreBackupRequest, db: Session = Depends(get_db)):
+    """Restore a backup from the backup folder into an empty installation."""
+    live_path = _guard_empty_restore(db, request.confirm)
+    from app.api.backup_settings import _backup_context
+
+    _, backup_dir, _ = _backup_context(db)
+    try:
+        path = backup_service.resolve_backup_file(request.filename, request.source, backup_dir, live_path)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Backup file not found")
+    except BackupError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return _run_restore(db, path, live_path, request.passphrase)
+
+
+@router.post("/restore-upload")
+def restore_uploaded_backup(
+    file: UploadFile = File(...),
+    confirm: bool = Form(False),
+    passphrase: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
+):
+    """Restore a backup file chosen on disk into an empty installation."""
+    live_path = _guard_empty_restore(db, confirm)
+    limit = config.RESTORE_UPLOAD_MAX_MB * 1024 * 1024
+    workdir = tempfile.mkdtemp(prefix="bublex-upload-")
+    try:
+        os.chmod(workdir, 0o700)
+        target = os.path.join(workdir, "upload.bin")  # the client's file name is never used on disk
+        size = 0
+        with open(target, "wb") as out:
+            while True:
+                block = file.file.read(READ_CHUNK)
+                if not block:
+                    break
+                size += len(block)
+                if size > limit:
+                    raise HTTPException(status_code=413, detail=f"The file is larger than the limit of {config.RESTORE_UPLOAD_MAX_MB} MB (RESTORE_UPLOAD_MAX_MB).")
+                out.write(block)
+        if not size:
+            raise HTTPException(status_code=400, detail="The file is empty.")
+        return _run_restore(db, target, live_path, passphrase)
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)

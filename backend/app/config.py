@@ -167,6 +167,8 @@ BACKUP_RETENTION_DAYS = int(os.getenv("BACKUP_RETENTION_DAYS", "7"))
 BACKUP_TIME = os.getenv("BACKUP_TIME", "02:00")  # Default: 2 AM
 # Account export/import (#113): largest .bublex-account file the import endpoints accept, in MB (413 above it)
 ACCOUNT_IMPORT_MAX_MB = int(os.getenv("ACCOUNT_IMPORT_MAX_MB", "200"))
+# Largest backup file accepted by the first-start "Restore an existing database" upload.
+RESTORE_UPLOAD_MAX_MB = int(os.getenv("RESTORE_UPLOAD_MAX_MB", "4096"))
 # Passphrase file for encrypted backups (mode 0600). Keep it OUTSIDE the backup directory: that folder
 # may be synced to cloud storage. BUBLEX_BACKUP_PASSPHRASE (environment) takes precedence over the file.
 BACKUP_KEY_FILE = os.getenv("BACKUP_KEY_FILE") or str(branding.data_path("backup.key"))
