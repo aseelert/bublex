@@ -200,3 +200,10 @@ html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-more{display:flex;align-items
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-more:hover,html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-more:focus-visible{background:var(--bx-soft)}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu-more svg{width:14px;height:14px}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-menu.bxe-tag-menu{max-height:min(380px,52vh)}
+
+/* Link chips: one line each, long titles are cut with an ellipsis (full title in the tooltip), never wrapped or overlapping */
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-links .bxe-tag.is-ghost{height:24px;min-height:24px;padding:0 10px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;gap:4px;max-width:100%;line-height:1}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-links .bxe-tag.is-ghost svg{flex:none}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-links .bxe-tag.is-link{max-width:100%}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-links .bxe-tag.is-link a{flex:1 1 auto;min-width:0;max-width:none}

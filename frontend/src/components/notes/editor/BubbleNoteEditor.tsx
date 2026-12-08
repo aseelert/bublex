@@ -711,7 +711,10 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
       </div>
 
       {showTemplates && (
-        <NoteTemplateSelector accountName={accountName || undefined} onApply={applyTemplate} onClose={() => setShowTemplates(false)} />
+        // The picker sits inside the backdrop: keep its clicks from reaching the backdrop's "close the editor" handler
+        <div role="presentation" onClick={(e) => e.stopPropagation()}>
+          <NoteTemplateSelector accountName={accountName || undefined} onApply={applyTemplate} onClose={() => setShowTemplates(false)} />
+        </div>
       )}
     </div>
   );
