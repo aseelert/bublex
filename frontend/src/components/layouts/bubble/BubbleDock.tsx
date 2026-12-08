@@ -1,11 +1,12 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRovingTabindex } from '../../../hooks/useRovingTabindex';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  BookOpen, House, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3,
+  BookOpen, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3,
 } from 'lucide-react';
 import BubbleMark from './BubbleMark';
 import { usePageTabs } from '../../../contexts/PageTabsContext';
+import { DOCK_LABELS_KEY, readDockPref, resolveDockLabels, type DockLabelsPref } from '../../../utils/onboarding/dockLabels';
 import { isOpportunitiesPath, opportunitiesDockTooltip } from '../../../utils/opportunity/staleBadge';
 
 /** Every control of the dock (own buttons and the tools that open popups). */
@@ -62,6 +63,27 @@ export default function BubbleDock(p: Props) {
   // Remember open pages: an icon brings its page back as you left it (its last address)
   const { urlFor, isKept } = usePageTabs();
 
+  // Labels next to the icons: the user's choice (remembered), else automatic on wide windows (>= 1600 px)
+  const [pref, setPref] = useState<DockLabelsPref>(() => readDockPref());
+  const [width, setWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const on = () => setWidth(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const labelled = resolveDockLabels(pref, width);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-dock-labels', labelled ? 'on' : 'off');
+    return () => root.removeAttribute('data-dock-labels');
+  }, [labelled]);
+  const toggleLabels = () => {
+    const next: DockLabelsPref = labelled ? 'off' : 'on';
+    setPref(next);
+    try { localStorage.setItem(DOCK_LABELS_KEY, next); } catch { /* private window */ }
+  };
+  const keptTip = 'the dot means this page stays open and returns as you left it';
+
   const items: DockItem[] = [
     { to: '/home', label: 'Home', icon: <House /> },
     { to: '/', label: 'Notes', icon: <NotebookPen /> },
@@ -81,9 +103,10 @@ export default function BubbleDock(p: Props) {
   ];
 
   return (
-    <nav ref={navRef} className="bx-dock" data-bubble-dock aria-label="Main navigation">
+    <nav ref={navRef} className={`bx-dock${labelled ? ' is-labelled' : ''}`} data-bubble-dock aria-label="Main navigation">
       <Link to="/home" className="bx-dock-logo" title="Bublex · Where notes become answers" aria-label="Bublex home">
         <BubbleMark size={40} />
+        {labelled && <span className="bx-dock-word">Bublex</span>}
       </Link>
       <div className="bx-dock-items">
         {items.filter((i) => i.show !== false).map((i) => {
@@ -92,16 +115,26 @@ export default function BubbleDock(p: Props) {
           return (
             <Link key={i.to} to={urlFor(i.to)} className={`bx-dock-btn${on ? ' is-on' : ''}${!on && isKept(i.to) ? ' is-kept' : ''}`} aria-current={on ? 'page' : undefined} aria-label={i.label}>
               {i.icon}
+              {labelled && <span className="bx-dock-label">{i.label}</span>}
               {!!i.badge && i.badge > 0 && (
                 <span className={`bx-dock-badge tone-${i.badgeTone ?? 'alert'}`}>{i.badge > 99 ? '99+' : i.badge}</span>
               )}
-              <span className="bx-tip">{i.tip ?? i.label}</span>
+              {(() => {
+                const kept = !on && isKept(i.to);
+                const text = `${i.tip ?? i.label}${kept ? ` (${keptTip})` : ''}`;
+                return (!labelled || text !== i.label) && <span className="bx-tip">{text}</span>;
+              })()}
             </Link>
           );
         })}
       </div>
       <div className="bx-dock-tools">
         {p.tools}
+        <button type="button" className="bx-dock-btn" aria-label={labelled ? 'Hide labels' : 'Show labels'} aria-pressed={labelled} onClick={toggleLabels}>
+          {labelled ? <PanelLeftClose /> : <PanelLeftOpen />}
+          {labelled && <span className="bx-dock-label">Hide labels</span>}
+          {!labelled && <span className="bx-tip">Show labels</span>}
+        </button>
         {/* The Mac app window has no browser toolbar, so it gets its own reload (also ⌘R). */}
         {isNativeApp() && (
           <button type="button" className="bx-dock-btn" aria-label="Refresh" onClick={() => window.location.reload()}>
@@ -111,7 +144,8 @@ export default function BubbleDock(p: Props) {
         )}
         <Link to={urlFor('/settings')} className={`bx-dock-btn${isActive('/settings') ? ' is-on' : !isActive('/settings') && isKept('/settings') ? ' is-kept' : ''}`} aria-label="Settings">
           <Settings />
-          <span className="bx-tip">Settings</span>
+          {labelled && <span className="bx-dock-label">Settings</span>}
+          {(!labelled || (!isActive('/settings') && isKept('/settings'))) && <span className="bx-tip">{!isActive('/settings') && isKept('/settings') ? `Settings (${keptTip})` : 'Settings'}</span>}
         </Link>
         <Link
           to="/settings?section=about"
@@ -123,7 +157,7 @@ export default function BubbleDock(p: Props) {
             <b>Made by Alexander Seelert</b>
             <i>Where notes become answers</i>
           </span>
-          {p.updateDot && <span className="bx-dock-update" />}
+          {p.updateDot && <span className="bx-dock-update" title="A new version is available" />}
         </Link>
       </div>
     </nav>

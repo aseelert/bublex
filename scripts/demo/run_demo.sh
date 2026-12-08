@@ -2,6 +2,7 @@
 # Run a separate DEMO instance of Bublex with the fictional example data.
 #
 #   scripts/demo/run_demo.sh fresh        wipe the demo data, start backend + frontend, seed the example data, print the URL
+#   scripts/demo/run_demo.sh fresh --empty  same, but no example data: an EMPTY instance to check the empty states
 #   scripts/demo/run_demo.sh start        start the existing demo data again (no reseed)
 #   scripts/demo/run_demo.sh screenshots  take the documentation screenshots into docs/assets/screenshots (+ manifest.json)
 #   scripts/demo/run_demo.sh status       show whether the demo backend and frontend run
@@ -86,8 +87,12 @@ case "${1:-}" in
     rm -rf "${DEMO_DIR}"
     mkdir -p "${DEMO_DIR}"
     start_backend
-    echo "Seeding the example data (takes a minute) ..."
-    "${PY}" "${ROOT}/scripts/demo/seed_example.py" --api "http://127.0.0.1:${BACKEND_PORT}/api" --db "${DEMO_DIR}/notes.db" --demo --wait-index "${WAIT_INDEX}"
+    if [[ "${2:-}" == "--empty" ]]; then
+      echo "Empty demo instance: no example data seeded (for checking empty states)."
+    else
+      echo "Seeding the example data (takes a minute) ..."
+      "${PY}" "${ROOT}/scripts/demo/seed_example.py" --api "http://127.0.0.1:${BACKEND_PORT}/api" --db "${DEMO_DIR}/notes.db" --demo --wait-index "${WAIT_INDEX}"
+    fi
     start_frontend
     echo "Demo ready: http://127.0.0.1:${FRONTEND_PORT}   (backend http://127.0.0.1:${BACKEND_PORT}, data ${DEMO_DIR})"
     ;;

@@ -47,4 +47,6 @@ curl -X POST http://localhost:8000/api/starter/example/load \
 
 `409` means the installation already has data, `403` that restore is switched off. There is no MCP tool for this: an assistant cannot replace a database.
 
+**For maintainers:** `scripts/demo/run_demo.sh fresh --empty` starts the demo instance without any data, to check the empty states of every page.
+
 **For maintainers:** the file is `backend/app/starter/example.db` with `meta.json`. Rebuild it with `scripts/demo/build_starter_dbs.sh`; it runs on a separate temporary backend (port 8101, its own database), so your real data is never touched. Older starter files keep working after a database change, because loading runs the normal database updates.

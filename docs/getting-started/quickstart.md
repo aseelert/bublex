@@ -15,7 +15,12 @@ On the very first start Bublex asks how you want to begin:
 ![Home with the example data](../assets/screenshots/home.png)
 *Home: today at a glance, quick capture and your accounts as bubbles.*
 
-Starting empty? Create your first account:
+Starting empty? Home shows a **Getting started** card with five steps: add your first account, write your first note, connect the AI (it checks that Ollama answers and has models), load the Example data, and connect an MCP client (tick that one yourself). The steps tick themselves as you go, and the small **x** on the card hides it for good.
+
+![Getting started card on an empty Home](../assets/screenshots/home-getting-started.png)
+*The Getting started card on an empty installation.*
+
+Create your first account:
 
 1. Open **Settings** (the gear at the bottom of the dock on the left) and choose **Accounts**.
 2. Click **New account**, type a name, pick an icon and a colour if you like, and click **Create**.
