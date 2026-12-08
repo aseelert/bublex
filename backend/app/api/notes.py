@@ -268,6 +268,11 @@ def _get_account_person_strings(account: AccountModel) -> List[str]:
 
 
 def _upsert_note_embedding(note: NoteModel, account: AccountModel):
+    """Index one note (thin wrapper; the work is in ``_upsert_note_embedding_impl``)."""
+    return _upsert_note_embedding_impl(note, account)
+
+
+def _upsert_note_embedding_impl(note: NoteModel, account: AccountModel):
     """
     Generate and upsert embeddings for a note in Milvus.
     
@@ -278,6 +283,12 @@ def _upsert_note_embedding(note: NoteModel, account: AccountModel):
     
     The note parameter should be the NoteModel instance with all relationships loaded.
     """
+    if note.is_sensitive:
+        # Sensitive notes are never embedded: vectors feed the AI context and may reach
+        # external providers. Remove anything a former, non-sensitive state left behind.
+        MilvusService().delete_embeddings([note.id])
+        logger.info(f"Note {note.id} is sensitive: not embedded, vectors removed")
+        return
     embedding_service = EmbeddingService()
     milvus_service = MilvusService()
     logger.info(f"Starting embedding upsert for note {note.id} (title: {note.title[:50] if note.title else 'N/A'})")
@@ -1206,6 +1217,8 @@ def sensitive_note(note_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(db_note)
 
+    # Sensitive notes are not embedded: drop the vectors and leave the indexing queue.
+    forget_notes([note_id])
     logger.info(f"Marked note {note_id} as sensitive")
 
     return {
@@ -1246,6 +1259,8 @@ def unsensitive_note(note_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(db_note)
 
+    # Now a normal note: index it (in the background).
+    schedule_note_embedding(note_id, db)
     logger.info(f"Unmarked note {note_id} as sensitive")
 
     return {

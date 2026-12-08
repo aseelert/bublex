@@ -21,7 +21,8 @@ What a sensitive note means elsewhere:
 
 - Lists, search results and Today show the **title only**.
 - The AI summary and its file list are blurred until you reveal the note.
-- AI features across notes, reports and MCP clients never get its text.
+- AI features across notes, reports and MCP clients never get its text. A sensitive note is not even indexed for the meaning search: its vectors are removed when you mark it, and it is indexed again when you remove the mark. In the AI chat a sensitive note is skipped, also when you select it yourself.
+- Search still finds it by title and words (see [Search](search.md)); only the search by meaning does not.
 - A PDF export contains the title and details only.
 - An account file exports it only when you choose to, and then always encrypted. See [Account export and import](account-export-import.md).
 

@@ -411,6 +411,10 @@ class QueryService:
                 if filtered_count > 0:
                     logger.info(f"Filtered out {filtered_count} results below threshold {similarity_threshold}")
 
+        # Sensitive notes never reach the prompt, even when the user selected them or when
+        # an old vector of a note that became sensitive is still in the index.
+        search_results = self._without_sensitive(search_results)
+
         # Filter out archived notes if include_archived is False
         if not include_archived and search_results:
             # Get note IDs from search results
@@ -494,6 +498,22 @@ class QueryService:
 
     SELECTED_NOTES_LIMIT = 50
 
+    def _without_sensitive(self, chunks: List[Dict]) -> List[Dict]:
+        """Drop chunks of sensitive notes (they are kept out of the AI context)."""
+        note_ids = {c.get("note_id") for c in chunks if c.get("note_id") is not None}
+        if not note_ids:
+            return chunks
+        hidden = {
+            row[0]
+            for row in self.db.query(NoteModel.id)
+            .filter(NoteModel.id.in_(note_ids), NoteModel.is_sensitive.is_(True))
+            .all()
+        }
+        if not hidden:
+            return chunks
+        logger.info(f"Left {len(hidden)} sensitive note(s) out of the AI context")
+        return [c for c in chunks if c.get("note_id") not in hidden]
+
     def _chunks_for_selected_notes(self, selected_note_ids: List[int]) -> List[Dict]:
         """All indexed chunks of the selected notes, in the order they were picked.
 
@@ -516,7 +536,7 @@ class QueryService:
             else:
                 missing.append(int(note_id))
         if missing:
-            for note in self.db.query(NoteModel).filter(NoteModel.id.in_(missing)).all():
+            for note in self.db.query(NoteModel).filter(NoteModel.id.in_(missing), NoteModel.is_sensitive.is_(False)).all():
                 account = self.db.query(AccountModel).filter(AccountModel.id == note.account_id).first()
                 out.append({
                     "note_id": note.id,

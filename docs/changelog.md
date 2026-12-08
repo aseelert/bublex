@@ -87,6 +87,7 @@ Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 
 ### Fixed
 
+- **Sensitive notes are kept out of the AI.** A sensitive note is no longer embedded (no vectors in the search index), its vectors are removed the moment you mark it sensitive and when Bublex starts (one-time clean-up of vectors stored earlier), and it is indexed again when you remove the mark. Chat and AI questions never put a sensitive note in the prompt, also when you select it by hand (a selected sensitive note is skipped). Search by title and full text, lineage and MCP work as before; only the meaning search (semantic part of hybrid) no longer finds them. API and MCP tool schemas unchanged. No database change (no migration), no feature flag: this closes a privacy gap, so it is always on.
 - Test: the sensitive-search test looked for the number 37, which could also appear in a timestamp and failed at random in CI; it now uses a word that cannot. No app change.
 
 ## [2.0.1] - 2026-12-03 (the commit tagged v2.0.1)
