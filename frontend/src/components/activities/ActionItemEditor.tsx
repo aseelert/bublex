@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, FileText, Search, Sparkles, Eye, EyeOff, Plus, CheckCircle2, Circle, Clock, XCircle, Building2, Globe, Archive, ArchiveRestore } from 'lucide-react';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import AiBubbles from '../common/AiBubbles';
@@ -27,6 +27,7 @@ import NotePreviewDialog from './NotePreviewDialog';
 import { highlightProductNames, highlightDates, highlightEmails, highlightLinks, type ProductHighlight } from '../../utils/formatting';
 import { getProductHighlights } from '../../services/api';
 import ModalDialog from '../common/ModalDialog';
+import { EDIT_CONFLICT_MESSAGE, EDIT_CONFLICT_TITLE, parseEditConflict, withExpectedUpdatedAt, type EditConflict } from '../../utils/editConflict';
 import BubbleActionItemEditor from './BubbleActionItemEditor';
 import BxSelect from '../common/BxSelect';
 
@@ -49,7 +50,9 @@ interface ActionItemEditorProps {
     due_time?: string | null;
     due_end_time?: string | null;
     include_in_calendar?: boolean;
-  }) => Promise<void>;
+    /** Optimistic locking: the updated_at this editor loaded (only for a saved activity). */
+    expected_updated_at?: string;
+  }) => Promise<unknown>;
   onClose: () => void;
   /** Called after the activity was archived or unarchived from the editor, so the caller can refresh its list. */
   onArchiveChange?: (item: ActionItem) => void | Promise<void>;
@@ -97,6 +100,10 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
   const dueMode = allDay ? 'date' : 'range';
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Optimistic locking: updated_at this editor last saw; null = do not check (new activity or after "Keep my version").
+  const lockBaseRef = useRef<string | null>(item?.updated_at ?? null);
+  const [editConflict, setEditConflict] = useState<EditConflict<ActionItem> | null>(null);
+  useEffect(() => { lockBaseRef.current = item?.updated_at ?? null; }, [item?.updated_at, item?.id]);
   
   const featureEnabled = useFeatureFlags();
   const allowNoAccount = featureEnabled('accountless_activities');
@@ -137,8 +144,8 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
   // Product highlights for description preview
   const [productHighlights, setProductHighlights] = useState<ProductHighlight[]>([]);
 
-  useEffect(() => {
-    if (item) {
+  const fillFrom = (item: ActionItem) => {
+    {
       setAccountId(item.account_id);
       setSelectedNoteIds(item.note_ids || []);
       setSelectedPersonIds(item.assigned_person_ids || []);
@@ -155,7 +162,23 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
       setDueEndTime((item.due_end_time || '').slice(0, 5) || (start ? addMinutes(start, DEFAULT_EVENT_MINUTES) : ''));
       setInCalendar(item.include_in_calendar !== false);
     }
-  }, [item]);
+  };
+  useEffect(() => { if (item) fillFrom(item); }, [item]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Conflict dialog: "Reload" takes the stored version into the form, "Keep my version" saves over it.
+  const reloadAfterConflict = () => {
+    const current = editConflict?.current;
+    setEditConflict(null);
+    if (!current) return;
+    fillFrom(current);
+    lockBaseRef.current = current.updated_at ?? null;
+    setSavedState(null); // the form now equals the stored activity: not dirty
+  };
+  const overwriteAfterConflict = () => {
+    lockBaseRef.current = null;
+    setEditConflict(null);
+    void handleSave(false);
+  };
 
   // Unsaved-input guard (#156): snapshot of the form once it has been filled from `item`.
   const formState = JSON.stringify([accountId, selectedNoteIds, selectedPersonIds, selectedCustomerIds, title, description, status, dueDate, allDay, dueTime, dueEndTime]);
@@ -424,7 +447,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     setLoading(true);
     setErrorMessage(null);
     try {
-      await onSave({
+      const saved = await onSave(withExpectedUpdatedAt({
         account_id: targetAccountId,
         note_ids: selectedNoteIds.length > 0 ? selectedNoteIds : undefined,
         title: title.trim(),
@@ -435,12 +458,19 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
         due_date: dueDate || null,  // null clears an existing date
         include_in_calendar: inCalendar,
         ...(dueDate ? dueTimesFor(dueMode, dueTime, dueEndTime) : { due_time: null, due_end_time: null }),
-      });
+      }, item ? lockBaseRef.current : null));
+      // The next save of this open editor builds on what was just stored.
+      lockBaseRef.current = item ? ((saved as { updated_at?: string } | undefined)?.updated_at ?? null) : null;
       setSavedState(formState);
       if (closeAfterSave) {
         onClose();
       }
     } catch (error) {
+      const conflict = parseEditConflict<ActionItem>(error);
+      if (conflict) {
+        setEditConflict(conflict);
+        return;
+      }
       setErrorMessage('Failed to save action item.');
     } finally {
       setLoading(false);
@@ -461,6 +491,18 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
 
   const dialogs = (
     <>
+    {editConflict && (
+      <ModalDialog
+        title={EDIT_CONFLICT_TITLE}
+        message={EDIT_CONFLICT_MESSAGE}
+        confirmLabel="Keep my version"
+        onConfirm={overwriteAfterConflict}
+        secondaryLabel="Reload"
+        onSecondary={reloadAfterConflict}
+        cancelLabel="Cancel"
+        onCancel={() => setEditConflict(null)}
+      />
+    )}
     {dialogClose.confirming && (
       <UnsavedChangesDialog
         onSaveAndClose={dialogClose.saveAndClose}

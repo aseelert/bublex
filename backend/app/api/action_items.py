@@ -5,11 +5,18 @@
 empty entries ignored, non-integers answer 422), ``status``, ``due_date_from`` / ``due_date_to``,
 ``include_archived`` / ``archived``, ``include_private`` (activities of personal accounts, hidden in cross-account lists by default),
 ``order_by`` (position | due_date | created_at), ``skip`` / ``limit``.
+
+``PUT /api/action-items/{id}`` accepts an optional body field ``expected_updated_at`` (the updated_at the
+client loaded). A different stored value answers 409 with
+``detail = {code: "edit_conflict", message, current_updated_at, current: <activity>}`` and changes
+nothing; absent = last write wins (old behaviour).
 """
 import logging
 from typing import List, Optional
-from datetime import date
+from datetime import date, datetime
 
+from fastapi.encoders import jsonable_encoder
+from app.services.optimistic_lock import EditConflict, check_expected
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_, and_
@@ -413,6 +420,22 @@ def update_action_item(
     if not db_action_item:
         raise HTTPException(status_code=404, detail="Action item not found")
 
+    # Optimistic locking: refuse when the activity changed since the client loaded it.
+    try:
+        check_expected(action_item_update.expected_updated_at, db_action_item.updated_at)
+    except EditConflict as conflict:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "edit_conflict",
+                "message": str(conflict),
+                "current_updated_at": conflict.current_updated_at,
+                "current": jsonable_encoder(get_action_item(action_item_id, db)),
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
     # Handle account_id change if provided
     if "account_id" in action_item_update.model_dump(exclude_unset=True):
         new_account_id = action_item_update.account_id
@@ -446,7 +469,7 @@ def update_action_item(
         customer_ids = action_item_update.customer_ids
 
     # Update fields (excluding note_ids, assigned_person_ids, customer_ids, and account_id which was handled above)
-    update_data = action_item_update.model_dump(exclude_unset=True, exclude={"note_ids", "assigned_person_ids", "customer_ids", "account_id", "is_archived"})
+    update_data = action_item_update.model_dump(exclude_unset=True, exclude={"note_ids", "assigned_person_ids", "customer_ids", "account_id", "is_archived", "expected_updated_at"})
     new_status = update_data.pop("status", None)
     if update_data.get("include_in_calendar", True) is None:
         update_data.pop("include_in_calendar")  # a boolean cannot be cleared
@@ -512,6 +535,11 @@ def update_action_item(
             db_action_item.assigned_customers = _load_customers_or_404(customer_ids, db)
         else:
             db_action_item.assigned_customers = []
+
+    if action_item_update.model_dump(exclude_unset=True, exclude={"is_archived", "expected_updated_at"}):
+        # The column default has whole-second precision; a finer stamp lets two edits in the same
+        # second be told apart (optimistic locking). Archiving alone leaves updated_at untouched.
+        db_action_item.updated_at = datetime.utcnow()
 
     db.commit()
     if archive_flag is not None and archive_flag != bool(db_action_item.is_archived):

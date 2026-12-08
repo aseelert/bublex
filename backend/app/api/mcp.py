@@ -37,6 +37,7 @@ from app.services.action_item_status import set_status
 from app.services.archive_filter import apply_archive_flags, exclude_archived_accounts, exclude_personal_accounts
 from app.services.person_filter import parse_person_ids
 from app.services import content_guidelines
+from app.services.optimistic_lock import EditConflict, check_expected
 from app.api.mcp_manage import MANAGE_HANDLERS, MANAGE_TOOLS, _duplicates
 from app.api.mcp_personal_sources import PERSONAL_SOURCES_HANDLERS, PERSONAL_SOURCES_TOOLS
 from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
@@ -324,6 +325,7 @@ TOOLS: List[Dict[str, Any]] = [
                 "assigned_person_ids": {"type": "array", "items": {"type": "integer"}},
                 "customer_ids": {"type": "array", "items": {"type": "integer"}},
                 "tags": {"type": "array", "items": {"type": "string"}},
+                "expected_updated_at": {"type": "string", "description": "Optimistic locking (optional): the updated_at you read. If the record changed since, nothing is written and the result is an error (isError) with the current updated_at; read it again and retry. Leave out to overwrite."},
             },
             ["note_id"],
         ),
@@ -367,6 +369,7 @@ TOOLS: List[Dict[str, Any]] = [
                 "note_ids": {"type": "array", "items": {"type": "integer"}},
                 "assigned_person_ids": {"type": "array", "items": {"type": "integer"}},
                 "customer_ids": {"type": "array", "items": {"type": "integer"}},
+                "expected_updated_at": {"type": "string", "description": "Optimistic locking (optional): the updated_at you read. If the record changed since, nothing is written and the result is an error (isError) with the current updated_at; read it again and retry. Leave out to overwrite."},
             },
             ["action_item_id"],
         ),
@@ -1087,6 +1090,7 @@ def _snapshot_version(db: Session, note: NoteModel, args: Dict[str, Any]) -> Non
 
 def _update_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     args = dict(args)
+    _check_expected_note(db, args)
     # A new event goes on top of the note, newest first (content_guidelines.insert_update)
     update = args.pop("add_update", None)
     source = args.pop("update_source", None)
@@ -1113,10 +1117,18 @@ def _update_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
+def _check_expected_note(db: Session, args: Dict[str, Any]) -> None:
+    expected = args.get("expected_updated_at")
+    if expected:
+        current = db.query(NoteModel.updated_at).filter(NoteModel.id == args.get("note_id")).scalar()
+        check_expected(expected, current)
+
+
 def _update_note_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     note = _note_query(db).filter(NoteModel.id == args["note_id"]).first()
     if not note:
         raise ValueError("Note not found")
+    check_expected(args.get("expected_updated_at"), note.updated_at)
     if "title" in args and not str(args["title"]).strip():
         raise ValueError("title cannot be empty")
     _snapshot_version(db, note, args)
@@ -1208,6 +1220,9 @@ def _create_action_item_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]
 
 def _update_action_item(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     args = dict(args)
+    expected = args.get("expected_updated_at")
+    if expected:
+        check_expected(expected, db.query(ActionItemModel.updated_at).filter(ActionItemModel.id == args.get("action_item_id")).scalar())
     formatting_notes = _apply_formatting(args, content_guidelines.ACTIVITY, "description")
     result = _update_action_item_row(db, args)
     if formatting_notes:
@@ -1219,6 +1234,7 @@ def _update_action_item_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]
     item = _action_query(db).filter(ActionItemModel.id == args["action_item_id"]).first()
     if not item:
         raise ValueError("Action item not found")
+    check_expected(args.get("expected_updated_at"), item.updated_at)
     if "title" in args:
         title = str(args["title"]).strip()
         if not title:
@@ -1253,6 +1269,8 @@ def _update_action_item_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]
         _set_action_people(db, item, args.get("assigned_person_ids") or [])
     if "customer_ids" in args:
         item.assigned_customers = _customers(db, args.get("customer_ids"))
+    if set(args) - {"action_item_id", "is_archived", "expected_updated_at"}:
+        item.updated_at = datetime.utcnow()  # finer than the column default, see optimistic_lock
     db.commit()
     if "is_archived" in args and bool(args["is_archived"]) != bool(item.is_archived):
         set_archived(db, item.id, bool(args["is_archived"]))
@@ -1495,6 +1513,16 @@ def _handle(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             db = SessionLocal()
             try:
                 tool_result = handler(db, params.get("arguments") or {})
+            except EditConflict as conflict:
+                # Tool-level error (isError), not a protocol error: the model can read it and retry.
+                if is_notification:
+                    return None
+                text = str(conflict)
+                return _result(request_id, {
+                    "content": [{"type": "text", "text": text}],
+                    "structuredContent": {"error": "edit_conflict", "message": text, "current_updated_at": conflict.current_updated_at},
+                    "isError": True,
+                })
             finally:
                 db.close()
             return None if is_notification else _result(request_id, _content(tool_result))

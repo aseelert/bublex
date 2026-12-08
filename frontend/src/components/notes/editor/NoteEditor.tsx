@@ -17,6 +17,7 @@ import { uploadImage, getImageUrl, uploadFile, getNoteImages, setImageVectorize,
 
 // File types accepted by the editor attachment uploader (mirrors the rail).
 const EDITOR_FILE_ACCEPT = '.pdf,.docx,.pptx,.xlsx,.txt,.csv,.md,.html,.htm,.json,.vtt,.srt,image/*';
+import { EDIT_CONFLICT_MESSAGE, EDIT_CONFLICT_TITLE } from '../../../utils/editConflict';
 import ModalDialog from '../../common/ModalDialog';
 import UnsavedChangesDialog from '../../common/UnsavedChangesDialog';
 import { useDialogClose, useEscapeClose } from '../../../hooks/useDialogClose';
@@ -1561,6 +1562,19 @@ function NoteEditor(props: NoteEditorProps) {
           onUseExisting={logic.duplicatePrompt.useExisting}
           onCreateAnyway={logic.duplicatePrompt.createAnyway}
           onCancel={logic.cancelDuplicatePrompt}
+        />
+      )}
+
+      {logic.editConflict && (
+        <ModalDialog
+          title={EDIT_CONFLICT_TITLE}
+          message={EDIT_CONFLICT_MESSAGE}
+          confirmLabel="Keep my version"
+          onConfirm={logic.overwriteAfterConflict}
+          secondaryLabel="Reload"
+          onSecondary={logic.reloadAfterConflict}
+          cancelLabel="Cancel"
+          onCancel={logic.dismissEditConflict}
         />
       )}
 

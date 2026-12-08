@@ -69,6 +69,8 @@ class NoteUpdate(BaseModel):
     assigned_person_ids: Optional[List[int]] = None
     customer_ids: Optional[List[int]] = None
     tags: Optional[List[str]] = None
+    # Optimistic locking: the updated_at the client loaded. A different stored value gives 409.
+    expected_updated_at: Optional[str] = None
 
 
 class Note(NoteBase):

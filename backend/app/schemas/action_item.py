@@ -60,6 +60,7 @@ class ActionItemUpdate(BaseModel):
     note_ids: Optional[List[int]] = None  # Multiple notes support
     position: Optional[int] = None
     is_archived: Optional[bool] = None  # Archive/unarchive (archived_at is maintained by the API)
+    expected_updated_at: Optional[str] = None  # Optimistic locking: the updated_at the client loaded; a different stored value gives 409
 
 
 class Person(BaseModel):
