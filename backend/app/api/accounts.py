@@ -451,6 +451,12 @@ def update_account(
         exclude_unset=True, exclude={"cluster_ids", "assigned_person_ids", "assigned_customer_ids"}
     )
 
+    # Indexed metadata (name, personal flag) is part of every chunk: a change re-indexes the account's notes.
+    reindex_needed = any(
+        field in update_data and update_data[field] != getattr(db_account, field, None)
+        for field in ("name", "is_personal")
+    ) or assigned_persons_provided
+
     # Update fields
     for field, value in update_data.items():
         setattr(db_account, field, value)
@@ -505,6 +511,10 @@ def update_account(
 
     db.commit()
     db.refresh(db_account)
+    if reindex_needed:
+        from app.services.embedding_queue import note_ids_of_account, requeue_notes
+
+        requeue_notes(db, note_ids_of_account(db, account_id))
 
     # Load relationships
     db.refresh(db_account, ["assigned_persons", "assigned_customers", "clusters"])

@@ -145,11 +145,16 @@ def update_person(
         raise HTTPException(status_code=404, detail="Person not found")
 
     update_data = person_update.model_dump(exclude_unset=True)
+    renamed = any(f in update_data and update_data[f] != getattr(db_person, f, None) for f in ("name", "role_id", "role_type"))
     for field, value in update_data.items():
         setattr(db_person, field, value)
 
     db.commit()
     db.refresh(db_person)
+    if renamed:  # the name and role are part of the indexed text of the person's notes
+        from app.services.embedding_queue import note_ids_of_person, requeue_notes
+
+        requeue_notes(db, note_ids_of_person(db, person_id))
     return db_person
 
 
@@ -161,8 +166,12 @@ def delete_person(person_id: int, db: Session = Depends(get_db)):
     if not db_person:
         raise HTTPException(status_code=404, detail="Person not found")
 
+    from app.services.embedding_queue import note_ids_of_person, requeue_notes
+
+    affected = note_ids_of_person(db, person_id)  # read before the links are gone
     db.delete(db_person)
     db.commit()
+    requeue_notes(db, affected)
     return None
 
 

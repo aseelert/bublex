@@ -4,6 +4,7 @@ import { Search, Tag, Calendar, Users, X, Building2, Clock, Layers, Sparkles, Fi
 import { searchNotes, getAccounts, getAllTags, getProductHighlights, getUserPreferences, updateUserPreferences, type ProductHighlight } from '../../services/api';
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
+import VectorPauseBanner from '../common/VectorPauseBanner';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import type { SearchResult, Account, MeetingType } from '../../types';
 import TopNav from '../common/TopNav';
@@ -521,6 +522,7 @@ function SearchView() {
               <p className="text-sm text-apple-gray-500 mt-1 mb-4">
                 Find anything across your accounts by words, meaning or tag. Results appear while you type.
               </p>
+              <VectorPauseBanner className="mb-4" />
 
               <div className="sv-field sv-sticky flex items-center gap-2 p-1.5 bg-surface rounded-2xl border border-apple-gray-200 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
                 <Search className="w-5 h-5 text-apple-gray-400 ml-3 flex-shrink-0" />

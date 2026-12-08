@@ -32,8 +32,11 @@ Filters only (no query): every matching note, newest change first (the limit app
 Hybrid Search Flow:
     1. Filter notes in SQLite (account, tags, types, recency, archived)
     2. Rank the filtered notes with FTS5 (app/services/fts_service.py); filler words are dropped
-    3. Embed the query and rank the filtered notes by best chunk cosine score (>= SEARCH_MIN_SCORE)
-    4. Keep only meaning hits within SEARCH_MEANING_MARGIN of the best score (only MEANING_WEAK_LIMIT when
+    2b. While the embedding model has changed and the index is not rebuilt (GET /api/index/health ->
+        vector_search_paused) the meaning side is skipped: keyword-only results, never old vectors
+        compared with a new-model query.
+    3. Embed the query and rank the filtered notes by best chunk cosine score (>= the minimum score of the embedding model, SEARCH_MIN_SCORE unless SEARCH_SCORES_BY_MODEL sets one)
+    4. Keep only meaning hits within the margin (SEARCH_MEANING_MARGIN or the model's own) of the best score (only MEANING_WEAK_LIMIT when
        even the best is below MEANING_WEAK_BEST); for queries of 2+ words keyword-only hits must
        contain every word when any note does, else at least half of the words
     5. Fuse both rankings with reciprocal-rank fusion (app/services/hybrid_search.py)
@@ -74,7 +77,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 import logging
 
-from app.config import SEARCH_MEANING_MARGIN, SEARCH_MIN_SCORE
+from app.config import score_thresholds
+from app.services.embedding_queue import configured_embedding_model
+from app.services.vector_state import vector_search_paused
 from app.database import get_db
 from app.models.note import Note as NoteModel, NoteTag
 from app.services.note_redaction import redact_note_fields
@@ -88,7 +93,7 @@ from app.services.search_snippet import make_snippet, matched_terms, query_terms
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-# Meaning hits must score within SEARCH_MEANING_MARGIN of the best similarity of the query.
+# Meaning hits must score within the margin (config.score_thresholds) of the best similarity of the query.
 # When even the best similarity is below this, the meaning side only "guesses": keep a few hits.
 MEANING_WEAK_BEST = 0.55
 MEANING_WEAK_LIMIT = 8
@@ -184,11 +189,23 @@ def _like_ranking(notes: List[NoteModel], query: str) -> List[int]:
     return [note_id for _, note_id in hits]
 
 
-def _vector_hits(query: str, account_ids: List[int], allowed_ids: set, limit: int) -> dict:
-    """Best chunk per note from Milvus (score >= SEARCH_MIN_SCORE), restricted to allowed_ids.
+def _vector_hits(
+    query: str,
+    account_ids: List[int],
+    allowed_ids: set,
+    limit: int,
+    include_archived: bool = False,
+    include_private: bool = False,
+    min_score: Optional[float] = None,
+) -> dict:
+    """Best chunk per note from Milvus (score >= the model's minimum), restricted to allowed_ids.
 
+    ``is_archived`` / ``is_personal`` go into the Milvus filter expression so the limit is spent
+    on notes that can be shown; ``allowed_ids`` stays as the exact final filter.
     Returns {} when embedding or Milvus is unavailable so hybrid search degrades to keywords.
     """
+    if min_score is None:
+        min_score = score_thresholds(configured_embedding_model())["min"]
     try:
         query_embedding = EmbeddingService().generate_embedding(query)
         results = MilvusService().search(
@@ -196,6 +213,8 @@ def _vector_hits(query: str, account_ids: List[int], allowed_ids: set, limit: in
             account_ids=account_ids or None,
             limit=max(limit * 3, 30),
             output_fields=["note_id", "chunk_text"],
+            is_archived=None if include_archived else False,
+            is_personal=None if (include_private or account_ids) else False,
         )
     except Exception as exc:  # noqa: BLE001 - any embedding/Milvus failure just drops the vector side
         logger.warning("Hybrid search: vector side unavailable, using keywords only (%s)", exc)
@@ -204,7 +223,7 @@ def _vector_hits(query: str, account_ids: List[int], allowed_ids: set, limit: in
     for result in results:
         note_id = result.get("note_id")
         score = result.get("score", 0.0)
-        if note_id not in allowed_ids or score < SEARCH_MIN_SCORE:
+        if note_id not in allowed_ids or score < min_score:
             continue
         if note_id not in hits or score > hits[note_id]["score"]:
             hits[note_id] = {"score": score, "chunk_text": result.get("chunk_text") or ""}
@@ -384,13 +403,21 @@ def run_search(
             keyword_ids = [nid for nid, _ in keyword] if keyword is not None else _like_ranking(notes, text)
         else:
             keyword_ids = _fulltext_ranking(notes, text, terms)
-    if search_type in ("hybrid", "semantic"):
-        vector = _vector_hits(text, list(account_ids or []), allowed_ids, _vector_limit(limit, len(allowed_ids)))
+    thresholds = score_thresholds(configured_embedding_model())
+    if search_type in ("hybrid", "semantic") and vector_search_paused(db):
+        # The embedding model changed and the index still holds the old model's vectors:
+        # comparing them with a new-model query would rank noise. Keywords only until the reindex is done.
+        logger.info("Search: embedding model changed, vector index not rebuilt yet; using keywords only")
+    elif search_type in ("hybrid", "semantic"):
+        vector = _vector_hits(
+            text, list(account_ids or []), allowed_ids, _vector_limit(limit, len(allowed_ids)),
+            include_archived=include_archived, include_private=include_private, min_score=thresholds["min"],
+        )
         if vector:
             # Only notes close to the best similarity count as "same meaning"; otherwise every note
             # above the similarity floor joins the list and buries the real hits.
             best = max(hit["score"] for hit in vector.values())
-            vector = {nid: hit for nid, hit in vector.items() if hit["score"] >= best - SEARCH_MEANING_MARGIN}
+            vector = {nid: hit for nid, hit in vector.items() if hit["score"] >= best - thresholds["margin"]}
             if best < MEANING_WEAK_BEST:
                 keep = sorted(vector, key=lambda nid: vector[nid]["score"], reverse=True)[:MEANING_WEAK_LIMIT]
                 vector = {nid: vector[nid] for nid in keep}

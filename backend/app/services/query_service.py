@@ -43,8 +43,11 @@ Context Formatting:
     - Meeting participants, opportunities
 
 Similarity Thresholds:
-    - Default: SEARCH_MIN_SCORE (cosine score, see app/config.py)
+    - Default: SEARCH_MIN_SCORE (cosine score, see app/config.py), or the value of the
+      configured embedding model from SEARCH_SCORES_BY_MODEL (config.score_thresholds)
     - Team/person queries: SEARCH_MIN_SCORE_TEAM (more lenient)
+    While the embedding model has changed and the index is not rebuilt, content questions use
+    the keyword index only (vector_state.vector_search_paused).
     When even the best result scores below the threshold, no results are returned
 """
 import re
@@ -57,9 +60,11 @@ from sqlalchemy.orm import Session
 from app.models.account import Account as AccountModel
 from app.models.note import Note as NoteModel, NoteAssignment
 from app.models.person import Person as PersonModel
-from app.config import SEARCH_MIN_SCORE, SEARCH_MIN_SCORE_TEAM
+from app.config import score_thresholds
 from app.services.milvus_service import MilvusService
 from app.services.embedding_service import EmbeddingService
+from app.services.embedding_queue import configured_embedding_model
+from app.services.vector_state import vector_search_paused
 
 logger = logging.getLogger(__name__)
 
@@ -352,6 +357,11 @@ class QueryService:
                     # If no results found, return empty to indicate tag not found
                     search_results = []
         else:
+            # Embedding model changed and the index not rebuilt yet: old vectors are not comparable
+            # with a new-model query, so the chat answers from keyword matches (FTS) only.
+            if vector_search_paused(self.db):
+                logger.info("Chat search: vector index is being rebuilt for a new embedding model; keyword-only")
+                return self._keyword_content_results(query, account_id, selected_note_ids, include_archived, include_private)
             # Generate embedding for query
             try:
                 query_embedding = self.embedding_service.generate_embedding(query)
@@ -365,6 +375,8 @@ class QueryService:
                 query_embedding,
                 account_id=account_id,
                 limit=10,
+                is_archived=None if include_archived else False,
+                is_personal=None if (include_private or account_id is not None) else False,
                 output_fields=[
                     "note_id",
                     "chunk_index",
@@ -398,9 +410,10 @@ class QueryService:
 
             # Drop results when similarity is too weak for this query. Scores are cosine
             # similarity in [0, 1] (higher = better); thresholds come from app/config.py.
-            similarity_threshold = SEARCH_MIN_SCORE
+            thresholds = score_thresholds(configured_embedding_model())
+            similarity_threshold = thresholds["min"]
             if re.search(r'\b(team|assigned|who)\b', query_lower):
-                similarity_threshold = SEARCH_MIN_SCORE_TEAM
+                similarity_threshold = thresholds["team"]
 
             scores = [result.get("score") for result in search_results if result.get("score") is not None]
             if scores and max(scores) < similarity_threshold:
@@ -495,6 +508,52 @@ class QueryService:
             "type": "content",
             "results": results,
         }
+
+    def _keyword_content_results(self, query: str, account_id: Optional[int], selected_note_ids: Optional[List[int]],
+                                 include_archived: bool, include_private: bool) -> Dict:
+        """Content results from the keyword index (FTS) alone, used while the vector index is rebuilt.
+
+        Same result shape as the vector path. Sensitive notes are never returned as content here
+        either (they have no vectors, so they never showed up in the vector path).
+        """
+        from app.services.fts_service import fts_search
+
+        base = self.db.query(NoteModel).join(AccountModel, AccountModel.id == NoteModel.account_id).filter(
+            NoteModel.is_sensitive.isnot(True), AccountModel.archived_at.is_(None)
+        )
+        if account_id is not None:
+            base = base.filter(NoteModel.account_id == account_id)
+        elif not include_private:
+            base = base.filter(AccountModel.is_personal.is_(False))
+        if not include_archived:
+            base = base.filter(NoteModel.is_archived.is_(False))
+        allowed = {row.id for row in base.with_entities(NoteModel.id).all()}
+        hits = fts_search(self.db, query, note_ids=allowed, limit=10)
+        if hits is None:  # FTS cannot answer this query: substring match on the title
+            like = f"%{query.strip()[:80]}%"
+            hits = [(row.id, 0.0) for row in base.filter(NoteModel.title.ilike(like)).with_entities(NoteModel.id).limit(10).all()]
+        results = []
+        for note_id, _rank in hits:
+            note = self.db.query(NoteModel).filter(NoteModel.id == note_id).first()
+            if note is None:
+                continue
+            account = self.db.query(AccountModel).filter(AccountModel.id == note.account_id).first()
+            results.append({
+                "note_id": note.id,
+                "chunk_index": 0,
+                "title": note.title,
+                "content": (note.content or "")[:1500],
+                "account_id": account_id,
+                "account_name": account.name if account else None,
+                "account_persons": None,
+                "assigned_persons": ", ".join(a.person.name for a in note.assignments if a.person and a.person.name),
+                "tags": ", ".join(t.tag_name for t in note.tags),
+                "opportunities": None,
+                "distance": 0.0,
+                "score": None,
+                "title_match": False,
+            })
+        return {"type": "content", "results": results, "keyword_only": True}
 
     SELECTED_NOTES_LIMIT = 50
 

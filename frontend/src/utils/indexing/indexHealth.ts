@@ -37,3 +37,12 @@ export function noteIndexLabel(
   if (status === 'indexed' || ready) return 'Indexed';
   return 'Pending';
 }
+
+/** Banner text while the embedding model changed and the vector index is not rebuilt yet; null = no banner. */
+export function vectorPauseNotice(
+  h: Pick<IndexHealth, 'vector_search_paused' | 'stale_model_notes' | 'embedding_model_configured'> | null | undefined,
+): string | null {
+  if (!h || !h.vector_search_paused) return null;
+  const n = h.stale_model_notes;
+  return `The embedding model changed to ${h.embedding_model_configured}. ${n} note${n === 1 ? ' is' : 's are'} still indexed with the old model, so search and chat use keywords only until the reindex is done.`;
+}

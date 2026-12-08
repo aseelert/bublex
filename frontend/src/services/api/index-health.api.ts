@@ -16,6 +16,10 @@ export interface IndexHealth {
   embedding_model_configured: string;
   embedding_models_stored: string[];
   embedding_model_mismatch: boolean;
+  /** True while old-model vectors are in the index: search and chat run keyword-only. */
+  vector_search_paused: boolean;
+  /** False when the vector collection predates the scalar filter fields; Reindex all recreates it. */
+  vector_filters_ready: boolean;
   stale_model_notes: number;
   worker: {
     worker_running: boolean;

@@ -10,25 +10,26 @@ Purpose:
 
 Key Methods:
     - generate_embedding(): Generate embedding for arbitrary text
-    - generate_note_embedding(): Generate embedding with note metadata context
-    - chunk_text(): Split long text into overlapping chunks
+    - generate_note_embedding(): Generate embedding of one chunk with note metadata in front
+    - build_metadata(): The small, language-neutral metadata header
+    - chunk_text(): Split markdown into section based chunks
 
 Context Building (generate_note_embedding):
-    Combines multiple fields into a single text for embedding:
-    1. Title (highest priority)
-    2. Location information (city, address, "Vor-Ort-Termin")
-    3. Date information (multiple formats for searchability)
-    4. Content (truncated if too long)
-    5. Account name
-    6. Assigned persons
-    7. Tags (own products like nimbus.data, Orbit2, etc.)
-    8. Opportunities (linked Salesforce items)
-    9. Account persons (all team members on account)
+    Title, location, date, account, assigned persons, tags, opportunities and the account team,
+    then the content chunk. The labels are language neutral (Title, Location, Date, Account,
+    Team, Tags ...). Metadata has a small fixed budget (METADATA_BUDGET characters, each field
+    capped), so the content chunk always fits into MAX_CONTEXT_LENGTH and is never cut.
+    Persons come from the structured assignments only; nothing is guessed from the text.
 
-Chunking Strategy:
-    - Max chunk size: 1200 characters
-    - Overlap: 200 characters (ensures context continuity)
-    - Splits at word boundaries when possible
+Chunking Strategy (chunk_text):
+    - Markdown aware: one chunk per section (heading plus the paragraphs under it); very small
+      sections are joined with the next one. Line breaks are kept.
+    - Tables and code blocks stay in one piece; a table that is too big is split by rows and
+      every part repeats the header row
+    - A long section is split at paragraph boundaries, the heading is repeated in every part,
+      and the last paragraph is carried over as overlap when it is short enough
+    - A single paragraph longer than the chunk size is split at word boundaries with an overlap
+    - Max chunk size: 1100 characters by default, overlap 200
     - Base64 images are replaced with "[Image attached]"
 
 Related Files:
@@ -41,14 +42,31 @@ Embedding Model:
     Default: mxbai-embed-large (1024 dimensions)
     Configurable via ai_settings table or OLLAMA_EMBEDDING_MODEL env var
 """
+import re
 from typing import List
 
 from app.config import OLLAMA_EMBEDDING_MODEL
 from app.services.ollama_service import OllamaService
 
+_TABLE_SEPARATOR = re.compile(r"^\s*\|[\s:|-]+\|?\s*$")
+
 
 class EmbeddingService:
     """Service for generating text embeddings."""
+
+    # Fixed budget: the metadata never grows beyond METADATA_BUDGET characters; the rest of
+    # MAX_CONTEXT_LENGTH is for the content chunk (chunk size 1100 fits with room to spare).
+    MAX_CONTEXT_LENGTH = 1500
+    METADATA_BUDGET = 380
+    FIELD_CAPS = {
+        "title": 110, "location": 70, "date": 30, "account": 50,
+        "team": 60, "tags": 60, "opportunities": 50, "account_team": 50,
+    }
+    MIN_SECTION_CHARS = 150
+
+    _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+\S")
+    _TABLE_LINE = re.compile(r"^\s*\|")
+    _FENCE = re.compile(r"^\s*(```|~~~)")
 
     def __init__(self):
         """Initialize embedding service."""
@@ -56,21 +74,55 @@ class EmbeddingService:
         self.embedding_model = OLLAMA_EMBEDDING_MODEL
 
     def generate_embedding(self, text: str) -> List[float]:
-        """
-        Generate embedding for text.
-
-        Args:
-            text: Text to embed
-
-        Returns:
-            Embedding vector
-        """
+        """Generate embedding for text."""
         try:
             return self.ollama_service.generate_embedding(text)
         except Exception as e:
-            # Fallback: return zero vector if embedding generation fails
-            # In production, you might want to use a different embedding model
             raise Exception(f"Failed to generate embedding: {str(e)}")
+
+    # ------------------------------------------------------------------
+    # Context
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _cap(value: str, limit: int) -> str:
+        value = " ".join((value or "").split())
+        return value if len(value) <= limit else value[: max(limit - 3, 0)].rstrip() + "..."
+
+    def build_metadata(
+        self,
+        title: str = "",
+        account_name: str = "",
+        assigned_persons: List[str] = None,
+        tags: List[str] = None,
+        opportunities: List[str] = None,
+        account_persons: List[str] = None,
+        location: str = "",
+        due_date: str = "",
+    ) -> str:
+        """Language-neutral metadata header, at most METADATA_BUDGET characters."""
+        caps = self.FIELD_CAPS
+        fields = [
+            ("Title", title, "title"),
+            ("Location", location, "location"),
+            ("Date", due_date, "date"),
+            ("Account", account_name, "account"),
+            ("Team", ", ".join(assigned_persons or []), "team"),
+            ("Tags", ", ".join(tags or []), "tags"),
+            ("Opportunities", ", ".join(opportunities or []), "opportunities"),
+            ("Account team", ", ".join(account_persons or []), "account_team"),
+        ]
+        parts: List[str] = []
+        used = 0
+        for label, value, key in fields:
+            if not value:
+                continue
+            part = f"{label}: {self._cap(value, caps[key])}"
+            if used + len(part) + 1 > self.METADATA_BUDGET:
+                continue  # skip what no longer fits; title, location and date come first
+            parts.append(part)
+            used += len(part) + 1
+        return "\n".join(parts)
 
     def generate_note_embedding(
         self,
@@ -85,184 +137,209 @@ class EmbeddingService:
         due_date: str = "",
     ) -> List[float]:
         """
-        Generate embedding for a note with metadata context.
-        
-        Note: This function receives pre-chunked content. The chunking happens
-        at a higher level to ensure all data is preserved across multiple chunks.
-        This function builds the context with metadata and ensures it fits within
-        the embedding model's limits.
+        Generate the embedding of one content chunk with the note metadata in front.
 
-        Args:
-            title: Note title
-            content: Note content (already chunked, should be ~1200 chars or less)
-            account_name: Account name
-            assigned_persons: List of assigned person names
-            tags: List of tags
-            opportunities: List of opportunity titles
-            account_persons: List of account person strings
-            location: Location information (city, address)
-            due_date: Date information
-
-        Returns:
-            Embedding vector
+        The chunk comes from chunk_text() (at most ~1100 characters) and the metadata has a fixed
+        budget, so together they stay below MAX_CONTEXT_LENGTH and the content is not cut. If a
+        caller still passes a longer chunk it is cut at the limit and a warning is logged.
         """
         import logging
-        logger = logging.getLogger(__name__)
-        
-        # Define max context length at the start (mxbai-embed-large limit)
-        # Conservative limit: 1500 characters to ensure we stay within token limits
-        MAX_CONTEXT_LENGTH = 1500
-        
-        # Build context string with ALL metadata
-        # Order matters - put important metadata first to ensure it's included in embedding
-        # Location and Date are added multiple times in different forms for better searchability
-        context_parts = []
-        
-        # Add essential metadata first (these are small and should always fit)
-        if title:
-            context_parts.append(f"Title: {title}")
-        
-        # Add location prominently at the beginning for better searchability
-        if location:
-            context_parts.append(f"Location: {location}")
-            # Extract city name if present for better matching
-            if "City:" in location:
-                city_match = location.split("City:")[1].split(",")[0].strip() if "City:" in location else ""
-                if city_match:
-                    context_parts.append(f"Location city: {city_match}")
-                    context_parts.append(city_match)
-        
-        # Add date prominently at the beginning for better searchability
-        if due_date:
-            # Remove "Datum:" prefix if present to avoid duplication
-            clean_due_date = due_date.replace("Datum:", "").strip()
-            context_parts.append(f"Datum: {clean_due_date}")
-            # Add just the date value without label for better matching
-            context_parts.append(clean_due_date)
-        
-        # Calculate space used by metadata so far
-        metadata_so_far = " ".join(context_parts)
-        remaining_for_content = MAX_CONTEXT_LENGTH - len(metadata_so_far) - 200  # Reserve 200 for additional metadata
-        
-        # Add content (this is the chunked content, should fit)
-        if content:
-            # Use the full content chunk if it fits, otherwise truncate only if necessary
-            if len(content) <= remaining_for_content:
-                context_parts.append(content)
-            else:
-                # Only truncate if absolutely necessary (should be rare with proper chunking)
-                truncated_content = content[:remaining_for_content]
-                context_parts.append(truncated_content)
-                logger.warning(
-                    f"Content chunk truncated in embedding context: {len(content)} -> {len(truncated_content)} chars. "
-                    f"Consider adjusting chunk size. Title: {title[:50] if title else 'N/A'}"
-                )
-            
-            # Extract person names from content for better searchability
-            # This helps find persons mentioned in content text, not just assigned_persons
-            import re
-            # Look for patterns like "X arbeitet", "X is working", "Person X", etc.
-            person_patterns = [
-                r'\b([A-ZÄÖÜ][a-zäöüß]+)\s+(?:arbeitet|works?|ist|is)\s+',
-                r'\b(?:Person|Mitarbeiter|Employee|Team member)\s+([A-ZÄÖÜ][a-zäöüß]+)\b',
-                r'\b([A-ZÄÖÜ][a-zäöüß]+)\s+(?:arbeitet|works?)\s+(?:auch|also)',
-            ]
-            found_persons_in_content = set()
-            content_to_search = content[:remaining_for_content] if len(content) > remaining_for_content else content
-            for pattern in person_patterns:
-                matches = re.findall(pattern, content_to_search, re.IGNORECASE)
-                found_persons_in_content.update(matches)
-            if found_persons_in_content:
-                persons_text = ', '.join(sorted(found_persons_in_content))
-                context_parts.append(f"Persons: {persons_text}")
-        
-        # Add remaining metadata (these are smaller and can be truncated if needed)
-        if account_name:
-            context_parts.append(f"Account: {account_name}")
-        if assigned_persons:
-            # Combine into single entry to save space
-            persons_text = ', '.join(assigned_persons)
-            context_parts.append(f"Team: {persons_text}")
-        if tags:
-            context_parts.append(f"Tags: {', '.join(tags)}")
-        if opportunities:
-            # Truncate opportunities if too long
-            opps_text = ', '.join(opportunities)
-            if len(opps_text) > 100:
-                opps_text = opps_text[:100] + "..."
-            context_parts.append(f"Opportunities: {opps_text}")
-        if account_persons:
-            # Truncate account persons if too long
-            acc_persons_text = ', '.join(account_persons)
-            if len(acc_persons_text) > 100:
-                acc_persons_text = acc_persons_text[:100] + "..."
-            context_parts.append(f"Account team: {acc_persons_text}")
 
-        # Build final context
-        context = " ".join(context_parts)
-        
-        # Final safety check - ensure we never exceed the limit
-        if len(context) > MAX_CONTEXT_LENGTH:
-            # If we still exceed, prioritize essential parts
-            priority_parts = []
-            if title:
-                priority_parts.append(f"Title: {title}")
-            if location:
-                loc_text = location[:100] if len(location) > 100 else location
-                priority_parts.append(f"Location: {loc_text}")
-            if due_date:
-                clean_due_date = due_date.replace("Datum:", "").strip()
-                priority_parts.append(f"Datum: {clean_due_date}")
-            
-            priority_text = " ".join(priority_parts)
-            remaining_space = MAX_CONTEXT_LENGTH - len(priority_text) - 50  # Reserve 50 chars for safety
-            if remaining_space > 0 and content:
-                content_truncated = content[:remaining_space]
-                context = f"{priority_text} {content_truncated}"
-            else:
-                context = priority_text
-            
+        logger = logging.getLogger(__name__)
+        metadata = self.build_metadata(
+            title=title, account_name=account_name, assigned_persons=assigned_persons, tags=tags,
+            opportunities=opportunities, account_persons=account_persons, location=location, due_date=due_date,
+        )
+        room = self.MAX_CONTEXT_LENGTH - len(metadata) - 1
+        content = content or ""
+        if len(content) > room:
             logger.warning(
-                f"Context truncated from {len(' '.join(context_parts))} to {len(context)} chars. "
-                f"Title: {title[:50] if title else 'N/A'}. "
-                f"This should be rare with proper chunking."
+                "Content chunk longer than the embedding budget (%s > %s chars) for note %r; cut. Use chunk_text().",
+                len(content), room, (title or "")[:50],
             )
-        
+            content = content[:room]
+        context = f"{metadata}\n{content}" if metadata else content
         return self.generate_embedding(context)
 
-    def chunk_text(self, text: str, max_chars: int = 1200, overlap: int = 200) -> List[str]:
-        """Split text into overlapping chunks."""
-        if not text:
-            return []
-        
-        # Remove base64 images before chunking (they're too large)
-        import re
-        # Remove base64 image data URLs
-        text = re.sub(
-            r'!\[[^\]]*\]\(data:image/[^;]+;base64,[^\)]+\)',
-            '[Image attached]',
-            text
-        )
-        text = re.sub(
-            r'data:image/[^;]+;base64,[A-Za-z0-9+/=]{100,}',
-            '[Image attached]',
-            text
-        )
-        
-        normalized = " ".join(text.split())
-        chunks = []
-        start = 0
-        length = len(normalized)
+    # ------------------------------------------------------------------
+    # Chunking
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def _sections(cls, text: str) -> List[dict]:
+        """Split markdown into sections: {"heading": str, "blocks": [str]}; a block is a paragraph, table or code block."""
+        sections: List[dict] = [{"heading": "", "blocks": []}]
+        current: List[str] = []
+
+        def flush():
+            if current:
+                block = "\n".join(current).strip("\n")
+                if block.strip():
+                    sections[-1]["blocks"].append(block)
+                current.clear()
+
+        in_fence = False
+        previous_table = False
+        for line in text.split("\n"):
+            line = line.rstrip()
+            if cls._FENCE.match(line):
+                if not in_fence:
+                    flush()
+                current.append(line)
+                if in_fence:
+                    flush()
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                current.append(line)
+                continue
+            if cls._HEADING.match(line):
+                flush()
+                sections.append({"heading": line.strip(), "blocks": []})
+                previous_table = False
+                continue
+            if not line.strip():
+                flush()
+                previous_table = False
+                continue
+            is_table = bool(cls._TABLE_LINE.match(line))
+            if current and is_table != previous_table:
+                flush()  # a table and the paragraph next to it are separate blocks
+            current.append(line)
+            previous_table = is_table
+        flush()
+        return [s for s in sections if s["heading"] or s["blocks"]]
+
+    @staticmethod
+    def _split_words(text: str, max_chars: int, overlap: int) -> List[str]:
+        """Split one long paragraph at word boundaries with an overlap."""
+        flat = " ".join(text.split())
+        pieces: List[str] = []
+        start, length = 0, len(flat)
         while start < length:
             end = min(start + max_chars, length)
             if end < length:
-                cut = normalized.rfind(" ", start, end)
-                if cut > start + 100:
+                cut = flat.rfind(" ", start, end)
+                if cut > start + max_chars // 4:
                     end = cut
-            chunk = normalized[start:end].strip()
-            if chunk:
-                chunks.append(chunk)
+            piece = flat[start:end].strip()
+            if piece:
+                pieces.append(piece)
             if end >= length:
                 break
-            start = max(0, end - overlap)
+            start = max(end - overlap, start + 1)
+        return pieces
+
+    @staticmethod
+    def _split_lines(lines: List[str], max_chars: int) -> List[str]:
+        pieces: List[str] = []
+        current: List[str] = []
+        size = 0
+        for line in lines:
+            line = line[:max_chars]
+            if current and size + len(line) + 1 > max_chars:
+                pieces.append("\n".join(current))
+                current, size = [], 0
+            current.append(line)
+            size += len(line) + 1
+        if current:
+            pieces.append("\n".join(current))
+        return pieces
+
+    @classmethod
+    def _split_block(cls, block: str, max_chars: int, overlap: int) -> List[str]:
+        """Pieces of one block, each <= max_chars; tables split by rows and repeat the header."""
+        if len(block) <= max_chars:
+            return [block]
+        lines = block.split("\n")
+        if cls._TABLE_LINE.match(lines[0]):
+            header = lines[:2] if len(lines) > 1 and _TABLE_SEPARATOR.match(lines[1]) else lines[:1]
+            head_text = "\n".join(header)
+            pieces: List[str] = []
+            current = list(header)
+            size = len(head_text)
+            for row in lines[len(header):]:
+                if len(row) + len(head_text) + 1 > max_chars:  # a monster row: split its text
+                    if len(current) > len(header):
+                        pieces.append("\n".join(current))
+                    for part in cls._split_words(row, max(max_chars - len(head_text) - 1, 50), 0):
+                        pieces.append(head_text + "\n" + part)
+                    current, size = list(header), len(head_text)
+                    continue
+                if size + len(row) + 1 > max_chars and len(current) > len(header):
+                    pieces.append("\n".join(current))
+                    current, size = list(header), len(head_text)
+                current.append(row)
+                size += len(row) + 1
+            if len(current) > len(header):
+                pieces.append("\n".join(current))
+            return pieces
+        if block.lstrip().startswith(("```", "~~~")):
+            return cls._split_lines(lines, max_chars)
+        return cls._split_words(block, max_chars, overlap)
+
+    @classmethod
+    def _section_chunks(cls, section: dict, max_chars: int, overlap: int) -> List[str]:
+        heading = section["heading"]
+        blocks = list(section["blocks"])
+        prefix = heading + "\n" if heading else ""
+        if len(prefix) > max_chars // 2:  # absurd heading: treat it as plain text
+            blocks = [heading] + blocks
+            heading, prefix = "", ""
+        room = max_chars - len(prefix)
+        chunks: List[str] = []
+        current: List[str] = []
+        size = 0
+        for block in blocks:
+            for piece in cls._split_block(block, room, overlap):
+                if current and size + len(piece) + 2 > room:
+                    chunks.append(prefix + "\n\n".join(current))
+                    last = current[-1]
+                    keep = len(last) <= overlap and len(last) + len(piece) + 2 <= room
+                    current = [last] if keep else []
+                    size = sum(len(c) + 2 for c in current)
+                current.append(piece)
+                size += len(piece) + 2
+        if current:
+            chunks.append(prefix + "\n\n".join(current))
+        elif heading:
+            chunks.append(heading)
         return chunks
+
+    def chunk_text(self, text: str, max_chars: int = 1100, overlap: int = 200) -> List[str]:
+        """
+        Split markdown into chunks of at most ``max_chars`` characters.
+
+        One chunk per section (heading plus the text under it); tables and code blocks stay
+        whole; a long section is split between paragraphs and repeats its heading; tiny
+        sections are joined with the next one. Line breaks are kept.
+        """
+        if not text:
+            return []
+        # Remove base64 images before chunking (they're too large)
+        text = re.sub(r'!\[[^\]]*\]\(data:image/[^;]+;base64,[^\)]+\)', '[Image attached]', text)
+        text = re.sub(r'data:image/[^;]+;base64,[A-Za-z0-9+/=]{100,}', '[Image attached]', text)
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+
+        raw: List[str] = []
+        for section in self._sections(text):
+            raw.extend(self._section_chunks(section, max_chars, overlap))
+
+        # A heading-only or one-line section would become a useless vector: join it with the next.
+        chunks: List[str] = []
+        carry = ""
+        for index, piece in enumerate(raw):
+            if carry:
+                joined = f"{carry}\n\n{piece}"
+                if len(joined) <= max_chars:
+                    piece = joined
+                else:
+                    chunks.append(carry)
+                carry = ""
+            if len(piece) < self.MIN_SECTION_CHARS and index < len(raw) - 1:
+                carry = piece
+            else:
+                chunks.append(piece)
+        if carry:
+            chunks.append(carry)
+        return [c.strip() for c in chunks if c.strip()]

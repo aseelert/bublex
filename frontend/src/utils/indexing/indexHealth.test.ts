@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { IndexHealth } from '../../services/api/index-health.api';
-import { noteIndexLabel, summarizeIndexHealth } from './indexHealth';
+import { noteIndexLabel, summarizeIndexHealth, vectorPauseNotice } from './indexHealth';
 
 const base: IndexHealth = {
   total_notes: 10,
@@ -12,6 +12,8 @@ const base: IndexHealth = {
   embedding_model_configured: 'mxbai-embed-large',
   embedding_models_stored: ['mxbai-embed-large'],
   embedding_model_mismatch: false,
+  vector_search_paused: false,
+  vector_filters_ready: true,
   stale_model_notes: 0,
   worker: { worker_running: true, queued: 0, retrying: 0, active_note_id: null },
   recent_errors: [],
@@ -46,5 +48,18 @@ describe('noteIndexLabel', () => {
     expect(noteIndexLabel('indexed')).toBe('Indexed');
     expect(noteIndexLabel(null, true)).toBe('Indexed');
     expect(noteIndexLabel(undefined, false)).toBe('Pending');
+  });
+});
+
+describe('vectorPauseNotice', () => {
+  it('is null when vectors match the configured model', () => {
+    expect(vectorPauseNotice(base)).toBeNull();
+    expect(vectorPauseNotice(null)).toBeNull();
+  });
+  it('names the model and the number of old notes while search is keyword-only', () => {
+    const text = vectorPauseNotice({ ...base, vector_search_paused: true, stale_model_notes: 1, embedding_model_configured: 'nomic-embed-text' });
+    expect(text).toContain('nomic-embed-text');
+    expect(text).toContain('1 note is');
+    expect(text).toContain('keywords only');
   });
 });

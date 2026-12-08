@@ -1366,8 +1366,12 @@ def _delete_tag(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     tag_name = str(args.get("tag_name", "")).strip()
     if not tag_name:
         raise ValueError("tag_name is required")
+    affected = [row[0] for row in db.query(NoteTag.note_id).filter(NoteTag.tag_name == tag_name).all()]
     deleted_count = db.query(NoteTag).filter(NoteTag.tag_name == tag_name).delete()
     db.commit()
+    from app.services.embedding_queue import requeue_notes
+
+    requeue_notes(db, affected)  # the tag is part of the indexed text
     return {"deleted": True, "resource": "tag", "tag_name": tag_name, "note_tags_deleted": deleted_count}
 
 
