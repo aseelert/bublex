@@ -24,6 +24,8 @@ import {
 } from '../../services/api';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import BxSelect from '../common/BxSelect';
+import { showToast } from '../common/Toast';
+import { confirmDialog } from '../common/confirmDialog';
 
 interface NoteVersionHistoryProps {
   noteId: number;
@@ -51,7 +53,7 @@ export default function NoteVersionHistory({ noteId, onClose, onRestore }: NoteV
       setVersions(response.versions);
     } catch (error) {
       console.error('Failed to load versions:', error);
-      alert('Failed to load version history');
+      showToast('Failed to load version history', 'error');
     } finally {
       setLoading(false);
     }
@@ -77,34 +79,34 @@ export default function NoteVersionHistory({ noteId, onClose, onRestore }: NoteV
         errorMessage = error.message;
       }
       
-      alert(`Failed to load version details: ${errorMessage}`);
+      showToast(`Failed to load version details: ${errorMessage}`, 'error');
     }
   };
 
   const handleRestore = async (versionNumber: number) => {
-    if (!confirm(`Restore note to version ${versionNumber}? This will create a new version with the restored content.`)) {
+    if (!(await confirmDialog({ title: 'Restore version?', message: `Restore note to version ${versionNumber}? This will create a new version with the restored content.`, confirmLabel: 'Restore' }))) {
       return;
     }
 
     try {
       await restoreNoteVersion(noteId, versionNumber);
-      alert('Note restored successfully');
+      showToast('Note restored successfully', 'success');
       onRestore();
       onClose();
     } catch (error) {
       console.error('Failed to restore version:', error);
-      alert('Failed to restore version');
+      showToast('Failed to restore version', 'error');
     }
   };
 
   const handleDeleteVersion = async (versionNumber: number) => {
-    if (!confirm(`Delete version ${versionNumber}? This action cannot be undone.`)) {
+    if (!(await confirmDialog({ title: 'Delete version?', message: `Delete version ${versionNumber}? This action cannot be undone.`, confirmLabel: 'Delete' }))) {
       return;
     }
 
     try {
       await deleteNoteVersion(noteId, versionNumber);
-      alert('Version deleted successfully');
+      showToast('Version deleted successfully', 'success');
       loadVersions();
     } catch (error: any) {
       console.error('Failed to delete version:', error);
@@ -116,7 +118,7 @@ export default function NoteVersionHistory({ noteId, onClose, onRestore }: NoteV
       } else if (error.message) {
         errorMessage = error.message;
       }
-      alert(`Failed to delete version: ${errorMessage}`);
+      showToast(`Failed to delete version: ${errorMessage}`, 'error');
     }
   };
 
@@ -126,17 +128,17 @@ export default function NoteVersionHistory({ noteId, onClose, onRestore }: NoteV
 
     const keep = parseInt(keepCount);
     if (isNaN(keep) || keep < 1) {
-      alert('Please enter a valid number (minimum 1)');
+      showToast('Please enter a valid number (minimum 1)', 'warning');
       return;
     }
 
-    if (!confirm(`Delete all versions except the ${keep} most recent? This action cannot be undone.`)) {
+    if (!(await confirmDialog({ title: 'Delete old versions?', message: `Delete all versions except the ${keep} most recent? This action cannot be undone.`, confirmLabel: 'Delete' }))) {
       return;
     }
 
     try {
       const result = await deleteOldVersions(noteId, keep);
-      alert(result.message);
+      showToast(result.message, 'success');
       loadVersions();
     } catch (error: any) {
       console.error('Failed to delete old versions:', error);
@@ -148,18 +150,18 @@ export default function NoteVersionHistory({ noteId, onClose, onRestore }: NoteV
       } else if (error.message) {
         errorMessage = error.message;
       }
-      alert(`Failed to delete old versions: ${errorMessage}`);
+      showToast(`Failed to delete old versions: ${errorMessage}`, 'error');
     }
   };
 
   const handleCompare = async () => {
     if (!compareVersion1 || !compareVersion2) {
-      alert('Please select two versions to compare');
+      showToast('Please select two versions to compare', 'warning');
       return;
     }
 
     if (compareVersion1 === compareVersion2) {
-      alert('Please select two different versions to compare');
+      showToast('Please select two different versions to compare', 'warning');
       return;
     }
 
@@ -197,7 +199,7 @@ export default function NoteVersionHistory({ noteId, onClose, onRestore }: NoteV
         errorMessage = JSON.stringify(error);
       }
       
-      alert(`Failed to compare versions: ${errorMessage}`);
+      showToast(`Failed to compare versions: ${errorMessage}`, 'error');
     }
   };
 

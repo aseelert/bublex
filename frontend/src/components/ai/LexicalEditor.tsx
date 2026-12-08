@@ -61,6 +61,7 @@ import { uploadImage, getImageUrl } from '../../services/api';
 import { EditorHint } from '../common/SmartTextarea';
 import { $indentSelection, $outdentSelection } from './lexicalTabIndent';
 import { isOutside } from '../../utils/floatingLayer';
+import { showToast } from '../common/Toast';
 
 // ---- Markdown tables -------------------------------------------------------------------------
 // Lexical's stock markdown has no tables, so "| a | b |" lines used to show as raw text. Tables are
@@ -876,7 +877,7 @@ function ImagePastePlugin({
           });
         } catch (error) {
           console.error('Failed to upload image:', error);
-          alert('Failed to upload image. Please try again.');
+          showToast('Failed to upload image. Please try again.', 'error');
         }
       };
       reader.readAsDataURL(file);
@@ -948,7 +949,7 @@ function ImagePastePlugin({
                     console.log('ImagePastePlugin: Image nodes inserted');
                   } catch (error) {
                     console.error('ImagePastePlugin: Failed to upload image:', error);
-                    alert('Failed to upload image. Please try again.');
+                    showToast('Failed to upload image. Please try again.', 'error');
                   }
                 }
               };

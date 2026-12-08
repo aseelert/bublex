@@ -1,8 +1,25 @@
 /**
  * Base Axios Client
- * Shared HTTP client instance for all API calls
+ * Shared HTTP client instance for all API calls.
+ *
+ * Failure handling (rules in utils/api/requestPolicy.ts):
+ * - idempotent GETs are retried twice with a short backoff on connection problems and 502/503/504;
+ * - a request that never reaches the server tells the connection banner to re-check at once
+ *   (window event `bublex:network-error`);
+ * - 5xx answers show one error toast (at most one per 10 s). Health probes stay silent.
  */
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
+import { showToast } from '../../components/common/Toast';
+import {
+  backoffMs,
+  isNetworkFailure,
+  isQuietUrl,
+  isServerError,
+  shouldRetry,
+  shouldToast,
+} from '../../utils/api/requestPolicy';
+
+export const NETWORK_ERROR_EVENT = 'bublex:network-error';
 
 export const apiClient = axios.create({
   baseURL: '/api',
@@ -10,3 +27,43 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+type RetryConfig = InternalAxiosRequestConfig & { __retryCount?: number };
+
+let lastToastAt = 0;
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error?.config as RetryConfig | undefined;
+    const status: number | undefined = error?.response?.status;
+    const failure = {
+      method: config?.method,
+      url: config?.url,
+      status,
+      canceled: axios.isCancel(error),
+    };
+
+    if (isNetworkFailure(failure) && !isQuietUrl(config?.url) && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(NETWORK_ERROR_EVENT));
+    }
+
+    if (config) {
+      const attempt = config.__retryCount ?? 0;
+      if (shouldRetry(failure, attempt)) {
+        config.__retryCount = attempt + 1;
+        await new Promise((resolve) => setTimeout(resolve, backoffMs(attempt)));
+        return apiClient.request(config);
+      }
+    }
+
+    if (isServerError(status) && !isQuietUrl(config?.url)) {
+      const now = Date.now();
+      if (shouldToast(lastToastAt, now)) {
+        lastToastAt = now;
+        showToast(`The server hit a problem (error ${status}). Please try again; if it keeps failing, check the server logs.`, 'error');
+      }
+    }
+    return Promise.reject(error);
+  },
+);

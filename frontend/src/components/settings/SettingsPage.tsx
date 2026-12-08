@@ -64,6 +64,7 @@ import { useIsBubble } from './sections/SectionHeader';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import TopNav from '../common/TopNav';
 import ModalDialog from '../common/ModalDialog';
+import PanelErrorBoundary from '../common/PanelErrorBoundary';
 
 function SettingsPage() {
   const {
@@ -324,6 +325,7 @@ function SettingsPage() {
               </div>
             )}
 
+            <PanelErrorBoundary panel="settings section" resetKey={activeSection}>
             {activeSection === 'overview' && (
               <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} />
             )}
@@ -492,6 +494,7 @@ function SettingsPage() {
 
             {activeSection === 'databases-sqlite' && <SQLiteBrowser />}
             {activeSection === 'databases-milvus' && <MilvusBrowser />}
+            </PanelErrorBoundary>
           </div>
         </div>
       </div>

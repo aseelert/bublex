@@ -11,6 +11,7 @@ import { readStoredPersonIds, selectionText, type PickerPerson } from '../utils/
 import { useAccountMask } from '../utils/account/accountMask';
 import { NEW_NOTE_DRAFT_KEY } from '../utils/newNoteDraft';
 import { useAgentDataChanged } from '../utils/agent/dataChanged';
+import PanelErrorBoundary from './common/PanelErrorBoundary';
 
 function MainPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -537,7 +538,7 @@ function MainPage() {
 
       {/* Modals/Overlays */}
       {showNoteEditor && selectedAccount && (
-        <NoteEditor
+        <PanelErrorBoundary panel="note editor"><NoteEditor
           accountId={selectedAccount.id}
           note={editingNote}
           duplicateFrom={duplicateFromNote}
@@ -555,7 +556,7 @@ function MainPage() {
               console.error('Failed to open existing note:', error);
             }
           }}
-        />
+        /></PanelErrorBoundary>
       )}
 
       {showAIChat && selectedAccount && (

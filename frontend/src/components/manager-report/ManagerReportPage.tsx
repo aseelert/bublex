@@ -13,6 +13,7 @@ import ManagerReportDocument from './ManagerReportDocument';
 import { useManagerReport } from './useManagerReport';
 import { exportManagerReport } from '../../services/api/manager-report.api';
 import { AlertCircle, Building2, CalendarRange, CheckCircle2, Circle, FileText } from 'lucide-react';
+import { showToast } from '../common/Toast';
 
 export default function ManagerReportPage() {
   const {
@@ -87,7 +88,7 @@ export default function ManagerReportPage() {
       document.body.removeChild(a);
     } catch (err) {
       console.error('Failed to export report:', err);
-      alert('Failed to export report. Please try again.');
+      showToast('Failed to export report. Please try again.', 'error');
     }
   };
 

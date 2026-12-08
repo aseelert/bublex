@@ -78,6 +78,7 @@ import { detectLinkType } from '../../../utils/ui';
 import { getAccountBrand } from '../../../utils/account';
 import { getAccountNameClass } from '../../../utils/account/maskAccountNames';
 import { getUserPreferences } from '../../../services/api/user-preferences.api';
+import { confirmDialog } from '../../common/confirmDialog';
 
 interface OpportunitiesSectionProps {
   onMessage: (message: { type: 'success' | 'error'; text: string }) => void;
@@ -524,7 +525,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
 
   const handleBulkArchive = async () => {
     if (selectedIds.size === 0) return;
-    if (!confirm(`Archive ${selectedIds.size} opportunities?`)) return;
+    if (!(await confirmDialog({ title: 'Archive opportunities?', message: `Archive ${selectedIds.size} opportunities?`, confirmLabel: 'Archive' }))) return;
 
     try {
       await Promise.all(
@@ -542,7 +543,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
 
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
-    if (!confirm(`Delete ${selectedIds.size} opportunities? This cannot be undone.`)) return;
+    if (!(await confirmDialog({ title: 'Delete opportunities?', message: `Delete ${selectedIds.size} opportunities? This cannot be undone.`, confirmLabel: 'Delete' }))) return;
 
     try {
       await Promise.all(

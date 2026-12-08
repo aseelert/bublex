@@ -5,6 +5,7 @@ import { getAISettings, updateAISettings, critiquePrompt } from '../../../servic
 import { PromptCard } from './PromptCard';
 import { SectionHeader } from './SectionHeader';
 import { useLayoutContext } from '../../../contexts/LayoutContext';
+import { confirmDialog } from '../../common/confirmDialog';
 
 const PROMPT_DESCRIPTION =
   'Selectable in the LinkedIn outreach page. Placeholders: {account_context} (account details + selected notes), {recipient} (name, role, earlier messages), ' +
@@ -140,7 +141,7 @@ export function LinkedInSection() {
 
   const handleDelete = async (field: ListField, id: string) => {
     const draft = drafts?.[field].find((i) => i.id === id);
-    if (!window.confirm(`Delete "${draft?.name ?? ''}"?`)) return;
+    if (!(await confirmDialog({ title: 'Delete item?', message: `Delete "${draft?.name ?? ''}"?`, confirmLabel: 'Delete' }))) return;
     setError(null);
     try {
       await persist(field, saved[field].filter((i) => i.id !== id));

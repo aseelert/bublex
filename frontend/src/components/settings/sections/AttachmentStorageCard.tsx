@@ -9,6 +9,7 @@ import {
 import { getErrorMessage } from '../../../utils/errorHandler';
 import { formatBytes } from '../../../utils/storage/storageStats';
 import { movePercent, moveSummary } from '../../../utils/storage/attachmentMove';
+import { confirmDialog } from '../../common/confirmDialog';
 
 /**
  * Settings, Backup: keep attachments inside the database (default) or as files in a folder. New uploads follow
@@ -62,7 +63,7 @@ export function AttachmentStorageCard() {
     const text = direction === 'to_folder'
       ? 'Move all attachments that are in the database into the folder? A database backup is taken first. The database file only gets smaller after Compact database.'
       : 'Move all attachments from the folder back into the database? A database backup is taken first.';
-    if (!window.confirm(text)) return;
+    if (!(await confirmDialog({ title: 'Move attachments?', message: text, confirmLabel: 'Move' }))) return;
     setBusy(true);
     setMessage(null);
     try {

@@ -4,6 +4,7 @@ import { getMcpSettings, getMcpStatus, regenerateMcpToken, type McpSettings, typ
 import { SectionHeader } from './SectionHeader';
 import { useLayoutContext } from '../../../contexts/LayoutContext';
 import { buildSnippets, maskToken } from './mcpSnippets';
+import { confirmDialog } from '../../common/confirmDialog';
 
 const FALLBACK_URL = 'http://localhost:8000/mcp';
 
@@ -101,9 +102,11 @@ export function McpSection() {
   };
 
   const regenerate = async () => {
-    const ok = window.confirm(
-      'Regenerate the MCP token?\n\nThe current token stops working immediately. Every MCP client (Claude Code, Claude Desktop, Bob, scripts) must be updated with the new token before it can connect again.'
-    );
+    const ok = await confirmDialog({
+      title: 'Regenerate the MCP token?',
+      message: 'The current token stops working immediately. Every MCP client (Claude Code, Claude Desktop, Bob, scripts) must be updated with the new token before it can connect again.',
+      confirmLabel: 'Regenerate',
+    });
     if (!ok) return;
     setRegenerating(true);
     setTokenError(null);

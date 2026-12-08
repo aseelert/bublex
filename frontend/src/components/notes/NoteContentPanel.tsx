@@ -35,6 +35,8 @@ import { useLayoutContext } from '../../contexts/LayoutContext';
 import { pickSaveTarget } from '../../utils/saveFile';
 import { clearActiveNote, setActiveNote } from '../../utils/agent/activeNote';
 import { pdfFileName } from '../../utils/notePdf/blocks';
+import { showToast } from '../common/Toast';
+import PanelErrorBoundary from '../common/PanelErrorBoundary';
 
 // Note-type taxonomy. Legacy 'online' value maps to 'customer';
 // 'onsite' (On-site Customer) is its own type and shows LOCATION.
@@ -174,7 +176,7 @@ function NoteContentPanel({
     } catch (error) {
       console.error('Failed to delete note:', error);
       setShowDeleteDialog(false);
-      alert('Could not delete this note. Please try again — if it keeps failing, check the server logs.');
+      showToast('Could not delete this note. Please try again — if it keeps failing, check the server logs.', 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -201,7 +203,7 @@ function NoteContentPanel({
       setActivityDraft(await suggestActivityFromNote(note.id));
     } catch (error) {
       console.error('Failed to draft activity:', error);
-      alert('Failed to draft an activity from this note.');
+      showToast('Failed to draft an activity from this note.', 'error');
     } finally {
       setIsDraftingActivity(false);
       window.dispatchEvent(new CustomEvent('note-draft-activity-state', { detail: { noteId: note.id, drafting: false } }));
@@ -233,7 +235,7 @@ function NoteContentPanel({
     } catch (error) {
       if (isRequestCanceled(error)) return;
       console.error('Failed to summarize note:', error);
-      alert('Failed to summarize note.');
+      showToast('Failed to summarize note.', 'error');
     } finally {
       if (!signal.aborted) setIsSummarizing(false);
     }
@@ -304,7 +306,7 @@ function NoteContentPanel({
       );
     } catch (error) {
       console.error('Failed to export PDF:', error);
-      alert('Could not create the PDF. Please try again.');
+      showToast('Could not create the PDF. Please try again.', 'error');
     } finally {
       setIsExportingPdf(false);
     }
@@ -812,7 +814,7 @@ function NoteContentPanel({
       {/* Insights rail — note-scoped activities, links, team, tags, attachments.
           Omitted when renderRail=false so a layout (e.g. Wide) can render it as its own column. */}
       {renderRail && (
-        <NoteInsightsRail note={note} opportunities={account?.salesforce_opportunities || []} onNavigateToActivity={onNavigateToActivity} onNoteUpdate={onNoteUpdate} onOpenOpportunity={onOpenOpportunity} />
+        <PanelErrorBoundary panel="insights rail" resetKey={String(note?.id ?? '')}><NoteInsightsRail note={note} opportunities={account?.salesforce_opportunities || []} onNavigateToActivity={onNavigateToActivity} onNoteUpdate={onNoteUpdate} onOpenOpportunity={onOpenOpportunity} /></PanelErrorBoundary>
       )}
 
       {/* Delete Confirmation Dialog */}
