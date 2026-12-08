@@ -19,6 +19,8 @@ Kinds (``kind``) and when they appear:
                           checked for more than ``stale_opportunity_days`` days or never    (warning)
     index_failed          note whose search-index job failed (at most 20 are listed)       (error)
     index_pending         notes are pending but the indexing worker has nothing queued     (warning)
+    backup_stale          the newest backup is older than 2 days (or none exists), the backup folder is on the same
+                          disk as the database, or the backup before the last migration failed        (warning)
     update_available      the update check (feature flag ``update_check``) found newer commits
                           on origin/main, or a pulled update that needs a restart            (info)
     auto_archived         the auto-archive job archived activities today                    (info)
@@ -31,6 +33,7 @@ notification only returns when the data genuinely changes:
     account:{id}:stale:{date of the newest note}
     opportunity:{id}:stale:{last_checked | never}
     note:{id}:index_failed             index:pending:{today}
+    backup:stale:{date of the newest backup | never}   backup:same_disk:v1   backup:premigration:{timestamp}
     update:{origin/main short sha}     (or update:restart:{disk sha}: a dismissed notice returns only for a newer commit)
     auto_archive:{today}               notes:new:{today}
 
@@ -71,6 +74,7 @@ KINDS = (
     "opportunity_stale",
     "index_failed",
     "index_pending",
+    "backup_stale",
     "update_available",
     "auto_archived",
     "new_notes",
@@ -292,6 +296,23 @@ def _index_candidates(db: Session, today: date) -> List[Dict[str, Any]]:
     return out
 
 
+def _backup_candidates(db: Session, now: datetime) -> List[Dict[str, Any]]:
+    """Backup health as warnings: stale or missing backup, backups on the data disk, failed pre-migration backup."""
+    from app.services.backup_health import backup_health
+
+    try:
+        health = backup_health(db, now=now)
+    except Exception as exc:  # noqa: BLE001 - a broken folder must not break the digest
+        logger.warning("Backup health check skipped: %s", exc)
+        return []
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%S")
+    return [
+        _row(p["key"], "backup_stale", "warning", p["title"], p["subtitle"], "backup", None, health["last_backup_at"] or stamp,
+             days=health["age_days"] if p["id"] == "stale" else None)
+        for p in health["problems"]
+    ]
+
+
 def _update_candidates(db: Session, now: datetime) -> List[Dict[str, Any]]:
     """One notice when the (cached) update check says newer commits exist; never touches the network."""
     from app.features import is_enabled
@@ -386,6 +407,7 @@ def compute_candidates(
     rows += _account_candidates(db, today, limits["stale_account_days"])
     rows += _opportunity_candidates(db, today, limits["stale_opportunity_days"])
     rows += _index_candidates(db, today)
+    rows += _backup_candidates(db, now)
     rows += _update_candidates(db, now)
     rows += _auto_archive_candidates(db, now, today)
     if include_new_notes:

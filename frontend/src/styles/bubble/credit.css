@@ -133,3 +133,27 @@ html[data-mode="dark"] .bx-store-ic { background: rgba(140, 134, 255, .16); colo
 .bx-store-notice { display: block; margin-top: 2px; font-weight: 500; opacity: .8; }
 html[data-mode="dark"] .bx-store-btn, html[data-chrome="dark"] .topnav .bx-store-btn { background: #1C1B27; color: #ECEBF7; border-color: rgba(255,255,255,.14); }
 html[data-mode="dark"] .bx-store-dot, html[data-chrome="dark"] .topnav .bx-store-dot { border-color: #1C1B27; }
+
+/* Doctor card (Settings, Admin): one compact line per check */
+.bx-doctor { display: flex; flex-direction: column; gap: 6px; }
+.bx-doctor-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.bx-doctor-summary.is-ok { background: rgba(34, 197, 94, .12); color: #15803d; }
+.bx-doctor-summary.is-warning { background: rgba(245, 158, 11, .14); color: #b45309; }
+.bx-doctor-summary.is-error { background: rgba(239, 68, 68, .12); color: #b91c1c; }
+html[data-mode="dark"] .bx-doctor-summary.is-ok { color: #86efac; }
+html[data-mode="dark"] .bx-doctor-summary.is-warning { color: #fcd34d; }
+html[data-mode="dark"] .bx-doctor-summary.is-error { color: #fca5a5; }
+.bx-doctor-summary button { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.bx-doctor-summary button:hover { background: rgba(127, 127, 150, .14); }
+.bx-doctor-summary svg { width: 14px; height: 14px; }
+.bx-doctor-list { list-style: none; margin: 0; padding: 0; }
+.bx-doctor-list li { display: grid; grid-template-columns: 16px 130px minmax(0, 1fr); align-items: start; gap: 8px; padding: 6px 4px; border-top: 1px solid var(--bx-line, #eef0f3); font-size: 12px; }
+html[data-mode="dark"] .bx-doctor-list li { border-top-color: rgba(255,255,255,.08); }
+.bx-doctor-list li svg { width: 14px; height: 14px; margin-top: 1px; }
+.bx-doctor-list li b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bx-doctor-list li span { overflow-wrap: anywhere; opacity: .85; }
+.bx-doctor-list li.is-ok svg { color: #22c55e; }
+.bx-doctor-list li.is-warning svg { color: #f59e0b; }
+.bx-doctor-list li.is-error svg { color: #ef4444; }
+.bx-doctor-error { font-size: 12px; color: #b91c1c; }
+@media (max-width: 640px) { .bx-doctor-list li { grid-template-columns: 16px minmax(0, 1fr); } .bx-doctor-list li span { grid-column: 2; } }

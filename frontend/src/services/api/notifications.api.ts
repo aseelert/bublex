@@ -13,6 +13,7 @@ export type NotificationKind =
   | 'opportunity_stale'
   | 'index_failed'
   | 'index_pending'
+  | 'backup_stale'
   | 'update_available'
   | 'auto_archived'
   | 'new_notes';
@@ -27,8 +28,8 @@ export interface AppNotification {
   severity: NotificationSeverity;
   title: string;
   subtitle: string;
-  /** What to open: activity | account | opportunity | note | index | activities | notes | update */
-  entity_type: 'activity' | 'account' | 'opportunity' | 'note' | 'index' | 'activities' | 'notes' | 'update';
+  /** What to open: activity | account | opportunity | note | index | activities | notes | update | backup */
+  entity_type: 'activity' | 'account' | 'opportunity' | 'note' | 'index' | 'activities' | 'notes' | 'update' | 'backup';
   entity_id: number | null;
   account_id: number | null;
   account_name: string | null;

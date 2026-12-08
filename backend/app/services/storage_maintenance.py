@@ -34,7 +34,7 @@ KEEP_NEWEST = 3
 KEEP_DAYS = 14
 KEEP_PRE_COMPACT = 2
 
-_MIGRATION_COPY = re.compile(r"^(?P<stem>.+)\.pre-migration-(?P<stamp>\d{8}-\d{6})(?P<ext>\.[A-Za-z0-9]+)$")
+_MIGRATION_COPY = re.compile(r"^(?P<stem>.+)\.pre-migration-(?:[A-Za-z0-9_]+-)?(?P<stamp>\d{8}-\d{6})(?P<ext>\.[A-Za-z0-9]+)$")
 _COMPACT_COPY = re.compile(r"^.+\.pre-compact-\d{8}-\d{6}\.[A-Za-z0-9]+$")
 
 

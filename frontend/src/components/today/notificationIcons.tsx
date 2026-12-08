@@ -1,4 +1,4 @@
-import { AlarmClock, AlertCircle, Archive, ArrowUpCircle, Briefcase, Building2, CalendarClock, Database, FilePlus, Info } from 'lucide-react';
+import { AlarmClock, AlertCircle, Archive, ArchiveRestore, ArrowUpCircle, Briefcase, Building2, CalendarClock, Database, FilePlus, Info } from 'lucide-react';
 import type { NotificationKind } from '../../services/api/notifications.api';
 
 const ICONS: Record<NotificationKind, typeof Info> = {
@@ -9,6 +9,7 @@ const ICONS: Record<NotificationKind, typeof Info> = {
   opportunity_stale: Briefcase,
   index_failed: AlertCircle,
   index_pending: Database,
+  backup_stale: ArchiveRestore,
   update_available: ArrowUpCircle,
   auto_archived: Archive,
   new_notes: FilePlus,

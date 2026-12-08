@@ -15,6 +15,7 @@ import {
 import { SectionHeader } from './SectionHeader';
 import { UpdateCheckCard } from './UpdateCheckCard';
 import { StoragePanel } from '../../common/StorageInfo';
+import DoctorCard from '../../common/DoctorCard';
 
 const OVERALL: Record<MigrationOverallState, { label: string; tone: string; hint: string }> = {
   ok: { label: 'Up to date', tone: 'bg-success-light text-success-dark border-success', hint: 'Every migration shipped with this version is applied and unchanged.' },
@@ -208,6 +209,12 @@ export function AdminSection() {
 
         <div className="bz-card bz-admin-updates"><UpdateCheckCard /></div>
 
+        <div className="bz-card" id="admin-doctor">
+          <div className="bz-card-h"><h3>Doctor</h3></div>
+          <p className="text-xs text-apple-gray-500 mb-2">Versions, Ollama and its models, free disk space, database integrity, migrations, search index and backup age. In a terminal: <code>./scripts/bublex.sh doctor</code>.</p>
+          <DoctorCard />
+        </div>
+
         <div className="bz-card bz-admin-storage" id="admin-storage">
           <div className="bz-card-h"><h3>Data storage</h3></div>
           <p className="text-xs text-apple-gray-500 mb-2">The database, search index and backup folder this Bublex uses right now. Check it before a migration, an update or a restore.</p>
@@ -260,6 +267,14 @@ export function AdminSection() {
           <p className="bz-sub">
             Every schema or data change is an explicit, numbered script. Before the first pending migration is applied to an existing database, a copy is saved next to it in <code>migration-backups/</code>.
           </p>
+          {status?.pre_migration_backup?.status && (
+            <div className={`bz-note ${status.pre_migration_backup.status === 'ok' ? 'bz-note-ok' : 'bz-note-warn'}`} data-testid="pre-migration-backup">
+              <div>
+                <b>Backup before the last migration run: {status.pre_migration_backup.status === 'ok' ? 'saved' : status.pre_migration_backup.status === 'unverified' ? 'saved, not verified' : 'FAILED'}</b>
+                <small>{status.pre_migration_backup.path ?? status.pre_migration_backup.error}</small>
+              </div>
+            </div>
+          )}
           {status && overall && (
             <div className="space-y-4">
               <div className={`bz-note ${status.state === 'ok' ? 'bz-note-ok' : status.state === 'pending' || status.state === 'drift' ? 'bz-note-warn' : 'bz-note-bad'}`}>

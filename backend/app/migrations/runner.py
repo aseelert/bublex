@@ -10,7 +10,7 @@ retried with ``POST /api/admin/migrations/run`` once fixed.
 
 Before the first pending migration is applied to an existing SQLite database, the
 database is snapshotted (sqlite3 online backup, verified) to
-``<db dir>/migration-backups/`` so a failed upgrade can be rolled back by restoring
+``<db dir>/migration-backups/`` (``<db>.pre-migration-<first pending id>-<timestamp>.db``) so a failed upgrade can be rolled back by restoring
 that copy.
 
 Scripts run with SQLite foreign-key enforcement switched off (the app itself runs with
@@ -19,6 +19,7 @@ dangling references must repair them itself, as ``0012_orphan_cleanup`` does.
 """
 import hashlib
 import inspect
+import json
 import logging
 import shutil
 import time
@@ -95,24 +96,79 @@ def _has_user_data(engine: Engine) -> bool:
         )
 
 
-def _backup_before_migrating(engine: Engine) -> Optional[str]:
+_last_backup: Dict[str, Any] = {}
+
+
+def _state_file(engine: Engine) -> Optional[Path]:
+    db_file = _sqlite_file(engine)
+    return db_file.with_name(f"{db_file.stem}.migration-backup-state.json") if db_file else None
+
+
+def last_backup_state(engine: Optional[Engine] = None) -> Dict[str, Any]:
+    """What the backup before the last migration run did: ``{status: ok|failed|skipped, path, error, migration_id, at}``.
+
+    Kept in memory and in ``<db>.migration-backup-state.json`` next to the database so Settings, Admin and the Today digest still
+    show it after an auto-reload. ``{}`` when no migration ever ran in this data folder.
+    """
+    if _last_backup:
+        return dict(_last_backup)
+    path = _state_file(engine) if engine is not None else None
+    if path is not None and path.is_file():
+        try:
+            return json.loads(path.read_text("utf-8"))
+        except (OSError, ValueError):
+            return {}
+    return {}
+
+
+def _remember_backup(engine: Engine, state: Dict[str, Any]) -> None:
+    _last_backup.clear()
+    _last_backup.update(state)
+    path = _state_file(engine)
+    if path is None:
+        return
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(state), "utf-8")
+    except OSError as exc:
+        logger.warning("Could not save the migration backup state: %s", exc)
+
+
+def _backup_before_migrating(engine: Engine, migration_id: str = "") -> Optional[str]:
+    """Online backup (sqlite3 backup API, integrity-checked) of the live database before pending migrations run.
+
+    Named ``<db>.pre-migration-<first pending id>-<YYYYmmdd-HHMMSS>.db`` in ``<db dir>/migration-backups/``. Never raises:
+    a failure is logged loudly, remembered (``last_backup_state``) and shown in Settings, Admin and the Today digest,
+    and the migrations still run (a database that cannot be backed up must still be able to start).
+    """
     db_file = _sqlite_file(engine)
     if db_file is None or not _has_user_data(engine):
         return None
-    target_dir = db_file.parent / "migration-backups"
-    target_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    target = target_dir / f"{db_file.stem}.pre-migration-{stamp}{db_file.suffix}"
+    label = f"-{migration_id}" if migration_id else ""
+    target = db_file.parent / "migration-backups" / f"{db_file.stem}.pre-migration{label}-{stamp}{db_file.suffix}"
+    state: Dict[str, Any] = {"status": "ok", "path": str(target), "error": None, "migration_id": migration_id or None,
+                             "at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S")}
     try:
-        backup_sqlite(str(db_file), str(target))  # consistent, verified snapshot (never a torn copy)
-    except BackupError as exc:
-        # A database that already fails integrity_check must still start (the runner never crashes
-        # startup) and still get a rollback copy, so fall back to a raw copy incl. any -wal/-shm.
-        logger.warning("Verified snapshot before migrating failed (%s); keeping a raw copy instead", exc)
-        for suffix in ("", "-wal", "-shm"):
-            if Path(f"{db_file}{suffix}").exists():
-                shutil.copy2(f"{db_file}{suffix}", f"{target}{suffix}")
-    logger.info("Database copied to %s before applying migrations", target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            backup_sqlite(str(db_file), str(target))  # consistent, verified snapshot (never a torn copy)
+        except BackupError as exc:
+            # A database that already fails integrity_check must still start (the runner never crashes
+            # startup) and still get a rollback copy, so fall back to a raw copy incl. any -wal/-shm.
+            logger.warning("Verified snapshot before migrating failed (%s); keeping a raw copy instead", exc)
+            for suffix in ("", "-wal", "-shm"):
+                if Path(f"{db_file}{suffix}").exists():
+                    shutil.copy2(f"{db_file}{suffix}", f"{target}{suffix}")
+            state["status"] = "unverified"
+            state["error"] = f"The snapshot could not be verified ({exc}); a raw copy was kept instead."
+        logger.info("Database copied to %s before applying migrations", target)
+    except Exception as exc:  # noqa: BLE001 - never block startup
+        logger.error("BACKUP BEFORE MIGRATING FAILED: %s. The migrations run without a rollback copy; take a backup by hand.", exc, exc_info=True)
+        state.update(status="failed", path=None, error=f"{type(exc).__name__}: {exc}")
+        _remember_backup(engine, state)
+        return None
+    _remember_backup(engine, state)
     return str(target)
 
 
@@ -151,7 +207,7 @@ def run_migrations(engine: Engine, migrations: Optional[List[Migration]] = None)
     if not pending:
         return result
 
-    result["backup"] = _backup_before_migrating(engine)
+    result["backup"] = _backup_before_migrating(engine, pending[0].id)
     for migration in pending:
         started = time.monotonic()
         try:
@@ -235,5 +291,6 @@ def migration_status(engine: Engine, migrations: Optional[List[Migration]] = Non
         "applied_latest": next((e["id"] for e in reversed(entries) if e["state"] == "applied"), None),
         "migrations": entries,
         "unknown": unknown,
+        "pre_migration_backup": last_backup_state(engine),
         "backend": version_info(),
     }

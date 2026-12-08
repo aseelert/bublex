@@ -21,8 +21,11 @@ safe:
    (directory, schedule, retention, encryption) back to what they were before: restoring data must not
    redirect where backups are written.
 6. If step 5 fails, the safety copy is restored automatically (rollback) and the error is reported.
-7. Re-queue every note for the search index (the vector store still matches the *old* data) and let
-   the sweep remove vectors of notes that no longer exist.
+7. Re-queue every note for the search index (the vector store still matches the *old* data, so every note is
+   marked pending, the same as a "missing" reindex) and let the sweep remove vectors of notes that no longer exist.
+8. Verify: integrity_check plus the note counts of the database against the search index (``verification`` in the
+   report; ``GET /api/backup-settings/restore/verify`` runs the same check at any time, for example when the
+   index has caught up).
 
 The passphrase is used only to decrypt; it is never logged or stored.
 """
@@ -178,6 +181,18 @@ def requeue_search_index() -> int:
     return len(ids)
 
 
+def _default_verify() -> Dict[str, Any]:
+    """integrity_check plus database-vs-index note counts of the restored database (see services/doctor.py)."""
+    from app.database import SessionLocal
+    from app.services.doctor import verify_consistency
+
+    db = SessionLocal()
+    try:
+        return verify_consistency(db)
+    finally:
+        db.close()
+
+
 def _default_upgrade() -> None:
     from app.database import init_db
 
@@ -202,6 +217,7 @@ def restore_backup(
     upgrade: Optional[Callable[[], None]] = None,
     requeue: Optional[Callable[[], int]] = None,
     safety_dir: Optional[str] = None,
+    verify: Optional[Callable[[], Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """
     Replace the live database with ``backup_path`` (plain or encrypted). Returns a report of what was done.
@@ -279,8 +295,17 @@ def restore_backup(
             logger.warning("Could not queue the search index rebuild: %s", exc)
             steps.append("Could not queue the search index rebuild; run Reindex all in Settings, AI / Ollama")
 
+        verification = None
+        try:
+            verification = (verify or _default_verify)()
+            steps.append(f"Checked the restored data: {verification['summary']}")
+        except Exception as exc:  # noqa: BLE001 - the restore itself succeeded
+            logger.warning("Post-restore check skipped: %s", exc)
+            steps.append("The post-restore check could not run; open Settings, Admin, Doctor to run it")
+
         report = {
             "success": True,
+            "verification": verification,
             "restored_from": os.path.basename(backup_path),
             "encrypted": candidate != backup_path,
             "safety_copy": safety_copy,

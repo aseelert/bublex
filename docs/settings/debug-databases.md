@@ -24,7 +24,8 @@ Both actions ask before they run.
 - **Compact database** gives free space back to the disk, for example after deleting many notes or moving attachments
   into a folder. It takes a verified backup first (the newest 2 are kept), needs about twice the database size in free
   disk space, and shows the size before and after.
-- **Migration copies.** Before a version changes the database, Bublex keeps a copy in `migration-backups`. After every
+- **Migration copies.** Before a version changes the database, Bublex keeps a verified copy in `migration-backups`
+  (named with the first migration id and the time). After every
   successful start, old copies are cleaned up: the newest 3 and every copy younger than 14 days are kept, and the
   newest is never deleted. The card shows the rule and the list; **Clean up now** runs it at once.
 

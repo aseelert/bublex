@@ -50,6 +50,22 @@ for a `git clone` install; a Homebrew install shows `bublex upgrade` instead.
 The page keeps checking while Bublex restarts and reloads when the new version is up. See also
 [Update Bublex](../getting-started/update.md) for the terminal way.
 
+## Doctor
+
+The **Doctor** card runs one read-only check of this installation and shows one line per check, green, amber or red:
+
+- **Versions:** Bublex, Python, Node.js, whether Ollama answers and whether the chat and embedding models you chose are
+  installed.
+- **Disk space** in the data folder (amber below 1 GB, red below 200 MB).
+- **Database integrity** (`PRAGMA integrity_check` on the live file).
+- **Migrations** and the backup taken before the last migration run.
+- **Search index:** notes in the database against notes in the index.
+- **Backups:** age of the newest backup and where the folder is.
+
+In a terminal: `./scripts/bublex.sh doctor` (`--json` for scripts). It asks the running backend; when Bublex is not
+running it checks the data folder directly. The exit code is `1` when a check is red. Nothing is changed and no note
+text is shown.
+
 ## Data storage
 
 Before a migration, an update or a restore you want to be sure which database Bublex is using. The small **drive icon**
@@ -130,9 +146,13 @@ when Bublex starts. This panel shows what happened:
 
 The panel also shows the backend and frontend version and whether they match.
 
-**Your data is protected.** Before the first pending migration runs on an existing database, the database is copied to
-`migration-backups/` next to it. Migrations only add; they never rewrite your notes, accounts, people, activities or
-files.
+**Your data is protected.** Before the first pending migration runs on an existing database, Bublex takes an online
+backup (checked with `integrity_check`) into `migration-backups/` next to it, named
+`notes.pre-migration-<first migration id>-<date>-<time>.db`. Nothing pending means no backup. If the backup cannot be
+made (for example the disk is full), Bublex still starts and applies the migration, but it says so loudly: the
+migrations card shows *Backup before the last migration run: FAILED*, and the Today page and the bell show a warning.
+Take a backup by hand in that case. Migrations only add; they never rewrite your notes, accounts, people, activities
+or files.
 
 ### If a migration failed
 
@@ -157,10 +177,11 @@ files.
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/admin/features`, `PUT /api/admin/features/{key}` | Feature list; `{"enabled": true|false}` |
-| `GET /api/admin/migrations`, `POST /api/admin/migrations/run` | Migration history; retry pending or failed |
+| `GET /api/admin/migrations`, `POST /api/admin/migrations/run` | Migration history (with `pre_migration_backup`: status, path, error); retry pending or failed |
+| `GET /api/admin/doctor` | Doctor: `{overall, checks: [{id, label, status, detail}], generated_at}` |
 | `GET /api/admin/version` | Version and git information |
 | `GET /api/admin/storage`, `POST /api/admin/storage/reveal` | Data folder, database, search index, backups and code folder with their state; show one in Finder (`{"target": "database"}`) |
 | `GET` / `POST /api/admin/update-check` | Cached check; check now (`403` while off) |
 | `GET /api/admin/update/plan`, `POST /api/admin/update/apply`, `GET /api/admin/update/status` | Update plan, start (`{"confirm": true}`), progress |
 
-MCP: `bublex_get_update_status` and `bublex_get_storage_info` (read-only). Updates, feature switches and migrations cannot be changed through MCP.
+MCP: `bublex_get_update_status`, `bublex_get_storage_info` and `bublex_get_doctor` (read-only). Updates, feature switches and migrations cannot be changed through MCP.
