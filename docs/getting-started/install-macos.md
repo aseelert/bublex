@@ -2,7 +2,10 @@
 
 This guide takes you from a fresh Mac to Bublex running in your browser. It takes about 15 minutes, most of it waiting for downloads.
 
-You install Bublex with `git clone` and start it with one script. Homebrew is only used for the tools Bublex needs (Python, Node, Git). A Homebrew package of Bublex itself exists as a [beta](install-homebrew.md), but the clone is the tested way.
+!!! tip "Fastest way: Homebrew"
+    `brew install bublex` installs Bublex itself, with its Python environment and web interface, in one step. See [Install with Homebrew](install-homebrew.md). This page describes the install from source with `git clone`, which developers need and which the Mac app build uses.
+
+Here you install Bublex with `git clone` and start it with one script. Homebrew is only used for the tools Bublex needs (Python, Node, Git).
 
 ## The short version
 
@@ -23,11 +26,12 @@ cd bublex
 ollama pull llama3.2
 ollama pull mxbai-embed-large
 
-# 5. Start it
+# 5. Check the setup, then start it
+./scripts/bublex.sh doctor
 ./scripts/bublex.sh start
 ```
 
-Then open <http://localhost:5173>. The steps below explain each part.
+`doctor` checks the ports, Ollama and the two models and tells you what is missing. Then open <http://localhost:5173>. The steps below explain each part.
 
 !!! note "Before you start"
     Have a look at the [Requirements](requirements.md). You need a few GB of free disk space for the AI models, and 16 GB of memory is recommended.

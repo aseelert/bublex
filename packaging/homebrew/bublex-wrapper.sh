@@ -2,7 +2,7 @@
 #
 # bublex - command installed by the Homebrew formula (bin/bublex).
 #
-#   bublex start|stop|restart|status|logs|open|setup   same as scripts/bublex.sh
+#   bublex start|stop|restart|status|logs|open|setup|doctor   same as scripts/bublex.sh
 #                                                        (setup only verifies: the formula installed everything)
 #   bublex foreground                                  start, stay in the foreground, stop on SIGTERM
 #                                                        (what `brew services start bublex` runs)

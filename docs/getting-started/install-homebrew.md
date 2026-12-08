@@ -1,9 +1,9 @@
-# Install with Homebrew (beta)
+# Install with Homebrew
 
-!!! warning "Beta: not the recommended way"
-    The tested way to install Bublex is `git clone`, as described in [Install on macOS](install-macos.md). Updates, the help pages and the Mac app assume a clone. Use the Homebrew package only if you want to try it and can live with rough edges. If anything goes wrong, a clone install always works, and it can use the same data folder.
+Homebrew is the quickest way to install Bublex on a Mac: one package brings the code, the Python environment with the exact package versions, the built web interface and (optionally) Ollama. Your data is kept outside Homebrew.
 
-    The Bublex repository is its own tap (`Formula/bublex.rb`, always pointing at the newest release). Before publishing, the formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs.
+!!! note "Status"
+    The Bublex repository is its own tap (`Formula/bublex.rb`, always pointing at the newest release). The formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs. If anything goes wrong, the [git install](install-macos.md) always works and can use the same data folder.
 
 ## Install
 
@@ -11,22 +11,34 @@
 brew tap aseelert/bublex https://github.com/aseelert/bublex.git
 brew trust --formula aseelert/bublex/bublex   # Homebrew 6+ asks you to trust a tap that is not official
 brew install bublex
+ollama pull llama3.2 && ollama pull mxbai-embed-large
+bublex doctor
 bublex start
 ```
 
-Then open <http://localhost:5173> (or run `bublex open`).
+Then open <http://localhost:5173> (or run `bublex open`). On the first start Bublex offers the fictional [example data](starter-databases.md) or an empty start.
 
-- The install builds a Python 3.11 environment with the exact package versions Bublex needs and builds the web interface. It takes a minute or two and about 1 GB in the Homebrew folder.
+- The install builds a Python 3.11 environment and the web interface. It takes a minute or two and about 1 GB in the Homebrew folder.
 - Already running the Ollama app? Install with `brew install --without-ollama bublex`.
-- AI models are not downloaded for you: run `ollama pull llama3.2` and `ollama pull mxbai-embed-large`.
+- AI models are not downloaded for you (a few GB): `ollama pull llama3.2` and `ollama pull mxbai-embed-large`.
 - `bublex setup` is not needed after a Homebrew install; it only checks that everything is in place. If the check fails, run `brew reinstall bublex`.
 - If your network only allows Homebrew mirrors, set `HOMEBREW_BOTTLE_DOMAIN` and `HOMEBREW_API_DOMAIN` first.
+
+## First-start check: `bublex doctor`
+
+`bublex doctor` looks at your setup and changes nothing. It reports:
+
+- the Python environment (and Node.js for a git install),
+- whether the backend port (8000) and the web interface port (5173) are free, used by Bublex itself, or used by another program (then it names the program and tells you to stop it or set `BACKEND_PORT` / `FRONTEND_PORT`),
+- whether Ollama answers (at `OLLAMA_URL`, default `http://localhost:11434`) and whether the two default models are pulled, with the exact `ollama pull` command for a missing one.
+
+A missing Ollama or model is only a warning: Bublex starts and works, only the AI features wait. A blocked port or a missing environment is an error and the exit code is 1. `bublex start` prints the same Ollama hint after a successful start. The same command works in a git install: `./scripts/bublex.sh doctor`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `bublex start`, `stop`, `restart`, `status [--json]`, `logs`, `open` | The same as `./scripts/bublex.sh`; add `backend` or `frontend` to act on one part. |
+| `bublex start`, `stop`, `restart`, `status [--json]`, `logs`, `open`, `doctor` | The same as `./scripts/bublex.sh`; add `backend` or `frontend` to act on one part. |
 | `bublex data-dir` | Shows where your data lives. |
 | `bublex backup-before-upgrade` | Backs up the database and the search index and shows where. |
 | `bublex upgrade` | Backup first, then `brew upgrade bublex`. |
@@ -67,7 +79,11 @@ If the backup fails, nothing is upgraded. A plain `brew upgrade bublex` makes **
 
 ## The Mac app
 
-Homebrew installs Bublex itself, not the Mac app. A cask for the app needs a signed build and is not available. Build the app from a clone as described in [Install on macOS](install-macos.md#the-bublex-mac-app). The app expects a clone folder; using it with a Homebrew install has not been tested.
+Homebrew installs Bublex itself, not the Mac app. The app is a small Apple Silicon program (about 340 KB, ad-hoc signed, not notarized) that shows Bublex in its own window and starts and stops it from the menu bar.
+
+- **Today:** the ready-made app is part of the git repository (`macos-menu-app/prebuilt/Bublex-macos-arm64.zip`). From a clone, `./macos-menu-app/quick-build.sh --prebuilt` installs it without Xcode. See [Install on macOS](install-macos.md#the-bublex-mac-app).
+- **With a Homebrew install:** the app expects a clone folder, so using it with the Homebrew package has not been tested. The Homebrew `bublex` command and the app can share the data folder, but do not run both at once (they use the same ports).
+- **Planned, not available yet:** a release asset. A future release can attach the same zip to its GitHub release, so you download it without a clone, and a Homebrew cask could install it. Neither exists today; nothing is published for it.
 
 ## For maintainers: test the formula locally
 

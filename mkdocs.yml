@@ -91,7 +91,7 @@ nav:
       - Requirements: getting-started/requirements.md
       - Install on macOS: getting-started/install-macos.md
       - Install on Windows: getting-started/install-windows.md
-      - Install with Homebrew (beta): getting-started/install-homebrew.md
+      - Install with Homebrew: getting-started/install-homebrew.md
       - Quick start: getting-started/quickstart.md
       - Example data: getting-started/starter-databases.md
       - Update Bublex: getting-started/update.md

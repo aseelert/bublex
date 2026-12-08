@@ -55,7 +55,20 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 
 ## Install on a Mac
 
-You need Python 3.11, Node.js 18 or newer, Git and Ollama. Details, Windows and the Mac app are in the
+**Recommended: Homebrew.** Two commands install Bublex, its Python environment and the web interface. Then check the setup and start:
+
+```bash
+brew tap aseelert/bublex https://github.com/aseelert/bublex.git
+brew trust --formula aseelert/bublex/bublex   # Homebrew 6+ asks you to trust a tap that is not official
+brew install bublex                            # also installs Ollama; add --without-ollama if you run the Ollama app
+ollama pull llama3.2 && ollama pull mxbai-embed-large   # the two AI models, a few GB, one time
+bublex doctor                                  # first-start check: ports, Ollama, models
+bublex start
+```
+
+Open <http://localhost:5173> (or run `bublex open`). Update with `bublex upgrade` (backup first). Your data lives outside Homebrew, so upgrade and uninstall never remove it. See [Install with Homebrew](docs/getting-started/install-homebrew.md).
+
+**Alternative: from source with git** (for developers and for the Mac app build). You need Python 3.11, Node.js 18 or newer, Git and Ollama. Details, Windows and the Mac app are in the
 [install guides](docs/getting-started/install-macos.md).
 
 ```bash
@@ -75,16 +88,17 @@ cd bublex
 ollama pull llama3.2
 ollama pull mxbai-embed-large
 
-# 5. Start it
+# 5. Check and start
+./scripts/bublex.sh doctor
 ./scripts/bublex.sh start
 ```
 
 Open <http://localhost:5173>. Other commands: `./scripts/bublex.sh status | stop | restart | logs backend -f`.
 
 - **Example data:** on the first start Bublex offers a fictional example database, or you start empty. See [Example data](docs/getting-started/starter-databases.md).
-- **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --prebuilt` installs the ready-made app (no Xcode; `--install` builds it yourself) that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app).
+- **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --prebuilt` installs the ready-made app (no Xcode; `--install` builds it yourself) that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app) and [the app with a Homebrew install](docs/getting-started/install-homebrew.md#the-mac-app).
 - **Windows:** see the [Windows guide](docs/getting-started/install-windows.md).
-- **Update:** `./scripts/bublex.sh update` backs up first, then pulls and restarts. See [Update Bublex](docs/getting-started/update.md).
+- **Update:** `bublex upgrade` (Homebrew) or `./scripts/bublex.sh update` (git) backs up first. See [Update Bublex](docs/getting-started/update.md).
 
 ## Your data
 
