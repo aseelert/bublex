@@ -1,4 +1,6 @@
 // Left column (title, voice note, toolbar, content) of the Insights-layout note editor (moved verbatim from NoteEditor.tsx).
+import { clampTitle } from '../../../../utils/editor/noteTitle';
+import NoteTitleCounter from '../../../common/NoteTitleCounter';
 import { RefreshCw, Sparkles, Check, X as XIcon, Eye, EyeOff, FileText, Pencil, AlertCircle } from 'lucide-react';
 import RewriteDiffView from '../RewriteDiffView';
 import { diffLines, summarizeDiff } from '../../../../utils/editor/textDiff';
@@ -24,14 +26,17 @@ export function EditorMainColumn({ ctx }: { ctx: EditorCtx }) {
                   Title <span className="text-error" aria-hidden="true">*</span>
                   <span className="sr-only">(required)</span>
                 </label>
-                <AiModelPill feature="title" />
+                <span className="flex items-center gap-2">
+                  <NoteTitleCounter length={logic.title.length} />
+                  <AiModelPill feature="title" />
+                </span>
               </div>
               <div className="relative">
                 <input
                   id="note-title"
                   type="text"
                   value={logic.title}
-                  onChange={(e) => logic.setTitle(e.target.value)}
+                  onChange={(e) => logic.setTitle(clampTitle(e.target.value))}
                   onBlur={logic.validateTitle}
                   aria-required="true"
                   aria-invalid={logic.titleError ? true : undefined}

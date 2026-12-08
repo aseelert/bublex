@@ -21,7 +21,8 @@ export const LINK_TYPE_OPTIONS = ['related', 'follows', 'blocks', 'references', 
 export function loadState(): RailState {
   try {
     const raw = appStorage.getItem(LS_KEY);
-    if (!raw) return DEFAULT_STATE;
+    // First visit on a narrow window: start folded so the note keeps its room (the choice is remembered from then on)
+    if (!raw) return typeof window !== 'undefined' && window.innerWidth < 1400 ? { ...DEFAULT_STATE, collapsed: true } : DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     return {
       collapsed: !!parsed.collapsed,

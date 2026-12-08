@@ -16,12 +16,36 @@ import { getProductHighlights, type ProductHighlight } from '../../../services/a
 import { getOpportunities, type Opportunity } from '../../../services/api/opportunities.api';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { useDialogClose, useEscapeClose } from '../../../hooks/useDialogClose';
+import { clampRailWidth, RAIL_DEFAULT, readRailWidth, writeRailWidth } from '../../../utils/notes/railWidth';
 import { loadState, LS_KEY, type RailState, type SectionKey } from './railUtils';
 
 export function useRailCore(note: Note) {
   const navigate = useNavigate();
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const [state, setState] = useState<RailState>(loadState);
+  const [railWidth, setRailWidth] = useState<number>(() => readRailWidth(appStorage));
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = railWidth;
+    let latest = startW;
+    const move = (ev: PointerEvent) => { latest = clampRailWidth(startW + (startX - ev.clientX)); setRailWidth(latest); };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      writeRailWidth(appStorage, latest);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const onResizeKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home') return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? RAIL_DEFAULT : clampRailWidth(railWidth + (e.key === 'ArrowLeft' ? 16 : -16));
+    setRailWidth(next);
+    writeRailWidth(appStorage, next);
+  };
+  const resetRailWidth = () => { setRailWidth(RAIL_DEFAULT); writeRailWidth(appStorage, RAIL_DEFAULT); };
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
   const [links, setLinks] = useState<NoteLink[]>([]);
   const [images, setImages] = useState<NoteImage[]>([]);
@@ -424,6 +448,7 @@ export function useRailCore(note: Note) {
     setState(s => ({ ...s, open: { ...s.open, [key]: !s.open[key] } }));
 
   return {
+    railWidth, startResize, onResizeKey, resetRailWidth,
     navigate,
     lightbox,
     setLightbox,

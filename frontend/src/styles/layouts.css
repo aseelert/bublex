@@ -1022,3 +1022,19 @@ html:not([data-layout="bubble"]) .sv-match-both{background:color-mix(in srgb,var
 html:not([data-layout="bubble"]) .sv-meta > .sv-match{margin-left:auto}
 html:not([data-layout="bubble"]) .sv-result mark{background:#FDE68A;color:inherit;border-radius:3px;padding:0 2px}
 .sv-field input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+
+/* ---- Notes toolbar, Insights rail and title counter (narrow windows, U2/U4) ---- */
+.note-rail-grip{position:absolute;left:0;top:0;bottom:0;width:6px;cursor:col-resize;z-index:5;touch-action:none}
+.note-rail-grip:hover,.note-rail-grip:focus-visible,.note-rail-grip:active{background:var(--color-primary);opacity:.35;outline:none}
+.note-title-counter{font-size:11px;font-variant-numeric:tabular-nums;color:var(--color-text-tertiary);white-space:nowrap}
+.note-title-counter.is-warn{color:#b45309}
+.note-title-counter.is-full{color:var(--color-error,#dc2626);font-weight:600}
+[data-mode="dark"] .note-title-counter.is-warn{color:#fbbf24}
+html[data-layout="bubble"] .bxe-title-row .note-title-counter{flex:none;align-self:center}
+.today-snoozemenu{position:relative;display:inline-flex}
+.today-snoozepop{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:120px;display:flex;flex-direction:column;padding:4px;border-radius:10px;
+  background:var(--color-bg-primary);border:1px solid var(--color-border-light);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.today-snoozepop button{text-align:left;padding:6px 10px;border-radius:7px;font-size:13px;color:var(--color-text-primary)}
+.today-snoozepop button:hover{background:var(--color-bg-tertiary);color:var(--color-primary)}
+html[data-layout="bubble"] .today-snoozepop{background:var(--bx-card);border:0;box-shadow:var(--bx-sh);border-radius:14px}
+html[data-layout="bubble"] .today-snoozepop button:hover{background:var(--bx-soft);color:var(--bx-acc)}

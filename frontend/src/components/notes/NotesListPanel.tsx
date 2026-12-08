@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useElementWidth } from '../../hooks/useElementWidth';
 import {
   Plus,
   MessageSquare,
@@ -21,6 +22,7 @@ import {
   BookOpen,
   Copy,
   CheckSquare,
+  MoreHorizontal,
   Check,
   GitMerge,
   Lock,
@@ -442,6 +444,11 @@ function NotesListPanel({
   const [related, setRelated] = useState<{ anchor: number; trail: number[] } | null>(null);
   const [lineageFor, setLineageFor] = useState<number | null>(null);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const toolRef = useRef<HTMLDivElement>(null);
+  const toolWidth = useElementWidth(toolRef, account?.id);
+  /** Under this width Select and Chat move into the "more" menu so New and the sort control never clip. */
+  const toolbarNarrow = toolWidth > 0 && toolWidth < 330;
   const [loading, setLoading] = useState(false);
   // Paging: the API sends at most 50 notes per call; `total` is what the account really holds.
   const [total, setTotal] = useState<number | null>(null);
@@ -976,6 +983,31 @@ function NotesListPanel({
     );
   };
 
+  /** Select notes and Chat as one "more" button when the toolbar is too narrow for all controls. */
+  const moreMenu = (
+    <div className="relative flex-shrink-0">
+      <button type="button" className={bx ? 'bx-ic' : 'nm-selbtn is-icon'} aria-haspopup="menu" aria-expanded={moreOpen} aria-label="More note actions" title="More: select notes, chat"
+        onClick={() => setMoreOpen((o) => !o)}>
+        <MoreHorizontal className="w-4 h-4" />
+      </button>
+      {moreOpen && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setMoreOpen(false)} />
+          <div className="absolute right-0 top-full mt-1 z-20 min-w-[180px] rounded-lg border border-apple-gray-200 bg-surface shadow-lg py-1" role="menu">
+            <button type="button" role="menuitem" className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-apple-gray-700 hover:bg-apple-gray-50"
+              onClick={() => { setMoreOpen(false); if (selectMode) exitSelect(); else setSelectMode(true); }}>
+              <CheckSquare className="w-4 h-4" /> {selectMode ? 'Stop selecting' : 'Select notes'}
+            </button>
+            <button type="button" role="menuitem" className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-apple-gray-700 hover:bg-apple-gray-50"
+              onClick={() => { setMoreOpen(false); onToggleAIChat(); }}>
+              <MessageSquare className="w-4 h-4" /> Chat about this account
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div
       data-notes-list
@@ -1067,7 +1099,7 @@ function NotesListPanel({
 
         {/* Sort on the left, chat and new note on the right */}
         {bx ? (
-          <div className="bx-toolrow">
+          <div className="bx-toolrow" ref={toolRef}>
             <div className="bx-sortwrap">
               <button type="button" className="bx-sortbtn" aria-haspopup="menu" aria-expanded={sortMenuOpen}
                 title={`Sort: ${SORT_OPTIONS.find(o => o.key === sortOrder)?.label} (custom, created, updated)`} aria-label={`Sort: ${SORT_OPTIONS.find(o => o.key === sortOrder)?.label}`} onClick={() => setSortMenuOpen(o => !o)}>
@@ -1115,13 +1147,17 @@ function NotesListPanel({
               </>
             )}
             <span className="flex-1" />
+            {toolbarNarrow ? moreMenu : (
+              <>
             <button type="button" className="nm-selbtn is-icon" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
               title="Select notes to merge or archive them together"><CheckSquare className="w-[15px] h-[15px]" /></button>
             <button type="button" className="bx-ic" onClick={onToggleAIChat} title="Ask the AI about this account's notes"><MessageSquare className="w-[17px] h-[17px]" /></button>
+              </>
+            )}
             <button type="button" className="bx-new" onClick={onNewNote} title="New note"><Plus className="w-4 h-4" />New</button>
           </div>
         ) : (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0" ref={toolRef}>
           <div role="group" aria-label="Sort notes" className="inline-flex items-center h-8 rounded-lg bg-apple-gray-100 p-0.5">
             {SORT_OPTIONS.map(({ key, label, hint, Icon }) => (
               <button
@@ -1140,17 +1176,21 @@ function NotesListPanel({
               </button>
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-2">
-            <button type="button" className="nm-selbtn" aria-pressed={selectMode} onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
-              title="Select notes to merge or archive them together"><CheckSquare className="w-3.5 h-3.5" />Select</button>
-            <button
-              onClick={onToggleAIChat}
-              title="Ask the AI about this account's notes"
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-apple-gray-200 bg-surface text-[13px] font-medium text-apple-gray-800 shadow-sm hover:border-[var(--acct)] hover:text-[var(--acct)] hover:shadow transition-all active:scale-[0.97]"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              Chat
-            </button>
+          <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
+            {toolbarNarrow ? moreMenu : (
+              <>
+                <button type="button" className="nm-selbtn is-icon" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
+                  title="Select notes to merge or archive them together"><CheckSquare className="w-3.5 h-3.5" /></button>
+                <button
+                  onClick={onToggleAIChat}
+                  title="Ask the AI about this account's notes"
+                  aria-label="Chat about this account's notes"
+                  className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-apple-gray-200 bg-surface text-apple-gray-800 shadow-sm hover:border-[var(--acct)] hover:text-[var(--acct)] hover:shadow transition-all active:scale-[0.97]"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
             <button
               onClick={onNewNote}
               title="New note"

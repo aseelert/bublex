@@ -21,6 +21,7 @@ import {
   Image as ImageIcon, Contact,
 } from 'lucide-react';
 import type { Note, SalesforceOpportunity } from '../../types';
+import { RAIL_MAX, RAIL_MIN } from '../../utils/notes/railWidth';
 import { normalizeNoteType, NOTE_TYPE_BADGE, type SectionKey } from './insights/railUtils';
 import { useRailCore } from './insights/useRailCore';
 import { useRailEditing } from './insights/useRailEditing';
@@ -44,7 +45,7 @@ interface NoteInsightsRailProps {
 function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOpportunity }: NoteInsightsRailProps) {
   const core = useRailCore(note);
   const edit = useRailEditing(note, onNoteUpdate, core);
-  const { state, actionItems, links, images, toggleRail, expandRail, toggleSec } = core;
+  const { state, actionItems, links, images, toggleRail, expandRail, toggleSec, railWidth, startResize, onResizeKey, resetRailWidth } = core;
   const { team, customers, tags } = edit;
 
   // ---- collapsed strip ----
@@ -114,7 +115,21 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
   const ctx: RailCtx = { ...core, ...edit, note, onNavigateToActivity, onOpenOpportunity, onNoteUpdate, SectionHeader, card };
 
   return (
-    <div className="w-80 flex-shrink-0 h-full border-l border-apple-gray-200 bg-apple-gray-50 flex flex-col overflow-hidden">
+    <div className="note-rail relative flex-shrink-0 h-full border-l border-apple-gray-200 bg-apple-gray-50 flex flex-col overflow-hidden" style={{ width: railWidth }}>
+      <div
+        className="note-rail-grip"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the insights column (arrow keys, Home resets)"
+        aria-valuemin={RAIL_MIN}
+        aria-valuemax={RAIL_MAX}
+        aria-valuenow={railWidth}
+        tabIndex={0}
+        title="Drag to resize"
+        onPointerDown={startResize}
+        onKeyDown={onResizeKey}
+        onDoubleClick={resetRailWidth}
+      />
       {/* rail header */}
       <div className="h-11 flex-shrink-0 flex items-center justify-between pl-3.5 pr-2 border-b border-apple-gray-200">
         <span className="text-[11px] font-bold uppercase tracking-wider text-apple-gray-600 flex items-center gap-1.5">

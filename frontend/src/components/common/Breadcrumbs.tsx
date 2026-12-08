@@ -19,6 +19,7 @@
  */
 
 import { ChevronRight, Home } from 'lucide-react';
+import { ellipsize } from '../../utils/editor/noteTitle';
 
 interface BreadcrumbItem {
   label: string;
@@ -32,10 +33,7 @@ interface BreadcrumbsProps {
 }
 
 function Breadcrumbs({ items, maxLength = 30 }: BreadcrumbsProps) {
-  const truncate = (text: string, max: number) => {
-    if (text.length <= max) return text;
-    return text.substring(0, max) + '...';
-  };
+  const truncate = (text: string, max: number) => ellipsize(text, max);
 
   if (items.length === 0) return null;
 

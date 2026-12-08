@@ -159,6 +159,8 @@ Besides PDF and versions, the **…** menu of a note has **Duplicate**, **Move t
 
 ## Good to know
 
+- **Titles are limited to 200 characters.** A counter next to the title (*37 / 200*) turns amber at 180 and red at 200; longer text is cut when you type or paste it. Older notes with longer titles stay as they are until you edit the title. Lists show a long title shortened, with the full title as hover text.
+- On a narrow window the note header folds its secondary buttons into the **...** menu, the notes toolbar folds *Select* and *Chat* into one **...** button, and the Insights column starts folded; drag its left edge (or use the arrow keys) to resize it, double-click to reset. Bublex remembers the width.
 - Version history keeps the 50 newest versions plus the first one. To avoid one version per keystroke, a new version is recorded at most about every 90 seconds.
 - A note edited after it was created shows "updated DD.MM.YYYY HH:MM" next to its date.
 - A **sensitive** note exports only its title and details to PDF, unless you reveal it first. See [Privacy on screen](sensitive-notes.md).

@@ -37,6 +37,8 @@ import type { NoteEditorProps } from './NoteEditorTypes';
 import type { useNoteEditorLogic } from './NoteEditorLogic';
 import type { MeetingType } from '../../../types';
 import BxSelect from '../../common/BxSelect';
+import { clampTitle } from '../../../utils/editor/noteTitle';
+import NoteTitleCounter from '../../common/NoteTitleCounter';
 import { floatingLayerOpen, isOutside } from '../../../utils/floatingLayer';
 
 type Logic = ReturnType<typeof useNoteEditorLogic>;
@@ -366,7 +368,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
                 id="note-title"
                 type="text"
                 value={logic.title}
-                onChange={(e) => logic.setTitle(e.target.value)}
+                onChange={(e) => logic.setTitle(clampTitle(e.target.value))}
                 onBlur={logic.validateTitle}
                 aria-required="true"
                 aria-invalid={logic.titleError ? true : undefined}
@@ -385,6 +387,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
               >
                 {logic.isGeneratingTitle ? <AiBubbles variant="dots" /> : <Sparkles />} <span>{logic.isGeneratingTitle ? 'Generating' : 'Title'}</span>
               </button>
+              <NoteTitleCounter length={logic.title.length} />
               <AiModelPill feature="title" />
             </div>
             {logic.titleError && (
