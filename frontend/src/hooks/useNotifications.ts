@@ -10,6 +10,7 @@ import {
 import { updateActionItem } from '../services/api/action-items.api';
 import { dropPersonalRows, useHidePersonalAccounts } from '../utils/account/personalAccounts';
 import { withoutKeys } from '../utils/notifications/notifications';
+import { backoffDelay, isTabVisible } from '../utils/health/pollPolicy';
 
 /**
  * One shared notification feed for the bell and the Today page (BL-009).
@@ -20,6 +21,7 @@ import { withoutKeys } from '../utils/notifications/notifications';
  * - `lastAction` holds the keys of the last dismiss / snooze so the UI can offer Undo
  */
 const POLL_MS = 5 * 60 * 1000;
+const POLL_MAX_BACKOFF_MS = 30 * 60 * 1000;
 
 export interface LastAction {
   keys: string[];
@@ -35,7 +37,8 @@ interface Snapshot {
 
 let snapshot: Snapshot = { feed: null, loading: false, error: null, lastAction: null };
 let subscribers = 0;
-let timer: ReturnType<typeof setInterval> | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let failures = 0;
 let lastFetched = 0;
 let inflight: Promise<void> | null = null;
 const listeners = new Set<(s: Snapshot) => void>();
@@ -51,10 +54,12 @@ export function refreshNotifications(): Promise<void> {
   inflight = getNotifications()
     .then((feed) => {
       lastFetched = Date.now();
+      failures = 0;
       publish({ feed, loading: false, error: null });
     })
     .catch((err) => {
       console.error('Failed to load notifications:', err);
+      failures += 1;
       publish({ loading: false, error: 'Could not load notifications.' });
     })
     .finally(() => {
@@ -63,15 +68,20 @@ export function refreshNotifications(): Promise<void> {
   return inflight;
 }
 
-const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+const visible = () => typeof document === 'undefined' || isTabVisible(document.visibilityState);
 
 function startPolling() {
   if (timer || !visible()) return;
-  timer = setInterval(() => void refreshNotifications(), POLL_MS);
+  // a timeout chain (not an interval) so a failing backend is asked less and less often
+  timer = setTimeout(async () => {
+    timer = null;
+    await refreshNotifications();
+    if (subscribers > 0) startPolling();
+  }, backoffDelay(POLL_MS, failures, POLL_MAX_BACKOFF_MS));
 }
 
 function stopPolling() {
-  if (timer) clearInterval(timer);
+  if (timer) clearTimeout(timer);
   timer = null;
 }
 

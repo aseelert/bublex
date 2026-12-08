@@ -42,6 +42,8 @@ import { staleOpportunityCount } from '../../utils/opportunity/accountStale';
 import { ACCOUNT_SECTIONS, accountSectionCounts, type AccountSection } from '../../utils/account/accountPanel';
 import { getNoteLinks, stackNote, unstackNote, type NoteLink } from '../../services/api/note-links.api';
 import NoteStackFrame from './NoteStackFrame';
+import WindowedItem, { WindowRootContext } from './WindowedItem';
+import { shouldVirtualize } from '../../utils/layout/listWindow';
 import StackOrMergeDialog from './StackOrMergeDialog';
 import { SORT_MIGRATION, STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
 import { showUndoToast } from '../common/UndoToast';
@@ -450,6 +452,7 @@ function NotesListPanel({
   const loadedCount = useRef(0);
   const requestId = useRef(0);
   const scrolledFor = useRef<number | null>(null);
+  const listScrollRef = useRef<HTMLDivElement>(null);
   const noteAccountCache = useRef(new Map<number, number | null>());
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [showArchived, setShowArchived] = useState(false);
@@ -471,6 +474,8 @@ function NotesListPanel({
   const [bulkBusy, setBulkBusy] = useState(false);
   // Drag a card onto another one (date order): ask whether to stack or merge
   const [dragId, setDragId] = useState<number | null>(null);
+  // a grip reorder (Custom order) is running: every card stays mounted so the sortable can measure them
+  const [reordering, setReordering] = useState(false);
   const [dropAsk, setDropAsk] = useState<{ dragged: Note; target: Note } | null>(null);
   const [dragMerge, setDragMerge] = useState<Note[] | null>(null);
   // Stacks the user opened, remembered per browser (a stack holding the open note opens by itself)
@@ -922,7 +927,23 @@ function NotesListPanel({
     );
   };
 
-  const renderNoteItem = (item: NoteListItem, draggable: boolean) => {
+  // Long lists: items far from the viewport become spacers (see WindowedItem). Items that hold the open
+  // note or the dragged note always render, so selection, scroll-into-view and drag keep working.
+  const windowIndex = new Map(activeNoteItems.map((item, i) => [item, i] as const));
+  const windowOn = shouldVirtualize(activeNoteItems.length) && !selectMode && !reordering;
+  const windowed = (item: NoteListItem, node: ReactNode) => {
+    const forced = itemNotes(item).some(n => n.id === selectedNoteId || n.id === dragId);
+    const key = item.type === 'single' ? item.note.id : item.type === 'group' ? `group-${item.id}` : item.id;
+    return (
+      <WindowedItem key={key} index={windowIndex.get(item) ?? 0} forced={forced} enabled={windowOn && windowIndex.has(item)}>
+        {node}
+      </WindowedItem>
+    );
+  };
+
+  const renderNoteItem = (item: NoteListItem, draggable: boolean): ReactNode => windowed(item, renderNoteItemInner(item, draggable));
+
+  const renderNoteItemInner = (item: NoteListItem, draggable: boolean) => {
     if (item.type === 'single') {
       return bx ? renderBubbleNote(item.note, draggable) : renderCompactNote(item.note, draggable);
     }
@@ -1189,7 +1210,8 @@ function NotesListPanel({
       </div>
 
       {/* Notes List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <WindowRootContext.Provider value={listScrollRef}>
+      <div ref={listScrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
         {loading ? (
           <AiBubbles variant="field" label="Loading notes…" />
         ) : notes.length === 0 ? (
@@ -1244,9 +1266,9 @@ function NotesListPanel({
                 <DndContext
                   sensors={sensors}
                   collisionDetection={customCollision}
-                  onDragStart={(e) => { if (typeof e.active.id === 'string') onDropStart(e); }}
-                  onDragEnd={(e) => { if (typeof e.active.id === 'string') onDropEnd(e); else void handleDragEnd(e); }}
-                  onDragCancel={() => setDragId(null)}
+                  onDragStart={(e) => { if (typeof e.active.id === 'string') onDropStart(e); else setReordering(true); }}
+                  onDragEnd={(e) => { setReordering(false); if (typeof e.active.id === 'string') onDropEnd(e); else void handleDragEnd(e); }}
+                  onDragCancel={() => { setDragId(null); setReordering(false); }}
                 >
                   <SortableContext items={activeNotes.map((note) => note.id)} strategy={verticalListSortingStrategy}>
                     {activeNoteItems.map(item => renderNoteItem(item, true))}
@@ -1313,6 +1335,7 @@ function NotesListPanel({
           );
         })()}
       </div>
+      </WindowRootContext.Provider>
 
       {selectMode && pickedNotes.length > 0 && (
         <div className="nm-bar" role="toolbar" aria-label="Selected notes">

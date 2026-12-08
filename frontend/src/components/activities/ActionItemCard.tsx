@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { memo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trash2, Archive, ArchiveRestore, GripVertical, CheckCircle2, Circle, Clock, XCircle, Building2, FileText, Sparkles, UserX, Users, CalendarPlus, CalendarOff } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -441,4 +441,4 @@ function ActionItemCard({
   );
 }
 
-export default ActionItemCard;
+export default memo(ActionItemCard);

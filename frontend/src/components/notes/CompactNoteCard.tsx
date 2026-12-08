@@ -1,6 +1,6 @@
 import { pastelAvatar, isBubbleLayout, isDarkMode } from '../../utils/bubbleAvatar';
 import { GripVertical, Users, FileText, Image, Handshake, StickyNote, MapPinned, ShieldAlert, Mail, type LucideIcon } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { memo, useState, useEffect, useRef } from 'react';
 import { getActionItems } from '../../services/api';
 import type { Note, ActionItem, Account, MeetingType } from '../../types';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
@@ -49,12 +49,17 @@ interface CompactNoteCardProps {
 function CompactNoteCard({
   note,
   isSelected,
-  onClick,
+  onClick: onClickProp,
   dragHandleProps,
   accountBrandColor,
   maskAccountNames = false,
   accounts = [],
 }: CompactNoteCardProps) {
+  // The click handler is an inline closure at every call site; keep the latest one in a ref so the
+  // card can be memoised (see the comparator below) without ever calling a stale handler.
+  const onClickRef = useRef(onClickProp);
+  onClickRef.current = onClickProp;
+  const onClick = () => onClickRef.current();
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
   const assignees = [
     ...(note.assigned_persons ?? []).map(p => ({ id: p.id, name: p.name, kind: 'person' as const })),
@@ -330,4 +335,18 @@ function CompactNoteCard({
   );
 }
 
-export default CompactNoteCard;
+const shallowSame = (a?: Record<string, unknown>, b?: Record<string, unknown>) => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(k => a[k] === b[k]);
+};
+
+/** Re-render only when what the card shows changes (not when the parent list re-renders). */
+export default memo(CompactNoteCard, (prev, next) =>
+  prev.note === next.note &&
+  prev.isSelected === next.isSelected &&
+  prev.accountBrandColor === next.accountBrandColor &&
+  prev.maskAccountNames === next.maskAccountNames &&
+  prev.accounts === next.accounts &&
+  shallowSame(prev.dragHandleProps, next.dragHandleProps));

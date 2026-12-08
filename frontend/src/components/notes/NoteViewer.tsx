@@ -14,7 +14,7 @@ import { highlightLinks } from '../../utils/formatting';
 import { noteIcsUrl } from '../../utils/calendar/calendarUrls';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
 import MilvusDataModal from '../dev-tools/MilvusDataModal';
-import NoteDependencyViewer from './NoteDependencyViewer';
+import { NoteDependencyViewer } from '../common/lazyModals';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 
 // Helper functions to protect code blocks from highlighting

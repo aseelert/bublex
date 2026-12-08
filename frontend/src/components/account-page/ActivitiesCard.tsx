@@ -4,7 +4,7 @@ import { Archive, ArchiveRestore, ArrowUpRight, CheckCircle2, Circle, Clock, Lis
 import { archiveActionItem, createActionItem, unarchiveActionItem, updateActionItem } from '../../services/api';
 import type { Account, ActionItem, ActionItemStatus } from '../../types';
 import type { ActivityDraft } from '../../services/api/ai-operations.api';
-import ActionItemEditor from '../activities/ActionItemEditor';
+import { ActionItemEditor } from '../common/lazyModals';
 import ActionItemViewer from '../activities/ActionItemViewer';
 import { Avatar } from '../activities/PersonAvatar';
 import { DUE_TONE_CLASS, STATUS_META, archivedLabel, describeDue, formatDueTime, isClosed, nextStatus } from '../activities/activityUtils';

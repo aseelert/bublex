@@ -17,7 +17,7 @@ import AccountsSection from './AccountsSection';
 import { getLinkIconInfo, separateOpportunitiesAndLinks } from '../../utils/ui';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
 import NoteCard from '../notes/NoteCard';
-import NoteEditor from '../notes/editor/NoteEditor';
+import { NoteEditor } from '../common/lazyModals';
 import AccountBubbler from '../ai/AccountBubbler';
 import NoteViewer from '../notes/NoteViewer';
 import ModalDialog from '../common/ModalDialog';

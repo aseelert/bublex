@@ -30,28 +30,13 @@
  *   - src/types/index.ts: TypeScript interfaces
  */
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, type Location } from 'react-router-dom';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { ActiveTabContext, PageTabsContext } from './contexts/PageTabsContext';
 import { isKeptFor, lastUrlFor, loadTabs, saveTabs, tabSpecFor, visitTab, type PageTab } from './utils/tabs/pageTabs';
 import MainPage from './components/MainPage';
 import AgentChat from './components/ai/AgentChat';
 import BubblerNudge from './components/ai/BubblerNudge';
-import BubbleHome from './components/layouts/bubble/BubbleHome';
-import ActivityDashboard from './components/activities/ActivityDashboard';
-import SearchView from './components/search/SearchView';
-import TodayPage from './components/today/TodayPage';
-import SettingsPage from './components/settings/SettingsPage';
-import AccountPage from './components/account-page/AccountPage';
-import OpportunityPage from './components/opportunities/OpportunityPage';
-import OpportunitiesPage from './components/opportunities/OpportunitiesPage';
-import CleanupPage from './components/cleanup/CleanupPage';
-import LinkedInOutreachPage from './components/linkedin/LinkedInOutreachPage';
-import LinkedInLandingPage from './components/linkedin/LinkedInLandingPage';
-import ManagerReportPage from './components/manager-report/ManagerReportPage';
-import PresalesLoopPage from './components/personal-sources/PresalesLoopPage';
-import WikiPage from './components/personal-sources/WikiPage';
-import { StatisticsDashboard } from './components/statistics/StatisticsDashboard';
 import { initializeLayout } from './utils/layout/layoutManager';
 import { LayoutProvider } from './contexts/LayoutContext';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
@@ -60,6 +45,24 @@ import StarterDataDialog from './components/common/StarterDataDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
 import NotFoundPage, { LegacyNoteRedirect, NoteLinkRedirect } from './components/common/NotFoundPage';
+import AiBubbles from './components/common/AiBubbles';
+
+// Pages other than the workspace load on first visit (route-level code splitting)
+const BubbleHome = lazy(() => import('./components/layouts/bubble/BubbleHome'));
+const ActivityDashboard = lazy(() => import('./components/activities/ActivityDashboard'));
+const SearchView = lazy(() => import('./components/search/SearchView'));
+const TodayPage = lazy(() => import('./components/today/TodayPage'));
+const SettingsPage = lazy(() => import('./components/settings/SettingsPage'));
+const AccountPage = lazy(() => import('./components/account-page/AccountPage'));
+const OpportunityPage = lazy(() => import('./components/opportunities/OpportunityPage'));
+const OpportunitiesPage = lazy(() => import('./components/opportunities/OpportunitiesPage'));
+const CleanupPage = lazy(() => import('./components/cleanup/CleanupPage'));
+const LinkedInOutreachPage = lazy(() => import('./components/linkedin/LinkedInOutreachPage'));
+const LinkedInLandingPage = lazy(() => import('./components/linkedin/LinkedInLandingPage'));
+const ManagerReportPage = lazy(() => import('./components/manager-report/ManagerReportPage'));
+const PresalesLoopPage = lazy(() => import('./components/personal-sources/PresalesLoopPage'));
+const WikiPage = lazy(() => import('./components/personal-sources/WikiPage'));
+const StatisticsDashboard = lazy(() => import('./components/statistics/StatisticsDashboard').then((m) => ({ default: m.StatisticsDashboard })));
 // Legacy components - kept for reference
 // import AccountList from './components/accounts/AccountList';
 
@@ -69,6 +72,7 @@ initializeLayout();
 /** All routes, for one location (a background tab renders with its own last address). */
 function PageRoutes({ location }: { location: Location }) {
   return (
+    <Suspense fallback={<AiBubbles variant="field" label="Loading…" />}>
     <Routes location={location}>
       <Route path="/" element={<MainPage />} />
       <Route path="/home" element={<BubbleHome />} />
@@ -93,6 +97,7 @@ function PageRoutes({ location }: { location: Location }) {
       <Route path="/account/:accountId/note/:noteId" element={<LegacyNoteRedirect />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </Suspense>
   );
 }
 

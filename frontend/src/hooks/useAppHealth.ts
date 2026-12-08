@@ -3,15 +3,18 @@ import { pingBackend } from '../services/api/admin.api';
 import { checkOllamaStatus } from '../services/api/ai-settings.api';
 import { getIndexHealth } from '../services/api/index-health.api';
 import {
+  BACKEND_FAILURES_BEFORE_DOWN,
   deriveConnectivity,
   summarizeServiceHealth,
   type Connectivity,
   type ServiceIssue,
 } from '../utils/health/appHealth';
+import { backoffDelay, isTabVisible } from '../utils/health/pollPolicy';
 
 const PING_MS = 15_000;
 const PING_WHEN_DOWN_MS = 5_000;
 const SERVICES_MS = 60_000;
+const PING_MAX_BACKOFF_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 8_000;
 
 /**
@@ -70,12 +73,20 @@ export function useAppHealth(): { connectivity: Connectivity; issues: ServiceIss
 
   const connectivity = deriveConnectivity(browserOnline, failures);
 
+  // One timer chain: nothing runs while the tab is hidden (the visibility handler above probes on
+  // return), and a backend that stays down is probed ever less often (5 s, 10 s ... up to 60 s).
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void probe();
-    }, connectivity === 'online' ? PING_MS : PING_WHEN_DOWN_MS);
-    return () => window.clearInterval(interval);
-  }, [connectivity, probe]);
+    let timer: number | undefined;
+    const delay = connectivity === 'online'
+      ? PING_MS
+      : backoffDelay(PING_WHEN_DOWN_MS, Math.max(0, failuresRef.current - BACKEND_FAILURES_BEFORE_DOWN), PING_MAX_BACKOFF_MS);
+    const tick = () => {
+      if (isTabVisible(document.visibilityState)) void probe();
+      timer = window.setTimeout(tick, delay);
+    };
+    timer = window.setTimeout(tick, delay);
+    return () => window.clearTimeout(timer);
+  }, [connectivity, failures, probe]);
 
   const retryNow = useCallback(() => {
     lastServicesAt.current = 0;

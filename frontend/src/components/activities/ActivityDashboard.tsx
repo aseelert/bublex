@@ -1,7 +1,7 @@
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { showUndoToast } from '../common/UndoToast';
 import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { useLayoutContext } from '../../contexts/LayoutContext';
@@ -54,7 +54,7 @@ import {
 import type { ActionItem, ActionItemStatus, Account, Person } from '../../types';
 import ActionItemCard from '../activities/ActionItemCard';
 import ActivityCalendarBox from './ActivityCalendarBox';
-import ActionItemEditor from '../activities/ActionItemEditor';
+import { ActionItemEditor } from '../common/lazyModals';
 import ActionItemViewer from '../activities/ActionItemViewer';
 import KanbanBoard from '../activities/KanbanBoard';
 import ActivityStats, { type DueFilter } from './ActivityStats';
@@ -473,6 +473,17 @@ function ActivityDashboard() {
   // The stat tiles describe open work: archived activities never count there.
   const activeSearchedItems = useMemo(() => searchedItems.filter((i) => !i.is_archived), [searchedItems]);
 
+  // Stable callbacks that always call the latest handler, so a memoised card is not re-rendered by every list update
+  const latest = useRef({ handleEdit, handleDelete, handleStatusChange, handleArchive, navigate });
+  latest.current = { handleEdit, handleDelete, handleStatusChange, handleArchive, navigate };
+  const stable = useMemo(() => ({
+    onEdit: (item: ActionItem) => latest.current.handleEdit(item),
+    onDelete: (id: number) => latest.current.handleDelete(id),
+    onStatusChange: (id: number, status: ActionItemStatus) => latest.current.handleStatusChange(id, status),
+    onArchive: (item: ActionItem, archived: boolean) => latest.current.handleArchive(item, archived),
+    onAccountClick: (accountId: number) => latest.current.navigate(`/accounts/${accountId}`),
+  }), []);
+
   if (initialLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -486,11 +497,11 @@ function ActivityDashboard() {
       key={item.id}
       item={item}
       accounts={accounts}
-      onEdit={handleEdit}
-      onDelete={handleDelete}
-      onStatusChange={handleStatusChange}
-      onArchive={handleArchive}
-      onAccountClick={(accountId) => navigate(`/accounts/${accountId}`)}
+      onEdit={stable.onEdit}
+      onDelete={stable.onDelete}
+      onStatusChange={stable.onStatusChange}
+      onArchive={stable.onArchive}
+      onAccountClick={stable.onAccountClick}
       maskAccountNames={maskAccountNames}
       draggable={draggable}
     />

@@ -83,3 +83,29 @@ describe('stickyHeaderAt', () => {
     expect(stickyHeaderAt([], [], 0, 40)).toBeNull();
   });
 });
+
+import { EAGER_ITEMS, nextAverage, shouldRenderItem, spacerHeight } from './listWindow';
+
+describe('shouldRenderItem', () => {
+  it('renders the first screens, items in view and forced items', () => {
+    expect(shouldRenderItem({ index: 0, inView: false, forced: false })).toBe(true);
+    expect(shouldRenderItem({ index: EAGER_ITEMS - 1, inView: false, forced: false })).toBe(true);
+    expect(shouldRenderItem({ index: EAGER_ITEMS, inView: false, forced: false })).toBe(false);
+    expect(shouldRenderItem({ index: 500, inView: true, forced: false })).toBe(true);
+    expect(shouldRenderItem({ index: 500, inView: false, forced: true })).toBe(true);
+  });
+});
+
+describe('spacerHeight and nextAverage', () => {
+  it('prefers the measured height, then the average, then the guess', () => {
+    expect(spacerHeight(120, 80)).toBe(120);
+    expect(spacerHeight(undefined, 80)).toBe(80);
+    expect(spacerHeight(0, null)).toBe(96);
+  });
+  it('keeps a running average', () => {
+    let a = { avg: 0, n: 0 };
+    for (const h of [100, 200, 300]) a = nextAverage(a, h);
+    expect(a.avg).toBeCloseTo(200);
+    expect(a.n).toBe(3);
+  });
+});
