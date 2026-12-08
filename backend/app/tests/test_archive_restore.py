@@ -335,21 +335,21 @@ def test_mcp_archive_restore_impact_and_include_archived():
     assert _mcp("bublex_get_account_impact", {"account_id": acc})["counts"]["notes"] == 1
     out = _mcp("bublex_archive", {"kind": "account", "id": acc})
     assert out["archived"] is True and out["archived_at"]
-    assert acc not in {a["id"] for a in _mcp("bublex_list_accounts", {"limit": 100})["accounts"]}
-    assert acc in {a["id"] for a in _mcp("bublex_list_accounts", {"include_archived": True, "limit": 100})["accounts"]}
-    assert note not in {n["id"] for n in _mcp("bublex_list_notes", {"limit": 100})["notes"]}
-    assert note in {n["id"] for n in _mcp("bublex_list_notes", {"account_id": acc})["notes"]}
+    assert acc not in {a["id"] for a in _mcp("bublex_list_accounts", {"limit": 100})["items"]}
+    assert acc in {a["id"] for a in _mcp("bublex_list_accounts", {"include_archived": True, "limit": 100})["items"]}
+    assert note not in {n["id"] for n in _mcp("bublex_list_notes", {"limit": 100})["items"]}
+    assert note in {n["id"] for n in _mcp("bublex_list_notes", {"account_id": acc})["items"]}
     assert not any(a["id"] == acc for a in _mcp("bublex_find", {"query": f"Mcp {tag}"})["accounts"])
     assert _mcp("bublex_restore", {"kind": "account", "id": acc})["restored"] is True
-    assert acc in {a["id"] for a in _mcp("bublex_list_accounts", {"limit": 100})["accounts"]}
+    assert acc in {a["id"] for a in _mcp("bublex_list_accounts", {"limit": 100})["items"]}
 
     _mcp("bublex_archive", {"kind": "person", "id": person})
-    assert person not in {p["id"] for p in _mcp("bublex_list_people")["people"]}
-    assert person in {p["id"] for p in _mcp("bublex_list_people", {"include_archived": True})["people"]}
+    assert person not in {p["id"] for p in _mcp("bublex_list_people")["items"]}
+    assert person in {p["id"] for p in _mcp("bublex_list_people", {"include_archived": True})["items"]}
     _mcp("bublex_archive", {"kind": "cluster", "id": cluster})
-    assert cluster not in {c["id"] for c in _mcp("bublex_list_clusters")["clusters"]}
+    assert cluster not in {c["id"] for c in _mcp("bublex_list_clusters")["items"]}
     _mcp("bublex_restore", {"kind": "cluster", "id": cluster})
-    assert cluster in {c["id"] for c in _mcp("bublex_list_clusters")["clusters"]}
+    assert cluster in {c["id"] for c in _mcp("bublex_list_clusters")["items"]}
 
     bad = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "bublex_archive", "arguments": {"kind": "note", "id": 1}}})
     assert "error" in bad.json() or bad.json()["result"].get("isError")

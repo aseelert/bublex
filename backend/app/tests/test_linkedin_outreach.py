@@ -117,14 +117,14 @@ def test_mcp_logs_a_manual_outreach_and_manages_contacts():
     )["result"]["structuredContent"]
     assert outreach["message"] == "Hi Max, wrote this myself" and outreach["prompt_name"] is None
 
-    listed = _mcp("bublex_list_linkedin_contacts", {"account_id": account["id"]})["result"]["structuredContent"]["contacts"]
+    listed = _mcp("bublex_list_linkedin_contacts", {"account_id": account["id"]})["result"]["structuredContent"]["items"]
     assert listed[0]["status"] == "sent"
 
     upd = _mcp("bublex_update_linkedin_contact", {"contact_id": contact["id"], "status": "accepted"})["result"]["structuredContent"]
     assert upd["status"] == "accepted"
     edited = _mcp("bublex_update_linkedin_outreach", {"outreach_id": outreach["id"], "message": "edited"})["result"]["structuredContent"]
     assert edited["message"] == "edited"
-    assert _mcp("bublex_list_linkedin_outreaches", {"account_id": account["id"]})["result"]["structuredContent"]["outreaches"]
+    assert _mcp("bublex_list_linkedin_outreaches", {"account_id": account["id"]})["result"]["structuredContent"]["items"]
 
     assert _mcp("bublex_delete_linkedin_outreach", {"outreach_id": outreach["id"]})["result"]["structuredContent"]["deleted"] is True
     assert _mcp("bublex_delete_linkedin_contact", {"contact_id": contact["id"]})["result"]["structuredContent"]["deleted"] is True

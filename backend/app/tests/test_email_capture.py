@@ -319,11 +319,11 @@ def test_mcp_tools_preview_import_and_status(world):
 
 def test_mcp_import_needs_text_and_respects_the_flag():
     response = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "bublex_import_email", "arguments": {}}})
-    assert "error" in response.json()
+    assert response.json()["result"]["isError"] is True
     client.put("/api/admin/features/email_capture", json={"enabled": False})
     try:
         response = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "bublex_import_email", "arguments": {"raw_text": "Subject: x\n\ny"}}})
-        assert "switched off" in response.json()["error"]["message"]
+        assert "switched off" in response.json()["result"]["content"][0]["text"]
     finally:
         client.put("/api/admin/features/email_capture", json={"enabled": True})
 

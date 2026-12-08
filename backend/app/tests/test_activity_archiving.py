@@ -117,7 +117,7 @@ def test_overdue_is_not_reported_for_archived_activities_via_mcp():
     late_archived = _item(account_id, "Late archived", due_date=yesterday)
     client.put(f"/api/action-items/{late_archived['id']}/archive")
 
-    rows = _call("bublex_list_action_items", {"account_id": account_id, "overdue": True})["action_items"]
+    rows = _call("bublex_list_action_items", {"account_id": account_id, "overdue": True})["items"]
     assert [r["id"] for r in rows] == [late["id"]]
 
 
@@ -130,11 +130,11 @@ def test_mcp_list_filter_and_update_field():
     assert updated["is_archived"] is True and updated["archived_at"]
     assert updated["updated_at"] == second["updated_at"]
 
-    default = _call("bublex_list_action_items", {"account_id": account_id})["action_items"]
+    default = _call("bublex_list_action_items", {"account_id": account_id})["items"]
     assert [r["id"] for r in default] == [first["id"]]
-    both = _call("bublex_list_action_items", {"account_id": account_id, "include_archived": True})["action_items"]
+    both = _call("bublex_list_action_items", {"account_id": account_id, "include_archived": True})["items"]
     assert {r["id"] for r in both} == {first["id"], second["id"]}
-    only = _call("bublex_list_action_items", {"account_id": account_id, "archived": True, "compact": False})["action_items"]
+    only = _call("bublex_list_action_items", {"account_id": account_id, "archived": True, "compact": False})["items"]
     assert [r["id"] for r in only] == [second["id"]] and only[0]["is_archived"] is True
 
     restored = _call("bublex_update_action_item", {"action_item_id": second["id"], "is_archived": False})["action_item"]
@@ -151,7 +151,7 @@ def test_overview_counts_and_account_page_counts_skip_archived():
     assert overview["counts"]["activities"]["open"] == 1 and overview["counts"]["activities"]["total"] == 1
     assert [a["title"] for a in overview["activities"]] == ["Open"]
 
-    accounts = _call("bublex_list_accounts", {})["accounts"]
+    accounts = _call("bublex_list_accounts", {})["items"]
     assert next(a for a in accounts if a["id"] == account_id)["action_items_count"] == 1
 
 
@@ -247,6 +247,6 @@ def test_mcp_recurring_archive_flag():
     updated = _call("bublex_update_recurring_action_item", {"recurring_action_item_id": created["id"], "is_archived": True})
     assert updated["recurring_action_item"]["is_archived"] is True
 
-    assert _call("bublex_list_recurring_action_items", {"account_id": account_id})["recurring_action_items"] == []
+    assert _call("bublex_list_recurring_action_items", {"account_id": account_id})["items"] == []
     listed = _call("bublex_list_recurring_action_items", {"account_id": account_id, "include_archived": True})
-    assert [t["id"] for t in listed["recurring_action_items"]] == [created["id"]]
+    assert [t["id"] for t in listed["items"]] == [created["id"]]

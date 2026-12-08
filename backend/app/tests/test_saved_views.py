@@ -117,7 +117,7 @@ def test_mcp_tools_cover_the_whole_lifecycle():
     again = _mcp("bublex_create_saved_view", {"scope": "accounts", "name": "mine"})["result"]["structuredContent"]
     assert again["created"] is False and again["saved_view"]["id"] == view_id
 
-    listed = _mcp("bublex_list_saved_views", {"scope": "accounts"})["result"]["structuredContent"]["saved_views"]
+    listed = _mcp("bublex_list_saved_views", {"scope": "accounts"})["result"]["structuredContent"]["items"]
     assert [v["id"] for v in listed] == [view_id]
 
     updated = _mcp("bublex_update_saved_view", {"view_id": view_id, "name": "Renamed", "filters": {"search": "x"}})

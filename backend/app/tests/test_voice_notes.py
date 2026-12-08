@@ -177,9 +177,9 @@ def test_mcp_status_and_transcribe_tools(note_id):
     done = _call("bublex_transcribe_audio", {"note_id": note_id, "audio_base64": base64.b64encode(AUDIO).decode(), "filename": "x.wav"})
     assert done["result"]["structuredContent"]["attachment"]["is_transcript"] is True
     missing = _call("bublex_transcribe_audio", {"note_id": note_id})
-    assert "error" in missing
+    assert missing["result"]["isError"] is True
     bad_type = _call("bublex_transcribe_audio", {"note_id": note_id, "audio_base64": "AAAA", "filename": "x.exe"})
-    assert "Unsupported audio type" in bad_type["error"]["message"]
+    assert "Unsupported audio type" in bad_type["result"]["content"][0]["text"]
     kinds = {t["name"]: t["kind"] for t in client.get("/api/mcp/status").json()["tools"]}
     assert kinds["bublex_transcribe_audio"] == "write" and kinds["bublex_get_voice_status"] == "read"
 
@@ -226,4 +226,5 @@ def test_mcp_summarize_meeting_tool(monkeypatch):
     monkeypatch.setattr(text_generation, "complete", lambda p, **kw: "## Summary\nOK")
     done = _call("bublex_summarize_meeting", {"text": "Hello team", "language": "en"})
     assert done["result"]["structuredContent"]["summary"].startswith("## Summary")
-    assert "error" in _call("bublex_summarize_meeting", {})
+    bad = _call("bublex_summarize_meeting", {})
+    assert "error" in bad or bad["result"].get("isError") is True  # a failing tool is a result with isError (mcp_common)

@@ -60,6 +60,9 @@ describe('agentFormat', () => {
     ]);
     expect(links.map((l) => l.href)).toEqual(['/?account=2&note=136', '/activity?edit=9', '/opportunities/8', '/accounts/2']);
     expect(extractSources([{ notes: [{ id: 1, title: 'x', meeting_type: 'a' }] }])).toEqual([]); // no account known: no broken link
+    // the common list envelope {items, entity}: rows keep the hint of their entity
+    const listed = extractSources([{ entity: 'notes', items: [{ id: 5, account_id: 3, title: 'Kickoff', updated_at: '2026-12-01' }] }]);
+    expect(listed.map((l) => l.href)).toEqual(['/?account=3&note=5']);
   });
   it('limits the tool selection', () => {
     expect(toggleTool(['a'], 'b')).toEqual(['a', 'b']);

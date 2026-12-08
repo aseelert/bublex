@@ -36,6 +36,7 @@ def test_a_new_tag_is_offered_and_tags_are_ordered_by_use():
     db = SessionLocal()
     try:
         out = mcp_api.TOOL_HANDLERS["bublex_list_tags"](db, {"account_id": acc, "limit": 1})
-        assert out["tags"] == [{"tag": "Pricing", "notes": 4}] and out["count"] == 2 and out["truncated"] is True
+        paged = mcp_api.TOOL_HANDLERS["bublex_list_tags"](db, {"account_id": acc, "limit": 1})
+        assert paged["items"] ==[{"tag": "Pricing", "notes": 4}] and paged["total"] == 2 and paged["has_more"] is True and paged["next_skip"] == 1
     finally:
         db.close()

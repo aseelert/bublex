@@ -203,5 +203,5 @@ def test_encrypted_backup_fails_instead_of_writing_a_plain_file_without_a_passph
 def test_mcp_lists_backups_read_only():
     r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "bublex_list_backups", "arguments": {"verify": True}}})
     data = r.json()["result"]["structuredContent"]
-    assert data["backups"] and all("filepath" not in row for row in data["backups"])
-    assert any(row["encrypted"] for row in data["backups"]) and any(row["source"] == "safety" for row in data["backups"])
+    assert data["items"] and all("filepath" not in row for row in data["items"])
+    assert any(row["encrypted"] for row in data["items"]) and any(row["source"] == "safety" for row in data["items"])

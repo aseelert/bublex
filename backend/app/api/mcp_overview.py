@@ -129,6 +129,11 @@ def person_ref(person: PersonModel) -> Dict[str, Any]:
     return {"id": person.id, "name": person.name, "role": role}
 
 
+def ref(row: Any) -> Dict[str, Any]:
+    """Compact reference to a person or customer contact: id and name only (no e-mail or phone)."""
+    return {"id": row.id, "name": row.name}
+
+
 def note_row(note: NoteModel, preview: int = 200) -> Dict[str, Any]:
     row = {
         "id": note.id,
@@ -137,8 +142,8 @@ def note_row(note: NoteModel, preview: int = 200) -> Dict[str, Any]:
         "updated_at": _day(note.updated_at),
         "meeting_type": note.meeting_type,
         "tags": [tag.tag_name for tag in note.tags],
-        "people": [a.person.name for a in note.assignments if a.person],
-        "customers": [c.name for c in note.assigned_customers],
+        "people": [ref(a.person) for a in note.assignments if a.person],
+        "customers": [ref(c) for c in note.assigned_customers],
         "is_sensitive": bool(note.is_sensitive),
     }
     # Sensitive notes never leak content through the compact views; use bublex_get_note.
@@ -159,8 +164,8 @@ def activity_row(item: ActionItemModel, preview: int = 160) -> Dict[str, Any]:
         "due_date": _day(item.due_date),
         "overdue": is_overdue(item),
         "account": {"id": item.account_id, "name": item.account.name if item.account else None},
-        "owners": [a.person.name for a in item.person_assignments if a.person],
-        "customers": [c.name for c in item.assigned_customers],
+        "owners": [ref(a.person) for a in item.person_assignments if a.person],
+        "customers": [ref(c) for c in item.assigned_customers],
         "note_ids": [a.note_id for a in item.note_assignments],
         "is_archived": bool(item.is_archived),
         "archived_by": item.archived_by,

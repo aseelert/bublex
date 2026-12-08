@@ -187,21 +187,21 @@ def test_mcp_list_accounts_person_ids(data):
     ours = {"Filter A", "Filter B", "Filter C"}
 
     def listed(**args):
-        return {a["name"] for a in _result(_call("bublex_list_accounts", {"limit": 100, **args}))["accounts"]} & ours
+        return {a["name"] for a in _result(_call("bublex_list_accounts", {"limit": 100, **args}))["items"]} & ours
 
     assert listed(person_id=alex) == {"Filter A", "Filter C"}
     assert listed(person_ids=[alex, sam]) == ours
     assert listed(person_id=alex, person_ids=[sam]) == ours
     assert listed(person_ids=[kim]) == set()
     assert listed(person_ids=[]) == ours
-    assert "error" in _call("bublex_list_accounts", {"person_ids": ["x"]})
+    assert _call("bublex_list_accounts", {"person_ids": ["x"]})["result"]["isError"] is True
 
 
 def test_mcp_list_action_items_person_ids(data):
     alex, sam, kim = data["alex"]["id"], data["sam"]["id"], data["kim"]["id"]
 
     def listed(**args):
-        return sorted(r["title"] for r in _result(_call("bublex_list_action_items", {"limit": 100, **args}))["action_items"])
+        return sorted(r["title"] for r in _result(_call("bublex_list_action_items", {"limit": 100, **args}))["items"])
 
     assert listed(assigned_person_id=alex) == ["Item A1", "Item C1"]
     assert listed(person_ids=[alex, sam]) == ["Item A1", "Item B1", "Item C1"]
@@ -215,8 +215,8 @@ def test_mcp_list_notes_person_ids(data):
 
     def listed(**args):
         result = _result(_call("bublex_list_notes", {"account_id": account, **args}))
-        assert result["total"] == len(result["notes"])
-        return sorted(n["title"] for n in result["notes"])
+        assert result["total"] == len(result["items"])
+        return sorted(n["title"] for n in result["items"])
 
     assert listed(person_id=alex) == ["Note n_alex", "Note n_both"]
     assert listed(person_ids=[alex, sam]) == ["Note n_alex", "Note n_both", "Note n_sam"]
@@ -232,7 +232,7 @@ def test_mcp_export_ics_person_ids(data):
     assert count(person_id=alex) == 2
     assert count(person_ids=[alex, sam]) == 3
     assert count(person_ids=[kim]) == 0
-    assert "error" in _call("bublex_export_ics", {"feed": True, "person_ids": ["x"]})
+    assert _call("bublex_export_ics", {"feed": True, "person_ids": ["x"]})["result"]["isError"] is True
 
 
 def test_mcp_tool_schemas_offer_person_ids():
@@ -253,6 +253,6 @@ def test_saved_views_keep_old_single_person_and_store_several():
     new = _post("/api/saved-views", {"scope": "accounts", "name": "Several people", "filters": {"person_ids": [7, 9], "search": "ber"}})
     assert client.get(f"/api/saved-views/{new['id']}").json()["filters"] == {"person_ids": [7, 9], "search": "ber"}
     listed = _result(_call("bublex_list_saved_views", {"scope": "accounts"}))
-    by_name = {v["name"]: v["filters"] for v in listed["saved_views"]}
+    by_name = {v["name"]: v["filters"] for v in listed["items"]}
     assert by_name["Old single person"] == {"person_id": 7, "only_with_notes": True}
     assert by_name["Several people"] == {"person_ids": [7, 9], "search": "ber"}

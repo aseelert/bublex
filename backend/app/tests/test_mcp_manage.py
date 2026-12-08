@@ -33,13 +33,15 @@ def _call(name: str, arguments: dict | None = None):
 
 
 def _call_error(name: str, arguments: dict | None = None) -> str:
+    """A failing tool returns a normal result with isError true (see app/api/mcp_common.py); this is its text."""
     response = client.post(
         "/mcp",
         json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments or {}}},
     )
     payload = response.json()
-    assert "error" in payload, payload
-    return payload["error"]["message"]
+    assert "error" not in payload, payload
+    assert payload["result"]["isError"] is True, payload
+    return payload["result"]["content"][0]["text"]
 
 
 def test_person_and_customer_can_be_created_and_assigned_to_an_account():
@@ -129,7 +131,7 @@ def test_update_account_edits_fields_team_customers_and_clusters():
     cleared = _call("bublex_update_account", {"account_id": account["id"], "person_ids": [], "location_city": None})["account"]
     assert cleared["assigned_persons"] == [] and cleared["location_city"] is None and cleared["name"] == "Edited"
 
-    clusters = _call("bublex_list_clusters")["clusters"]
+    clusters = _call("bublex_list_clusters")["items"]
     assert [a["id"] for a in next(c for c in clusters if c["id"] == cluster["id"])["accounts"]] == [account["id"]]
     _call("bublex_update_cluster", {"cluster_id": cluster["id"], "name": "Edit Cluster 2", "account_ids": []})
     assert _call("bublex_delete_cluster", {"cluster_id": cluster["id"]})["deleted"] is True
@@ -144,7 +146,7 @@ def test_roles_crud_and_delete_guard():
     assert "still hold it" in _call_error("bublex_delete_role", {"role_id": role["id"]})
     free = _call("bublex_create_role", {"name": "Role Free"})["role"]
     assert _call("bublex_delete_role", {"role_id": free["id"]})["deleted"] is True
-    assert any(r["name"] == "Role Guard" and r["persons_count"] == 1 for r in _call("bublex_list_roles")["roles"])
+    assert any(r["name"] == "Role Guard" and r["persons_count"] == 1 for r in _call("bublex_list_roles")["items"])
 
 
 def test_opportunities_can_be_added_updated_moved_and_deleted():
@@ -158,11 +160,11 @@ def test_opportunities_can_be_added_updated_moved_and_deleted():
 
     archived = _call("bublex_update_opportunity", {"opportunity_id": opp["id"], "archived": True, "title": "Renewal 2"})["opportunity"]
     assert archived["archived"] is True and archived["title"] == "Renewal 2"
-    assert _call("bublex_list_opportunities", {"account_id": a1["id"], "include_archived": False})["count"] == 0
+    assert _call("bublex_list_opportunities", {"account_id": a1["id"], "include_archived": False})["total"] == 0
 
     moved = _call("bublex_update_opportunity", {"opportunity_id": opp["id"], "account_id": a2["id"]})["opportunity"]
     assert moved["account_id"] == a2["id"] and moved["id"] == opp["id"]  # moving keeps the stable id
-    assert _call("bublex_list_opportunities", {"account_id": a1["id"]})["count"] == 0
+    assert _call("bublex_list_opportunities", {"account_id": a1["id"]})["total"] == 0
 
     assert _call("bublex_delete_opportunity", {"opportunity_id": moved["id"]})["deleted"] is True
     assert "not found" in _call_error("bublex_delete_opportunity", {"opportunity_id": moved["id"]})
@@ -191,7 +193,7 @@ def test_deleting_a_note_or_activity_removes_its_opportunity_links():
     opp = _call("bublex_create_opportunity", {"account_id": account["id"], "title": "Deal", "link": "https://box.example/c", "note_ids": [keep["id"], gone["id"]]})["opportunity"]
     result = _call("bublex_delete_note", {"note_id": gone["id"]})
     assert result["opportunity_refs_removed"] == 1
-    listed = _call("bublex_list_opportunities", {"account_id": account["id"]})["opportunities"]
+    listed = _call("bublex_list_opportunities", {"account_id": account["id"]})["items"]
     assert [o["id"] for o in listed] == [opp["id"]] and listed[0]["note_ids"] == [keep["id"]]
 
 
@@ -202,7 +204,7 @@ def test_note_links_recurring_highlights_and_templates():
 
     link = _call("bublex_create_note_link", {"source_note_id": n1["id"], "target_note_id": n2["id"], "link_type": "follows"})["link"]
     assert _call("bublex_create_note_link", {"source_note_id": n1["id"], "target_note_id": n2["id"], "link_type": "follows"})["created"] is False
-    assert [l["id"] for l in _call("bublex_list_note_links", {"note_id": n2["id"]})["links"]] == [link["id"]]
+    assert [l["id"] for l in _call("bublex_list_note_links", {"note_id": n2["id"]})["items"]] == [link["id"]]
     assert "itself" in _call_error("bublex_create_note_link", {"source_note_id": n1["id"], "target_note_id": n1["id"]})
     assert _call("bublex_delete_note_link", {"link_id": link["id"]})["deleted"] is True
 
@@ -213,7 +215,7 @@ def test_note_links_recurring_highlights_and_templates():
     assert recurring["recurrence_pattern"] == "weekly" and recurring["is_active"] is True
     paused = _call("bublex_update_recurring_action_item", {"recurring_action_item_id": recurring["id"], "is_active": False, "next_generation_date": "2030-01-01"})["recurring_action_item"]
     assert paused["is_active"] is False and paused["next_generation_date"] == "2030-01-01"
-    assert _call("bublex_list_recurring_action_items", {"account_id": account["id"], "is_active": True})["recurring_action_items"] == []
+    assert _call("bublex_list_recurring_action_items", {"account_id": account["id"], "is_active": True})["items"] == []
     assert "recurrence_pattern" in _call_error("bublex_create_recurring_action_item", {"account_id": account["id"], "title": "x", "recurrence_pattern": "hourly"})
     assert _call("bublex_delete_recurring_action_item", {"recurring_action_item_id": recurring["id"]})["deleted"] is True
 
@@ -228,7 +230,7 @@ def test_note_links_recurring_highlights_and_templates():
     edited = _call("bublex_update_note_template", {"template_id": template["id"], "meeting_type": "customer"})["note_template"]
     assert edited["meeting_type"] == "customer"
     assert _call("bublex_delete_note_template", {"template_id": template["id"]})["deleted"] is True
-    system = [t for t in _call("bublex_list_note_templates")["note_templates"] if t["is_system"]]
+    system = [t for t in _call("bublex_list_note_templates")["items"] if t["is_system"]]
     if system:
         assert "system template" in _call_error("bublex_delete_note_template", {"template_id": system[0]["id"]})
 
@@ -315,8 +317,8 @@ def test_opportunity_defaults_filters_and_summary_via_mcp():
     plain = _call("bublex_create_opportunity", {"account_id": account["id"], "title": "Box", "link": "https://app.box.com/folder/1"})["opportunity"]
     assert plain["stage"] is None and plain["amount"] is None
 
-    assert _call("bublex_list_opportunities", {"account_id": account["id"], "stage": "propose"})["count"] == 1
-    assert _call("bublex_list_opportunities", {"account_id": account["id"], "stale_days": 14})["count"] == 2  # never checked; plain link has no stage
+    assert _call("bublex_list_opportunities", {"account_id": account["id"], "stage": "propose"})["total"] == 1
+    assert _call("bublex_list_opportunities", {"account_id": account["id"], "stale_days": 14})["total"] == 2  # never checked; plain link has no stage
 
     summary = _call("bublex_get_opportunity_summary", {"account_id": account["id"]})
     assert summary["open"] == {"count": 2, "amount": {"EUR": 5000}}

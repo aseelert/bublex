@@ -23,16 +23,11 @@ ACTIVITY_DESCRIPTION_MAX = 600
 
 # Short hint appended to the create/update tool descriptions (the model reads it on every call).
 HINT_NOTE = (
-    "Write content as clean markdown: no # H1 (the title is separate), ## and ### headings, '- ' bullets, GFM tables with a "
-    "header row, dates as DD.MM.YYYY, times as HH:MM, people by name, no HTML. Preserve supplied Markdown and table rows when asked. "
-    "Notes drafted from long raw material get a ## Summary first, next steps as "
-    "'- [ ] **Owner**: action (by DD.MM.YYYY)'; preserve existing content unless the user asks for an edit or a shorter rewrite. A new event goes on TOP "
-    "as '## Update DD.MM.YYYY' (newest first; use add_update on bublex_update_note). Mention other notes as 'Note 130' (it becomes a link /notes/130). History lists and timeline tables run newest first (latest row on top, oldest at the bottom). Longer notes: ## Summary with a '> ' status quote first, tables of two or three short columns, a '> ' key message at the top of every update. Safe fixes are applied "
-    "automatically and reported in formatting_notes; tables, summaries and updates: bublex_get_formatting_guide."
+    "Content is clean markdown (## headings, no # H1, dates DD.MM.YYYY, new events via add_update on bublex_update_note). "
+    "Read bublex_get_formatting_guide before writing long notes. Safe fixes are applied and reported in formatting_notes."
 )
 HINT_ACTIVITY = (
-    "Title: short verb phrase without a date. Description: one or two lines, a '- [ ] ' checklist when there are steps, no "
-    "headings or HTML, dates in text as DD.MM.YYYY. Fixes are reported in formatting_notes; the full guide is bublex_get_formatting_guide."
+    "Short verb-phrase title, one or two lines of description; rules in bublex_get_formatting_guide (reported in formatting_notes)."
 )
 
 GUIDE_NOTE = """NOTES (title + content)
@@ -47,7 +42,15 @@ Content: GitHub-flavoured markdown, the same structure the note editor shows.
 - People: by name ('Priya Raman'), with role or company in the first mention if useful; add an e-mail address only for a new person, in parentheses after the name.
 - Product and company names: plain text exactly as spelled ('nimbus.data', 'Orbit2'). The app highlights product names itself: no bold, links or backticks for them.
 - Code or commands only in `inline code` or a fenced block with a language. Links as [text](https://...).
-- No HTML (<br>, <b>, <p>, <table>), no images by URL, no trailing spaces, no more than one blank line in a row."""
+- No HTML (<br>, <b>, <p>, <table>), no images by URL, no trailing spaces, no more than one blank line in a row.
+Writing through the tools (bublex_create_note / bublex_update_note):
+- Preserve supplied Markdown and table rows when asked; preserve existing content unless the user asks for an edit or a shorter rewrite.
+- Notes drafted from long raw material get a ## Summary first; next steps as '- [ ] **Owner**: action (by DD.MM.YYYY)'.
+- A new event goes on TOP as '## Update DD.MM.YYYY' (newest first): pass it as add_update on bublex_update_note.
+- Mention other notes as 'Note 130' (it becomes a link /notes/130).
+- History lists and timeline tables run newest first (latest row on top, oldest at the bottom).
+- Longer notes: ## Summary with a '> ' status quote first, tables of two or three short columns, a '> ' key message at the top of every update.
+- Safe fixes are applied automatically and reported in formatting_notes; tables, summaries and updates: see the writing guide."""
 
 GUIDE_ACTIVITY = """ACTIVITIES (title + description)
 Title: a short verb phrase for one outcome ('Send sizing proposal', 'Book follow-up workshop'), up to 80 characters. No date or time in it (use due_date, due_time), no account name (the activity belongs to the account), no trailing period.

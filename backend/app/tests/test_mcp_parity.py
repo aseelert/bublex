@@ -167,3 +167,13 @@ def test_every_webhook_endpoint_has_a_tool_or_a_reason():
     missing = routes - set(wh.ENDPOINT_TOOLS) - set(wh.ENDPOINTS_NOT_IN_MCP)
     assert not missing, f"webhook endpoints without an MCP tool or a reason: {sorted(missing)}"
     assert {t.removeprefix("bublex_") for t in wh.ENDPOINT_TOOLS.values()} <= TOOLS
+
+
+def test_every_list_tool_uses_the_common_envelope_and_is_annotated():
+    """A new bublex_list_* tool must be registered in mcp_common.LIST_KEYS (one {items,total,has_more,next_skip} shape)."""
+    from app.api import mcp_common
+
+    listed = {t["name"] for t in mcp_api.TOOLS if t["name"].startswith("bublex_list_")}
+    assert listed <= set(mcp_common.LIST_KEYS), f"list tools without the common envelope: {sorted(listed - set(mcp_common.LIST_KEYS))}"
+    for tool in mcp_api._listed_tools():
+        assert {"readOnlyHint", "destructiveHint", "idempotentHint"} <= set(tool["annotations"]), tool["name"]
