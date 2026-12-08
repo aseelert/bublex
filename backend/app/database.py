@@ -46,22 +46,49 @@ from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker
 
+from app import branding
 from app.config import DATABASE_URL
 
 # A fresh clone has no database/structured/ (it is gitignored); SQLite cannot create the folder itself.
 if DATABASE_URL.startswith("sqlite:///") and ":memory:" not in DATABASE_URL:
     Path(DATABASE_URL[len("sqlite:///"):]).parent.mkdir(parents=True, exist_ok=True)
 
+def _ms_from_env(name: str, default: int) -> int:
+    try:
+        return max(0, int(branding.env(name, str(default))))
+    except (TypeError, ValueError):
+        return default
+
+
+# SQLite allows ONE writer at a time (WAL: readers never block). How long a second writer waits is the
+# busy timeout, and it differs by who is waiting:
+#   * interactive requests (``engine`` / ``SessionLocal``): short, 5 s. A person is waiting; after that the
+#     request fails fast with HTTP 503 "database busy, retry" (see ``main.py``) instead of hanging.
+#   * background writers (``background_engine`` / ``BackgroundSessionLocal``): long, 30 s. Nobody is waiting,
+#     so they queue behind each other and behind interactive writes. They are: the embedding worker and sweep
+#     (``services/embedding_queue.py``), the attachment move (``services/attachment_store.py``), the
+#     re-embed job (``services/reindex_job.py``) and the scheduled backup/auto-archive/personal-sources jobs.
+# Write transactions of the background writers start with ``BEGIN IMMEDIATE`` (``begin_immediate``): the write
+# lock is taken up front, where the busy timeout is honoured. A deferred transaction that reads first and
+# upgrades to a write later fails at once with "database is locked" (SQLite cannot wait there).
+INTERACTIVE_BUSY_TIMEOUT_MS = _ms_from_env("DB_BUSY_TIMEOUT_MS", 5000)
+BACKGROUND_BUSY_TIMEOUT_MS = _ms_from_env("DB_BACKGROUND_BUSY_TIMEOUT_MS", 30000)
+
+_CONNECT_ARGS = {"check_same_thread": False} if "sqlite" in DATABASE_URL else {}
+
 # Create database engine
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False} if "sqlite" in DATABASE_URL else {},
+    connect_args=_CONNECT_ARGS,
     echo=False,  # Set to True for SQL query logging
 )
 
+# Second engine on the same file for the background writers (own pool, longer busy timeout).
+background_engine = create_engine(DATABASE_URL, connect_args=_CONNECT_ARGS, echo=False)
 
 
-def enable_sqlite_foreign_keys(target_engine):
+
+def enable_sqlite_foreign_keys(target_engine, busy_timeout_ms=None):
     """Turn on ``PRAGMA foreign_keys`` for every connection of a SQLite engine.
 
     SQLite ignores FOREIGN KEY constraints (and so every ``ON DELETE CASCADE`` /
@@ -69,6 +96,7 @@ def enable_sqlite_foreign_keys(target_engine):
     """
     if target_engine.url.get_backend_name() != "sqlite":
         return
+    timeout_ms = INTERACTIVE_BUSY_TIMEOUT_MS if busy_timeout_ms is None else int(busy_timeout_ms)
 
     @event.listens_for(target_engine, "connect")
     def _foreign_keys_on(dbapi_connection, _connection_record):
@@ -77,16 +105,32 @@ def enable_sqlite_foreign_keys(target_engine):
             cursor.execute("PRAGMA foreign_keys=ON")
             # WAL: readers never block the writer and a backup (online backup API) never blocks writes.
             # synchronous=NORMAL is the documented safe pairing with WAL (a power cut can lose the last
-            # commit but never corrupts the file). busy_timeout makes a second writer wait instead of
-            # failing with "database is locked". In-memory databases ignore the journal mode.
+            # commit but never corrupts the file). busy_timeout makes a second writer wait (see the constants
+            # above) instead of failing at once with "database is locked". In-memory databases ignore the journal mode.
             cursor.execute("PRAGMA journal_mode=WAL")
             cursor.execute("PRAGMA synchronous=NORMAL")
-            cursor.execute("PRAGMA busy_timeout=30000")
+            cursor.execute(f"PRAGMA busy_timeout={timeout_ms}")
         finally:
             cursor.close()
 
 
 enable_sqlite_foreign_keys(engine)
+enable_sqlite_foreign_keys(background_engine, BACKGROUND_BUSY_TIMEOUT_MS)
+
+
+def begin_immediate(connection) -> None:
+    """Start the current SQLite transaction as ``BEGIN IMMEDIATE`` (write lock taken now, busy timeout honoured).
+
+    ``connection`` is a SQLAlchemy ``Connection``. Call it before the first statement of a write transaction;
+    it does nothing when a transaction is already open on the driver connection (then the lock is whatever
+    that transaction already holds) or for other databases.
+    """
+    if connection.dialect.name != "sqlite":
+        return
+    raw = connection.connection.dbapi_connection
+    if getattr(raw, "in_transaction", False):
+        return
+    connection.exec_driver_sql("BEGIN IMMEDIATE")
 
 
 @contextmanager
@@ -124,6 +168,8 @@ def _legacy_begin():
 
 # Create session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+# For background threads (long busy timeout, see above). Never use it inside a request.
+BackgroundSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=background_engine)
 
 # Base class for models
 Base = declarative_base()

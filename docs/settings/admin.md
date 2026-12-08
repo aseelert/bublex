@@ -151,6 +151,16 @@ files.
   `MIGRATION = Migration(id, description, up)` (idempotent, keeps existing data), append it to `registry.py`, never edit
   a released one, extend `test_legacy_upgrade.py`, and add a flag to `FEATURES` in `features.py` if it should be
   switchable. A changed built-in default stored in the database needs a migration that only replaces unedited values.
+- **Database writers (SQLite).** SQLite has one writer at a time. Requests wait at most **5 seconds** for the write lock
+  (`BUBLEX_DB_BUSY_TIMEOUT_MS`), then answer **HTTP 503 "Database busy, retry in a moment."** with `Retry-After`, instead
+  of hanging for 30 seconds. Background writers wait up to **30 seconds** (`BUBLEX_DB_BACKGROUND_BUSY_TIMEOUT_MS`) on their
+  own connection pool (`background_engine` / `BackgroundSessionLocal` in `app/database.py`) and take the write lock up
+  front with `BEGIN IMMEDIATE` (`begin_immediate`). The background writers are: the embedding worker and sweep
+  (`services/embedding_queue.py`), the attachment move (`services/attachment_store.py`) and the re-embed job
+  (`services/reindex_job.py`). New background code must use `BackgroundSessionLocal`.
+- **Notes list text filter.** The `search` filter of `GET /api/accounts/{id}/notes` uses the existing FTS5 trigram index
+  `notes_fts` (migration 0013, title and content, case-insensitive substring) and falls back to `LIKE` when the index is
+  missing, the text has fewer than 3 characters or contains `%` / `_`. Results are the same as before.
 - Each migration attempt is recorded in `schema_migrations` with status, time, duration, version, git commit and
   branch, checksum and error. Set `APP_GIT_COMMIT` / `APP_GIT_BRANCH` when running without a `.git` folder.
 

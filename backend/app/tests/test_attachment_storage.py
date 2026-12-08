@@ -76,7 +76,7 @@ def test_pragmas_wal_and_busy_timeout():
     with engine.connect() as conn:
         assert conn.exec_driver_sql("PRAGMA journal_mode").scalar() == "wal"
         assert conn.exec_driver_sql("PRAGMA synchronous").scalar() == 1  # NORMAL
-        assert conn.exec_driver_sql("PRAGMA busy_timeout").scalar() == 30000
+        assert conn.exec_driver_sql("PRAGMA busy_timeout").scalar() == 5000  # interactive; background writers wait 30000
         assert conn.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
 
 

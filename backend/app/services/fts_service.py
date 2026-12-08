@@ -356,3 +356,27 @@ def fts_search(
         logger.warning("FTS query failed (%s); falling back to LIKE matching", exc)
         return None
     return [(int(row[0]), float(row[1])) for row in rows]
+
+
+def substring_filter(db, term: str):
+    """SQLAlchemy clause for the notes list text filter: notes whose title or content contains ``term``.
+
+    Same meaning as ``title ILIKE '%term%' OR content ILIKE '%term%'``, answered by the trigram index instead
+    of scanning every note: a quoted FTS5 phrase over a trigram table matches exactly the notes holding the
+    text as a substring (case-insensitive; diacritics are folded where SQLite supports it, so "uber" also finds
+    "Über"). Only ``title`` and ``content`` are searched (not the tags column), and content is the same cleaned
+    text the index holds (inline ``data:`` URIs and giant opaque tokens are not searchable).
+
+    Returns ``None`` when the caller must use LIKE: no index (unsupported build), fewer than three characters
+    (a trigram needs three), or a ``%`` / ``_`` in the term (LIKE treats those as wildcards; keeping LIKE keeps
+    the old behaviour for them exactly).
+    """
+    term = term or ""
+    if len(term.strip()) < 3 or "%" in term or "_" in term or not fts_exists(db):
+        return None
+    from app.models.note import Note
+
+    phrase = '"' + term.replace('"', '""') + '"'
+    return Note.id.in_(
+        text(f"SELECT rowid FROM {FTS_TABLE} WHERE {FTS_TABLE} MATCH :fts_q").bindparams(fts_q=f"{{title content}} : {phrase}")
+    )

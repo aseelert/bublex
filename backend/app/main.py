@@ -39,7 +39,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.services.text_generation import TextGenerationError
 import schedule
@@ -218,6 +218,21 @@ async def foreign_key_violation_handler(request: Request, exc: IntegrityError):
         raise exc
     logger.warning("Foreign key violation on %s %s: %s", request.method, request.url.path, exc.orig)
     return JSONResponse(status_code=409, content={"detail": "A referenced record does not exist or is still in use."})
+
+
+@app.exception_handler(OperationalError)
+async def database_busy_handler(request: Request, exc: OperationalError):
+    """A second writer waited the interactive busy timeout (5 s) for the SQLite write lock: answer at once with a
+    503 the client can retry instead of hanging or returning a 500. See the comment in app/database.py."""
+    message = str(exc.orig).lower()
+    if "locked" not in message and "busy" not in message:
+        raise exc
+    logger.warning("Database busy on %s %s: %s", request.method, request.url.path, exc.orig)
+    return JSONResponse(
+        status_code=503,
+        headers={"Retry-After": "2"},
+        content={"detail": "Database busy, retry in a moment."},
+    )
 
 
 @app.middleware("http")

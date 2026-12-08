@@ -83,8 +83,11 @@ def update_status(db, note_ids, values: dict) -> None:
     """
     from app.models.note import Note
 
+    from app.database import begin_immediate
+
     ids = list(note_ids)
     values = {**values, "updated_at": Note.updated_at}
+    begin_immediate(db.connection())  # take the write lock up front, where the busy timeout is honoured
     for start in range(0, len(ids), 500):
         db.query(Note).filter(Note.id.in_(ids[start:start + 500])).update(values, synchronize_session=False)
     db.commit()
@@ -287,12 +290,12 @@ class EmbeddingQueue:
     def _index_locked(self, note_id: int) -> Tuple[str, Optional[str]]:
         from sqlalchemy.orm import joinedload
 
-        from app.database import SessionLocal
+        from app.database import BackgroundSessionLocal
         from app.models.account import Account
         from app.models.note import Note, NoteAssignment
 
         revision = self._revision_of(note_id)
-        db = SessionLocal()
+        db = BackgroundSessionLocal()  # worker thread: long busy timeout (see app/database.py)
         try:
             note = (
                 db.query(Note)
@@ -376,10 +379,10 @@ class EmbeddingQueue:
 
     def sweep(self) -> int:
         """Re-queue pending/failed notes; adopt legacy notes Milvus already has vectors for."""
-        from app.database import SessionLocal
+        from app.database import BackgroundSessionLocal
         from app.models.note import Note
 
-        db = SessionLocal()
+        db = BackgroundSessionLocal()  # background thread: long busy timeout
         try:
             self._adopt_legacy(db)
             self._purge_orphans(db)

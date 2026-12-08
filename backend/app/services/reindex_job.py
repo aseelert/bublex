@@ -109,7 +109,7 @@ def start_reembed(session_factory: Optional[Callable] = None) -> dict:
     """
     global _thread
     if session_factory is None:
-        from app.database import SessionLocal as session_factory  # noqa: N813
+        from app.database import BackgroundSessionLocal as session_factory  # noqa: N813
 
     with _lock:
         if _state.get("status") == "running":
