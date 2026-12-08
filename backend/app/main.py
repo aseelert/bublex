@@ -131,6 +131,11 @@ def start_backup_scheduler():
         from app.services.email_watcher import run_scheduled
         run_scheduled()  # logs its own failures
 
+    def run_history_prune():
+        """Remove change-history rows older than the retention period (logs the count)."""
+        from app.services.entity_history import run_scheduled as prune_history
+        prune_history()  # logs its own failures
+
     def scheduler_loop():
         """Run the scheduler loop."""
         while True:
@@ -164,8 +169,11 @@ def start_backup_scheduler():
 
     schedule.every(15).minutes.do(run_personal_sources)
 
+    schedule.every().day.at(AUTO_ARCHIVE_TIME).do(run_history_prune)
+
     # Catch up on startup (the app may not have been running at the scheduled time)
     run_auto_archive()
+    run_history_prune()
 
     # Run initial log cleanup on startup
     logger.info("Running initial log cleanup on startup...")
@@ -309,7 +317,9 @@ app.include_router(linkedin.router, prefix=API_V1_PREFIX, tags=["linkedin"])
 app.include_router(cleanup.router, prefix=API_V1_PREFIX, tags=["cleanup"])
 app.include_router(attachment_storage.router, tags=["attachment-storage"])  # prefix /api/attachment-storage is on the router
 from app.api import week_review  # noqa: E402
+from app.api import history  # noqa: E402
 app.include_router(week_review.router, prefix=API_V1_PREFIX, tags=["week-review"])
+app.include_router(history.router, prefix=API_V1_PREFIX, tags=["history"])
 from app.api import product_heatmap  # noqa: E402
 app.include_router(product_heatmap.router, prefix=API_V1_PREFIX, tags=["statistics"])
 

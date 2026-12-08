@@ -111,6 +111,7 @@ nav:
           - Account export and import: features/account-export-import.md
       - Activities: features/activities.md
       - Promises: features/promises.md
+      - Change history: features/change-history.md
       - Today and the bell: features/today-and-notifications.md
       - Clean-up: features/cleanup.md
       - Opportunities and pipeline review: features/opportunities.md

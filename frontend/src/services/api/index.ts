@@ -38,6 +38,7 @@ export * from './calendar.api';
 export * from './notifications.api';
 export * from './starter.api';
 export * from './account-export.api';
+export * from './history.api';
 export * from './personal-sources.api';
 export * from './linkedin.api';
 export * from './account-brief.api';

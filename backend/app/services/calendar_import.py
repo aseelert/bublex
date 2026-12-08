@@ -18,6 +18,7 @@ the ``icalendar`` package and pre-creates a **meeting note** from one of its eve
 """
 from __future__ import annotations
 
+from app.services.entity_history import as_source
 import hashlib
 import logging
 from dataclasses import dataclass, field
@@ -221,6 +222,7 @@ def _is_place(location: str) -> bool:
     return bool(location) and not location.lower().startswith(("http://", "https://", "microsoft teams", "zoom"))
 
 
+@as_source("import")
 def import_ics(
     db: Session,
     raw: bytes,

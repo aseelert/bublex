@@ -12,6 +12,7 @@ Rules (Settings → Activities, table ``activity_settings``):
 Everything takes ``now`` (naive UTC) so tests can use a fake clock. The job runs daily from the
 scheduler in app/main.py after the nightly backup, and once at startup as a catch-up.
 """
+from app.services.entity_history import as_source
 import logging
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
@@ -87,6 +88,7 @@ def count_eligible(db: Session, now: Optional[datetime] = None) -> int:
     return len(_eligible_ids(db, get_settings(db, create=False), now or utcnow()))
 
 
+@as_source("system")
 def auto_archive_completed(db: Session, now: Optional[datetime] = None, respect_enabled: bool = True) -> Dict[str, Any]:
     """Archive every eligible activity and record the run. Idempotent: a second run finds nothing.
 

@@ -307,6 +307,21 @@ def test_attachment_storage_columns_are_added_empty_and_idempotent(tmp_path):
         conn.close()
 
 
+def test_entity_events_table_is_added_empty_and_idempotent(tmp_path):
+    legacy = _legacy_db(tmp_path)
+    assert "entity_events" not in _schema(legacy)
+    assert _init(legacy).returncode == 0
+    assert _init(legacy).returncode == 0  # idempotent
+    assert {"entity_type", "entity_id", "account_id", "label", "action", "changed_fields", "source", "created_at"} <= set(_schema(legacy)["entity_events"])  # 0034
+    conn = sqlite3.connect(legacy)
+    try:
+        # no backfill: the history starts when the migration has run
+        assert conn.execute("SELECT count(*) FROM entity_events").fetchone() == (0,)
+        assert conn.execute("SELECT status FROM schema_migrations WHERE id = '0034_entity_events'").fetchone() == ("applied",)
+    finally:
+        conn.close()
+
+
 # Old databases were written with SQLite's foreign keys unenforced. The app now enforces
 # them, so the upgrade must (a) keep child rows when it rebuilds a parent table and
 # (b) repair rows that already point at nothing, without failing.

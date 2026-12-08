@@ -91,6 +91,7 @@ the backend refuses the matching requests (`403`) while a feature is off. The li
 | **Duplicate warnings** (`duplicate_check`) | On | A warning before a new note, colleague, contact or opportunity link duplicates an existing one. |
 | **Transcript attachments as AI context** (`transcript_context`) | On | Transcripts are read by the AI summary even when not vectorized. |
 | **Promises tracker** (`promises_tracker`) | On | *Find promises* in a note and the "N promises found" prompt. See [Promises](../features/promises.md). |
+| **Change history** (`entity_history`) | On | Writes the change log shown by the History buttons and `bublex_get_history`; entries older than 365 days are removed daily. See [Change history](../features/change-history.md). |
 | **Remember open pages** (`page_tabs`) | On | Pages stay as you left them while you work elsewhere. |
 | **Today digest** (`today_digest`) | On | The Today page and a bell that remembers dismiss and snooze. See [Today and the bell](../features/today-and-notifications.md). |
 | **Email capture** (`email_capture`) | On | Notes from `.eml` files or pasted mails. See [E-mail capture](../features/email-capture.md). |

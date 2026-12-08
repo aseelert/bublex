@@ -30,6 +30,7 @@ Duplicates
 """
 from __future__ import annotations
 
+from app.services.entity_history import as_source
 import hashlib
 import logging
 import os
@@ -489,6 +490,7 @@ def _record(db: Session, parsed: ParsedEmail, *, note_id: Optional[int], source:
     db.commit()
 
 
+@as_source("import")
 def import_email(
     db: Session,
     raw: bytes,

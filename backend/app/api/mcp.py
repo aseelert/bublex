@@ -16,6 +16,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
 from app import branding
+from app.services import entity_history
 from app.database import SessionLocal
 from app.models.account import Account as AccountModel
 from app.schemas.action_item import check_due_times
@@ -1434,6 +1435,58 @@ TOOLS.append(
 )
 TOOL_HANDLERS["bublex_get_product_heatmap"] = _get_product_heatmap
 
+def _get_history(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Change history (read-only): who/what changed which record and when, newest first."""
+    compact = args.get("compact", True)
+    result = entity_history.list_events(
+        db,
+        entity_type=args.get("entity_type"),
+        entity_id=int(args["entity_id"]) if args.get("entity_id") else None,
+        account_id=int(args["account_id"]) if args.get("account_id") else None,
+        since=args.get("since"),
+        limit=_limit(args.get("limit"), 50),
+        action=args.get("action"),
+        source=args.get("source"),
+        include_private=bool(args.get("include_private")),
+        truncate=60 if compact else None,
+    )
+    if compact:  # one short line per event; ask with compact=false for the full (still cut) old/new values
+        for event in result["events"]:
+            changed = event.pop("changed_fields")
+            event["fields"] = sorted(changed) if changed else None
+            event["change"] = "; ".join(f"{k}: {v[0]} -> {v[1]}" for k, v in changed.items())[:300] if changed else None
+    return result
+
+
+TOOLS.append(
+    {
+        "name": "bublex_get_history",
+        "description": (
+            "Change history (read-only, newest first): what was created, changed, archived, restored or deleted on accounts, "
+            "activities, opportunities, people, customer contacts and (create/archive/delete only) notes, with old -> new values "
+            "of the changed fields, the source (ui, mcp, assistant, import, system) and the time. Use it for 'what changed on "
+            "<account> since Monday?' or 'who moved this opportunity to another stage?'. Filters: entity_type + entity_id (one "
+            "record), account_id (the account and its records), since (ISO date or timestamp), action, source. Note text is "
+            "never part of it (notes have versions) and sensitive notes appear as '(sensitive note)'. Entries are kept 365 days. "
+            "Rows are compact (field list and a short change text); pass compact=false for the old/new values per field."
+        ),
+        "inputSchema": _schema(
+            {
+                "entity_type": {"type": "string", "enum": ["account", "activity", "opportunity", "person", "customer", "note"]},
+                "entity_id": {"type": "integer", "minimum": 1, "description": "One record; use with entity_type"},
+                "account_id": {"type": "integer", "minimum": 1},
+                "since": {"type": "string", "description": "ISO date or timestamp, only newer events"},
+                "action": {"type": "string", "enum": ["create", "update", "archive", "restore", "delete"]},
+                "source": {"type": "string", "enum": ["ui", "mcp", "assistant", "import", "system"]},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 50},
+                "compact": {"type": "boolean", "default": True},
+                "include_private": {"type": "boolean", "default": False, "description": "Without account_id: also personal (private) accounts; left out by default."},
+            }
+        ),
+    }
+)
+TOOL_HANDLERS["bublex_get_history"] = _get_history
+
 # Overview tools first: they answer most questions in a single call.
 TOOLS[:0] = OVERVIEW_TOOLS
 TOOL_HANDLERS.update(OVERVIEW_HANDLERS)
@@ -1494,7 +1547,8 @@ def _handle(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 raise ValueError(f"Unknown tool: {name}")
             db = SessionLocal()
             try:
-                tool_result = handler(db, params.get("arguments") or {})
+                with entity_history.event_source("mcp"):  # the change history records where a change came from
+                    tool_result = handler(db, params.get("arguments") or {})
             finally:
                 db.close()
             return None if is_notification else _result(request_id, _content(tool_result))

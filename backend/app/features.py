@@ -233,6 +233,14 @@ FEATURES: List[Feature] = [
         issue="page-tabs",
     ),
     Feature(
+        key="entity_history",
+        label="Change history",
+        description="Keep an append-only log of changes to accounts, activities, opportunities, people, customer contacts and (create, archive, delete only) notes, shown in History popovers and by the MCP tool bublex_get_history. Entries older than 365 days are removed once a day. Sensitive notes are logged without title or text. Switch off to stop writing new entries; existing ones stay readable.",
+        default=True,
+        requires_db=True,
+        issue="entity-events",
+    ),
+    Feature(
         key="promises_tracker",
         label="Promises tracker",
         description="\"Find promises\" in the note view lists every commitment in a note (next steps, open checkboxes, \"I will send ...\") as one review card: we owe or they owe, owner, due date. Nothing is created until you confirm. Also shows \"You owe / They owe\" counts on the account activities.",

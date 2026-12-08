@@ -20,6 +20,7 @@ import { showToast } from '../common/Toast';
 import { Card, ConfirmRemove, buttonGhost, buttonPrimary, inputClass } from '../account-page/ui';
 import { StatusPill } from './StatusPill';
 import BxSelect from '../common/BxSelect';
+import HistoryPopover from '../common/HistoryPopover';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 
 interface Draft {
@@ -210,6 +211,7 @@ export default function OpportunityPage({ embedded = false, opportunityId, onClo
                 {opp.archived && <span className="text-xs text-apple-gray-500">Archived</span>}
               </div>
             </div>
+            <HistoryPopover entityType="opportunity" entityId={opp.id} />
             <a href={opp.link} target="_blank" rel="noreferrer" className={buttonPrimary}>
               <ExternalLink className="w-4 h-4" /> {opp.is_salesforce ? 'Open in Salesforce' : 'Open link'}
             </a>

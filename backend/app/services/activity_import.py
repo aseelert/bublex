@@ -21,6 +21,7 @@ updates it instead of adding a copy. An entry with "next_step" and "due" also ge
 """
 from __future__ import annotations
 
+from app.services.entity_history import as_source
 import hashlib
 import json
 import re
@@ -227,6 +228,7 @@ def guess_account(title: str, accounts: List[Any], config: Dict[str, Any]) -> An
     return hit[1] if hit else None
 
 
+@as_source("import")
 def run_import(db, text: str, dry_run: bool = True, config: Dict[str, Any] = None) -> Dict[str, Any]:
     """Preview (dry_run) or import pasted activities. A real import holds the sync lock (raises SyncBusy)."""
     from app.services.personal_sources_sync import SYNC_LOCK, Sync, SyncBusy

@@ -173,6 +173,13 @@ def init_db():
     except Exception as exc:  # noqa: BLE001
         logging.getLogger(__name__).warning("PRAGMA optimize skipped: %s", exc)
 
+    # Change history: the single after_flush hook that writes entity_events (table exists now).
+    try:
+        from app.services.entity_history import install_hooks
+        install_hooks()
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).warning("History hook setup skipped: %s", exc)
+
     # Keyword index: cleaned-content hooks, and (re)create the FTS table when the build supports it
     # but migration 0013 ran earlier on a build that did not. Never raises.
     try:
