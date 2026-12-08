@@ -87,6 +87,7 @@ extra:
 
 nav:
   - Home: index.md
+  - Who Bublex is for: positioning.md
   - Getting started:
       - Requirements: getting-started/requirements.md
       - Install on macOS: getting-started/install-macos.md

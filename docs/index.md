@@ -6,6 +6,7 @@ Bublex is a notes app for people who look after customer accounts. Write down wh
 
 [Install Bublex](getting-started/install-macos.md){ .md-button .md-button--primary }
 [Take the 10-minute tour](getting-started/quickstart.md){ .md-button }
+[Is Bublex for me?](positioning.md){ .md-button }
 
 ![Bublex Home: today at a glance, quick capture and your accounts as bubbles](assets/screenshots/home.png)
 *Home with the fictional example data: what needs you today, quick capture, your accounts as bubbles and the open pipeline.*

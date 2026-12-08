@@ -9,6 +9,7 @@ kilobytes of JSON. The tools here answer such questions in one call:
 - bublex_get_account_overview  account: team, customers, latest notes, activities
 - bublex_get_customer_overview customer contacts: accounts, latest notes, activities
 - bublex_get_note_lineage      note: linked notes graph + linked activities with due dates
+- bublex_get_related_notes     notes whose meaning is close to a note (suggestions, titles only, read-only)
 - bublex_check_duplicates     existing note / person / customer / opportunity that looks like a new one (read-only)
 - bublex_suggest_note_metadata tags, people and customer contacts found in a note's text (read-only)
 - bublex_get_notifications     the Today digest: overdue / due-soon activities, stale accounts and opportunities,
@@ -609,6 +610,22 @@ OVERVIEW_TOOLS: List[Dict[str, Any]] = [
             ["note_id"],
         ),
     },
+    {
+        "name": "bublex_get_related_notes",
+        "description": (
+            "Suggestions: notes similar in meaning to one note (existing embeddings), not yet linked to it. Titles, account, type and "
+            "similarity score only, never content. Archived and sensitive notes are never suggested; a sensitive note gets none. "
+            "`reason` explains an empty list. To accept one, call bublex_create_note_link."
+        ),
+        "inputSchema": _schema(
+            {
+                "note_id": {"type": "integer", "minimum": 1},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5},
+                "same_account_only": {"type": "boolean", "default": False},
+            },
+            ["note_id"],
+        ),
+    },
 ]
 
 _EDGE_MEANING = {
@@ -662,6 +679,16 @@ def _get_note_lineage(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         "activities": activities,
         "note": "Titles and dates only; note content is never included. Earlier notes are the sources of 'follows' links.",
     }
+
+def _get_related_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    """Similar notes by meaning (titles and scores only)."""
+    from app.services.related_notes import find_related_notes
+
+    try:
+        return find_related_notes(db, args["note_id"], limit=args.get("limit", 5), same_account_only=bool(args.get("same_account_only", False)))
+    except LookupError:
+        raise ValueError(f"Note {args['note_id']} not found")
+
 
 def _check_duplicates(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     """Read-only duplicate check before creating a note, person, customer or opportunity."""
@@ -971,6 +998,7 @@ OVERVIEW_HANDLERS = {
     "bublex_get_account_timeline": _get_account_timeline,
     "bublex_get_account_changes": _get_account_changes,
     "bublex_get_note_lineage": _get_note_lineage,
+    "bublex_get_related_notes": _get_related_notes,
     "bublex_check_duplicates": _check_duplicates,
     "bublex_suggest_note_metadata": _suggest_note_metadata,
     "bublex_get_notifications": _get_notifications,

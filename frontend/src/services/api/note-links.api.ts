@@ -168,3 +168,26 @@ export async function unstackNote(noteId: number): Promise<StackResult> {
   const response = await apiClient.delete(`/notes/${noteId}/stack`);
   return response.data;
 }
+
+export interface RelatedSuggestion {
+  note_id: number;
+  title: string;
+  account_id: number;
+  account_name: string | null;
+  meeting_type: string;
+  score: number;
+  created_at: string | null;
+}
+
+export interface RelatedNotes {
+  note_id: number;
+  suggestions: RelatedSuggestion[];
+  /** Why the list is empty: sensitive_note | index_unavailable | not_indexed | null */
+  reason: string | null;
+}
+
+/** Notes similar in meaning to this note and not yet linked to it (titles only). */
+export async function getRelatedNotes(noteId: number, limit: number = 5): Promise<RelatedNotes> {
+  const response = await apiClient.get(`/notes/${noteId}/related`, { params: { limit } });
+  return response.data;
+}

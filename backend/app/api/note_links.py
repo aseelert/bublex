@@ -11,6 +11,7 @@ Endpoints:
     POST /notes/{note_id}/stack          - Body {"under_note_id": N}: stack this note under note N (same account;
                                            moves it when it was stacked elsewhere; 400 when it would loop)
     DELETE /notes/{note_id}/stack        - Take this note out of its stack
+    GET  /notes/{note_id}/related        - Suggested related notes (similar meaning, not yet linked; titles only)
     GET  /notes/{note_id}/graph          - Get graph data for visualization
     GET  /notes/{note_id}/lineage        - Lineage graph + linked activities in one call
 
@@ -337,6 +338,44 @@ def get_note_lineage(
     """
     try:
         return build_note_lineage(db, note_id, depth=depth, include_archived_activities=include_archived)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Note not found")
+
+
+class RelatedSuggestion(BaseModel):
+    note_id: int
+    title: str
+    account_id: int
+    account_name: Optional[str] = None
+    meeting_type: str
+    score: float
+    created_at: Optional[str] = None
+
+
+class RelatedNotes(BaseModel):
+    note_id: int
+    suggestions: List[RelatedSuggestion]
+    reason: Optional[str] = None  # sensitive_note | index_unavailable | not_indexed | null
+
+
+@router.get("/notes/{note_id}/related", response_model=RelatedNotes)
+def get_related_notes(
+    note_id: int,
+    limit: int = 5,
+    same_account_only: bool = False,
+    db: Session = Depends(get_db)
+):
+    """
+    Suggest notes similar in meaning to this note (uses the existing embeddings).
+
+    Not suggested: the note itself, notes already linked to it, archived and sensitive notes,
+    notes of personal accounts of another account. A sensitive note gets no suggestions
+    (``reason: sensitive_note``). Titles and scores only, never content. Accepting a suggestion
+    is a normal ``POST /notes/{id}/links``.
+    """
+    from app.services.related_notes import find_related_notes
+    try:
+        return find_related_notes(db, note_id, limit=limit, same_account_only=same_account_only)
     except LookupError:
         raise HTTPException(status_code=404, detail="Note not found")
 

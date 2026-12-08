@@ -130,6 +130,8 @@ export const REGISTRY = {
   linkedinLastContact: v1,
   'bublex.starter.dismissed': v1,
   'bublex.noteDraft.': { version: 1, prefix: true } as KeyDef,
+  // Related-note suggestions the user dismissed (JSON list of note ids, one key per note)
+  'bublex.relatedDismissed.': { version: 1, prefix: true } as KeyDef,
   // Old browser-only filter presets, imported once (see hooks/useSavedViews.ts)
   'filter-presets-notes': v1,
   'filter-presets-action-items': v1,
