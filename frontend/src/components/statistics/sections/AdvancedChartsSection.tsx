@@ -9,6 +9,7 @@ import {
   FileText,
   CheckCircle,
 } from 'lucide-react';
+import { rowButtonProps } from '../../../utils/a11y';
 import type { AdvancedStatistics } from '../../../types';
 
 interface AdvancedChartsSectionProps {
@@ -266,7 +267,7 @@ export function AdvancedChartsSection({ advancedStats }: AdvancedChartsSectionPr
                   className={`p-3 rounded-lg border-2 ${getColor(intensity)} transition-all hover:scale-105 hover:shadow-lg cursor-pointer flex flex-col justify-center items-center min-h-[100px]`}
                   style={{ gridColumn: `span ${colSpan}`, gridRow: `span ${rowSpan}` }}
                   title={`${account.account_name}: ${account.total_activity} total (${account.notes_count} notes, ${account.action_items_count} action items)`}
-                  onClick={() => window.location.href = `/?account=${account.account_id}`}
+                  {...rowButtonProps(() => { window.location.href = `/?account=${account.account_id}`; })}
                 >
                   <div className={`${getFontSize()} font-bold mb-1`}>{account.total_activity}</div>
                   <div

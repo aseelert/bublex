@@ -4,6 +4,7 @@
  * Presentational pieces: summary tiles, filter bar, stage board, grouped list and the links panel.
  * All state and every data call stays in OpportunitiesSection.
  */
+import { rowButtonProps } from '../../../utils/a11y';
 import type { ReactNode } from 'react';
 import {
   Archive,
@@ -140,7 +141,7 @@ function Actions({ opp, ctx }: { opp: Opportunity; ctx: RowCtx }) {
   // Same rule as the "Stale" flag on the card: every stale card can be confirmed on its own
   const stale = !opp.archived && isStale(opp, ctx.staleDays);
   return (
-    <span className="bx-pl-acts" onClick={(e) => e.stopPropagation()}>
+    <span role="presentation" className="bx-pl-acts" onClick={(e) => e.stopPropagation()}>
       {stale && (
         <button type="button" className="bx-pl-check" title="Confirm: checked today (this opportunity only)" aria-label={`Mark ${opp.title} as checked today`} onClick={() => ctx.onMarkChecked(opp)}>
           <CheckCheck className="w-3.5 h-3.5" /> <span>Checked today</span>
@@ -343,7 +344,7 @@ export function LinksPanel({ items, ctx }: { items: Opportunity[]; ctx: RowCtx }
           const account = ctx.accountById.get(o.account_id);
           const on = ctx.selectedIds.has(o.id);
           return (
-            <div key={o.id} className={`bx-pl-link ${on ? 'is-selected' : ''}`} onClick={() => ctx.bulkMode && ctx.onToggleSelect(o.id)}>
+            <div key={o.id} className={`bx-pl-link ${on ? 'is-selected' : ''}`} {...rowButtonProps(() => { if (ctx.bulkMode) ctx.onToggleSelect(o.id); })}>
               <Select opp={o} ctx={ctx} />
               <span className="bx-pl-lico" style={{ background: `${t.color}1F`, color: t.color }}><Ico className="w-4 h-4" /></span>
               <div className="bx-pl-ltx">
@@ -356,7 +357,7 @@ export function LinksPanel({ items, ctx }: { items: Opportunity[]; ctx: RowCtx }
                 </small>
               </div>
               {o.notes_count > 0 && <span className="bx-pl-notes"><FileText className="w-3 h-3" /> {o.notes_count}</span>}
-              <span className="bx-pl-acts" onClick={(e) => e.stopPropagation()}>
+              <span role="presentation" className="bx-pl-acts" onClick={(e) => e.stopPropagation()}>
                 <button type="button" title="Edit" aria-label="Edit" onClick={() => ctx.onEdit(o)}><Pencil className="w-3.5 h-3.5" /></button>
               </span>
             </div>

@@ -189,7 +189,7 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
               {showAccountPopup && (
                 <>
                   {/* Backdrop */}
-                  <div
+                  <div role="presentation"
                     className="fixed inset-0 bg-black bg-opacity-25 z-40"
                     onClick={() => {
                       setShowAccountPopup(false);

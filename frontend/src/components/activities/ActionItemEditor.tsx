@@ -485,7 +485,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     {/* Apply Rewrite Confirmation Dialog */}
     {showApplyConfirm && (
       <>
-        <div
+        <div role="presentation"
           className="fixed inset-0 bg-black bg-opacity-25 z-50"
           onClick={() => setShowApplyConfirm(false)}
         />
@@ -555,8 +555,8 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
   }
 
   return (
-    <div className="modal-backdrop" onClick={dialogClose.requestClose}>
-      <div className="modal-content max-w-6xl act-editor" onClick={(e) => e.stopPropagation()}>
+    <div role="presentation" className="modal-backdrop" onClick={dialogClose.requestClose}>
+      <div role="presentation" className="modal-content max-w-6xl act-editor" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-semibold text-apple-gray-900">
             {item ? 'Edit Action Item' : 'New Action Item'}
@@ -625,7 +625,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
             {showAccountPopup && (
               <>
                 {/* Backdrop */}
-                <div
+                <div role="presentation"
                   className="fixed inset-0 bg-black bg-opacity-25 z-40"
                   onClick={() => setShowAccountPopup(false)}
                 />
@@ -773,7 +773,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
             {showNotesPopup && (
               <>
                 {/* Backdrop */}
-                <div
+                <div role="presentation"
                   className="fixed inset-0 bg-black bg-opacity-25 z-40"
                   onClick={() => setShowNotesPopup(false)}
                 />

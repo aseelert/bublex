@@ -18,7 +18,7 @@ function Dialog({ title, onClose, children, wide }: { title: string; onClose: ()
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="bx-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div role="presentation" className="bx-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`bx-modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
         <div className="bx-modal-h"><h3>{title}</h3><button className="bx-x" onClick={onClose} aria-label="Close"><X className="w-4 h-4" /></button></div>
         {children}

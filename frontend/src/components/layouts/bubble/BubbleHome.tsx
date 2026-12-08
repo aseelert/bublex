@@ -301,7 +301,7 @@ export default function BubbleHome() {
           <section className="bx-card b8 is-link" {...cardLink('/', 'Open all accounts')}>
             <div className="bx-card-h"><h3>Accounts</h3><span className="bx-count">{shownAccounts.length}</span>
               <span className="bx-legend">size = notes · colour = health · red ring = overdue · amber dot = opportunities to check</span>
-              <span onClick={(e) => e.stopPropagation()}><IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} /></span>
+              <span role="presentation" onClick={(e) => e.stopPropagation()}><IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} /></span>
               <Link to="/" className="bx-pill bx-pill-ghost">All accounts</Link></div>
             <div className="bx-hfilter" role="group" aria-label="Filter by health">
               {visibleHealthFilters(healthTotals, healthFilter).map((f) => (

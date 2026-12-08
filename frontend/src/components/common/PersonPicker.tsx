@@ -121,7 +121,7 @@ function PersonPicker({
 
   return (
     <>
-      <div className={`${shell} ${className}`} onClick={() => setOpen(true)} data-testid="person-picker">
+      <div className={`${shell} ${className}`} role="presentation" onClick={() => setOpen(true)} data-testid="person-picker">
         <button
           ref={triggerRef}
           type="button"
@@ -282,7 +282,7 @@ function PersonPickerDialog({ title, label, people, selectedIds, onChange, onClo
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/30 backdrop-blur-[1px]" style={{ zIndex: 200 }} onClick={onClose} />
+      <div role="presentation" className="fixed inset-0 bg-black/30 backdrop-blur-[1px]" style={{ zIndex: 200 }} onClick={onClose} />
       <div
         ref={dialogRef}
         role="dialog"

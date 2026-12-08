@@ -85,7 +85,7 @@ export default function PromisesCard({ noteId, accountId, initial = null, quickF
   const ownerValue = (r: PromiseRow) => (r.personId ? `p:${r.personId}` : r.customerId ? `c:${r.customerId}` : '');
 
   return createPortal(
-    <div className="modal-backdrop" onClick={onClose}>
+    <div role="presentation" className="modal-backdrop" onClick={onClose}>
       <div className="pr-card" role="dialog" aria-label="Promises found in this note" onClick={(e) => e.stopPropagation()}>
         <div className="pr-head">
           <Handshake className="w-4 h-4" aria-hidden="true" />

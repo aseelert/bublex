@@ -10,6 +10,7 @@
  * With the feature off the old behaviour stays: notifications are rebuilt in the browser from the
  * activity due dates every 5 minutes and live only in memory.
  */
+import { rowButtonProps } from '../../utils/a11y';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { anchorPanel, type PanelPos } from '../../utils/layout/anchorPanel';
@@ -91,7 +92,7 @@ function BellShell({
           clipped by the sticky TopNav stacking context */}
       {showPanel && panelPos && createPortal(
         <>
-          <div className="fixed inset-0" style={{ zIndex: 110 }} onClick={close} />
+          <div role="presentation" className="fixed inset-0" style={{ zIndex: 110 }} onClick={close} />
           <div className="notif-panel" role="dialog" aria-label={title} style={{ zIndex: 111, ...panelPos }}>
             <div className="notif-head">
               <div className="notif-title">
@@ -173,10 +174,10 @@ function DigestBell() {
               <div
                 key={n.key}
                 className={`notif-item has-actions ${severityClass[n.severity]} is-unread`}
-                onClick={() => {
+                {...rowButtonProps(() => {
                   close();
                   navigate(notificationPath(n));
-                }}
+                })}
               >
                 <span className="notif-ico"><NotificationIcon kind={n.kind} /></span>
                 <div className="notif-body">
@@ -292,7 +293,7 @@ function LegacyBell() {
           <Empty text="Overdue and upcoming action items will show up here." />
         ) : (
           notifications.map((n) => (
-            <div key={n.id} className={`notif-item t-${n.type}${n.read ? '' : ' is-unread'}`} onClick={() => markAsRead(n.id)}>
+            <div key={n.id} className={`notif-item t-${n.type}${n.read ? '' : ' is-unread'}`} {...rowButtonProps(() => markAsRead(n.id))}>
               <span className="notif-ico">{icon(n.type)}</span>
               <div className="notif-body">
                 <div className="notif-row">

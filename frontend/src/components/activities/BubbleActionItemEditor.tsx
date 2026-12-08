@@ -302,7 +302,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
   const canIcs = !!item && !!s.dueDate && s.inCalendar && calendarOn;
 
   return (
-    <div className="bxe-ed-scrim bxa-ed" onClick={s.requestClose} data-testid="bubble-activity-editor">
+    <div role="presentation" className="bxe-ed-scrim bxa-ed" onClick={s.requestClose} data-testid="bubble-activity-editor">
       <div className="bxe-ed" role="dialog" aria-label={item ? 'Edit activity' : 'New activity'} onClick={(e) => e.stopPropagation()}>
         {/* ---------- top bar ---------- */}
         <div className="bxe-ed-bar">

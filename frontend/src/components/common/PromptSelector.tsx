@@ -105,7 +105,7 @@ export default function PromptSelector({ application, variant = 'label', classNa
 
       {open && pos && createPortal(
         <>
-          <div className="fixed inset-0" style={{ zIndex: 110 }} onClick={() => setOpen(false)} />
+          <div role="presentation" className="fixed inset-0" style={{ zIndex: 110 }} onClick={() => setOpen(false)} />
           <div
             role="listbox"
             className="fixed w-64 rounded-xl shadow-xl border border-apple-gray-200 p-1.5"

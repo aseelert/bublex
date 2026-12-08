@@ -154,7 +154,7 @@ function BubbleMenuSelect({ value, defaultValue, onChange, disabled, className =
         </>}
       </button>
       {open && pos && createPortal(
-        <div
+        <div role="presentation"
           ref={popRef}
           {...FLOATING_LAYER}
           className="bx-sel-pop"

@@ -41,7 +41,7 @@ function ContactInfoModal({ contact, onSaved, onClose }: ContactInfoModalProps) 
   const close = () => { if (!saving) onClose(); };
 
   return (
-    <div className="modal-backdrop" onClick={() => { if (unchanged) close(); }}>
+    <div role="presentation" className="modal-backdrop" onClick={() => { if (unchanged) close(); }}>
       <div className="modal-content bx-lx-modal max-w-2xl" role="dialog" aria-modal="true" aria-label={`Info about ${contact.name}`} onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-1">
           <h3 className="text-xl font-semibold text-apple-gray-900">Info about {contact.name}</h3>

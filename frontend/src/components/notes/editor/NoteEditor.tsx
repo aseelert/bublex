@@ -327,8 +327,8 @@ function NoteEditor(props: NoteEditorProps) {
           onVoiceText={(text) => { const cur = contentRef.current; logic.setContent(cur.trim() ? `${cur.replace(/\s+$/, '')}\n\n${text}` : text); }}
         />
       ) : (
-      <div className="modal-backdrop" onClick={logic.handleCloseRequest}>
-        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div role="presentation" className="modal-backdrop" onClick={logic.handleCloseRequest}>
+        <div role="presentation" className="modal-content" onClick={(e) => e.stopPropagation()}>
           <div className="flex justify-end items-center mb-4">
             <button
               onClick={logic.handleCloseRequest}
@@ -1322,11 +1322,11 @@ function NoteEditor(props: NoteEditorProps) {
 
       {/* Modals */}
       {logic.showNewPerson && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[110] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => { if (!logic.newPersonBusy) personClose.requestClose(); }}
         >
-          <div
+          <div role="presentation"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md max-h-[88vh] flex flex-col bg-surface rounded-2xl shadow-2xl overflow-hidden"
           >
@@ -1397,11 +1397,11 @@ function NoteEditor(props: NoteEditorProps) {
       )}
 
       {logic.showNewCustomer && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[110] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => { if (!logic.newCustomerBusy) customerClose.requestClose(); }}
         >
-          <div
+          <div role="presentation"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md max-h-[88vh] flex flex-col bg-surface rounded-2xl shadow-2xl overflow-hidden"
           >
@@ -1591,7 +1591,7 @@ function NoteEditor(props: NoteEditorProps) {
 
       {/* Image lightbox — full-screen black backdrop */}
       {editorLightbox && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setEditorLightbox(null)}
         >
@@ -1602,7 +1602,7 @@ function NoteEditor(props: NoteEditorProps) {
           >
             <X className="w-6 h-6 text-white" />
           </button>
-          <img
+          <img role="presentation"
             src={editorLightbox.src}
             alt={editorLightbox.alt}
             onClick={e => e.stopPropagation()}
@@ -1613,8 +1613,8 @@ function NoteEditor(props: NoteEditorProps) {
 
       {/* File preview modal (pdf / text / markdown) — same shell as bento */}
       {editorPreview && (
-        <div className="bento-preview-overlay" style={{ zIndex: 200 }} onClick={() => setEditorPreview(null)}>
-          <div className="bento-preview" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="bento-preview-overlay" style={{ zIndex: 200 }} onClick={() => setEditorPreview(null)}>
+          <div role="presentation" className="bento-preview" onClick={e => e.stopPropagation()}>
             <div className="bento-preview-hd">
               <span className="bento-preview-nm">{editorPreview.file.original_filename || editorPreview.file.filename}</span>
               <a className="bento-preview-act" href={getDownloadUrl(editorPreview.file.id)} title="Download" download><Download className="w-4 h-4" /></a>

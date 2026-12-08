@@ -46,11 +46,11 @@ function MilvusDataModal({ noteId, noteTitle, onClose }: MilvusDataModalProps) {
   useEscapeClose(onClose);
 
   return (
-    <div
+    <div role="presentation"
       className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
-      <div
+      <div role="presentation"
         className="bg-surface rounded-lg shadow-2xl max-w-6xl w-full max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >

@@ -53,7 +53,7 @@ export function RestoreBackupDialog({ backup, keyConfigured, onClose, onRestored
   useEscapeClose(close);
 
   return (
-    <div className="modal-backdrop" onClick={close}>
+    <div role="presentation" className="modal-backdrop" onClick={close}>
       <div className="modal-content max-w-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Restore backup">
         <div className="flex items-start justify-between gap-4 mb-4">
           <h3 className="text-xl font-semibold text-apple-gray-900">{report ? 'Restore finished' : 'Restore this backup?'}</h3>

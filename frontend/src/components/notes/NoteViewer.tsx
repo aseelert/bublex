@@ -75,7 +75,7 @@ function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
   useEscapeClose(onClose);
 
   return (
-    <div 
+    <div role="presentation" 
       className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
       onClick={onClose}
     >
@@ -86,7 +86,7 @@ function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
       >
         <X className="w-6 h-6 text-white" />
       </button>
-      <img
+      <img role="presentation"
         src={src}
         alt={alt}
         className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-2xl"
@@ -203,14 +203,14 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
         />
       )}
       <ContentWrapper className={wrapperClass} onClick={isInlineMode ? undefined : onClose}>
-        <div className={contentClass} onClick={(e) => isInlineMode ? undefined : e.stopPropagation()}>
+        <div role="presentation" className={contentClass} onClick={(e) => isInlineMode ? undefined : e.stopPropagation()}>
         {!isInlineMode && (
           <div className="mb-4">
             <div className="flex justify-between items-start gap-4 mb-2">
               <div className="flex-1">
                 <h2 className="text-xl font-semibold text-apple-gray-900 flex items-center gap-1.5">
                   {note.is_sensitive && (
-                    <ShieldAlert className="w-5 h-5 text-amber-500 flex-shrink-0" aria-label="Sensitive note" />
+                    <><ShieldAlert className="w-5 h-5 text-amber-500 flex-shrink-0" aria-hidden="true" /><span className="sr-only">Sensitive note</span></>
                   )}
                   {note.title}
                 </h2>

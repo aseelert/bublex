@@ -16,6 +16,7 @@
  * (key: "noteInsightsRail"), mirroring the chevron pattern used in
  * AccountsSidebar / NotesListPanel.
  */
+import { rowButtonProps } from '../../utils/a11y';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
@@ -1056,7 +1057,7 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
                       return (
                         <div
                           key={item.id}
-                          onClick={() => onNavigateToActivity?.(item.id)}
+                          {...rowButtonProps(() => onNavigateToActivity?.(item.id))}
                           title="Open in Activities"
                           className="border border-apple-gray-200 rounded-lg p-2.5 cursor-pointer hover:bg-apple-gray-50 transition-colors"
                         >
@@ -1154,7 +1155,7 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
                 <>
                   {note.parent_note && (
                     <div
-                      onClick={() => goToNote(note.parent_note!.id)}
+                      {...rowButtonProps(() => goToNote(note.parent_note!.id))}
                       title={`Open: ${note.parent_note.title}`}
                       className="flex items-center gap-2 p-2 rounded-lg hover:bg-apple-blue-50 cursor-pointer"
                     >
@@ -1901,7 +1902,7 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
       </div>
 
       {lightbox && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
@@ -1912,7 +1913,7 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
           >
             <X className="w-6 h-6 text-white" />
           </button>
-          <img
+          <img role="presentation"
             src={lightbox.src}
             alt={lightbox.alt}
             onClick={(e) => e.stopPropagation()}
@@ -1923,8 +1924,8 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
 
       {/* ATTACHMENT PREVIEW — same shell as the Bubble context tiles */}
       {filePreview && (
-        <div className="bento-preview-overlay" onClick={() => setFilePreview(null)}>
-          <div className="bento-preview" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="bento-preview-overlay" onClick={() => setFilePreview(null)}>
+          <div role="presentation" className="bento-preview" onClick={e => e.stopPropagation()}>
             <div className="bento-preview-hd">
               <span className="bento-preview-nm">{filePreview.file.original_filename || filePreview.file.filename}</span>
               <a className="bento-preview-act" href={getDownloadUrl(filePreview.file.id)} title="Download" download><Download className="w-4 h-4" /></a>
@@ -1959,11 +1960,11 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
 
       {/* NEW PERSON popup */}
       {showNewPerson && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[110] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => { if (!npBusy) personClose.requestClose(); }}
         >
-          <div
+          <div role="presentation"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md max-h-[88vh] flex flex-col bg-surface rounded-2xl shadow-2xl overflow-hidden"
           >
@@ -2061,11 +2062,11 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
 
       {/* NEW CUSTOMER / BUSINESS PARTNER popup */}
       {showNewCustomer && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[110] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => { if (!ncBusy) customerClose.requestClose(); }}
         >
-          <div
+          <div role="presentation"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md max-h-[88vh] flex flex-col bg-surface rounded-2xl shadow-2xl overflow-hidden"
           >

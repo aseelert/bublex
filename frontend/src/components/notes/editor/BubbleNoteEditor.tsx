@@ -248,7 +248,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
   const canSave = !busy && !!logic.title.trim();
 
   return (
-    <div className="bxe-ed-scrim" onClick={logic.handleCloseRequest} data-testid="bubble-note-editor">
+    <div role="presentation" className="bxe-ed-scrim" onClick={logic.handleCloseRequest} data-testid="bubble-note-editor">
       <div className="bxe-ed" role="dialog" aria-label={note?.id ? 'Edit note' : 'New note'} onClick={(e) => e.stopPropagation()}>
         {/* ---------- top bar ---------- */}
         <div className="bxe-ed-bar">

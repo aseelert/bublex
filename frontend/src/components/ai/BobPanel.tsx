@@ -89,7 +89,7 @@ export default function BobPanel({ provider, onChanged }: { provider?: AgentProv
   ];
 
   return (
-    <div
+    <div role="presentation"
       className={`space-y-3 rounded-xl border bg-surface p-3.5 text-xs shadow-sm transition-colors ${dragging ? 'border-apple-blue-400 bg-apple-blue-50' : 'border-apple-gray-200'}`}
       onDragOver={(e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={() => setDragging(false)}

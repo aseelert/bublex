@@ -24,7 +24,7 @@ export default function StackOrMergeDialog({
 }) {
   useEscapeClose(onCancel);
   return (
-    <div className="modal-backdrop" onClick={onCancel}>
+    <div role="presentation" className="modal-backdrop" onClick={onCancel}>
       <div className="modal-content max-w-lg nsdlg" role="dialog" aria-modal="true" aria-labelledby="nsdlg-title" onClick={e => e.stopPropagation()}>
         <div className="nsdlg-head">
           <h3 id="nsdlg-title">Put these notes together</h3>

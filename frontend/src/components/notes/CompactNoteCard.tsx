@@ -1,4 +1,5 @@
 import { pastelAvatar, isBubbleLayout, isDarkMode } from '../../utils/bubbleAvatar';
+import { rowButtonProps } from '../../utils/a11y';
 import { GripVertical, Users, FileText, Image, Handshake, StickyNote, MapPinned, ShieldAlert, Mail, type LucideIcon } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getActionItems } from '../../services/api';
@@ -203,7 +204,7 @@ function CompactNoteCard({
         )}
         
         {/* Title and Date */}
-        <div className="flex-1 px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer" onClick={onClick}>
+        <div className="flex-1 px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer" {...rowButtonProps(onClick)}>
           <div className="flex items-center gap-1.5 flex-1 min-w-0">
             {note.is_sensitive && <ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0" />}
             <h3
@@ -219,7 +220,7 @@ function CompactNoteCard({
       </div>
 
       {/* Card Content */}
-      <div className="cursor-pointer" onClick={onClick}>
+      <div className="cursor-pointer" onClick={onClick} role="presentation">
 
           {/* Rest of Card Content */}
           <div className="px-2.5 pb-2.5 pt-1.5">

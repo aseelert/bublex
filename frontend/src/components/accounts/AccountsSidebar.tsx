@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
+import { rowButtonProps } from '../../utils/a11y';
 import AiBubbles from '../common/AiBubbles';
 import { Lock, Search, ChevronDown, ChevronRight, Check, ArrowDownUp, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { getAccounts, getUserPreferences } from '../../services/api';
@@ -284,7 +285,7 @@ function AccountsSidebar({
               <span className={filters.maskNames ? 'blur-sm select-none' : ''}>
                 {account.name}
               </span>
-              {account.is_personal && <Lock className="personal-lock" aria-label="Personal account" />}
+              {account.is_personal && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Personal account</span></>}
               {notesCount > 0 && (
                 <span className="text-[11px] text-apple-gray-500">{notesCount} notes</span>
               )}
@@ -311,12 +312,12 @@ function AccountsSidebar({
     const stale = staleOpportunityCount(account, staleDays);
     return (
       <div key={account.id} className={`bx-crow${isLast ? ' is-last' : ''}`}>
-        <div className={`bx-arow${sel ? ' on' : ''}`} onClick={() => onAccountSelect(account)} title={account.name}>
+        <div className={`bx-arow${sel ? ' on' : ''}`} {...rowButtonProps(() => onAccountSelect(account))} aria-current={sel ? 'true' : undefined} title={account.name}>
           <span className="bub" style={hasIcon ? { background: brand.bgColor ? `${brand.bgColor}26` : pal.background, color: brand.iconColor || brand.bgColor || pal.color } : pal}>
             {hasIcon ? <Icon style={{ color: brand.iconColor || brand.bgColor || pal.color }} /> : account.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
           </span>
           <span className={`nm${filters.maskNames ? ' blur-sm select-none' : ''}`}>
-            <span>{account.name}{account.is_personal && <Lock className="personal-lock" aria-label="Personal account" />}</span>
+            <span>{account.name}{account.is_personal && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Personal account</span></>}</span>
             {/* the short date fits the narrow row; the tooltip says what it is (updated / created) */}
             <small title={orderDateLabel(account) || undefined}>{n} {n === 1 ? 'note' : 'notes'}{orderDateShort(account) ? ` · ${orderDateShort(account)}` : ''}</small>
           </span>
@@ -354,7 +355,7 @@ function AccountsSidebar({
           isSelected ? 'shadow-sm' : 'hover:bg-apple-gray-50'
         } ${fixedHeight ? 'h-[52px] overflow-hidden' : ''}`}
         style={isSelected ? { backgroundColor: getTransparentBg(account) } : undefined}
-        onClick={() => onAccountSelect(account)}
+        {...rowButtonProps(() => onAccountSelect(account))}
       >
         <div className="flex items-start gap-3">
           <div
@@ -378,7 +379,7 @@ function AccountsSidebar({
                 filters.maskNames ? 'blur-sm select-none' : ''
               } text-apple-gray-900`}
             >
-              {account.name}{account.is_personal && <Lock className="personal-lock" aria-label="Personal account" />}
+              {account.name}{account.is_personal && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Personal account</span></>}
             </div>
             <div className="flex items-center gap-2 mt-1">
 
@@ -400,15 +401,16 @@ function AccountsSidebar({
   };
 
   const renderRegionHeader = (region: string, count: number, collapsed: boolean, fixedHeight: boolean) => layout === 'bubble' ? (
-    <div className={`bx-chead${collapsed ? ' is-folded' : ''}`} onClick={() => toggleRegion(region)} title={collapsed ? 'Expand' : 'Fold'}>
-      <span>{region}{region === PERSONAL_GROUP && <Lock className="personal-lock" aria-label="Private space" />}</span>
+    <div className={`bx-chead${collapsed ? ' is-folded' : ''}`} {...rowButtonProps(() => toggleRegion(region))} aria-expanded={!collapsed} title={collapsed ? 'Expand' : 'Fold'}>
+      <span>{region}{region === PERSONAL_GROUP && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Private space</span></>}</span>
       {collapsed ? <ChevronRight /> : <ChevronDown />}
       <span className="n">{count}</span>
     </div>
   ) : (
     <div
       className={`sticky top-0 bg-apple-gray-50 px-4 py-2.5 flex items-center justify-between cursor-pointer hover:bg-apple-gray-100 transition-colors z-10 ${fixedHeight ? 'h-10' : ''}`}
-      onClick={() => toggleRegion(region)}
+      {...rowButtonProps(() => toggleRegion(region))}
+      aria-expanded={!collapsed}
     >
       <div className="flex items-center gap-2">
         {collapsed ? (
@@ -416,7 +418,7 @@ function AccountsSidebar({
         ) : (
           <ChevronDown className="w-4 h-4 text-apple-gray-600" />
         )}
-        <span className="text-sm font-semibold text-apple-gray-700">{region}{region === PERSONAL_GROUP && <Lock className="personal-lock" aria-label="Private space" />}</span>
+        <span className="text-sm font-semibold text-apple-gray-700">{region}{region === PERSONAL_GROUP && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Private space</span></>}</span>
       </div>
       <span className="text-sm text-apple-gray-500">{count}</span>
     </div>

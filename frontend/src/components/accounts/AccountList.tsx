@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { rowButtonProps } from '../../utils/a11y';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -374,7 +375,7 @@ function AccountList() {
                   return (
                     <div
                       key={account.id}
-                      onClick={() => navigate(`/accounts/${account.id}`)}
+                      {...rowButtonProps(() => navigate(`/accounts/${account.id}`))}
                       className="cursor-pointer rounded-lg border border-apple-gray-200 bg-surface p-4 shadow-sm transition-all hover:shadow-md hover:border-apple-gray-300"
                     >
                       <div className="flex items-start gap-3">

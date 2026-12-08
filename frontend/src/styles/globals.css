@@ -33,6 +33,7 @@
 @import './bubble/personal.css';
 @import './bubble/storage.css';
 @import './promises.css';
+@import './a11y.css';
 
 @tailwind base;
 @tailwind components;

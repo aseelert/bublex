@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { useRovingTabindex } from '../../../hooks/useRovingTabindex';
 import { Link, useLocation } from 'react-router-dom';
 import {
   BookOpen, House, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target,
@@ -6,6 +7,9 @@ import {
 import BubbleMark from './BubbleMark';
 import { usePageTabs } from '../../../contexts/PageTabsContext';
 import { isOpportunitiesPath, opportunitiesDockTooltip } from '../../../utils/opportunity/staleBadge';
+
+/** Every control of the dock (own buttons and the tools that open popups). */
+const DOCK_STOPS = '.bx-dock-logo, .bx-dock-btn, .bx-dock-me, .notif-bell, .filter-btn, .topnav-tool, .bx-aiact';
 
 const isNativeApp = () => document.documentElement.getAttribute('data-native-app') === 'mac';
 
@@ -51,6 +55,9 @@ interface Props {
  */
 export default function BubbleDock(p: Props) {
   const { pathname } = useLocation();
+  // One tab stop for the whole dock; the arrow keys move between its buttons
+  const navRef = useRef<HTMLElement>(null);
+  useRovingTabindex(navRef, DOCK_STOPS);
   const isActive = (route: string) => (route === '/' ? pathname === '/' : pathname.startsWith(route));
   // Remember open pages: an icon brings its page back as you left it (its last address)
   const { urlFor, isKept } = usePageTabs();
@@ -73,11 +80,11 @@ export default function BubbleDock(p: Props) {
   ];
 
   return (
-    <nav className="bx-dock" data-bubble-dock aria-label="Main navigation">
+    <nav ref={navRef} className="bx-dock" data-bubble-dock aria-label="Main navigation">
       <Link to="/home" className="bx-dock-logo" title="Bublex · Where notes become answers" aria-label="Bublex home">
         <BubbleMark size={40} />
       </Link>
-      <div className="bx-dock-items" role="menubar">
+      <div className="bx-dock-items">
         {items.filter((i) => i.show !== false).map((i) => {
           // The workspace (/) also owns the account page opened from it
           const on = isActive(i.to) || (i.to === '/opportunities' && isOpportunitiesPath(pathname)) || (i.to === '/' && pathname.startsWith('/accounts/') && !pathname.endsWith('/linkedin'));

@@ -166,7 +166,7 @@ function AddContactSheet({ contacts, customers, busy, onClose, onAdd, onAddMany 
   };
 
   return (
-    <div className="bx-lx-sheet-bg" onClick={onClose}>
+    <div role="presentation" className="bx-lx-sheet-bg" onClick={onClose}>
       <form
         className="bx-lx-sheet"
         role="dialog"
