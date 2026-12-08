@@ -34,6 +34,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useFeatureFlags } from './hooks/useFeatureFlags';
 import { ActiveTabContext, PageTabsContext } from './contexts/PageTabsContext';
 import { isKeptFor, lastUrlFor, loadTabs, saveTabs, tabSpecFor, visitTab, type PageTab } from './utils/tabs/pageTabs';
+import { markVisited, startedAsFreshProfile } from './utils/onboarding/firstRun';
 import MainPage from './components/MainPage';
 import AgentChat from './components/ai/AgentChat';
 import BubblerNudge from './components/ai/BubblerNudge';
@@ -65,12 +66,25 @@ import NotFoundPage, { LegacyNoteRedirect, NoteLinkRedirect } from './components
 
 // Restore the saved layout + light/dark mode before the first paint (no flash of the wrong theme)
 initializeLayout();
+// Decide now, before any page saves its own defaults: a profile without history lands on Home (not on a note)
+const FRESH_PROFILE = startedAsFreshProfile();
+
+/** The workspace address "/" without an account or note: a fresh profile goes to Home first. */
+function WorkspaceRoute() {
+  const { search } = useLocation();
+  useEffect(() => { markVisited(); }, []);
+  if (FRESH_PROFILE && !search && !sessionStorage.getItem('bublex.freshHomeShown')) {
+    sessionStorage.setItem('bublex.freshHomeShown', '1');
+    return <Navigate replace to="/home" />;
+  }
+  return <MainPage />;
+}
 
 /** All routes, for one location (a background tab renders with its own last address). */
 function PageRoutes({ location }: { location: Location }) {
   return (
     <Routes location={location}>
-      <Route path="/" element={<MainPage />} />
+      <Route path="/" element={<WorkspaceRoute />} />
       <Route path="/home" element={<BubbleHome />} />
       <Route path="/activity" element={<ActivityDashboard />} />
       <Route path="/today" element={<TodayPage />} />
@@ -165,6 +179,7 @@ function RoutedPages() {
 }
 
 function App() {
+  useEffect(() => { markVisited(); }, []);
   return (
     <AppErrorBoundary area="Bublex">
       <LayoutProvider>

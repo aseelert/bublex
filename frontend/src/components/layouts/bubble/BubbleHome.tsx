@@ -21,6 +21,7 @@ import { overdueRingWidth, staleOpportunitiesTooltip } from '../../../utils/oppo
 import { DEFAULT_STALE_DAYS } from '../../../utils/opportunity/pipeline';
 import { packBubbles } from './packBubbles';
 import BubbleMark from './BubbleMark';
+import FirstRunChecklist from './FirstRunChecklist';
 import HomeActivityBoard from './HomeActivityBoard';
 import { homeBoardColumns } from './homeBoardColumns';
 import { hottestOpportunities } from '../../../utils/opportunity/hottest';
@@ -233,6 +234,7 @@ export default function BubbleHome() {
         <div className="bx-wait"><AiBubbles variant="field" label="Gathering your day…" /></div>
       ) : (
         <div className="bx-board bx-home-board">
+          <div className="b12"><FirstRunChecklist accounts={accounts?.length ?? 0} notes={(accounts ?? []).reduce((n, a) => n + (a.notes_count ?? 0), 0)} /></div>
           {/* TODAY */}
           <section className={`bx-card bx-today b3${todayEnabled ? ' is-link' : ''}`} {...(todayEnabled ? cardLink('/today', 'Open Today') : {})}>
             <div className="bx-card-h"><h3>Today</h3>{todayEnabled && <Link to="/today" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link>}</div>

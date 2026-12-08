@@ -98,3 +98,10 @@ Pages you opened stay as you left them while you work elsewhere. Click a dock ic
 ## For API and MCP users
 
 Layouts and appearance are browser settings; there is no API or MCP tool for them. The feature flag **Remember open pages** (`page_tabs`) is on by default.
+
+
+## Names next to the dock icons
+
+In the Bubble layout the dock on the left can show the name of every page next to its icon. Click the panel button at the bottom of the dock (**Show labels** / **Hide labels**). Your choice is remembered. Until you choose, the names show by themselves when the window is at least 1600 pixels wide.
+
+A small dot under a dock icon means the page is kept open and returns as you left it (see *Remember open pages* in Settings, Admin). The red dot on your initials means a new version is available. Hover the dot to read this.
