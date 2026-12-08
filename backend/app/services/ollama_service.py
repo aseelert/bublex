@@ -48,6 +48,7 @@ Timeout:
     Default: 300 seconds (5 minutes) for long responses
     Configurable via OLLAMA_TIMEOUT environment variable
 """
+import json
 import httpx
 from typing import List, Optional
 
@@ -348,6 +349,20 @@ class OllamaService:
                 return result.get("response", "")
         except httpx.HTTPError as e:
             raise Exception(f"Error calling Ollama: {str(e)}")
+
+    def generate_json(self, prompt: str, schema: dict, model: Optional[str] = None) -> dict:
+        """Ask the local model for a JSON object that follows ``schema`` (Ollama structured output). Raises on any failure."""
+        payload = {
+            "model": model or self.model,
+            "prompt": prompt,
+            "stream": False,
+            "format": schema,
+            "options": {"temperature": 0, "num_ctx": context_window(prompt)},
+        }
+        with ai_activity.track("generate"), self._get_client() as client:
+            response = client.post("/api/generate", json=payload, timeout=min(self.timeout, 60))
+            response.raise_for_status()
+            return json.loads(response.json().get("response", ""))
 
     def generate_embedding(self, text: str) -> List[float]:
         """
