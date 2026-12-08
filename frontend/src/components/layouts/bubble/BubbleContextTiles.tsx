@@ -30,6 +30,10 @@ import { summarizeNoteStream } from '../../../services/api/ai-operations.api';
 import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
 import PromptSelector from '../../common/PromptSelector';
 import AiBubbles from '../../common/AiBubbles';
+import AiInlineError from '../../common/AiInlineError';
+import { useAiStatus } from '../../../hooks/useAiStatus';
+import { refreshAiActivity } from '../../../hooks/useAiActivity';
+import { describeAiError, type AiErrorInfo } from '../../../utils/health/aiStatus';
 import { SummaryContext, AttachmentAiDot } from '../../notes/AttachmentAiInfo';
 import type { ContextAttachment } from '../../../services/api/ai-operations.api';
 import type { Note, ActionItem, ActionItemStatus, Person, Customer, Account, Role } from '../../../types';
@@ -126,6 +130,8 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   const [links, setLinks] = useState<NoteLink[]>([]);
   const [summary, setSummary] = useState<string | null>(null);
   const [summarizing, setSummarizing] = useState(false);
+  const [aiError, setAiError] = useState<AiErrorInfo | null>(null);
+  const aiStatus = useAiStatus();
   // AI summary size, three steps: 0 = in the column, 1 = taller in the column, 2 = floating panel (never full screen)
   const [summarySize, setSummarySize] = useState<0 | 1 | 2>(0);
   const summaryExpanded = summarySize === 2;
@@ -544,9 +550,10 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   const handleSummarize = async () => {
     if (summarizing) { summaryRequest.cancel(); setSummarizing(false); return; } // second click stops it
     setSummarizing(true);
+    setAiError(null);
     const signal = summaryRequest.start();
     try { setSummary(''); setSummaryContext([]); const { done: r } = await summarizeNoteStream(note.id, accountId, { signal, onToken: (_p, text) => setSummary(text) }); setSummary(r.summary); setSummaryContext(r.context_attachments ?? []); }
-    catch (e) { if (!isRequestCanceled(e)) setSummary('Could not generate a summary. Please try again.'); }
+    catch (e) { if (!isRequestCanceled(e)) { setSummary(''); setAiError(describeAiError(e, 'summarize this note')); refreshAiActivity(); } }
     finally { if (!signal.aborted) setSummarizing(false); }
   };
 
@@ -1032,6 +1039,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
         </div>
         <div className={`bento-ai-body bento-tbody${note.is_sensitive && !revealed ? ' blur-sm select-none' : ''}`}>
           {summarizing && !summary ? <AiBubbles variant="field" label="Generating summary…" className="bento-ai-bubbles" />
+            : aiError ? <AiInlineError error={aiError} onRetry={() => { void handleSummarize(); }} />
             : summary ? <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({ children, href }) => <MdLink href={href}>{children}</MdLink> }}>{summary}</ReactMarkdown>
             : <p className="bento-ai-empty">No summary yet. Generate a one-paragraph recap with key risks and next steps from this note.</p>}
           {!summarizing && <SummaryContext items={summaryContext} blurred={!!note.is_sensitive && !revealed} />}
@@ -1040,7 +1048,8 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           <button
             className="bento-genbtn bento-genbtn-primary"
             onClick={handleSummarize}
-            title={summarizing ? 'Click to stop' : summary ? 'Regenerate summary' : 'Generate summary'}
+            title={summarizing ? 'Click to stop' : aiStatus.state === 'down' ? 'Generate summary (Ollama is offline)' : summary ? 'Regenerate summary' : 'Generate summary'}
+            data-ai-down={aiStatus.state === 'down' ? 'true' : undefined}
             aria-label={summarizing ? 'Stop' : summary ? 'Regenerate summary' : 'Generate summary'}
           >
             <Sparkles className={`w-3.5 h-3.5${summarizing ? ' ai-spinning' : ''}`} /><span className="bento-btn-lbl">{summarizing ? 'Stop' : summary ? 'Again' : 'Generate'}</span>

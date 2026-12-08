@@ -71,6 +71,9 @@ from app.services.vector_state import vector_search_paused
 logger = logging.getLogger(__name__)
 
 
+KEYWORD_FALLBACK_NOTICE = "Semantic search is unavailable (the question could not be embedded), so this answer uses keyword matches only."
+
+
 class QueryService:
     """Service for classifying and processing queries."""
 
@@ -359,7 +362,8 @@ class QueryService:
             Query results with relevant note content
         """
         query_lower = query.lower()
-        
+        keyword_fallback = False
+
         # Check if this is a tag search query
         searched_tag = self._extract_tag_from_query(query)
         
@@ -418,15 +422,16 @@ class QueryService:
                 logger.info("Chat search: vector index is being rebuilt for a new embedding model; keyword-only")
                 return self._keyword_content_results(query, account_id, selected_note_ids, include_archived, include_private)
             # Generate embedding for query
+            query_embedding = None
             try:
                 query_embedding = self.embedding_service.generate_embedding(query)
             except Exception as e:
-                logger.error(f"Failed to generate embedding for query: {query[:100]}... Error: {e}")
-                return {"type": "content", "error": "Failed to generate embedding"}
+                logger.warning(f"Failed to generate embedding for query: {query[:100]}... Error: {e}")
+                keyword_fallback = True
 
-            # Search Milvus
+            # Search Milvus (or, without an embedding, the keyword index)
             logger.info(f"Searching Milvus for query: {query[:100]}... (account_id={account_id})")
-            search_results = self.milvus_service.search(
+            search_results = [] if query_embedding is None else self.milvus_service.search(
                 query_embedding,
                 account_id=account_id,
                 limit=10,
@@ -451,6 +456,9 @@ class QueryService:
                 scores = [r.get("score") for r in search_results if r.get("score") is not None]
                 if scores:
                     logger.info(f"Score range: min={min(scores):.4f}, max={max(scores):.4f}")
+
+            if keyword_fallback:
+                search_results = self._keyword_chunks(query, account_id)
 
             # Filter by exact title mention if present
             filtered_results = [
@@ -559,10 +567,54 @@ class QueryService:
         else:
             logger.warning(f"No results found for query: {query}")
         
-        return {
-            "type": "content",
-            "results": results,
-        }
+        out: Dict = {"type": "content", "results": results}
+        if keyword_fallback:
+            out["retrieval"] = "keyword"
+            out["notice"] = KEYWORD_FALLBACK_NOTICE
+        return out
+
+    KEYWORD_LIMIT = 10
+
+    def _keyword_chunks(self, query: str, account_id: Optional[int]) -> List[Dict]:
+        """Chunk-shaped rows from the keyword (FTS5 / LIKE) index, used when the query cannot be embedded.
+
+        Archived notes and notes of archived or personal accounts are filtered by the caller exactly like
+        vector hits; sensitive notes are handled like in the vector index (their text is part of the local context).
+        """
+        from app.services import fts_service
+
+        base = self.db.query(NoteModel.id)
+        if account_id is not None:
+            base = base.filter(NoteModel.account_id == account_id)
+        ids = [row[0] for row in base.all()]
+        ranked = fts_service.fts_search(self.db, query, note_ids=ids, limit=self.KEYWORD_LIMIT) if ids else []
+        if ranked is None:  # no FTS table or no usable terms: plain LIKE on the longest words
+            words = [w for w in re.findall(r"\w{4,}", query)][:5]
+            if not words or not ids:
+                return []
+            cond = or_(*[or_(NoteModel.title.ilike(f"%{w}%"), NoteModel.content.ilike(f"%{w}%")) for w in words])
+            ranked = [(r[0], 0.0) for r in self.db.query(NoteModel.id).filter(NoteModel.id.in_(ids), cond).limit(self.KEYWORD_LIMIT).all()]
+        out: List[Dict] = []
+        for note_id, _rank in ranked:
+            note = self.db.query(NoteModel).filter(NoteModel.id == note_id).first()
+            if not note:
+                continue
+            account = self.db.query(AccountModel).filter(AccountModel.id == note.account_id).first()
+            text = re.sub(r"data:image/[^;]+;base64,[A-Za-z0-9+/=]{100,}", "[image]", note.content or "")
+            out.append({
+                "note_id": note.id,
+                "chunk_index": 0,
+                "title": note.title,
+                "chunk_text": text[:4000],
+                "account_name": account.name if account else "",
+                "account_persons": "",
+                "assigned_persons": ", ".join(a.person.name for a in note.assignments if getattr(a, "person", None)),
+                "tags": ", ".join(t.tag_name for t in note.tags),
+                "opportunities": "",
+                "created_at": str(note.created_at or ""),
+                "score": None,
+            })
+        return out
 
     def _keyword_content_results(self, query: str, account_id: Optional[int], selected_note_ids: Optional[List[int]],
                                  include_archived: bool, include_private: bool) -> Dict:

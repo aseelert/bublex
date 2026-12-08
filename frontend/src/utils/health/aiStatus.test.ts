@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import type { AiActivity } from '../../services/api/index-health.api';
+import { describeAiError, isAiUnavailableError, summarizeAiStatus } from './aiStatus';
+
+const base: AiActivity = {
+  busy: false,
+  ollama: { busy: false, active: [], last_finished_at: null },
+  index: { worker_running: true, queued: 0, retrying: 0, active_note_id: null, backlog: 0 },
+  reembed_job: { status: 'idle', processed: 0, total: null },
+};
+
+describe('summarizeAiStatus', () => {
+  it('is unknown before the first answer and on an older backend', () => {
+    expect(summarizeAiStatus(null).state).toBe('unknown');
+    expect(summarizeAiStatus(base).state).toBe('unknown');
+  });
+  it('is ok when reachable', () => {
+    const s = summarizeAiStatus({ ...base, ai: { reachable: true, reason: null, message: null, checked_at: 1 } });
+    expect(s.state).toBe('ok');
+    expect(s.label).toBe('AI ready');
+  });
+  it('is down with the reason when not reachable', () => {
+    const s = summarizeAiStatus({ ...base, ai: { reachable: false, reason: 'ai_unavailable', message: 'Ollama is not reachable', checked_at: 1 } });
+    expect(s.state).toBe('down');
+    expect(s.detail).toContain('Ollama is not reachable');
+  });
+});
+
+describe('describeAiError', () => {
+  it('recognises the 503 ai_unavailable shape', () => {
+    const err = { response: { status: 503, data: { error: 'ai_unavailable', detail: 'Ollama is not reachable' } } };
+    expect(isAiUnavailableError(err)).toBe(true);
+    expect(describeAiError(err, 'summarize this note').message).toContain('summarize this note');
+  });
+  it('keeps provider messages of a 502 and hides raw 500 text', () => {
+    expect(describeAiError({ response: { status: 502, data: { detail: 'Claude rejected the key' } } }, 'x').message).toBe('Claude rejected the key');
+    const raw = describeAiError({ response: { status: 500, data: { detail: 'Traceback boom' } } }, 'summarize the note');
+    expect(raw.kind).toBe('failed');
+    expect(raw.message).not.toContain('Traceback');
+  });
+  it('handles errors without a response', () => {
+    expect(describeAiError(new Error('Network Error'), 'summarize the note').kind).toBe('failed');
+  });
+});

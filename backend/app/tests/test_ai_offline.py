@@ -1,0 +1,90 @@
+"""AI offline: 503 ai_unavailable instead of 500, a cached reachability status, and keyword retrieval for chat."""
+import os
+import sys
+import tempfile
+
+os.environ.setdefault("DATABASE_URL", f"sqlite:///{os.path.join(tempfile.gettempdir(), 'bublex_ai_offline.db')}")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.database import SessionLocal, init_db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models.account import Account  # noqa: E402
+from app.models.note import Note  # noqa: E402
+from app.services import ai_status  # noqa: E402
+from app.services import ollama_service as svc  # noqa: E402
+from app.services.query_service import KEYWORD_FALLBACK_NOTICE, QueryService  # noqa: E402
+
+init_db()
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def ollama_down(monkeypatch):
+    """Nothing listens on port 9: every Ollama call is refused."""
+    monkeypatch.setattr(svc, "OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(svc.OllamaService, "_get_db_settings", staticmethod(lambda: None))
+    ai_status.reset_cache()
+    yield
+    ai_status.reset_cache()
+
+
+@pytest.fixture()
+def note_ids():
+    db = SessionLocal()
+    account = Account(name="Offline Test Retail")
+    db.add(account)
+    db.commit()
+    note = Note(account_id=account.id, title="Warehouse robotics pilot", content="The pilot for warehouse robotics starts in March.")
+    db.add(note)
+    db.commit()
+    ids = (account.id, note.id)
+    db.close()
+    return ids
+
+
+def test_status_reports_unreachable_and_is_cached():
+    first = ai_status.get_status()
+    assert first["reachable"] is False and first["reason"] == "ai_unavailable"
+    assert first["message"] == "Ollama is not reachable"
+    assert ai_status.get_status()["checked_at"] == first["checked_at"]  # served from the cache
+
+
+def test_activity_endpoint_carries_reachability():
+    body = client.get("/api/index/activity").json()
+    assert body["ai"]["reachable"] is False and body["ai"]["reason"] == "ai_unavailable"
+
+
+def test_summarize_returns_503_without_raw_exception(note_ids):
+    account_id, note_id = note_ids
+    resp = client.post("/api/ai/summarize-note", json={"note_id": note_id, "account_id": account_id})
+    assert resp.status_code == 503
+    body = resp.json()
+    assert body["error"] == "ai_unavailable" and body["detail"] == "Ollama is not reachable"
+    assert "127.0.0.1" not in resp.text and "Connection" not in resp.text
+
+
+def test_rewrite_and_title_return_503(note_ids):
+    account_id, _ = note_ids
+    assert client.post("/api/ai/rewrite-note", json={"account_id": account_id, "content": "hello there"}).status_code == 503
+    assert client.post("/api/ai/generate-title", json={"content": "hello there"}).status_code == 503
+
+
+def test_chat_returns_503_when_the_model_is_down(note_ids):
+    account_id, _ = note_ids
+    resp = client.post("/api/ai/chat", json={"message": "summarize the warehouse robotics pilot", "account_id": account_id})
+    assert resp.status_code == 503 and resp.json()["error"] == "ai_unavailable"
+
+
+def test_content_query_falls_back_to_keyword_retrieval(note_ids):
+    account_id, note_id = note_ids
+    db = SessionLocal()
+    try:
+        result = QueryService(db).process_content_query("warehouse robotics pilot", account_id=account_id)
+    finally:
+        db.close()
+    assert "error" not in result
+    assert result["retrieval"] == "keyword" and result["notice"] == KEYWORD_FALLBACK_NOTICE
+    assert note_id in [r["note_id"] for r in result["results"]]

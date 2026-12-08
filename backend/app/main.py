@@ -41,6 +41,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 
+from app.services import ai_status
+from app.services.ai_status import AiUnavailableError
 from app.services.text_generation import TextGenerationError
 import schedule
 
@@ -243,6 +245,15 @@ app = FastAPI(
     lifespan=lifespan,
     openapi_tags=OPENAPI_TAGS,
 )
+
+@app.exception_handler(AiUnavailableError)
+async def ai_unavailable_handler(request, exc: AiUnavailableError):
+    """The local AI (Ollama) cannot be reached: 503 with a stable code and a short reason, never the raw exception."""
+    return JSONResponse(
+        status_code=503,
+        content={"error": ai_status.ERROR_CODE, "detail": ai_status.MESSAGE, "message": ai_status.MESSAGE},
+    )
+
 
 
 def _tidy_openapi():

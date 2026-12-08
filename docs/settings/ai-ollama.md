@@ -21,6 +21,18 @@ on their own tab, see [Prompts](prompts.md).
 If the test fails, Ollama is not running or the address is wrong. Start Ollama, check that `…/api/tags` answers, and
 test again.
 
+### When Ollama is not running
+
+- A small round **AI** button with a coloured dot sits next to the data-storage button (top right in the Bubble layout,
+  at the bottom of the credit row on the pages without a top bar). **Green** means Ollama answers, **red** means it does
+  not, **grey** means Bublex has not checked yet. Hover over it or tab to it to read the status; a click opens this page.
+  Bublex checks every few seconds while it is busy and every 30 seconds otherwise, and not at all while the tab is hidden.
+- AI buttons (for example **AI Summarize**) look muted while Ollama is offline. A click still tries, and the card shows
+  an inline message such as *Ollama is not reachable, so summarizing this note is not possible right now*, with **Retry**
+  and **Open AI settings**. No pop-up window appears and no technical error text is shown.
+- Asking the chat a question while the embedding model is unavailable falls back to a **keyword search** of your notes
+  and says so at the top of the answer. If the chat model itself is down, you get the same inline message.
+
 ## Choose the models
 
 | Model | Used for |
@@ -117,6 +129,7 @@ embedding model the stored vectors came from, and a warning when that differs fr
 ## For API and MCP users
 
 - REST: `/api/ai-settings`, `GET` / `PUT /api/ai-settings/feature-models`, `/api/agent/providers`.
-- MCP: `bublex_get_ai_activity`, `bublex_get_index_health`, `bublex_reindex_notes`. Provider settings and routing are
+- REST: `GET /api/index/activity` now carries `ai: {reachable, reason, message, checked_at}`; AI endpoints answer `503` with `{"error": "ai_unavailable", "detail": "Ollama is not reachable"}` when Ollama cannot be reached.
+- MCP: `bublex_get_ai_activity` (now also says whether Ollama is reachable), `bublex_get_index_health`, `bublex_reindex_notes`. Provider settings and routing are
   not available through MCP.
 - Environment defaults: `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`, `OLLAMA_TIMEOUT`, `OLLAMA_NUM_CTX`.

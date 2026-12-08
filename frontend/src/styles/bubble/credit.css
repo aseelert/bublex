@@ -157,3 +157,20 @@ html[data-mode="dark"] .bx-doctor-list li { border-top-color: rgba(255,255,255,.
 .bx-doctor-list li.is-error svg { color: #ef4444; }
 .bx-doctor-error { font-size: 12px; color: #b91c1c; }
 @media (max-width: 640px) { .bx-doctor-list li { grid-template-columns: 16px minmax(0, 1fr); } .bx-doctor-list li span { grid-column: 2; } }
+
+/* AI status pill (components/common/AiStatusPill.tsx): sits next to the data-storage button */
+.bx-store-dot.is-unknown { background: #9ca3af; }
+.bx-aistatus-btn { text-decoration: none; margin-left: 8px; }
+.bx-aistatus-btn[data-state="down"] { color: #b91c1c; }
+.bx-aistatus-tip {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 1001; padding: 4px 9px; border-radius: 8px; white-space: nowrap;
+  background: var(--bx-ink, #17162A); color: #fff; font: 600 11.5px var(--bx-text, system-ui); pointer-events: none;
+  opacity: 0; transform: translateY(-2px); transition: opacity .12s, transform .12s;
+}
+.bx-aistatus-btn:hover .bx-aistatus-tip, .bx-aistatus-btn:focus-visible .bx-aistatus-tip { opacity: 1; transform: none; }
+html[data-mode="dark"] .bx-aistatus-btn[data-state="down"], html[data-chrome="dark"] .topnav .bx-aistatus-btn[data-state="down"] { color: #fca5a5; }
+html[data-mode="dark"] .bx-aistatus-tip { background: #ECEBF7; color: #17162A; }
+.credit-row .bx-aistatus-btn { margin-left: 0; }
+.bx-aistatus-dock { position: relative; }
+.bx-aistatus-dock .bx-store-dot { top: 6px; right: 6px; border-color: var(--bx-card, #fff); }
+.bx-aistatus-dock[data-state="down"] svg { color: #ef4444; }

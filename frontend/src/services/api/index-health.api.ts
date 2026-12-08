@@ -45,6 +45,8 @@ export const reindexNotes = async (scope: ReindexScope): Promise<{ scope: string
 /** What the AI side is doing right now (cheap, in-memory on the backend). */
 export interface AiActivity {
   busy: boolean;
+  /** Is Ollama reachable? Probed by the backend at most every few seconds. Absent on an older backend. */
+  ai?: { reachable: boolean; reason: string | null; message: string | null; checked_at: number | null };
   ollama: {
     busy: boolean;
     active: { kind: string; label: string; seconds: number }[];

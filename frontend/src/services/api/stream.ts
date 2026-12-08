@@ -35,10 +35,13 @@ export function parseSseBuffer(buffer: string): { events: SseEvent[]; rest: stri
 
 export class StreamError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** Same shape as an axios error, so describeAiError() reads streamed failures (503 ai_unavailable, 502) too. */
+  response: { status: number; data: { error?: string; detail: string } };
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = 'StreamError';
     this.status = status;
+    this.response = { status, data: { error: code, detail: message } };
   }
 }
 
@@ -67,13 +70,15 @@ export async function postEventStream<T>(path: string, body: unknown, handlers: 
   });
   if (!response.ok || !response.body) {
     let detail = `Request failed (${response.status})`;
+    let code: string | undefined;
     try {
       const payload = await response.json();
       if (payload?.detail) detail = String(payload.detail);
+      if (payload?.error) code = String(payload.error);
     } catch {
       // keep the generic message
     }
-    throw new StreamError(detail, response.status);
+    throw new StreamError(detail, response.status, code);
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -95,8 +100,8 @@ export async function postEventStream<T>(path: string, body: unknown, handlers: 
       } else if (event === 'done') {
         done = data as T;
       } else if (event === 'error') {
-        const d = data as { detail?: string; status?: number };
-        throw new StreamError(d.detail || 'The AI request failed', d.status ?? 500);
+        const d = data as { detail?: string; status?: number; error?: string };
+        throw new StreamError(d.detail || 'The AI request failed', d.status ?? 500, d.error);
       }
     }
   };

@@ -75,3 +75,10 @@ function subscribe(listener: () => void) {
 export function useAiActivity(): AiActivity | null {
   return useSyncExternalStore(subscribe, () => snapshot, () => null);
 }
+
+/** Poll now (after an AI request failed or the user pressed Retry) instead of waiting for the next tick. */
+export function refreshAiActivity(): void {
+  if (subscribers === 0 || inFlight) return;
+  if (timer) clearTimeout(timer);
+  void poll();
+}

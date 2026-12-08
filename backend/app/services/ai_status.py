@@ -1,0 +1,82 @@
+"""Is the local AI (Ollama) reachable right now?
+
+One cheap probe, cached for a few seconds, shared by the header status pill (through
+``GET /api/index/activity``), the MCP tool ``bublex_get_ai_activity`` and the AI endpoints.
+When Ollama is busy answering one of our own requests it is reachable by definition, so
+no probe is made then. Nothing is stored.
+
+``AiUnavailableError`` is what the Ollama client raises when the server cannot be reached.
+The API turns it into ``503`` with ``{"error": "ai_unavailable", "detail": "..."}``; the
+detail never contains the raw exception text.
+"""
+from __future__ import annotations
+
+import threading
+import time
+from typing import Any, Dict, Optional
+
+import httpx
+
+from app.services import ai_activity
+
+CACHE_SECONDS = 5.0
+PROBE_TIMEOUT_SECONDS = 3.0
+ERROR_CODE = "ai_unavailable"
+MESSAGE = "Ollama is not reachable"
+
+_lock = threading.Lock()
+_cache: Optional[Dict[str, Any]] = None
+_cached_at = 0.0
+
+
+class AiUnavailableError(Exception):
+    """The local AI server cannot be reached (connection refused, host down, connect timeout)."""
+
+    code = ERROR_CODE
+
+    def __init__(self, message: str = MESSAGE):
+        super().__init__(message)
+
+
+def _probe() -> bool:
+    from app.services.ollama_service import OllamaService
+
+    try:
+        base_url = OllamaService().base_url
+        with httpx.Client(base_url=base_url, timeout=PROBE_TIMEOUT_SECONDS) as client:
+            return client.get("/api/tags").status_code == 200
+    except Exception:
+        return False
+
+
+def get_status(force: bool = False) -> Dict[str, Any]:
+    """``{"reachable": bool, "reason": "ai_unavailable"|None, "message": str|None, "checked_at": epoch}``."""
+    global _cache, _cached_at
+    now = time.monotonic()
+    with _lock:
+        if not force and _cache is not None and now - _cached_at < CACHE_SECONDS:
+            return dict(_cache)
+    reachable = True if ai_activity.snapshot()["busy"] else _probe()
+    result = {
+        "reachable": reachable,
+        "reason": None if reachable else ERROR_CODE,
+        "message": None if reachable else MESSAGE,
+        "checked_at": time.time(),
+    }
+    with _lock:
+        _cache, _cached_at = result, time.monotonic()
+    return dict(result)
+
+
+def mark_unreachable() -> None:
+    """A real request just failed to connect: show it at once instead of after the next probe."""
+    global _cache, _cached_at
+    with _lock:
+        _cache = {"reachable": False, "reason": ERROR_CODE, "message": MESSAGE, "checked_at": time.time()}
+        _cached_at = time.monotonic()
+
+
+def reset_cache() -> None:
+    global _cache, _cached_at
+    with _lock:
+        _cache, _cached_at = None, 0.0

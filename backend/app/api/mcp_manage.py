@@ -1834,7 +1834,7 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_get_ai_activity",
-        "description": "Read-only and cheap: what the AI side is doing right now. Whether Ollama is busy (requests in flight with kind and seconds running), how many notes wait for background indexing (queued, retrying, active) and the state of a running full re-embed job. Use it to decide whether to wait before asking for a summary, or to follow bublex_reindex_notes.",
+        "description": "Read-only and cheap: what the AI side is doing right now. Whether Ollama is reachable (ai.reachable; ai.reason is 'ai_unavailable' when it is not; cached for a few seconds), whether it is busy (requests in flight with kind and seconds running), how many notes wait for background indexing (queued, retrying, active) and the state of a running full re-embed job. Use it to check that AI features can work before asking for a summary, to decide whether to wait, or to follow bublex_reindex_notes.",
         "inputSchema": _schema({}),
     },
     {

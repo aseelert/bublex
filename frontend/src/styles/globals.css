@@ -380,3 +380,6 @@
   text-shadow: 0 0 0.5em rgba(110, 110, 125, 0.95);
   caret-color: #6e6e7d;
 }
+
+/* AI buttons while Ollama is offline: still clickable (the click shows the inline error with Retry), but visibly muted */
+[data-ai-down="true"] { opacity: 0.55; }

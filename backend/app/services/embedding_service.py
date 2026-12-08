@@ -46,6 +46,7 @@ import re
 from typing import List
 
 from app.config import OLLAMA_EMBEDDING_MODEL
+from app.services.ai_status import AiUnavailableError
 from app.services.ollama_service import OllamaService
 
 _TABLE_SEPARATOR = re.compile(r"^\s*\|[\s:|-]+\|?\s*$")
@@ -77,6 +78,8 @@ class EmbeddingService:
         """Generate embedding for text."""
         try:
             return self.ollama_service.generate_embedding(text)
+        except AiUnavailableError:
+            raise
         except Exception as e:
             raise Exception(f"Failed to generate embedding: {str(e)}")
 
