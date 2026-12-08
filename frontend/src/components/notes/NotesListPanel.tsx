@@ -473,6 +473,19 @@ function NotesListPanel({
   const [allPersons, setAllPersons] = useState<Person[]>([]);
   const { options: tagChoices } = useTagOptions([]);
   const [mergeOpen, setMergeOpen] = useState(false);
+  // Keep only ids that still exist (another account, deleted) and load the people once select mode starts
+  useEffect(() => { setSelection(cur => sel.prune(cur, notes.map(n => n.id))); }, [notes]);
+  useEffect(() => {
+    if (selectMode && allPersons.length === 0) getPersons().then(setAllPersons).catch(() => undefined);
+  }, [selectMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Esc leaves select mode (unless the user is typing in a field)
+  useEffect(() => {
+    if (!selectMode) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !sel.isTypingTarget(e.target)) { setSelectMode(false); setSelection(sel.emptySelection); }; };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selectMode]);
+
   const [bulkBusy, setBulkBusy] = useState(false);
   // Drag a card onto another one (date order): ask whether to stack or merge
   const [dragId, setDragId] = useState<number | null>(null);
@@ -810,19 +823,6 @@ function NotesListPanel({
     setSelection(cur => sel.click(cur, id, shownOrder(), { shift }));
   const exitSelect = () => { setSelectMode(false); setSelection(sel.emptySelection); };
   const pickedNotes = notes.filter(n => pickedIds.includes(n.id));
-
-  // Keep only ids that still exist (another account, deleted) and load the people once select mode starts
-  useEffect(() => { setSelection(cur => sel.prune(cur, notes.map(n => n.id))); }, [notes]);
-  useEffect(() => {
-    if (selectMode && allPersons.length === 0) getPersons().then(setAllPersons).catch(() => undefined);
-  }, [selectMode]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Esc leaves select mode (unless the user is typing in a field)
-  useEffect(() => {
-    if (!selectMode) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !sel.isTypingTarget(e.target)) exitSelect(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [selectMode]);
 
   /** Run one bulk action on the selection: optimistic change of the list, one call, toast (with Undo when it can be undone). */
   const runBulk = async (opts: {

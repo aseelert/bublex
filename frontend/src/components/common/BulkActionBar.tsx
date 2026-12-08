@@ -13,6 +13,8 @@ import { countLabel } from '../../utils/selection/selection';
  */
 export interface BulkBarProps {
   kind: 'notes' | 'activities';
+  /** Centre the bar in the window (pages without a positioned list column). */
+  fixed?: boolean;
   count: number;
   allInView: boolean;
   busy: boolean;
@@ -63,7 +65,7 @@ export default function BulkActionBar(p: BulkBarProps) {
   );
 
   return (
-    <div className="nm-bar bulk-bar" role="toolbar" aria-label={`Selected ${p.kind}`} ref={ref}
+    <div className={`nm-bar bulk-bar${p.fixed ? ' bulk-fixed' : ''}`} role="toolbar" aria-label={`Selected ${p.kind}`} ref={ref}
       onKeyDown={(e) => { if (e.key === 'Escape') { if (pop) setPop(null); else p.onClear(); e.stopPropagation(); } }}>
       <b className="bulk-count" aria-live="polite">{countLabel(p.count)}</b>
       <button type="button" className="alc-btn" onClick={p.onToggleAll} aria-pressed={p.allInView} title="Select or deselect everything shown in the list">

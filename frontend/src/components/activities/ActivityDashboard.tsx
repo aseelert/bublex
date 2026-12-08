@@ -883,6 +883,7 @@ function ActivityDashboard() {
       {selectMode && viewMode === 'list' && selection.ids.length > 0 && (
         <BulkActionBar
           kind="activities"
+          fixed
           count={selection.ids.length}
           allInView={sel.allInViewSelected(selection, shownOrder())}
           busy={bulkBusy}
