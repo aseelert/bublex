@@ -224,6 +224,8 @@ Once **Bublex.app** is in Applications and running, the Bublex icon sits in the 
 
 ![The Bublex menu in the macOS menu bar: status, Open Bublex, Open in Browser, Restart, Stop, Service Status, Connect AI Clients, Troubleshooting, Settings and Quit](../assets/screenshots/macos-menu-app.png){ width="260" }
 
+**Desktop Notifications** in the menu switches native notifications for the Today digest on or off and sends a test; see [Today and the bell](../features/today-and-notifications.md#desktop-notifications-mac-app).
+
 - A **status line** with a green dot when everything runs
 - **Open Bublex** (⌘O) and **Open in Browser**
 - **Restart Bublex** (⌘R): always restarts backend and web interface together

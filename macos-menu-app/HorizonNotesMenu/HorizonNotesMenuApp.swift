@@ -51,7 +51,9 @@ private struct StatusRow {
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate {
+    let notificationPoller = NotificationPoller()
+    private var notificationsItem = NSMenuItem()
     var statusItem: NSStatusItem?
     var menu: NSMenu?
     var processManager: ProcessManager?
@@ -119,6 +121,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if UserDefaults.standard.object(forKey: "showNotifications") == nil || UserDefaults.standard.bool(forKey: "showNotifications") {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         }
+
+        UNUserNotificationCenter.current().delegate = self
+        notificationPoller.onOpen = { [weak self] route in self?.openRoute(route) }
+        if notificationPoller.enabled { notificationPoller.requestAuthorization() }
+        notificationPoller.start()
 
         scheduleTimer()
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -233,6 +240,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         copyMCPItem = item("Copy MCP Address", #selector(copyMCPURL))
         copyClaudeItem = item("Copy Claude Code Command", #selector(copyClaudeCommand))
         menu.addItem(submenuItem("Connect AI Clients", [copyMCPItem, copyClaudeItem]))
+
+        notificationsItem = item("Notifications: on", #selector(toggleNotifications))
+        let testItem = item("Test notification", #selector(testNotification))
+        menu.addItem(submenuItem("Desktop Notifications", [notificationsItem, testItem]))
+        refreshNotificationsItem()
 
         // Per-service controls are kept for troubleshooting, out of the way.
         startBackendItem = item("Start Backend", #selector(startBackend))
@@ -679,6 +691,43 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // MARK: - Notifications
+
+    private func refreshNotificationsItem() {
+        notificationsItem.title = notificationPoller.enabled ? "Notifications: on" : "Notifications: off"
+        notificationsItem.state = notificationPoller.enabled ? .on : .off
+    }
+
+    @objc func toggleNotifications() {
+        notificationPoller.enabled.toggle()
+        if notificationPoller.enabled { notificationPoller.requestAuthorization() }
+        refreshNotificationsItem()
+    }
+
+    @objc func testNotification() { notificationPoller.sendTest() }
+
+    /// Opens the window at a path inside the app (a notification click).
+    func openRoute(_ route: String) {
+        let path = NotificationLogic.safeRoute(route)
+        openBublexWindow()
+        guard let base = appURL(), let url = URL(string: path, relativeTo: base)?.absoluteURL,
+              url.host == base.host, url.port == base.port,
+              let controller = windowController else { return }
+        if let webView = controller.model.webView, controller.model.phase == .ready {
+            webView.load(URLRequest(url: url))
+        } else {
+            controller.model.load(url)
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let route = response.notification.request.content.userInfo[NotificationPoller.routeKey] as? String { openRoute(route) }
+        completionHandler()
+    }
+
+    /// Show banners while Bublex is the active app too.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
 
     private func notify(title: String, body: String) {
         let defaults = UserDefaults.standard

@@ -68,6 +68,22 @@ The **Today** card on the Home board shows only the counts and an **Open** link.
 - Activities of a [personal account](sensitive-notes.md) appear masked as *Private activity*; the eye shows one for this session.
 - **Clean-up · N** in the header opens the [Clean-up](cleanup.md) page for incomplete data.
 
+### Desktop notifications (Mac app)
+
+The [Bublex Mac app](../getting-started/install-macos.md#the-bublex-mac-app) can show the same items as native macOS notifications.
+
+1. Open Bublex once with the Mac app and allow notifications when macOS asks.
+2. Click the Bublex icon in the menu bar. **Desktop Notifications** shows **Notifications: on** (the default) or **off**; click it to switch. **Test notification** sends one right away, also in quiet hours.
+3. In the app's **Settings, General** set the quiet hours (default 22:00 to 07:00; the same start and end hour turns them off) and how many titles one notification may list (default 5, then "+ N more").
+4. Click a notification: one item opens its account or opportunity, several open Today.
+
+Good to know:
+
+- While the app runs it checks every 15 minutes and posts **one grouped notification** for items it has not announced yet. An item is announced once; it comes back only when its key changes (see above).
+- Overdue and due activities, quiet accounts, stale opportunities and (when your backup is old) the backup warning are announced. Index problems and update notices stay in the bell.
+- Dismissed and snoozed items are not announced. Only titles are shown; sensitive notes never show content.
+- The app reads the digest on your own computer (`localhost`) only. Nothing is sent anywhere. Nothing is checked while the app is closed or the backend is stopped, and nothing is announced when the Today digest is switched off.
+
 ### Switching it off
 
 **Settings → Admin → Features → Today digest** (on by default). When off, the Today link disappears and the bell goes back to a simple list of due dates that forgets dismissals on reload.
