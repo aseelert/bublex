@@ -21,6 +21,8 @@ Environment Variables (all optional with defaults):
     - SEARCH_SCORES_BY_MODEL: JSON, thresholds per embedding model, e.g.
       {"nomic-embed-text": {"min": 0.5, "team": 0.3, "margin": 0.05}}; models not listed use the values above
     - SEARCH_MEANING_MARGIN: Search page, meaning hits must score within this of the best one (default: 0.06)
+    - SEARCH_SEMANTIC_ONLY_MIN / SEARCH_MEANING_SPREAD: when no note contains the query words, the best meaning
+      hit must reach this similarity (default 0.55) and exceed the median candidate by this much (default 0.05)
     - SEARCH_RRF_K: reciprocal-rank-fusion constant for hybrid search (default: 60)
     - BUBLEX_ALLOWED_HOSTS: extra Host names (comma separated) the API accepts besides localhost,
       127.0.0.1 and [::1]; see app/middleware/request_guard.py (BL-001)
@@ -135,6 +137,11 @@ def score_thresholds(model_name: str = "") -> dict:
     }
 
 
+# Semantic-only answers (no note contains the words): the best similarity must reach this floor AND stand out
+# from the other candidates by SEARCH_MEANING_SPREAD (best minus median of the candidate scores), so
+# gibberish, whose scores are flat, finds nothing. Both are per embedding model: tune via the environment.
+SEARCH_SEMANTIC_ONLY_MIN = _env_score("SEARCH_SEMANTIC_ONLY_MIN", 0.55)
+SEARCH_MEANING_SPREAD = _env_score("SEARCH_MEANING_SPREAD", 0.05)
 SEARCH_RRF_K = int(os.getenv("SEARCH_RRF_K", "60"))  # reciprocal-rank-fusion constant for hybrid search
 
 # Ollama Configuration

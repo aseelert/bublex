@@ -25,6 +25,9 @@ Query Parameters (GET /api/search):
     - search_type: 'hybrid', 'semantic' or 'fulltext' (default: hybrid)
     - sort: 'relevance' (default, best match first) or 'newest' (latest change first)
     - limit: Max results (default: 50)
+    - relaxed: true = skip the plausibility check and show the closest notes by meaning even when no
+      note contains the words and nothing is clearly similar ("Search anyway")
+    - query is at most 200 characters
     - include_archived / include_private: also archived notes / notes of personal accounts
 
 Filters only (no query): every matching note, newest change first (the limit applies after sorting).
@@ -41,6 +44,11 @@ Hybrid Search Flow:
        contain every word when any note does, else at least half of the words
     5. Fuse both rankings with reciprocal-rank fusion (app/services/hybrid_search.py)
     Without FTS5 (or with only very short query words) the keyword side falls back to LIKE matching.
+
+    Empty state: when no note contains the words and the best meaning hit is not plausible (see
+    meaning_is_plausible, SEARCH_SEMANTIC_ONLY_MIN / SEARCH_MEANING_SPREAD) the result is empty and the response
+    header X-Search-Closest-Available: true says that relaxed=true would list the closest notes.
+    Keyword hits are never filtered by this.
 
 Semantic Search Flow:
     Milvus similarity with the same margin rules; falls back to full text when embeddings fail.
@@ -70,14 +78,15 @@ Related Files:
     - frontend/src/services/api/search.api.ts: searchNotes()
 """
 from datetime import datetime, timedelta
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from statistics import median
+from typing import List, Optional, Tuple
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 import logging
 
-from app.config import score_thresholds
+from app.config import SEARCH_MEANING_SPREAD, SEARCH_SEMANTIC_ONLY_MIN, score_thresholds
 from app.services.embedding_queue import configured_embedding_model
 from app.services.vector_state import vector_search_paused
 from app.database import get_db
@@ -97,6 +106,27 @@ router = APIRouter()
 # When even the best similarity is below this, the meaning side only "guesses": keep a few hits.
 MEANING_WEAK_BEST = 0.55
 MEANING_WEAK_LIMIT = 8
+MAX_QUERY_LENGTH = 200
+# The spread check needs a few candidates to mean anything.
+SPREAD_MIN_POOL = 5
+
+
+def meaning_is_plausible(scores: List[float]) -> bool:
+    """Is the best meaning hit a real match when no note contains the query words?
+
+    Needs an absolute floor (SEARCH_SEMANTIC_ONLY_MIN) and, with enough candidates, a best score that
+    stands out from the median candidate by SEARCH_MEANING_SPREAD. Gibberish gives a flat list of
+    middling scores (nothing stands out); a real topic has a clear leader. Both are relative to the
+    scores the configured model produces, and tunable per model.
+    """
+    if not scores:
+        return False
+    best = max(scores)
+    if best < SEARCH_SEMANTIC_ONLY_MIN:
+        return False
+    if len(scores) >= SPREAD_MIN_POOL and best - median(scores) < SEARCH_MEANING_SPREAD:
+        return False
+    return True
 
 
 def _parse_account_ids(account_id: Optional[int], account_ids: Optional[str]) -> List[int]:
@@ -368,8 +398,37 @@ def run_search(
     limit: int = 50,
     include_archived: bool = False,
     include_private: bool = False,
+    relaxed: bool = False,
 ) -> List[dict]:
     """The search behind GET /api/search and the MCP tool ``bublex_search_notes`` (see the module docstring)."""
+    return run_search_meta(
+        db, query=query, account_ids=account_ids, note_id=note_id, meeting_types=meeting_types,
+        updated_within_days=updated_within_days, tags=tags, search_type=search_type, sort=sort, limit=limit,
+        include_archived=include_archived, include_private=include_private, relaxed=relaxed,
+    )[0]
+
+
+def run_search_meta(
+    db: Session,
+    *,
+    query: Optional[str] = None,
+    account_ids: Optional[List[int]] = None,
+    note_id: Optional[int] = None,
+    meeting_types: Optional[List[str]] = None,
+    updated_within_days: Optional[int] = None,
+    tags: Optional[List[str]] = None,
+    search_type: str = "hybrid",
+    sort: str = "relevance",
+    limit: int = 50,
+    include_archived: bool = False,
+    include_private: bool = False,
+    relaxed: bool = False,
+) -> Tuple[List[dict], dict]:
+    """run_search plus ``{"closest_available": bool, "relaxed": bool}``.
+
+    closest_available is true when the result is empty only because the meaning hits were not
+    plausible; the same call with relaxed=True then returns the closest notes."""
+    meta = {"closest_available": False, "relaxed": bool(relaxed)}
     text = (query or "").strip()
     type_list = [t.strip().lower() for t in (meeting_types or []) if t and t.strip()]
     tag_list = [t.strip() for t in (tags or []) if t and t.strip()]
@@ -387,12 +446,12 @@ def run_search(
         include_private=include_private,
     )
     if not notes:
-        return []
+        return [], meta
     by_id = {note.id: note for note in notes}
     terms = query_terms(text)
 
     if not text:  # filters only: newest change first
-        return [_note_result(note, terms=[], match="filter") for note in notes[:limit]]
+        return [_note_result(note, terms=[], match="filter") for note in notes[:limit]], meta
 
     allowed_ids = set(by_id)
     keyword_ids: List[int] = []
@@ -411,8 +470,14 @@ def run_search(
     elif search_type in ("hybrid", "semantic"):
         vector = _vector_hits(
             text, list(account_ids or []), allowed_ids, _vector_limit(limit, len(allowed_ids)),
-            include_archived=include_archived, include_private=include_private, min_score=thresholds["min"],
+            include_archived=include_archived, include_private=include_private, min_score=0.0,
         )
+        normal = {nid: hit for nid, hit in vector.items() if hit["score"] >= thresholds["min"]}
+        if not relaxed:
+            if not keyword_ids and vector and not (normal and meaning_is_plausible([h["score"] for h in normal.values()])):
+                meta["closest_available"] = True  # nothing contains the words and nothing stands out
+                normal = {}
+            vector = normal
         if vector:
             # Only notes close to the best similarity count as "same meaning"; otherwise every note
             # above the similarity floor joins the list and buries the real hits.
@@ -432,6 +497,8 @@ def run_search(
         if not vector:  # embeddings unavailable or nothing similar: fall back to keywords
             keyword_ids = _fulltext_ranking(notes, text, terms)
             ordered = keyword_ids
+            if keyword_ids:
+                meta["closest_available"] = False
     else:
         ordered = [nid for nid, _ in reciprocal_rank_fusion([keyword_ids, vector_ids])]
 
@@ -449,7 +516,9 @@ def run_search(
         ))
     if sort == "newest":
         results.sort(key=lambda r: r["updated_at"], reverse=True)
-    return results
+    if results:
+        meta["closest_available"] = False
+    return results, meta
 
 
 def _split(value: Optional[str]) -> List[str]:
@@ -458,7 +527,7 @@ def _split(value: Optional[str]) -> List[str]:
 
 @router.get("/search", response_model=List[SearchResult])
 def search_notes(
-    query: Optional[str] = Query(None, description="Search query text (optional if tags are provided)"),
+    query: Optional[str] = Query(None, max_length=MAX_QUERY_LENGTH, description="Search query text, at most 200 characters (optional if tags are provided)"),
     account_id: Optional[int] = Query(None, description="Filter by account ID"),
     account_ids: Optional[str] = Query(None, description="Comma-separated account IDs to filter by (empty = all accounts)"),
     note_id: Optional[int] = Query(None, description="Filter by specific note ID"),
@@ -470,6 +539,8 @@ def search_notes(
     limit: int = Query(50, ge=1, le=100, description="Maximum number of results"),
     include_archived: bool = Query(False, description="Include archived notes in search results"),
     include_private: bool = Query(False, description="Also search notes of personal accounts when no account is selected (left out by default)"),
+    relaxed: bool = Query(False, description="Show the closest notes by meaning even when nothing clearly matches (\"Search anyway\")"),
+    response: Response = None,
     db: Session = Depends(get_db),
 ):
     """
@@ -480,7 +551,7 @@ def search_notes(
     Each result says why it matched (``match``), shows a passage around the hit (``snippet``) and,
     for sensitive notes, never any content.
     """
-    return run_search(
+    results, meta = run_search_meta(
         db,
         query=query,
         account_ids=_parse_account_ids(account_id, account_ids),
@@ -493,4 +564,8 @@ def search_notes(
         limit=limit,
         include_archived=include_archived,
         include_private=include_private,
+        relaxed=relaxed,
     )
+    if meta["closest_available"]:
+        response.headers["X-Search-Closest-Available"] = "true"
+    return results

@@ -35,7 +35,7 @@ Each result shows:
 - **why it was found**: **Words** (contains your words), **Meaning nn %** (close in meaning, without your exact words) or **Words + meaning nn %** (both, ranks highest). The percentage is how close the meaning is;
 - tags (the ones you searched for are highlighted) and people.
 
-When no note contains your words, a line says so and the closest notes by meaning are shown instead.
+When no note contains your words, the closest notes by meaning are shown with a line that says so, but only when one of them is clearly similar. If nothing is, Search shows **No results** with a few tips and a button **Search anyway (show closest by meaning)**, which lists the closest notes regardless. The search field has a clear (x) button and takes at most 200 characters.
 
 !!! tip "Search by filters alone"
     You do not need any text. Pick tags, a note type or a time range: every matching note is listed, newest first.
@@ -58,7 +58,7 @@ When no note contains your words, a line says so and the closest notes by meanin
 
 ## For administrators and API users
 
-`GET /api/search` takes `query`, `search_type` (`hybrid`, `fulltext`, `semantic`), `sort` (`relevance`, `newest`), `account_ids`, `tags`, `meeting_types`, `updated_within_days`, `include_archived`, `include_private` and `limit`. Each result adds `snippet`, `match` (`keyword`, `meaning`, `both`, `filter`), `score`, `matched_terms`, `meeting_type`, `meeting_date`, `is_archived` and `is_sensitive`; sensitive notes have an empty `content` and `snippet`.
+`GET /api/search` takes `query`, `search_type` (`hybrid`, `fulltext`, `semantic`), `sort` (`relevance`, `newest`), `account_ids`, `tags`, `meeting_types`, `updated_within_days`, `include_archived`, `include_private`, `relaxed` and `limit`; `query` is at most 200 characters. When nothing contains the words and no meaning hit is plausible the list is empty and the response header `X-Search-Closest-Available: true` is set; the same request with `relaxed=true` returns the closest notes. Each result adds `snippet`, `match` (`keyword`, `meaning`, `both`, `filter`), `score`, `matched_terms`, `meeting_type`, `meeting_date`, `is_archived` and `is_sensitive`; sensitive notes have an empty `content` and `snippet`.
 
 MCP: `bublex_search_notes` runs the same search (default `hybrid`; arguments `search_type`, `sort`, `meeting_types`, `updated_within_days`, `tags`, `account_id`) and returns compact rows with `match`, `score`, `matched_terms` and `snippet` (none for sensitive notes). `bublex_list_notes` with `query` stays a simple substring filter.
 
@@ -83,6 +83,8 @@ POST /api/admin/search/rebuild-fts                          # repair the word in
 | --- | --- | --- |
 | `SEARCH_MIN_SCORE` | `0.4` | Hybrid and semantic search, and AI answers |
 | `SEARCH_MIN_SCORE_TEAM` | `0.25` | Questions about who works on what |
+| `SEARCH_SEMANTIC_ONLY_MIN` | `0.55` | When no note contains the words, the best meaning hit must reach this similarity |
+| `SEARCH_MEANING_SPREAD` | `0.05` | ...and must exceed the median of the candidates by this much (gibberish gives flat scores) |
 | `SEARCH_MEANING_MARGIN` | `0.06` | Search page: a meaning hit must be at most this far below the best one |
 
 **Cut-offs per embedding model.** Scores differ from model to model, so a cut-off tuned for one model can be wrong for another. `SEARCH_SCORES_BY_MODEL` holds a JSON object with values per model name (keys `min`, `team`, `margin`); a model that is not listed uses the three values above, which is the safe default. Example: `SEARCH_SCORES_BY_MODEL='{"nomic-embed-text": {"min": 0.5, "margin": 0.05}}'`. Invalid values are ignored.

@@ -399,3 +399,52 @@ def test_similarity_score_is_clamped_to_unit_interval():
     assert similarity_score(0.42) == pytest.approx(0.42)
     assert normalize_vector([0.0, 0.0]) == [0.0, 0.0]
     assert normalize_vector([3.0, 4.0]) == pytest.approx([0.6, 0.8])
+
+
+# ---------------------------------------------------------------- empty state / relaxed
+
+def test_meaning_is_plausible_needs_floor_and_a_leader():
+    from app.api.search import meaning_is_plausible
+
+    assert not meaning_is_plausible([])
+    assert not meaning_is_plausible([0.45, 0.3])                       # below the floor
+    assert not meaning_is_plausible([0.55, 0.54, 0.54, 0.53, 0.53])    # flat: nothing stands out
+    assert meaning_is_plausible([0.8, 0.5, 0.45, 0.4, 0.4])            # clear leader
+    assert meaning_is_plausible([0.7])                                  # too few candidates for a spread check
+
+
+def test_gibberish_is_empty_and_relaxed_shows_closest():
+    account = _account("Empty State")
+    for i in range(6):
+        _note(account, f"Topic {i}", f"Unrelated discussion number {i} about planning")
+    response = client.get("/api/search", params={"query": "xyzzyqq", "account_ids": str(account)})
+    assert response.status_code == 200
+    assert response.json() == []
+    assert response.headers.get("X-Search-Closest-Available") == "true"
+    relaxed = client.get("/api/search", params={"query": "xyzzyqq", "account_ids": str(account), "relaxed": "true"})
+    assert len(relaxed.json()) > 0
+    assert all(row["match"] == "meaning" for row in relaxed.json())
+    assert "X-Search-Closest-Available" not in relaxed.headers
+
+
+def test_synonym_still_found_by_meaning_and_keywords_unchanged():
+    account = _account("Typo Meaning")
+    renewal = _note(account, "Renewal talks", "The renewal of the agreement is open")
+    for i in range(5):
+        _note(account, f"Filler {i}", f"Weekly planning item {i}")
+    assert renewal in _search(account, "prolongation")           # meaning only, clear leader
+    assert renewal in _search(account, "agreement", mode="fulltext")
+
+
+def test_query_over_200_characters_is_rejected():
+    response = client.get("/api/search", params={"query": "a" * 201})
+    assert response.status_code == 422
+    assert client.get("/api/search", params={"query": "a" * 200}).status_code in (200, 400)
+
+
+def test_sensitive_note_stays_title_only_in_relaxed_results():
+    account = _account("Relaxed Sensitive")
+    secret = _note(account, "Hidden thing", "classified body text", is_sensitive=True)
+    rows = client.get("/api/search", params={"query": "xyzzyqq", "account_ids": str(account), "relaxed": "true"}).json()
+    row = next(r for r in rows if r["note_id"] == secret)
+    assert row["content"] == "" and row["snippet"] == ""

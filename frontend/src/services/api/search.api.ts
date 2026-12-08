@@ -15,7 +15,7 @@ export const getAllTags = async (
   return response.data;
 };
 
-export const searchNotes = async (params: {
+export type SearchParams = {
   query?: string;
   account_id?: number;
   /** Comma-separated account IDs; omit to search all accounts. */
@@ -33,7 +33,22 @@ export const searchNotes = async (params: {
   include_archived?: boolean;
   /** Include notes of personal accounts (default: left out). */
   include_private?: boolean;
-}): Promise<SearchResult[]> => {
+  /** Show the closest notes by meaning even when nothing clearly matches ("Search anyway"). */
+  relaxed?: boolean;
+};
+
+export const searchNotes = async (params: SearchParams): Promise<SearchResult[]> => {
   const response = await apiClient.get('/search', { params });
   return response.data;
+};
+
+/** Like searchNotes, plus whether an empty result could be filled with the closest notes (relaxed=true). */
+export const searchNotesWithMeta = async (
+  params: SearchParams,
+): Promise<{ results: SearchResult[]; closestAvailable: boolean }> => {
+  const response = await apiClient.get('/search', { params });
+  return {
+    results: response.data,
+    closestAvailable: String(response.headers?.['x-search-closest-available'] ?? '').toLowerCase() === 'true',
+  };
 };

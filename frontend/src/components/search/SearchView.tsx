@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Tag, Calendar, Users, X, Building2, Clock, Layers, Sparkles, FileText, Plus, SlidersHorizontal, Eye, EyeOff, ArrowRight, Archive, Lock } from 'lucide-react';
-import { searchNotes, getAccounts, getAllTags, getProductHighlights, getUserPreferences, updateUserPreferences, type ProductHighlight } from '../../services/api';
+import { searchNotesWithMeta, getAccounts, getAllTags, getProductHighlights, getUserPreferences, updateUserPreferences, type ProductHighlight } from '../../services/api';
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import VectorPauseBanner from '../common/VectorPauseBanner';
@@ -11,6 +11,7 @@ import TopNav from '../common/TopNav';
 import AccountPickerModal from '../common/AccountPickerModal';
 import { searchDate, searchTextHtml } from '../../utils/search/searchHighlight';
 import { getAccountBrand } from '../../utils/account';
+import { clampQuery, emptyKind, MAX_QUERY_LENGTH } from '../../utils/search/searchEmpty';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 
 const NOTE_TYPES: { id: MeetingType; label: string }[] = [
@@ -55,10 +56,12 @@ const UPDATED_RANGES: { days: number | null; label: string }[] = [
 function SearchView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
+  const [query, setQuery] = useState(() => clampQuery(searchParams.get('q') ?? ''));
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [closestAvailable, setClosestAvailable] = useState(false);
+  const [relaxed, setRelaxed] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
@@ -210,7 +213,9 @@ function SearchView() {
   const hasCriteria = () =>
     !!query.trim() || selectedTags.length > 0 || selectedTypes.length > 0 || updatedWithinDays !== null;
 
-  const handleSearch = async () => {
+  const handleSearch = async (opts?: { relaxed?: boolean }) => {
+    const useRelaxed = !!opts?.relaxed;
+    setRelaxed(useRelaxed);
     const seq = ++searchSeq.current;
     // Allow search with only filters (no query text needed)
     if (!hasCriteria()) {
@@ -236,6 +241,7 @@ function SearchView() {
         sort,
         include_archived: includeArchived,
         ...(includePrivate ? { include_private: true } : {}),
+        ...(useRelaxed ? { relaxed: true } : {}),
       };
       if (query.trim()) params.query = query.trim();
       // No accounts selected = search all accounts
@@ -244,13 +250,15 @@ function SearchView() {
       if (updatedWithinDays) params.updated_within_days = updatedWithinDays;
       if (selectedTags.length > 0) params.tags = selectedTags.join(',');
 
-      const searchResults = await searchNotes(params);
+      const { results: searchResults, closestAvailable: closest } = await searchNotesWithMeta(params);
       if (seq !== searchSeq.current) return; // a newer search superseded this one
       setResults(searchResults);
+      setClosestAvailable(closest);
     } catch (error) {
       if (seq !== searchSeq.current) return;
       console.error('Search failed:', error);
       setResults([]);
+      setClosestAvailable(false);
     } finally {
       if (seq === searchSeq.current) setLoading(false);
     }
@@ -533,7 +541,8 @@ function SearchView() {
                   autoFocus
                   className="flex-1 min-w-0 px-2 py-2.5 bg-transparent text-base text-apple-gray-900 placeholder:text-apple-gray-400 focus:outline-none"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => setQuery(clampQuery(e.target.value))}
+                  maxLength={MAX_QUERY_LENGTH}
                   onKeyDown={handleKeyDown}
                   placeholder={selectedTags.length > 0 ? 'Add keywords (optional, tags selected)' : 'Search notes, decisions, people…'}
                 />
@@ -571,7 +580,7 @@ function SearchView() {
                   ))}
                 </div>
                 <button
-                  onClick={handleSearch}
+                  onClick={() => handleSearch()}
                   disabled={loading || !hasCriteria()}
                   className="px-5 py-2.5 bg-primary text-white rounded-xl hover:bg-primary-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium whitespace-nowrap"
                 >
@@ -662,7 +671,7 @@ function SearchView() {
                 {query.trim() && results.every((r) => r.match === 'meaning') && (
                   <p className="sv-hint mb-3 text-xs text-apple-gray-500">
                     <Sparkles className="inline w-3.5 h-3.5 mr-1 -mt-0.5" />
-                    No note contains these words. These are the closest notes by meaning.
+                    {relaxed ? 'No note contains these words and nothing is clearly similar. These are the closest notes by meaning.' : 'No note contains these words. These are the closest notes by meaning.'}
                   </p>
                 )}
 
@@ -791,18 +800,34 @@ function SearchView() {
                 <div className="w-14 h-14 bg-apple-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
                   <Search className="w-6 h-6 text-apple-gray-400" />
                 </div>
-                <p className="text-base font-semibold text-apple-gray-900 mb-1">Nothing found</p>
-                <p className="text-sm text-apple-gray-500 mb-4">
-                  {filterCount > 0 ? 'Your filters may be too narrow.' : 'Try different keywords or switch to semantic search.'}
+                <p className="text-base font-semibold text-apple-gray-900 mb-1">No results</p>
+                <p className="text-sm text-apple-gray-500 mb-3">
+                  {filterCount > 0 ? 'Your filters may be too narrow.' : 'No note matches your search.'}
                 </p>
-                {filterCount > 0 && (
-                  <button
-                    onClick={clearFilters}
-                    className="px-3 py-1.5 rounded-lg text-sm font-medium text-primary hover:bg-primary-light transition-colors"
-                  >
-                    Reset filters
-                  </button>
-                )}
+                <ul className="sv-tips text-xs text-apple-gray-500 mb-4 space-y-0.5">
+                  <li>Check the spelling or try fewer, simpler words.</li>
+                  <li>Try a synonym, a name or a product.</li>
+                  {searchType === 'fulltext' && <li>Switch to Hybrid or Semantic to search by meaning.</li>}
+                </ul>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {emptyKind(results.length, closestAvailable, relaxed) === 'closest' && (
+                    <button
+                      onClick={() => handleSearch({ relaxed: true })}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-primary hover:bg-primary-light transition-colors"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Search anyway (show closest by meaning)
+                    </button>
+                  )}
+                  {filterCount > 0 && (
+                    <button
+                      onClick={clearFilters}
+                      className="px-3 py-1.5 rounded-lg text-sm font-medium text-primary hover:bg-primary-light transition-colors"
+                    >
+                      Reset filters
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
