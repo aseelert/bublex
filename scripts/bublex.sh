@@ -9,6 +9,7 @@
 #   ./scripts/bublex.sh status  [--json]       URLs and health of backend, frontend, MCP and Ollama
 #   ./scripts/bublex.sh logs    [backend|frontend] [-f]
 #   ./scripts/bublex.sh open                   open the web UI
+#   ./scripts/bublex.sh doctor                 first-start check (Python/Node, ports, Ollama and models)
 #   ./scripts/bublex.sh update [--check] [--yes] [--no-restart]   back up, pull and restart (docs/getting-started/update.md)
 #
 # One Python environment: backend/venv on Python 3.11, created on demand. The macOS menu
@@ -715,6 +716,81 @@ cmd_update() {
   return "${rc}"
 }
 
+# ---------------------------------------------------------------------------- doctor
+
+# Models Bublex uses by default (same defaults as backend/app/config.py).
+DOCTOR_MODELS="${OLLAMA_MODEL:-llama3.2} ${OLLAMA_EMBEDDING_MODEL:-mxbai-embed-large}"
+
+# One port: free, used by Bublex itself, or used by another program (an error). Returns 1 only for the last case.
+doctor_port() {
+  local label="$1" port="$2" matcher="$3" pid
+  pid="$(listener_pids "${port}" | head -n 1)"
+  if [[ -z "${pid}" ]]; then
+    ok "${label} port ${port} is free"
+  elif ${matcher} "${pid}"; then
+    ok "${label} port ${port} is used by Bublex (already running)"
+  else
+    err "${label} port ${port} is used by another program (pid ${pid}: $(proc_cmd "${pid}" | cut -c1-60)). Stop it, or set $( [[ "${label}" == "Backend" ]] && echo BACKEND_PORT || echo FRONTEND_PORT )=<other port>."
+    return 1
+  fi
+}
+
+# Ollama present and models pulled? Missing pieces are warnings: Bublex starts, only the AI features wait.
+doctor_ollama() {
+  local url="${OLLAMA_URL:-http://localhost:11434}" tags model missing=""
+  tags="$(curl -fsS --noproxy '*' --max-time 3 "${url%/}/api/tags" 2>/dev/null)"
+  if [[ -z "${tags}" ]]; then
+    if command -v ollama >/dev/null 2>&1; then
+      warn "Ollama is installed but does not answer at ${url}. Open the Ollama app (or run: ollama serve)."
+    else
+      warn "Ollama not found. Install it: brew install ollama (then open the Ollama app once). Without it Bublex starts, but AI features wait."
+    fi
+    return 0
+  fi
+  ok "Ollama answers at ${url}"
+  for model in ${DOCTOR_MODELS}; do
+    case "${tags}" in
+      *"\"${model}:"*|*"\"${model}\""*) ok "Model ${model} is available" ;;
+      *) missing="${missing} ${model}"; warn "Model ${model} is missing. Run: ollama pull ${model}" ;;
+    esac
+  done
+  return 0
+}
+
+# bublex doctor: a first-start check that changes nothing.
+cmd_doctor() {
+  local bad=0
+  info "${C_BOLD}Bublex doctor${C_OFF}"
+  if [[ ${BREW_INSTALL} -eq 1 ]]; then
+    ok "Installed with Homebrew (code and Python environment come with the package)"
+  elif [[ -x "${VENV_PY}" ]]; then
+    ok "Python environment found (${VENV_PY})"
+  else
+    err "No Python environment yet. Run: ./scripts/bublex.sh setup"; bad=1
+  fi
+  if [[ ${BREW_INSTALL} -eq 0 ]]; then
+    command -v node >/dev/null 2>&1 && ok "Node.js found ($(node --version 2>/dev/null))" \
+      || { err "Node.js not found. Install it: brew install node"; bad=1; }
+  fi
+  doctor_port "Backend" "${BACKEND_PORT}" is_backend_pid || bad=1
+  doctor_port "Frontend" "${FRONTEND_PORT}" is_frontend_pid || bad=1
+  doctor_ollama
+  info "Data folder: ${BUBLEX_DATA_DIR:-${ROOT_DIR}/database}"
+  if [[ ${bad} -eq 0 ]]; then
+    ok "Ready. Start it with: $( [[ ${BREW_INSTALL} -eq 1 ]] && echo "bublex start" || echo "./scripts/bublex.sh start" )"
+  else
+    err "Fix the points marked above, then run doctor again."
+  fi
+  return ${bad}
+}
+
+# After a start: a short hint when Ollama or a model is missing (silent when all is fine).
+start_hint() {
+  local out; out="$(doctor_ollama 2>&1 | grep -v '^.\{0,12\}✓' || true)"
+  [[ -n "${out}" ]] && printf '%s\n' "${out}" >&2
+  return 0
+}
+
 # ---------------------------------------------------------------------------- main
 
 usage() {
@@ -729,6 +805,7 @@ Commands:
   status  [--json]            URLs and health of backend, frontend, MCP and Ollama
   logs    [backend|frontend] [-f]
   open                        Open the web UI in the browser
+  doctor                      First-start check: Python/Node, free ports, Ollama and its models (changes nothing)
   update  [--check] [--yes] [--no-restart]
                               Back up SQLite and Milvus, pull the new version, restart.
                               --check only shows the plan (exit 2 when blocked)
@@ -771,6 +848,7 @@ main() {
       acquire_lock
       if wants "${svc}" backend;  then start_backend  || rc=1; fi
       if wants "${svc}" frontend; then start_frontend || rc=1; fi
+      [[ ${rc} -eq 0 ]] && wants "${svc}" backend && start_hint
       exit ${rc}
       ;;
     stop)
@@ -805,6 +883,10 @@ main() {
         frontend) tail -n 100 ${follow} "${FRONTEND_LOG}" ;;
         *) err "Unknown log '${which}'. Use backend or frontend."; exit 1 ;;
       esac
+      ;;
+    doctor)
+      cmd_doctor
+      exit $?
       ;;
     open)
       open "http://localhost:${FRONTEND_PORT}"
