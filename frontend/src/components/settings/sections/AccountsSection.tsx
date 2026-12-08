@@ -4,7 +4,7 @@ import PersonalAccountSwitch from '../../common/PersonalAccountSwitch';
 import { PersonalLock } from '../../common/IncludePrivateChip';
 import AccountLifecycleDialog from '../../account-page/AccountLifecycleDialog';
 import type { Account, Cluster, Person } from '../../../types';
-import IconColorSelector from '../../accounts/IconColorSelector';
+import IconColorSelector from '../../accounts/IconColorSelectorLazy';
 import { getAccountBrand } from '../../../utils/account';
 import { SectionHeader, primaryActionClass, StatTiles, ExpandableChips, DangerZone, SheetTitle } from './SectionHeader';
 

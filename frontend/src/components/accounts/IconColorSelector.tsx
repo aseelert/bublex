@@ -11,60 +11,21 @@ const COMMON_ICONS = [
   'FileText', 'Monitor', 'Image', 'MessageSquare', 'Plus', 'Edit', 'Trash2'
 ];
 
-// Get all available icons from lucide-react
-// Filter out non-icon exports (types, constants, etc.)
+// All icon names of lucide-react (base names, "ZapIcon" -> "Zap"); non-icon exports are skipped.
+// This module is lazy-loaded (see IconColorSelectorLazy), so the whole icon set stays out of the main bundle.
 const ALL_ICONS = (() => {
   try {
-    const allKeys = Object.keys(LucideIcons);
-    const skipNames = new Set([
-      'LucideIcon', 
-      'createLucideIcon',
-      'IconProps',
-      'IconNode',
-      'Icon',
-      'defaultProps',
-      'default',
-      '__esModule'
-    ]);
-    
-    // Track both base names and Icon-suffixed names
-    const iconBaseNames = new Set<string>();
-    
-    for (const name of allKeys) {
-      // Skip if it's in the skip list
-      if (skipNames.has(name)) continue;
-      
-      // Skip if it doesn't start with uppercase (not an icon component)
-      if (name.length === 0 || name[0] !== name[0].toUpperCase()) continue;
-      
-      // Skip if it starts with "Icon" but doesn't end with "Icon" (e.g., "IconProps", "IconNode")
-      // But allow names that end with "Icon" (e.g., "ShipIcon", "ZapIcon")
+    const skipNames = new Set(['LucideIcon', 'createLucideIcon', 'IconProps', 'IconNode', 'Icon', 'defaultProps', 'default', '__esModule']);
+    const names = new Set<string>();
+    for (const name of Object.keys(LucideIcons)) {
+      if (skipNames.has(name) || name.length === 0 || name[0] !== name[0].toUpperCase()) continue;
       if (name.startsWith('Icon') && !name.endsWith('Icon')) continue;
-      
       const icon = LucideIcons[name as keyof typeof LucideIcons];
-      
-      // React components can be functions or objects (forwardRef components)
-      if (icon && (typeof icon === 'function' || typeof icon === 'object')) {
-        // If it ends with "Icon", extract the base name (e.g., "ZapIcon" -> "Zap")
-        if (name.endsWith('Icon')) {
-          const baseName = name.slice(0, -4); // Remove "Icon" suffix
-          if (baseName.length > 0 && baseName[0] === baseName[0].toUpperCase()) {
-            // Add the base name (e.g., "Zap" from "ZapIcon")
-            iconBaseNames.add(baseName);
-          }
-        } else {
-          // Base name - check if there's also an "Icon" version
-          // If both exist, we prefer the base name, so add it
-          // If only base exists, add it
-          iconBaseNames.add(name);
-        }
-      }
+      if (!icon || (typeof icon !== 'function' && typeof icon !== 'object')) continue;
+      const base = name.endsWith('Icon') ? name.slice(0, -4) : name;
+      if (base.length > 0 && base[0] === base[0].toUpperCase()) names.add(base);
     }
-    
-    // Convert set to sorted array
-    const iconArray = Array.from(iconBaseNames).sort();
-    
-    return iconArray;
+    return Array.from(names).sort();
   } catch (error) {
     console.error('IconColorSelector: Error loading icons:', error);
     // Return at least the common icons as fallback
@@ -121,7 +82,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
   const filteredIcons = useMemo(() => {
     // Ensure we have icons to work with
     if (ALL_ICONS.length === 0) {
-      console.warn('IconColorSelector: ALL_ICONS is empty, using COMMON_ICONS as fallback');
       return COMMON_ICONS;
     }
     
@@ -193,7 +153,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
             return iconToUse;
           }
         } catch (e) {
-          console.warn(`IconColorSelector: Error accessing "${iconToDisplay}":`, e);
         }
       }
       
@@ -207,7 +166,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
             return iconToUse;
           }
         } catch (e) {
-          console.warn(`IconColorSelector: Error accessing "${iconWithSuffix}":`, e);
         }
       }
       
@@ -237,7 +195,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
             return iconToUse;
           }
         } catch (e) {
-          console.warn(`IconColorSelector: Error accessing "${foundKey}":`, e);
         }
       }
       
@@ -271,19 +228,8 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
             return iconToUse;
           }
         } catch (e) {
-          console.warn(`IconColorSelector: Error accessing "${startsWithMatch}":`, e);
         }
       }
-      
-      // If still not found, log detailed error
-      console.warn(`IconColorSelector: Icon "${iconToDisplay}" not found.`);
-      console.warn(`IconColorSelector: Tried: "${iconToDisplay}", "${iconWithSuffix}"`);
-      console.warn(`IconColorSelector: Total keys in LucideIcons: ${iconKeys.length}`);
-      const similarKeys = iconKeys.filter(k => {
-        const kLower = k.toLowerCase();
-        return kLower.includes(searchLower) || (kLower.endsWith('icon') && kLower.slice(0, -4).includes(searchLower));
-      }).slice(0, 15);
-      console.warn(`IconColorSelector: Keys containing "${searchLower}":`, similarKeys);
       
       // Fallback to Building2
       iconToUse = LucideIcons.Building2 as LucideIcon;
@@ -308,7 +254,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
           });
           if (firstKey) {
             iconToUse = LucideIcons[firstKey as keyof typeof LucideIcons] as any;
-            console.warn(`IconColorSelector: Using fallback icon: "${firstKey}"`);
           }
         }
       }
@@ -327,7 +272,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
       iconToVerify = LucideIcons[`${selectedIconName}Icon` as keyof typeof LucideIcons];
       if (iconToVerify && typeof iconToVerify === 'function') {
       } else {
-        console.warn(`IconColorSelector: Selected icon "${selectedIconName}" not found in LucideIcons!`);
       }
     } else {
     }
@@ -415,7 +359,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
                       return <Building2Icon className="w-5 h-5" style={{ color: iconColorHex }} />;
                     }
                   } catch (e) {
-                    console.warn('IconColorSelector: Error rendering Building2 fallback:', e);
                   }
                   return <div className="w-5 h-5 bg-apple-gray-300 rounded" title="Icon not available" />;
                 })()
@@ -528,7 +471,6 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
                         
                         // Accept both functions and objects (React components)
                         if (!Icon || (typeof Icon !== 'function' && typeof Icon !== 'object')) {
-                          console.warn(`IconColorSelector: Icon "${iconNameItem}" not found in LucideIcons (tried both "${iconNameItem}" and "${iconNameItem}Icon")`);
                           return null;
                         }
                         

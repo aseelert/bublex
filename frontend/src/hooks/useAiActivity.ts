@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { getAiActivity, type AiActivity } from '../services/api/index-health.api';
 import { nextPollDelay } from '../utils/health/aiActivity';
+import { isTabVisible } from '../utils/health/pollPolicy';
 
 /**
  * One shared poller for "what is the AI doing" (BL-022). Every component that calls
@@ -29,7 +30,7 @@ function schedule() {
 
 async function poll() {
   if (subscribers === 0 || inFlight) return;
-  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+  if (typeof document !== 'undefined' && !isTabVisible(document.visibilityState)) {
     // Hidden tab: do not poll; the visibility handler resumes immediately.
     timer = null;
     return;

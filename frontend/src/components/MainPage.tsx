@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getNote, getAccount, getAccountNotes, getMostRecentNote, getPersons } from '../services/api';
 import TopNav from './common/TopNav';
-import NoteEditor from './notes/editor/NoteEditor';
+import { NoteEditor } from './common/lazyModals';
 import AccountBubbler from './ai/AccountBubbler';
 import LayoutRenderer from './layouts/LayoutRenderer';
 import { useLayoutContext } from '../contexts/LayoutContext';

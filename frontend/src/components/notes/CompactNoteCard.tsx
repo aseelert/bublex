@@ -1,7 +1,7 @@
 import { pastelAvatar, isBubbleLayout, isDarkMode } from '../../utils/bubbleAvatar';
 import { rowButtonProps } from '../../utils/a11y';
 import { GripVertical, Users, FileText, Image, Handshake, StickyNote, MapPinned, ShieldAlert, Mail, type LucideIcon } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { memo, useState, useEffect, useRef } from 'react';
 import { getActionItems } from '../../services/api';
 import type { Note, ActionItem, Account, MeetingType } from '../../types';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
@@ -48,16 +48,38 @@ interface CompactNoteCardProps {
   accounts?: Account[];
 }
 
+// Cards of a long list unmount and mount again while you scroll (see WindowedItem): keep the last
+// answer for a short while and share a running request, so scrolling does not refetch every card.
+const ACTION_CACHE_MS = 10_000;
+const actionCache = new Map<number, { at: number; items: ActionItem[] }>();
+const actionInflight = new Map<number, Promise<ActionItem[]>>();
+function loadActionItemsCached(noteId: number): Promise<ActionItem[]> {
+  const hit = actionCache.get(noteId);
+  if (hit && Date.now() - hit.at < ACTION_CACHE_MS) return Promise.resolve(hit.items);
+  const running = actionInflight.get(noteId);
+  if (running) return running;
+  const request = getActionItems({ note_id: noteId })
+    .then((items) => { actionCache.set(noteId, { at: Date.now(), items }); return items; })
+    .finally(() => { actionInflight.delete(noteId); });
+  actionInflight.set(noteId, request);
+  return request;
+}
+
 function CompactNoteCard({
   note,
   isSelected,
-  onClick,
+  onClick: onClickProp,
   dragHandleProps,
   accountBrandColor,
   maskAccountNames = false,
   accounts = [],
 }: CompactNoteCardProps) {
-  const [actionItems, setActionItems] = useState<ActionItem[]>([]);
+  // The click handler is an inline closure at every call site; keep the latest one in a ref so the
+  // card can be memoised (see the comparator below) without ever calling a stale handler.
+  const onClickRef = useRef(onClickProp);
+  onClickRef.current = onClickProp;
+  const onClick = () => onClickRef.current();
+  const [actionItems, setActionItems] = useState<ActionItem[]>(() => actionCache.get(note.id)?.items ?? []);
   const assignees = [
     ...(note.assigned_persons ?? []).map(p => ({ id: p.id, name: p.name, kind: 'person' as const })),
     ...(note.assigned_customers ?? []).map(c => ({ id: c.id, name: c.name, kind: 'customer' as const })),
@@ -67,7 +89,7 @@ function CompactNoteCard({
   useEffect(() => {
     const loadActionItems = async () => {
       try {
-        const items = await getActionItems({ note_id: note.id });
+        const items = await loadActionItemsCached(note.id);
         setActionItems(items);
       } catch (error) {
         console.error('Failed to load action items:', error);
@@ -327,4 +349,18 @@ function CompactNoteCard({
   );
 }
 
-export default CompactNoteCard;
+const shallowSame = (a?: Record<string, unknown>, b?: Record<string, unknown>) => {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(k => a[k] === b[k]);
+};
+
+/** Re-render only when what the card shows changes (not when the parent list re-renders). */
+export default memo(CompactNoteCard, (prev, next) =>
+  prev.note === next.note &&
+  prev.isSelected === next.isSelected &&
+  prev.accountBrandColor === next.accountBrandColor &&
+  prev.maskAccountNames === next.maskAccountNames &&
+  prev.accounts === next.accounts &&
+  shallowSame(prev.dragHandleProps, next.dragHandleProps));

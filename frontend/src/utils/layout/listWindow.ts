@@ -76,3 +76,27 @@ export function stickyHeaderAt<T>(
   const translateY = next >= 0 ? Math.min(0, offsets[next] - scrollTop - headerHeight) : 0;
   return { index: current, translateY };
 }
+
+/** Items of the notes list that always render on first paint (the first screens), before any measuring. */
+export const EAGER_ITEMS = 30;
+
+/**
+ * Decide whether a variable-height list item renders its content or a spacer of the same height.
+ * Items near the viewport (`inView`), the first `EAGER_ITEMS`, and any item that `forced` to stay
+ * (holds the open note, is being dragged) always render; everything else becomes a spacer.
+ */
+export function shouldRenderItem(opts: { index: number; inView: boolean; forced: boolean; eager?: number }): boolean {
+  return opts.forced || opts.inView || opts.index < (opts.eager ?? EAGER_ITEMS);
+}
+
+/** Spacer height for an item that is not rendered: its last measured height, else the running average, else a card guess. */
+export function spacerHeight(measured: number | undefined, average: number | null, fallback = 96): number {
+  if (measured !== undefined && measured > 0) return measured;
+  return average !== null && average > 0 ? average : fallback;
+}
+
+/** Running average of measured item heights (used for items never rendered yet). */
+export function nextAverage(prev: { avg: number; n: number }, height: number): { avg: number; n: number } {
+  const n = prev.n + 1;
+  return { avg: prev.avg + (height - prev.avg) / n, n };
+}

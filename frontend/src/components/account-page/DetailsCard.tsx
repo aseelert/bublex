@@ -5,7 +5,7 @@ import { createCluster, updateAccount } from '../../services/api';
 import type { Account, Cluster } from '../../types';
 import { getAccountBrand } from '../../utils/account';
 import PersonalAccountSwitch from '../common/PersonalAccountSwitch';
-import IconColorSelector from '../accounts/IconColorSelector';
+import IconColorSelector from '../accounts/IconColorSelectorLazy';
 import { Card, SearchField, buttonGhost, buttonPrimary, inputClass } from './ui';
 
 interface DetailsCardProps {

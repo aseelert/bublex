@@ -1,4 +1,5 @@
-import ProductHeatmapPage from '../products/ProductHeatmapPage';
+import { lazy, Suspense } from 'react';
+import AiBubbles from '../common/AiBubbles';
 import {
   Settings,
   RefreshCw,
@@ -32,9 +33,6 @@ import {
   Linkedin,
   Webhook,
 } from 'lucide-react';
-import { SQLiteBrowser } from '../dev-tools/SQLiteBrowser';
-import { MilvusBrowser } from '../dev-tools/MilvusBrowser';
-import { StatisticsDashboard } from '../statistics/StatisticsDashboard';
 import {
   AdminSection,
   McpSection,
@@ -60,7 +58,7 @@ import {
   WebhooksSection,
   ArchiveSection,
   AboutSection,
-} from './sections';
+} from './sections/lazySections';
 import { useSettingsPage, type SettingsSection } from './useSettingsPage';
 import { SETTINGS_NAV_GROUPS } from './sectionData';
 import { SettingsNav, SettingsOverview, sectionStatuses, useSettingsOverview } from './settingsNav';
@@ -69,6 +67,11 @@ import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import TopNav from '../common/TopNav';
 import ModalDialog from '../common/ModalDialog';
 import PanelErrorBoundary from '../common/PanelErrorBoundary';
+
+const SQLiteBrowser = lazy(() => import('../dev-tools/SQLiteBrowser').then((m) => ({ default: m.SQLiteBrowser })));
+const MilvusBrowser = lazy(() => import('../dev-tools/MilvusBrowser').then((m) => ({ default: m.MilvusBrowser })));
+const StatisticsDashboard = lazy(() => import('../statistics/StatisticsDashboard').then((m) => ({ default: m.StatisticsDashboard })));
+const ProductHeatmapPage = lazy(() => import('../products/ProductHeatmapPage'));
 
 function SettingsPage() {
   const {
@@ -332,6 +335,7 @@ function SettingsPage() {
             )}
 
             <PanelErrorBoundary panel="settings section" resetKey={activeSection}>
+            <Suspense fallback={<AiBubbles variant="field" label="Loading…" />}>
             {activeSection === 'overview' && (
               <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} />
             )}
@@ -502,7 +506,9 @@ function SettingsPage() {
 
             {activeSection === 'databases-sqlite' && <SQLiteBrowser />}
             {activeSection === 'databases-milvus' && <MilvusBrowser />}
+            </Suspense>
             </PanelErrorBoundary>
+            
           </div>
         </div>
       </div>
