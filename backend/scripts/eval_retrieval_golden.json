@@ -1,0 +1,419 @@
+{
+ "_about": "Golden questions for backend/scripts/eval_retrieval.py. note_ids are ids in the Example starter database (backend/app/starter/example.db, scripts/demo/seed_example.py); title and account are only a sanity check.",
+ "questions": [
+  {
+   "question": "What was agreed at the kickoff for yield forecasting at Aurora Solar?",
+   "language": "en",
+   "note_ids": [
+    52
+   ],
+   "title": "Kickoff: yield forecasting",
+   "account": "Aurora Solar"
+  },
+  {
+   "question": "Which open points are in the Aurora Solar security questionnaire?",
+   "language": "en",
+   "note_ids": [
+    55
+   ],
+   "title": "Security questionnaire Aurora Solar",
+   "account": "Aurora Solar"
+  },
+  {
+   "question": "How did the Nimbus Data Platform demo go at Aurora Solar?",
+   "language": "en",
+   "note_ids": [
+    57
+   ],
+   "title": "Demo Nimbus Data Platform for Aurora Solar",
+   "account": "Aurora Solar"
+  },
+  {
+   "question": "What was discussed at the risk reporting kickoff at Evergreen Bank?",
+   "language": "en",
+   "note_ids": [
+    64
+   ],
+   "title": "Kickoff: Risikoreporting",
+   "account": "Evergreen Bank"
+  },
+  {
+   "question": "Which vulnerability scan is missing at Evergreen Bank for the 120 databases?",
+   "language": "en",
+   "note_ids": [
+    67
+   ],
+   "title": "Security questionnaire Evergreen Bank",
+   "account": "Evergreen Bank"
+  },
+  {
+   "question": "How did the Sentinel Data Security demo go at Evergreen Bank?",
+   "language": "en",
+   "note_ids": [
+    69
+   ],
+   "title": "Demo Sentinel Data Security for Evergreen Bank",
+   "account": "Evergreen Bank"
+  },
+  {
+   "question": "What did we see on the on-site visit at Evergreen Bank?",
+   "language": "en",
+   "note_ids": [
+    71
+   ],
+   "title": "On-site visit at Evergreen Bank",
+   "account": "Evergreen Bank"
+  },
+  {
+   "question": "What was discussed at the claims analytics kickoff at Harbor Insurance?",
+   "language": "en",
+   "note_ids": [
+    75
+   ],
+   "title": "Kickoff: Schadenanalytik",
+   "account": "Harbor Insurance"
+  },
+  {
+   "question": "What was critical in the Lumen AI Studio demo at Harbor Insurance?",
+   "language": "en",
+   "note_ids": [
+    80
+   ],
+   "title": "Demo Lumen AI Studio for Harbor Insurance",
+   "account": "Harbor Insurance"
+  },
+  {
+   "question": "What did we learn on the on-site visit at Harbor Insurance?",
+   "language": "en",
+   "note_ids": [
+    82
+   ],
+   "title": "On-site visit at Harbor Insurance",
+   "account": "Harbor Insurance"
+  },
+  {
+   "question": "Kickoff of the real-time payment streams programme at Meridian Payments",
+   "language": "en",
+   "note_ids": [
+    95
+   ],
+   "title": "Kickoff: real-time payment streams",
+   "account": "Meridian Payments"
+  },
+  {
+   "question": "How did the Brook Event Bus demo at Meridian Payments go?",
+   "language": "en",
+   "note_ids": [
+    98
+   ],
+   "title": "Demo Brook Event Bus for Meridian Payments",
+   "account": "Meridian Payments"
+  },
+  {
+   "question": "Kickoff of the citizen service platform at Riverside City Council",
+   "language": "en",
+   "note_ids": [
+    109
+   ],
+   "title": "Kickoff: citizen service platform",
+   "account": "Riverside City Council"
+  },
+  {
+   "question": "Security questionnaire of Riverside City Council with 12 questions",
+   "language": "en",
+   "note_ids": [
+    112
+   ],
+   "title": "Security questionnaire Riverside City Council",
+   "account": "Riverside City Council"
+  },
+  {
+   "question": "How did the Relay Automation demo at Riverside City Council go?",
+   "language": "en",
+   "note_ids": [
+    114
+   ],
+   "title": "Demo Relay Automation for Riverside City Council",
+   "account": "Riverside City Council"
+  },
+  {
+   "question": "Kickoff of the research data programme at Westmark University",
+   "language": "en",
+   "note_ids": [
+    115
+   ],
+   "title": "Kickoff: research data",
+   "account": "Westmark University"
+  },
+  {
+   "question": "Kickoff of the supply chain visibility programme at Northwind Logistics",
+   "language": "en",
+   "note_ids": [
+    123
+   ],
+   "title": "Kickoff: supply chain visibility",
+   "account": "Northwind Logistics"
+  },
+  {
+   "question": "Kickoff of the route optimisation programme at Delta Freight",
+   "language": "en",
+   "note_ids": [
+    133
+   ],
+   "title": "Kickoff: route optimisation",
+   "account": "Delta Freight"
+  },
+  {
+   "question": "How did the Ember Analytics Engine demo at Delta Freight go?",
+   "language": "en",
+   "note_ids": [
+    137
+   ],
+   "title": "Demo Ember Analytics Engine for Delta Freight",
+   "account": "Delta Freight"
+  },
+  {
+   "question": "What is open in the security questionnaire of Bluefield Energy?",
+   "language": "en",
+   "note_ids": [
+    37
+   ],
+   "title": "Security questionnaire Bluefield Energy",
+   "account": "Bluefield Energy"
+  },
+  {
+   "question": "How did the Brook Event Bus demo at Bluefield Energy go?",
+   "language": "en",
+   "note_ids": [
+    39
+   ],
+   "title": "Demo Brook Event Bus for Bluefield Energy",
+   "account": "Bluefield Energy"
+  },
+  {
+   "question": "What was achieved and what is open in the quarterly review at Acme Retail?",
+   "language": "en",
+   "note_ids": [
+    13
+   ],
+   "title": "Quarterly review Acme Retail",
+   "account": "Acme Retail"
+  },
+  {
+   "question": "What did we see in the data centre on the on-site visit at Bluefield Energy?",
+   "language": "en",
+   "note_ids": [
+    41
+   ],
+   "title": "On-site visit at Bluefield Energy",
+   "account": "Bluefield Energy"
+  },
+  {
+   "question": "Was wurde beim Kickoff zu den Smart-Meter-Daten bei Bluefield Energy besprochen?",
+   "language": "de",
+   "note_ids": [
+    34
+   ],
+   "title": "Kickoff: Smart-Meter-Daten",
+   "account": "Bluefield Energy"
+  },
+  {
+   "question": "Was wurde beim Kickoff zur vorausschauenden Wartung bei Ironbridge Steel besprochen?",
+   "language": "de",
+   "note_ids": [
+    48
+   ],
+   "title": "Kickoff: vorausschauende Wartung",
+   "account": "Ironbridge Steel"
+  },
+  {
+   "question": "Wie lief die Demo von Forge Asset Manager bei Ironbridge Steel?",
+   "language": "de",
+   "note_ids": [
+    51
+   ],
+   "title": "Demo Forge Asset Manager für Ironbridge Steel",
+   "account": "Ironbridge Steel"
+  },
+  {
+   "question": "Welche Punkte sind im Sicherheitsfragebogen von Cedar Health offen?",
+   "language": "de",
+   "note_ids": [
+    104
+   ],
+   "title": "Sicherheitsfragebogen Cedar Health",
+   "account": "Cedar Health"
+  },
+  {
+   "question": "Wie war die Demo von Atlas Warehouse bei Cedar Health?",
+   "language": "de",
+   "note_ids": [
+    106
+   ],
+   "title": "Demo Atlas Warehouse für Cedar Health",
+   "account": "Cedar Health"
+  },
+  {
+   "question": "Was gilt für Rabattrahmen und Wettbewerber im Angebot für Cedar Health?",
+   "language": "de",
+   "note_ids": [
+    107
+   ],
+   "title": "Preisgestaltung Cedar Health",
+   "account": "Cedar Health"
+  },
+  {
+   "question": "Was haben wir beim Vor-Ort-Termin bei Cedar Health gesehen?",
+   "language": "de",
+   "note_ids": [
+    108
+   ],
+   "title": "Vor-Ort-Termin bei Cedar Health",
+   "account": "Cedar Health"
+  },
+  {
+   "question": "Kickoff Baustellendaten bei Granite Construction",
+   "language": "de",
+   "note_ids": [
+    45
+   ],
+   "title": "Kickoff: Baustellendaten",
+   "account": "Granite Construction"
+  },
+  {
+   "question": "Worum ging es beim Kickoff zu Datenschutz und Zugriffen bei der Lakeside Savings Bank?",
+   "language": "de",
+   "note_ids": [
+    90
+   ],
+   "title": "Kickoff: Datenschutz und Zugriffe",
+   "account": "Lakeside Savings Bank"
+  },
+  {
+   "question": "Sicherheitsfragebogen der Lakeside Savings Bank: was ist offen?",
+   "language": "de",
+   "note_ids": [
+    93
+   ],
+   "title": "Sicherheitsfragebogen Lakeside Savings Bank",
+   "account": "Lakeside Savings Bank"
+  },
+  {
+   "question": "Wie lief die Demo von Sentinel Data Security bei der Lakeside Savings Bank?",
+   "language": "de",
+   "note_ids": [
+    94
+   ],
+   "title": "Demo Sentinel Data Security für Lakeside Savings Bank",
+   "account": "Lakeside Savings Bank"
+  },
+  {
+   "question": "Kickoff Bilddatenaustausch bei Alpine Regional Hospital",
+   "language": "de",
+   "note_ids": [
+    119
+   ],
+   "title": "Kickoff: Bilddatenaustausch",
+   "account": "Alpine Regional Hospital"
+  },
+  {
+   "question": "Wie war die Demo von Atlas Warehouse beim Alpine Regional Hospital?",
+   "language": "de",
+   "note_ids": [
+    122
+   ],
+   "title": "Demo Atlas Warehouse für Alpine Regional Hospital",
+   "account": "Alpine Regional Hospital"
+  },
+  {
+   "question": "Sicherheitsfragebogen von Northwind Logistics mit 3 Fragen",
+   "language": "de",
+   "note_ids": [
+    126
+   ],
+   "title": "Sicherheitsfragebogen Northwind Logistics",
+   "account": "Northwind Logistics"
+  },
+  {
+   "question": "Wie lief die Demo von Currents Streaming bei Northwind Logistics?",
+   "language": "de",
+   "note_ids": [
+    128
+   ],
+   "title": "Demo Currents Streaming für Northwind Logistics",
+   "account": "Northwind Logistics"
+  },
+  {
+   "question": "Was haben wir beim Vor-Ort-Termin bei Northwind Logistics gesehen?",
+   "language": "de",
+   "note_ids": [
+    130
+   ],
+   "title": "Vor-Ort-Termin bei Northwind Logistics",
+   "account": "Northwind Logistics"
+  },
+  {
+   "question": "Was ist im Sicherheitsfragebogen von Delta Freight offen?",
+   "language": "de",
+   "note_ids": [
+    136
+   ],
+   "title": "Sicherheitsfragebogen Delta Freight",
+   "account": "Delta Freight"
+  },
+  {
+   "question": "Rabattrahmen und Freigabegrenzen im Angebot für Bluefield Energy",
+   "language": "de",
+   "note_ids": [
+    40
+   ],
+   "title": "Preisgestaltung Bluefield Energy",
+   "account": "Bluefield Energy"
+  },
+  {
+   "question": "Kickoff Echtzeit-Warenwirtschaft bei Sunrise Supermarkets",
+   "language": "de",
+   "note_ids": [
+    15
+   ],
+   "title": "Kickoff: Echtzeit-Warenwirtschaft",
+   "account": "Sunrise Supermarkets"
+  },
+  {
+   "question": "Preisgestaltung und Wettbewerber bei Sunrise Supermarkets",
+   "language": "de",
+   "note_ids": [
+    21
+   ],
+   "title": "Preisgestaltung Sunrise Supermarkets",
+   "account": "Sunrise Supermarkets"
+  },
+  {
+   "question": "Wie lief die Demo von Currents Streaming bei Sunrise Supermarkets?",
+   "language": "de",
+   "note_ids": [
+    20
+   ],
+   "title": "Demo Currents Streaming für Sunrise Supermarkets",
+   "account": "Sunrise Supermarkets"
+  },
+  {
+   "question": "Wie bereiten wir die Verlängerung bei Acme Retail vor?",
+   "language": "de",
+   "note_ids": [
+    14
+   ],
+   "title": "Verlängerung vorbereiten Acme Retail",
+   "account": "Acme Retail"
+  },
+  {
+   "question": "Was gab es im wöchentlichen Account-Sync bei Acme Retail?",
+   "language": "de",
+   "note_ids": [
+    10
+   ],
+   "title": "Wöchentlicher Account-Sync Acme Retail",
+   "account": "Acme Retail"
+  }
+ ]
+}

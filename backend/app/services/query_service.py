@@ -47,8 +47,10 @@ Similarity Thresholds:
     - Team/person queries: SEARCH_MIN_SCORE_TEAM (more lenient)
     When even the best result scores below the threshold, no results are returned
 """
+import json
 import re
 import logging
+import unicodedata
 from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import or_
@@ -75,61 +77,114 @@ class QueryService:
 
     def classify_query(self, query: str) -> str:
         """
-        Classify query type: metadata, content, or hybrid.
+        Route a question. Language-neutral: every question is answered from both sources ('hybrid').
 
-        Args:
-            query: User query
+        The old English word patterns sent German questions to 'hybrid' by accident and made English ones
+        'metadata' or 'content' by the luck of the wording. Entities (account, person, period) come from
+        ``extract_entities`` now, not from words in the question. Kept as a method so callers that ask for a
+        route keep working.
+        """
+        return 'hybrid'
+
+    # -- entity extraction (account / person / period), language neutral ---------------------------------------
+
+    @staticmethod
+    def _fold(text: str) -> str:
+        """Lower-case and accent-free ('Müller' -> 'muller'), so matching does not depend on typing accents."""
+        decomposed = unicodedata.normalize("NFKD", text or "")
+        return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).casefold()
+
+    def _match_names(self, query: str, names: List[str]) -> Optional[str]:
+        """The longest known name that occurs in the question as a whole word, or None."""
+        folded = self._fold(query)
+        best: Optional[str] = None
+        best_len = 0
+        for name in names:
+            key = self._fold(name).strip()
+            if len(key) < 3:
+                continue
+            if re.search(r'(?<!\w)' + re.escape(key) + r'(?!\w)', folded) and len(key) > best_len:
+                best, best_len = name, len(key)
+        return best
+
+    def _known_names(self) -> Tuple[List[str], List[str]]:
+        accounts = [row[0] for row in self.db.query(AccountModel.name).filter(AccountModel.archived_at.is_(None)).all() if row[0]]
+        people = [row[0] for row in self.db.query(PersonModel.name).all() if row[0]]
+        return accounts, people
+
+    def extract_entities_fallback(self, query: str) -> Dict:
+        """Deterministic extraction without a model: known account and person names found in the question."""
+        accounts, people = self._known_names()
+        return {"account": self._match_names(query, accounts), "person": self._match_names(query, people), "date_from": None, "date_to": None, "source": "names"}
+
+    def extract_entities(self, query: str, use_llm: bool = True) -> Dict:
+        """
+        Account, person and date range of a question, in any language.
+
+        A small Ollama call with a JSON schema reads the question (it sees only the known names, and what it
+        returns is checked against them). When Ollama is down, answers badly or ``use_llm`` is False, the
+        deterministic name matching of ``extract_entities_fallback`` is used.
 
         Returns:
-            Query type: 'metadata', 'content', or 'hybrid'
+            {"account": str|None, "person": str|None, "date_from": 'YYYY-MM-DD'|None, "date_to": ...|None, "source": 'llm'|'names'}
         """
-        query_lower = query.lower()
+        fallback = self.extract_entities_fallback(query)
+        if not use_llm:
+            return fallback
+        accounts, people = self._known_names()
+        try:
+            from datetime import date
+            from app.services.ollama_service import OllamaService
+            schema = {
+                "type": "object",
+                "properties": {
+                    "account": {"type": ["string", "null"]},
+                    "person": {"type": ["string", "null"]},
+                    "date_from": {"type": ["string", "null"]},
+                    "date_to": {"type": ["string", "null"]},
+                },
+                "required": ["account", "person", "date_from", "date_to"],
+            }
+            prompt = (
+                "Read the question (any language) and extract what it is about. Reply with JSON only.\n"
+                "- account: the exact name from the account list that the question is about, else null\n"
+                "- person: the exact name from the people list that the question is about, else null\n"
+                "- date_from, date_to: the period the question restricts to as YYYY-MM-DD, else null\n"
+                f"Today is {date.today().isoformat()}.\n"
+                f"Accounts: {json.dumps(accounts[:300], ensure_ascii=False)}\n"
+                f"People: {json.dumps(people[:300], ensure_ascii=False)}\n"
+                f"Question: {query}\nJSON:"
+            )
+            data = OllamaService().generate_json(prompt, schema)
+            if not isinstance(data, dict):
+                raise ValueError("not an object")
+        except Exception as exc:  # Ollama down, timeout, bad JSON: fall back
+            logger.info("Entity extraction by model failed, using name matching: %s", exc)
+            return fallback
 
-        # Metadata query patterns
-        metadata_patterns = [
-            r'who\s+(works|is assigned|is part)',
-            r'which\s+(persons|people|team members)',
-            r'who\s+(was|is)\s+(the|a)',
-            r'show\s+me\s+all\s+(accounts|persons)',
-            r'what\s+(tags|persons|accounts)',
-        ]
+        def _valid_date(value) -> Optional[str]:
+            if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value.strip()):
+                return value.strip()
+            return None
 
-        # Content query patterns
-        content_patterns = [
-            r'summarize',
-            r'what\s+(were|are)\s+(the|main)',
-            r'find\s+notes\s+(related|about)',
-            r'discussions?\s+about',
-            r'action\s+items?',
-        ]
+        def _known(value, names: List[str]) -> Optional[str]:
+            if not isinstance(value, str) or not value.strip():
+                return None
+            return next((n for n in names if self._fold(n) == self._fold(value).strip()), None)
 
-        # Check for metadata patterns
-        has_metadata = any(re.search(pattern, query_lower) for pattern in metadata_patterns)
-
-        # Check for content patterns
-        has_content = any(re.search(pattern, query_lower) for pattern in content_patterns)
-
-        # Check for account name (indicates metadata query)
-        has_account = bool(re.search(r'account\s+([A-Z][A-Z0-9\s]+)', query, re.IGNORECASE))
-
-        if has_metadata or has_account:
-            if has_content:
-                return 'hybrid'
-            return 'metadata'
-        elif has_content:
-            return 'content'
-        else:
-            # Default to hybrid for ambiguous queries
-            return 'hybrid'
+        return {
+            "account": _known(data.get("account"), accounts) or fallback["account"],
+            "person": _known(data.get("person"), people) or fallback["person"],
+            "date_from": _valid_date(data.get("date_from")),
+            "date_to": _valid_date(data.get("date_to")),
+            "source": "llm",
+        }
 
     def extract_account_name(self, query: str) -> Optional[str]:
-        """Extract account name from query."""
-        match = re.search(r'account\s+([A-Z][A-Z0-9\s]+)', query, re.IGNORECASE)
-        if match:
-            return match.group(1).strip()
-        return None
+        """The known account named in the question (any language), or None."""
+        return self.extract_entities_fallback(query)["account"]
 
-    def process_metadata_query(self, query: str) -> Dict:
+    def process_metadata_query(self, query: str, account_name: Optional[str] = None) -> Dict:
         """
         Process metadata query using SQLite.
 
@@ -140,7 +195,7 @@ class QueryService:
             Query results with metadata
         """
         query_lower = query.lower()
-        account_name = self.extract_account_name(query)
+        account_name = account_name or self.extract_account_name(query)
 
         # Find account if mentioned
         account = None
@@ -540,26 +595,42 @@ class QueryService:
         Returns:
             Combined query results
         """
-        account_name = self.extract_account_name(query)
+        entities = self.extract_entities(query)
+        account_name = entities.get("account")
         account = None
         if account_name:
             account = (
                 self.db.query(AccountModel)
-                .filter(AccountModel.name.ilike(f"%{account_name}%"))
+                .filter(AccountModel.name == account_name)
                 .first()
             )
 
         # Get metadata
-        metadata_result = self.process_metadata_query(query)
+        metadata_result = self.process_metadata_query(query, account_name=account_name)
 
         # Get content
         content_result = self.process_content_query(query, account_id=account.id if account else None, include_archived=include_archived, include_private=include_private)
+        self._apply_period(content_result, entities.get("date_from"), entities.get("date_to"))
 
         return {
             "type": "hybrid",
             "metadata": metadata_result,
             "content": content_result,
         }
+
+    @staticmethod
+    def _apply_period(content_result: Dict, date_from: Optional[str], date_to: Optional[str]) -> None:
+        """Keep the retrieved notes created inside the period the question names. A period that matches nothing is ignored."""
+        results = content_result.get("results")
+        if not results or not (date_from or date_to):
+            return
+        kept = []
+        for r in results:
+            day = str(r.get("created_at") or "")[:10]
+            if day and (not date_from or day >= date_from) and (not date_to or day <= date_to):
+                kept.append(r)
+        if kept:
+            content_result["results"] = kept
 
     def format_context_for_ollama(self, query_result: Dict) -> str:
         """
@@ -595,7 +666,7 @@ class QueryService:
             if query_result.get("results"):
                 context_parts.append("Relevant Notes:")
                 for note in query_result["results"]:
-                    context_parts.append(f"[Note] {note['title']}")
+                    context_parts.append(f"[Note {note['note_id']}] {note['title']}" if note.get("note_id") else f"[Note] {note['title']}")
                     if note.get("chunk_index") is not None:
                         context_parts.append(f"Chunk: {note['chunk_index']}")
                     context_parts.append(f"Account: {note['account_name']}")

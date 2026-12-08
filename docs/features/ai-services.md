@@ -30,7 +30,15 @@ In the note editor:
 1. Open the chat from the notes list of an account (the chat button), or tick *Search all accounts*.
 2. Ask in your own words, for example *What did Bluefield Energy say about the smart meter rollout?*
 3. The answer is based on the notes that fit the question best. **Sources** under the answer list them; click one to open the note.
-4. Use **Time period** to search only notes created in a period: *All time*, *Last week*, *Last month*, *Last 3 months* or *Custom…*. The row shows how many notes that is.
+4. Ask in German or English (or any language). The chat finds the account, person and period you mean from the question itself, and the answer comes in the language you asked in.
+5. Use **Time period** to search only notes created in a period: *All time*, *Last week*, *Last month*, *Last 3 months* or *Custom…*. The row shows how many notes that is.
+
+What the chat does when it cannot answer well:
+
+- **Nothing found.** If no note fits the question, it says so (in the language of the question) and does not ask the model, so it cannot make something up.
+- **Wrong note numbers are removed.** If the answer points to a note as `[Note 12]` that was not among the notes it read, that marker is dropped.
+- **Force a language.** Normally the answer follows the question. To always answer in German or English, set the environment variable `BUBLEX_ANSWER_LANGUAGE` to `de` or `en`, or send `answer_language` with the request.
+- **Model offline.** Finding the account in your question then works by matching the names of your accounts and people; the answer itself still needs Ollama.
 
 ### Draft a follow-up activity
 
@@ -73,3 +81,17 @@ By default every feature writes with the local Ollama model from [Settings → A
 - `GET/PUT /api/ai-settings/feature-models` reads and sets the model per feature.
 - Feature flag `ai_external_features` (*External models for AI features*), default off. Provider choices are stored in a private file on this computer, not in the database.
 - Provider routing has no MCP tool on purpose.
+- `POST /api/ai/chat` accepts `answer_language` (`de` / `en`, optional); `debug_info.dropped_citations` lists removed note numbers.
+
+### Measuring retrieval (developers)
+
+`backend/scripts/eval_retrieval.py` runs 46 golden questions (German and English, `backend/scripts/eval_retrieval_golden.json`) against the Example data and prints recall@5 and MRR per language, plus the misses. Run it after changing chunking, embeddings, thresholds or routing, on the demo instance only (it needs Ollama and the embedded Example notes):
+
+```
+scripts/demo/run_demo.sh fresh
+cd backend
+DATABASE_URL=sqlite:///$TMPDIR/bublex-demo/notes.db MILVUS_DATA_PATH=$TMPDIR/bublex-demo/milvus \
+  HOME=$TMPDIR/bublex-demo/home ./venv/bin/python -m scripts.eval_retrieval [--no-llm] [--json result.json]
+```
+
+It is not part of the normal test run; `test_ai_routing.py` only checks the harness itself with a fake embedder.

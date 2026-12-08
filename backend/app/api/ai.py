@@ -36,6 +36,9 @@ Language Detection:
     detect_language() function checks for German patterns:
     - Common German words (der, die, das, und, etc.)
     - German-specific characters (ä, ö, ü, ß)
+    The chat no longer uses it to choose the answer language (the model follows the question; see
+    services/rag_guard.py); it only picks the language of the fixed "found nothing" sentence and of the
+    German/English prompts of rewrite, title and note summaries.
 
 Related Files:
     - app/services/ollama_service.py: Ollama API client
@@ -57,6 +60,7 @@ from app.services.milvus_service import MilvusService
 from app.services.ollama_service import OllamaService
 from app.services.text_generation import TextGenerationError, complete, model_used
 from app.services.query_service import QueryService
+from app.services.rag_guard import LANGUAGE_INSTRUCTION, answer_language, check_citations, no_context_answer
 
 
 def detect_language(text: str) -> str:
@@ -120,6 +124,7 @@ class ChatRequest(BaseModel):
     selected_note_ids: Optional[List[int]] = None  # Specific note IDs to filter by
     include_archived: bool = False  # Include archived notes (default: False)
     include_private: bool = False  # Allow personal accounts in answers across accounts (default: False)
+    answer_language: Optional[str] = None  # 'de' or 'en' forces the answer language; unset = the language of the question
 
 
 class Citation(BaseModel):
@@ -405,10 +410,11 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         # Format context
         context = query_service.format_context_for_ollama(query_result)
         
-        # Validate context has actual content before calling LLM
+        # No-context path: nothing retrieved -> a fixed answer in the question's language, the model is not called.
         if not context or len(context.strip()) < 50:
+            forced = answer_language(request.answer_language)
             return ChatResponse(
-                response="No notes found matching your query. Try different search terms or check if notes exist for this account.",
+                response=no_context_answer(forced or detect_language(request.message)),
                 milvus_titles=[],
                 milvus_sources=[],
                 debug_info={
@@ -421,7 +427,7 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
                     "error": "No context found",
                 }
             )
-        
+
         people_from_sources: List[str] = []
         opportunities_from_sources: List[str] = []
         tags_from_sources: List[str] = []
@@ -467,13 +473,13 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
             unique_people = sorted(set(people_from_sources))
             context = f"{context}\n\nPeople Mentioned: {', '.join(unique_people)}"
 
-        # Detect language from user query
-        detected_lang = detect_language(request.message)
-        lang_instruction = "Antworte auf Deutsch." if detected_lang == 'de' else "Respond in English."
+        # The model answers in the language of the question; only an explicit override forces one.
+        forced_lang = answer_language(request.answer_language)
+        lang_prefix = f"{LANGUAGE_INSTRUCTION[forced_lang]}\n\n" if forced_lang else ""
 
         # Get AI response using specified model or default, passing classification
         response = complete(
-            f"{lang_instruction}\n\n{request.message}",
+            f"{lang_prefix}{request.message}",
             feature="chat",
             context=context,
             model=request.model,
@@ -516,6 +522,11 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
             ],
         )
 
+        # Citation check: a [Note N] marker must point to a note that was retrieved.
+        response, dropped_citations = check_citations(
+            response, [r.get("note_id") for r in (milvus_results or [])]
+        )
+
         if milvus_sources:
             response = (
                 f"{response}\n\n##### Sources\n"
@@ -550,6 +561,7 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
             "context_length": len(context),
             "results_count": len(unique_note_ids),
             "has_context": bool(context and len(context.strip()) > 50),
+            "dropped_citations": dropped_citations,
         }
         
         return ChatResponse(
