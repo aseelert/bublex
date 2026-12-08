@@ -49,6 +49,7 @@ FEATURES: Dict[str, Dict[str, str]] = {
     "week_review": {"label": "Week in review", "description": "The short 'my week' paragraph of the week in review (Manager report)."},
     "account_ask": {"label": "Ask about the account", "description": "Questions about an account in the account overview."},
     "account_brief": {"label": "Account brief", "description": "One-page brief before a meeting: situation, questions to ask and watch-outs."},
+    "meeting_summary": {"label": "Meeting minutes", "description": "Minutes (summary, decisions, next steps) written from a recorded and transcribed meeting."},
     "prompt_critique": {"label": "Prompt critique", "description": "Reviews a prompt in the prompt editor."},
 }
 

@@ -12,14 +12,18 @@
  *   speech model is missing the button explains what to install (nothing is downloaded automatically).
  * - The recording is discarded after transcription unless "Keep the audio file" is ticked.
  * - "Summarize afterwards" runs the existing AI summary on the note; the result is shown here.
+ * - "Write meeting minutes" asks the local model (AI feature `meeting_summary`, model pill) for summary, decisions and
+ *   next steps of the transcript; the user adds them to the note text with one click. Works for new notes too.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, Mic, RefreshCw, Square, X } from 'lucide-react';
-import { getVoiceStatus, transcribeRecording, summarizeNote } from '../../services/api';
+import { getVoiceStatus, transcribeRecording, summarizeNote, summarizeMeeting } from '../../services/api';
 import type { VoiceTranscription } from '../../services/api';
 import type { VoiceStatus } from '../../types';
 import { extensionForMime, formatDuration, pickRecorderMimeType, recorderAvailability, voiceErrorMessage } from './voiceUtils';
 import BxSelect from '../common/BxSelect';
+import AiBubbles from '../common/AiBubbles';
+import AiModelPill from '../common/AiModelPill';
 import { floatingLayerOpen, isOutside } from '../../utils/floatingLayer';
 
 const MAX_SECONDS = 60 * 60; // stop automatically after an hour
@@ -55,6 +59,9 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VoiceTranscription | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
+  const [minutesWanted, setMinutesWanted] = useState(false);
+  const [minutes, setMinutes] = useState<string | null>(null);
+  const [writingMinutes, setWritingMinutes] = useState(false);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -79,8 +86,8 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
 
   // bubble variant: the popover opens by itself when there is something to read, closes on an outside click
   useEffect(() => {
-    if (result || summary || error) setOpen(true);
-  }, [result, summary, error]);
+    if (result || summary || error || minutes || writingMinutes) setOpen(true);
+  }, [result, summary, error, minutes, writingMinutes]);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => { if (isOutside(rootRef.current, e.target)) setOpen(false); };
@@ -127,6 +134,16 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
         setResult(done);
         if (noteId === null || insertText) callbacks.current.onInsertText?.(done.text);
         if (done.attachment || done.audio_attachment) callbacks.current.onTranscribed();
+        if (minutesWanted) {
+          setWritingMinutes(true);
+          try {
+            setMinutes((await summarizeMeeting(done.text, language || undefined)).summary);
+          } catch (e) {
+            setError(`The text was transcribed, but the meeting minutes failed: ${voiceErrorMessage(e)}`);
+          } finally {
+            setWritingMinutes(false);
+          }
+        }
         if (summarize && noteId !== null) {
           try {
             setSummary((await summarizeNote(noteId, accountId)).summary);
@@ -140,13 +157,14 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
         setPhase('idle');
       }
     },
-    [accountId, attachFile, insertText, keepAudio, language, noteId, stopTimerAndStream, summarize],
+    [accountId, attachFile, insertText, keepAudio, language, minutesWanted, noteId, stopTimerAndStream, summarize],
   );
 
   const start = async () => {
     setError(null);
     setResult(null);
     setSummary(null);
+    setMinutes(null);
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = media;
@@ -225,6 +243,7 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
                 <option value="en">English</option>
               </BxSelect>
             </label>
+            <label className="bxe-pop-check"><input type="checkbox" checked={minutesWanted} disabled={phase !== 'idle'} onChange={(e) => setMinutesWanted(e.target.checked)} /> Write meeting minutes</label>
             {noteId !== null ? (
               <>
                 <label className="bxe-pop-check"><input type="checkbox" checked={insertText} disabled={phase !== 'idle'} onChange={(e) => setInsertText(e.target.checked)} /> Add the text to the note</label>
@@ -242,6 +261,15 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
                 <b>{noteId === null || insertText ? 'Added to the note text' : 'Transcribed'}</b>
                 {result.attachment && <> · saved as <i>{result.attachment.original_filename}</i></>}
                 <p className="bxe-pop-text">{result.text}</p>
+              </div>
+            )}
+            {minutesWanted && <p className="bxe-pop-note"><AiModelPill feature="meeting_summary" /></p>}
+            {writingMinutes && <AiBubbles variant="field" label="Writing the meeting minutes" />}
+            {minutes && (
+              <div data-testid="voice-minutes" className="bxe-pop-note">
+                <b>Meeting minutes</b>
+                <p className="bxe-pop-text">{minutes}</p>
+                <button type="button" className="bxe-btn" onClick={() => { callbacks.current.onInsertText?.(`## Meeting minutes\n\n${minutes}`); setMinutes(null); }}>Add to the note</button>
               </div>
             )}
             {summary && (
@@ -360,6 +388,10 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
             </label>
           </>
         )}
+        <label className="inline-flex items-center gap-1 text-apple-gray-700 cursor-pointer">
+          <input type="checkbox" checked={minutesWanted} disabled={phase !== 'idle'} onChange={(e) => setMinutesWanted(e.target.checked)} /> Write meeting minutes
+        </label>
+        {minutesWanted && <AiModelPill feature="meeting_summary" />}
         {noteId === null && <span className="text-apple-gray-500">The text is added to the note.</span>}
       </div>
 
@@ -385,6 +417,14 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
             {noteId !== null && insertText ? ' Save the note to keep the text.' : ''}
           </p>
           <p className="whitespace-pre-wrap text-apple-gray-800 line-clamp-5">{result.text}</p>
+        </div>
+      )}
+      {writingMinutes && <AiBubbles variant="field" label="Writing the meeting minutes" />}
+      {minutes && (
+        <div className="mt-2" data-testid="voice-minutes">
+          <p className="font-medium text-apple-gray-700">Meeting minutes (local model, not saved until you add them to the note and save)</p>
+          <p className="whitespace-pre-wrap text-apple-gray-800">{minutes}</p>
+          <button type="button" className="mt-1 px-2 py-1 text-xs font-semibold border border-apple-gray-300 rounded-md hover:bg-apple-gray-100" onClick={() => { callbacks.current.onInsertText?.(`## Meeting minutes\n\n${minutes}`); setMinutes(null); }}>Add to the note</button>
         </div>
       )}
       {summary && (
