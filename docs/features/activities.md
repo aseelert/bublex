@@ -123,6 +123,10 @@ To find every promise in a note at once, use [Promises](promises.md).
 - Archiving does not change *Updated*, so an archived old activity does not look new in the [Manager report](manager-report.md).
 - The account page and the account panel show **You owe / They owe** and a *Waiting on customer* filter, see [Promises](promises.md).
 
+## Keyboard
+
+Click an activity or `Tab` into the list, then `j` / `k` move the highlight, `Enter` opens the activity and `e` edits it. `Cmd/Ctrl+K` offers **New activity**. All shortcuts: press `?`, or see [Home and workspace](workspace-layouts.md#command-palette-and-keyboard-shortcuts).
+
 ## For API and MCP users
 
 - `GET /api/action-items` with `assigned_person_id=3` or `person_ids=3,4` (any of them), `include_archived=true` or `archived=true`. `PUT /api/action-items/{id}/archive` and `/unarchive`, or `is_archived` on update.

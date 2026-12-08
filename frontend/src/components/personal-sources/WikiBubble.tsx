@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
+import { useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { useIsActiveTab } from '../../contexts/PageTabsContext';
+import { useHotkey } from '../../hooks/useHotkeys';
 import { Link } from 'react-router-dom';
 import { BookOpen, Check, RefreshCw, Search, Settings as SettingsIcon } from 'lucide-react';
 import type { PersonalSourcesStatus, WikiPage as WikiPageData, WikiPageRef } from '../../services/api';
@@ -57,23 +58,12 @@ export default function WikiBubble(p: WikiBubbleProps) {
   const counts = useMemo(() => countByKind(shown), [shown]);
   const rows = useMemo(() => filterByKind(shown, kind), [shown, kind]);
 
-  // "/" jumps to the search, like on the other Bubble pages (unless the user is typing somewhere).
-  // A page kept open in a background tab must not react to the shortcuts of the current page
+  // "/" jumps to the search, like on the other pages (shortcut registry; a page in a background tab does not react)
   const tabActive = useIsActiveTab();
-  const tabActiveRef = useRef(tabActive);
-  tabActiveRef.current = tabActive;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!tabActiveRef.current) return;
-      const t = e.target as HTMLElement | null;
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
-      e.preventDefault();
-      search.current?.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useHotkey({
+    combo: '/', description: 'Focus the search field', group: 'This page', scope: 'page', enabled: tabActive,
+    handler: () => { search.current?.focus(); },
+  });
 
   const wiki = p.status?.wiki;
   const synced = p.status?.documents?.updated_at;

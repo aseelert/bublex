@@ -179,6 +179,7 @@ function CompactNoteCard({
 
   return (
     <div
+      data-hotkey-item data-item-id={note.id}
       className={`note-card${isSelected ? ' is-selected' : ''}`}
       style={accountBrandColor ? ({ ['--acct' as string]: accountBrandColor } as React.CSSProperties) : undefined}
     >

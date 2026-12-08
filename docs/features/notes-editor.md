@@ -106,7 +106,7 @@ The editor opens full-window, with one top bar for everything.
 | `Cmd/Ctrl+Enter` | Save |
 | Paste a URL over selected text | Turns the text into a link |
 
-The activity editor and the prompt editors use the same keys.
+The activity editor and the prompt editors use the same keys. App-wide shortcuts (command palette, `?`, `/`, `j` / `k`) are described in [Home and workspace](workspace-layouts.md#command-palette-and-keyboard-shortcuts); in the notes list, `j` / `k` move, `Enter` opens and `e` edits the highlighted note.
 
 ### People and customer contacts on a note
 

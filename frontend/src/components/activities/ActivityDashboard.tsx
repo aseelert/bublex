@@ -1,7 +1,9 @@
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { useListHotkeys } from '../../hooks/useListHotkeys';
+import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import { showUndoToast } from '../common/UndoToast';
 import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { useLayoutContext } from '../../contexts/LayoutContext';
@@ -152,6 +154,17 @@ function ActivityDashboard() {
   const [returnNoteId, setReturnNoteId] = useState<string | null>(null);
   const [returnAccountId, setReturnAccountId] = useState<string | null>(null);
 
+  // `?new=1&account=ID` (command palette: New activity) opens an empty editor for that account
+  const [newDraftAccount, setNewDraftAccount] = useState<number | null>(null);
+  useEffect(() => {
+    if (searchParams.get('new') !== '1') return;
+    const acc = parseInt(searchParams.get('account') || '', 10);
+    setNewDraftAccount(Number.isNaN(acc) ? null : acc);
+    setEditingItem(null);
+    setShowEditor(true);
+    setSearchParams({}, { replace: true });
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Check for edit parameter in URL and open editor
   useEffect(() => {
     const editId = searchParams.get('edit');
@@ -300,6 +313,16 @@ function ActivityDashboard() {
     setViewingId(item.id);
   };
 
+  // List shortcuts: j / k move, Enter opens, e edits (while the list has the focus); n starts a new activity
+  const listRef = useRef<HTMLDivElement>(null);
+  const tabActive = useIsActiveTab();
+  useListHotkeys(listRef, {
+    label: 'activities',
+    enabled: tabActive,
+    onOpen: (id) => setViewingId(id),
+    onEdit: (id) => { const it = actionItems.find((i) => i.id === id); if (it) { setEditingItem(it); setViewingId(null); setShowEditor(true); } },
+  }, [actionItems]);
+
   // Activities of personal accounts (only listed with "Include private") sit in their own box in every group
   const personalIds = useMemo(() => new Set(accounts.filter((a) => a.is_personal).map((a) => a.id)), [accounts]);
   const isPersonalAccount = useCallback((id: number) => personalIds.has(id), [personalIds]);
@@ -330,6 +353,7 @@ function ActivityDashboard() {
 
   // After the editor closes, show the activity that was saved or edited in read mode again.
   const closeEditor = () => {
+    setNewDraftAccount(null);
     const target = savedId ?? editingItem?.id ?? null;
     setShowEditor(false);
     setEditingItem(null);
@@ -683,6 +707,7 @@ function ActivityDashboard() {
         </div>
 
         {/* Results */}
+        <div ref={listRef} tabIndex={-1} data-hotkey-list aria-label="Activities" className="outline-none">
         {viewMode === 'kanban' ? (
           <KanbanBoard
             actionItems={filteredItems}
@@ -769,6 +794,7 @@ function ActivityDashboard() {
             })}
           </div>
         )}
+        </div>
 
         {filteredItems.length === 0 && (
           <div className="text-center py-16 bg-surface rounded-xl border border-dashed border-apple-gray-300">
@@ -801,6 +827,7 @@ function ActivityDashboard() {
       {showEditor && (
         <ActionItemEditor
           item={editingItem}
+          draft={!editingItem && newDraftAccount ? { title: '', account_id: newDraftAccount, note_ids: [], assigned_person_ids: [], customer_ids: [], ai_generated: false } : null}
           accounts={accounts}
           defaultStatus={newStatus}
           onSave={handleSave}

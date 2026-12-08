@@ -7,6 +7,8 @@ import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import type { SearchResult, Account, MeetingType } from '../../types';
 import TopNav from '../common/TopNav';
+import { useHotkey } from '../../hooks/useHotkeys';
+import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import AccountPickerModal from '../common/AccountPickerModal';
 import { searchDate, searchTextHtml } from '../../utils/search/searchHighlight';
 import { getAccountBrand } from '../../utils/account';
@@ -119,19 +121,12 @@ function SearchView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
-  // "/" jumps to the search field from anywhere on the page.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
-      e.preventDefault();
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  // "/" jumps to the search field (shortcut registry; ignored while typing)
+  const tabActive = useIsActiveTab();
+  useHotkey({
+    combo: '/', description: 'Focus the search field', group: 'This page', scope: 'page', enabled: tabActive,
+    handler: () => { inputRef.current?.focus(); inputRef.current?.select(); },
+  });
 
   const loadProductNames = async () => {
     try {
