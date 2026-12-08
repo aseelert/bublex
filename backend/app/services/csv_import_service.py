@@ -1,7 +1,8 @@
 """CSV import service for accounts and persons."""
 import csv
+import io
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -189,3 +190,138 @@ class CSVImportService:
         self.db.flush()  # Get the ID
         self.persons_cache[cache_key] = person
         return person, True
+
+
+# ---------------------------------------------------------------------------------------------
+# Mapping wizard: the user chooses which column is what before anything is written.
+# ---------------------------------------------------------------------------------------------
+
+MAX_PREVIEW_ROWS = 5
+TEXT_FIELDS = {"account": "Account name", "region": "Region", "city": "City", "address": "Address"}
+
+
+class MappingError(ValueError):
+    """The mapping or the file cannot be used (message is shown to the user)."""
+
+
+def decode_csv(data: bytes) -> str:
+    """Text of an uploaded CSV: UTF-8 (with or without BOM), else Windows-1252 (Excel exports)."""
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
+def read_table(text: str, delimiter: Optional[str] = None) -> Tuple[List[str], List[Dict[str, str]], str]:
+    """``(headers, rows, delimiter)``. The delimiter (, ; tab |) is detected when not given."""
+    sample = text[:4096]
+    if not delimiter:
+        try:
+            delimiter = csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
+        except csv.Error:
+            delimiter = ","
+    reader = csv.DictReader(io.StringIO(text, newline=""), delimiter=delimiter)
+    headers = [h.strip() for h in (reader.fieldnames or []) if h is not None and h.strip()]
+    if not headers:
+        raise MappingError("The file has no header row")
+    rows = [{(k or "").strip(): (v or "").strip() for k, v in row.items() if k is not None} for row in reader]
+    return headers, rows, delimiter
+
+
+def suggest_mapping(headers: List[str]) -> Dict[str, Any]:
+    """Guess the mapping from the header names (the wizard shows it as a starting point)."""
+    lowered = {h: h.lower() for h in headers}
+
+    def find(*needles: str) -> Optional[str]:
+        return next((h for h, low in lowered.items() if any(n in low for n in needles)), None)
+
+    mapping: Dict[str, Any] = {
+        "account": find("account", "kunde", "customer", "company", "firma", "name"),
+        "region": find("region", "zuordnung"),
+        "city": find("city", "stadt", "ort"),
+        "address": find("address", "adresse", "street", "strasse", "straße"),
+        "people": {},
+    }
+    for header, role in CSVImportService.ROLE_MAPPING.items():
+        if header in headers:
+            mapping["people"][header] = role
+    return mapping
+
+
+def preview_csv(data: bytes, delimiter: Optional[str] = None) -> Dict[str, Any]:
+    headers, rows, used = read_table(decode_csv(data), delimiter)
+    return {
+        "headers": headers,
+        "delimiter": used,
+        "row_count": len(rows),
+        "sample": rows[:MAX_PREVIEW_ROWS],
+        "suggested": suggest_mapping(headers),
+        "fields": TEXT_FIELDS,
+    }
+
+
+def import_mapped(db: Session, data: bytes, mapping: Dict[str, Any], delimiter: Optional[str] = None,
+                  dry_run: bool = False) -> Dict[str, Any]:
+    """Import with an explicit mapping.
+
+    ``mapping``: ``{"account": <column>, "region"/"city"/"address": <column or null>, "people": {<column>: <role name>}}``.
+    Accounts are matched by name (existing ones are updated, only for mapped columns), people by name and role;
+    a person column that is empty or ``N.N.`` is skipped. ``dry_run`` reports what would be created and writes nothing.
+    """
+    headers, rows, _ = read_table(decode_csv(data), delimiter)
+    account_col = (mapping or {}).get("account")
+    if not account_col or account_col not in headers:
+        raise MappingError("Choose the column that holds the account name")
+    optional = {k: mapping.get(k) for k in ("region", "city", "address") if mapping.get(k)}
+    unknown = [c for c in list(optional.values()) + list((mapping.get("people") or {}).keys()) if c not in headers]
+    if unknown:
+        raise MappingError(f"Columns not in the file: {', '.join(sorted(set(unknown)))}")
+    people_cols = {c: (r or "").strip() for c, r in (mapping.get("people") or {}).items() if (r or "").strip()}
+
+    service = CSVImportService(db)
+    service._load_persons_cache()
+    stats = {"rows": 0, "skipped_rows": 0, "accounts_created": 0, "accounts_updated": 0, "persons_created": 0, "persons_updated": 0}
+    seen_accounts: set = set()
+    seen_people: set = set()
+    attrs = {"region": "regional_zuordnung", "city": "location_city", "address": "location_address"}
+    try:
+        for row in rows:
+            name = row.get(account_col, "").strip()
+            if not name or name.lower() == "total":
+                stats["skipped_rows"] += 1
+                continue
+            stats["rows"] += 1
+            account = db.query(Account).filter(Account.name == name).first()
+            if account is None:
+                account = Account(name=name)
+                db.add(account)
+                db.flush()
+                stats["accounts_created"] += 1
+            elif name not in seen_accounts:
+                stats["accounts_updated"] += 1
+            seen_accounts.add(name)
+            for key, column in optional.items():
+                value = row.get(column, "").strip()
+                if value:
+                    setattr(account, attrs[key], value)
+            team: List[Person] = list(account.assigned_persons)
+            for column, role in people_cols.items():
+                person_name = row.get(column, "").strip()
+                if not person_name or person_name.upper() == "N.N.":
+                    continue
+                person, created = service._get_or_create_person(person_name, role)
+                if (person_name, role) not in seen_people:
+                    seen_people.add((person_name, role))
+                    stats["persons_created" if created else "persons_updated"] += 1
+                if person not in team:
+                    team.append(person)
+            account.assigned_persons = team
+        if dry_run:
+            db.rollback()
+        else:
+            db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    stats["dry_run"] = dry_run
+    return stats

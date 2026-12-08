@@ -308,6 +308,9 @@ app.include_router(personal_sources.router, prefix=API_V1_PREFIX, tags=["persona
 app.include_router(linkedin.router, prefix=API_V1_PREFIX, tags=["linkedin"])
 app.include_router(cleanup.router, prefix=API_V1_PREFIX, tags=["cleanup"])
 app.include_router(attachment_storage.router, tags=["attachment-storage"])  # prefix /api/attachment-storage is on the router
+from app.api import merge as merge_api, data_export as data_export_api  # noqa: E402
+app.include_router(merge_api.router, prefix=API_V1_PREFIX, tags=["merge"])
+app.include_router(data_export_api.router, prefix=API_V1_PREFIX, tags=["data-export"])
 from app.api import week_review  # noqa: E402
 app.include_router(week_review.router, prefix=API_V1_PREFIX, tags=["week-review"])
 from app.api import product_heatmap  # noqa: E402

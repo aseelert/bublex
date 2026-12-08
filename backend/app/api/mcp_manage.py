@@ -2289,3 +2289,149 @@ MANAGE_HANDLERS = {
     "bublex_update_saved_view": _update_saved_view,
     "bublex_delete_saved_view": _delete_saved_view,
 }
+
+
+def _merge_records(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services.entity_merge import MergeError, merge_records
+
+    try:
+        return merge_records(
+            db, str(args.get("kind")), int(args["target_id"]), [int(i) for i in args["source_ids"]],
+            args.get("originals", "archive"), bool(args.get("dry_run", False)),
+        )
+    except MergeError as exc:
+        raise ValueError(exc.message) from exc
+
+
+def _find_merge_candidates(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services.entity_merge import MergeError, find_candidates
+
+    try:
+        return {"kind": args.get("kind"), "groups": find_candidates(db, str(args.get("kind")), bool(args.get("include_private")))}
+    except MergeError as exc:
+        raise ValueError(exc.message) from exc
+
+
+def _export_data(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services.data_export import ExportError, export_data
+
+    try:
+        result = export_data(db, str(args.get("kind")), str(args.get("format", "csv")), args.get("account_id"),
+                             bool(args.get("include_archived")), bool(args.get("include_private")))
+    except ExportError as exc:
+        raise ValueError(exc.message) from exc
+    return {k: result[k] for k in ("kind", "format", "filename", "count", "content")}
+
+
+def _csv_bytes(args: Dict[str, Any]) -> bytes:
+    text = args.get("csv_text")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("csv_text is required (the content of the CSV file)")
+    data = text.encode("utf-8")
+    if len(data) > 2 * 1024 * 1024:
+        raise ValueError("csv_text is larger than 2 MB")
+    return data
+
+
+def _preview_csv_import(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services.csv_import_service import MappingError, preview_csv
+
+    try:
+        return preview_csv(_csv_bytes(args), args.get("delimiter") or None)
+    except MappingError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def _import_csv(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services.csv_import_service import MappingError, import_mapped
+
+    mapping = args.get("mapping")
+    if not isinstance(mapping, dict):
+        raise ValueError("mapping is required: {account: <column>, region/city/address: <column>, people: {<column>: <role>}}")
+    try:
+        return import_mapped(db, _csv_bytes(args), mapping, args.get("delimiter") or None, bool(args.get("dry_run", False)))
+    except MappingError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+_MERGE_KIND = {"type": "string", "enum": ["person", "customer", "account"]}
+EXTRA_TOOLS: List[Dict[str, Any]] = [
+    {
+        "name": "bublex_find_merge_candidates",
+        "description": (
+            "Groups of active people, customer contacts or accounts that look like duplicates (same normalised name or e-mail; "
+            "same rules as bublex_check_duplicates). Read-only. Merge a group with bublex_merge_records."
+        ),
+        "inputSchema": _schema({"kind": _MERGE_KIND, "include_private": {"type": "boolean", "default": False}}, ["kind"]),
+    },
+    {
+        "name": "bublex_merge_records",
+        "description": (
+            "Merge duplicate people, customer contacts or accounts into one target. Everything on the sources moves to the target without "
+            "duplicating links it already has: people (team, note and activity assignments), customers (accounts, notes, activities, LinkedIn "
+            "contacts), accounts (notes, activities, opportunities, team, contacts, clusters, LinkedIn data; notes are re-indexed). Empty fields of "
+            "the target are filled from the sources. originals: 'archive' (default, restorable with bublex_restore), 'delete' (permanent) or 'keep'. "
+            "Always run with dry_run=true first and show the counts to the user. Personal and normal accounts cannot be mixed."
+        ),
+        "inputSchema": _schema(
+            {
+                "kind": _MERGE_KIND,
+                "target_id": _POSITIVE_ID,
+                "source_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 1, "maxItems": 20},
+                "originals": {"type": "string", "enum": ["archive", "delete", "keep"], "default": "archive"},
+                "dry_run": {"type": "boolean", "default": False},
+            },
+            ["kind", "target_id", "source_ids"],
+        ),
+    },
+    {
+        "name": "bublex_export_data",
+        "description": (
+            "Export notes or accounts as CSV, JSON or Markdown text (kind: notes | accounts; format: csv | json | md). Filter with account_id; "
+            "archived and personal accounts only with include_archived / include_private. Sensitive notes are placeholders only (no title, text, tags or people). "
+            "Read-only. For handing one account to another Bublex use bublex_export_account."
+        ),
+        "inputSchema": _schema(
+            {
+                "kind": {"type": "string", "enum": ["notes", "accounts"]},
+                "format": {"type": "string", "enum": ["csv", "json", "md"], "default": "csv"},
+                "account_id": _POSITIVE_ID,
+                "include_archived": {"type": "boolean", "default": False},
+                "include_private": {"type": "boolean", "default": False},
+            },
+            ["kind"],
+        ),
+    },
+    {
+        "name": "bublex_preview_csv_import",
+        "description": "Step 1 of the CSV import wizard: headers, detected delimiter, row count, first rows and a suggested column mapping of a CSV text. Read-only, writes nothing.",
+        "inputSchema": _schema({"csv_text": {"type": "string", "description": "Content of the CSV file (up to 2 MB)"}, "delimiter": {"type": "string", "maxLength": 1}}, ["csv_text"]),
+    },
+    {
+        "name": "bublex_import_csv",
+        "description": (
+            "Step 2 of the CSV import wizard: import accounts and their people with the column mapping chosen after bublex_preview_csv_import. "
+            "mapping = {account: <column>, region/city/address: <column or null>, people: {<column>: <role name>}}. Existing accounts (by name) and people "
+            "are updated, not duplicated; 'N.N.' and empty cells are skipped. Use dry_run=true to see the counts first."
+        ),
+        "inputSchema": _schema(
+            {
+                "csv_text": {"type": "string"},
+                "mapping": {"type": "object"},
+                "delimiter": {"type": "string", "maxLength": 1},
+                "dry_run": {"type": "boolean", "default": False},
+            },
+            ["csv_text", "mapping"],
+        ),
+    },
+]
+EXTRA_HANDLERS = {
+    "bublex_find_merge_candidates": _find_merge_candidates,
+    "bublex_merge_records": _merge_records,
+    "bublex_export_data": _export_data,
+    "bublex_preview_csv_import": _preview_csv_import,
+    "bublex_import_csv": _import_csv,
+}
+
+MANAGE_TOOLS.extend(EXTRA_TOOLS)
+MANAGE_HANDLERS.update(EXTRA_HANDLERS)

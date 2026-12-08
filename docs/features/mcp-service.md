@@ -173,6 +173,7 @@ Notes and activities show a short preview and names in compact results. Pass `co
 | E-mail | `bublex_import_email`, `bublex_get_email_capture_status`, `bublex_run_email_watcher` ([E-mail capture](email-capture.md)) |
 | Voice | `bublex_get_voice_status`, `bublex_transcribe_audio` ([Voice notes](voice-notes.md)) |
 | Attachment storage | `bublex_get_attachment_storage`, `bublex_update_attachment_storage` |
+| Merge, CSV, export | `bublex_find_merge_candidates`, `bublex_merge_records`, `bublex_export_data`, `bublex_preview_csv_import`, `bublex_import_csv` ([Merge, CSV import and data export](merge-import-export.md)) |
 | Account handover | `bublex_export_account`, `bublex_preview_account_import`, `bublex_import_account` (feature *Account export and import*, off by default) |
 | LinkedIn | `bublex_list/create/update/delete_linkedin_contact(s)`, `bublex_update_linkedin_contact_info`, `bublex_list/create/update/delete_linkedin_outreach(es)`, `bublex_get_linkedin_options`, `bublex_generate_linkedin_outreach` ([LinkedIn](linkedin-outreach.md)) |
 | My sources | `bublex_get_personal_sources`, `bublex_import_personal_sources`, `bublex_get_account_matches`, `bublex_get_presales_loop`, `bublex_get_account_wiki`, `bublex_get_account_brief`, `bublex_ask_account`, `bublex_get_account_news`, `bublex_list_playbooks`, `bublex_run_playbook`, `bublex_search_wiki`, `bublex_get_wiki_page`, `bublex_import_activities` ([My sources](personal-sources.md)) |
