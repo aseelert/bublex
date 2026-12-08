@@ -40,7 +40,8 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { Send, Bot, User, X, RefreshCw, ChevronDown, ChevronUp, Filter, Lock, FileText, Calendar } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
-import { chat, getOllamaStatus, listAccountNotes } from '../../services/api';
+import { chatStream, getOllamaStatus, listAccountNotes } from '../../services/api';
+import { isRequestCanceled, useCancelableRequest } from '../../hooks/useCancelableRequest';
 import type { OllamaStatus } from '../../types';
 import PromptSelector from '../common/PromptSelector';
 import { DateRangePicker, formatDateRangeDisplay } from '../common/DateRangePicker';
@@ -63,6 +64,10 @@ import AiBubbles from '../common/AiBubbles';
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  /** True while the answer is still being written (streamed text). */
+  streaming?: boolean;
+  /** Milliseconds until the first piece of the answer arrived. */
+  firstTokenMs?: number;
   milvusTitles?: string[];
   citations?: ChatCitation[];
   debugInfo?: {
@@ -94,6 +99,7 @@ function AIChat({ accountId, onClose }: AIChatProps) {
   const [useAllAccounts, setUseAllAccounts] = useState(false);
   const [includeArchived, setIncludeArchived] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatRequest = useCancelableRequest(); // closing the chat or asking again stops the running answer
   
   // Note filtering state
   const [showNoteFilter, setShowNoteFilter] = useState(false);
@@ -184,43 +190,55 @@ function AIChat({ accountId, onClose }: AIChatProps) {
     const isPartialSelection = !rangeActive && selectedNoteIds.length > 0 &&
                                selectedNoteIds.length < availableNotes.length;
 
+    const signal = chatRequest.start();
+    let streamed = false;
     try {
-      const response = await chat(
+      const { done: response, firstTokenMs } = await chatStream(
         userMessage,
         accountId,
         useAllAccounts,
-        true, // always use Milvus only
-        undefined, // no model sent: the `chat` feature route (Settings → AI → Models per feature) decides
         noteIdsToUse,
-        includeArchived
-      );
-      setMessages((prev) => [
-        ...prev,
+        includeArchived,
         {
-          role: 'assistant',
-          content: response.response,
-          milvusTitles: response.milvus_titles ?? [],
-          citations: response.citations ?? [],
-          debugInfo: response.debug_info,
-        },
-      ]);
-      
+          signal,
+          // no model sent: the `chat` feature route (Settings → AI → Models per feature) decides
+          onToken: (_piece, text) => {
+            setMessages((prev) => {
+              if (!streamed) { streamed = true; return [...prev, { role: 'assistant', content: text, streaming: true }]; }
+              const next = prev.slice();
+              next[next.length - 1] = { ...next[next.length - 1], content: text };
+              return next;
+            });
+          },
+        }
+      );
+      const finalMessage: Message = {
+        role: 'assistant',
+        content: response.response,
+        firstTokenMs: firstTokenMs ?? undefined,
+        milvusTitles: response.milvus_titles ?? [],
+        citations: response.citations ?? [],
+        debugInfo: response.debug_info,
+      };
+      setMessages((prev) => (streamed ? [...prev.slice(0, -1), finalMessage] : [...prev, finalMessage]));
+
       // Only reset note selection if it was a partial selection
       // Keep selection if all notes were selected (default RAG behavior)
       if (isPartialSelection) {
         setSelectedNoteIds(availableNotes.map(note => note.id)); // Reset to all notes
       }
     } catch (error) {
+      if (isRequestCanceled(error)) {
+        // stopped on purpose: drop the half-written answer
+        if (streamed) setMessages((prev) => prev.slice(0, -1));
+        return;
+      }
       console.error('Failed to get AI response:', error);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content: 'Sorry, I encountered an error. Please try again.',
-        },
-      ]);
+      const detail = error instanceof Error && error.message ? ` (${error.message})` : '';
+      const failed: Message = { role: 'assistant', content: `Sorry, I encountered an error${detail}. Please try again.` };
+      setMessages((prev) => (streamed ? [...prev.slice(0, -1), failed] : [...prev, failed]));
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   };
 
@@ -290,7 +308,7 @@ function AIChat({ accountId, onClose }: AIChatProps) {
         input={input}
         setInput={setInput}
         onSend={() => void handleSend()}
-        onClear={() => setMessages([])}
+        onClear={() => { chatRequest.cancel(); setLoading(false); setMessages([]); }}
         availableCount={availableNotes.length}
         rangeCount={notesInRange.length}
         filteredNotes={filteredNotes}
@@ -662,6 +680,9 @@ function AIChat({ accountId, onClose }: AIChatProps) {
                         </ul>
                       </div>
                     )}
+                    {message.firstTokenMs !== undefined && (
+                      <div className="mt-1 text-[10px] text-apple-gray-400">First words after {(message.firstTokenMs / 1000).toFixed(1)} s</div>
+                    )}
                     {message.debugInfo && message.debugInfo.results_count !== undefined && (
                       <div className="mt-2 pt-2 border-t border-apple-gray-200 text-[11px] text-apple-gray-600">
                         📊 {message.debugInfo.results_count} note(s) searched
@@ -681,7 +702,7 @@ function AIChat({ accountId, onClose }: AIChatProps) {
             )}
           </div>
         ))}
-        {loading && (
+        {loading && !messages[messages.length - 1]?.streaming && (
           <div className="flex gap-3 justify-start">
             <div className="flex-shrink-0 w-8 h-8 rounded-full bg-apple-blue-100 flex items-center justify-center">
               <Bot className="w-5 h-5 text-apple-blue-600" />

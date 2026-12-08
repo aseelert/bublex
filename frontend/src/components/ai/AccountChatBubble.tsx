@@ -34,6 +34,10 @@ import VoiceLanguageMenu from './VoiceLanguageMenu';
 export interface AccountChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** True while the answer is still being written. */
+  streaming?: boolean;
+  /** Milliseconds until the first piece of the answer arrived. */
+  firstTokenMs?: number;
   milvusTitles?: string[];
   citations?: ChatCitation[];
   debugInfo?: { has_context?: boolean; results_count?: number; query_type?: string; error?: string };
@@ -244,11 +248,12 @@ export default function AccountChatBubble(p: Props) {
               <button type="button" onClick={() => void copy(i, m.content)} aria-label="Copy answer" title="Copy answer">
                 {copied === i ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               </button>
+              {m.firstTokenMs !== undefined && <span title="Time until the first words of the answer">first words {(m.firstTokenMs / 1000).toFixed(1)} s</span>}
               {m.debugInfo?.results_count !== undefined && <span>{m.debugInfo.results_count} note{m.debugInfo.results_count === 1 ? '' : 's'} searched</span>}
             </div>
           </div>
         ))}
-        {p.loading && (
+        {p.loading && !p.messages[p.messages.length - 1]?.streaming && (
           <div className="bx-busy" role="status"><AiBubbles variant="field" label="Reading your notes…" /></div>
         )}
         <div ref={endRef} />

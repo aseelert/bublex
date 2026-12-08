@@ -3,6 +3,7 @@
  * Chat operations and context management
  */
 import { apiClient } from './client';
+import { postEventStream, type StreamHandlers, type StreamResult } from './stream';
 import type { ChatResponse, MilvusContextResponse, OllamaStatus, OllamaPullResponse } from '../../types';
 
 export const chat = async (
@@ -25,6 +26,24 @@ export const chat = async (
   });
   return response.data;
 };
+
+/** Same question as `chat`, streamed: `onToken` gets the raw text as it is written; the result is the full response. */
+export const chatStream = (
+  message: string,
+  accountId: number | undefined,
+  useAllNotes: boolean | undefined,
+  selectedNoteIds: number[] | undefined,
+  includeArchived: boolean | undefined,
+  handlers: StreamHandlers = {}
+): Promise<StreamResult<ChatResponse>> =>
+  postEventStream<ChatResponse>('/ai/chat/stream', {
+    message,
+    account_id: accountId,
+    use_all_notes: useAllNotes ?? false,
+    milvus_only: true,
+    selected_note_ids: selectedNoteIds || null,
+    include_archived: includeArchived ?? false,
+  }, handlers);
 
 export const listAccountNotes = async (accountId: number, includeArchived?: boolean): Promise<{
   notes: Array<{

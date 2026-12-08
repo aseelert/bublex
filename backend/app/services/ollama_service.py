@@ -48,8 +48,9 @@ Timeout:
     Default: 300 seconds (5 minutes) for long responses
     Configurable via OLLAMA_TIMEOUT environment variable
 """
+import json
 import httpx
-from typing import List, Optional
+from typing import Iterator, List, Optional
 
 from app.config import OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_EMBEDDING_MODEL, OLLAMA_TIMEOUT
 from app.services import ai_activity
@@ -346,6 +347,43 @@ class OllamaService:
                 response.raise_for_status()
                 result = response.json()
                 return result.get("response", "")
+        except httpx.HTTPError as e:
+            raise Exception(f"Error calling Ollama: {str(e)}")
+
+    def chat_stream(self, message: str, context: Optional[str] = None, model: Optional[str] = None,
+                    query_classification: Optional[str] = None) -> Iterator[str]:
+        """Like :meth:`chat`, but yields the answer token by token (Ollama ``stream: true``).
+
+        Closing the generator (client disconnected, new request) closes the HTTP stream to Ollama, which stops
+        the model. Errors raise ``Exception("Error calling Ollama: ...")`` like :meth:`chat`."""
+        chat_model = model or self.model
+        prompt = self.build_prompt(message, context, query_classification)
+        payload = {
+            "model": chat_model,
+            "prompt": prompt,
+            "stream": True,
+            "options": {"num_ctx": context_window(prompt)},
+        }
+        try:
+            with ai_activity.track("generate"), self._get_client() as client:
+                with client.stream("POST", "/api/generate", json=payload) as response:
+                    if response.status_code >= 400:
+                        response.read()
+                        response.raise_for_status()
+                    for line in response.iter_lines():
+                        if not line:
+                            continue
+                        try:
+                            part = json.loads(line)
+                        except ValueError:
+                            continue
+                        if part.get("error"):
+                            raise Exception(f"Error calling Ollama: {part['error']}")
+                        text = part.get("response") or ""
+                        if text:
+                            yield text
+                        if part.get("done"):
+                            break
         except httpx.HTTPError as e:
             raise Exception(f"Error calling Ollama: {str(e)}")
 

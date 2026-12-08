@@ -10,7 +10,7 @@ Bublex puts AI helpers right next to your notes: a summary of a note, a cleaner 
 ### Summarize a note
 
 1. Open a note and click **AI summary** (the sparkle; in the Bubble layout the speech bubble at the top of the note's tiles).
-2. The summary appears in the language of the note. While it is written, the button reads **Stop**: click it to cancel.
+2. The summary appears in the language of the note, word by word while the model writes it. Before the first word arrives the bubbles show that the model is working. While it is written, the button reads **Stop**: click it to cancel. Leaving the note also stops it.
 3. In the Bubble layout the enlarge button grows the summary in steps, up to a floating panel. **Esc** shrinks it.
 
 The summary also uses:
@@ -29,7 +29,7 @@ In the note editor:
 
 1. Open the chat from the notes list of an account (the chat button), or tick *Search all accounts*.
 2. Ask in your own words, for example *What did Bluefield Energy say about the smart meter rollout?*
-3. The answer is based on the notes that fit the question best. **Sources** under the answer list them; click one to open the note.
+3. The answer is written word by word as the model produces it; a small line under it tells how long the first words took. When it is finished, **Sources** appear. Closing the chat or clearing it stops the model. The answer is based on the notes that fit the question best. **Sources** under the answer list them; click one to open the note.
 4. Use **Time period** to search only notes created in a period: *All time*, *Last week*, *Last month*, *Last 3 months* or *Custom…*. The row shows how many notes that is.
 
 ### Draft a follow-up activity
@@ -66,10 +66,12 @@ By default every feature writes with the local Ollama model from [Settings → A
 - **The search index always stays local.** Embeddings and the attachment digests inside a summary are always made by Ollama.
 - **Every prompt is editable.** See [Prompts](../settings/prompts.md). The connection, models and the search index status are in [Settings → AI](../settings/ai-ollama.md).
 - Sensitive notes only give their title to related summaries, and their sources show a lock.
+- **Streaming.** With the local Ollama the chat and the note summary show the text while it is written. A feature you route to Claude or another provider answers in one piece, so its text appears at once. If the model cannot be reached, the error shows in place of the answer.
 
 ## For API and MCP users
 
 - AI endpoints live under `/api/ai/…`. When the chosen provider fails they answer `502`; `llm_model_used` names the model that wrote the text.
+- Streaming: `POST /api/ai/chat/stream` and `POST /api/ai/summarize-note/stream` take the same body as `POST /api/ai/chat` and `POST /api/ai/summarize-note` and answer with server-sent events: `token` (`{"t": "..."}`), then `done` (the same JSON the plain endpoint returns) or `error` (`{"detail", "status"}`). Closing the connection stops the model. The plain endpoints stay as they were.
 - `GET/PUT /api/ai-settings/feature-models` reads and sets the model per feature.
 - Feature flag `ai_external_features` (*External models for AI features*), default off. Provider choices are stored in a private file on this computer, not in the database.
 - Provider routing has no MCP tool on purpose.
