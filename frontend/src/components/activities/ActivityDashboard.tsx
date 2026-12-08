@@ -67,6 +67,7 @@ import { ARCHIVED_GROUP_KEY, GROUP_PAGE_SIZE, groupItems, isClosed, visibleItems
 import TopNav from '../common/TopNav';
 import { getAccountBrand } from '../../utils/account';
 import BxSelect from '../common/BxSelect';
+import { getString, appStorage } from '../../utils/storage';
 
 const UNASSIGNED_ID = -1;
 
@@ -117,7 +118,7 @@ function ActivityDashboard() {
 
   // Load filters from localStorage on mount
   useEffect(() => {
-    const savedFilters = localStorage.getItem('activityFilters');
+    const savedFilters = getString('activityFilters');
     if (savedFilters) {
       try {
         const parsed = JSON.parse(savedFilters);
@@ -138,7 +139,7 @@ function ActivityDashboard() {
   // Save filters to localStorage when they change (but not on initial mount)
   useEffect(() => {
     if (!filtersLoaded) return;
-    localStorage.setItem(
+    appStorage.setItem(
       'activityFilters',
       JSON.stringify({ filterAccountIds, filterPersonIds, filterStatuses, orderBy, viewMode, groupBy, showArchived })
     );

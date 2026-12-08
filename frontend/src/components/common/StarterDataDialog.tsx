@@ -5,10 +5,11 @@ import { getStarters, loadStarter } from '../../services/api';
 import type { StarterListing, StarterTemplate } from '../../types';
 import { STARTER_DISMISSED_KEY, describeCounts, needsPassword, passwordReady, shouldOfferStarter } from '../../utils/starter/starter';
 import { useEscapeClose } from '../../hooks/useDialogClose';
+import { appStorage } from '../../utils/storage';
 
 const readDismissed = (): boolean => {
   try {
-    return localStorage.getItem(STARTER_DISMISSED_KEY) === '1';
+    return appStorage.getItem(STARTER_DISMISSED_KEY) === '1';
   } catch {
     return false;
   }
@@ -41,7 +42,7 @@ function StarterDataDialog() {
 
   const dismiss = () => {
     try {
-      localStorage.setItem(STARTER_DISMISSED_KEY, '1');
+      appStorage.setItem(STARTER_DISMISSED_KEY, '1');
     } catch {
       /* private window: the dialog may show again, nothing is lost */
     }

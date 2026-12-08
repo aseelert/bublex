@@ -14,6 +14,7 @@ import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import {
   KEY_NUMBERS, accountSegments, deltaText, deltaTone, germanDate, meetingSegments, shiftWeeks, weekReviewText, type Segment,
 } from '../../utils/weekReview/weekReview';
+import { getString, setString } from '../../utils/storage';
 
 const PALETTE = ['var(--wr-c1)', 'var(--wr-c2)', 'var(--wr-c3)', 'var(--wr-c4)', 'var(--wr-c5)', 'var(--wr-c6)'];
 const OTHER_COLOUR = 'var(--wr-other)';
@@ -57,11 +58,11 @@ export default function WeekReviewCard({ onUseAsStart, busy }: Props) {
   const [error, setError] = useState<string | null>(null);
   // Remembered per browser: open by default, so the report area keeps its room once you fold it
   const [open, setOpenState] = useState<boolean>(() => {
-    try { return localStorage.getItem('bxWeekReviewOpen') !== '0'; } catch { return true; }
+    try { return getString('bxWeekReviewOpen') !== '0'; } catch { return true; }
   });
   const setOpen = (next: boolean | ((v: boolean) => boolean)) => setOpenState((v) => {
     const value = typeof next === 'function' ? next(v) : next;
-    try { localStorage.setItem('bxWeekReviewOpen', value ? '1' : '0'); } catch { /* ignore */ }
+    try { setString('bxWeekReviewOpen', value ? '1' : '0'); } catch { /* ignore */ }
     return value;
   });
   const [copied, setCopied] = useState(false);

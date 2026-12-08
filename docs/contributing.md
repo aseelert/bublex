@@ -49,6 +49,10 @@ A pull request is ready to merge when:
 !!! note "The built web interface is committed"
     `frontend/dist` is tracked and only rebuilt in dedicated pull requests. Do not include `dist` changes in a feature pull request. If you hit a conflict there, rebuild (`cd frontend && npm run build`) instead of editing the files.
 
+## Saved view settings in the browser
+
+The web interface keeps per-device view settings (notes order, layout, collapsed panels, filters) in the browser. Every window (browser, Mac app) has its own copy, so an old saved value could hide a new feature in one of them. All access therefore goes through `frontend/src/utils/storage.ts`: each key is registered with a `version` and an optional `migrate` step that runs once on the first load of a newer version, reads never throw (broken JSON, blocked storage, full disk fall back to the default or to memory), and `resetStaleView()` clears the view settings. Do not call `localStorage` directly (a test fails if you do); to change what a key holds, raise its version and add a migration with a test.
+
 ## Screenshots and demo data
 
 The screenshots in these docs come from a throw-away demo with made-up accounts and people, never from real data:

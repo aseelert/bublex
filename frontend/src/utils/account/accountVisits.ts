@@ -1,3 +1,4 @@
+import { appStorage } from '../storage';
 /**
  * Last visit per account, kept in the browser (localStorage `bxAccountVisits` = {accountId: iso}).
  * The "Since your last visit" card shows when the last visit is at least `MIN_DAYS_AWAY` days ago; a first visit
@@ -11,7 +12,7 @@ const DAY_MS = 86_400_000;
 
 export type VisitMap = Record<string, string>;
 
-export function readVisits(storage: Pick<Storage, 'getItem'> = localStorage): VisitMap {
+export function readVisits(storage: Pick<Storage, 'getItem'> = appStorage): VisitMap {
   try {
     const parsed = JSON.parse(storage.getItem(VISITS_KEY) || '{}');
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
@@ -25,7 +26,7 @@ export function lastVisit(accountId: number, storage?: Pick<Storage, 'getItem'>)
   return value && !Number.isNaN(Date.parse(value)) ? value : null;
 }
 
-export function recordVisit(accountId: number, now: Date = new Date(), storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): void {
+export function recordVisit(accountId: number, now: Date = new Date(), storage: Pick<Storage, 'getItem' | 'setItem'> = appStorage): void {
   try {
     storage.setItem(VISITS_KEY, JSON.stringify({ ...readVisits(storage), [String(accountId)]: now.toISOString() }));
   } catch {

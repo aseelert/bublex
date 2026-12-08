@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { getCleanup } from '../../services/api/cleanup.api';
 import { buildView, cleanupLabel, IGNORED_STORAGE_KEY, parseIgnored, summarise } from '../../utils/cleanup/cleanup';
+import { appStorage } from '../../utils/storage';
 
 export default function CleanupLink({ className = 'today-tool' }: { className?: string }) {
   const [count, setCount] = useState<number | null>(null);
@@ -16,7 +17,7 @@ export default function CleanupLink({ className = 'today-tool' }: { className?: 
       .then((data) => {
         if (!alive) return;
         let ignored = new Set<string>();
-        try { ignored = parseIgnored(window.localStorage.getItem(IGNORED_STORAGE_KEY)); } catch { /* no storage */ }
+        try { ignored = parseIgnored(appStorage.getItem(IGNORED_STORAGE_KEY)); } catch { /* no storage */ }
         setCount(summarise(buildView(data.groups, ignored, new Set(), false)).count);
       })
       .catch(() => { /* the link still works without a number */ });

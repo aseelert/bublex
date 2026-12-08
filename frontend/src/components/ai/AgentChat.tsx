@@ -46,6 +46,7 @@ import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useDraggableFab } from './useDraggableFab';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { DATA_CHANGED_EVENT, dataChangeFromSteps } from '../../utils/agent/dataChanged';
+import { getString, setString, appStorage } from '../../utils/storage';
 
 const SIZE_KEY = 'bublex.agent.size';
 const OPEN_KEY = 'bublex.agent.open';
@@ -85,15 +86,15 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const sizeKey = acct ? 'bublex.agent.account.size' : SIZE_KEY;
   const historyKey = acct ? `${HISTORY_KEY}.account.${accountId}` : HISTORY_KEY;
-  const [open, setOpen] = useState(() => acct || localStorage.getItem(OPEN_KEY) === '1');
-  const [size, setSize] = useState<AgentSize>(() => (localStorage.getItem(sizeKey) as AgentSize) || 'compact');
+  const [open, setOpen] = useState(() => acct || appStorage.getItem(OPEN_KEY) === '1');
+  const [size, setSize] = useState<AgentSize>(() => (appStorage.getItem(sizeKey) as AgentSize) || 'compact');
   const [view, setView] = useState<'chat' | 'settings' | 'history'>('chat');
-  const [history, setHistory] = useState<Conversation[]>(() => loadHistory(localStorage, historyKey));
+  const [history, setHistory] = useState<Conversation[]>(() => loadHistory(appStorage, historyKey));
   const [conversationId, setConversationId] = useState<string>(() => newConversation().id);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<CustomerCandidate[]>([]);
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
-  const [selection, setSelection] = useState<string>(() => localStorage.getItem(SELECTION_KEY) || '');
+  const [selection, setSelection] = useState<string>(() => appStorage.getItem(SELECTION_KEY) || '');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [transcript, setTranscript] = useState<AgentTranscriptItem[]>([]);
   const [pending, setPending] = useState<AgentPending[] | null>(null);
@@ -140,7 +141,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
   const createdRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [filterText, setFilterText] = useState('');
-  const [voiceLanguage, setVoiceLanguage] = useState<string>(() => localStorage.getItem('bublex.agent.voiceLang') || '');
+  const [voiceLanguage, setVoiceLanguage] = useState<string>(() => getString('bublex.agent.voiceLang') || '');
   const voice = useVoiceInput((text) => { setInput((cur) => appendDictation(cur, text)); window.setTimeout(() => inputRef.current?.focus(), 0); }, voiceLanguage);
 
   // A failed check (backend busy or restarting) keeps the last known status, so the Bubbler and an open chat
@@ -187,7 +188,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
     window.addEventListener('bublex:account-bubbler', onAcct);
     return () => window.removeEventListener('bublex:account-bubbler', onAcct);
   }, [acct]);
-  useEffect(() => { if (!acct) localStorage.setItem(OPEN_KEY, open ? '1' : '0'); }, [open, acct]);
+  useEffect(() => { if (!acct) appStorage.setItem(OPEN_KEY, open ? '1' : '0'); }, [open, acct]);
   // The Account Bubbler moves left of My AI Bubbler while that one is open (styles/bubble/account-bubbler.css)
   useEffect(() => {
     if (acct) return undefined;
@@ -195,9 +196,9 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
     if (open) root.dataset.bubblerOpen = size; else delete root.dataset.bubblerOpen;
     return () => { delete root.dataset.bubblerOpen; };
   }, [open, size, acct]);
-  useEffect(() => { localStorage.setItem(sizeKey, size); }, [size, sizeKey]);
-  useEffect(() => { localStorage.setItem(SELECTION_KEY, selection); }, [selection]);
-  useEffect(() => { localStorage.setItem('bublex.agent.voiceLang', voiceLanguage); }, [voiceLanguage]);
+  useEffect(() => { appStorage.setItem(sizeKey, size); }, [size, sizeKey]);
+  useEffect(() => { appStorage.setItem(SELECTION_KEY, selection); }, [selection]);
+  useEffect(() => { setString('bublex.agent.voiceLang', voiceLanguage); }, [voiceLanguage]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [entries, busy, pending, liveSteps, open, view]);
   useEffect(() => () => activeRun.current?.controller.abort(), []);
   useEffect(() => {
@@ -211,7 +212,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
     if (entries.length === 0) return;
     setHistory((prev) => {
       const next = upsert(prev, { id: conversationId, title: '', createdAt: createdRef.current, updatedAt: 0, entries, transcript, pending, candidates });
-      saveHistory(next, localStorage, historyKey);
+      saveHistory(next, appStorage, historyKey);
       return next;
     });
   }, [entries, transcript, pending, candidates, conversationId, historyKey]);
@@ -487,7 +488,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                   </div>
                 ))}
                 {history.length > 0 && (
-                  <button disabled={busy} className="text-xs text-apple-gray-500 hover:text-red-600 disabled:opacity-40" onClick={() => { setHistory([]); saveHistory([], localStorage, historyKey); reset(); }}>Clear all history</button>
+                  <button disabled={busy} className="text-xs text-apple-gray-500 hover:text-red-600 disabled:opacity-40" onClick={() => { setHistory([]); saveHistory([], appStorage, historyKey); reset(); }}>Clear all history</button>
                 )}
               </div>
             </div>

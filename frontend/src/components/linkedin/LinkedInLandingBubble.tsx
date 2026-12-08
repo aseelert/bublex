@@ -22,6 +22,7 @@ import {
   type AccountShow, type AccountSort,
 } from './linkedinLogic';
 import BxSelect from '../common/BxSelect';
+import { appStorage } from '../../utils/storage';
 
 const LS_SORT = 'linkedinLandingSort';
 const LS_PERSON = 'bublex.linkedin.landingPerson';
@@ -36,7 +37,7 @@ export default function LinkedInLandingBubble() {
   const nameCls = useAccountNameClass();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<AccountSort>(() => {
-    const v = localStorage.getItem(LS_SORT);
+    const v = appStorage.getItem(LS_SORT);
     return v === 'contacts' || v === 'notstarted' ? v : 'recent';
   });
 
@@ -53,17 +54,17 @@ export default function LinkedInLandingBubble() {
     return () => { cancelled = true; };
   }, []);
 
-  const changeSort = (s: AccountSort) => { setSort(s); localStorage.setItem(LS_SORT, s); };
+  const changeSort = (s: AccountSort) => { setSort(s); appStorage.setItem(LS_SORT, s); };
   const [personId, setPersonId] = useState<number | null>(() => {
-    const v = Number(localStorage.getItem(LS_PERSON));
+    const v = Number(appStorage.getItem(LS_PERSON));
     return Number.isFinite(v) && v > 0 ? v : null;
   });
   const [show, setShow] = useState<AccountShow>(() => {
-    const v = localStorage.getItem(LS_SHOW);
+    const v = appStorage.getItem(LS_SHOW);
     return v === 'active' || v === 'empty' ? v : 'all';
   });
-  const changePerson = (id: number | null) => { setPersonId(id); if (id) localStorage.setItem(LS_PERSON, String(id)); else localStorage.removeItem(LS_PERSON); };
-  const changeShow = (v: AccountShow) => { setShow(v); localStorage.setItem(LS_SHOW, v); };
+  const changePerson = (id: number | null) => { setPersonId(id); if (id) appStorage.setItem(LS_PERSON, String(id)); else appStorage.removeItem(LS_PERSON); };
+  const changeShow = (v: AccountShow) => { setShow(v); appStorage.setItem(LS_SHOW, v); };
   const people = useMemo(() => teamPeople(accounts), [accounts]);
   // A remembered person who is no longer in any team falls back to everyone.
   const activePerson = personId != null && people.some(p => p.id === personId) ? personId : null;

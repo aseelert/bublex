@@ -1,4 +1,5 @@
 // Pure helpers, constants and the persisted rail state shape (moved verbatim from NoteInsightsRail.tsx).
+import { appStorage } from '../../../utils/storage';
 import { FileText, FileSpreadsheet, File as FileIcon } from 'lucide-react';
 import { type ActionItemStatus } from '../../../types';
 
@@ -19,7 +20,7 @@ export const LINK_TYPE_OPTIONS = ['related', 'follows', 'blocks', 'references', 
 
 export function loadState(): RailState {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = appStorage.getItem(LS_KEY);
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     return {

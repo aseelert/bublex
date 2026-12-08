@@ -30,6 +30,7 @@ import { appendDictation, nextSize } from '../../utils/agent/agentFormat';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import { formatDuration } from '../notes/voiceUtils';
 import VoiceLanguageMenu from './VoiceLanguageMenu';
+import { getString, setString } from '../../utils/storage';
 
 export interface AccountChatMessage {
   role: 'user' | 'assistant';
@@ -91,7 +92,7 @@ export default function AccountChatBubble(p: Props) {
   const [copied, setCopied] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [voiceLanguage, setVoiceLanguage] = useState<string>(() => localStorage.getItem('bublex.agent.voiceLang') || '');
+  const [voiceLanguage, setVoiceLanguage] = useState<string>(() => getString('bublex.agent.voiceLang') || '');
   const voice = useVoiceInput((text) => { p.setInput((cur) => appendDictation(cur, text)); window.setTimeout(() => inputRef.current?.focus(), 0); }, voiceLanguage);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [p.messages, p.loading]);
@@ -281,7 +282,7 @@ export default function AccountChatBubble(p: Props) {
                 {voice.phase === 'idle' && voice.availability === 'idle' && (
                   <VoiceLanguageMenu value={voiceLanguage} onChange={(value) => {
                     setVoiceLanguage(value);
-                    localStorage.setItem('bublex.agent.voiceLang', value);
+                    setString('bublex.agent.voiceLang', value);
                   }} />
                 )}
                 {voice.phase === 'recording' ? (

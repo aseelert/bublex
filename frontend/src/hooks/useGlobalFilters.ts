@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getPersons } from '../services/api';
+import { getString, setString } from '../utils/storage';
 
 interface GlobalFilters {
   techsalesId: number | null;
@@ -17,7 +18,7 @@ interface GlobalFilters {
 export function useGlobalFilters() {
   const [filters, setFilters] = useState<GlobalFilters>(() => {
     // Load from localStorage on mount
-    const saved = localStorage.getItem('globalFilters');
+    const saved = getString('globalFilters');
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -37,7 +38,7 @@ export function useGlobalFilters() {
 
   // Save to localStorage whenever filters change
   useEffect(() => {
-    localStorage.setItem('globalFilters', JSON.stringify(filters));
+    setString('globalFilters', JSON.stringify(filters));
   }, [filters]);
 
   // Load techsales name when techsalesId changes

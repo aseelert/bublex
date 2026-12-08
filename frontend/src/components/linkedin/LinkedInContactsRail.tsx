@@ -28,6 +28,7 @@ import {
 } from '../../services/api/linkedin.api';
 import ModalDialog from '../common/ModalDialog';
 import ContactInfoModal from './ContactInfoModal';
+import { appStorage } from '../../utils/storage';
 
 export const CONTACT_STATUS_META: Record<LinkedInContactStatus, { label: string; cls: string; activeCls: string; Icon: typeof Send }> = {
   sent: { label: 'Sent', cls: 'bg-blue-100 text-blue-700', activeCls: 'bg-blue-600 text-white', Icon: Send },
@@ -72,7 +73,7 @@ interface LinkedInContactsRailProps {
 function LinkedInContactsRail({
   accountId, contacts, accountCustomers, onContactsChange, onFollowUp,
 }: LinkedInContactsRailProps) {
-  const [collapsed, setCollapsed] = useState<boolean>(() => localStorage.getItem(LS_KEY) === 'collapsed');
+  const [collapsed, setCollapsed] = useState<boolean>(() => appStorage.getItem(LS_KEY) === 'collapsed');
   const [statusFilter, setStatusFilter] = useState<LinkedInContactStatus | null>(null);
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [adding, setAdding] = useState(false);
@@ -86,7 +87,7 @@ function LinkedInContactsRail({
 
   const setCollapsedPersist = (v: boolean) => {
     setCollapsed(v);
-    localStorage.setItem(LS_KEY, v ? 'collapsed' : 'open');
+    appStorage.setItem(LS_KEY, v ? 'collapsed' : 'open');
   };
 
   const counts = useMemo(() => {

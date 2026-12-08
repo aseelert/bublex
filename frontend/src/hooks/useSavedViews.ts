@@ -11,6 +11,7 @@ import {
 } from '../services/api/saved-views.api';
 import { LEGACY_PRESET_KEYS, parseLegacyPresets } from '../utils/savedViews';
 import { getErrorMessage } from '../utils/errorHandler';
+import { appStorage } from '../utils/storage';
 
 const IMPORTED_FLAG = 'savedViewsImported';
 
@@ -31,13 +32,13 @@ export function importLegacyPresetsOnce(): Promise<void> {
   // Shared so that two mounts at the same time (or React StrictMode in development) import once.
   legacyImport ??= (async () => {
     try {
-      if (localStorage.getItem(IMPORTED_FLAG) === 'true') return;
+      if (appStorage.getItem(IMPORTED_FLAG) === 'true') return;
       const drafts: SavedViewDraft[] = LEGACY_PRESET_KEYS.flatMap(({ key, scope }) =>
-        parseLegacyPresets(localStorage.getItem(key), scope),
+        parseLegacyPresets(appStorage.getItem(key), scope),
       );
       if (drafts.length > 0) await importSavedViews(drafts);
-      LEGACY_PRESET_KEYS.forEach(({ key }) => localStorage.removeItem(key));
-      localStorage.setItem(IMPORTED_FLAG, 'true');
+      LEGACY_PRESET_KEYS.forEach(({ key }) => appStorage.removeItem(key));
+      appStorage.setItem(IMPORTED_FLAG, 'true');
     } catch (error) {
       // Keep the old presets and try again on the next page load.
       console.error('Saved views: import of old presets failed:', error);

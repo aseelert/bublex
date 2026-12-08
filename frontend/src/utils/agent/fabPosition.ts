@@ -1,3 +1,4 @@
+import { appStorage } from '../storage';
 /**
  * Where the "My AI Bubbler" button sits on the right edge (Bubble layout)
  * =====================================================================
@@ -31,7 +32,7 @@ export function clampFabBottom(bottom: number, viewportHeight: number): number {
 
 export function loadFabBottom(): number {
   try {
-    const raw = localStorage.getItem(FAB_KEY);
+    const raw = appStorage.getItem(FAB_KEY);
     const value = raw === null ? NaN : Number(raw);
     return Number.isFinite(value) ? value : FAB_DEFAULT_BOTTOM;
   } catch {
@@ -41,8 +42,8 @@ export function loadFabBottom(): number {
 
 export function saveFabBottom(bottom: number) {
   try {
-    if (bottom === FAB_DEFAULT_BOTTOM) localStorage.removeItem(FAB_KEY);
-    else localStorage.setItem(FAB_KEY, String(Math.round(bottom)));
+    if (bottom === FAB_DEFAULT_BOTTOM) appStorage.removeItem(FAB_KEY);
+    else appStorage.setItem(FAB_KEY, String(Math.round(bottom)));
   } catch {
     /* storage unavailable: the place is kept for this visit only */
   }

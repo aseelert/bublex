@@ -1,4 +1,5 @@
 // Data, pickers and attachment state of the insights rail (moved verbatim from NoteInsightsRail.tsx).
+import { appStorage } from '../../../utils/storage';
 import { useEffect, useRef, useState } from 'react';
 import { showToast } from '../../common/Toast';
 import { useNavigate } from 'react-router-dom';
@@ -254,7 +255,7 @@ export function useRailCore(note: Note) {
 
   // Persist UI state
   useEffect(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+    try { appStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* ignore */ }
   }, [state]);
 
   // Close the attachment lightbox or file preview on Escape (shared Esc stack)

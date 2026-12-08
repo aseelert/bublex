@@ -5,10 +5,12 @@
  * Never throws and never drops a value; safe to run on every load.
  */
 
+import { appStorage } from './storage';
+
 const OLD_PREFIX = 'synaptik';
 const NEW_PREFIX = 'bublex';
 
-export function migrateStorageKeys(storage: Storage | undefined = safeLocalStorage()): void {
+export function migrateStorageKeys(storage: Storage | undefined = appStorage): void {
   if (!storage) return;
   try {
     const keys: string[] = [];
@@ -30,13 +32,5 @@ export function migrateStorageKeys(storage: Storage | undefined = safeLocalStora
     }
   } catch {
     /* storage unavailable */
-  }
-}
-
-function safeLocalStorage(): Storage | undefined {
-  try {
-    return typeof localStorage === 'undefined' ? undefined : localStorage;
-  } catch {
-    return undefined;
   }
 }
