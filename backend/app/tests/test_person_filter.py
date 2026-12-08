@@ -187,7 +187,7 @@ def test_mcp_list_accounts_person_ids(data):
     ours = {"Filter A", "Filter B", "Filter C"}
 
     def listed(**args):
-        return {a["name"] for a in _result(_call("bublex_list_accounts", {"limit": 100, **args}))["items"]} & ours
+        return {a["name"] for a in _result(_call("bublex_list_accounts", {"limit": 100, "query": "Filter", **args}))["items"]} & ours
 
     assert listed(person_id=alex) == {"Filter A", "Filter C"}
     assert listed(person_ids=[alex, sam]) == ours

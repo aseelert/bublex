@@ -76,7 +76,9 @@ def test_switched_off_by_default():
 
 def test_configure_sync_and_read(sources):
     assert client.put("/api/admin/features/personal_sources", json={"enabled": True}).status_code == 200
-    acme = client.post("/api/accounts", json={"name": "Acme"}).json()
+    client.post("/api/accounts", json={"name": "Acme"})
+    # another test module may have created an "Acme" in the shared test database: the sync matches the first one
+    acme = min((a for a in client.get("/api/accounts", params={"limit": 1000}).json() if a["name"] == "Acme"), key=lambda a: a["id"])
     r = client.put("/api/personal-sources", json={
         "wiki": {"path": str(sources["wiki"]), "plays_file": str(sources["plays"]), "org_chart_file": str(sources["org"]),
                  "plays_account": "acct-acme-group"},

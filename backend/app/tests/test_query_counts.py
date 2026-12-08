@@ -167,10 +167,10 @@ def test_accounts_activities_opportunities_lists_do_not_grow_with_the_number_of_
     assert len(large_opps) == len(small_opps) and len(large_opps) <= 10, large_opps
 
     # accounts: the number of queries is independent of the number of accounts
-    accounts, few = _query_budget("/api/accounts", {"limit": 100})
+    accounts, few = _query_budget("/api/accounts", {"limit": 1000})
     for i in range(10):
         client.post("/api/accounts", json={"name": f"Extra {i}"})
-    more_accounts, many = _query_budget("/api/accounts", {"limit": 100})
+    more_accounts, many = _query_budget("/api/accounts", {"limit": 1000})
     assert len(more_accounts) == len(accounts) + 10
     assert len(many) == len(few) and len(many) <= 16, many
 

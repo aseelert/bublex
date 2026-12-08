@@ -51,8 +51,8 @@ def _old_notes_by_day(stamps):
 
 def test_notes_by_day_of_week_matches_the_old_python_grouping_and_filters():
     ids, stamps = _seed()
-    body = client.get("/api/statistics/advanced", params={"date_range": "all"}).json()
-    # other tests share no DB (own temp file), so every note here is a golden note
+    body = client.get("/api/statistics/advanced", params={"date_range": "all", "account_ids": ",".join(map(str, ids))}).json()
+    # scoped to the golden accounts: in a full run other modules may share the database
     assert body["notes_by_day_of_week"] == _old_notes_by_day(stamps)
 
     with SessionLocal() as db:

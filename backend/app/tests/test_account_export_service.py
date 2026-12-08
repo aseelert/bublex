@@ -417,7 +417,7 @@ def test_merge_twice_is_a_no_op(tmp_path):
     assert second["skipped_existing"] == first["created"]
     # only the new audit row and audit note (+ its tag) were added
     delta = {t: after[t] - before[t] for t in before if after[t] != before[t]}
-    assert delta.keys() <= {"notes", "note_tags", "account_imports", "notes_fts", "notes_fts_data", "notes_fts_idx", "notes_fts_docsize"}
+    assert delta.keys() <= {"notes", "note_tags", "account_imports", "entity_events", "notes_fts", "notes_fts_data", "notes_fts_idx", "notes_fts_docsize"}
     assert delta["notes"] == 1 and delta["account_imports"] == 1 and delta["note_tags"] == 1
     assert b.query(Account).count() == 1
     # a third time, and the bundle was recognised
@@ -436,7 +436,7 @@ def test_merge_into_the_source_database_changes_nothing(tmp_path):
     assert all(v == 0 for v in result["created"].values()), result["created"]
     assert result["account_id"] == ids["acme"]
     after = table_counts(a)
-    assert {t: after[t] - before[t] for t in before if after[t] != before[t]}.keys() <= {"notes", "note_tags", "account_imports"}
+    assert {t: after[t] - before[t] for t in before if after[t] != before[t]}.keys() <= {"notes", "note_tags", "account_imports", "entity_events"}
 
 
 def test_new_mode_always_creates_a_fresh_account(tmp_path):

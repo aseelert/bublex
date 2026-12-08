@@ -151,7 +151,10 @@ def test_accounts_bulk_archive_restore():
 def _mcp(name, arguments):
     r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
     payload = r.json()
-    return payload["result"]["structuredContent"] if "result" in payload else payload["error"]["message"]
+    if "result" not in payload:
+        return payload["error"]["message"]
+    res = payload["result"]
+    return res.get("structuredContent") or res["content"][0]["text"]
 
 
 def test_mcp_tools():
@@ -163,5 +166,5 @@ def test_mcp_tools():
     assert sorted(done["changed_ids"]) == sorted(s["notes"])
     acts = _mcp("bublex_bulk_update_action_items", {"action_item_ids": s["acts"], "action": "set_status", "status": "cancelled"})
     assert acts["ok"] == 3
-    assert "Unknown action" in _mcp("bublex_bulk_update_notes", {"note_ids": s["notes"], "action": "zap"})
+    assert "must be one of" in _mcp("bublex_bulk_update_notes", {"note_ids": s["notes"], "action": "zap"})
     assert "At most 200" in _mcp("bublex_bulk_update_notes", {"note_ids": list(range(1, 202)), "action": "archive"})

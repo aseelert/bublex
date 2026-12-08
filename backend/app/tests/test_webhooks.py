@@ -135,5 +135,5 @@ def test_mcp_tools():
     made = call("bublex_create_webhook", {"name": "M", "url": "http://127.0.0.1:9/x"})["result"]["structuredContent"]
     assert "secret" not in made and made["webhook"]["secret_set"] is True
     hook_id = made["webhook"]["id"]
-    assert call("bublex_list_webhooks")["result"]["structuredContent"]["webhooks"][0]["id"] == hook_id
+    assert call("bublex_list_webhooks")["result"]["structuredContent"]["items"][0]["id"] == hook_id
     assert call("bublex_delete_webhook", {"webhook_id": hook_id})["result"]["structuredContent"]["deleted"] is True
