@@ -39,6 +39,19 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
+def parse_account_ids(account_ids: Optional[str] = None) -> Optional[List[int]]:
+    """Shared dependency: the comma-separated ``account_ids`` query parameter as a list of ints.
+
+    Empty or malformed input (any non-integer entry) means "no filter" (None), as before.
+    """
+    if not account_ids:
+        return None
+    try:
+        return [int(part.strip()) for part in account_ids.split(',') if part.strip()]
+    except ValueError:
+        return None
+
+
 def _get_week_start(date: datetime) -> datetime:
     """
     Get the start of the week (Monday) for a given date.
@@ -168,7 +181,7 @@ def _get_date_range(weeks_ago: int = 0) -> tuple[datetime, datetime]:
 
 @router.get("/statistics/overview")
 def get_statistics_overview(
-    account_ids: Optional[str] = None,
+    account_id_list: Optional[List[int]] = Depends(parse_account_ids),
     date_range: Optional[str] = 'all',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -193,13 +206,6 @@ def get_statistics_overview(
         - notes_last_4_weeks: Notes created in last 4 weeks
         - avg_notes_per_week: Average notes per week (last 4 weeks)
     """
-    # Parse account IDs filter
-    account_id_list = None
-    if account_ids:
-        try:
-            account_id_list = [int(id.strip()) for id in account_ids.split(',') if id.strip()]
-        except ValueError:
-            pass
     account_id_list = scope_account_ids(db, account_id_list, include_private)
     
     # Get date range filter (custom dates take priority)
@@ -308,7 +314,7 @@ def get_statistics_overview(
 
 @router.get("/statistics/recent-activity")
 def get_recent_activity(
-    account_ids: Optional[str] = None,
+    account_id_list: Optional[List[int]] = Depends(parse_account_ids),
     date_range: Optional[str] = 'all',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -332,13 +338,6 @@ def get_recent_activity(
     """
     from zoneinfo import ZoneInfo
     
-    # Parse account IDs filter
-    account_id_list = None
-    if account_ids:
-        try:
-            account_id_list = [int(id.strip()) for id in account_ids.split(',') if id.strip()]
-        except ValueError:
-            pass
     account_id_list = scope_account_ids(db, account_id_list, include_private)
     
     # Get date range filter (custom dates take priority)
@@ -429,7 +428,7 @@ def get_recent_activity(
 
 @router.get("/statistics/notes")
 def get_notes_statistics(
-    account_ids: Optional[str] = None,
+    account_id_list: Optional[List[int]] = Depends(parse_account_ids),
     date_range: Optional[str] = 'all',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -451,13 +450,6 @@ def get_notes_statistics(
         - by_account: Top 10 accounts by note count
         - by_month: Notes per month for last 6 months
     """
-    # Parse account IDs filter
-    account_id_list = None
-    if account_ids:
-        try:
-            account_id_list = [int(id.strip()) for id in account_ids.split(',') if id.strip()]
-        except ValueError:
-            pass
     account_id_list = scope_account_ids(db, account_id_list, include_private)
     
     # Get date range filter (custom dates take priority)
@@ -578,7 +570,7 @@ def get_notes_statistics(
 
 @router.get("/statistics/activities")
 def get_activities_statistics(
-    account_ids: Optional[str] = None,
+    account_id_list: Optional[List[int]] = Depends(parse_account_ids),
     date_range: Optional[str] = 'all',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -600,13 +592,6 @@ def get_activities_statistics(
         - internal_discussions: Internal notes count
         - by_week: Activity breakdown per week (last 8 weeks)
     """
-    # Parse account IDs filter
-    account_id_list = None
-    if account_ids:
-        try:
-            account_id_list = [int(id.strip()) for id in account_ids.split(',') if id.strip()]
-        except ValueError:
-            pass
     account_id_list = scope_account_ids(db, account_id_list, include_private)
     
     # Get date range filter (custom dates take priority)
@@ -704,7 +689,7 @@ def get_activities_statistics(
 
 @router.get("/statistics/performance")
 def get_performance_metrics(
-    account_ids: Optional[str] = None,
+    account_id_list: Optional[List[int]] = Depends(parse_account_ids),
     date_range: Optional[str] = 'all',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -724,13 +709,6 @@ def get_performance_metrics(
         - weekly_summary: Summary for current and last 4 weeks
         - activity_distribution: Percentage breakdown by type
     """
-    # Parse account IDs filter
-    account_id_list = None
-    if account_ids:
-        try:
-            account_id_list = [int(id.strip()) for id in account_ids.split(',') if id.strip()]
-        except ValueError:
-            pass
     account_id_list = scope_account_ids(db, account_id_list, include_private)
     
     # Get date range filter (custom dates take priority)
@@ -856,7 +834,7 @@ def get_performance_metrics(
 
 @router.get("/statistics/accounts")
 def get_account_statistics(
-    account_ids: Optional[str] = None,
+    account_id_list: Optional[List[int]] = Depends(parse_account_ids),
     date_range: Optional[str] = 'all',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -875,13 +853,6 @@ def get_account_statistics(
     Returns:
         - accounts: List of accounts with note counts and activity breakdown
     """
-    # Parse account IDs filter
-    account_id_list = None
-    if account_ids:
-        try:
-            account_id_list = [int(id.strip()) for id in account_ids.split(',') if id.strip()]
-        except ValueError:
-            pass
     account_id_list = scope_account_ids(db, account_id_list, include_private)
     
     # Get date range filter (custom dates take priority)
@@ -968,7 +939,7 @@ def get_account_statistics(
 
 @router.get("/statistics/advanced")
 def get_advanced_statistics(
-    account_ids: Optional[str] = None,
+    account_id_list: Optional[List[int]] = Depends(parse_account_ids),
     date_range: Optional[str] = 'all',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -999,33 +970,29 @@ def get_advanced_statistics(
     from datetime import datetime, timedelta
     from collections import defaultdict
     
-    # Parse account IDs filter
-    account_id_list = None
-    if account_ids:
-        try:
-            account_id_list = [int(id.strip()) for id in account_ids.split(',') if id.strip()]
-        except ValueError:
-            pass
     account_id_list = scope_account_ids(db, account_id_list, include_private)
     
     # Get date range filter (custom dates take priority)
     range_start, range_end = _resolve_date_range(start_date, end_date, date_range)
     
     # 1. Notes by day of week - with filters
-    notes_query = db.query(NoteModel).filter(
+    # Group in SQL: strftime('%w') is 0=Sunday..6=Saturday on the stored timestamp (same value the old
+    # Python strftime('%A') saw).
+    weekday_query = db.query(
+        func.strftime('%w', NoteModel.created_at).label('dow'),
+        func.count(NoteModel.id).label('count'),
+    ).filter(
         NoteModel.created_at.isnot(None),
         NoteModel.created_at >= range_start,
         NoteModel.created_at < range_end
     )
     if account_id_list:
-        notes_query = notes_query.filter(NoteModel.account_id.in_(account_id_list))
-    
-    notes_with_dates = notes_query.all()
+        weekday_query = weekday_query.filter(NoteModel.account_id.in_(account_id_list))
+    sunday_first = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
     day_counts = defaultdict(int)
-    for note in notes_with_dates:
-        day_name = note.created_at.strftime('%A')
-        day_counts[day_name] += 1
-    
+    for row in weekday_query.group_by('dow').all():
+        day_counts[sunday_first[int(row.dow)]] += row.count
+
     days_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
     notes_by_day = [{"day": day, "count": day_counts.get(day, 0)} for day in days_order]
     
@@ -1261,7 +1228,7 @@ def get_advanced_statistics(
 
 @router.get("/statistics/weekly-breakdown")
 def get_weekly_breakdown(
-    account_ids: Optional[str] = None,
+    account_id_list: Optional[List[int]] = Depends(parse_account_ids),
     date_range: Optional[str] = 'last_8_weeks',
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
@@ -1283,13 +1250,6 @@ def get_weekly_breakdown(
     """
     from collections import defaultdict
     
-    # Parse account IDs filter
-    account_id_list = None
-    if account_ids:
-        try:
-            account_id_list = [int(id.strip()) for id in account_ids.split(',') if id.strip()]
-        except ValueError:
-            pass
     account_id_list = scope_account_ids(db, account_id_list, include_private)
     
     # Get date range

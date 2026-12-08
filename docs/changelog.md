@@ -22,6 +22,7 @@ Changes since release **v2.2.0** (2026-12-03, the commit tagged `v2.2.0`).
 - Demo data: three activities in the personal accounts.
 
 ### Changed
+- **Faster lists and statistics.** The notes-by-weekday statistic is counted in the database instead of loading every note, the eight statistics endpoints share one `account_ids` parser (same results; a malformed list still means no filter), and the account and activity lists load their related people, customers and clusters in a fixed number of queries (accounts used to run one extra query per account for customer contacts). Five new indexes speed up opportunity stage and last-checked filters, customer e-mail lookups and the activity status/archive/due-date filters. API responses unchanged. No MCP change. Database: migration 0033 (indexes only, no data change). No feature flag.
 - Mac app start screen: shows the same Bublex bubble mark as the web app (light and dark) instead of the old chat bubble. When Bublex is not running it lists whether the backend and the app answer and tries again by itself as soon as both do. Mac app only. No API or MCP change. No database change, no flag.
 
 - **Note references become links.** When a note is created or edited over MCP (or the REST note endpoints that use the same clean-up), text like `Note 130` or `Notiz #37` is turned into a clickable link to that note (`/notes/130`); existing links, inline code and URLs stay as they are, and the clean-up reports `note references turned into links`. No new tool or argument. No database change, no feature flag.

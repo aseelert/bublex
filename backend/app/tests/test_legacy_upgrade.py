@@ -428,3 +428,38 @@ def test_neutral_product_names_migration_keeps_user_edits():
     assert rows[0] == (m.DEFAULT_TITLE_PROMPT_EN, m.DEFAULT_LINKEDIN_OUTREACH_PRODUCTS)
     assert rows[1] == ("my own title prompt", m.DEFAULT_LINKEDIN_OUTREACH_PRODUCTS)
     assert "watsonx" in mig.OLD_DEFAULTS["linkedin_outreach_products"] and "watsonx" not in m.DEFAULT_LINKEDIN_OUTREACH_PRODUCTS
+
+
+PERF_INDEXES_0033 = {
+    "ix_opportunities_stage": ("opportunities", ["stage"]),
+    "ix_opportunities_archived_stage": ("opportunities", ["archived", "stage"]),
+    "ix_opportunities_last_checked": ("opportunities", ["last_checked"]),
+    "ix_customers_email": ("customers", ["email"]),
+    "ix_action_items_status_archived_due": ("action_items", ["status", "is_archived", "due_date"]),
+}
+
+
+def _indexes_0033(db_path):
+    conn = sqlite3.connect(db_path)
+    try:
+        return {
+            name: (table, [row[2] for row in conn.execute(f"PRAGMA index_info({name})")])
+            for name, (table, _cols) in PERF_INDEXES_0033.items()
+        }
+    finally:
+        conn.close()
+
+
+def test_perf_indexes_0033_exist_on_upgrade_and_fresh_install_and_are_idempotent(tmp_path):
+    legacy = _legacy_db(tmp_path)
+    assert _indexes_0033(legacy)["ix_customers_email"][1] == []  # not there before the upgrade
+    assert _init(legacy).returncode == 0
+    assert _init(legacy).returncode == 0  # idempotent
+    fresh = tmp_path / "fresh.db"
+    assert _init(fresh).returncode == 0
+    assert _indexes_0033(legacy) == PERF_INDEXES_0033 == _indexes_0033(fresh)
+    conn = sqlite3.connect(legacy)
+    try:
+        assert conn.execute("SELECT status FROM schema_migrations WHERE id = '0033_perf_indexes'").fetchone() == ("applied",)
+    finally:
+        conn.close()

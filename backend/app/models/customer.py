@@ -75,7 +75,7 @@ class Customer(Base):
     name = Column(String, nullable=False, index=True)
     # Free-text job title (e.g. "CEO", "DB Engineer"). No managed role list.
     title = Column(String, nullable=True)
-    email = Column(String, nullable=True)
+    email = Column(String, nullable=True, index=True)
     phone = Column(String, nullable=True)
     address = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

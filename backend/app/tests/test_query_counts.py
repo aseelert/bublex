@@ -128,6 +128,53 @@ def test_mcp_account_list_counts_in_sql_without_loading_note_bodies():
     assert single["notes_count"] == 12 and single["action_items_count"] == 1
 
 
+def _query_budget(url, params=None):
+    with count_queries() as queries:
+        response = client.get(url, params=params or {})
+    assert response.status_code == 200, response.text
+    return response.json(), queries
+
+
+def _seed_list_data(name, items):
+    """Account with ``items`` activities (persons, customers, notes) and opportunities."""
+    account_id = _seed(name, 2)
+    note_id = client.get(f"/api/accounts/{account_id}/notes").json()[0]["id"]
+    person_id = client.post("/api/persons", json={"name": f"{name} owner", "role_type": "sales"}).json()["id"]
+    customer_id = client.post("/api/customers", json={"name": f"{name} contact"}).json()["id"]
+    for i in range(items):
+        r = client.post("/api/action-items", json={
+            "account_id": account_id, "title": f"{name} item {i}",
+            "assigned_person_ids": [person_id], "customer_ids": [customer_id], "note_ids": [note_id],
+        })
+        assert r.status_code in (200, 201), r.text
+        r = client.post("/api/opportunities", json={
+            "account_id": account_id, "title": f"{name} deal {i}", "link": f"https://example.com/{name}/{i}",
+        })
+        assert r.status_code in (200, 201), r.text
+    return account_id
+
+
+def test_accounts_activities_opportunities_lists_do_not_grow_with_the_number_of_rows():
+    small = _seed_list_data("ListSmall", 2)
+    _, small_activities = _query_budget("/api/action-items", {"account_id": small})
+    _, small_opps = _query_budget("/api/opportunities", {"account_id": small})
+    large = _seed_list_data("ListLarge", 20)
+    rows, large_activities = _query_budget("/api/action-items", {"account_id": large, "limit": 200})
+    assert len(rows) == 20
+    opps, large_opps = _query_budget("/api/opportunities", {"account_id": large})
+    assert len(opps) == 20
+    assert len(large_activities) == len(small_activities) and len(large_activities) <= 10, large_activities
+    assert len(large_opps) == len(small_opps) and len(large_opps) <= 10, large_opps
+
+    # accounts: the number of queries is independent of the number of accounts
+    accounts, few = _query_budget("/api/accounts", {"limit": 100})
+    for i in range(10):
+        client.post("/api/accounts", json={"name": f"Extra {i}"})
+    more_accounts, many = _query_budget("/api/accounts", {"limit": 100})
+    assert len(more_accounts) == len(accounts) + 10
+    assert len(many) == len(few) and len(many) <= 16, many
+
+
 def test_hot_paths_have_composite_and_join_table_indexes():
     from sqlalchemy import inspect
 
