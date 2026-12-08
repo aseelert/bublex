@@ -89,6 +89,7 @@ Pages you opened stay as you left them while you work elsewhere. Click a dock ic
 
 ## Good to know
 
+- Keyboard: the first Tab stop is **Skip to main content**. The dock is a single Tab stop; move inside it with the arrow keys (Home and End jump to the first and last button). Notes, accounts, activities and opportunities in the lists open with Enter or Space. Controls that normally show on hover (remove, fold, drag) also show when they have focus, and always on touch screens. Dialogs keep Tab inside and return focus to the button that opened them.
 - Every dropdown in the Bubble layout opens the app's own rounded menu, with a search field when the list is long and full keyboard support (arrow keys, Enter, Esc).
 - Switching layouts keeps your selection, filters and edits: both layouts use the same data.
 - Attachments open in an in-app preview (image, PDF or extracted text) in both layouts.

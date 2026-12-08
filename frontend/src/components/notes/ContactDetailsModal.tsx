@@ -90,8 +90,8 @@ export default function ContactDetailsModal({ contact, onClose, onChanged }: Pro
     f === 'email' ? `mailto:${v}` : f === 'phone' ? `tel:${v.replace(/\s+/g, '')}` : undefined;
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
+    <div role="presentation" className="modal-backdrop" onClick={onClose}>
+      <div role="presentation" className="modal-content max-w-md" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-4">
           <div className="min-w-0">
             <h3 className="text-xl font-semibold text-apple-gray-900 truncate">{contact.name}{contact.archived && <span className="archived-pill">archived</span>}</h3>

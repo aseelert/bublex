@@ -55,6 +55,7 @@ import { StatisticsDashboard } from './components/statistics/StatisticsDashboard
 import { initializeLayout } from './utils/layout/layoutManager';
 import { LayoutProvider } from './contexts/LayoutContext';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
+import SkipLink from './components/common/SkipLink';
 import AppStatus from './components/common/AppStatus';
 import StarterDataDialog from './components/common/StarterDataDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
@@ -170,6 +171,7 @@ function App() {
       <LayoutProvider>
         <Router>
           <div className="min-h-screen bg-apple-gray-50">
+            <SkipLink />
             <AccountMaskGuard />
             <AppStatus />
             <StarterDataDialog />

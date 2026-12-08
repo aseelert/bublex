@@ -163,7 +163,7 @@ export default function ProductHeatmapPage({ embedded = false }: { embedded?: bo
             {notes?.notes.map((n) => (
               <li key={n.id}>
                 <button type="button" onClick={() => navigate(`/?account=${n.account_id}&note=${n.id}`)}>
-                  <span className="ph-nt">{n.is_sensitive && <Lock className="w-3 h-3" aria-label="Sensitive" />} {n.title || 'Untitled'}</span>
+                  <span className="ph-nt">{n.is_sensitive && <><Lock className="w-3 h-3" aria-hidden="true" /><span className="sr-only">Sensitive</span></>} {n.title || 'Untitled'}</span>
                   <span className="ph-ns">{formatDateDe(n.date)} · <span className={ACCOUNT_NAME_CLASS}>{name(n.account_name)}</span></span>
                 </button>
               </li>

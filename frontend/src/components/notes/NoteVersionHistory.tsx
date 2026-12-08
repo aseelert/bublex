@@ -10,6 +10,7 @@
  *   - Restore to previous version
  *   - Compare versions (diff view)
  */
+import { rowButtonProps } from '../../utils/a11y';
 import { useState, useEffect } from 'react';
 import { X, History, RotateCcw, Eye, GitCompare, Clock, User, Trash2, Trash } from 'lucide-react';
 import {
@@ -290,7 +291,7 @@ export default function NoteVersionHistory({ noteId, onClose, onRestore }: NoteV
                     className={`p-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition-colors ${
                       selectedVersion?.id === version.id ? 'bg-info-light border-info' : ''
                     }`}
-                    onClick={() => handleViewVersion(version.version_number)}
+                    {...rowButtonProps(() => handleViewVersion(version.version_number))}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-medium text-sm">Version {version.version_number}</span>

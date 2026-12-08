@@ -11,6 +11,7 @@
  * - Debounced search
  */
 
+import { rowButtonProps } from '../../../utils/a11y';
 import { useState, useEffect, useMemo } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { SectionHeader, primaryActionClass, secondaryActionClass, useIsBubble } from './SectionHeader';
@@ -889,7 +890,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
       {/* Account Selection Popup */}
       {showAccountPopup && (
         <>
-          <div
+          <div role="presentation"
             className="fixed inset-0 bg-black bg-opacity-25 z-40"
             onClick={() => {
               setShowAccountPopup(false);
@@ -1171,7 +1172,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
       {/* Account Picker Popup for Form */}
       {showAccountPickerInForm && (
         <>
-          <div
+          <div role="presentation"
             className="fixed inset-0 bg-black bg-opacity-25 z-40"
             onClick={() => setShowAccountPickerInForm(false)}
           />
@@ -1366,7 +1367,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
                               return (
                                 <div
                                   key={opp.id}
-                                  onClick={() => !bulkMode && startEdit(opp)}
+                                  {...rowButtonProps(() => { if (!bulkMode) startEdit(opp); })}
                                   className={`bx-cs-oprow group flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${
                                     isSelected ? 'bg-info-light border border-info' : 'bg-surface hover:bg-gray-50 border border-gray-200'
                                   } ${!bulkMode ? 'cursor-pointer' : ''}`}
@@ -1456,7 +1457,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
                               return (
                                 <div
                                   key={opp.id}
-                                  onClick={() => !bulkMode && startEdit(opp)}
+                                  {...rowButtonProps(() => { if (!bulkMode) startEdit(opp); })}
                                   className={`bx-cs-oprow group flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${
                                     isSelected ? 'bg-info-light border border-info' : 'bg-surface hover:bg-gray-50 border border-gray-200'
                                   } ${!bulkMode ? 'cursor-pointer' : ''}`}

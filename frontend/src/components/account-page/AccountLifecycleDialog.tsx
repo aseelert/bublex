@@ -120,7 +120,7 @@ export default function AccountLifecycleDialog({ accountId, accountName, onClose
   const warnings = impact ? impactWarnings(impact) : [];
 
   return (
-    <div className="modal-backdrop alc-backdrop" onClick={onClose}>
+    <div role="presentation" className="modal-backdrop alc-backdrop" onClick={onClose}>
       <div className="modal-content alc" role="dialog" aria-modal="true" aria-label="Archive or delete account" onClick={(e) => e.stopPropagation()}>
         <div className="alc-head">
           <div>

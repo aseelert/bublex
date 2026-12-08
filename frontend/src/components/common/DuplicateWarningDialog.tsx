@@ -16,7 +16,7 @@ interface DuplicateWarningDialogProps {
 function DuplicateWarningDialog({ kind, matches, onUseExisting, onCreateAnyway, onCancel }: DuplicateWarningDialogProps) {
   useEscapeClose(onCancel);
   return (
-    <div className="modal-backdrop" style={{ zIndex: 260 }} onClick={onCancel}>
+    <div role="presentation" className="modal-backdrop" style={{ zIndex: 260 }} onClick={onCancel}>
       <div className="modal-content max-w-lg" role="alertdialog" aria-label="Possible duplicate" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3 mb-3">
           <AlertTriangle className="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />

@@ -33,7 +33,7 @@ function AccountPickerModal({ accounts, selectedIds, onToggle, onClear, onSelect
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-40" onClick={onClose} />
+      <div role="presentation" className="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-40" onClick={onClose} />
       <div
         role="dialog"
         aria-label={title}

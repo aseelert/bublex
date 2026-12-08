@@ -181,8 +181,8 @@ export function PromptLibraryPanel({ app, prompts, assignment, onChanged, onErro
 
       {/* Create / edit */}
       {form && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={formClose.requestClose}>
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl shadow-xl border border-apple-gray-200 p-5" style={{ backgroundColor: 'var(--color-bg-primary)' }} onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={formClose.requestClose}>
+          <div role="presentation" className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl shadow-xl border border-apple-gray-200 p-5" style={{ backgroundColor: 'var(--color-bg-primary)' }} onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold text-apple-gray-900">{form.id ? 'Edit prompt' : 'New prompt'} · {app.label}</h3>
               <button onClick={formClose.requestClose} className="text-apple-gray-500 hover:text-apple-gray-700"><X className="w-4 h-4" /></button>
@@ -243,8 +243,8 @@ export function PromptLibraryPanel({ app, prompts, assignment, onChanged, onErro
       )}
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setConfirmDelete(null)}>
-          <div className="w-full max-w-sm rounded-xl shadow-xl border border-apple-gray-200 p-5" style={{ backgroundColor: 'var(--color-bg-primary)' }} onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={() => setConfirmDelete(null)}>
+          <div role="presentation" className="w-full max-w-sm rounded-xl shadow-xl border border-apple-gray-200 p-5" style={{ backgroundColor: 'var(--color-bg-primary)' }} onClick={e => e.stopPropagation()}>
             <h3 className="text-base font-semibold text-apple-gray-900 mb-1">Delete prompt?</h3>
             <p className="text-sm text-apple-gray-600">“{confirmDelete.name}”{confirmDelete.language ? ` (${confirmDelete.language.toUpperCase()})` : ''} will be removed. AI features fall back to the system prompt.</p>
             <div className="flex justify-end gap-2 mt-4">

@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { X } from 'lucide-react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 
 interface ModalDialogProps {
@@ -25,9 +27,11 @@ function ModalDialog({
 }: ModalDialogProps) {
   // Esc = the safe choice (cancel when there is one, otherwise just dismiss). Top-most dialog only.
   useEscapeClose(onCancel ?? onConfirm);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(boxRef);
   return (
-    <div className="modal-backdrop" onClick={onCancel ?? onConfirm}>
-      <div className="modal-content max-w-lg" onClick={(e) => e.stopPropagation()}>
+    <div role="presentation" className="modal-backdrop" onClick={onCancel ?? onConfirm}>
+      <div ref={boxRef} className="modal-content max-w-lg" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-4">
           <h3 className="text-xl font-semibold text-apple-gray-900">{title}</h3>
           <button

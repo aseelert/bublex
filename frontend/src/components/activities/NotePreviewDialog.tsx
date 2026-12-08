@@ -58,7 +58,7 @@ function NotePreviewDialog({ noteId, assigned, onAssign, onUnassign, onClose, ac
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black bg-opacity-40" onClick={onClose} role="dialog" aria-label="Note preview">
-      <div
+      <div role="presentation"
         className="w-[820px] max-w-[95vw] h-[85vh] max-h-[85vh] flex flex-col overflow-hidden rounded-lg shadow-xl border border-apple-gray-200"
         style={{ backgroundColor: 'var(--color-bg-primary)' }}
         onClick={(e) => e.stopPropagation()}

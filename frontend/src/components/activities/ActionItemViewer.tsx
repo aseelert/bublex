@@ -87,7 +87,7 @@ function ActionItemViewer({ item: initial, accounts, onEdit, onClose, onUpdated 
   const info = item.is_archived ? archivedLabel(item) : item.status === 'completed' ? completedLabel(item) : null;
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div role="presentation" className="modal-backdrop" onClick={onClose}>
       <div className="modal-content max-w-2xl aiv" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Activity">
         <div className="flex items-start justify-between gap-4 mb-3">
           <h2 className="aiv-title break-words">{item.title}</h2>

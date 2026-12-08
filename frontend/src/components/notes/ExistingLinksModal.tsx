@@ -60,8 +60,8 @@ export default function ExistingLinksModal({ accountId, noteId, onClose, onAssig
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
+    <div role="presentation" className="modal-backdrop" onClick={onClose}>
+      <div role="presentation" className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-3">
           <h3 className="text-xl font-semibold text-apple-gray-900">Assign existing links</h3>
           <button onClick={onClose} className="p-2 hover:bg-apple-gray-100 rounded-lg" aria-label="Close">

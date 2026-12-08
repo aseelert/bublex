@@ -429,7 +429,7 @@ function NoteContentPanel({
             {/* Title (with gold sensitive shield prepended when flagged) */}
             <div className="flex items-center gap-1.5 flex-1 min-w-0">
               {note.is_sensitive && (
-                <ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0" aria-label="Sensitive note" />
+                <><ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0" aria-hidden="true" /><span className="sr-only">Sensitive note</span></>
               )}
               <h2
                 className="text-lg font-semibold text-apple-gray-900 flex-1 truncate"
@@ -523,7 +523,7 @@ function NoteContentPanel({
                 
                 {showMoreMenu && (
                   <>
-                    <div
+                    <div role="presentation"
                       className="fixed inset-0 z-10"
                       onClick={() => setShowMoreMenu(false)}
                     />

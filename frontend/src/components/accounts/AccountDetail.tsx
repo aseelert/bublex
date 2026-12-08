@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { rowButtonProps } from '../../utils/a11y';
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -465,7 +466,7 @@ function AccountDetail() {
                       className={`text-3xl font-semibold text-apple-gray-900 ${
                         maskAccountNames ? 'blur-sm select-none' : 'cursor-pointer hover:text-apple-blue-600 group'
                       }`}
-                      onClick={handleStartEditAccountName}
+                      {...(maskAccountNames ? {} : rowButtonProps(handleStartEditAccountName))}
                       title={maskAccountNames ? '' : 'Click to edit account name'}
                     >
                       {maskAccountNames ? '••••••••' : account.name}

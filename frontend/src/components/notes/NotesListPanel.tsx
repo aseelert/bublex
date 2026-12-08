@@ -1012,7 +1012,7 @@ function NotesListPanel({
                   maskAccountNames ? 'blur-sm select-none' : ''
                 }`}
               >
-                {account.name}{account.is_personal && <Lock className="personal-lock" aria-label="Personal account" />}
+                {account.name}{account.is_personal && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Personal account</span></>}
               </h2>
               {bx ? (
                 <p className="text-[10px] text-apple-gray-500 mt-0.5 truncate">
@@ -1075,7 +1075,7 @@ function NotesListPanel({
               </button>
               {sortMenuOpen && (
                 <>
-                  <div className="fixed inset-0 z-10" onClick={() => setSortMenuOpen(false)} />
+                  <div role="presentation" className="fixed inset-0 z-10" onClick={() => setSortMenuOpen(false)} />
                   <div className="bx-sortmenu" role="menu">
                     {SORT_OPTIONS.map(({ key, label, hint }) => (
                       <button key={key} type="button" role="menuitemradio" aria-checked={sortOrder === key} title={hint}

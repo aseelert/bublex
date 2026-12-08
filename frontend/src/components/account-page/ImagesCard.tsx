@@ -336,12 +336,12 @@ export default function ImagesCard({ images, onChanged, onError, upload }: Image
 
       {lightboxIndex >= 0 && createPortal(
         <div className="bxp-lightbox fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-6" onClick={() => setLightboxId(null)} role="dialog" aria-label="Picture preview">
-          <img src={getImageUrl(lightboxItems[lightboxIndex].id)} alt={displayName(lightboxItems[lightboxIndex])} className="max-w-full max-h-full rounded-xl shadow-2xl object-contain" onClick={(e) => e.stopPropagation()} />
-          <div className="absolute top-4 right-4 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          <img role="presentation" src={getImageUrl(lightboxItems[lightboxIndex].id)} alt={displayName(lightboxItems[lightboxIndex])} className="max-w-full max-h-full rounded-xl shadow-2xl object-contain" onClick={(e) => e.stopPropagation()} />
+          <div role="presentation" className="absolute top-4 right-4 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
             <a href={getDownloadUrl(lightboxItems[lightboxIndex].id)} download title="Download" className="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/25"><Download className="w-4 h-4" /></a>
             <button onClick={() => setLightboxId(null)} title="Close (Esc)" aria-label="Close" className="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/25"><X className="w-4 h-4" /></button>
           </div>
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-xs text-white/80 bg-black/40 rounded-full px-3 py-1" onClick={(e) => e.stopPropagation()}>
+          <div role="presentation" className="absolute bottom-4 left-1/2 -translate-x-1/2 text-xs text-white/80 bg-black/40 rounded-full px-3 py-1" onClick={(e) => e.stopPropagation()}>
             {displayName(lightboxItems[lightboxIndex])} · {formatBytes(lightboxItems[lightboxIndex].size_bytes)} · added {dateTimeDE(lightboxItems[lightboxIndex].created_at)} · {lightboxIndex + 1} / {lightboxItems.length}
           </div>
         </div>,

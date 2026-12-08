@@ -136,7 +136,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   return (
     <>
       {/* Backdrop */}
-      <div
+      <div role="presentation"
         className="fixed inset-0 bg-black bg-opacity-25 z-40 bx-scrim"
         onClick={handleCancel}
       />

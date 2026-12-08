@@ -67,7 +67,7 @@ export default function ModelMenu({ options, value, onChange }: { options: Model
   );
 
   return (
-    <span className={`bx-model-pick bx-mm${open ? ' is-open' : ''}`} ref={rootRef} onKeyDown={onKey}>
+    <span role="presentation" className={`bx-model-pick bx-mm${open ? ' is-open' : ''}`} ref={rootRef} onKeyDown={onKey}>
       <button type="button" className="bx-mm-btn" onClick={() => setOpen(o => !o)} aria-haspopup="listbox" aria-expanded={open} aria-label={`Model: ${current?.label ?? 'none'}`}>
         <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{current?.label ?? 'Choose a model'}</span>

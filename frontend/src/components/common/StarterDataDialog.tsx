@@ -73,7 +73,7 @@ function StarterDataDialog() {
 
   return (
     <div className="modal-backdrop" role="dialog" aria-label="Start with data">
-      <div className="modal-content max-w-2xl" onClick={(e) => e.stopPropagation()}>
+      <div role="presentation" className="modal-content max-w-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-2">
           <h2 className="text-xl font-semibold text-apple-gray-900">Welcome to Bublex</h2>
           <button onClick={dismiss} className="p-1.5 hover:bg-apple-gray-100 rounded-lg" aria-label="Start empty" disabled={loading !== null}>
@@ -97,7 +97,7 @@ function StarterDataDialog() {
               <div className="flex items-center gap-2 font-semibold text-apple-gray-900">
                 <FlaskConical className="w-4 h-4 text-primary" />
                 {t.name}
-                {needsPassword(t) && <Lock className="w-3.5 h-3.5 text-apple-gray-500" aria-label="Password protected" />}
+                {needsPassword(t) && <><Lock className="w-3.5 h-3.5 text-apple-gray-500" aria-hidden="true" /><span className="sr-only">Password protected</span></>}
               </div>
               <p className="text-xs text-apple-gray-600 mt-1.5">{t.description}</p>
               <p className="text-[11px] text-apple-gray-500 mt-2">{loading === t.id ? 'Loading…' : needsPassword(t) ? `Password protected · ${describeCounts(t)}` : describeCounts(t)}</p>

@@ -1074,7 +1074,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
 
       {/* image lightbox — full-screen black backdrop (NoteViewer style) */}
       {lightbox && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setLightbox(null)}
         >
@@ -1085,7 +1085,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           >
             <X className="w-6 h-6 text-white" />
           </button>
-          <img
+          <img role="presentation"
             src={lightbox.src}
             alt={lightbox.alt}
             onClick={e => e.stopPropagation()}
@@ -1096,8 +1096,8 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
 
       {/* in-app attachment preview (pdf / text / markdown) — no new page */}
       {preview && (
-        <div className="bento-preview-overlay" onClick={() => setPreview(null)}>
-          <div className="bento-preview" onClick={e => e.stopPropagation()}>
+        <div role="presentation" className="bento-preview-overlay" onClick={() => setPreview(null)}>
+          <div role="presentation" className="bento-preview" onClick={e => e.stopPropagation()}>
             <div className="bento-preview-hd">
               <span className="bento-preview-nm">{preview.file.original_filename || preview.file.filename}</span>
               <a className="bento-preview-act" href={getDownloadUrl(preview.file.id)} title="Download" download><Download className="w-4 h-4" /></a>
@@ -1129,11 +1129,11 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
       )}
 
       {showNewPerson && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[110] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => { if (!npBusy) personClose.requestClose(); }}
         >
-          <div
+          <div role="presentation"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md max-h-[88vh] flex flex-col bg-surface rounded-2xl shadow-2xl overflow-hidden"
           >
@@ -1230,11 +1230,11 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
       )}
 
       {showNewCustomer && (
-        <div
+        <div role="presentation"
           className="fixed inset-0 z-[110] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => { if (!ncBusy) customerClose.requestClose(); }}
         >
-          <div
+          <div role="presentation"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md max-h-[88vh] flex flex-col bg-surface rounded-2xl shadow-2xl overflow-hidden"
           >

@@ -104,7 +104,7 @@ export default function NoteMergeSheet({ notes, pickFromAccountId, onClose, onMe
   const moved = preview ? movedParts(preview.moved) : [];
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div role="presentation" className="modal-backdrop" onClick={onClose}>
       <div className="modal-content nms" role="dialog" aria-label="Merge notes" onClick={e => e.stopPropagation()}>
         <div className="nms-head">
           <div>

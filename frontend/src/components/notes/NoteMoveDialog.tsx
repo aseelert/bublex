@@ -46,7 +46,7 @@ export default function NoteMoveDialog({ note, from, accounts, onClose, onMoved 
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div role="presentation" className="modal-backdrop" onClick={onClose}>
       <div className="modal-content alc" role="dialog" aria-label="Move note" onClick={(e) => e.stopPropagation()}>
         <div className="alc-head">
           <div>

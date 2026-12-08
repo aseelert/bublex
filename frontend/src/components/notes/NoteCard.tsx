@@ -35,6 +35,7 @@
  *   - src/components/AccountDetail.tsx: Parent component
  *   - backend/app/api/notes.py: Note API endpoints
  */
+import { rowButtonProps } from '../../utils/a11y';
 import { useState, useEffect } from 'react';
 import { useCancelableRequest, isRequestCanceled } from '../../hooks/useCancelableRequest';
 import { AttachmentAiDot } from './AttachmentAiInfo';
@@ -287,7 +288,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
       ref={setNodeRef}
       style={style}
       className="card hover:shadow-apple-lg transition-shadow cursor-pointer"
-      onClick={() => onView?.()}
+      {...rowButtonProps(() => onView?.())}
     >
       <div className="flex justify-between items-start mb-4 gap-3">
         <div className="flex items-start gap-3 flex-1">
@@ -644,7 +645,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
       </div>
 
       {isSummarizing && (
-        <div className="mt-4 p-3 rounded-lg bg-apple-blue-50 border border-apple-blue-200 text-apple-blue-600" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="mt-4 p-3 rounded-lg bg-apple-blue-50 border border-apple-blue-200 text-apple-blue-600" onClick={(e) => e.stopPropagation()}>
           <AiBubbles variant="field" label="Summarizing…" />
         </div>
       )}

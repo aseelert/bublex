@@ -59,7 +59,7 @@ export default function LayoutSwitcher() {
       {open && panelPos && createPortal(
         <>
           {/* backdrop */}
-          <div
+          <div role="presentation"
             className="fixed inset-0"
             style={{ zIndex: 110 }}
             onClick={() => setOpen(false)}

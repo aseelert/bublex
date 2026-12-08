@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { rowButtonProps } from '../../utils/a11y';
 import { useNavigate } from 'react-router-dom';
 import { Trash2, Archive, ArchiveRestore, GripVertical, CheckCircle2, Circle, Clock, XCircle, Building2, FileText, Sparkles, UserX, Users, CalendarPlus, CalendarOff } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -186,7 +187,7 @@ function ActionItemCard({
           </div>
 
           {/* Main content */}
-          <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onEdit(item)}>
+          <div className="flex-1 min-w-0 cursor-pointer" {...rowButtonProps(() => onEdit(item))}>
             <h3
               className={`text-[15px] font-semibold leading-snug group-hover:text-primary transition-colors ${
                 closed ? 'line-through text-apple-gray-500' : 'text-apple-gray-900'
@@ -198,7 +199,7 @@ function ActionItemCard({
               <p className="text-xs text-apple-gray-500 mt-0.5 truncate">{descriptionPreview}</p>
             )}
 
-            <div
+            <div role="presentation"
               className="flex flex-wrap items-center gap-1.5 mt-2 text-xs"
               onClick={(e) => e.stopPropagation()}
             >
@@ -268,7 +269,7 @@ function ActionItemCard({
           {/* Owners: always visible, always in the same place */}
           <div
             className="act-owners w-48 flex-shrink-0 border-l border-apple-gray-100 pl-3 flex flex-col justify-center gap-1.5 cursor-pointer"
-            onClick={() => onEdit(item)}
+            {...rowButtonProps(() => onEdit(item))}
           >
             <div className="text-[10px] font-semibold uppercase tracking-wide text-apple-gray-400">
               {owners.length > 1 ? 'Owners' : 'Owner'}
@@ -301,7 +302,7 @@ function ActionItemCard({
           </div>
 
           {/* Row actions: always visible */}
-          <div
+          <div role="presentation"
             className="act-actions flex flex-col items-center justify-start gap-0.5"
             onClick={(e) => e.stopPropagation()}
           >

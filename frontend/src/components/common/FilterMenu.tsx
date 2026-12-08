@@ -153,7 +153,7 @@ function FilterMenu({ filters, onFiltersChange }: FilterMenuProps) {
       {isOpen && panelPos && createPortal(
         <>
           {/* backdrop */}
-          <div
+          <div role="presentation"
             className="fixed inset-0"
             style={{ zIndex: 110 }}
             onClick={() => setIsOpen(false)}

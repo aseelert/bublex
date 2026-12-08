@@ -443,8 +443,8 @@ export const FacetedFilters: React.FC<FacetedFiltersProps> = ({
         <UnsavedChangesDialog onSaveAndClose={presetClose.saveAndClose} onDiscard={presetClose.discard} onKeepEditing={presetClose.keepEditing} />
       )}
       {showPresetDialog && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={presetClose.requestClose}>
-          <div className="bg-surface rounded-lg p-6 max-w-md w-full mx-4" onClick={(e) => e.stopPropagation()}>
+        <div role="presentation" className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={presetClose.requestClose}>
+          <div role="presentation" className="bg-surface rounded-lg p-6 max-w-md w-full mx-4" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold mb-4">Save Filter Preset</h3>
             <input
               type="text"
