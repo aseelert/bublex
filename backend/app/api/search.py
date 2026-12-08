@@ -77,6 +77,7 @@ import logging
 from app.config import SEARCH_MEANING_MARGIN, SEARCH_MIN_SCORE
 from app.database import get_db
 from app.models.note import Note as NoteModel, NoteTag
+from app.services.note_redaction import redact_note_fields
 from app.models.account import Account as AccountModel
 from app.services.milvus_service import MilvusService
 from app.services.embedding_service import EmbeddingService
@@ -143,17 +144,15 @@ def _note_result(
     tags = [tag.tag_name for tag in note.tags]
     sensitive = bool(note.is_sensitive)
     content = note.content or ""
-    found = [] if sensitive else matched_terms(terms, note.title or "", content, tags=tags)
-    if sensitive:
-        snippet = ""
-    elif found and any(term in content.lower() for term in found):
+    found = matched_terms(terms, note.title or "", content, tags=tags)
+    if found and any(term in content.lower() for term in found):
         snippet = make_snippet(content, found)
     else:  # meaning-only hit: the passage that matched, else the start of the note
         snippet = make_snippet(chunk or content, found)
-    return {
+    return redact_note_fields({
         "note_id": note.id,
         "title": note.title,
-        "content": "" if sensitive else content[:500],
+        "content": content[:500],
         "account_id": note.account_id,
         "account_name": note.account.name if note.account else "",
         "tags": tags,
@@ -168,7 +167,7 @@ def _note_result(
         "meeting_date": note.due_date.isoformat() if note.due_date else None,
         "is_archived": bool(note.is_archived),
         "is_sensitive": sensitive,
-    }
+    }, note, empty="")
 
 
 def _like_ranking(notes: List[NoteModel], query: str) -> List[int]:

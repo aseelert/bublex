@@ -42,6 +42,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app import branding
+from app.services.note_redaction import is_sensitive
 
 CRLF = "\r\n"
 PRODID = "-//Bublex//Notes Assistant//EN"
@@ -384,7 +385,7 @@ def _account_location(account) -> str:
 
 def _note_block(note) -> str:
     """Title plus text of a linked note; a sensitive note contributes its title only."""
-    if note.is_sensitive:
+    if is_sensitive(note):
         return f"Note: {note.title} (sensitive, text not included)"
     body = cap(plain_text(note.content), NOTE_EXCERPT_MAX)
     return f"Note: {note.title}" + (f"\n{body}" if body else "")
@@ -409,7 +410,7 @@ def activity_event(item) -> CalendarEvent:
     if status and status != "open":
         header.append(f"Status: {status.replace('_', ' ')}")
     parts = [plain_text(item.description), "\n".join(header)] + [_note_block(n) for n in notes]
-    location = next((_note_location(n) for n in notes if not n.is_sensitive and _note_location(n)), "") or _customer_location(customers) or _account_location(item.account)
+    location = next((_note_location(n) for n in notes if not is_sensitive(n) and _note_location(n)), "") or _customer_location(customers) or _account_location(item.account)
     return CalendarEvent(
         uid=f"activity-{item.id}@{UID_DOMAIN}", summary=item.title, day=item.due_date, start_time=getattr(item, "due_time", None), end_time=getattr(item, "due_end_time", None),
         description=_finish_description(parts, link),

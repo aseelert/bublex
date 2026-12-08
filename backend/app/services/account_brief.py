@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app.models.account import Account as AccountModel
 from app.models.action_item import ActionItem as ActionItemModel
 from app.models.note import Note as NoteModel
+from app.services.note_redaction import is_sensitive
 from app.services.document_vectors import GENERAL
 from app.services.personal_sources import belongs_to, LINK, PresalesLoop, Wiki, fold, match_account, names_not_emails, split_extra, strip_frontmatter
 
@@ -147,7 +148,7 @@ class AccountContext:
         # come from one customer's org chart: only the account the org chart (or the play itself) belongs to gets them
         self.plays = [p if (p.get("account") or self.has_org) else dict(p, groups=[])
                       for p in (wiki.plays_for(account.name, self.slug, aliases) if getattr(wiki, "has_plays", wiki.plays_file) else [])]
-        self.notes = [n for n in db.query(NoteModel).filter(NoteModel.account_id == account.id).all() if not n.is_sensitive]
+        self.notes = [n for n in db.query(NoteModel).filter(NoteModel.account_id == account.id).all() if not is_sensitive(n)]
         self.documents = self._documents()
 
     TOPIC_TYPES = {"theme", "themes", "topic", "topics", "session", "sessions", "series", "product", "products", "initiative"}

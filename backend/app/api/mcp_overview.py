@@ -45,6 +45,7 @@ from app.models.customer import Customer as CustomerModel
 from app.models.note import Note as NoteModel, NoteAssignment
 from app.models.person import Person as PersonModel
 from app.services.archive_filter import apply_archive_flags, exclude_archived_accounts, exclude_personal_accounts, not_personal_clause
+from app.services.note_redaction import redact_note_fields
 from app.services.note_lineage import DEFAULT_DEPTH, MAX_DEPTH, build_note_lineage
 
 MAX_LIST = 25
@@ -141,8 +142,8 @@ def note_row(note: NoteModel, preview: int = 200) -> Dict[str, Any]:
         "is_sensitive": bool(note.is_sensitive),
     }
     # Sensitive notes never leak content through the compact views; use bublex_get_note.
-    row["preview"] = None if note.is_sensitive else _preview(note.content, preview)
-    return row
+    row["preview"] = _preview(note.content, preview)
+    return redact_note_fields(row, note)
 
 
 def is_overdue(item: ActionItemModel) -> bool:

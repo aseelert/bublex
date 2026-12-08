@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.api.mcp_overview import _fold
 from app.services import archive_service
+from app.services.note_redaction import visible_text
 from app.services.archive_filter import apply_archive_flags, exclude_archived_accounts, exclude_personal_accounts
 from app.services.auto_archive import get_status as get_auto_archive_status
 from app.api import saved_views as saved_views_api
@@ -1022,7 +1023,7 @@ def _merge_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     out = {k: result[k] for k in ("target_id", "merged_ids", "title", "originals", "moved", "is_sensitive", "dry_run")}
     if result["dry_run"]:
         # sensitive notes never expose their content through MCP
-        out["preview"] = None if result["is_sensitive"] else result["content"]
+        out["preview"] = visible_text(result["is_sensitive"], result["content"])
         return out
     note = db.query(NoteModel).filter(NoteModel.id == result["target_id"]).first()
     out["note"] = {"id": note.id, "account_id": note.account_id, "title": note.title, "is_sensitive": note.is_sensitive,

@@ -37,6 +37,7 @@ from app.services.action_item_status import set_status
 from app.services.archive_filter import apply_archive_flags, exclude_archived_accounts, exclude_personal_accounts
 from app.services.person_filter import parse_person_ids
 from app.services import content_guidelines
+from app.services.note_redaction import redact_note_fields
 from app.api.mcp_manage import MANAGE_HANDLERS, MANAGE_TOOLS, _duplicates
 from app.api.mcp_personal_sources import PERSONAL_SOURCES_HANDLERS, PERSONAL_SOURCES_TOOLS
 from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
@@ -598,13 +599,11 @@ def _note(note: NoteModel, include_content: bool = True) -> Dict[str, Any]:
         "created_at": _iso(note.created_at),
         "updated_at": _iso(note.updated_at),
     }
-    if note.is_sensitive:
-        result["content" if include_content else "content_preview"] = None
-    elif include_content:
+    if include_content:
         result["content"] = note.content
     else:
         result["content_preview"] = (note.content or "")[:500]
-    return result
+    return redact_note_fields(result, note)
 
 
 def _action_item(item: ActionItemModel) -> Dict[str, Any]:
@@ -837,9 +836,9 @@ def _search_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         row.pop("preview", None)  # the snippet around the hit replaces the start of the note
         row.update({
             "match": hit["match"], "score": hit["score"], "matched_terms": hit["matched_terms"],
-            "snippet": None if note.is_sensitive else hit["snippet"],
+            "snippet": hit["snippet"],
         })
-        notes.append(row)
+        notes.append(redact_note_fields(row, note))
     return {"notes": notes, "query": args["query"], "search_type": search_type, "total": len(notes)}
 
 

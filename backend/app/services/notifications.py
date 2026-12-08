@@ -58,6 +58,7 @@ from app.models.note import Note as NoteModel
 from app.models.notification_state import NotificationState
 from app.models.opportunity import Opportunity as OpportunityModel
 from app.services.action_item_status import utcnow
+from app.services.note_redaction import visible_text
 from app.services.archive_filter import exclude_personal_accounts
 
 logger = logging.getLogger(__name__)
@@ -266,7 +267,7 @@ def _index_candidates(db: Session, today: date) -> List[Dict[str, Any]]:
     )
     for note_id, title, sensitive, error, account_id, account_name in failed:
         # the error text can quote note content, so a sensitive note shows its title only
-        detail = f" · {error.strip().splitlines()[0][:120]}" if error and error.strip() and not sensitive else ""
+        detail = f" · {error.strip().splitlines()[0][:120]}" if visible_text(sensitive, error and error.strip()) else ""
         out.append(
             _row(
                 f"note:{note_id}:index_failed", "index_failed", "error", title or f"Note {note_id}",

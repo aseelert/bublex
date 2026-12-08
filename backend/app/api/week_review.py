@@ -54,6 +54,7 @@ from app.models.note_image import NoteImage
 from app.models.opportunity import Opportunity
 from app.models.product_highlight import ProductHighlight
 from app.services.archive_filter import exclude_archived_accounts, exclude_personal_accounts
+from app.services.note_redaction import is_sensitive
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -190,7 +191,7 @@ def _account_rows(db: Session, notes: List[Note], first: date, last: date, inclu
 
 def _topics(db: Session, notes: List[Note]) -> List[Dict[str, Any]]:
     """Most used tags and product names of the (non-sensitive) notes of the period."""
-    open_notes = [n for n in notes if not n.is_sensitive]
+    open_notes = [n for n in notes if not is_sensitive(n)]
     if not open_notes:
         return []
     counts: Counter = Counter()
@@ -232,7 +233,7 @@ def _de(iso: str) -> str:
 def build_prompt(review: Dict[str, Any], notes: List[Note]) -> str:
     t = review["totals"]
     accounts = ", ".join(f"{a['account_name']} ({a['share_pct']:.0f}%)" for a in review["accounts"][:6]) or "none"
-    titles = "\n".join(f"- {n.title}" for n in notes if not n.is_sensitive)[:1500]
+    titles = "\n".join(f"- {n.title}" for n in notes if not is_sensitive(n))[:1500]
     topics = ", ".join(x["name"] for x in review["topics"]) or "none"
     return (
         "Write a short 'my week' paragraph of at most 4 sentences for my manager report, in the first person. "
