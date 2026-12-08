@@ -21,7 +21,47 @@
     | **Distribution** | The share of each meeting type in percent. |
     | **Search index** | How many notes are indexed for meaning search and AI answers, and how many are still waiting. |
 
-5. Open the [Products heatmap](products-heatmap.md) from Statistics to see which account talks about which product.
+5. Use the tabs for the deeper views (below).
+6. Open the [Products heatmap](products-heatmap.md) from Statistics to see which account talks about which product.
+
+## The tabs
+
+Six tabs cover different questions. **Refresh** reloads all of them; the *Include private* switch and the account and period filters apply everywhere.
+
+### Weekly Analysis: how your weeks go
+
+![Weekly curves, calendar and rhythm](../assets/screenshots/statistics-weekly.png)
+*Weekly Analysis on the example data.*
+
+- **Flow per week** is a slim curve chart of notes, activities created and activities completed. Choose **12w**, **26w** or **52w**. Click a week to see its days.
+- **Activity calendar** colours every day by how many notes you wrote (five soft purple steps, the same scale as the Products heatmap).
+- **Rhythm** shows which weekday and hour you usually write.
+
+### Trending: what is moving
+
+![Trending tags, products and accounts](../assets/screenshots/statistics-trending.png)
+*Trending with a 30-day window.*
+
+Compares the last **7, 30 or 90 days** with the same length before. Three lists (tags, products, accounts) show both counts, the change and a small curve of the last eight weeks. A chip tells the story: **new**, **rising** (at least 25% and one more), **steady**, **cooling** or **quiet**. Account names follow the screen-share mask.
+
+**Sensitive notes** appear as numbers only: how many, the share of all notes, how they are spread over accounts and months. Their titles, text and tags are never shown here, and their tags and products are not part of the trends.
+
+### Runtime: from open to done
+
+![Runtime of activities](../assets/screenshots/statistics-runtime.png)
+*Runtime with the timeline.*
+
+- **Tiles**: typical time to done (median), the slowest 10%, how many were done by their due date, and how much is open now.
+- **From open to done** groups completed activities by how long they took; **How old is the open work** does the same for what is still open.
+- **Timeline** is a gantt list: every bar runs from creation to completion (or to today while open). A diamond marks the due date and a red tail is time past it.
+- **Where work takes longest** ranks accounts by median days (at least two completed activities).
+
+### Advanced Analytics
+
+![Advanced analytics](../assets/screenshots/statistics-advanced.png)
+*Notes by weekday, quarters, account heat, months, engagement and growth.*
+
+**Account heat** replaces the old red and blue treemap with soft purple tiles (darker means busier); click an account to open it.
 
 ## Good to know
 
@@ -33,5 +73,6 @@
 
 ## For API and MCP users
 
+- `GET /api/statistics/insights` (trends, sensitive counts, runtime, weekly flow, calendar, rhythm; parameters `account_ids`, `include_private`, `window_days` 7 to 90, `weeks` 8 to 52, `sections`). MCP: `bublex_get_statistics_insights` (same sections, sensitive notes as counts only).
 - `GET /api/statistics/*` (overview, notes, activities, accounts, performance, weekly-breakdown). The overview adds `action_items_open_total`, `action_items_cancelled`, `action_items_overdue` and `action_items_archived`; `total_action_items` is now the non-archived total.
-- No feature flag.
+- No feature flag, no database change (everything is computed from existing notes and activities). Activities completed before the completion date was recorded are left out of the runtime numbers.

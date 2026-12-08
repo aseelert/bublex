@@ -256,6 +256,18 @@ await shot('search', 'Search across notes with hybrid ranking', 'docs/features/s
 });
 await shot('manager-report', 'Manager report: accounts, activities and highlights for a period', 'docs/features/manager-report.md', (p) => go(p, '/manager-report', 2000));
 await shot('statistics', 'Statistics: notes, activities and usage', 'docs/features/statistics.md', (p) => go(p, '/statistics', 2200));
+for (const [name, tab, title] of [
+  ['statistics-weekly', 'Weekly Analysis', 'Statistics: weekly curves, activity calendar and rhythm'],
+  ['statistics-trending', 'Trending', 'Statistics: trending tags, products and accounts, sensitive notes as counts'],
+  ['statistics-runtime', 'Runtime', 'Statistics: how long activities take from open to done, with a timeline'],
+  ['statistics-advanced', 'Advanced Analytics', 'Statistics: account heat, months, engagement and growth'],
+]) {
+  await shot(name, title, 'docs/features/statistics.md', async (p) => {
+    await go(p, '/statistics', 1500);
+    await p.getByRole('tab', { name: tab }).or(p.getByRole('button', { name: tab })).first().click();
+    await settle(p, 1800);
+  }, { fullPage: true });
+}
 await shot('products-heatmap', 'Products: which account talks about which product', 'docs/settings/index.md', (p) => go(p, settingsUrl('products'), 2000));
 await shot('linkedin', 'LinkedIn outreach: contacts and message drafts per account', 'docs/features/linkedin-outreach.md', (p) => go(p, '/linkedin', 1800));
 

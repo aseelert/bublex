@@ -184,7 +184,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 **Overviews and helpers (read-only):** `bublex_find`, `bublex_get_person_overview`, `bublex_get_account_overview`,
 `bublex_get_customer_overview`, `bublex_get_note_lineage`, `bublex_get_related_notes`, `bublex_check_duplicates`, `bublex_suggest_note_metadata`,
 `bublex_get_formatting_guide`, `bublex_get_cleanup`, `bublex_get_account_changes`, `bublex_get_account_timeline`, `bublex_get_meeting_brief`,
-`bublex_get_product_heatmap`, `bublex_get_history` (change history of a record or an account, newest first, `since`, compact rows), `bublex_get_week_review`, `bublex_find_note_promises`, `bublex_get_manager_report_data`.
+`bublex_get_product_heatmap`, `bublex_get_statistics_insights` (trending tags, products and accounts, sensitive notes as counts, activity runtime, weekly flow; `window_days`, `weeks`, `sections`), `bublex_get_history` (change history of a record or an account, newest first, `since`, compact rows), `bublex_get_week_review`, `bublex_find_note_promises`, `bublex_get_manager_report_data`.
 
 **Read:** `bublex_list_accounts`, `bublex_get_account`, `bublex_list_notes`, `bublex_get_note`, `bublex_search_notes`, `bublex_list_tags` (tags most used first, with note counts),
 `bublex_list_action_items`, `bublex_list_people`, `bublex_list_customers`, `bublex_get_notifications`,

@@ -5,17 +5,18 @@
  * Data and logic live in useStatisticsDashboard and tab components.
  */
 import React, { useState } from 'react';
-import { RefreshCw, AlertCircle, Filter, X, Search, Calendar, Plus, Building2, BarChart3, TrendingUp, Calendar as CalendarIcon, Users, LineChart, Grid3x3 } from 'lucide-react';
+import { RefreshCw, AlertCircle, Filter, X, Search, Calendar, Plus, Building2, BarChart3, TrendingUp, Calendar as CalendarIcon, Users, LineChart, Grid3x3, Flame, Timer } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import { useStatisticsDashboard } from './useStatisticsDashboard';
 import { getAccountBrand } from '../../utils/account';
 import { DateRangePicker, formatDateRangeDisplay } from '../common/DateRangePicker';
-import { OverviewTab, WeeklyAnalysisTab, ActivityTrendsTab, AccountPerformanceTab, AdvancedAnalyticsTab } from './tabs';
+import { OverviewTab, WeeklyAnalysisTab, TrendingTab, RuntimeTab, ActivityTrendsTab, AccountPerformanceTab, AdvancedAnalyticsTab } from './tabs';
+import { useStatisticsInsights } from './insights/useStatisticsInsights';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 
-type TabType = 'overview' | 'weekly' | 'trends' | 'accounts' | 'advanced';
+type TabType = 'overview' | 'weekly' | 'trending' | 'runtime' | 'trends' | 'accounts' | 'advanced';
 
 /** `onOpenProducts`: inside Settings, open the Products section there (keeps the settings navigation). */
 export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({ onOpenProducts }) => {
@@ -47,6 +48,9 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
   } = useStatisticsDashboard();
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [windowDays, setWindowDays] = useState(30);
+  const [weeks, setWeeks] = useState(26);
+  const insights = useStatisticsInsights({ filterAccountIds, dateRangePreset, customDateRange, includePrivate, windowDays, weeks });
   const [showAccountPopup, setShowAccountPopup] = useState(false);
   const [showDateRangePicker, setShowDateRangePicker] = useState(false);
   const [accountSearchQuery, setAccountSearchQuery] = useState('');
@@ -124,7 +128,7 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
             Filters
           </button>
           <button
-            onClick={loadStatistics}
+            onClick={() => { void loadStatistics(); void insights.reload(); }}
             className="flex items-center gap-2 px-4 py-2 bg-apple-blue-600 text-white rounded-lg hover:bg-apple-blue-700 transition-colors text-sm font-medium"
           >
             <RefreshCw className="w-4 h-4" />
@@ -341,6 +345,28 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
             Weekly Analysis
           </button>
           <button
+            onClick={() => setActiveTab('trending')}
+            className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors relative ${
+              activeTab === 'trending'
+                ? 'text-apple-blue-600 border-b-2 border-apple-blue-600'
+                : 'text-apple-gray-600 hover:text-apple-gray-900'
+            }`}
+          >
+            <Flame className="w-4 h-4" />
+            Trending
+          </button>
+          <button
+            onClick={() => setActiveTab('runtime')}
+            className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors relative ${
+              activeTab === 'runtime'
+                ? 'text-apple-blue-600 border-b-2 border-apple-blue-600'
+                : 'text-apple-gray-600 hover:text-apple-gray-900'
+            }`}
+          >
+            <Timer className="w-4 h-4" />
+            Runtime
+          </button>
+          <button
             onClick={() => setActiveTab('trends')}
             className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors relative ${
               activeTab === 'trends'
@@ -392,12 +418,15 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
           )}
 
           {activeTab === 'weekly' && (
-            <WeeklyAnalysisTab
-              filterAccountIds={filterAccountIds}
-              dateRangePreset={dateRangePreset}
-              customDateRange={customDateRange}
-              accounts={accounts}
-            />
+            <WeeklyAnalysisTab insights={insights.data} loading={insights.loading} error={insights.error} weeks={weeks} onWeeks={setWeeks} />
+          )}
+
+          {activeTab === 'trending' && (
+            <TrendingTab insights={insights.data} loading={insights.loading} error={insights.error} windowDays={windowDays} onWindow={setWindowDays} />
+          )}
+
+          {activeTab === 'runtime' && (
+            <RuntimeTab insights={insights.data} loading={insights.loading} error={insights.error} />
           )}
 
           {activeTab === 'trends' && (

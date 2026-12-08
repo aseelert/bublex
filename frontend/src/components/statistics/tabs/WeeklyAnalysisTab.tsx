@@ -1,258 +1,132 @@
 /**
- * Weekly Analysis Tab - Stacked horizontal bars with drill-down
- * Shows notes and activities per week, with ability to drill down to daily view
+ * Weekly Analysis: smooth curves of notes and activities per week (instead of one fat bar per week),
+ * a click on a week opens its seven days, plus a daily calendar and a weekday x hour rhythm.
+ * Data: GET /statistics/insights (sections weekly, calendar, rhythm).
  */
-import { useIncludePrivate } from '../../../hooks/useIncludePrivate';
-import React, { useState, useEffect } from 'react';
-import { ChevronRight, TrendingUp, FileText, CheckSquare } from 'lucide-react';
-import { getWeeklyBreakdown, type WeeklyBreakdownWeek, type WeeklyBreakdownDay } from '../../../services/api/statistics.api';
-import type { Account } from '../../../types';
-// import { getAccountBrand } from '../../../utils/account';
+import React, { useMemo, useState } from 'react';
+import { FileText, ListChecks, CheckCircle2, Timer } from 'lucide-react';
+import AiBubbles from '../../common/AiBubbles';
+import type { StatisticsInsights } from '../../../services/api/statistics.api';
+import { CurveChart, type CurveSeries } from '../insights/CurveChart';
+import { ActivityCalendar } from '../insights/ActivityCalendar';
+import { RhythmGrid } from '../insights/RhythmGrid';
+import { formatDays } from '../../../utils/statistics/insights';
 
-interface WeeklyAnalysisTabProps {
-  filterAccountIds: number[];
-  dateRangePreset: string;
-  customDateRange: { start: string | null; end: string | null };
-  accounts: Account[];
+interface Props {
+  insights: StatisticsInsights | null;
+  loading: boolean;
+  error: string | null;
+  weeks: number;
+  onWeeks: (w: number) => void;
 }
 
-export const WeeklyAnalysisTab: React.FC<WeeklyAnalysisTabProps> = ({
-  filterAccountIds,
-  dateRangePreset,
-  customDateRange,
-  accounts: _accounts,
-}) => {
-  const [weeklyData, setWeeklyData] = useState<WeeklyBreakdownWeek[]>([]);
-  const [selectedWeek, setSelectedWeek] = useState<WeeklyBreakdownWeek | null>(null);
-  const [dailyData, setDailyData] = useState<WeeklyBreakdownDay[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [includePrivate] = useIncludePrivate('statistics');
-  const [viewMode, setViewMode] = useState<'notes' | 'activities' | 'both'>('both');
+type Mode = 'flow' | 'runtime';
+const WEEK_CHOICES = [12, 26, 52];
+const weekday = (iso: string) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(`${iso}T00:00:00Z`).getUTCDay()];
 
-  useEffect(() => {
-    loadWeeklyData();
-  }, [filterAccountIds, dateRangePreset, customDateRange, includePrivate]);
+export const WeeklyAnalysisTab: React.FC<Props> = ({ insights, loading, error, weeks, onWeeks }) => {
+  const [mode, setMode] = useState<Mode>('flow');
+  const [picked, setPicked] = useState<number | null>(null);
+  const weekly = insights?.weekly ?? [];
 
-  const loadWeeklyData = async () => {
-    setLoading(true);
-    try {
-      const accountFilter = filterAccountIds.length > 0 ? filterAccountIds : undefined;
-      const dateRangeParam = dateRangePreset === 'custom' ? undefined : dateRangePreset;
-      const startDate = dateRangePreset === 'custom' ? customDateRange.start : null;
-      const endDate = dateRangePreset === 'custom' ? customDateRange.end : null;
-
-      const data = await getWeeklyBreakdown(accountFilter, dateRangeParam, startDate, endDate, includePrivate);
-      setWeeklyData(data.weeks);
-    } catch (error) {
-      console.error('Failed to load weekly data:', error);
-    } finally {
-      setLoading(false);
+  const series: CurveSeries[] = useMemo(() => {
+    if (mode === 'runtime') {
+      return [{ key: 'median', label: 'Median days to done', color: '#8C6BE0', values: weekly.map((w) => w.median_days), area: true }];
     }
-  };
+    return [
+      { key: 'notes', label: 'Notes', color: '#4F7DE0', values: weekly.map((w) => w.notes), area: true },
+      { key: 'created', label: 'Activities created', color: '#E0A33A', values: weekly.map((w) => w.activities_created) },
+      { key: 'done', label: 'Activities done', color: '#3FA877', values: weekly.map((w) => w.activities_completed) },
+    ];
+  }, [weekly, mode]);
 
-  const handleWeekClick = (week: WeeklyBreakdownWeek) => {
-    setSelectedWeek(week);
-    setDailyData(week.daily_breakdown);
-  };
+  const totals = useMemo(() => ({
+    notes: weekly.reduce((s, w) => s + w.notes, 0),
+    created: weekly.reduce((s, w) => s + w.activities_created, 0),
+    done: weekly.reduce((s, w) => s + w.activities_completed, 0),
+    busiest: weekly.reduce<typeof weekly[number] | null>((b, w) => (!b || w.notes + w.activities_created > b.notes + b.activities_created ? w : b), null),
+  }), [weekly]);
 
-  const getMaxCount = () => {
-    const data = selectedWeek ? dailyData : weeklyData;
-    return Math.max(
-      ...data.map(d =>
-        viewMode === 'notes' ? d.notes_count :
-        viewMode === 'activities' ? d.activities_count :
-        d.notes_count + d.activities_count
-      ),
-      1
-    );
-  };
+  const pickedDays = useMemo(() => {
+    if (picked === null || !weekly[picked] || !insights?.calendar) return [];
+    const start = weekly[picked].week_start;
+    const from = Date.parse(`${start}T00:00:00Z`);
+    return insights.calendar.days.filter((d) => {
+      const t = Date.parse(`${d.date}T00:00:00Z`);
+      return t >= from && t < from + 7 * 86400000;
+    });
+  }, [picked, weekly, insights]);
+  const dayMax = Math.max(1, ...pickedDays.map((d) => d.total));
 
-  const renderBar = (item: WeeklyBreakdownWeek | WeeklyBreakdownDay, maxCount: number) => {
-    // const total = viewMode === 'both' ? item.notes_count + item.activities_count :
-    //               viewMode === 'notes' ? item.notes_count : item.activities_count;
-    const notesPercent = (item.notes_count / maxCount) * 100;
-    const activitiesPercent = (item.activities_count / maxCount) * 100;
-    const label = 'week_label' in item ? item.week_label : item.day_label;
-
-    return (
-      <div
-        key={'week_label' in item ? item.week_start : item.date}
-        className="group"
-      >
-        <div className="flex items-center gap-3 mb-2">
-          <span className="text-sm font-medium text-apple-gray-700 w-32">{label}</span>
-          <div className="flex-1 relative h-10 bg-apple-gray-100 rounded-lg overflow-hidden">
-            {viewMode !== 'activities' && (
-              <div
-                className="absolute left-0 top-0 h-full bg-apple-blue-500 transition-all duration-300"
-                style={{ width: `${notesPercent}%` }}
-              />
-            )}
-            {viewMode !== 'notes' && (
-              <div
-                className="absolute h-full bg-success transition-all duration-300"
-                style={{
-                  left: viewMode === 'both' ? `${notesPercent}%` : '0',
-                  width: `${activitiesPercent}%`
-                }}
-              />
-            )}
-          </div>
-          <div className="flex items-center gap-3 w-32">
-            {viewMode !== 'activities' && (
-              <span className="text-sm font-semibold text-apple-blue-600 flex items-center gap-1">
-                <FileText className="w-3.5 h-3.5" />
-                {item.notes_count}
-              </span>
-            )}
-            {viewMode !== 'notes' && (
-              <span className="text-sm font-semibold text-success flex items-center gap-1">
-                <CheckSquare className="w-3.5 h-3.5" />
-                {item.activities_count}
-              </span>
-            )}
-          </div>
-          {'week_label' in item && !selectedWeek && (
-            <button
-              onClick={() => handleWeekClick(item as WeeklyBreakdownWeek)}
-              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-apple-gray-200 rounded"
-            >
-              <ChevronRight className="w-4 h-4 text-apple-gray-600" />
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-apple-blue-600" />
-      </div>
-    );
-  }
-
-  const maxCount = getMaxCount();
-  const displayData = selectedWeek ? dailyData : weeklyData;
+  if (loading && !insights) return <div className="flex items-center justify-center h-64"><AiBubbles variant="field" label="Counting weeks" /></div>;
+  if (error && !insights) return <p className="si-empty" role="alert">{error}</p>;
+  if (!insights) return null;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold text-apple-gray-900">
-            {selectedWeek ? `Daily Breakdown - ${selectedWeek.week_label}` : 'Weekly Overview'}
-          </h3>
-          <p className="text-sm text-apple-gray-600 mt-1">
-            {selectedWeek 
-              ? 'Click on a day to see detailed breakdown'
-              : 'Click on a week to drill down to daily view'}
-          </p>
-        </div>
-        {selectedWeek && (
-          <button
-            onClick={() => {
-              setSelectedWeek(null);
-              setDailyData([]);
-            }}
-            className="px-4 py-2 text-sm font-medium text-apple-blue-600 hover:bg-apple-blue-50 rounded-lg transition-colors"
-          >
-            ← Back to Weeks
-          </button>
+    <div className="si-stack">
+      <div className="si-tiles">
+        <div className="si-tile tone-sky"><small><FileText className="w-3.5 h-3.5" /> Notes</small><b>{totals.notes}</b><span>in the last {weeks} weeks</span></div>
+        <div className="si-tile tone-butter"><small><ListChecks className="w-3.5 h-3.5" /> Activities created</small><b>{totals.created}</b><span>in the last {weeks} weeks</span></div>
+        <div className="si-tile tone-mint"><small><CheckCircle2 className="w-3.5 h-3.5" /> Activities done</small><b>{totals.done}</b><span>{totals.created ? `${Math.round((totals.done / totals.created) * 100)}% of those created` : 'none created'}</span></div>
+        <div className="si-tile tone-lilac"><small><Timer className="w-3.5 h-3.5" /> Busiest week</small><b>{totals.busiest ? totals.busiest.label : 'n/a'}</b><span>{totals.busiest ? `${totals.busiest.notes} notes, ${totals.busiest.activities_created} activities` : 'no data'}</span></div>
+      </div>
+
+      <section className="si-card" aria-label="Weekly curves">
+        <header className="si-card-h si-card-row">
+          <div><h3>Week by week</h3><p>{mode === 'flow' ? 'Notes written and activities created and finished each week. Click a week for its days.' : 'Median days an activity took, by the week it was completed.'}</p></div>
+          <div className="si-ctrl">
+            <div className="si-seg" role="group" aria-label="What to show">
+              <button type="button" className={mode === 'flow' ? 'is-on' : ''} aria-pressed={mode === 'flow'} onClick={() => setMode('flow')}>Flow</button>
+              <button type="button" className={mode === 'runtime' ? 'is-on' : ''} aria-pressed={mode === 'runtime'} onClick={() => setMode('runtime')}>Time to done</button>
+            </div>
+            <div className="si-seg" role="group" aria-label="Weeks shown">
+              {WEEK_CHOICES.map((w) => <button key={w} type="button" className={weeks === w ? 'is-on' : ''} aria-pressed={weeks === w} onClick={() => { setPicked(null); onWeeks(w); }}>{w} w</button>)}
+            </div>
+          </div>
+        </header>
+        {weekly.every((w) => !w.notes && !w.activities_created && !w.activities_completed) ? (
+          <p className="si-empty">Nothing was written or created in these weeks.</p>
+        ) : (
+          <CurveChart
+            labels={weekly.map((w) => w.label)}
+            series={series}
+            format={mode === 'runtime' ? formatDays : undefined}
+            selected={picked}
+            onSelect={(i) => setPicked((p) => (p === i ? null : i))}
+            ariaLabel="Weekly notes and activities"
+          />
         )}
-      </div>
-
-      {/* View Mode Toggle */}
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-apple-gray-700">Show:</span>
-        <div className="inline-flex rounded-lg border border-apple-gray-300 p-1">
-          <button
-            onClick={() => setViewMode('both')}
-            className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
-              viewMode === 'both'
-                ? 'bg-apple-blue-600 text-white'
-                : 'text-apple-gray-700 hover:bg-apple-gray-100'
-            }`}
-          >
-            Both
-          </button>
-          <button
-            onClick={() => setViewMode('notes')}
-            className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
-              viewMode === 'notes'
-                ? 'bg-apple-blue-600 text-white'
-                : 'text-apple-gray-700 hover:bg-apple-gray-100'
-            }`}
-          >
-            Notes Only
-          </button>
-          <button
-            onClick={() => setViewMode('activities')}
-            className={`px-3 py-1 text-sm font-medium rounded transition-colors ${
-              viewMode === 'activities'
-                ? 'bg-apple-blue-600 text-white'
-                : 'text-apple-gray-700 hover:bg-apple-gray-100'
-            }`}
-          >
-            Activities Only
-          </button>
-        </div>
-      </div>
-
-      {/* Legend */}
-      <div className="flex items-center gap-6 text-sm">
-        {viewMode !== 'activities' && (
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-apple-blue-500 rounded" />
-            <span className="text-apple-gray-700">Notes</span>
+        {mode === 'flow' && (
+          <footer className="si-foot">{series.map((s) => <span key={s.key}><i className="swatch" style={{ background: s.color }} /> {s.label}</span>)}</footer>
+        )}
+        {picked !== null && weekly[picked] && (
+          <div className="si-days" aria-label={`Days of the week of ${weekly[picked].label}`}>
+            <h4>Week of {weekly[picked].label}</h4>
+            <div className="si-days-grid">
+              {pickedDays.map((d) => (
+                <div key={d.date} className="si-day" title={`${d.date.slice(8, 10)}.${d.date.slice(5, 7)}.: ${d.notes} notes, ${d.activities} activities created`}>
+                  <span className="si-day-bar"><i className="n" style={{ height: `${(d.notes / dayMax) * 100}%` }} /><i className="a" style={{ height: `${(d.activities / dayMax) * 100}%` }} /></span>
+                  <b>{d.total}</b><small>{weekday(d.date)}</small>
+                </div>
+              ))}
+            </div>
           </div>
         )}
-        {viewMode !== 'notes' && (
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 bg-success rounded" />
-            <span className="text-apple-gray-700">Activities</span>
-          </div>
-        )}
-      </div>
+      </section>
 
-      {/* Stacked Bars */}
-      <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-6">
-        <div className="space-y-3">
-          {displayData.map(item => renderBar(item, maxCount))}
-        </div>
-      </div>
+      {insights.calendar && (
+        <section className="si-card" aria-label="Daily calendar">
+          <header className="si-card-h"><h3>Every day at a glance</h3><p>Notes written plus activities created, one square per day.</p></header>
+          <ActivityCalendar days={insights.calendar.days} max={insights.calendar.max} />
+        </section>
+      )}
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <FileText className="w-4 h-4 text-apple-blue-600" />
-            <span className="text-sm font-medium text-apple-gray-600">Total Notes</span>
-          </div>
-          <p className="text-2xl font-bold text-apple-gray-900">
-            {displayData.reduce((sum, item) => sum + item.notes_count, 0)}
-          </p>
-        </div>
-        <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <CheckSquare className="w-4 h-4 text-success" />
-            <span className="text-sm font-medium text-apple-gray-600">Total Activities</span>
-          </div>
-          <p className="text-2xl font-bold text-apple-gray-900">
-            {displayData.reduce((sum, item) => sum + item.activities_count, 0)}
-          </p>
-        </div>
-        <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <TrendingUp className="w-4 h-4 text-techsales" />
-            <span className="text-sm font-medium text-apple-gray-600">Average per {selectedWeek ? 'Day' : 'Week'}</span>
-          </div>
-          <p className="text-2xl font-bold text-apple-gray-900">
-            {Math.round((displayData.reduce((sum, item) => sum + item.notes_count + item.activities_count, 0)) / displayData.length)}
-          </p>
-        </div>
-      </div>
+      {insights.rhythm && (
+        <section className="si-card" aria-label="Weekday and hour rhythm">
+          <header className="si-card-h"><h3>When you write</h3><p>Notes by weekday and hour of the day (Berlin time).</p></header>
+          <RhythmGrid cells={insights.rhythm.cells} max={insights.rhythm.max} total={insights.rhythm.total} />
+        </section>
+      )}
     </div>
   );
 };

@@ -475,10 +475,14 @@ if args.db:
     for image_id, nid in attachments:
         conn.execute("UPDATE note_images SET created_at = ? WHERE id = ?", (stamp(note_info[nid]["days_ago"], 11, 0), image_id))
     for item_id, due, status, _ in activity_rows:
-        created = stamp(max(-due, 0) + (20 if status == "completed" else 7), 9, 30)
-        completed = stamp(max(-due, 0), 16, 0) if status == "completed" else None
+        # lead times differ per activity (1 to 25 days, and every fifth one is finished a few days late)
+        # so the Statistics > Runtime tab shows a real spread, not one identical number
+        lead = 1 + (item_id * 7) % 25 if status == "completed" else 7 + (item_id * 3) % 20
+        done_days_ago = max(max(-due, 0) - (4 if item_id % 5 == 0 else 0), 0)
+        created = stamp(done_days_ago + lead, 9, 30)
+        completed = stamp(done_days_ago, 16, 0) if status == "completed" else None
         conn.execute("UPDATE action_items SET created_at = ?, updated_at = ?, completed_at = ? WHERE id = ?",
-                     (created, completed or stamp(max(-due, 0), 12, 0), completed, item_id))
+                     (created, completed or stamp(done_days_ago, 12, 0), completed, item_id))
     for opp_id, checked in opp_checked.items():
         conn.execute("UPDATE opportunities SET created_at = ? WHERE id = ?", (stamp(90 + (opp_id * 13) % 200, 10, 0), opp_id))
     conn.commit()

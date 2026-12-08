@@ -1,41 +1,30 @@
-import { Calendar } from 'lucide-react';
+import { smoothPath } from '../../../utils/statistics/insights';
 import type { NotesStatistics } from '../../../types';
 
-interface NotesTrendSectionProps {
-  notesStats: NotesStatistics | null;
-}
-
-export function NotesTrendSection({ notesStats }: NotesTrendSectionProps) {
+/** Six months of notes as one smooth curve with the value above each point. */
+export function NotesTrendSection({ notesStats }: { notesStats: NotesStatistics | null }) {
   if (!notesStats) return null;
-
-  const byMonth = notesStats.by_month.filter((m) => m.count > 0);
-  const maxCount = Math.max(...notesStats.by_month.map((m) => m.count), 1);
-
+  const months = notesStats.by_month;
+  if (months.every((m) => m.count === 0)) return null;
+  const w = 600;
+  const h = 150;
+  const max = Math.max(...months.map((m) => m.count), 1);
+  const pts = months.map((m, i) => [(i + 0.5) * (w / months.length), h - 24 - (m.count / max) * (h - 56)] as [number, number]);
+  const d = smoothPath(pts);
   return (
-    <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-6">
-      <h3 className="text-lg font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
-        <Calendar className="w-5 h-5" />
-        6-Month Trend
-      </h3>
-      <div className="space-y-3">
-        {byMonth.map((month, index) => {
-          const percentage = (month.count / maxCount) * 100;
-          return (
-            <div key={index} className="space-y-1">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-apple-gray-700 font-medium">{month.label}</span>
-                <span className="font-semibold text-apple-gray-900">{month.count}</span>
-              </div>
-              <div className="w-full bg-apple-gray-100 rounded-full h-2">
-                <div
-                  className="bg-apple-blue-600 h-2 rounded-full transition-all duration-300"
-                  style={{ width: `${percentage}%` }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <section className="si-card" aria-label="Six month trend">
+      <header className="si-card-h"><h3>Six-month trend</h3><p>Notes per month.</p></header>
+      <svg className="si-trend6" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Notes per month for the last six months">
+        <path d={`${d} L${pts[pts.length - 1][0]},${h - 24} L${pts[0][0]},${h - 24} Z`} className="area" />
+        <path d={d} className="line" />
+        {pts.map(([x, y], i) => (
+          <g key={months[i].label}>
+            <circle cx={x} cy={y} r="3.6" className="dot" />
+            <text x={x} y={y - 10} textAnchor="middle" className="val">{months[i].count}</text>
+            <text x={x} y={h - 6} textAnchor="middle" className="lab">{months[i].label.slice(0, 3)}</text>
+          </g>
+        ))}
+      </svg>
+    </section>
   );
 }
