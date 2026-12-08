@@ -1,3 +1,4 @@
+import { growthLabel } from '../../../utils/statistics/trend';
 import {
   Calendar,
   TrendingUp,
@@ -71,7 +72,7 @@ export function AdvancedChartsSection({ advancedStats }: AdvancedChartsSectionPr
                 </div>
                 <div
                   className={`flex items-center gap-1 text-sm font-semibold ${
-                    account.growth > 0 ? 'text-success' : account.growth < 0 ? 'text-error' : 'text-apple-gray-600'
+                    account.previous_count === 0 && account.recent_count > 0 ? 'text-primary' : 'text-apple-gray-600'
                   }`}
                 >
                   {account.growth > 0 ? (
@@ -79,8 +80,7 @@ export function AdvancedChartsSection({ advancedStats }: AdvancedChartsSectionPr
                   ) : account.growth < 0 ? (
                     <TrendingDown className="w-4 h-4" />
                   ) : null}
-                  {account.growth > 0 ? '+' : ''}
-                  {account.growth}
+                  {growthLabel(account.previous_count, account.recent_count, account.growth)}
                 </div>
               </div>
             ))}

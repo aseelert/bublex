@@ -49,7 +49,8 @@ export const DonutChart: React.FC<DonutChartProps> = ({ slices, centerLabel }) =
         </div>
       </div>
       <ul className="flex-1 min-w-[160px] space-y-2">
-        {slices.map((s) => (
+        {/* empty categories are left out of the legend */}
+        {(visible.length > 0 ? visible : slices).map((s) => (
           <li key={s.label} className="flex items-center gap-2 text-sm">
             <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: s.color }} />
             <span className="text-apple-gray-700 flex-1">{s.label}</span>

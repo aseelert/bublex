@@ -53,6 +53,9 @@ const UPDATED_RANGES: { days: number | null; label: string }[] = [
   { days: 365, label: 'Past year' },
 ];
 
+/** Longest search text: more is never a search, and the field would grow past the card. */
+export const SEARCH_MAX_CHARS = MAX_QUERY_LENGTH;
+
 function SearchView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -546,6 +549,9 @@ function SearchView() {
                   onKeyDown={handleKeyDown}
                   placeholder={selectedTags.length > 0 ? 'Add keywords (optional, tags selected)' : 'Search notes, decisions, people…'}
                 />
+                {query.length >= SEARCH_MAX_CHARS - 20 && (
+                  <span className={`text-xs tabular-nums ${query.length >= SEARCH_MAX_CHARS ? 'text-warning' : 'text-apple-gray-400'}`} aria-live="polite">{query.length}/{SEARCH_MAX_CHARS}</span>
+                )}
                 {query && (
                   <button
                     onClick={() => setQuery('')}

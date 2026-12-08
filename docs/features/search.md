@@ -7,7 +7,7 @@
 
 ## How to use it
 
-1. Open **Search** in the dock (or press **/** on the Search page to jump into the field).
+1. Open **Search** in the dock (or press **/** on the Search page to jump into the field). The text is limited to 200 characters (a counter appears near the limit); the **x** button clears it.
 2. Type what you are looking for, for example *renewal risk* or *Atlas Warehouse pricing*. Results appear while you type; **Enter** searches at once.
 3. Optionally pick the **search mode**:
 

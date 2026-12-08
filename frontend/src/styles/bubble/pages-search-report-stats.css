@@ -126,6 +126,11 @@ html[data-layout="bubble"] .st-page .st-takeaways{border:0;border-radius:var(--b
 :root[data-mode="dark"][data-layout="bubble"] .st-page .st-takeaways{background:var(--bx-acc2);color:var(--bx-ink)}
 html[data-layout="bubble"] .st-page{padding:16px 12px 30px 0}
 html[data-layout="bubble"] .st-page .st-page{padding:0}
+/* /statistics as a page of its own: room on the right, the cards never touch the window edge */
+html[data-layout="bubble"] .st-route{background:var(--bx-bg) !important}
+html[data-layout="bubble"] .st-route-main{max-width:none;margin:0;padding:12px 24px 28px 12px}
+html[data-layout="bubble"] .st-route-main .st-page{padding:16px 0 30px}
+.st-page{min-width:0}
 
 /* ---- manager report: three columns (filters | document | chat) ---- */
 html[data-layout="bubble"] .mr-right{flex:none;width:340px}

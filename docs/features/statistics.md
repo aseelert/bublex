@@ -7,7 +7,7 @@
 
 ## How to use it
 
-1. Open **Statistics** in the dock.
+1. Open **Statistics** in the dock (or the top bar). Growth from nothing shows as **new**, not as a percentage; counts are shown in neutral grey, because fewer notes are not a warning.
 2. Choose the **period**: this week, last week, this month, this year, all, or your own range. Weeks run Monday to Sunday.
 3. Optionally limit it to one or more **accounts**.
 4. Read the dashboard:

@@ -1,4 +1,5 @@
 export { AdminSection } from './AdminSection';
+export { AboutSection } from './AboutSection';
 export { McpSection } from './McpSection';
 export { AppearanceSection } from './AppearanceSection';
 export { AISettingsSection } from './AISettingsSection';

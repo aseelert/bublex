@@ -13,7 +13,7 @@ The chip above the list says what it counts: **59 shown · 34 open + 20 untracke
 
 1. Click **Opportunities** in the dock. The amber badge on the button counts open opportunities **not checked for 14+ days** (the threshold from [Settings → Activities](../settings/activities.md)).
 2. The tiles on top show the **open pipeline**, the number **not checked for N+ days**, **won** and **untracked** (links without a stage). Click the *not checked* tile to see only those.
-3. Switch between **Board** (one column per stage) and **List**.
+3. Switch between **Board** (one column per stage) and **List**. Each column shows how many opportunities it holds and their amount per currency. Links without a stage are in the **No stage** column at the end. When the board is wider than the window, a soft shadow and round arrows at the edge show that more columns are out of view; click an arrow or scroll sideways.
 4. Narrow the view with search, the **stage** filter and the **type** filter.
 5. Use **bulk** mode to archive, unarchive or delete several entries at once, and **Export** to download the filtered list as CSV.
 

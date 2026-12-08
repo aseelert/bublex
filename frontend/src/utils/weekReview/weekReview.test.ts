@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WeekReview, WeekReviewTotals } from '../../services/api/week-review.api';
-import { accountSegments, deltaText, deltaTone, germanDate, meetingSegments, shiftWeeks, topWithOther, weekReviewText } from './weekReview';
+import { accountSegments, deltaText, deltaTone, germanDate, meetingSegments, shiftWeeks, topWithOther, weekDeltaClass, weekReviewText } from './weekReview';
 
 describe('week review helpers', () => {
   it('formats dates and shifts by weeks across month and DST borders', () => {
@@ -47,5 +47,15 @@ describe('week review helpers', () => {
     expect(text).toContain('Notes: 4 (+3 vs previous period)');
     expect(text).toContain('- Alpha: 100%');
     expect(text).toContain('- 01.12.2026 Kickoff (Alpha)');
+  });
+});
+
+describe('weekDeltaClass', () => {
+  it('keeps counts neutral, colours only numbers with a good direction', () => {
+    expect(weekDeltaClass('down')).toBe('flat');
+    expect(weekDeltaClass('up')).toBe('flat');
+    expect(weekDeltaClass('down', true)).toBe('good');
+    expect(weekDeltaClass('up', true)).toBe('bad');
+    expect(weekDeltaClass('flat', true)).toBe('flat');
   });
 });

@@ -1,11 +1,14 @@
 import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
 import { Sparkline } from './Sparkline';
+import { deltaColorClass } from '../../../utils/statistics/trend';
 
 export interface KpiDelta {
   /** Signed change vs. the comparison period, in percent. null = nothing to compare. */
   pct: number | null;
   /** Text after the chip, e.g. "vs last week". */
   label: string;
+  /** Set only when more or less is clearly good or bad; counts stay neutral (grey). */
+  goodWhen?: 'up' | 'down';
 }
 
 interface KpiTileProps {
@@ -30,7 +33,7 @@ export const KpiTile: React.FC<KpiTileProps> = ({ label, value, unit, caption, i
   const t = TONES[tone];
   const pct = delta?.pct ?? null;
   const DeltaIcon = pct === null || pct === 0 ? Minus : pct > 0 ? ArrowUpRight : ArrowDownRight;
-  const deltaColor = pct === null || pct === 0 ? 'text-apple-gray-500' : pct > 0 ? 'text-success' : 'text-error';
+  const deltaColor = deltaColorClass(pct, delta?.goodWhen);
 
   return (
     <div data-tone={tone} className="st-kpi bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5 flex flex-col">

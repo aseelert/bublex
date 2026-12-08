@@ -22,6 +22,7 @@ import {
   Link as LinkIcon,
   Palette,
   ShieldCheck,
+  Info,
   Plug,
   Mail,
   FolderSync,
@@ -58,6 +59,7 @@ import {
   LinkedInSection,
   WebhooksSection,
   ArchiveSection,
+  AboutSection,
 } from './sections';
 import { useSettingsPage, type SettingsSection } from './useSettingsPage';
 import { SETTINGS_NAV_GROUPS } from './sectionData';
@@ -192,6 +194,7 @@ function SettingsPage() {
     { id: 'webhooks', label: 'Webhooks', icon: Webhook },
     { id: 'mcp', label: 'MCP', icon: Plug },
     { id: 'admin', label: 'Admin', icon: ShieldCheck },
+    { id: 'about', label: 'About', icon: Info },
     { id: 'debug', label: 'Debug', icon: Bug, hasSubsections: true },
     { id: 'databases', label: 'Databases', icon: Database, hasSubsections: true },
   ];
@@ -334,6 +337,7 @@ function SettingsPage() {
             )}
             {activeSection === 'appearance' && <AppearanceSection />}
             {activeSection === 'admin' && <AdminSection />}
+            {activeSection === 'about' && <AboutSection />}
             {activeSection === 'mcp' && <McpSection />}
             {activeSection === 'linkedin' && <LinkedInSection />}
             {activeSection === 'webhooks' && <WebhooksSection onMessage={setMessage} />}

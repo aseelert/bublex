@@ -21,7 +21,6 @@ import {
   PipelineFilters,
   PipelineList,
   PipelineTiles,
-  LinksPanel,
   kindOf,
   type LinkKind,
   type ListSort,
@@ -1301,8 +1300,8 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
         <>
           {view === 'board' ? (
             <>
-              <PipelineBoard items={sortedOpportunities.filter(o => o.is_salesforce)} ctx={rowCtx} />
-              <LinksPanel items={sortedOpportunities.filter(o => !o.is_salesforce)} ctx={rowCtx} />
+              {/* every link is a card: tracked ones in their stage, links without a stage in the "No stage" lane */}
+              <PipelineBoard items={sortedOpportunities} ctx={rowCtx} />
             </>
           ) : (
             <PipelineList

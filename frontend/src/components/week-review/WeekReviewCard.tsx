@@ -12,7 +12,7 @@ import { weekReviewApi, type WeekReview } from '../../services/api/week-review.a
 import { localDate } from '../../utils/localDate';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import {
-  KEY_NUMBERS, accountSegments, deltaText, deltaTone, germanDate, meetingSegments, shiftWeeks, weekReviewText, type Segment,
+  KEY_NUMBERS, accountSegments, deltaText, deltaTone, weekDeltaClass, germanDate, meetingSegments, shiftWeeks, weekReviewText, type Segment,
 } from '../../utils/weekReview/weekReview';
 import { getString, setString } from '../../utils/storage';
 
@@ -157,7 +157,7 @@ export default function WeekReviewCard({ onUseAsStart, busy }: Props) {
                 {KEY_NUMBERS.map(({ key, label, lowerIsBetter }) => {
                   const d = review.deltas[key];
                   const tone = deltaTone(d);
-                  const good = tone === 'flat' ? 'flat' : (tone === 'up') !== !!lowerIsBetter ? 'good' : 'bad';
+                  const good = weekDeltaClass(tone, lowerIsBetter);
                   return (
                     <div className="wr-num" key={key}>
                       <div className="wr-num-v">{review.totals[key]}</div>

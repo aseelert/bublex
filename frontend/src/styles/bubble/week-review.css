@@ -5,7 +5,7 @@
   --wr-bg:var(--bx-card,var(--color-bg-primary,#fff));--wr-soft:var(--bx-soft,var(--color-bg-secondary,#f3f4f6));
   --wr-ink:var(--bx-ink,var(--color-text-primary,#111827));--wr-mute:var(--bx-mute,var(--color-text-secondary,#6b7280));
   flex:none;margin:12px 12px 0;padding:14px 18px;border-radius:var(--bx-r,16px);background:var(--wr-bg);color:var(--wr-ink);
-  box-shadow:var(--bx-sh,0 1px 3px rgba(0,0,0,.08));max-height:42vh;overflow:auto}
+  box-shadow:var(--bx-sh,0 1px 3px rgba(0,0,0,.08));max-height:min(42vh,420px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 :root[data-mode="dark"] .wr-card{--wr-c1:#4DA3FF;--wr-c2:#F2B63D;--wr-c3:#2FC79A;--wr-c4:#E39BC4;--wr-c5:#7FC8F0;--wr-c6:#F08A4B;--wr-other:#8D939E}
 .wr-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
 .wr-title{display:flex;align-items:baseline;gap:10px;flex:1 1 12rem;min-width:0}

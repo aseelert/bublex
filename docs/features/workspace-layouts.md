@@ -64,9 +64,9 @@ Each layout remembers its own look, so you can run Bubble light and Insights dar
 
 | Setting | Meaning |
 | --- | --- |
-| **Light** | The default look. |
+| **Light** | The classic light look. |
 | **Dark** | A dark palette across the whole app. |
-| **System** | Follows your operating system and switches when it does. |
+| **System** | The default on first start: follows your operating system and switches when it does. Once you flip the button or pick Light or Dark, that choice is remembered. |
 
 Change it with the sun/moon button next to the layout switcher (flips the current layout), in the layout menu, or in **Settings → Appearance**, which has one card per layout with a preview. In light mode, Insights also lets you choose a **dark** or **white** side rail and top bar.
 

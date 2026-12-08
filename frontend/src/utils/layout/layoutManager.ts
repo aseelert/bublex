@@ -70,10 +70,10 @@ export function migrateBento(): LayoutName {
   return 'bubble';
 }
 
-/** Saved appearance for one layout. Both layouts default to light (today's look). */
+/** Saved appearance for one layout. Nothing saved yet: follow the OS (prefers-color-scheme); the first toggle is remembered. */
 export function getMode(layout: LayoutName): ThemeMode {
   const v = read(modeKey(layout)) as ThemeMode | null;
-  return v && MODES.some((m) => m.id === v) ? v : 'light';
+  return v && MODES.some((m) => m.id === v) ? v : 'system';
 }
 
 export function saveMode(layout: LayoutName, mode: ThemeMode): void {

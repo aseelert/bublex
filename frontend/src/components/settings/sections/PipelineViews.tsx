@@ -5,7 +5,8 @@
  * All state and every data call stays in OpportunitiesSection.
  */
 import { rowButtonProps } from '../../../utils/a11y';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { scrollCue, scrollStep, type ScrollCue } from '../../../utils/opportunity/boardScroll';
 import {
   Archive,
   ArrowDown,
@@ -14,6 +15,7 @@ import {
   Calendar,
   CheckCheck,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Cloud,
   ExternalLink,
@@ -288,8 +290,9 @@ function BoardCard({ opp, ctx }: { opp: Opportunity; ctx: RowCtx }) {
             <FileText className="w-3 h-3" /> {opp.notes_count}
           </span>
         )}
-        <Actions opp={opp} ctx={ctx} />
       </div>
+      {/* own row for the actions: they never sit on top of the "checked" text */}
+      <div className="bx-pl-cactions"><Actions opp={opp} ctx={ctx} /></div>
     </div>
   );
 }
@@ -304,24 +307,49 @@ export function PipelineBoard({ items, ctx }: { items: Opportunity[]; ctx: RowCt
   const unstaged = items.filter((o) => !o.stage);
   const closed = items.filter((o) => o.stage === 'closed');
   if (closed.length) columns.push({ id: 'closed', label: 'Closed', items: closed, tone: 'muted' });
+  // Untracked links (no stage yet) get a lane of their own, so none of them is hidden
   if (unstaged.length) columns.push({ id: 'none', label: 'No stage', items: unstaged, tone: 'muted' });
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const [cue, setCue] = useState<ScrollCue>({ left: false, right: false });
+  const update = useCallback(() => {
+    const el = scroller.current;
+    if (el) setCue(scrollCue(el.scrollLeft, el.clientWidth, el.scrollWidth));
+  }, []);
+  useEffect(() => {
+    update();
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [update, items.length]);
+  const by = (dir: 1 | -1) => {
+    const el = scroller.current;
+    if (el) el.scrollBy({ left: dir * scrollStep(el.clientWidth), behavior: 'smooth' });
+  };
+
   return (
-    <div className="bx-pl-board" role="list" aria-label="Pipeline by stage">
-      {columns.map((col) => {
-        const sum = sumAmounts(col.items);
-        return (
-          <section key={col.id} className={`bx-pl-col ${col.tone ? `is-${col.tone}` : ''}`} role="listitem" data-stage={col.id}>
-            <header>
-              <span className="bx-pl-colname">{col.label}</span>
-              <span className="bx-pl-colcount">{col.items.length}</span>
-              <small title={Object.entries(sum).map(([c, v]) => formatMoney(v, c)).join(' + ')}>{compactMoney(sum)}</small>
-            </header>
-            <div className="bx-pl-cards">
-              {col.items.length === 0 ? <p className="bx-pl-colempty">Nothing here</p> : col.items.map((o) => <BoardCard key={o.id} opp={o} ctx={ctx} />)}
-            </div>
-          </section>
-        );
-      })}
+    <div className={`bx-pl-boardwrap${cue.left ? ' has-left' : ''}${cue.right ? ' has-right' : ''}`}>
+      <div className="bx-pl-board" role="list" aria-label="Pipeline by stage" ref={scroller} onScroll={update}>
+        {columns.map((col) => {
+          const sum = sumAmounts(col.items);
+          return (
+            <section key={col.id} className={`bx-pl-col ${col.tone ? `is-${col.tone}` : ''}`} role="listitem" data-stage={col.id}>
+              <header>
+                <span className="bx-pl-colname">{col.label}</span>
+                <span className="bx-pl-colcount">{col.items.length}</span>
+                <small title={Object.entries(sum).map(([c, v]) => formatMoney(v, c)).join(' + ')}>{compactMoney(sum)}</small>
+              </header>
+              <div className="bx-pl-cards">
+                {col.items.length === 0 ? <p className="bx-pl-colempty">Nothing here</p> : col.items.map((o) => <BoardCard key={o.id} opp={o} ctx={ctx} />)}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      {cue.left && <button type="button" className="bx-pl-scroll is-left" aria-label="Scroll the board left" onClick={() => by(-1)}><ChevronLeft className="w-4 h-4" /></button>}
+      {cue.right && <button type="button" className="bx-pl-scroll is-right" aria-label="Scroll the board right" onClick={() => by(1)}><ChevronRight className="w-4 h-4" /></button>}
     </div>
   );
 }
