@@ -1,0 +1,50 @@
+/* Activities: calendar tab, filter chips, saved views menu. Colours come from the Bubble variables, with fallbacks for Insights. */
+.act-cal{--c-card:var(--bx-card,var(--color-bg-primary,#fff));--c-line:var(--bx-line,#e5e7eb);--c-ink:var(--bx-ink,#111827);--c-mute:var(--bx-mute,#6b7280);--c-acc:var(--bx-acc,#2563eb);background:var(--c-card);border:1px solid var(--c-line);border-radius:18px;padding:14px}
+.act-cal-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
+.act-cal-nav{display:flex;gap:6px}
+.act-cal-btn{height:30px;min-width:30px;padding:0 10px;border-radius:15px;border:1px solid var(--c-line);background:transparent;color:var(--c-ink);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.act-cal-btn:hover{background:color-mix(in srgb,var(--c-acc) 10%,transparent)}
+.act-cal-range{flex:1;min-width:0;margin:0;font-size:16px;font-weight:700;color:var(--c-ink)}
+.act-cal-seg{display:inline-flex;border:1px solid var(--c-line);border-radius:15px;padding:2px}
+.act-cal-seg button{height:24px;padding:0 12px;border-radius:12px;border:0;background:transparent;color:var(--c-mute);font-size:12.5px;font-weight:600;cursor:pointer}
+.act-cal-seg button.is-on{background:var(--c-ink);color:var(--c-card)}
+.act-cal-head,.act-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.act-cal-head div{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--c-mute);padding:0 6px 4px}
+.act-cal-day{min-width:0;border:1px solid var(--c-line);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.act-cal-grid.is-month .act-cal-day{min-height:104px}
+.act-cal-grid.is-week .act-cal-day{min-height:300px}
+.act-cal-day.is-outside{opacity:.5}
+.act-cal-day.is-today{border-color:var(--c-acc);box-shadow:inset 0 0 0 1px var(--c-acc)}
+.act-cal-day.is-over{background:color-mix(in srgb,var(--c-acc) 14%,transparent)}
+.act-cal-num{font-size:11.5px;font-weight:700;color:var(--c-mute);padding:0 3px}
+.act-cal-allday{display:flex;flex-direction:column;gap:3px;padding-bottom:3px;border-bottom:1px dashed var(--c-line)}
+.act-cal-list{display:flex;flex-direction:column;gap:3px;min-width:0}
+.act-cal-chip{display:flex;align-items:center;gap:5px;width:100%;min-width:0;padding:2px 6px;border-radius:8px;border:0;background:color-mix(in srgb,var(--c-acc) 12%,transparent);color:var(--c-ink);font-size:11.5px;line-height:1.35;text-align:left;cursor:grab}
+.act-cal-chip:hover{background:color-mix(in srgb,var(--c-acc) 22%,transparent)}
+.act-cal-chip.is-done{opacity:.55;text-decoration:line-through}
+.act-cal-chip.is-dragging{opacity:.4}
+.act-cal-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.act-cal-time{font-weight:700;flex:none;font-variant-numeric:tabular-nums}
+.act-cal-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-cal-note{margin:10px 2px 0;font-size:12px;color:var(--c-mute)}
+@media (max-width:760px){.act-cal-grid.is-month .act-cal-day{min-height:72px}.act-cal-time{display:none}}
+
+.act-chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 6px 0 11px;border-radius:13px;background:color-mix(in srgb,var(--bx-acc,#2563eb) 12%,transparent);color:var(--bx-ink,#111827);font-size:12.5px;font-weight:600;max-width:100%}
+.act-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.act-chip button{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:0;background:transparent;color:inherit;cursor:pointer}
+.act-chip button:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+.act-chip-clear{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 11px;border-radius:13px;border:1px solid var(--bx-line,#e5e7eb);background:transparent;color:var(--bx-ink2,#374151);font-size:12.5px;font-weight:600;cursor:pointer}
+.act-chip-clear:hover{background:color-mix(in srgb,var(--bx-acc,#2563eb) 10%,transparent)}
+.act-views{position:relative}
+.act-views-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:260px;padding:8px;border-radius:14px;border:1px solid var(--bx-line,#e5e7eb);background:var(--bx-card,#fff);color:var(--bx-ink,#111827);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.act-views-row{display:flex;align-items:center;gap:4px}
+.act-views-row button{border:0;background:transparent;color:inherit;cursor:pointer;border-radius:8px;padding:5px 8px;font-size:12.5px;text-align:left}
+.act-views-row button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis}
+.act-views-row button:hover,.act-views-new:hover{background:color-mix(in srgb,var(--bx-acc,#2563eb) 12%,transparent)}
+.act-views-new{display:block;width:100%;border:0;background:transparent;color:var(--bx-acc,#2563eb);font-size:12.5px;font-weight:600;text-align:left;padding:6px 8px;border-radius:8px;cursor:pointer}
+.act-views-name{display:flex;gap:6px;padding:4px}
+.act-views-name input{flex:1;min-width:0;height:28px;border-radius:14px;border:1px solid var(--bx-line,#e5e7eb);background:transparent;color:inherit;padding:0 10px;font-size:12.5px}
+.act-views-name button{height:28px;padding:0 12px;border-radius:14px;border:0;background:var(--bx-ink,#111827);color:var(--bx-card,#fff);font-size:12.5px;font-weight:600;cursor:pointer}
+.act-views-name button:disabled{opacity:.4}
+.act-views-empty,.act-views-err{margin:4px 8px;font-size:12px;color:var(--bx-mute,#6b7280)}
+.act-views-err{color:#dc2626}

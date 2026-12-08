@@ -20,7 +20,9 @@ Fields of a view:
     - filters: JSON object (at most 8 KB), keys depend on the scope:
         accounts   -> person_ids (list of int), search (str), only_with_notes (bool)   [Filters menu]
         notes      -> meeting_type, tags, assigned_person_id, date_from, date_to, location_visited, search
-        activities -> status, priority, assigned_person_id, due_date_from, due_date_to, search
+        activities -> person_ids (list of int; -1 = Unassigned), account_ids (list of int), statuses (list of open|in_progress|completed|cancelled),
+                      due (overdue|week), search (str), show_archived (bool), order_by (position|due_date|created_at),
+                      group_by (none|due|status|owner|account)   [Activities page, Save view]
       The server stores the object as given; the frontend ignores keys it does not know.
       Several people: the person picker saves ``person_ids`` (a list). Views saved before that hold a single
       ``person_id`` (int); the frontend still reads it, so old views keep working without a migration.
