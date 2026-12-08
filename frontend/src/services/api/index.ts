@@ -47,3 +47,4 @@ export * from './account-changes.api';
 export * from './week-review.api';
 export * from './archive.api';
 export * from './attachment-storage.api';
+export * from './webhooks.api';

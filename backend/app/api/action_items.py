@@ -448,6 +448,7 @@ def update_action_item(
     # Update fields (excluding note_ids, assigned_person_ids, customer_ids, and account_id which was handled above)
     update_data = action_item_update.model_dump(exclude_unset=True, exclude={"note_ids", "assigned_person_ids", "customer_ids", "account_id", "is_archived"})
     new_status = update_data.pop("status", None)
+    was_completed = db_action_item.status == ActionItemStatus.COMPLETED
     if update_data.get("include_in_calendar", True) is None:
         update_data.pop("include_in_calendar")  # a boolean cannot be cleared
     for field, value in update_data.items():
@@ -518,6 +519,9 @@ def update_action_item(
         set_archived(db, action_item_id, archive_flag)
         db.commit()
     db.refresh(db_action_item)
+    if db_action_item.status == ActionItemStatus.COMPLETED and not was_completed:
+        from app.services import webhooks
+        webhooks.emit(db, "activity.completed", webhooks.activity_payload(db_action_item))
 
     # Load relationships
     db.refresh(db_action_item, ["person_assignments", "note_assignments", "assigned_customers"])

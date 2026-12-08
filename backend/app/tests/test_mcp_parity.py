@@ -37,7 +37,7 @@ COVERED = {
     "saved-views": ("saved_view", CRUD),
 }
 # Covered by a differently named read tool.
-SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage"}
+SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks"}
 
 # Deliberately not exposed through MCP. Add a reason; do not add a tag just to silence the test.
 NOT_EXPOSED = {
@@ -153,3 +153,14 @@ def test_formatting_guide_is_readable_over_mcp():
 def test_archive_tools_exist_and_purge_content_does_not():
     assert {"archive", "restore", "get_account_impact"} <= TOOLS
     assert not [t for t in TOOLS if "purge" in t]
+
+
+def test_every_webhook_endpoint_has_a_tool_or_a_reason():
+    from app.api import mcp_webhooks as wh
+
+    routes = {f"{m} {r.path.removeprefix('/api')}" for r in app.routes if "webhooks" in (getattr(r, "tags", None) or [])
+              for m in getattr(r, "methods", set()) - {"HEAD", "OPTIONS"}}
+    assert len(routes) >= 6
+    missing = routes - set(wh.ENDPOINT_TOOLS) - set(wh.ENDPOINTS_NOT_IN_MCP)
+    assert not missing, f"webhook endpoints without an MCP tool or a reason: {sorted(missing)}"
+    assert {t.removeprefix("bublex_") for t in wh.ENDPOINT_TOOLS.values()} <= TOOLS

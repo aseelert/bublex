@@ -15,7 +15,7 @@ describe('settings navigation groups', () => {
   const ids = SETTINGS_NAV_GROUPS.flatMap((group) => [...group.ids]);
   it('lists every section once', () => {
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toHaveLength(25); // + products, archive
+    expect(ids).toHaveLength(26); // + products, archive, webhooks
   });
   it('sets a workspace up in order: groups, accounts, roles, people, customers', () => {
     const structure = SETTINGS_NAV_GROUPS.find((group) => group.label === 'Your accounts')?.ids;

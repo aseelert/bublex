@@ -29,6 +29,7 @@ import {
   CalendarDays,
   PackageOpen,
   Linkedin,
+  Webhook,
 } from 'lucide-react';
 import { SQLiteBrowser } from '../dev-tools/SQLiteBrowser';
 import { MilvusBrowser } from '../dev-tools/MilvusBrowser';
@@ -55,6 +56,7 @@ import {
   ImportExportSection,
   DebugSection,
   LinkedInSection,
+  WebhooksSection,
   ArchiveSection,
 } from './sections';
 import { useSettingsPage, type SettingsSection } from './useSettingsPage';
@@ -186,6 +188,7 @@ function SettingsPage() {
     { id: 'backup', label: 'Backup & Scheduler', icon: HardDrive },
     { id: 'import-export', label: 'Import / Export', icon: PackageOpen },
     ...(linkedInEnabled ? [{ id: 'linkedin' as const, label: 'LinkedIn', icon: Linkedin }] : []),
+    { id: 'webhooks', label: 'Webhooks', icon: Webhook },
     { id: 'mcp', label: 'MCP', icon: Plug },
     { id: 'admin', label: 'Admin', icon: ShieldCheck },
     { id: 'debug', label: 'Debug', icon: Bug, hasSubsections: true },
@@ -331,6 +334,7 @@ function SettingsPage() {
             {activeSection === 'admin' && <AdminSection />}
             {activeSection === 'mcp' && <McpSection />}
             {activeSection === 'linkedin' && <LinkedInSection />}
+            {activeSection === 'webhooks' && <WebhooksSection onMessage={setMessage} />}
             {activeSection === 'import-export' && <ImportExportSection accounts={accounts} onOpenAdmin={() => setActiveSection('admin')} />}
             {activeSection === 'statistics' && <StatisticsDashboard onOpenProducts={() => selectSection('products')} />}
             {activeSection === 'products' && <ProductHeatmapPage embedded />}

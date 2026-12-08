@@ -796,6 +796,9 @@ def create_note(account_id: int, note: NoteCreate, db: Session = Depends(get_db)
         ],
     )
 
+    from app.services import webhooks
+    webhooks.emit(db, "note.created", webhooks.note_payload(db_note))
+
     # Indexing happens in the background worker so saving never waits for (or fails
     # because of) Ollama/Milvus; the note is flagged "pending" until it is done.
     embedding_ready = False

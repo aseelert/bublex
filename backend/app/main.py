@@ -44,7 +44,7 @@ from sqlalchemy.exc import IntegrityError
 from app.services.text_generation import TextGenerationError
 import schedule
 
-from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage
+from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage, webhooks
 from app.config import API_V1_PREFIX, CORS_ORIGINS, BACKUP_TIME, AUTO_ARCHIVE_TIME
 from app.database import init_db
 from app.logging_config import setup_file_logging
@@ -197,12 +197,70 @@ async def lifespan(app: FastAPI):
 
 
 # Initialize FastAPI app
+API_DESCRIPTION = """
+The REST API of your local Bublex. Everything the app does goes through it, so a script can do it too.
+
+* Interactive docs: `/docs` (Swagger UI) and `/redoc`; the machine-readable description is `/openapi.json`.
+* All data routes are under `/api`. Requests from `curl` or a script need no token; a browser page from
+  another origin is refused (see the request guard).
+* The MCP endpoint `/mcp` is a separate interface for AI assistants and needs its bearer token.
+"""
+
+OPENAPI_TAGS = [
+    {"name": "accounts", "description": "Customer accounts, their team, contacts and clusters."},
+    {"name": "notes", "description": "Notes of an account: create, edit, tags, people, search by account, lineage."},
+    {"name": "action-items", "description": "Activities (follow-ups): status, owners, due dates and calendar flag."},
+    {"name": "recurring-action-items", "description": "Templates that create activities daily, weekly, monthly or quarterly."},
+    {"name": "opportunities", "description": "Opportunity links with pipeline stage, amount and outcome."},
+    {"name": "persons", "description": "Internal people (the team) and their account assignments."},
+    {"name": "customers", "description": "External customer contacts."},
+    {"name": "roles", "description": "Job roles given to people."},
+    {"name": "clusters", "description": "Groups of accounts."},
+    {"name": "search", "description": "Keyword, semantic and hybrid search over notes."},
+    {"name": "ai", "description": "AI helpers (summary, rewrite, titles) that run on the chosen model."},
+    {"name": "agent", "description": "The assistant chat (My AI Bubbler) with its tools."},
+    {"name": "mcp", "description": "The MCP endpoint for AI assistants and its status."},
+    {"name": "webhooks", "description": "Outgoing webhooks: URLs called when a note is created, an activity completed or an opportunity stage changes (feature flag `webhooks`)."},
+    {"name": "admin", "description": "Feature flags, migrations, version and update check."},
+    {"name": "backup-settings", "description": "Backups, schedule, restore and encryption."},
+    {"name": "personal-sources", "description": "Read-only local folders (wiki, ledger, tasks) synced into accounts."},
+    {"name": "linkedin", "description": "LinkedIn outreach contacts and drafts."},
+]
+
+
 app = FastAPI(
     title="Bublex API",
-    description="API for managing customer account notes with AI-powered features",
+    description=API_DESCRIPTION,
     version="1.1.0",
     lifespan=lifespan,
+    openapi_tags=OPENAPI_TAGS,
 )
+
+
+def _tidy_openapi():
+    """Give every operation without a summary the first line of its docstring (the generated name otherwise)."""
+    if app.openapi_schema:
+        return app.openapi_schema
+    from fastapi.openapi.utils import get_openapi
+
+    schema = get_openapi(title=app.title, version=app.version, description=app.description, routes=app.routes, tags=OPENAPI_TAGS)
+    docs = {}
+    for route in app.routes:
+        endpoint = getattr(route, "endpoint", None)
+        first = (endpoint.__doc__ or "").strip().splitlines()[0].strip().rstrip(".") if endpoint is not None and endpoint.__doc__ else ""
+        if first and getattr(route, "path", None):
+            for method in getattr(route, "methods", set()):
+                docs[(method.lower(), route.path)] = first
+    for path, ops in schema.get("paths", {}).items():
+        for method, op in ops.items():
+            first = docs.get((method, path))
+            if first and isinstance(op, dict):
+                op["summary"] = first[:100]
+    app.openapi_schema = schema
+    return schema
+
+
+app.openapi = _tidy_openapi
 
 @app.exception_handler(TextGenerationError)
 async def text_generation_error_handler(request, exc: TextGenerationError):
@@ -306,6 +364,7 @@ app.include_router(index_health.router, prefix=API_V1_PREFIX, tags=["index-healt
 app.include_router(duplicates.router, prefix=API_V1_PREFIX, tags=["duplicates"])
 app.include_router(personal_sources.router, prefix=API_V1_PREFIX, tags=["personal-sources"])
 app.include_router(linkedin.router, prefix=API_V1_PREFIX, tags=["linkedin"])
+app.include_router(webhooks.router, prefix=API_V1_PREFIX, tags=["webhooks"])
 app.include_router(cleanup.router, prefix=API_V1_PREFIX, tags=["cleanup"])
 app.include_router(attachment_storage.router, tags=["attachment-storage"])  # prefix /api/attachment-storage is on the router
 from app.api import week_review  # noqa: E402
