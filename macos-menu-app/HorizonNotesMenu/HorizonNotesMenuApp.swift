@@ -96,6 +96,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Keep the menu bar item: it cannot be dragged out with ⌘-drag, and is re-shown on launch/reopen.
         statusItem?.behavior = []
         statusItem?.isVisible = true
+        CaptureService.shared.registerHotKey()  // Control-Option-Command-B: clipboard as note
         applyDockPreference()
         setIcon(.stopped)
 
@@ -233,6 +234,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         copyMCPItem = item("Copy MCP Address", #selector(copyMCPURL))
         copyClaudeItem = item("Copy Claude Code Command", #selector(copyClaudeCommand))
         menu.addItem(submenuItem("Connect AI Clients", [copyMCPItem, copyClaudeItem]))
+        menu.addItem(submenuItem("Capture", [
+            item("Capture Clipboard as Note", #selector(captureClipboardFromMenu)),
+            item("Create Meeting Note from Next Event", #selector(createNoteFromNextEventFromMenu)),
+        ]))
 
         // Per-service controls are kept for troubleshooting, out of the way.
         startBackendItem = item("Start Backend", #selector(startBackend))
@@ -642,6 +647,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Includes the Authorization header with the MCP token (BL-001) while the backend runs.
         copy(status?.claudeCommand ?? "claude mcp add --transport http --scope user bublex \(url)", what: "Claude command", showText: false)  // the command contains the MCP token
     }
+
+    @objc func captureClipboardFromMenu() { Task { await CaptureService.shared.captureClipboard() } }
+    @objc func createNoteFromNextEventFromMenu() { Task { await CaptureService.shared.createNoteFromNextEvent() } }
 
     @objc func openLogsFromMenu() { openLogs() }
 

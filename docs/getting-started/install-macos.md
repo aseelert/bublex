@@ -204,6 +204,15 @@ Choose one way:
 
 An app you built yourself or installed with `--prebuilt` opens without a warning, because a file from your own clone has no download mark. If the zip reaches you by download, mail or AirDrop instead, macOS may block the first start: see the next section. Add it to **System Settings → General → Login Items** to start it when you log in.
 
+### Capture from the menu bar
+
+Besides start and stop, the Mac app has a **Capture** submenu:
+
+- **Capture Clipboard as Note** (also **Control-Option-Command-B**): the text on the clipboard, a mail or a calendar invitation, becomes a note. See [E-mail capture](../features/email-capture.md).
+- **Create Meeting Note from Next Event**: reads your Mac calendar and creates the note for the next event. macOS asks once for calendar access. See [Calendar](../features/calendar.md).
+
+Both work only with the Bublex running on this Mac. After updating from an older app, install the new app once (`./macos-menu-app/quick-build.sh --install`).
+
 ### Use a copy from someone else
 
 This also applies to the ready-made zip when you copy it by hand instead of using `--prebuilt`.
