@@ -13,6 +13,7 @@ import ManagerReportDocument from './ManagerReportDocument';
 import { useManagerReport } from './useManagerReport';
 import { exportManagerReport } from '../../services/api/manager-report.api';
 import { AlertCircle, Building2, CalendarRange, CheckCircle2, Circle, FileText } from 'lucide-react';
+import { appStorage } from '../../utils/storage';
 
 export default function ManagerReportPage() {
   const {
@@ -28,7 +29,7 @@ export default function ManagerReportPage() {
   } = useManagerReport();
 
   // Pipeline review saved from /opportunities (localStorage): offered as a chip, no backend involved.
-  const [review] = useState(() => decodeStoredSummary(localStorage.getItem(REVIEW_SUMMARY_KEY)));
+  const [review] = useState(() => decodeStoredSummary(appStorage.getItem(REVIEW_SUMMARY_KEY)));
   const [reviewShown, setReviewShown] = useState(false);
 
   // "Use as start for the report" (week in review): set the period, generate the report, then hand the numbers to the chat.

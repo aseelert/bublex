@@ -43,7 +43,7 @@ import { ACCOUNT_SECTIONS, accountSectionCounts, type AccountSection } from '../
 import { getNoteLinks, stackNote, unstackNote, type NoteLink } from '../../services/api/note-links.api';
 import NoteStackFrame from './NoteStackFrame';
 import StackOrMergeDialog from './StackOrMergeDialog';
-import { SORT_MIGRATION, STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
+import { STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
 import { showUndoToast } from '../common/UndoToast';
 import AiBubbles from '../common/AiBubbles';
 import { getAccountBrand } from '../../utils/account';
@@ -66,6 +66,7 @@ import {
   reloadTarget,
 } from '../../utils/notes/notePaging';
 import type { Account, Note } from '../../types';
+import { getString, setString } from '../../utils/storage';
 
 type NoteListItem =
   | { type: 'single'; note: Note }
@@ -456,14 +457,14 @@ function NotesListPanel({
   // Select mode: tick notes to merge or archive them together
   const [selectMode, setSelectMode] = useState(false);
   // Date groups (Today, Yesterday ...) the user folded away, remembered per browser
-  const [collapsedDates, setCollapsedDates] = useState<Set<string>>(() => parseCollapsed(localStorage.getItem('notesDateCollapsed')));
+  const [collapsedDates, setCollapsedDates] = useState<Set<string>>(() => parseCollapsed(getString('notesDateCollapsed')));
   // which note was open when a group was folded (so folding the group of the open note sticks)
   const foldedWith = useRef(new Map<string, number | null>());
   const toggleDateGroup = (key: string) => setCollapsedDates(prev => {
     const next = new Set(prev);
     if (next.has(key)) { next.delete(key); foldedWith.current.delete(key); }
     else { next.add(key); foldedWith.current.set(key, selectedNoteId ?? null); }
-    localStorage.setItem('notesDateCollapsed', JSON.stringify([...next]));
+    setString('notesDateCollapsed', JSON.stringify([...next]));
     return next;
   });
   const [pickedIds, setPickedIds] = useState<number[]>([]);
@@ -474,11 +475,11 @@ function NotesListPanel({
   const [dropAsk, setDropAsk] = useState<{ dragged: Note; target: Note } | null>(null);
   const [dragMerge, setDragMerge] = useState<Note[] | null>(null);
   // Stacks the user opened, remembered per browser (a stack holding the open note opens by itself)
-  const [openStacks, setOpenStacks] = useState<Set<string>>(() => parseCollapsed(localStorage.getItem('notesStacksOpen')));
+  const [openStacks, setOpenStacks] = useState<Set<string>>(() => parseCollapsed(getString('notesStacksOpen')));
   const toggleStack = (id: string, isOpen: boolean) => setOpenStacks(prev => {
     const next = new Set(prev);
     if (isOpen) next.delete(id); else next.add(id);
-    localStorage.setItem('notesStacksOpen', JSON.stringify([...next]));
+    setString('notesStacksOpen', JSON.stringify([...next]));
     return next;
   });
   const [closedSelectedStacks, setClosedSelectedStacks] = useState<Map<string, number | null>>(new Map());
@@ -490,8 +491,7 @@ function NotesListPanel({
   // Sort order state: 'custom' (drag-and-drop), 'created' (by created date), or 'updated' (by updated date)
   // Created is the default: editing a note never moves it. An old saved "updated" turns into "created" once.
   const [sortOrder, setSortOrder] = useState<'custom' | 'created' | 'updated'>(() =>
-    initialSort(localStorage.getItem('notesSortOrder'), localStorage.getItem('notesSortMigrated')));
-  useEffect(() => { localStorage.setItem('notesSortMigrated', SORT_MIGRATION); }, []);
+    initialSort(getString('notesSortOrder')));
   const dropSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const sensors = useSensors(
@@ -511,7 +511,7 @@ function NotesListPanel({
   
   // Save sort order to localStorage when it changes
   useEffect(() => {
-    localStorage.setItem('notesSortOrder', sortOrder);
+    setString('notesSortOrder', sortOrder);
   }, [sortOrder]);
 
   // Server-side order: the three sort modes are real API sorts, so every page continues the same list.
@@ -748,7 +748,7 @@ function NotesListPanel({
       const root = stackRoot(target.id, stackParents(noteLinks.filter(l => !(l.link_type === STACKED && l.target_note_id === dragged.id))));
       setOpenStacks(prev => {
         const next = new Set(prev).add(`stack-${root}`);
-        localStorage.setItem('notesStacksOpen', JSON.stringify([...next]));
+        setString('notesStacksOpen', JSON.stringify([...next]));
         return next;
       });
       await refreshLinks([dragged.id, target.id, ...(result.previous_under_note_id ? [result.previous_under_note_id] : [])]);

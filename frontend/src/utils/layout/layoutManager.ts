@@ -1,3 +1,4 @@
+import { appStorage } from '../storage';
 /**
  * Layout Manager
  *
@@ -39,18 +40,18 @@ const chromeKey = (layout: LayoutName) => `app-chrome-${layout}`;
 
 function read(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return appStorage.getItem(key);
   } catch (e) {
-    console.error(`Failed to read ${key} from localStorage:`, e);
+    console.error(`Failed to read ${key} from storage:`, e);
     return null;
   }
 }
 
 function write(key: string, value: string): void {
   try {
-    localStorage.setItem(key, value);
+    appStorage.setItem(key, value);
   } catch (e) {
-    console.error(`Failed to save ${key} to localStorage:`, e);
+    console.error(`Failed to save ${key} to storage:`, e);
   }
 }
 

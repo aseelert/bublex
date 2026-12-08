@@ -22,6 +22,7 @@
  * with a CSS highlight (no DOM change, so React is not disturbed) and masks tooltips.
  */
 import { useSyncExternalStore } from 'react';
+import { appStorage } from '../storage';
 
 /** Class for an element that shows an account name: blurred while masking is on (see globals.css). */
 export const ACCOUNT_NAME_CLASS = 'acct-name';
@@ -33,14 +34,14 @@ const STORAGE_KEY = 'accountFilters';
 
 function readStored(): boolean {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = appStorage.getItem(STORAGE_KEY);
     return raw ? !!JSON.parse(raw)?.maskNames : false;
   } catch {
     return false;
   }
 }
 
-let masked = typeof localStorage !== 'undefined' ? readStored() : false;
+let masked = readStored();
 const listeners = new Set<() => void>();
 
 function applyRootClass() {
@@ -56,10 +57,10 @@ export function setAccountMask(on: boolean) {
   applyRootClass();
   // Keep the stored filter snapshot in step, so a page opened later starts in the right state
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = appStorage.getItem(STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
     if (parsed && typeof parsed === 'object' && parsed.maskNames !== on) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, maskNames: on }));
+      appStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, maskNames: on }));
     }
   } catch {
     /* storage unavailable: the in-memory state is enough */

@@ -42,6 +42,7 @@ import BubblePicker from './BubblePicker';
 import PromisesNudge, { FIND_PROMISES_EVENT } from '../../notes/PromisesNudge';
 import BxSelect from '../../common/BxSelect';
 import type { AccountSection } from '../../../utils/account/accountPanel';
+import { getString, setString } from '../../../utils/storage';
 
 const BENTO_FILE_ACCEPT = '.pdf,.docx,.pptx,.xlsx,.txt,.csv,.md,.html,.htm,.json,.vtt,.srt,image/*';
 
@@ -139,14 +140,14 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   // Collapsed side tiles (Team, Customers, Tags, Keywords, Attachments, AI Summary), remembered across reloads
   const [closedTiles, setClosedTiles] = useState<Set<SideTileKey>>(() => {
     try {
-      const raw = JSON.parse(localStorage.getItem('bentoClosedTiles') || '[]');
+      const raw = JSON.parse(getString('bentoClosedTiles') || '[]');
       return new Set((Array.isArray(raw) ? raw : []).filter((k): k is SideTileKey => SIDE_TILE_KEYS.includes(k)));
     } catch { return new Set(); }
   });
   const toggleTile = (k: SideTileKey) => setClosedTiles(prev => {
     const next = new Set(prev);
     if (next.has(k)) next.delete(k); else next.add(k);
-    try { localStorage.setItem('bentoClosedTiles', JSON.stringify([...next])); } catch { /* ignore */ }
+    try { setString('bentoClosedTiles', JSON.stringify([...next])); } catch { /* ignore */ }
     return next;
   });
   const isClosed = (k: SideTileKey) => closedTiles.has(k) && !(k === 'ai' && summaryExpanded);

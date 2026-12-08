@@ -46,6 +46,7 @@ import ModalDialog from '../common/ModalDialog';
 import { useDialogClose, useEscapeClose } from '../../hooks/useDialogClose';
 import UnsavedChangesDialog from '../common/UnsavedChangesDialog';
 import BxSelect from '../common/BxSelect';
+import { appStorage } from '../../utils/storage';
 
 interface NoteInsightsRailProps {
   note: Note;
@@ -74,7 +75,7 @@ const LINK_TYPE_OPTIONS = ['related', 'follows', 'blocks', 'references', 'duplic
 
 function loadState(): RailState {
   try {
-    const raw = localStorage.getItem(LS_KEY);
+    const raw = appStorage.getItem(LS_KEY);
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     return {
@@ -447,7 +448,7 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
 
   // Persist UI state
   useEffect(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+    try { appStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* ignore */ }
   }, [state]);
 
   // Close the attachment lightbox or file preview on Escape (shared Esc stack)

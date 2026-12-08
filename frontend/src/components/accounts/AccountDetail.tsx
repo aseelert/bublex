@@ -22,6 +22,7 @@ import AccountBubbler from '../ai/AccountBubbler';
 import NoteViewer from '../notes/NoteViewer';
 import ModalDialog from '../common/ModalDialog';
 import { useEscapeClose } from '../../hooks/useDialogClose';
+import { getString } from '../../utils/storage';
 
 function AccountDetail() {
   const { id } = useParams<{ id: string }>();
@@ -95,7 +96,7 @@ function AccountDetail() {
     loadPersons();
 
     try {
-      const saved = localStorage.getItem('accountFilters');
+      const saved = getString('accountFilters');
       if (saved) {
         const parsed = JSON.parse(saved);
         const pid = parsed?.techsalesId;

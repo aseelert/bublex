@@ -4,6 +4,7 @@
  * (prompt, templates, language …) that are remembered per browser.
  */
 import type { LinkedInContact, LinkedInContactStatus, LinkedInOutreach } from '../../services/api/linkedin.api';
+import { appStorage } from '../../utils/storage';
 
 /** LinkedIn caps connection-request notes at 300 characters. */
 export const CONNECTION_NOTE_LIMIT = 300;
@@ -167,7 +168,7 @@ export interface Prefs {
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
-export function loadPrefs(storage: StorageLike = localStorage): Prefs {
+export function loadPrefs(storage: StorageLike = appStorage): Prefs {
   try {
     const raw = JSON.parse(storage.getItem(LS_PREFS) || '{}');
     if (!raw || typeof raw !== 'object') return {};
@@ -183,7 +184,7 @@ export function loadPrefs(storage: StorageLike = localStorage): Prefs {
   }
 }
 
-export function savePrefs(prefs: Prefs, storage: StorageLike = localStorage): void {
+export function savePrefs(prefs: Prefs, storage: StorageLike = appStorage): void {
   try { storage.setItem(LS_PREFS, JSON.stringify(prefs)); } catch { /* storage unavailable */ }
 }
 
@@ -199,7 +200,7 @@ export function reconcilePrefs(
   };
 }
 
-export function loadLastContact(accountId: number, storage: StorageLike = localStorage): number | null {
+export function loadLastContact(accountId: number, storage: StorageLike = appStorage): number | null {
   try {
     const raw = JSON.parse(storage.getItem(LS_LAST_CONTACT) || '{}');
     const v = raw?.[String(accountId)];
@@ -209,7 +210,7 @@ export function loadLastContact(accountId: number, storage: StorageLike = localS
   }
 }
 
-export function saveLastContact(accountId: number, contactId: number | null, storage: StorageLike = localStorage): void {
+export function saveLastContact(accountId: number, contactId: number | null, storage: StorageLike = appStorage): void {
   try {
     const raw = JSON.parse(storage.getItem(LS_LAST_CONTACT) || '{}') ?? {};
     if (contactId == null) delete raw[String(accountId)]; else raw[String(accountId)] = contactId;

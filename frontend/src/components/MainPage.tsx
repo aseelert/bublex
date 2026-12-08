@@ -11,6 +11,7 @@ import { readStoredPersonIds, selectionText, type PickerPerson } from '../utils/
 import { useAccountMask } from '../utils/account/accountMask';
 import { NEW_NOTE_DRAFT_KEY } from '../utils/newNoteDraft';
 import { useAgentDataChanged } from '../utils/agent/dataChanged';
+import { getString, setString } from '../utils/storage';
 
 function MainPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,7 +74,7 @@ function MainPage() {
   const masked = useAccountMask();
   const [filters, setFilters] = useState(() => {
     // Load filters from localStorage on initial mount
-    const savedFilters = localStorage.getItem('accountFilters');
+    const savedFilters = getString('accountFilters');
     if (savedFilters) {
       try {
         const parsed = JSON.parse(savedFilters);
@@ -143,7 +144,7 @@ function MainPage() {
   // Save filters to localStorage whenever they change
   useEffect(() => {
     // Save to both old key (for backward compatibility) and new global key
-    localStorage.setItem('accountFilters', JSON.stringify(filters));
+    setString('accountFilters', JSON.stringify(filters));
 
     // Save to global filters with additional metadata
     const globalFilters = {
@@ -156,7 +157,7 @@ function MainPage() {
       accountCount: totalAccountCount,
       filteredAccountCount: filteredAccountCount,
     };
-    localStorage.setItem('globalFilters', JSON.stringify(globalFilters));
+    setString('globalFilters', JSON.stringify(globalFilters));
   }, [filters, currentPersonName, currentPersonNames, filteredPersonAccountCount, totalAccountCount, filteredAccountCount]);
 
   // Load account and note from URL on initial mount, or auto-select most recent note

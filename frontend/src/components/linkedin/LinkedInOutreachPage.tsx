@@ -31,6 +31,7 @@ import AiBubbles from '../common/AiBubbles';
 import AiModelPill from '../common/AiModelPill';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import LinkedInOutreachBubble from './LinkedInOutreachBubble';
+import { appStorage } from '../../utils/storage';
 
 // LinkedIn caps connection-request notes at 300 characters.
 const CONNECTION_NOTE_LIMIT = 300;
@@ -47,7 +48,7 @@ interface Prefs {
 
 function loadPrefs(): Prefs {
   try {
-    return JSON.parse(localStorage.getItem(LS_PREFS) || '{}');
+    return JSON.parse(appStorage.getItem(LS_PREFS) || '{}');
   } catch {
     return {};
   }
@@ -114,7 +115,7 @@ function LinkedInOutreachClassic() {
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    localStorage.setItem(LS_PREFS, JSON.stringify({ promptId, templateIds, productIds, includeDetails, language }));
+    appStorage.setItem(LS_PREFS, JSON.stringify({ promptId, templateIds, productIds, includeDetails, language }));
   }, [promptId, templateIds, productIds, includeDetails, language]);
 
   // Prompts + templates from Settings

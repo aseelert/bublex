@@ -1,3 +1,4 @@
+import { appStorage } from '../../utils/storage';
 /**
  * Hand-written lines the Bubbler says now and then (never generated), and the
  * timing rules for when it may say something. Pure, so it can be tested.
@@ -56,8 +57,8 @@ export function shouldStayQuiet(s: QuietState): boolean {
 
 export const NUDGES_KEY = 'bubbler-nudges';
 export function nudgesEnabled(): boolean {
-  try { return localStorage.getItem(NUDGES_KEY) !== 'off'; } catch { return true; }
+  try { return appStorage.getItem(NUDGES_KEY) !== 'off'; } catch { return true; }
 }
 export function setNudgesEnabled(on: boolean): void {
-  try { localStorage.setItem(NUDGES_KEY, on ? 'on' : 'off'); } catch { /* ignore */ }
+  try { appStorage.setItem(NUDGES_KEY, on ? 'on' : 'off'); } catch { /* ignore */ }
 }

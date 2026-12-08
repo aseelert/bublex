@@ -6,6 +6,7 @@ import { showToast } from '../common/Toast';
 import { KIND_GROUP_LABEL, dateTimeDE, displayName, fileKind, fileStatus, kindLabel, type FileKind } from '../../utils/files/fileKind';
 import { deleteImage, getDownloadUrl, getImageUrl, uploadFile, type ImageInfo } from '../../services/api';
 import { Card, EmptyState, SearchField, Segmented, ShowMore, buttonPrimary, isBubbleLayout, usePaged } from './ui';
+import { appStorage } from '../../utils/storage';
 
 interface ImagesCardProps {
   images: ImageInfo[];
@@ -70,7 +71,7 @@ export default function ImagesCard({ images, onChanged, onError, upload }: Image
   const [kind, setKind] = useState<'all' | 'images' | 'files'>('all');
   const [sub, setSub] = useState<FileKind | null>(null);
   const [view, setView] = useState<View>(() => {
-    try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
+    try { return appStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
   });
   const [lightboxId, setLightboxId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -79,7 +80,7 @@ export default function ImagesCard({ images, onChanged, onError, upload }: Image
 
   const changeView = (v: View) => {
     setView(v);
-    try { localStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ }
+    try { appStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ }
   };
 
   const counts = {

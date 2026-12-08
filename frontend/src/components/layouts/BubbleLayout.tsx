@@ -9,6 +9,7 @@ import BubbleAccountPanel from './bubble/BubbleAccountPanel';
 import BubbleMark from './bubble/BubbleMark';
 import type { AccountSection } from '../../utils/account/accountPanel';
 import type { LayoutProps } from './types';
+import { getString, setString } from '../../utils/storage';
 
 /**
  * Bubble (replaces Bento): three soft, rounded panels on a light lilac canvas,
@@ -21,7 +22,7 @@ import type { LayoutProps } from './types';
 export default function BubbleLayout({ accountsSidebar, notesList, noteContent, accountPage }: LayoutProps) {
   const { note, account } = noteContent;
   const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
-    try { return localStorage.getItem('bentoSideCollapsed') === 'true'; } catch { return false; }
+    try { return getString('bentoSideCollapsed') === 'true'; } catch { return false; }
   });
   // Account panel: one section of the account (people, opportunities, ...) in place of the context tiles.
   // Never opens by itself; the last section is stored (bxAccountPanelSection) for the next session.
@@ -30,7 +31,7 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
   const openSection = useCallback((section: AccountSection, focusId: number | null = null) => {
     accountPage?.onClose();
     setPanel((cur) => (cur && cur.section === section && focusId === null ? null : { section, focusId }));
-    try { localStorage.setItem('bxAccountPanelSection', section); } catch { /* ignore */ }
+    try { setString('bxAccountPanelSection', section); } catch { /* ignore */ }
   }, [accountPage]);
   const closePanel = useCallback(() => setPanel(null), []);
   const clearFocus = useCallback(() => setPanel((cur) => (cur && cur.focusId !== null ? { ...cur, focusId: null } : cur)), []);
@@ -40,7 +41,7 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
 
   const changeSideCollapsed = (collapsed: boolean) => {
     setSideCollapsed(collapsed);
-    try { localStorage.setItem('bentoSideCollapsed', String(collapsed)); } catch { /* ignore */ }
+    try { setString('bentoSideCollapsed', String(collapsed)); } catch { /* ignore */ }
   };
 
   const handleSideChange = (collapsed: boolean, summary: string | null) => {
@@ -57,7 +58,7 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
       focusActivityId={panel.focusId}
       onFocusHandled={clearFocus}
       note={note ? { id: note.id, title: note.title } : null}
-      onSectionChange={(section) => { setPanel({ section, focusId: null }); try { localStorage.setItem('bxAccountPanelSection', section); } catch { /* ignore */ } }}
+      onSectionChange={(section) => { setPanel({ section, focusId: null }); try { setString('bxAccountPanelSection', section); } catch { /* ignore */ } }}
       onClose={closePanel}
       onAccountChange={notesList.onAccountUpdate}
       onOpenOpportunity={noteContent.onOpenOpportunity}

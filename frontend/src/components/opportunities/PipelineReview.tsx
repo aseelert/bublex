@@ -25,6 +25,7 @@ import {
   REVIEW_SUMMARY_KEY, buildReviewQueue, decodeProgress, emptyReviewLog, encodeStoredSummary,
   germanDate, reviewSummaryLines, reviewSummaryText, stageText, type ReviewLog, type ReviewReason,
 } from '../../utils/opportunity/pipelineReview';
+import { appStorage } from '../../utils/storage';
 
 const PROGRESS_KEY = 'bxPipelineReviewProgress';
 
@@ -211,7 +212,7 @@ export default function PipelineReview({ staleDays, includePrivate = false, onCl
     catch { showToast('Could not copy', 'error'); }
   };
   const addToReport = () => {
-    localStorage.setItem(REVIEW_SUMMARY_KEY, encodeStoredSummary(summaryText));
+    appStorage.setItem(REVIEW_SUMMARY_KEY, encodeStoredSummary(summaryText));
     setSaved(true);
     showToast('Saved for the manager report', 'success');
   };

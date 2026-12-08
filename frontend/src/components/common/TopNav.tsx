@@ -22,6 +22,7 @@ import { badgeCount as digestBadgeCount } from '../../utils/notifications/notifi
 import { DEFAULT_STALE_DAYS } from '../../utils/opportunity/pipeline';
 import { AvatarStack } from '../activities/PersonAvatar';
 import { readStoredPersonIds, selectionText } from '../../utils/personPicker';
+import { getString, setString } from '../../utils/storage';
 
 interface TopNavProps {
   accountName?: string;
@@ -82,7 +83,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
   
   // Local filters state for pages that don't pass filters prop
   const [localFilters, setLocalFilters] = useState<LocalFilters>(() => {
-    const saved = localStorage.getItem('accountFilters');
+    const saved = getString('accountFilters');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -109,7 +110,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
   useEffect(() => {
     const loadGlobalFilters = () => {
       try {
-        const savedFilters = localStorage.getItem('globalFilters');
+        const savedFilters = getString('globalFilters');
         if (savedFilters) {
           const parsed = JSON.parse(savedFilters);
           // Backward-compat: map old techsales* keys -> person* keys
@@ -181,7 +182,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
 
   // Save local filters to localStorage
   useEffect(() => {
-    localStorage.setItem('accountFilters', JSON.stringify(localFilters));
+    setString('accountFilters', JSON.stringify(localFilters));
   }, [localFilters]);
 
   // Handle local filter changes

@@ -77,6 +77,7 @@ import { detectLinkType } from '../../../utils/ui';
 import { getAccountBrand } from '../../../utils/account';
 import { getAccountNameClass } from '../../../utils/account/maskAccountNames';
 import { getUserPreferences } from '../../../services/api/user-preferences.api';
+import { getString, setString } from '../../../utils/storage';
 
 interface OpportunitiesSectionProps {
   onMessage: (message: { type: 'success' | 'error'; text: string }) => void;
@@ -99,7 +100,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
   const bubble = useIsBubble();
   const navigate = useNavigate();
   // Bubble: board or list, extra filters (all client side; Insights keeps its own filter bar).
-  const [view, setView] = useState<'board' | 'list'>(() => (localStorage.getItem('pipeline-view') === 'list' ? 'list' : 'board'));
+  const [view, setView] = useState<'board' | 'list'>(() => (getString('pipeline-view') === 'list' ? 'list' : 'board'));
   const [kinds, setKinds] = useState<Set<LinkKind>>(new Set());
   const [stageFilter, setStageFilter] = useState('');
   const [staleOnly, setStaleOnly] = useState(initialStaleOnly);
@@ -405,7 +406,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
 
   const changeView = (next: 'board' | 'list') => {
     setView(next);
-    localStorage.setItem('pipeline-view', next);
+    setString('pipeline-view', next);
   };
 
   const toggleAccountFilter = (accountId: number) => {

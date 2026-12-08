@@ -11,6 +11,7 @@ import type {
   ManagerReportData,
   ManagerReportChatMessage,
 } from '../../types';
+import { getString, setString } from '../../utils/storage';
 
 interface UseManagerReportReturn {
   // State
@@ -62,7 +63,7 @@ export const useManagerReport = (): UseManagerReportReturn => {
 
   // Load filters from localStorage on mount
   useEffect(() => {
-    const savedFilters = localStorage.getItem('managerReportFilters');
+    const savedFilters = getString('managerReportFilters');
     if (savedFilters) {
       try {
         const parsed = JSON.parse(savedFilters);
@@ -75,7 +76,7 @@ export const useManagerReport = (): UseManagerReportReturn => {
 
   // Save filters to localStorage when they change
   useEffect(() => {
-    localStorage.setItem('managerReportFilters', JSON.stringify(filters));
+    setString('managerReportFilters', JSON.stringify(filters));
   }, [filters]);
 
   const generateReport = useCallback(async () => {

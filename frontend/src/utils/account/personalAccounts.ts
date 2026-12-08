@@ -10,6 +10,7 @@
  * This module holds the pure helpers and a tiny store (what personal accounts exist, is hiding on).
  */
 import { useSyncExternalStore } from 'react';
+import { appStorage } from '../storage';
 
 export interface PersonalLike {
   id?: number;
@@ -110,7 +111,7 @@ interface PersonalState {
 const HIDE_KEY = 'hidePersonalAccounts';
 function readHide(): boolean {
   try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(HIDE_KEY) === '1';
+    return appStorage.getItem(HIDE_KEY) === '1';
   } catch {
     return false;
   }
@@ -140,8 +141,8 @@ export function setHidePersonalAccounts(on: boolean) {
   on = !!on;
   if (on === state.hide) return;
   try {
-    if (on) localStorage.setItem(HIDE_KEY, '1');
-    else localStorage.removeItem(HIDE_KEY);
+    if (on) appStorage.setItem(HIDE_KEY, '1');
+    else appStorage.removeItem(HIDE_KEY);
   } catch {
     /* ignore */
   }

@@ -1,5 +1,6 @@
 /** Chat history of the assistant, kept in the browser (localStorage) only. */
 import type { AgentPending, AgentStep, AgentTranscriptItem, CustomerCandidate } from '../../services/api/agent.api';
+import { appStorage } from '../storage';
 
 export type Entry =
   | { kind: 'user'; text: string }
@@ -35,7 +36,7 @@ export function titleFrom(entries: Entry[]): string {
   return text.length > 48 ? `${text.slice(0, 45)}...` : text;
 }
 
-export function loadHistory(storage: Pick<Storage, 'getItem'> = localStorage, key: string = HISTORY_KEY): Conversation[] {
+export function loadHistory(storage: Pick<Storage, 'getItem'> = appStorage, key: string = HISTORY_KEY): Conversation[] {
   try {
     const parsed = JSON.parse(storage.getItem(key) || '[]');
     return Array.isArray(parsed) ? parsed.filter((c) => c && typeof c.id === 'string' && Array.isArray(c.entries)) : [];
@@ -69,7 +70,7 @@ export function remove(list: Conversation[], id: string): Conversation[] {
   return list.filter((c) => c.id !== id);
 }
 
-export function saveHistory(list: Conversation[], storage: Pick<Storage, 'setItem'> = localStorage, key: string = HISTORY_KEY): void {
+export function saveHistory(list: Conversation[], storage: Pick<Storage, 'setItem'> = appStorage, key: string = HISTORY_KEY): void {
   try {
     storage.setItem(key, JSON.stringify(list));
   } catch {

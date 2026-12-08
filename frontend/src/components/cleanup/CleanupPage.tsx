@@ -21,6 +21,7 @@ import {
   buildView, IGNORED_STORAGE_KEY, itemKey, needsRefill, parseIgnored, serialiseIgnored, subtitle, summarise, type GroupView,
 } from '../../utils/cleanup/cleanup';
 import { FixControl } from './CleanupFixes';
+import { appStorage } from '../../utils/storage';
 
 const LEAVE_MS = 260;
 /** Low-priority groups start short; the rest is one click away. */
@@ -28,7 +29,7 @@ const LOW_ROWS = 6;
 
 function loadIgnored(): Set<string> {
   try {
-    return parseIgnored(window.localStorage.getItem(IGNORED_STORAGE_KEY));
+    return parseIgnored(appStorage.getItem(IGNORED_STORAGE_KEY));
   } catch {
     return new Set();
   }
@@ -111,7 +112,7 @@ export default function CleanupPage() {
   const persistIgnored = (next: Set<string>) => {
     setIgnored(next);
     try {
-      window.localStorage.setItem(IGNORED_STORAGE_KEY, serialiseIgnored(next));
+      appStorage.setItem(IGNORED_STORAGE_KEY, serialiseIgnored(next));
     } catch { /* private mode: the choice lasts until reload */ }
   };
 

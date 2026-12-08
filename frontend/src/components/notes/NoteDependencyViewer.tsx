@@ -42,6 +42,7 @@ import { maskAccountNamesInText } from '../../utils/account/accountMask';
 import LineageView from './LineageView';
 import type { Note, ActionItem, Person, SalesforceOpportunity, Customer } from '../../types';
 import { useEscapeClose } from '../../hooks/useDialogClose';
+import { appStorage } from '../../utils/storage';
 
 interface NoteDependencyViewerProps {
   note: Note;
@@ -56,7 +57,7 @@ const VIEW_STORAGE_KEY = 'bublex.dependencyViewer.view';
 
 function loadViewMode(): ViewMode {
   try {
-    return localStorage.getItem(VIEW_STORAGE_KEY) === 'connections' ? 'connections' : 'lineage';
+    return appStorage.getItem(VIEW_STORAGE_KEY) === 'connections' ? 'connections' : 'lineage';
   } catch {
     return 'lineage';
   }
@@ -112,7 +113,7 @@ function NoteDependencyViewer({
   const chooseView = (mode: ViewMode) => {
     setViewMode(mode);
     try {
-      localStorage.setItem(VIEW_STORAGE_KEY, mode);
+      appStorage.setItem(VIEW_STORAGE_KEY, mode);
     } catch {
       // Remembering the tab is a convenience only.
     }

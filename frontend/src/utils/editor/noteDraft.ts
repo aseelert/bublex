@@ -1,3 +1,4 @@
+import { appStorage } from '../storage';
 /**
  * Local drafts of the note editor (BL-010).
  *
@@ -205,7 +206,7 @@ export type WriteResult = 'ok' | 'too-large' | 'unavailable' | 'full';
 /** Browser storage, or null when it is blocked (private window, disabled site data). */
 export function browserStorage(): DraftStorage | null {
   try {
-    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+    return appStorage;
   } catch {
     return null;
   }

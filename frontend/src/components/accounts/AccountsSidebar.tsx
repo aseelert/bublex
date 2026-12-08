@@ -18,6 +18,7 @@ import { useNotifications } from '../../hooks/useNotifications';
 import { staleOpportunityCount } from '../../utils/opportunity/accountStale';
 import { staleOpportunitiesTooltip } from '../../utils/opportunity/staleBadge';
 import { DEFAULT_STALE_DAYS } from '../../utils/opportunity/pipeline';
+import { getString, setString } from '../../utils/storage';
 
 // Fixed row heights (px) of the windowed variant; they match the plain markup.
 const HEADER_HEIGHT = 40;
@@ -55,7 +56,7 @@ function AccountsSidebar({
   const [healthTarget, setHealthTarget] = useState<HealthTarget | null>(null);
   const [collapsedRegions, setCollapsedRegions] = useState<Set<string>>(new Set());
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
-    localStorage.getItem('sidebarCollapsed') === 'true'
+    getString('sidebarCollapsed') === 'true'
   );
   // Which account icon is being hovered in collapsed mode (for flyout)
   const [hoveredAccountId, setHoveredAccountId] = useState<number | null>(null);
@@ -63,11 +64,11 @@ function AccountsSidebar({
 
   // Account ordering within each cluster, persisted so it survives reloads.
   // Stored as JSON {group, order}; the old single-word values are still understood.
-  const [accountSort, setAccountSort] = useState<AccountSortPref>(() => parseAccountSort(localStorage.getItem('accountSort')));
+  const [accountSort, setAccountSort] = useState<AccountSortPref>(() => parseAccountSort(getString('accountSort')));
   const [orderMenuOpen, setOrderMenuOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem('accountSort', JSON.stringify(accountSort));
+    setString('accountSort', JSON.stringify(accountSort));
   }, [accountSort]);
 
   useEffect(() => {
@@ -80,7 +81,7 @@ function AccountsSidebar({
   }, [orderMenuOpen]);
 
   useEffect(() => {
-    localStorage.setItem('sidebarCollapsed', String(sidebarCollapsed));
+    setString('sidebarCollapsed', String(sidebarCollapsed));
   }, [sidebarCollapsed]);
 
   const { layout } = useLayoutContext();
