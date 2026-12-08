@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useVersionInfo } from '../../hooks/useVersionInfo';
+import { DOCS_URL, GITHUB_URL } from '../../utils/projectLinks';
 import { showUpdateDot, versionLabel, versionTooltip } from '../../utils/updates/updateApply';
 
 export const SLOGAN = 'Where notes become answers';
@@ -32,6 +33,8 @@ export default function CreditMarker({ variant }: { variant: 'bar' | 'float' }) 
       <div className="credit credit-bar">
         <span className="credit-avatar" aria-hidden="true">AS</span>
         <span className="credit-by">Made by Alexander Seelert</span>
+        <a className="credit-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a className="credit-link" href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
         {versionLink}
       </div>
     );
@@ -42,6 +45,9 @@ export default function CreditMarker({ variant }: { variant: 'bar' | 'float' }) 
       <span className="credit-by">Made by Alexander Seelert</span>
       <span className="credit-more">
         <span className="credit-slogan">{SLOGAN}</span>
+        {label && <span className="credit-build" title={version ? versionTooltip(version, update?.checked_at, update?.status) : undefined}>Build {label}</span>}
+        <a className="credit-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a className="credit-link" href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
         {versionLink}
       </span>
     </div>

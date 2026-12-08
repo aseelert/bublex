@@ -66,15 +66,15 @@ html:not([data-layout="bubble"]) .bx-fab:not(.is-open) { top: auto !important; b
 /* Bubble: the credit sits in its own slim row at the top of each page (right-aligned, in the flow, so it never covers anything).
    The notes workspace has no page header: there the credit lives in the dock (the AS avatar). */
 html[data-layout="bubble"] .credit-row { display: flex; justify-content: flex-end; padding: 10px 16px 0; position: relative; z-index: 5; }
-html[data-layout="bubble"] .bx-dock-me .bx-me-card {
+html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card {
   position: absolute; left: 50px; bottom: 0; display: flex; flex-direction: column; gap: 2px; width: max-content; padding: 10px 14px;
   border-radius: 14px; background: var(--bx-ink); color: #fff; font: 500 12px var(--bx-text); text-align: left;
   opacity: 0; pointer-events: none; transform: translateX(-4px); transition: opacity .14s, transform .14s; z-index: 80; box-shadow: 0 8px 24px rgba(23,22,42,.25);
 }
-html[data-layout="bubble"] .bx-dock-me .bx-me-card b { font-weight: 700; }
-html[data-layout="bubble"] .bx-dock-me .bx-me-card i { opacity: .75; }
-html[data-layout="bubble"] .bx-dock-me .bx-me-card em { font-style: normal; opacity: .6; font-size: 11px; }
-html[data-layout="bubble"] .bx-dock-me:hover .bx-me-card, html[data-layout="bubble"] .bx-dock-me:focus-visible .bx-me-card { opacity: 1; transform: none; }
+html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card b { font-weight: 700; }
+html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card i { opacity: .75; }
+html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card em { font-style: normal; opacity: .6; font-size: 11px; }
+html[data-layout="bubble"] .bx-dock-me-wrap:hover .bx-me-card, html[data-layout="bubble"] .bx-dock-me-wrap:focus-within .bx-me-card { opacity: 1; transform: none; pointer-events: auto; }
 @media (max-width: 1599px) { .topnav-link { padding: 6px 10px; } }
 
 /* Data storage (components/common/StorageInfo.tsx): a drive icon next to the credit, a popover with the data locations */
@@ -180,3 +180,17 @@ html[data-mode="dark"] .bx-aistatus-tip { background: #ECEBF7; color: #17162A; }
   font:800 10px/1 var(--bx-text);letter-spacing:.02em;flex:none}
 .bx-aistatus-dock[data-state="down"] .bx-ai-mark{color:#ef4444}
 .bx-aistatus-btn .bx-ai-mark{width:20px;height:20px;font-size:9px}
+
+/* "Made by" cards: links to GitHub and the docs, and the build */
+.bx-dock-me-wrap { position: relative; margin-top: 6px; }
+.bx-dock-me-wrap .bx-dock-me { margin-top: 0; }
+html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card { left: 44px; bottom: -4px; padding-left: 18px; }
+html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card::before { content: ""; position: absolute; left: -10px; top: 0; bottom: 0; width: 14px; } /* no gap to cross when moving onto the card */
+html[data-layout="bubble"] .bx-me-card a { color: #fff; text-decoration: underline; text-underline-offset: 2px; opacity: .92; }
+html[data-layout="bubble"] .bx-me-card a:first-of-type { margin-top: 6px; }
+html[data-layout="bubble"] .bx-me-card a:hover, html[data-layout="bubble"] .bx-me-card a:focus-visible { opacity: 1; text-decoration-thickness: 2px; outline: none; }
+html[data-layout="bubble"] .credit-build { font: 500 11.5px var(--bx-text); color: var(--bx-mute); padding-left: 8px; border-left: 1px solid var(--bx-line); }
+html[data-layout="bubble"] .credit-link { font: 600 12px var(--bx-text); color: var(--bx-acc-ink, var(--bx-acc)); text-decoration: none; padding: 2px 8px; border-radius: 10px; background: var(--bx-acc2); }
+html[data-layout="bubble"] .credit-link:hover, html[data-layout="bubble"] .credit-link:focus-visible { text-decoration: underline; outline: none; }
+html[data-layout="bubble"] .credit-float:hover .credit-more, html[data-layout="bubble"] .credit-float:focus-within .credit-more { max-width: 640px; }
+.credit-bar .credit-link { font-size: 12px; margin-left: 8px; color: inherit; opacity: .8; }

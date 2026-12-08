@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import BubbleMark from './BubbleMark';
 import { appStorage } from '../../../utils/storage';
+import { DOCS_URL, GITHUB_URL } from '../../../utils/projectLinks';
 import { usePageTabs } from '../../../contexts/PageTabsContext';
 import { DOCK_LABELS_KEY, readDockPref, resolveDockLabels, type DockLabelsPref } from '../../../utils/onboarding/dockLabels';
 import { isOpportunitiesPath, opportunitiesDockTooltip } from '../../../utils/opportunity/staleBadge';
@@ -149,18 +150,24 @@ export default function BubbleDock(p: Props) {
           {labelled && <span className="bx-dock-label">Settings</span>}
           {(!labelled || (!isActive('/settings') && isKept('/settings'))) && <span className="bx-tip">{!isActive('/settings') && isKept('/settings') ? `Settings (${keptTip})` : 'Settings'}</span>}
         </Link>
-        <Link
-          to="/settings?section=about"
-          className="bx-dock-me"
-          aria-label={p.versionLabel ? `Version ${p.versionLabel}${p.updateDot ? ', update available' : ''}` : 'Admin'}
-        >
-          AS
-          <span className="bx-me-card" role="tooltip">
+        <div className="bx-dock-me-wrap">
+          <Link
+            to="/settings?section=about"
+            className="bx-dock-me"
+            aria-label={p.versionLabel ? `Version ${p.versionLabel}${p.updateDot ? ', update available' : ''}` : 'Admin'}
+          >
+            AS
+            {p.updateDot && <span className="bx-dock-update" title="A new version is available" />}
+          </Link>
+          <span className="bx-me-card">
             <b>Made by Alexander Seelert</b>
             <i>Where notes become answers</i>
+            {p.versionLabel && <em title={p.versionTitle}>Build {p.versionLabel}</em>}
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">Documentation (GitHub Pages)</a>
+            <Link to="/settings?section=about">About and version</Link>
           </span>
-          {p.updateDot && <span className="bx-dock-update" title="A new version is available" />}
-        </Link>
+        </div>
       </div>
     </nav>
   );

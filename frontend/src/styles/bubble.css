@@ -579,3 +579,8 @@ html[data-layout="bubble"][data-dock-labels="on"] .bx-dropveil{inset:12px 12px 1
 .bx-dock.is-labelled .bx-dock-tools > .relative{display:flex;flex-direction:column;align-items:stretch}
 html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,html[data-layout="bubble"] .bx-dock.is-labelled .notif-bell .notif-badge{top:50%;right:10px;margin-top:-9.5px;position:absolute}
 .bx-dock.is-labelled .filter-btn .filter-btn-count,.bx-dock.is-labelled .notif-bell .notif-badge{top:50% !important;right:10px !important;margin-top:-9.5px !important}
+/* Home, Today tile: each number is centred over its label in its column */
+.bx-home-board .bx-today .bx-today-nums > a{text-align:center}
+.bx-home-board .bx-today .bx-today-nums b,.bx-home-board .bx-today .bx-today-nums small{text-align:center}
+.bx-home-board .bx-today .bx-today-nums{gap:4px}
+.bx-home-board .bx-today .bx-today-nums small{font-size:12.5px;text-wrap:balance}
