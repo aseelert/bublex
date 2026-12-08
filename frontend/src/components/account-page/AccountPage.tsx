@@ -64,6 +64,7 @@ import { useLayoutContext } from '../../contexts/LayoutContext';
 import { Download, Upload } from 'lucide-react';
 import { getAccountsHealth } from '../../services/api/accounts.api';
 import HealthPopover, { type HealthTarget } from '../accounts/HealthPopover';
+import HistoryPopover from '../common/HistoryPopover';
 import { HEALTH_LABEL, healthBadge, healthClass, healthTooltip, type AccountHealth } from '../../utils/account/accountHealth';
 
 function StatTile({ onClick, icon, value, label, tone, bx, sub }: { onClick: () => void; icon: ReactNode; value: number | string; label: string; tone?: 'warn'; bx?: string; sub?: string }) {
@@ -462,6 +463,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
                     <Linkedin className="w-4 h-4" /> {bubble ? 'LinkedIn' : 'LinkedIn outreach'}
                   </Link>
                 )}
+                <HistoryPopover entityType="account" entityId={account.id} scope="account" />
                 {bubble && exportOn && (
                   <>
                     <button type="button" onClick={() => openExport('export')} className="inline-flex items-center gap-1.5 rounded-lg"><Download className="w-4 h-4" /> Export</button>
@@ -485,6 +487,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
                     <Linkedin className="w-4 h-4" /> {bubble ? 'LinkedIn' : 'LinkedIn outreach'}
                   </Link>
                 )}
+                <HistoryPopover entityType="account" entityId={account.id} scope="account" />
                 {bubble && exportOn && (
                   <>
                     <button type="button" onClick={() => openExport('export')} className="inline-flex items-center gap-1.5 rounded-lg"><Download className="w-4 h-4" /> Export</button>

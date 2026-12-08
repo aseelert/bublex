@@ -12,6 +12,7 @@ This service:
 Usage:
     Can be called manually or scheduled via cron/APScheduler
 """
+from app.services.entity_history import as_source
 import logging
 from datetime import date
 from typing import List
@@ -27,6 +28,7 @@ from app.services.archive_filter import exclude_archived_accounts
 logger = logging.getLogger(__name__)
 
 
+@as_source("system")
 def generate_action_items_from_recurring(db: Session = None) -> int:
     """
     Generate action items from recurring templates that are due.

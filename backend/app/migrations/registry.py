@@ -7,7 +7,7 @@ Admin UI flags applied scripts whose checksum changed.
 from typing import List
 
 from app.migrations.base import Migration
-from app.migrations.scripts import m0001_baseline_schema, m0002_feature_flags, m0003_prompt_library, m0004_prompt_assignments, m0005_attachment_marks, m0006_recurring_action_items_schema, m0007_manager_report_quick_prompts, m0008_seed_system_templates, m0009_archive_activities, m0010_auto_archive_activities, m0011_opportunities_table, m0012_orphan_cleanup, m0013_notes_fts, m0014_note_embedding_status, m0015_summary_prompt_related_notes, m0016_performance_indexes, m0017_email_capture, m0018_saved_views, m0019_backup_encryption, m0020_calendar_imports, m0021_mcp_token, m0022_notification_state, m0023_activity_due_time, m0024_account_export_import, m0025_activity_include_in_calendar, m0026_person_contact_fields, m0027_linkedin_outreach, m0028_archive_entities, m0029_account_health_settings, m0030_personal_accounts, m0031_attachment_storage, m0032_neutral_product_names, m0033_perf_indexes
+from app.migrations.scripts import m0001_baseline_schema, m0002_feature_flags, m0003_prompt_library, m0004_prompt_assignments, m0005_attachment_marks, m0006_recurring_action_items_schema, m0007_manager_report_quick_prompts, m0008_seed_system_templates, m0009_archive_activities, m0010_auto_archive_activities, m0011_opportunities_table, m0012_orphan_cleanup, m0013_notes_fts, m0014_note_embedding_status, m0015_summary_prompt_related_notes, m0016_performance_indexes, m0017_email_capture, m0018_saved_views, m0019_backup_encryption, m0020_calendar_imports, m0021_mcp_token, m0022_notification_state, m0023_activity_due_time, m0024_account_export_import, m0025_activity_include_in_calendar, m0026_person_contact_fields, m0027_linkedin_outreach, m0028_archive_entities, m0029_account_health_settings, m0030_personal_accounts, m0031_attachment_storage, m0032_neutral_product_names, m0033_perf_indexes, m0034_entity_events
 
 MIGRATIONS: List[Migration] = [
     m0001_baseline_schema.MIGRATION,
@@ -43,4 +43,5 @@ MIGRATIONS: List[Migration] = [
     m0031_attachment_storage.MIGRATION,
     m0032_neutral_product_names.MIGRATION,
     m0033_perf_indexes.MIGRATION,
+    m0034_entity_events.MIGRATION,
 ]

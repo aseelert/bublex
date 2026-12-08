@@ -33,7 +33,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app import branding
-from app.services import agent_providers, bob_shell
+from app.services import agent_providers, bob_shell, entity_history
 from app.services.agent_context import compact_transcript, format_result
 
 logger = logging.getLogger(__name__)
@@ -312,7 +312,8 @@ def run_tool(db: Session, name: str, arguments: Dict[str, Any], internal: bool =
     if spec and "include_private" in (spec.get("inputSchema", {}).get("properties") or {}):
         arguments["include_private"] = bool(INCLUDE_PRIVATE.get())
     try:
-        result = handler(db, arguments)
+        with entity_history.event_source("assistant"):
+            result = handler(db, arguments)
     except (TypeError, ValueError, KeyError) as exc:
         db.rollback()
         return f"Invalid arguments: {exc}", False

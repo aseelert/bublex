@@ -33,6 +33,7 @@ What goes in:
 """
 from __future__ import annotations
 
+from app.services.entity_history import as_source
 import hashlib
 import json
 import logging
@@ -486,6 +487,7 @@ SOURCES: Dict[str, Callable[[Sync], None]] = {"wiki": Sync.wiki, "presales_loop"
 CONFIG_KEY = {"wiki_index": "wiki"}  # the configuration section a source needs
 
 
+@as_source("import")
 def run_sync(db: Session, config: Dict[str, Any], sources: Optional[List[str]] = None, dry_run: bool = True) -> Dict[str, Any]:
     """Sync the given (or every configured) source. A writing run holds SYNC_LOCK; raises SyncBusy if another runs."""
     if not dry_run and not SYNC_LOCK.acquire(blocking=False):

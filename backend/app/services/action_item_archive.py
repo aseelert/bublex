@@ -26,6 +26,10 @@ def set_archived(
     Unarchiving an auto-archived activity also marks it ``auto_archive_exempt`` so the job
     does not archive it again. The caller commits.
     """
+    row = db.execute(text("SELECT account_id, title FROM action_items WHERE id = :id"), {"id": action_item_id}).first()
+    if row is not None:  # raw SQL below bypasses the ORM hook, so the change history is written by hand
+        from app.services import entity_history
+        entity_history.record(db, "activity", action_item_id, "archive" if archived else "restore", label=row[1], account_id=row[0])
     if archived:
         db.execute(
             text("UPDATE action_items SET is_archived = 1, archived_at = :at, archived_by = :by WHERE id = :id"),

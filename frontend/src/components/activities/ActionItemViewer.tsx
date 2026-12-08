@@ -10,6 +10,7 @@ import { getPersons } from '../../services/api/persons.api';
 import PersonPicker from '../common/PersonPicker';
 import { showToast } from '../common/Toast';
 import AiBubbles from '../common/AiBubbles';
+import HistoryPopover from '../common/HistoryPopover';
 import NoteViewer from '../notes/NoteViewer';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { activityIcsUrl } from '../../utils/calendar/calendarUrls';
@@ -103,6 +104,7 @@ function ActionItemViewer({ item: initial, accounts, onEdit, onClose, onUpdated 
                 <CalendarPlus className="w-5 h-5" />
               </a>
             )}
+            <HistoryPopover entityType="activity" entityId={item.id} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-apple-gray-700 hover:bg-apple-gray-100" />
             <button onClick={onEdit} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors" aria-label="Edit">
               <Pencil className="w-4 h-4" /> Edit
             </button>

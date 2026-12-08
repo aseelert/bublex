@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.services import entity_history
 from app.services.csv_import_service import CSVImportService
 
 router = APIRouter()
@@ -39,7 +40,8 @@ def import_csv(file: UploadFile = File(...), db: Session = Depends(get_db)):
     try:
         with os.fdopen(handle, "wb") as temp_file:
             temp_file.write(data)
-        result = CSVImportService(db).import_from_file(Path(temp_name))
+        with entity_history.event_source("import"):
+            result = CSVImportService(db).import_from_file(Path(temp_name))
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001 - report any parse/DB problem to the caller

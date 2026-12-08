@@ -61,6 +61,7 @@ Each successful import writes an ``account_imports`` row and a normal note "Acco
 new notes for indexing (``reindex_queued``). Sensitive notes appear in the audit note and in the
 warnings by title only, never by content.
 """
+from app.services.entity_history import as_source
 import base64
 import binascii
 import hashlib
@@ -1450,6 +1451,7 @@ def _queue_reindex(db: Session, note_ids: List[int]) -> int:
         return 0
 
 
+@as_source("import")
 def import_bundle(db: Session, bundle: Dict[str, Any], options: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Import a bundle into the database of ``db`` (one transaction; nothing is written on failure).
 
