@@ -43,6 +43,8 @@ import type { MeetingType } from '../../../types';
 import { describeDraftTime, parseServerTime } from '../../../utils/editor/noteDraft';
 import { countOpenSuggestions, customerKey, entityMatchLabel, personKey, tagKey, tagSourceLabel } from '../../../utils/editor/metadataSuggestions';
 import BxSelect from '../../common/BxSelect';
+import { clampTitle } from '../../../utils/editor/noteTitle';
+import NoteTitleCounter from '../../common/NoteTitleCounter';
 
 const formatServerTime = (value: string) => {
   const time = parseServerTime(value);
@@ -375,14 +377,17 @@ function NoteEditor(props: NoteEditorProps) {
                   Title <span className="text-error" aria-hidden="true">*</span>
                   <span className="sr-only">(required)</span>
                 </label>
-                <AiModelPill feature="title" />
+                <span className="flex items-center gap-2">
+                  <NoteTitleCounter length={logic.title.length} />
+                  <AiModelPill feature="title" />
+                </span>
               </div>
               <div className="relative">
                 <input
                   id="note-title"
                   type="text"
                   value={logic.title}
-                  onChange={(e) => logic.setTitle(e.target.value)}
+                  onChange={(e) => logic.setTitle(clampTitle(e.target.value))}
                   onBlur={logic.validateTitle}
                   aria-required="true"
                   aria-invalid={logic.titleError ? true : undefined}

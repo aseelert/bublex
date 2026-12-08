@@ -11,13 +11,13 @@ The **Today** page answers one question: *what needs me now?* It collects late a
 2. One summary bubble per section shows its count. Click a bubble to jump to the section.
 3. Each item is one line. Click the title to open the activity, account, opportunity or note.
 4. Work the list off:
-    - The **round check** on the left marks an activity as done.
-    - **1d** or **1w** snoozes the line for a day or a week. It comes back by itself if it is still true.
+    - The **round check** on the left marks an activity as done (hover text: *Mark done*).
+    - The **clock** opens a small menu: **1 day** or **1 week**. The line comes back by itself if it is still true.
     - **X** dismisses the line.
     The buttons appear when you point at a line or move to it with the keyboard.
 5. Each section shows six items first. **Show all** lists the rest, **Show fewer** folds it again.
 
-**Dismiss all** (top right, and in the bell) dismisses everything shown. Every dismiss and snooze offers **Undo**, and **Dismissed & snoozed** lists them again with a **Restore** button.
+**Dismiss all** (top right, and in the bell) dismisses everything shown and shows a toast *Dismissed N notifications* with **Undo** for ten seconds: one click brings all of them back. Every dismiss and snooze offers **Undo** as well, and **Dismissed & snoozed** lists them again with a **Restore** button.
 
 ### What is listed
 

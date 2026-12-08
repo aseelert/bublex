@@ -304,7 +304,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
           <div className="flex-1">
             <div className="flex items-center gap-2">
               {note.is_sensitive && <ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0" />}
-              <h3 className="text-xl font-semibold text-apple-gray-900 line-clamp-1 flex-1 min-w-0">
+              <h3 className="text-xl font-semibold text-apple-gray-900 line-clamp-1 flex-1 min-w-0" title={note.title}>
                 {note.title}
               </h3>
               <button

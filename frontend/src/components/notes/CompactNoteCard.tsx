@@ -207,6 +207,7 @@ function CompactNoteCard({
             {note.is_sensitive && <ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0" />}
             <h3
               className="text-[13px] font-semibold text-apple-gray-900 flex-1 line-clamp-1 min-w-0"
+              title={maskAccountNames ? undefined : note.title}
               dangerouslySetInnerHTML={
                 maskAccountNames && accounts.length > 0
                   ? { __html: wrapAccountNamesWithBlur(note.title, accounts, maskAccountNames) }

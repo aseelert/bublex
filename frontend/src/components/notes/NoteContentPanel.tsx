@@ -1,5 +1,6 @@
 import { pastelAvatar, isDarkMode } from '../../utils/bubbleAvatar';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useElementWidth } from '../../hooks/useElementWidth';
 import { useCancelableRequest, isRequestCanceled } from '../../hooks/useCancelableRequest';
 import { Edit, Copy, Sparkles, Trash2, Calendar, Clock, MapPin, Database, MoreHorizontal, Users, Handshake, FileText, StickyNote, MapPinned, RefreshCw, Network, GitBranch, History, Archive, ArchiveRestore, ShieldAlert, Eye, EyeOff, Mail, ListPlus, FileDown, GitMerge, ArrowRightLeft, type LucideIcon } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -100,6 +101,12 @@ function NoteContentPanel({
   opportunityView,
   inlineSummary,
 }: NoteContentPanelProps) {
+  const headerRef = useRef<HTMLDivElement>(null);
+  const headerWidth = useElementWidth(headerRef, note?.id);
+  /** Narrow header (three-pane layout at 1280 px): the model pill makes room for the action icons. */
+  const narrowHeader = headerWidth > 0 && headerWidth < 760;
+  /** Very narrow (rail open at 1280 px): the type badge and prompt picker give way, the same info is in the rail and the More menu. */
+  const tightHeader = headerWidth > 0 && headerWidth < 520;
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSummarizing, setIsSummarizing] = useState(false);
@@ -419,7 +426,7 @@ function NoteContentPanel({
       ) : (
       <div className="flex-1 flex flex-col overflow-hidden min-w-0" data-note-col>
       {/* Modern Header - Clean and Compact */}
-      <div className="border-b border-apple-gray-200 bg-surface" data-note-header>
+      <div className="border-b border-apple-gray-200 bg-surface" data-note-header ref={headerRef}>
         {/* Title Bar with Background */}
         <div
           className="px-6 py-3"
@@ -433,6 +440,7 @@ function NoteContentPanel({
               )}
               <h2
                 className="text-lg font-semibold text-apple-gray-900 flex-1 truncate"
+                title={maskAccountNames ? undefined : note.title}
                 dangerouslySetInnerHTML={
                   maskAccountNames && accounts.length > 0
                     ? { __html: wrapAccountNamesWithBlur(note.title, accounts, maskAccountNames) }
@@ -444,7 +452,7 @@ function NoteContentPanel({
             </div>
 
             {/* Prominent Note-Type Badge - primary place the user sees the type */}
-            {noteTypeMeta && (() => {
+            {noteTypeMeta && !tightHeader && (() => {
               const { label, badge, Icon } = noteTypeMeta;
               return (
                 <div
@@ -460,7 +468,7 @@ function NoteContentPanel({
             {bx && <span className="bx-noteid">Note #{note.id}</span>}
 
             {/* Primary Actions - Icon Only */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               <button
                 onClick={handleSummarize}
                 className={`p-2 rounded-lg transition-colors ${
@@ -474,9 +482,9 @@ function NoteContentPanel({
               >
                 <Sparkles className={`w-4 h-4${isSummarizing ? ' ai-spinning' : ''}`} />
               </button>
-              <PromptSelector application="summary" variant="icon" />
-              {!bx && <AiModelPill feature="summary" />}
-              {featureEnabled('ai_activity_from_note') && (
+              {!tightHeader && <PromptSelector application="summary" variant="icon" />}
+              {!bx && !narrowHeader && <AiModelPill feature="summary" />}
+              {featureEnabled('ai_activity_from_note') && !tightHeader && (
               <button
                 onClick={handleDraftActivity}
                 disabled={isDraftingActivity}
@@ -528,6 +536,21 @@ function NoteContentPanel({
                       onClick={() => setShowMoreMenu(false)}
                     />
                     <div className="absolute right-0 mt-1 w-48 rounded-lg shadow-lg border border-apple-gray-200 py-1 z-20" style={{ backgroundColor: 'var(--color-bg-primary)' }}>
+                      {tightHeader && featureEnabled('ai_activity_from_note') && (
+                        <button
+                          onClick={() => { handleDraftActivity(); setShowMoreMenu(false); }}
+                          disabled={isDraftingActivity}
+                          className="w-full px-4 py-2 text-left text-sm text-apple-gray-700 hover:bg-apple-gray-50 flex items-center gap-2 disabled:opacity-50"
+                        >
+                          <ListPlus className="w-4 h-4" />
+                          Activity from this note
+                        </button>
+                      )}
+                      {!bx && narrowHeader && (
+                        <div className="px-3 py-1.5 border-b border-apple-gray-100 mb-1 flex items-center gap-2 text-xs text-apple-gray-500">
+                          Summary model <AiModelPill feature="summary" />
+                        </div>
+                      )}
                       <button
                         onClick={() => {
                           onDuplicate(note);

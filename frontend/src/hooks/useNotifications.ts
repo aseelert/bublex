@@ -7,6 +7,7 @@ import {
   snoozeNotifications,
   type NotificationFeed,
 } from '../services/api/notifications.api';
+import { showUndoToast } from '../components/common/UndoToast';
 import { updateActionItem } from '../services/api/action-items.api';
 import { dropPersonalRows, useHidePersonalAccounts } from '../utils/account/personalAccounts';
 import { withoutKeys } from '../utils/notifications/notifications';
@@ -106,11 +107,26 @@ export const notificationActions = {
   dismiss: (keys: string[]) => runAction(keys, 'dismissed', keys.length === 1 ? 'Dismissed' : `Dismissed ${keys.length}`, () => dismissNotifications(keys)),
   snooze: (keys: string[], days: number) =>
     runAction(keys, 'snoozed', `Snoozed for ${days === 1 ? '1 day' : days === 7 ? '1 week' : `${days} days`}`, () => snoozeNotifications(keys, days)),
-  /** Dismisses every active notification the server knows (not only the ones loaded), then offers Undo. */
+  /** Dismisses every active notification the server knows (not only the ones loaded), then offers Undo in a toast. */
   async dismissAll() {
     try {
       const { keys } = await dismissAllNotifications();
-      publish({ lastAction: keys.length ? { keys, label: `Dismissed ${keys.length}` } : null });
+      publish({ lastAction: null });
+      if (keys.length) {
+        showUndoToast({
+          message: `Dismissed ${keys.length} notification${keys.length === 1 ? '' : 's'}`,
+          duration: 10000,
+          onUndo: async () => {
+            try {
+              await restoreNotifications(keys);
+            } catch (err) {
+              console.error('Undo of Dismiss all failed:', err);
+              publish({ error: 'Could not undo.' });
+            }
+            await refreshNotifications();
+          },
+        });
+      }
     } catch (err) {
       console.error('Dismiss all failed:', err);
       publish({ error: 'That did not work. The list was reloaded.' });

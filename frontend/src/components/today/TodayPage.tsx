@@ -8,7 +8,7 @@
  * or snooze is stored on the server. Works in every layout and in light and dark mode (page tokens).
  * Needs the `today_digest` feature (Settings → Admin → Features).
  */
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, Clock, Eye, EyeOff, RefreshCw, RotateCcw, SunMedium, Trash2, Undo2, X } from 'lucide-react';
 import TopNav from '../common/TopNav';
@@ -37,6 +37,36 @@ export function greeting(hour: number): string {
 
 type Actions = ReturnType<typeof useNotifications>['actions'];
 
+/** One clock button that opens a small menu: snooze for 1 day or 1 week (the existing snooze API). */
+export function SnoozeMenu({ onSnooze }: { onSnooze: (days: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  return (
+    <span className="today-snoozemenu" ref={wrap}>
+      <button type="button" className="today-icon" aria-haspopup="menu" aria-expanded={open} title="Snooze" aria-label="Snooze" onClick={() => setOpen((v) => !v)}>
+        <Clock className="w-4 h-4" />
+      </button>
+      {open && (
+        <span className="today-snoozepop" role="menu" aria-label="Snooze for">
+          {SNOOZE_CHOICES.map((choice) => (
+            <button key={choice.days} type="button" role="menuitem" onClick={() => { setOpen(false); onSnooze(choice.days); }}>
+              {choice.label}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
 const Row = memo(function Row({
   n,
   actions,
@@ -61,7 +91,7 @@ const Row = memo(function Row({
           type="button"
           className="today-check"
           onClick={() => void actions.completeActivity(n.entity_id as number)}
-          title="Mark the activity as done"
+          title="Mark done"
           aria-label={masked ? 'Mark the private activity as done' : `Mark "${n.title}" as done`}
         >
           <Check className="w-3.5 h-3.5" />
@@ -100,20 +130,7 @@ const Row = memo(function Row({
                 <Check className="w-3.5 h-3.5" /> Done
               </button>
             )}
-            <span className="today-snooze" role="group" aria-label="Snooze">
-              <Clock className="w-3.5 h-3.5" aria-hidden />
-              {SNOOZE_CHOICES.map((choice) => (
-                <button
-                  key={choice.days}
-                  type="button"
-                  onClick={() => void actions.snooze([n.key], choice.days)}
-                  title={`Snooze for ${choice.label}`}
-                  aria-label={`Snooze for ${choice.label}`}
-                >
-                  {choice.days === 1 ? '1d' : '1w'}
-                </button>
-              ))}
-            </span>
+            <SnoozeMenu onSnooze={(days) => void actions.snooze([n.key], days)} />
             <button type="button" className="today-icon" onClick={() => void actions.dismiss([n.key])} title="Dismiss" aria-label="Dismiss">
               <X className="w-4 h-4" />
             </button>

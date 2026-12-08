@@ -46,6 +46,7 @@ import ModalDialog from '../common/ModalDialog';
 import { useDialogClose, useEscapeClose } from '../../hooks/useDialogClose';
 import UnsavedChangesDialog from '../common/UnsavedChangesDialog';
 import BxSelect from '../common/BxSelect';
+import { clampRailWidth, RAIL_DEFAULT, RAIL_MAX, RAIL_MIN, readRailWidth, writeRailWidth } from '../../utils/notes/railWidth';
 
 interface NoteInsightsRailProps {
   note: Note;
@@ -75,7 +76,8 @@ const LINK_TYPE_OPTIONS = ['related', 'follows', 'blocks', 'references', 'duplic
 function loadState(): RailState {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return DEFAULT_STATE;
+    // First visit on a narrow window: start folded so the note keeps its room (the choice is remembered from then on)
+    if (!raw) return typeof window !== 'undefined' && window.innerWidth < 1400 ? { ...DEFAULT_STATE, collapsed: true } : DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     return {
       collapsed: !!parsed.collapsed,
@@ -214,6 +216,28 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
   const navigate = useNavigate();
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
   const [state, setState] = useState<RailState>(loadState);
+  const [railWidth, setRailWidth] = useState<number>(() => readRailWidth(typeof localStorage === 'undefined' ? null : localStorage));
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = railWidth;
+    let latest = startW;
+    const move = (ev: PointerEvent) => { latest = clampRailWidth(startW + (startX - ev.clientX)); setRailWidth(latest); };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      writeRailWidth(localStorage, latest);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const onResizeKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home') return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? RAIL_DEFAULT : clampRailWidth(railWidth + (e.key === 'ArrowLeft' ? 16 : -16));
+    setRailWidth(next);
+    writeRailWidth(localStorage, next);
+  };
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
   const [links, setLinks] = useState<NoteLink[]>([]);
   const [images, setImages] = useState<NoteImage[]>([]);
@@ -954,7 +978,21 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
     `bg-surface border rounded-lg overflow-hidden flex-shrink-0 ${accent ? 'border-apple-blue-200 shadow-[0_0_0_1px_#d8e4ff,0_1px_3px_rgba(0,0,0,0.08)]' : 'border-apple-gray-200 shadow-sm'}`;
 
   return (
-    <div className="w-80 flex-shrink-0 h-full border-l border-apple-gray-200 bg-apple-gray-50 flex flex-col overflow-hidden">
+    <div className="note-rail relative flex-shrink-0 h-full border-l border-apple-gray-200 bg-apple-gray-50 flex flex-col overflow-hidden" style={{ width: railWidth }}>
+      <div
+        className="note-rail-grip"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the insights column (arrow keys, Home resets)"
+        aria-valuemin={RAIL_MIN}
+        aria-valuemax={RAIL_MAX}
+        aria-valuenow={railWidth}
+        tabIndex={0}
+        title="Drag to resize"
+        onPointerDown={startResize}
+        onKeyDown={onResizeKey}
+        onDoubleClick={() => { setRailWidth(RAIL_DEFAULT); writeRailWidth(localStorage, RAIL_DEFAULT); }}
+      />
       {/* rail header */}
       <div className="h-11 flex-shrink-0 flex items-center justify-between pl-3.5 pr-2 border-b border-apple-gray-200">
         <span className="text-[11px] font-bold uppercase tracking-wider text-apple-gray-600 flex items-center gap-1.5">

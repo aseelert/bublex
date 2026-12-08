@@ -51,6 +51,7 @@ import {
   writeDraft,
 } from '../../../utils/editor/noteDraft';
 import type { DraftFields, NoteDraft } from '../../../utils/editor/noteDraft';
+import { clampTitle } from '../../../utils/editor/noteTitle';
 import { useEscapeClose } from '../../../hooks/useDialogClose';
 import { getTodayDate } from './NoteEditorTypes';
 import type { NoteEditorProps } from './NoteEditorTypes';
@@ -418,7 +419,7 @@ export function useNoteEditorLogic({
     const draft = pendingDraftRef.current;
     if (!draft) return;
     const f = draft.fields;
-    setTitle(f.title);
+    setTitle(clampTitle(f.title));
     setContent(f.content);
     setDueDate(f.dueDate);
     setMeetingType(normalizeMeetingType(f.meetingType));
@@ -954,7 +955,7 @@ export function useNoteEditorLogic({
     setIsGeneratingTitle(true);
     try {
       const response = await generateTitle(content, 60, targetLanguage);
-      setTitle(response.title);
+      setTitle(clampTitle(response.title));
     } catch (error) {
       console.error('Failed to generate title:', error);
       setErrorMessage('Failed to generate title.');
