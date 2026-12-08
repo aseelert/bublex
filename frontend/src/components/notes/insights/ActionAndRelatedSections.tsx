@@ -4,6 +4,7 @@ import { rowButtonProps } from '../../../utils/a11y';
 import BxSelect from '../../common/BxSelect';
 import { STATUS_STYLES, LINK_TYPE_OPTIONS, LINK_TYPE_STYLES, initials, isOverdue, fmtDate } from './railUtils';
 import type { RailCtx } from './railContext';
+import RelatedSuggestions from './RelatedSuggestions';
 
 export function ActionItemsSection({ ctx }: { ctx: RailCtx }) {
   const { SectionHeader, accountActionItems, actionItems, addingAI, card, doneCount, handleCreateAI, handleLinkAI, handleRemoveAIFromNote, linkAIId, newAITitle, onNavigateToActivity, setAddingAI, setLinkAIId, setNewAITitle, state } = ctx;
@@ -122,7 +123,7 @@ export function ActionItemsSection({ ctx }: { ctx: RailCtx }) {
 }
 
 export function RelatedNotesSection({ ctx }: { ctx: RailCtx }) {
-  const { SectionHeader, accountNotes, adding, card, goToNote, handleAddLink, handleDeleteLink, links, note, pickTarget, pickType, setAdding, setPickTarget, setPickType, state } = ctx;
+  const { SectionHeader, accountNotes, adding, card, goToNote, handleAddLink, handleDeleteLink, links, loadLinks, note, pickTarget, pickType, setAdding, setPickTarget, setPickType, state } = ctx;
   return (
     <section className={card(true)}>
       <SectionHeader k="links" accent icon={<Link2 className="w-3.5 h-3.5" />}
@@ -217,6 +218,7 @@ export function RelatedNotesSection({ ctx }: { ctx: RailCtx }) {
               })}
             </>
           )}
+          <RelatedSuggestions noteId={note.id} isSensitive={note.is_sensitive} onLinked={loadLinks} goToNote={goToNote} />
         </div>
       )}
     </section>

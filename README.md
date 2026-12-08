@@ -11,7 +11,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 
 *All screenshots use made-up companies and people.*
 
-**Documentation:** <https://aseelert.github.io/bublex/> (the same pages are in [`docs/`](docs/))
+**Documentation:** <https://aseelert.github.io/bublex/> (the same pages are in [`docs/`](docs/)). Not sure it fits you? Read [Who Bublex is for](docs/positioning.md).
 
 ---
 

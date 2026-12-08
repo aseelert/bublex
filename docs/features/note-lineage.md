@@ -23,6 +23,15 @@ Customer work rarely fits in one note. A workshop leads to a follow-up, a securi
 
 Arrows show the direction. Click a linked note to open it; × removes the link. A note created with **Duplicate** remembers the note it came from as its parent.
 
+### Suggested related notes
+
+Under the linked notes, a **Suggested** panel shows up to five notes that are close in meaning to the open note and are not linked yet (Bublex uses the search index it already has; nothing leaves your computer). While it looks, the animated bubbles show. Each suggestion has two buttons:
+
+- **Check mark**: accept. Bublex creates a normal link of type *related* and the note moves up into the list.
+- **X**: dismiss. The suggestion is hidden for this note and stays hidden; the choice is remembered in this browser or app window only.
+
+Archived and sensitive notes are never suggested, and a sensitive note gets no suggestions at all. If the search index is not ready (for example while it is rebuilt) the panel stays away.
+
 ### Related notes in the notes list
 
 Under each card a quiet line names the closest linked note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain. In the *Insights* layout, linked notes are also grouped into one paper stack (feature flag **Related-note stacks**).
@@ -116,6 +125,7 @@ The main note keeps its text on top. Every other note follows as its own section
 ## For API and MCP users
 
 - Stacks: `POST /api/notes/{id}/stack` (`under_note_id`) and `DELETE /api/notes/{id}/stack`; MCP `bublex_stack_note`, `bublex_unstack_note`. A stack is a note link of type `stacked` (top note → note under it).
+- Suggestions: `GET /api/notes/{id}/related?limit=` (titles, account, type and score, never content; `reason` says why a list is empty); MCP `bublex_get_related_notes`. Accepting is the normal `POST /api/notes/{id}/links`.
 - Note links: MCP `bublex_list_note_links`, `bublex_create_note_link`, `bublex_delete_note_link`; `bublex_get_note_lineage` returns the connected notes, links and dated activities (`depth` 0–6, titles and dates only).
 - Merge: `POST /api/notes/merge` (`note_ids`, `target_id`, `title`, `originals`, `dry_run`); MCP `bublex_merge_notes`.
 - Feature flag **Related-note stacks** (on by default).

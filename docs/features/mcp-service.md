@@ -112,6 +112,7 @@ every match with a hint to narrow it down by id.
 | "Who is on the Bluefield Energy team, who are the contacts, what is open?" | `bublex_get_account_overview` with `name: "bluefield"` |
 | "What do we have on Priya Nair?" | `bublex_get_customer_overview` |
 | "What led to this note and which deadlines hang on it?" | `bublex_get_note_lineage` with `note_id` |
+| "Which other notes are similar to this one?" | `bublex_get_related_notes` with `note_id` (titles and scores only) |
 | "Who or what is 'northwind'?" | `bublex_find` (accounts, people, contacts and note titles at once) |
 | "What is overdue?" | `bublex_list_action_items` with `overdue`, `sort`, `assigned_person_id` or `person_ids` |
 | "Which accounts do Alex and Sam work on?" | `bublex_list_accounts` with `person_ids` |
@@ -181,7 +182,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 ## Tool overview
 
 **Overviews and helpers (read-only):** `bublex_find`, `bublex_get_person_overview`, `bublex_get_account_overview`,
-`bublex_get_customer_overview`, `bublex_get_note_lineage`, `bublex_check_duplicates`, `bublex_suggest_note_metadata`,
+`bublex_get_customer_overview`, `bublex_get_note_lineage`, `bublex_get_related_notes`, `bublex_check_duplicates`, `bublex_suggest_note_metadata`,
 `bublex_get_formatting_guide`, `bublex_get_cleanup`, `bublex_get_account_changes`, `bublex_get_account_timeline`, `bublex_get_meeting_brief`,
 `bublex_get_product_heatmap`, `bublex_get_history` (change history of a record or an account, newest first, `since`, compact rows), `bublex_get_week_review`, `bublex_find_note_promises`, `bublex_get_manager_report_data`.
 
