@@ -48,11 +48,14 @@ Timeout:
     Default: 300 seconds (5 minutes) for long responses
     Configurable via OLLAMA_TIMEOUT environment variable
 """
+import logging
 import httpx
 from typing import List, Optional
 
 from app.config import OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_EMBEDDING_MODEL, OLLAMA_TIMEOUT
-from app.services import ai_activity
+from app.services import ai_activity, ai_status
+
+_log = logging.getLogger(__name__)
 
 
 def context_window(prompt: str) -> int:
@@ -346,6 +349,10 @@ class OllamaService:
                 response.raise_for_status()
                 result = response.json()
                 return result.get("response", "")
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+            _log.warning("Ollama is not reachable at %s: %s", self.base_url, e)
+            ai_status.mark_unreachable()
+            raise ai_status.AiUnavailableError() from None
         except httpx.HTTPError as e:
             raise Exception(f"Error calling Ollama: {str(e)}")
 
@@ -419,6 +426,10 @@ class OllamaService:
 
                     logger.debug(f"Successfully generated embedding: dimension={len(embedding)}")
                     return embedding
+        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+            _log.warning("Ollama is not reachable at %s: %s", self.base_url, e)
+            ai_status.mark_unreachable()
+            raise ai_status.AiUnavailableError() from None
         except httpx.HTTPStatusError as e:
             # Log detailed error information
             error_detail = f"HTTP {e.response.status_code}"

@@ -1,0 +1,50 @@
+/**
+ * Pure logic for the AI status pill and the inline AI errors: is Ollama reachable, and what to tell
+ * the user when an AI request failed. No React, no network.
+ */
+import type { AiActivity } from '../../services/api/index-health.api';
+
+export type AiState = 'ok' | 'down' | 'unknown';
+
+export interface AiStatusSummary {
+  state: AiState;
+  /** Short text for the hover/focus label and the accessible name. */
+  label: string;
+  detail: string;
+}
+
+export const AI_DOWN_HINT = 'AI features are unavailable until Ollama runs again.';
+
+/** `unknown` until the first answer, or when the backend predates the reachability field: never claim "down" without proof. */
+export function summarizeAiStatus(activity: AiActivity | null | undefined): AiStatusSummary {
+  const ai = activity?.ai;
+  if (!ai) return { state: 'unknown', label: 'AI status unknown', detail: 'Checking whether Ollama is reachable.' };
+  if (ai.reachable) return { state: 'ok', label: 'AI ready', detail: 'Ollama is reachable.' };
+  return { state: 'down', label: 'AI offline', detail: `${ai.message || 'Ollama is not reachable'}. ${AI_DOWN_HINT}` };
+}
+
+export interface AiErrorInfo {
+  kind: 'unavailable' | 'failed';
+  message: string;
+}
+
+interface ApiErrorShape {
+  response?: { status?: number; data?: { error?: string; detail?: unknown } };
+}
+
+/** Turn a failed AI request into text for an inline error. Never shows raw exception text. */
+export function describeAiError(error: unknown, action: string): AiErrorInfo {
+  const resp = (error as ApiErrorShape | null)?.response;
+  if (resp?.status === 503 && resp.data?.error === 'ai_unavailable') {
+    return { kind: 'unavailable', message: `Ollama is not reachable, so this is not possible right now: ${action}.` };
+  }
+  const detail = resp?.data?.detail;
+  if (resp?.status === 502 && typeof detail === 'string' && detail) {
+    return { kind: 'failed', message: detail }; // provider failures are written for the user by the backend
+  }
+  return { kind: 'failed', message: `Could not ${action}. Try again; the server log has the details if it keeps failing.` };
+}
+
+export function isAiUnavailableError(error: unknown): boolean {
+  return describeAiError(error, '').kind === 'unavailable';
+}

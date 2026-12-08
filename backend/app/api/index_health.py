@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.note import Note as NoteModel
-from app.services import ai_activity, reindex_job
+from app.services import ai_activity, ai_status, reindex_job
 from app.services.embedding_queue import (
     FAILED,
     INDEXED,
@@ -99,8 +99,18 @@ class ReembedJob(BaseModel):
     total: Optional[int] = None
 
 
+class AiReachability(BaseModel):
+    """Is Ollama answering? Probed at most every few seconds (cached); never an error status itself."""
+
+    reachable: bool
+    reason: Optional[str] = None  # "ai_unavailable" when not reachable
+    message: Optional[str] = None
+    checked_at: Optional[float] = None
+
+
 class AiActivity(BaseModel):
     busy: bool
+    ai: AiReachability
     ollama: OllamaActivity
     index: IndexBacklog
     reembed_job: ReembedJob
@@ -159,7 +169,8 @@ def get_index_health(db: Session = Depends(get_db)):
 def get_ai_activity():
     """What the AI side is doing right now: Ollama requests running, notes waiting to be indexed, re-embed job.
 
-    Reads in-memory state only (no database, no call to Ollama), so the UI can poll it every few seconds
+    ``ai`` says whether Ollama is reachable (one small probe, cached for 5 seconds, skipped while Ollama is
+    answering one of our own requests). The rest is in-memory state, so the UI can poll every few seconds
     while something is running and rarely otherwise.
     """
     ollama = ai_activity.snapshot()
@@ -169,6 +180,7 @@ def get_ai_activity():
     job_running = job.get("status") == "running"
     return {
         "busy": ollama["busy"] or backlog > 0 or job_running,
+        "ai": ai_status.get_status(),
         "ollama": ollama,
         "index": {**worker, "backlog": backlog},
         "reembed_job": {

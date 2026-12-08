@@ -79,6 +79,10 @@ import { getLinkIconInfo, separateOpportunitiesAndLinks } from '../../utils/ui';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
 import ModalDialog from '../common/ModalDialog';
 import AiBubbles from '../common/AiBubbles';
+import AiInlineError from '../common/AiInlineError';
+import { useAiStatus } from '../../hooks/useAiStatus';
+import { refreshAiActivity } from '../../hooks/useAiActivity';
+import { describeAiError, type AiErrorInfo } from '../../utils/health/aiStatus';
 import MilvusDataModal from '../dev-tools/MilvusDataModal';
 
 // Clean markdown content: trim leading spaces from each line
@@ -108,6 +112,8 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isEmbedding, setIsEmbedding] = useState(false);
   const [isSummarizing, setIsSummarizing] = useState(false);
+  const [aiError, setAiError] = useState<AiErrorInfo | null>(null);
+  const aiStatus = useAiStatus();
   const summaryRequest = useCancelableRequest();
   const [summary, setSummary] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -238,6 +244,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
     event.stopPropagation();
     if (isSummarizing) { summaryRequest.cancel(); setIsSummarizing(false); return; } // second click stops it
     setIsSummarizing(true);
+    setAiError(null);
     setSummaryModelUsed(null);
     const signal = summaryRequest.start();
     try {
@@ -248,7 +255,8 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
     } catch (error) {
       if (isRequestCanceled(error)) return;
       console.error('Failed to summarize note:', error);
-      setErrorMessage('Failed to summarize note.');
+      setAiError(describeAiError(error, 'summarize this note'));
+      refreshAiActivity();
     } finally {
       if (!signal.aborted) setIsSummarizing(false);
     }
@@ -627,7 +635,8 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
                 ? 'bg-apple-blue-50 text-apple-blue-700 hover:bg-apple-blue-100'
                 : 'bg-apple-gray-100 text-apple-gray-600 hover:bg-apple-gray-200'
             }`}
-            title={isSummarizing ? 'Summarizing… click to stop' : note.embedding_ready ? "AI Summarize (using Milvus embeddings)" : "AI Summarize (no Milvus embeddings available)"}
+            title={isSummarizing ? 'Summarizing… click to stop' : aiStatus.state === 'down' ? 'AI Summarize (Ollama is offline)' : note.embedding_ready ? "AI Summarize (using Milvus embeddings)" : "AI Summarize (no Milvus embeddings available)"}
+            data-ai-down={aiStatus.state === 'down' ? 'true' : undefined}
           >
             <Sparkles className={`w-3 h-3${isSummarizing ? ' ai-spinning' : ''}`} />
             {isSummarizing ? 'Stop' : 'AI Summarize'}
@@ -646,6 +655,12 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
       {isSummarizing && (
         <div className="mt-4 p-3 rounded-lg bg-apple-blue-50 border border-apple-blue-200 text-apple-blue-600" onClick={(e) => e.stopPropagation()}>
           <AiBubbles variant="field" label="Summarizing…" />
+        </div>
+      )}
+
+      {aiError && !isSummarizing && (
+        <div className="mt-4" onClick={(e) => e.stopPropagation()}>
+          <AiInlineError error={aiError} onRetry={() => { setAiError(null); void handleSummarize({ stopPropagation() {} } as React.MouseEvent); }} />
         </div>
       )}
 

@@ -44,6 +44,7 @@ Related Files:
     - app/models/ai_settings.py: Prompts and configuration
     - frontend/src/components/AIChat.tsx: Chat UI
 """
+import logging
 import re
 from typing import List, Optional
 
@@ -52,6 +53,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.services.ai_status import AiUnavailableError
 from app.services.citations import build_citations
 from app.services.milvus_service import MilvusService
 from app.services.ollama_service import OllamaService
@@ -402,6 +404,9 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
                 # Deduplicate and format sources
                 milvus_sources = _deduplicate_sources(milvus_results, use_all_accounts=False)
 
+        # Embedding failed: the query service answered from keyword matches; the user is told below.
+        retrieval_notice = query_result.get("notice") or (query_result.get("content") or {}).get("notice")
+
         # Format context
         context = query_service.format_context_for_ollama(query_result)
         
@@ -419,6 +424,8 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
                     "context_length": len(context) if context else 0,
                     "has_context": False,
                     "error": "No context found",
+                    "retrieval": "keyword" if retrieval_notice else "semantic",
+                    "notice": retrieval_notice,
                 }
             )
         
@@ -542,7 +549,12 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
                 if note_id:
                     unique_note_ids.add(note_id)
         
+        if retrieval_notice:
+            response = f"> {retrieval_notice}\n\n{response}"
+
         debug_info = {
+            "retrieval": "keyword" if retrieval_notice else "semantic",
+            "notice": retrieval_notice,
             "query_type": query_type,
             "account_id": request.account_id,
             "use_all_notes": request.use_all_notes,
@@ -561,8 +573,11 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         )
     except TextGenerationError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error processing chat: {str(e)}")
+    except AiUnavailableError:
+        raise
+    except Exception:
+        logging.getLogger(__name__).exception("Processing chat failed")
+        raise HTTPException(status_code=500, detail="The question could not be answered. See the server log for details.")
 
 
 @router.get("/ai/milvus/context", response_model=MilvusContextResponse)
@@ -1045,8 +1060,11 @@ def summarize_note(request: SummarizeNoteRequest, http_request: Request, db: Ses
     except SummaryCancelled:
         logger.info("Summary of note %s stopped by the user", request.note_id)
         raise HTTPException(status_code=499, detail="Summary stopped")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error summarizing note: {str(e)}")
+    except AiUnavailableError:
+        raise
+    except Exception:
+        logger.exception("Summarizing note %s failed", request.note_id)
+        raise HTTPException(status_code=500, detail="The summary could not be created. See the server log for details.")
 
 
 @router.get("/ai/ollama/status", response_model=OllamaStatusResponse)
@@ -1231,8 +1249,11 @@ def rewrite_note(request: RewriteNoteRequest, db: Session = Depends(get_db)):
         raise
     except TextGenerationError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error rewriting note: {str(e)}")
+    except AiUnavailableError:
+        raise
+    except Exception:
+        logging.getLogger(__name__).exception("Rewriting note failed")
+        raise HTTPException(status_code=500, detail="The text could not be rewritten. See the server log for details.")
 
 @router.post("/ai/generate-title", response_model=GenerateTitleResponse)
 async def generate_title(request: GenerateTitleRequest, db: Session = Depends(get_db)):
@@ -1286,8 +1307,11 @@ async def generate_title(request: GenerateTitleRequest, db: Session = Depends(ge
         raise
     except TextGenerationError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating title: {str(e)}")
+    except AiUnavailableError:
+        raise
+    except Exception:
+        logging.getLogger(__name__).exception("Generating title failed")
+        raise HTTPException(status_code=500, detail="The title could not be created. See the server log for details.")
 
 
 

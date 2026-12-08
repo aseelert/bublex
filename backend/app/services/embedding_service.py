@@ -44,6 +44,7 @@ Embedding Model:
 from typing import List
 
 from app.config import OLLAMA_EMBEDDING_MODEL
+from app.services.ai_status import AiUnavailableError
 from app.services.ollama_service import OllamaService
 
 
@@ -67,6 +68,8 @@ class EmbeddingService:
         """
         try:
             return self.ollama_service.generate_embedding(text)
+        except AiUnavailableError:
+            raise
         except Exception as e:
             # Fallback: return zero vector if embedding generation fails
             # In production, you might want to use a different embedding model

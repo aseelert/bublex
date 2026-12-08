@@ -133,3 +133,20 @@ html[data-mode="dark"] .bx-store-ic { background: rgba(140, 134, 255, .16); colo
 .bx-store-notice { display: block; margin-top: 2px; font-weight: 500; opacity: .8; }
 html[data-mode="dark"] .bx-store-btn, html[data-chrome="dark"] .topnav .bx-store-btn { background: #1C1B27; color: #ECEBF7; border-color: rgba(255,255,255,.14); }
 html[data-mode="dark"] .bx-store-dot, html[data-chrome="dark"] .topnav .bx-store-dot { border-color: #1C1B27; }
+
+/* AI status pill (components/common/AiStatusPill.tsx): sits next to the data-storage button */
+.bx-store-dot.is-unknown { background: #9ca3af; }
+.bx-aistatus-btn { text-decoration: none; margin-left: 8px; }
+.bx-aistatus-btn[data-state="down"] { color: #b91c1c; }
+.bx-aistatus-tip {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 1001; padding: 4px 9px; border-radius: 8px; white-space: nowrap;
+  background: var(--bx-ink, #17162A); color: #fff; font: 600 11.5px var(--bx-text, system-ui); pointer-events: none;
+  opacity: 0; transform: translateY(-2px); transition: opacity .12s, transform .12s;
+}
+.bx-aistatus-btn:hover .bx-aistatus-tip, .bx-aistatus-btn:focus-visible .bx-aistatus-tip { opacity: 1; transform: none; }
+html[data-mode="dark"] .bx-aistatus-btn[data-state="down"], html[data-chrome="dark"] .topnav .bx-aistatus-btn[data-state="down"] { color: #fca5a5; }
+html[data-mode="dark"] .bx-aistatus-tip { background: #ECEBF7; color: #17162A; }
+.credit-row .bx-aistatus-btn { margin-left: 0; }
+.bx-aistatus-dock { position: relative; }
+.bx-aistatus-dock .bx-store-dot { top: 6px; right: 6px; border-color: var(--bx-card, #fff); }
+.bx-aistatus-dock[data-state="down"] svg { color: #ef4444; }

@@ -16,6 +16,10 @@ import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import PromptSelector from '../common/PromptSelector';
 import { SummaryContext } from './AttachmentAiInfo';
 import AiBubbles from '../common/AiBubbles';
+import AiInlineError from '../common/AiInlineError';
+import { useAiStatus } from '../../hooks/useAiStatus';
+import { refreshAiActivity } from '../../hooks/useAiActivity';
+import { describeAiError, type AiErrorInfo } from '../../utils/health/aiStatus';
 import AiModelPill from '../common/AiModelPill';
 import type { ContextAttachment } from '../../services/api/ai-operations.api';
 import { getAccountBrand } from '../../utils/account';
@@ -110,6 +114,8 @@ function NoteContentPanel({
   // After the first save the draft becomes a real item; later saves update it instead of duplicating.
   const [draftSavedId, setDraftSavedId] = useState<number | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<AiErrorInfo | null>(null);
+  const aiStatus = useAiStatus();
   const [showSummary, setShowSummary] = useState(false);
   const [summaryContext, setSummaryContext] = useState<ContextAttachment[]>([]);
   const [chatModel, setChatModel] = useState<string | null>(null);
@@ -202,7 +208,8 @@ function NoteContentPanel({
       setActivityDraft(await suggestActivityFromNote(note.id));
     } catch (error) {
       console.error('Failed to draft activity:', error);
-      alert('Failed to draft an activity from this note.');
+      setAiError(describeAiError(error, 'draft an activity from this note'));
+      refreshAiActivity();
     } finally {
       setIsDraftingActivity(false);
       window.dispatchEvent(new CustomEvent('note-draft-activity-state', { detail: { noteId: note.id, drafting: false } }));
@@ -222,6 +229,7 @@ function NoteContentPanel({
     if (!note || !account) return;
     if (isSummarizing) { summaryRequest.cancel(); setIsSummarizing(false); return; } // second click stops it
     setIsSummarizing(true);
+    setAiError(null);
     const signal = summaryRequest.start();
     try {
       const response = await summarizeNote(note.id, account.id, signal);
@@ -234,7 +242,8 @@ function NoteContentPanel({
     } catch (error) {
       if (isRequestCanceled(error)) return;
       console.error('Failed to summarize note:', error);
-      alert('Failed to summarize note.');
+      setAiError(describeAiError(error, 'summarize this note'));
+      refreshAiActivity();
     } finally {
       if (!signal.aborted) setIsSummarizing(false);
     }
@@ -470,7 +479,8 @@ function NoteContentPanel({
                     ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 shadow-sm'
                     : 'bg-apple-gray-100 text-apple-gray-600 hover:bg-apple-gray-200'
                 }`}
-                title={isSummarizing ? 'Generating summary… click to stop' : note.embedding_ready ? "AI Summarize" : "AI Summarize (no embeddings)"}
+                title={isSummarizing ? 'Generating summary… click to stop' : aiStatus.state === 'down' ? 'AI Summarize (Ollama is offline)' : note.embedding_ready ? "AI Summarize" : "AI Summarize (no embeddings)"}
+                data-ai-down={aiStatus.state === 'down' ? 'true' : undefined}
               >
                 <Sparkles className={`w-4 h-4${isSummarizing ? ' ai-spinning' : ''}`} />
               </button>
@@ -750,6 +760,11 @@ function NoteContentPanel({
         {isSummarizing && (
           <div className="mx-6 mt-4 mb-3 p-3 bg-apple-blue-50 rounded-lg border border-apple-blue-200 text-apple-blue-600">
             <AiBubbles variant="field" label="Generating summary…" />
+          </div>
+        )}
+        {aiError && !isSummarizing && (
+          <div className="mx-6 mt-4 mb-3">
+            <AiInlineError error={aiError} onRetry={() => { setAiError(null); void handleSummarize(); }} />
           </div>
         )}
         {/* Summary Display - Inside scrollable area */}
