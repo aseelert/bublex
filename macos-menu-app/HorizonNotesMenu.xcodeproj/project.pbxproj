@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D4000001000000000000001 /* NotificationLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4000002000000000000001 /* NotificationLogic.swift */; };
+		D4000003000000000000001 /* NotificationPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4000004000000000000001 /* NotificationPoller.swift */; };
 		A1000001000000000000001 /* HorizonNotesMenuApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000002000000000000001 /* HorizonNotesMenuApp.swift */; };
 		A1000003000000000000001 /* StatusChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000004000000000000001 /* StatusChecker.swift */; };
 		A1000005000000000000001 /* ProcessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000006000000000000001 /* ProcessManager.swift */; };
@@ -18,6 +20,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		D4000002000000000000001 /* NotificationLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationLogic.swift; sourceTree = "<group>"; };
+		D4000004000000000000001 /* NotificationPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPoller.swift; sourceTree = "<group>"; };
 		A1000002000000000000001 /* HorizonNotesMenuApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizonNotesMenuApp.swift; sourceTree = "<group>"; };
 		A1000004000000000000001 /* StatusChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusChecker.swift; sourceTree = "<group>"; };
 		C3000002000000000000001 /* BublexWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BublexWindow.swift; sourceTree = "<group>"; };
@@ -56,6 +60,8 @@
 				A1000002000000000000001 /* HorizonNotesMenuApp.swift */,
 				A1000004000000000000001 /* StatusChecker.swift */,
 				A1000006000000000000001 /* ProcessManager.swift */,
+				D4000002000000000000001 /* NotificationLogic.swift */,
+				D4000004000000000000001 /* NotificationPoller.swift */,
 				C3000002000000000000001 /* BublexWindow.swift */,
 				C3000004000000000000001 /* BublexWebView.swift */,
 				C300000A000000000000001 /* LegacyMigration.swift */,
@@ -147,6 +153,8 @@
 				A1000001000000000000001 /* HorizonNotesMenuApp.swift in Sources */,
 				A1000003000000000000001 /* StatusChecker.swift in Sources */,
 				A1000005000000000000001 /* ProcessManager.swift in Sources */,
+				D4000001000000000000001 /* NotificationLogic.swift in Sources */,
+				D4000003000000000000001 /* NotificationPoller.swift in Sources */,
 				C3000001000000000000001 /* BublexWindow.swift in Sources */,
 				C3000003000000000000001 /* BublexWebView.swift in Sources */,
 				C3000009000000000000001 /* LegacyMigration.swift in Sources */,

@@ -326,6 +326,20 @@ export function ActivitiesSection({ onMessage }: ActivitiesSectionProps) {
             ))}
           </div>
         </div>
+
+        <div className="bx-cs-card bx-cs-c12 bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
+          <h3 className="text-base font-semibold text-apple-gray-900 mb-1">Desktop notifications</h3>
+          <p className="text-xs text-apple-gray-500 mb-3">
+            The Bublex Mac app can show the items above as native macOS notifications while it runs. It checks every 15 minutes and posts
+            one grouped notification for items it has not announced yet. Dismissed and snoozed items stay quiet, and only titles are shown
+            (sensitive notes never show content). A click opens Today or the item.
+          </p>
+          <ul className="text-xs text-apple-gray-500 list-disc pl-5 space-y-1">
+            <li>Switch it on or off, or send a test, from the Bublex menu bar item: <span className="font-medium">Desktop Notifications</span>.</li>
+            <li>Quiet hours (default 22:00 to 07:00) and the number of titles per notification are in the Mac app&apos;s Settings, General.</li>
+            <li>This setting lives in the Mac app, so this page cannot show whether it is on. In a browser nothing is sent.</li>
+          </ul>
+        </div>
       </div>
     </div>
   );

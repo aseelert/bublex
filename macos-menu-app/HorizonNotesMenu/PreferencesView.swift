@@ -13,6 +13,10 @@ struct PreferencesView: View {
     @AppStorage("showWindowAtLaunch") private var showWindowAtLaunch = true
     @AppStorage("stopServicesOnQuit") private var stopServicesOnQuit = false
     @AppStorage("showInDock") private var showInDock = true
+    @AppStorage("desktopNotifications") private var desktopNotifications = true
+    @AppStorage("desktopQuietStart") private var desktopQuietStart = 22
+    @AppStorage("desktopQuietEnd") private var desktopQuietEnd = 7
+    @AppStorage("desktopMaxItems") private var desktopMaxItems = 5
 
     @State private var showingPathPicker = false
 
@@ -23,7 +27,7 @@ struct PreferencesView: View {
             server
                 .tabItem { Label("Server", systemImage: "server.rack") }
         }
-        .frame(width: 520, height: 420)
+        .frame(width: 520, height: 560)
         .fileImporter(isPresented: $showingPathPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let url = urls.first { projectPath = url.path }
         }
@@ -42,6 +46,20 @@ struct PreferencesView: View {
             Section("When Bublex quits") {
                 Toggle("Stop the services", isOn: $stopServicesOnQuit)
                     .help("Off: your notes stay reachable for MCP clients after you quit the app.")
+            }
+            Section {
+                Toggle("Desktop notifications", isOn: $desktopNotifications)
+                Stepper("Quiet from \(desktopQuietStart):00", value: $desktopQuietStart, in: 0...23)
+                    .disabled(!desktopNotifications)
+                Stepper("Quiet until \(desktopQuietEnd):00", value: $desktopQuietEnd, in: 0...23)
+                    .disabled(!desktopNotifications)
+                Stepper("At most \(desktopMaxItems) titles per notification", value: $desktopMaxItems, in: 1...10)
+                    .disabled(!desktopNotifications)
+            } header: {
+                Text("Today digest")
+            } footer: {
+                Text("Overdue and due activities, quiet accounts and stale opportunities, checked every 15 minutes. Same start and end hour turns quiet hours off.")
+                    .foregroundStyle(.secondary)
             }
             Section("Appearance") {
                 Toggle("Show in Dock", isOn: $showInDock)
@@ -111,6 +129,10 @@ struct PreferencesView: View {
         showWindowAtLaunch = true
         stopServicesOnQuit = false
         showInDock = true
+        desktopNotifications = true
+        desktopQuietStart = 22
+        desktopQuietEnd = 7
+        desktopMaxItems = 5
     }
 }
 
