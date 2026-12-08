@@ -103,6 +103,7 @@ class ActionItem(Base):
     """Action item model representing tasks and action items."""
 
     __tablename__ = "action_items"
+    __table_args__ = (Index("ix_action_items_status_archived_due", "status", "is_archived", "due_date"),)
 
     id = Column(Integer, primary_key=True, index=True)
     account_id = Column(Integer, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True)

@@ -11,7 +11,7 @@ from typing import List, Optional
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import or_, and_
 
 from app.database import get_db
@@ -109,9 +109,9 @@ def list_action_items(
     wanted_people = person_ids_or_422(assigned_person_id, person_ids)
     try:
         query = db.query(ActionItemModel).options(
-            joinedload(ActionItemModel.person_assignments).joinedload(ActionItemPerson.person),
-            joinedload(ActionItemModel.note_assignments).joinedload(ActionItemNote.note),
-            joinedload(ActionItemModel.assigned_customers),
+            selectinload(ActionItemModel.person_assignments).joinedload(ActionItemPerson.person),
+            selectinload(ActionItemModel.note_assignments).joinedload(ActionItemNote.note),
+            selectinload(ActionItemModel.assigned_customers),
         )
 
         if account_id:

@@ -31,7 +31,7 @@ Related Files:
     - app/api/mcp_manage.py: MCP tools
     - app/migrations/scripts/m0011_opportunities_table.py: JSON -> table copy
 """
-from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Index, Integer, String, func
 from sqlalchemy.orm import relationship, validates
 
 from app.database import Base
@@ -70,7 +70,12 @@ class Opportunity(Base):
     __tablename__ = "opportunities"
     # AUTOINCREMENT: without it SQLite hands the id of a deleted newest row to the next new deal,
     # so a stale client/LLM holding the old id would edit or delete the wrong one.
-    __table_args__ = {"sqlite_autoincrement": True}
+    __table_args__ = (
+        Index("ix_opportunities_stage", "stage"),
+        Index("ix_opportunities_archived_stage", "archived", "stage"),
+        Index("ix_opportunities_last_checked", "last_checked"),
+        {"sqlite_autoincrement": True},
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     account_id = Column(Integer, ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True)

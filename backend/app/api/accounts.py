@@ -164,11 +164,12 @@ def list_accounts(
 
     # Build options list - eagerly load assigned persons (and their roles)
     options = [
-        joinedload(AccountModel.assigned_persons).joinedload(PersonModel.role),
+        selectinload(AccountModel.assigned_persons).joinedload(PersonModel.role),
         selectinload(AccountModel.opportunities),
     ]
 
-    options.append(joinedload(AccountModel.clusters))
+    options.append(selectinload(AccountModel.clusters))
+    options.append(selectinload(AccountModel.assigned_customers))
 
     accounts = (
         query.options(*options)
