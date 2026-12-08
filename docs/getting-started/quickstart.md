@@ -10,6 +10,7 @@ Bublex is installed and <http://localhost:5173> is open. This 10-minute tour sho
 On the very first start Bublex asks how you want to begin:
 
 - **Example** loads a made-up company world with accounts such as *Acme Retail*, *Bluefield Energy* and *Harbor Insurance*, people, notes, activities and opportunities. This is the fastest way to see every feature. See [Example data](starter-databases.md).
+- **Restore an existing database** brings back a Bublex backup from the backup folder or from a file on disk (asks for the passphrase when it is encrypted). See [Example data](starter-databases.md#restore-an-existing-database).
 - **Start empty** gives you a clean installation.
 
 ![Home with the example data](../assets/screenshots/home.png)
