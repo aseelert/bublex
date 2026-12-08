@@ -16,6 +16,7 @@ from typing import Any, Dict, Iterable, List
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.note import Note as NoteModel
+from app.services.note_redaction import visible_text
 
 MAX_CITATIONS = 8
 SNIPPET_LENGTH = 180
@@ -58,7 +59,7 @@ def build_citations(db: Session, results: Iterable[Dict[str, Any]], limit: int =
                 "account_name": note.account.name if note.account else None,
                 "date": note.created_at.date().isoformat() if note.created_at else None,
                 "is_sensitive": sensitive,
-                "snippet": None if sensitive else (_snippet(chunks[note_id]) or None),
+                "snippet": visible_text(note, _snippet(chunks[note_id]) or None),
             }
         )
         if len(citations) >= limit:

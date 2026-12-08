@@ -25,6 +25,7 @@ from app.models.action_item import ActionItem
 from app.models.account import Account
 from app.services.report_formatter import extract_opportunities_from_notes
 from app.services.milvus_service import MilvusService
+from app.services.note_redaction import redact_note_fields, visible_content
 
 
 class ManagerReportService:
@@ -179,7 +180,7 @@ class ManagerReportService:
             try:
                 milvus = MilvusService()
                 collection = milvus._ensure_collection()
-                note_ids = [note.id for note in past_notes]
+                note_ids = [note.id for note in past_notes if not note.is_sensitive]
                 
                 # Get full content from Milvus (all chunks for each note)
                 for note_id in note_ids:
@@ -218,6 +219,7 @@ class ManagerReportService:
                 # Preview only from SQLite
                 note_data['content_preview'] = (note.content[:200] + '...') if note.content and len(note.content) > 200 else note.content
             
+            redact_note_fields(note_data, note)
             past_notes_data.append(note_data)
         
         # Format upcoming notes
@@ -233,7 +235,7 @@ class ManagerReportService:
         opportunities = []
         if include_opportunities and past_notes:
             opportunities = extract_opportunities_from_notes([
-                {'title': n.title, 'content': n.content} for n in past_notes
+                {'title': n.title, 'content': visible_content(n)} for n in past_notes
             ])
         
         # Get action items if requested
