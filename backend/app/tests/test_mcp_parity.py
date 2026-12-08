@@ -177,3 +177,7 @@ def test_every_list_tool_uses_the_common_envelope_and_is_annotated():
     assert listed <= set(mcp_common.LIST_KEYS), f"list tools without the common envelope: {sorted(listed - set(mcp_common.LIST_KEYS))}"
     for tool in mcp_api._listed_tools():
         assert {"readOnlyHint", "destructiveHint", "idempotentHint"} <= set(tool["annotations"]), tool["name"]
+
+
+def test_bulk_tools_exist():
+    assert {"bulk_update_notes", "bulk_update_action_items"} <= TOOLS

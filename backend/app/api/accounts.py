@@ -10,6 +10,8 @@ Endpoints:
     GET    /api/accounts/{id}      - Get single account with details
     POST   /api/accounts           - Create new account
     PUT    /api/accounts/{id}      - Update account
+    POST   /api/accounts/bulk      - archive / restore up to 200 accounts in one transaction
+                                     (body ids, action, dry_run; per-id results, see services/bulk_actions.py)
     DELETE /api/accounts/{id}      - Delete account (cascades to notes and their search vectors)
 
 Query Parameters (GET /api/accounts):
@@ -279,6 +281,23 @@ def get_account(account_id: int, db: Session = Depends(get_db)):
     
     _attach_note_stats(db, account)
     return _hide_archived_clusters(Account.model_validate(account))
+
+
+class AccountBulkRequest(BaseModel):
+    ids: List[int]
+    action: str  # archive | restore
+    dry_run: bool = False
+
+
+@router.post("/accounts/bulk")
+def bulk_accounts_endpoint(request: AccountBulkRequest, db: Session = Depends(get_db)):
+    """Archive or restore up to 200 accounts in one transaction; per-id result list."""
+    from app.services import bulk_actions
+
+    try:
+        return bulk_actions.bulk_accounts(db, request.ids, request.action, request.dry_run)
+    except bulk_actions.BulkError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.post("/accounts/{account_id}/archive", response_model=Account)

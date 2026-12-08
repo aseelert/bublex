@@ -165,6 +165,17 @@ Every time you change a note's title or text, the previous state is kept. Open *
 
 Besides PDF and versions, the **…** menu of a note has **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**.
 
+### Select several notes
+
+Click **Select** in the notes toolbar (the checkbox icon). A round box appears on every note.
+
+1. Click the box, or the note, to tick it. **Shift-click** ticks everything between the last note you ticked and this one. Press **x** (or Space) on a focused note to tick it.
+2. The bar at the bottom shows how many are selected. **Select all** ticks everything listed. Then use **Archive**, **Tag**, **Assign** (or unassign) a person, **Move** to another account, **Merge** or **Stack**.
+3. Archive and Move show a message with **Undo**. If some notes cannot be changed, the message says how many failed and those stay selected so you can try again.
+4. **Esc** or the x clears the selection and leaves select mode.
+
+One action takes at most 200 notes. Sensitive notes work like any other note here, and their text is never shown or sent back.
+
 ## Good to know
 
 - **Titles are limited to 200 characters.** A counter next to the title (*37 / 200*) turns amber at 180 and red at 200; longer text is cut when you type or paste it. Older notes with longer titles stay as they are until you edit the title. Lists show a long title shortened, with the full title as hover text.
@@ -180,6 +191,7 @@ Besides PDF and versions, the **…** menu of a note has **Duplicate**, **Move t
 ## For API and MCP users
 
 - Notes: `GET/POST /api/notes`, `PUT /api/notes/{id}`; `GET /api/accounts/{id}/notes` filters by `assigned_person_id` or `person_ids`. Assignees are `assigned_person_ids` and `customer_ids`; unknown ids answer `404`.
+- Bulk: `POST /api/notes/bulk` with `{"ids": [...], "action": "archive" | "unarchive" | "add_tag" | "remove_tag" | "assign_person" | "unassign_person" | "move", "tag", "person_id", "account_id", "dry_run"}`: up to 200 notes, one transaction, one `ok` / `failed` result per id, optional `Idempotency-Key` header. MCP: `bublex_bulk_update_notes` (same arguments, `note_ids`, `dry_run` to preview).
 - Duplicates: `POST /api/duplicates/check`.
 - MCP: `bublex_list_notes`, `bublex_get_note`, `bublex_create_note`, `bublex_update_note` (with `add_update` to add news on top of a note), `bublex_delete_note`, `bublex_check_duplicates`, `bublex_suggest_note_metadata`, and `bublex_list/create/update/delete_note_template` for templates. Notes written by AI clients follow the [formatting guide](mcp-service.md).
 - Feature flag **Duplicate warnings** (on by default).

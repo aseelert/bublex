@@ -15,6 +15,7 @@ export * from './agent.api';
 export * from './ai-operations.api';
 export * from './ai-settings.api';
 export * from './action-items.api';
+export * from './bulk.api';
 export * from './search.api';
 export * from './images.api';
 export * from './user-preferences.api';

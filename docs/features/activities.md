@@ -92,6 +92,17 @@ Click the state next to an activity (for example **Open**) to get a small menu w
 
 Every group shows its first 15 activities. **Show next 15** adds the next page, **Show all** lists the rest. When completed work piles up, use **Archive done** (like archiving a finished Trello column) and turn on **Show archived** when you need it again. Auto-archive of old completed activities in the admin settings does the same by itself.
 
+### Select several activities
+
+In the list view, click **Select** in the toolbar. A round box appears on every card.
+
+1. Click the box to tick an activity. **Shift-click** ticks a range, **Cmd/Ctrl-click** a single card, **x** on a focused card toggles it.
+2. The bar at the bottom shows the count and **Select all** (everything listed). Choose **Archive**, **Assign** or unassign a person, **Status**, **Due date** (or clear it) or **Move** to another account.
+3. Archive shows **Undo**. Activities that cannot be changed are reported and stay selected.
+4. **Esc** clears the selection.
+
+One action takes at most 200 activities. The board view has no selection; use the list.
+
 ### Archive an activity
 
 Archiving moves an activity out of the way without deleting it. It does not change the status.
@@ -132,6 +143,7 @@ Click an activity or `Tab` into the list, then `j` / `k` move the highlight, `En
 
 - `GET /api/action-items/counts` returns the shared numbers (`open`, `in_progress`, `completed`, `cancelled`, `active`, `archived`, `total`, `overdue`, `due_today`, `due_soon`, `open_accounts`); optional `account_id`, `include_private`. `bublex_list_action_items` returns the same `counts` for its scope next to the rows.
 - `GET /api/action-items` with `assigned_person_id=3` or `person_ids=3,4` (any of them), `include_archived=true` or `archived=true`. `PUT /api/action-items/{id}/archive` and `/unarchive`, or `is_archived` on update.
+- Bulk: `POST /api/action-items/bulk` with `{"ids": [...], "action": "archive" | "unarchive" | "set_status" | "set_due_date" | "assign_person" | "unassign_person" | "move", "status", "due_date", "person_id", "account_id", "dry_run"}`: up to 200, one transaction, a result per id, optional `Idempotency-Key`. `POST /api/accounts/bulk` archives or restores accounts (`archive` / `restore`). MCP: `bublex_bulk_update_action_items`.
 - Activities without an account: leave out `account_id` (or send `null`) on `POST /api/action-items`. `GET /api/action-items/default-account` returns that account. Rename it with `DEFAULT_ACTIVITY_ACCOUNT_NAME`.
 - `POST /api/ai/suggest-activity` with `{"note_id": …}` returns a draft and saves nothing (feature *AI activity from note*, on).
 - Conflicts: send the `updated_at` you loaded as `expected_updated_at` in the body of `PUT /api/action-items/{id}`. If the activity changed since, the answer is `409` with `detail = {code: "edit_conflict", message, current_updated_at, current}` and nothing is changed; without the field the last write wins. The activity editor does this for you and shows **This was changed elsewhere** with **Reload** (take the newer version), **Keep my version** (overwrite) and **Cancel**. `bublex_update_action_item` takes the same optional `expected_updated_at` and answers a conflict as an error result (`isError`) with `current_updated_at`.

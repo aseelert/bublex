@@ -26,7 +26,6 @@ import {
   Check,
   GitMerge,
   Lock,
-  X as CloseIcon,
   Layers,
   type LucideIcon,
 } from 'lucide-react';
@@ -34,7 +33,10 @@ import { DndContext, DragOverlay, closestCenter, pointerWithin, KeyboardSensor, 
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { getAccountNotesPage, getNote, updateNotePosition, getAccounts, archiveNote } from '../../services/api';
+import { getAccountNotesPage, getNote, updateNotePosition, getAccounts, getPersons, bulkNotes } from '../../services/api';
+import BulkActionBar from '../common/BulkActionBar';
+import { useTagOptions } from '../../hooks/useTagOptions';
+import * as sel from '../../utils/selection/selection';
 import NoteMergeSheet from './NoteMergeSheet';
 import { showToast } from '../common/Toast';
 import { canMerge } from '../../utils/noteMerge';
@@ -71,7 +73,7 @@ import {
   remainingNotes,
   reloadTarget,
 } from '../../utils/notes/notePaging';
-import type { Account, Note } from '../../types';
+import type { Account, Note, Person } from '../../types';
 import { getString, setString } from '../../utils/storage';
 
 type NoteListItem =
@@ -490,8 +492,24 @@ function NotesListPanel({
     setString('notesDateCollapsed', JSON.stringify([...next]));
     return next;
   });
-  const [pickedIds, setPickedIds] = useState<number[]>([]);
+  const [selection, setSelection] = useState<sel.SelectionState>(sel.emptySelection);
+  const pickedIds = selection.ids;
+  const [allPersons, setAllPersons] = useState<Person[]>([]);
+  const { options: tagChoices } = useTagOptions([]);
   const [mergeOpen, setMergeOpen] = useState(false);
+  // Keep only ids that still exist (another account, deleted) and load the people once select mode starts
+  useEffect(() => { setSelection(cur => sel.prune(cur, notes.map(n => n.id))); }, [notes]);
+  useEffect(() => {
+    if (selectMode && allPersons.length === 0) getPersons().then(setAllPersons).catch(() => undefined);
+  }, [selectMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Esc leaves select mode (unless the user is typing in a field)
+  useEffect(() => {
+    if (!selectMode) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !sel.isTypingTarget(e.target)) { setSelectMode(false); setSelection(sel.emptySelection); }; };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selectMode]);
+
   const [bulkBusy, setBulkBusy] = useState(false);
   // Drag a card onto another one (date order): ask whether to stack or merge
   const [dragId, setDragId] = useState<number | null>(null);
@@ -824,21 +842,45 @@ function NotesListPanel({
     if (dragged && target && dragged.id !== target.id) setDropAsk({ dragged, target });
   };
 
-  const togglePicked = (id: number) =>
-    setPickedIds(cur => (cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]));
-  const exitSelect = () => { setSelectMode(false); setPickedIds([]); };
+  // Selection works on ids (not on what is drawn), so rows that are scrolled out or not rendered stay selected.
+  const shownOrder = () => activeNoteItems.flatMap(item => itemNotes(item).map(n => n.id));
+  const togglePicked = (id: number, shift = false) =>
+    setSelection(cur => sel.click(cur, id, shownOrder(), { shift }));
+  const exitSelect = () => { setSelectMode(false); setSelection(sel.emptySelection); };
   const pickedNotes = notes.filter(n => pickedIds.includes(n.id));
 
-  const archivePicked = async () => {
-    if (pickedNotes.length === 0 || bulkBusy) return;
+  /** Run one bulk action on the selection: optimistic change of the list, one call, toast (with Undo when it can be undone). */
+  const runBulk = async (opts: {
+    action: Parameters<typeof bulkNotes>[1];
+    params?: Parameters<typeof bulkNotes>[2];
+    optimistic: (n: Note) => Note | null; // null = row leaves this list
+    verb: string;
+    undo?: { action: Parameters<typeof bulkNotes>[1]; params?: Parameters<typeof bulkNotes>[2] };
+  }) => {
+    const ids = pickedIds.slice(0, sel.BULK_MAX);
+    if (ids.length === 0 || bulkBusy) return;
     setBulkBusy(true);
-    const results = await Promise.allSettled(pickedNotes.map(n => archiveNote(n.id)));
-    const failed = results.filter(r => r.status === 'rejected').length;
-    const done = results.length - failed;
-    showToast(failed ? `Archived ${done} notes, ${failed} failed.` : `Archived ${done} ${done === 1 ? 'note' : 'notes'}. You can restore them from the archived notes.`, failed ? 'warning' : 'success');
-    setBulkBusy(false);
-    exitSelect();
-    await loadNotes();
+    const before = notes;
+    setNotes(cur => cur.flatMap(n => (ids.includes(n.id) ? (opts.optimistic(n) ? [opts.optimistic(n) as Note] : []) : [n])));
+    try {
+      const answer = await bulkNotes(ids, opts.action, opts.params);
+      const okIds = answer.results.filter(r => r.status === 'ok').map(r => r.id);
+      const message = sel.resultMessage('note', opts.verb, answer);
+      if (opts.undo && okIds.length > 0) {
+        showUndoToast({ message, onUndo: async () => { await bulkNotes(okIds, opts.undo!.action, opts.undo!.params); await loadNotes(); } });
+      } else {
+        showToast(message, answer.failed ? 'warning' : 'success');
+      }
+      // failed rows stay selected so they can be retried; the rest leaves the selection
+      const failed = answer.results.filter(r => r.status === 'failed').map(r => r.id);
+      if (failed.length === 0) exitSelect(); else setSelection({ ids: failed, anchor: null });
+    } catch {
+      setNotes(before);
+      showToast('The bulk action failed. Nothing was changed.', 'error');
+    } finally {
+      setBulkBusy(false);
+      await loadNotes();
+    }
   };
 
   const renderCompactNote = (note: Note, draggable: boolean) => {
@@ -853,8 +895,8 @@ function NotesListPanel({
         aria-checked={picked}
         aria-label={`Select ${note.title}`}
         tabIndex={0}
-        onClick={() => togglePicked(note.id)}
-        onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); togglePicked(note.id); } }}
+        onClick={e => togglePicked(note.id, e.shiftKey)}
+        onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'x') { e.preventDefault(); togglePicked(note.id, e.shiftKey); } }}
       >
         {card}
         <span className="nm-box">{picked && <Check className="w-3.5 h-3.5" strokeWidth={3} />}</span>
@@ -1184,7 +1226,7 @@ function NotesListPanel({
             {toolbarNarrow ? moreMenu : (
               <>
             <button type="button" className="nm-selbtn is-icon" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
-              title="Select notes to merge or archive them together"><CheckSquare className="w-[15px] h-[15px]" /></button>
+              title="Select notes: Shift-click for a range, x toggles, Esc clears"><CheckSquare className="w-[15px] h-[15px]" /></button>
             <button type="button" className="bx-ic" onClick={onToggleAIChat} title="Ask the AI about this account's notes"><MessageSquare className="w-[17px] h-[17px]" /></button>
               </>
             )}
@@ -1214,7 +1256,7 @@ function NotesListPanel({
             {toolbarNarrow ? moreMenu : (
               <>
                 <button type="button" className="nm-selbtn is-icon" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
-                  title="Select notes to merge or archive them together"><CheckSquare className="w-3.5 h-3.5" /></button>
+                  title="Select notes: Shift-click for a range, x toggles, Esc clears"><CheckSquare className="w-3.5 h-3.5" /></button>
                 <button
                   onClick={onToggleAIChat}
                   title="Ask the AI about this account's notes"
@@ -1391,28 +1433,48 @@ function NotesListPanel({
       </WindowRootContext.Provider>
 
       {selectMode && pickedNotes.length > 0 && (
-        <div className="nm-bar" role="toolbar" aria-label="Selected notes">
-          <button type="button" className="alc-btn alc-btn-pri" disabled={!canMerge(pickedNotes.length) || bulkBusy} onClick={() => setMergeOpen(true)}
-            title={canMerge(pickedNotes.length) ? 'Merge the selected notes into one' : 'Select between 2 and 20 notes'}>
-            <GitMerge className="w-4 h-4" /> Merge {pickedNotes.length} notes
-          </button>
-          {pickedIds.length === 2 && (() => {
-            // keyboard way to stack: the second note you picked goes under the first one
-            const [first, second] = pickedIds.map(id => notes.find(n => n.id === id)!);
-            const blocked = !first || !second || wouldLoop(second.id, first.id, noteLinks);
-            return (
-              <button type="button" className="alc-btn" disabled={bulkBusy || blocked}
-                onClick={() => { exitSelect(); void doStack(second, first); }}
-                title={blocked ? 'That would put a note under its own stack' : `Stack "${second?.title}" under "${first?.title}" (the second note you picked goes under the first)`}>
-                <Layers className="w-4 h-4" /> Stack
+        <BulkActionBar
+          kind="notes"
+          count={pickedNotes.length}
+          allInView={sel.allInViewSelected(selection, shownOrder())}
+          busy={bulkBusy}
+          persons={allPersons}
+          accounts={accounts.filter(a => a.id !== account?.id)}
+          tagOptions={tagChoices.map(t => t.tag)}
+          onToggleAll={() => setSelection(cur => sel.toggleAllInView(cur, shownOrder()))}
+          onClear={exitSelect}
+          onArchive={() => void runBulk({ action: 'archive', optimistic: n => ({ ...n, is_archived: true }), verb: 'Archived', undo: { action: 'unarchive' } })}
+          onUnarchive={pickedNotes.some(n => n.is_archived) ? () => void runBulk({ action: 'unarchive', optimistic: n => ({ ...n, is_archived: false }), verb: 'Restored' }) : undefined}
+          onTag={(tag, remove) => void runBulk({
+            action: remove ? 'remove_tag' : 'add_tag', params: { tag }, verb: remove ? 'Untagged' : 'Tagged',
+            optimistic: n => ({ ...n, tags: remove ? (n.tags ?? []).filter(t => t !== tag) : Array.from(new Set([...(n.tags ?? []), tag])) }),
+          })}
+          onAssign={(personId, remove) => void runBulk({
+            action: remove ? 'unassign_person' : 'assign_person', params: { person_id: personId }, verb: remove ? 'Unassigned' : 'Assigned',
+            optimistic: n => n,
+          })}
+          onMove={accountId => void runBulk({ action: 'move', params: { account_id: accountId }, verb: 'Moved', optimistic: () => null, undo: { action: 'move', params: { account_id: account?.id } } })}
+          extra={(
+            <>
+              <button type="button" className="alc-btn alc-btn-pri" disabled={!canMerge(pickedNotes.length) || bulkBusy} onClick={() => setMergeOpen(true)}
+                title={canMerge(pickedNotes.length) ? 'Merge the selected notes into one' : 'Select between 2 and 20 notes'}>
+                <GitMerge className="w-4 h-4" /><span className="bulk-lbl">Merge</span>
               </button>
-            );
-          })()}
-          <button type="button" className="alc-btn" disabled={bulkBusy} onClick={() => void archivePicked()} title="Archive the selected notes (restorable)">
-            <Archive className="w-4 h-4" /> Archive {pickedNotes.length}
-          </button>
-          <button type="button" className="nm-bar-x" onClick={exitSelect} aria-label="Leave select mode"><CloseIcon className="w-4 h-4" /></button>
-        </div>
+              {pickedIds.length === 2 && (() => {
+                // keyboard way to stack: the second note you picked goes under the first one
+                const [first, second] = pickedIds.map(id => notes.find(n => n.id === id)!);
+                const blocked = !first || !second || wouldLoop(second.id, first.id, noteLinks);
+                return (
+                  <button type="button" className="alc-btn" disabled={bulkBusy || blocked}
+                    onClick={() => { exitSelect(); void doStack(second, first); }}
+                    title={blocked ? 'That would put a note under its own stack' : `Stack "${second?.title}" under "${first?.title}" (the second note you picked goes under the first)`}>
+                    <Layers className="w-4 h-4" /><span className="bulk-lbl">Stack</span>
+                  </button>
+                );
+              })()}
+            </>
+          )}
+        />
       )}
 
       {mergeOpen && pickedNotes.length > 0 && (
