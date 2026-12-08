@@ -210,6 +210,29 @@ def list_action_items(
         raise
 
 
+@router.get("/action-items/counts")
+def get_action_item_counts(
+    account_id: Optional[int] = None,
+    include_private: bool = Query(default=False, description="Also count activities of personal accounts (cross-account only; an explicit account_id always works)"),
+    include_archived_accounts: bool = Query(default=False, description="Also count activities of archived accounts (cross-account only)"),
+    db: Session = Depends(get_db),
+):
+    """The one set of activity numbers (open, overdue, due soon, completed, cancelled, archived, total) every screen shows.
+
+    Definitions live in ``app/services/counts.py``: open = open + in progress and not archived.
+    """
+    from app.services import counts as shared_counts
+    from app.services.notifications import get_thresholds
+
+    due_soon_days = get_thresholds(db)["due_soon_days"]
+    result = shared_counts.activity_counts(
+        db, account_id=account_id, include_private=include_private,
+        include_archived_accounts=include_archived_accounts, due_soon_days=due_soon_days,
+    )
+    result["due_soon_days"] = due_soon_days
+    return result
+
+
 @router.get("/action-items/default-account")
 def get_default_activity_account(db: Session = Depends(get_db)):
     """Account used for activities created without an account (created on first use)."""

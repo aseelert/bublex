@@ -493,6 +493,11 @@ def build_feed(
         rows.append(row)
 
     limit = max(1, min(limit, MAX_LIMIT))
+    from app.services.counts import activity_counts
+
+    # The same activity numbers as the Activities page and the statistics (counts.py); personal accounts included
+    # because their rows are listed (masked) in this feed.
+    counts["activities"] = activity_counts(db, include_private=True, today=today, due_soon_days=thresholds["due_soon_days"])
     return {
         "enabled": True,
         "generated_at": now.strftime("%Y-%m-%dT%H:%M:%S"),

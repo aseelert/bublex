@@ -1,7 +1,7 @@
 import { useIsActiveTab, usePageTabs } from '../../contexts/PageTabsContext';
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { getActionItems, getPersons, updateUserPreferences } from '../../services/api';
+import { getActionItemCounts, getPersons, updateUserPreferences } from '../../services/api';
 import { Check, X } from 'lucide-react';
 import FilterMenu from '../common/FilterMenu';
 import NotificationCenter from '../common/NotificationCenter';
@@ -18,6 +18,7 @@ import { useNotifications } from '../../hooks/useNotifications';
 import { useStaleOpportunities } from '../../hooks/useStaleOpportunities';
 import { useVersionInfo } from '../../hooks/useVersionInfo';
 import { showUpdateDot, versionLabel, versionTooltip } from '../../utils/updates/updateApply';
+import { activitiesBadgeTitle, todayBadgeTitle, type ActivityCounts } from '../../utils/counts/countLabels';
 import { badgeCount as digestBadgeCount } from '../../utils/notifications/notifications';
 import { DEFAULT_STALE_DAYS } from '../../utils/opportunity/pipeline';
 import { AvatarStack } from '../activities/PersonAvatar';
@@ -78,6 +79,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
   const [badgeCount, setBadgeCount] = useState<number>(0);
   const [badgeColor, setBadgeColor] = useState<string>('bg-error');
   const [showBadge, setShowBadge] = useState<boolean>(false);
+  const [activityCounts, setActivityCounts] = useState<ActivityCounts | null>(null);
   const [globalFilters, setGlobalFilters] = useState<StoredFilters>({});
   
   // Local filters state for pages that don't pass filters prop
@@ -207,27 +209,19 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
 
   const loadUncompletedCount = async () => {
     try {
-      const allItems = await getActionItems();
-      const openItems = allItems.filter(item => item.status === 'open');
-      const inProgressItems = allItems.filter(item => item.status === 'in_progress');
-      const completedItems = allItems.filter(item => item.status === 'completed');
-      const cancelledItems = allItems.filter(item => item.status === 'cancelled');
-      const uncompletedItems = allItems.filter(item => item.status !== 'completed');
-
-      if (openItems.length > 0) {
-        setBadgeCount(uncompletedItems.length);
-        setBadgeColor('bg-error');
+      // One server-side definition (open = open + in progress, not archived) shared with the Activities page and the statistics
+      const counts = await getActionItemCounts();
+      setActivityCounts(counts);
+      if (counts.open > 0) {
+        setBadgeCount(counts.open);
+        setBadgeColor(counts.open - counts.in_progress > 0 ? 'bg-error' : 'bg-info');
         setShowBadge(true);
-      } else if (inProgressItems.length > 0) {
-        setBadgeCount(uncompletedItems.length);
-        setBadgeColor('bg-info');
-        setShowBadge(true);
-      } else if (allItems.length > 0 && completedItems.length === allItems.length) {
-        setBadgeCount(completedItems.length);
+      } else if (counts.active > 0 && counts.completed === counts.active) {
+        setBadgeCount(counts.completed);
         setBadgeColor('bg-success');
         setShowBadge(true);
-      } else if (cancelledItems.length > 0) {
-        setBadgeCount(cancelledItems.length);
+      } else if (counts.cancelled > 0) {
+        setBadgeCount(counts.cancelled);
         setBadgeColor('bg-apple-gray-400');
         setShowBadge(true);
       } else {
@@ -283,6 +277,8 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
         todayEnabled={todayEnabled}
         todayCount={todayCount}
         activitiesCount={badgeCount}
+        activitiesTip={activityCounts ? `Activities · ${activitiesBadgeTitle(activityCounts)}` : undefined}
+        todayTip={todayCount > 0 ? `Today · ${todayBadgeTitle(todayCount)}` : undefined}
         staleOpportunities={staleOpportunities}
         staleOpportunityDays={staleOppDays}
         activitiesTone={badgeColor === 'bg-error' ? 'alert' : badgeColor === 'bg-info' ? 'info' : badgeColor === 'bg-success' ? 'ok' : 'muted'}
@@ -348,7 +344,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
                 <Link to={urlFor('/today')} className={`${linkClass('/today')} relative`}>
                   Today
                   {todayCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-error rounded-full shadow-sm" aria-label={`${todayCount} need attention`}>
+                    <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-error rounded-full shadow-sm" aria-label={todayBadgeTitle(todayCount)} title={todayBadgeTitle(todayCount)}>
                       {todayCount > 99 ? '99+' : todayCount}
                     </span>
                   )}
@@ -357,7 +353,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
               <Link to={urlFor('/activity')} className={`${linkClass('/activity')} relative`}>
                 Activities
                 {showBadge && (
-                  <span className={`absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white ${badgeColor} rounded-full shadow-sm`}>
+                  <span className={`absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white ${badgeColor} rounded-full shadow-sm`} title={activityCounts ? activitiesBadgeTitle(activityCounts) : undefined}>
                     {badgeCount > 99 ? '99+' : badgeCount}
                   </span>
                 )}

@@ -31,7 +31,7 @@ export function OverviewSection({ overview, activitiesStats }: OverviewSectionPr
             color="purple"
             isDecimal
           />
-          <MetricCard title="Action Items" value={overview.total_action_items} icon={Users} color="orange" />
+          <MetricCard title="Action Items" value={overview.total_action_items} subtitle="not archived" icon={Users} color="orange" />
         </div>
       )}
 

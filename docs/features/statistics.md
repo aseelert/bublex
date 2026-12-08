@@ -28,10 +28,10 @@
 - If the search index coverage is low, notes are missing from meaning search and AI answers. Re-index them in [Settings → AI](../settings/ai-ollama.md).
 - The built-in *General Activities* account is left out of the account rankings.
 - Archived accounts are left out. [Personal accounts](sensitive-notes.md) are left out unless you switch on **Include private**.
-- Archived activities do not count as open, but stay in the totals of created and completed work.
+- **Activities** are counted with the same rules as the Activities page: the tile shows *open of N not archived* (open means open or in progress). Archived activities are never part of *open* or of that total; their number is shown separately as *archived*, with the overdue number next to it.
 - Everything is counted on your computer.
 
 ## For API and MCP users
 
-- `GET /api/statistics/*` (overview, notes, activities, accounts, performance, weekly-breakdown).
+- `GET /api/statistics/*` (overview, notes, activities, accounts, performance, weekly-breakdown). The overview adds `action_items_open_total`, `action_items_cancelled`, `action_items_overdue` and `action_items_archived`; `total_action_items` is now the non-archived total.
 - No feature flag.

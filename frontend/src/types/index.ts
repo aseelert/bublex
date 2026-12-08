@@ -442,6 +442,12 @@ export interface StatisticsOverview {
   action_items_open: number;
   action_items_in_progress: number;
   action_items_completed: number;
+  /** Status split of the non-archived activities and the other shared numbers (backend services/counts.py). */
+  action_items_cancelled?: number;
+  /** open + in progress: the number every other screen calls "open". */
+  action_items_open_total?: number;
+  action_items_overdue?: number;
+  action_items_archived?: number;
   total_accounts: number;
   notes_current_week: number;
   notes_last_week: number;

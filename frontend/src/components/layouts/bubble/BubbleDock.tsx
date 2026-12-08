@@ -26,6 +26,9 @@ interface Props {
   todayCount: number;
   activitiesCount: number;
   activitiesTone: DockItem['badgeTone'];
+  /** Tooltips that name what the badge numbers count ("50 open activities, 15 overdue"). */
+  activitiesTip?: string;
+  todayTip?: string;
   /** Open opportunities not checked within the stale threshold (0 hides the badge). */
   staleOpportunities?: number;
   staleOpportunityDays?: number;
@@ -55,8 +58,8 @@ export default function BubbleDock(p: Props) {
   const items: DockItem[] = [
     { to: '/home', label: 'Home', icon: <House /> },
     { to: '/', label: 'Notes', icon: <NotebookPen /> },
-    { to: '/today', label: 'Today', icon: <Sun />, badge: p.todayCount, badgeTone: 'alert', show: p.todayEnabled },
-    { to: '/activity', label: 'Activities', icon: <ListChecks />, badge: p.showActivitiesBadge ? p.activitiesCount : 0, badgeTone: p.activitiesTone },
+    { to: '/today', label: 'Today', icon: <Sun />, badge: p.todayCount, badgeTone: 'alert', show: p.todayEnabled, tip: p.todayTip },
+    { to: '/activity', label: 'Activities', icon: <ListChecks />, badge: p.showActivitiesBadge ? p.activitiesCount : 0, badgeTone: p.activitiesTone, tip: p.showActivitiesBadge ? p.activitiesTip : undefined },
     {
       to: '/opportunities', label: 'Opportunities', icon: <Target />,
       badge: p.staleOpportunities ?? 0, badgeTone: 'warn',

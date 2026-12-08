@@ -235,17 +235,9 @@ def open_action_item_counts(db: Session, account_ids: List[int]) -> dict:
     """Open + in-progress, non-archived activities per account (accounts without any are absent)."""
     if not account_ids:
         return {}
-    rows = (
-        db.query(ActionItemModel.account_id, func.count(ActionItemModel.id))
-        .filter(
-            ActionItemModel.account_id.in_(account_ids),
-            ActionItemModel.is_archived.is_(False),
-            ActionItemModel.status.in_([ActionItemStatus.OPEN, ActionItemStatus.IN_PROGRESS]),
-        )
-        .group_by(ActionItemModel.account_id)
-        .all()
-    )
-    return {account_id: total for account_id, total in rows}
+    from app.services.counts import open_per_account  # the one definition of "open" (services/counts.py)
+
+    return open_per_account(db, account_ids)
 
 
 def _attach_note_stats(db: Session, account) -> None:

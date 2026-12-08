@@ -33,6 +33,7 @@ from app.models.note import Note as NoteModel, MeetingType, NoteTag
 from app.models.action_item import ActionItem as ActionItemModel
 from app.models.account import Account as AccountModel
 from app.services.archive_filter import scope_account_ids
+from app.services.counts import activity_counts
 from app.services.default_account import default_account_id
 
 router = APIRouter()
@@ -186,7 +187,9 @@ def get_statistics_overview(
     
     Returns:
         - total_notes: Total number of notes
-        - total_action_items: Total number of action items (with status breakdown)
+        - total_action_items: Activities that are not archived (open + completed + cancelled), created in the period
+        - action_items_open / _in_progress / _completed / _cancelled / _open_total / _overdue / _archived: see app/services/counts.py
+          (open_total = open + in progress; archived ones are listed separately and never in total_action_items)
         - total_accounts: Total number of accounts
         - notes_current_week: Notes created this week
         - notes_last_week: Notes created last week
@@ -210,48 +213,20 @@ def get_statistics_overview(
         NoteModel.created_at >= range_start,
         NoteModel.created_at < range_end
     )
-    action_items_query = db.query(func.count(ActionItemModel.id)).filter(
-        ActionItemModel.created_at >= range_start,
-        ActionItemModel.created_at < range_end
-    )
-    
     if account_id_list:
         notes_query = notes_query.filter(NoteModel.account_id.in_(account_id_list))
-        action_items_query = action_items_query.filter(ActionItemModel.account_id.in_(account_id_list))
-    
+
     # Total counts
     total_notes = notes_query.scalar()
-    total_action_items = action_items_query.scalar()
+    # One definition for every activity number (services/counts.py): open = open + in progress, not archived
+    shared = activity_counts(db, account_ids=account_id_list, include_private=include_private, created_from=range_start, created_to=range_end)
+    total_action_items = shared["active"]  # everything that is not archived
     accounts_count_query = db.query(func.count(AccountModel.id)).filter(AccountModel.archived_at.is_(None))
     if account_id_list:
         accounts_count_query = accounts_count_query.filter(AccountModel.id.in_(account_id_list))
     elif not include_private:
         accounts_count_query = accounts_count_query.filter(AccountModel.is_personal.is_(False))
     total_accounts = accounts_count_query.scalar()
-    
-    # Action items by status (with date range filter); archived ones no longer count as open work
-    action_items_open = db.query(func.count(ActionItemModel.id)).filter(
-        ActionItemModel.status == 'open',
-        ActionItemModel.is_archived.is_(False),
-        ActionItemModel.created_at >= range_start,
-        ActionItemModel.created_at < range_end
-    )
-    action_items_in_progress = db.query(func.count(ActionItemModel.id)).filter(
-        ActionItemModel.status == 'in_progress',
-        ActionItemModel.is_archived.is_(False),
-        ActionItemModel.created_at >= range_start,
-        ActionItemModel.created_at < range_end
-    )
-    action_items_completed = db.query(func.count(ActionItemModel.id)).filter(
-        ActionItemModel.status == 'completed',
-        ActionItemModel.created_at >= range_start,
-        ActionItemModel.created_at < range_end
-    )
-    
-    if account_id_list:
-        action_items_open = action_items_open.filter(ActionItemModel.account_id.in_(account_id_list))
-        action_items_in_progress = action_items_in_progress.filter(ActionItemModel.account_id.in_(account_id_list))
-        action_items_completed = action_items_completed.filter(ActionItemModel.account_id.in_(account_id_list))
     
     # Current week
     current_week_start, current_week_end = _get_date_range(0)
@@ -295,9 +270,14 @@ def get_statistics_overview(
     return {
         "total_notes": total_notes or 0,
         "total_action_items": total_action_items or 0,
-        "action_items_open": action_items_open.scalar() or 0,
-        "action_items_in_progress": action_items_in_progress.scalar() or 0,
-        "action_items_completed": action_items_completed.scalar() or 0,
+        # status split of the non-archived activities: open (status open only) + in progress = "open" everywhere else
+        "action_items_open": shared["open"] - shared["in_progress"],
+        "action_items_in_progress": shared["in_progress"],
+        "action_items_completed": shared["completed"],
+        "action_items_cancelled": shared["cancelled"],
+        "action_items_open_total": shared["open"],
+        "action_items_overdue": shared["overdue"],
+        "action_items_archived": shared["archived"],
         "total_accounts": total_accounts or 0,
         "notes_current_week": notes_current_week or 0,
         "notes_last_week": notes_last_week or 0,

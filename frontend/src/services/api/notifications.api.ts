@@ -51,6 +51,8 @@ export interface NotificationCounts {
   snoozed: number;
   dismissed: number;
   by_kind: Partial<Record<NotificationKind, number>>;
+  /** Activity numbers from the shared definition (open, overdue, archived, ...), same as GET /action-items/counts. */
+  activities?: import('../../utils/counts/countLabels').ActivityCounts;
 }
 
 export interface NotificationFeed {

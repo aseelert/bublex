@@ -118,10 +118,10 @@ export function ExecutiveSummarySection({
         <KpiTile
           label="Open activities"
           value={backlog}
-          unit={`of ${overview.total_action_items}`}
+          unit={`open of ${overview.total_action_items} not archived`}
           icon={ListChecks}
           tone="warning"
-          caption={`${completionRate}% completed`}
+          caption={`${completionRate}% completed${overview.action_items_overdue ? ` · ${overview.action_items_overdue} overdue` : ''}${overview.action_items_archived ? ` · ${overview.action_items_archived} archived` : ''}`}
         />
       </div>
 

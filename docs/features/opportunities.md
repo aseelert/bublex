@@ -9,6 +9,8 @@ An opportunity is a deal you are working on with an account, usually a Salesforc
 
 ### The Opportunities page
 
+The chip above the list says what it counts: **59 shown · 34 open + 20 untracked + 5 closed**. *Open* is an opportunity with a stage that is not closed; *untracked* is a link without a stage.
+
 1. Click **Opportunities** in the dock. The amber badge on the button counts open opportunities **not checked for 14+ days** (the threshold from [Settings → Activities](../settings/activities.md)).
 2. The tiles on top show the **open pipeline**, the number **not checked for N+ days**, **won** and **untracked** (links without a stage). Click the *not checked* tile to see only those.
 3. Switch between **Board** (one column per stage) and **List**.
