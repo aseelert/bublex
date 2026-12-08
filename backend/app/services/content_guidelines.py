@@ -27,7 +27,7 @@ HINT_NOTE = (
     "header row, dates as DD.MM.YYYY, times as HH:MM, people by name, no HTML. Preserve supplied Markdown and table rows when asked. "
     "Notes drafted from long raw material get a ## Summary first, next steps as "
     "'- [ ] **Owner**: action (by DD.MM.YYYY)'; preserve existing content unless the user asks for an edit or a shorter rewrite. A new event goes on TOP "
-    "as '## Update DD.MM.YYYY' (newest first; use add_update on bublex_update_note). Mention other notes as 'Note 130' (it becomes a link /notes/130). History lists and timeline tables run newest first (latest row on top, oldest at the bottom). Safe fixes are applied "
+    "as '## Update DD.MM.YYYY' (newest first; use add_update on bublex_update_note). Mention other notes as 'Note 130' (it becomes a link /notes/130). History lists and timeline tables run newest first (latest row on top, oldest at the bottom). Longer notes: ## Summary with a '> ' status quote first, tables of two or three short columns, a '> ' key message at the top of every update. Safe fixes are applied "
     "automatically and reported in formatting_notes; tables, summaries and updates: bublex_get_formatting_guide."
 )
 HINT_ACTIVITY = (
@@ -66,8 +66,16 @@ Choose the form by the content:
   A history or timeline table (also in a new note) is sorted newest first: the latest row on top, the oldest at the bottom,
   with a Status column (Current / Open / Done / Superseded) when entries are outdated by later ones. Never a
   one-column table, never a table for a single item, no long sentences in cells.
+- Keep tables narrow: two or three columns, short cells. Put contact details (e-mail, phone) of the main person in one line
+  below the table, not in extra columns. Several small tables with a ### heading read better than one wide one.
 - Bullets for facts and findings, '1.' for steps in order, '- [ ]' only for things somebody has to do.
 - **Bold** the decision, the number or the date a reader looks for; at most a few per section.
+Layout of a longer note (the "briefing" layout, the order a reader wants):
+1. ## Summary: a '> ' quote with the current status in one or two sentences, then two to four bullets (what happened, number, what is open).
+2. ## Next steps: open tasks first, done tasks ('- [x]') below them.
+3. A '---' line, then the overview sections: ## Verlauf / history table, requirements, competition, contacts, each with a short '> ' quote when one sentence says it all.
+4. A '---' line, then the updates: every '## Update DD.MM.YYYY' starts with a '> ' quote holding its key message, followed by two to four bullets. Newest first.
+Use '---' only between these big parts, not between every section. Always leave a blank line before and after headings, tables, quotes and lists.
 Summarising:
 - When the user supplies prepared Markdown to save or asks for the full text, keep its wording, sections and table rows.
   Length alone is no reason to condense it. Apply the summary guidance below when drafting from raw material or when the user asks for a summary.

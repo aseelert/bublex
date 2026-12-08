@@ -18,7 +18,7 @@
 2. Type a question, for example *What is open for Harbor Insurance?* or *Create an activity for Sam Rivera to send the Atlas Warehouse sizing by Friday*.
 3. Each tool appears as soon as it starts, with its name (for example `bublex_find`) and status. Click a line to see its arguments and result. Use **Stop response** while it is working to stop further processing. A change already committed stays saved.
 4. **Sources** under the answer link to the notes, activities, accounts and opportunities it read.
-5. When the assistant wants to create or change something, a **review card** shows exactly what will be written. Nothing is saved until you click **Confirm**. **Cancel** drops it.
+5. When the assistant wants to create or change something, a **review card** shows exactly what will be written. Nothing is saved until you click **Confirm**. Long texts (a note, a description) are shown formatted, not as raw markdown. **Cancel** drops it.
 
 More controls in the panel:
 

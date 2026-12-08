@@ -5,6 +5,7 @@
 import { Check, Hand } from 'lucide-react';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import type { AgentPending, CustomerCandidate } from '../../services/api/agent.api';
+import { CopyButton, Markdown } from './AgentParts';
 import { argDisplay, humanKey, orderedArgs, toolLabel } from '../../utils/agent/agentFormat';
 
 const LONG = new Set(['content', 'description']);
@@ -19,7 +20,13 @@ function Value({ k, value, names }: { k: string; value: unknown; names: Record<s
   }
   const text = argDisplay(k, value, names);
   if (LONG.has(k) || text.length > 120) {
-    return <div className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-apple-gray-200 bg-apple-gray-50/70 px-2.5 py-1.5 text-[12px] leading-relaxed text-apple-gray-700">{text}</div>;
+    // Formatted like it will look in the note (headings, lists, tables); the copy button gives the markdown source
+    return (
+      <div className="group relative max-h-60 overflow-y-auto break-words rounded-lg border border-apple-gray-200 bg-apple-gray-50/70 px-2.5 py-1.5 text-[12px] leading-relaxed text-apple-gray-700">
+        <CopyButton text={text} label="Copy text" />
+        <Markdown text={text} />
+      </div>
+    );
   }
   return <span className="break-words text-apple-gray-900">{text}</span>;
 }

@@ -206,6 +206,7 @@ use only what the note editor can show. Read them with `bublex_get_formatting_gu
 | --- | --- |
 | Three or more items with the same attributes | A table. Two items or free text: bullets. Never a one-column table. |
 | A long transcript, chat or e-mail thread | `## Summary` first (two to four bullets), then the sections, condensed. |
+| A longer note (briefing layout) | `## Summary` starts with a `>` quote holding the current status, then two to four bullets. Next steps follow, then the overview sections, then the updates, each update opening with a `>` quote with its key message. Tables stay narrow (two or three short columns); contact details of the main person go in one line below the table. `---` only separates the big parts. |
 | Things somebody has to do | Under `## Next steps` as `- [ ] **Owner**: action (by DD.MM.YYYY)`. Steps with owner and date are offered as activities. |
 | Adding to an existing note | The note is kept. A new event goes **on top** as `## Update DD.MM.YYYY`, newest first. `bublex_update_note` takes `add_update` (plus optional `update_source`, `update_date`) and inserts it itself. |
 | A chat answer (not stored) | One sentence first, then bullets; notes named as `#136 Title`. |

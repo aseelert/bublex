@@ -96,6 +96,13 @@ def test_guide_text_kinds():
     assert "Table:" in playbook and "## Summary" in playbook and "## Update DD.MM.YYYY" in playbook and "Next steps" in playbook
 
 
+def test_briefing_layout_is_in_the_playbook_and_the_tool_hint():
+    from app.services.content_guidelines import HINT_NOTE
+    playbook = guide_text("writing")
+    assert "briefing" in playbook and "'> ' quote" in playbook and "two or three columns" in playbook
+    assert "status quote" in HINT_NOTE
+
+
 def test_assistant_prompt_always_has_writing_rules(monkeypatch):
     from app.services import agent_providers, agent_service
 
