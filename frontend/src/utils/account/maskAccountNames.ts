@@ -67,6 +67,56 @@ export function wrapAccountNamesWithBlur(
   return result;
 }
 
+export interface MaskSegment {
+  text: string;
+  masked: boolean;
+}
+
+/**
+ * Splits plain text into segments, marking account names and e-mail addresses as masked.
+ * Returns plain strings only (no HTML), so the result can be rendered as React text nodes.
+ */
+export function splitAccountNameSegments(
+  text: string,
+  accounts: Account[],
+  maskEnabled: boolean
+): MaskSegment[] {
+  if (!text) return [];
+  if (!maskEnabled) return [{ text, masked: false }];
+
+  const ranges: Array<[number, number]> = [];
+  const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
+  for (const m of text.matchAll(emailRegex)) {
+    ranges.push([m.index!, m.index! + m[0].length]);
+  }
+  for (const account of accounts) {
+    if (!account.name) continue;
+    const escapedName = account.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const m of text.matchAll(new RegExp(escapedName, 'gi'))) {
+      if (m[0].length > 0) ranges.push([m.index!, m.index! + m[0].length]);
+    }
+  }
+  if (ranges.length === 0) return [{ text, masked: false }];
+
+  ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  const merged: Array<[number, number]> = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([r[0], r[1]]);
+  }
+
+  const segments: MaskSegment[] = [];
+  let pos = 0;
+  for (const [start, end] of merged) {
+    if (start > pos) segments.push({ text: text.slice(pos, start), masked: false });
+    segments.push({ text: text.slice(start, end), masked: true });
+    pos = end;
+  }
+  if (pos < text.length) segments.push({ text: text.slice(pos), masked: false });
+  return segments;
+}
+
 /**
  * Gets the display name for an account (with blur class if masked)
  *

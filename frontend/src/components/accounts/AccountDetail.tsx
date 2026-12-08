@@ -15,7 +15,7 @@ import { getAccount, getAllAccountNotes, updateAccount, updateNotePosition, getU
 import type { Account, Note, Person, SalesforceOpportunity } from '../../types';
 import AccountsSection from './AccountsSection';
 import { getLinkIconInfo, separateOpportunitiesAndLinks } from '../../utils/ui';
-import { wrapAccountNamesWithBlur } from '../../utils/account';
+import { MaskedText } from '../common/MaskedText';
 import NoteCard from '../notes/NoteCard';
 import NoteEditor from '../notes/editor/NoteEditor';
 import AccountBubbler from '../ai/AccountBubbler';
@@ -562,7 +562,7 @@ function AccountDetail() {
                                       <span className="flex-shrink-0">
                                         {linkInfo.icon}
                                       </span>
-                                      <span dangerouslySetInnerHTML={{ __html: wrapAccountNamesWithBlur(opportunity.title, accounts, maskAccountNames) }} />
+                                      <span><MaskedText text={opportunity.title} accounts={accounts} maskEnabled={maskAccountNames} /></span>
                                     </a>
                                   )}
                                   {opportunity.note_ids && opportunity.note_ids.length > 0 && (
@@ -636,7 +636,7 @@ function AccountDetail() {
                                       <span className="flex-shrink-0">
                                         {linkInfo.icon}
                                       </span>
-                                      <span dangerouslySetInnerHTML={{ __html: wrapAccountNamesWithBlur(link.title, accounts, maskAccountNames) }} />
+                                      <span><MaskedText text={link.title} accounts={accounts} maskEnabled={maskAccountNames} /></span>
                                     </a>
                                   )}
                                   {link.note_ids && link.note_ids.length > 0 && (

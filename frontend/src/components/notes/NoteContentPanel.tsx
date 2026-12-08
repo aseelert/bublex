@@ -20,6 +20,7 @@ import AiModelPill from '../common/AiModelPill';
 import type { ContextAttachment } from '../../services/api/ai-operations.api';
 import { getAccountBrand } from '../../utils/account';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
+import { MaskedText } from '../common/MaskedText';
 import { useNavigate } from 'react-router-dom';
 import NoteViewer from '../notes/NoteViewer';
 import NoteInsightsRail from './NoteInsightsRail';
@@ -433,13 +434,8 @@ function NoteContentPanel({
               )}
               <h2
                 className="text-lg font-semibold text-apple-gray-900 flex-1 truncate"
-                dangerouslySetInnerHTML={
-                  maskAccountNames && accounts.length > 0
-                    ? { __html: wrapAccountNamesWithBlur(note.title, accounts, maskAccountNames) }
-                    : undefined
-                }
               >
-                {!maskAccountNames || accounts.length === 0 ? note.title : undefined}
+                <MaskedText text={note.title} accounts={accounts} maskEnabled={maskAccountNames} />
               </h2>
             </div>
 
@@ -721,13 +717,8 @@ function NoteContentPanel({
               </div>
               <h1
                 className="bx-ntitle"
-                dangerouslySetInnerHTML={
-                  maskAccountNames && accounts.length > 0
-                    ? { __html: wrapAccountNamesWithBlur(note.title, accounts, maskAccountNames) }
-                    : undefined
-                }
               >
-                {!maskAccountNames || accounts.length === 0 ? note.title : undefined}
+                <MaskedText text={note.title} accounts={accounts} maskEnabled={maskAccountNames} />
               </h1>
               {(team.length > 0 || names.length > 0) && (
                 <div className="bx-nwith">

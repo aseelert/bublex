@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { getActionItems } from '../../services/api';
 import type { Note, ActionItem, Account, MeetingType } from '../../types';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
+import { MaskedText } from '../common/MaskedText';
 
 // Note-type taxonomy. Legacy 'online' value maps to 'customer';
 // 'onsite' (On-site Customer) is its own type.
@@ -207,13 +208,8 @@ function CompactNoteCard({
             {note.is_sensitive && <ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0" />}
             <h3
               className="text-[13px] font-semibold text-apple-gray-900 flex-1 line-clamp-1 min-w-0"
-              dangerouslySetInnerHTML={
-                maskAccountNames && accounts.length > 0
-                  ? { __html: wrapAccountNamesWithBlur(note.title, accounts, maskAccountNames) }
-                  : undefined
-              }
             >
-              {!maskAccountNames || accounts.length === 0 ? note.title : undefined}
+              <MaskedText text={note.title} accounts={accounts} maskEnabled={maskAccountNames} />
             </h3>
           </div>
           <span className="text-[10px] text-apple-gray-500 whitespace-nowrap flex-shrink-0">

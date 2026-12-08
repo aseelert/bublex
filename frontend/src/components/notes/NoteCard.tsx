@@ -76,7 +76,7 @@ const NOTE_TYPE_META: Record<
   generic: { label: 'Generic', icon: 'text-meeting-generic', text: 'text-meeting-generic-dark', Icon: StickyNote },
 };
 import { getLinkIconInfo, separateOpportunitiesAndLinks } from '../../utils/ui';
-import { wrapAccountNamesWithBlur } from '../../utils/account';
+import { MaskedText } from '../common/MaskedText';
 import ModalDialog from '../common/ModalDialog';
 import AiBubbles from '../common/AiBubbles';
 import MilvusDataModal from '../dev-tools/MilvusDataModal';
@@ -527,7 +527,6 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
                 <div className="flex flex-wrap gap-2 items-center">
                   {oiLinks.map((opportunity, index) => {
                     const linkInfo = getLinkIconInfo(opportunity.link);
-                    const blurredTitle = wrapAccountNamesWithBlur(opportunity.title, accounts, maskAccountNames);
                     return (
                       <a
                         key={`${opportunity.link}-${index}`}
@@ -539,7 +538,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
                         title={linkInfo.name}
                       >
                         <span className="flex-shrink-0">{linkInfo.icon}</span>
-                        <span dangerouslySetInnerHTML={{ __html: blurredTitle }} />
+                        <span><MaskedText text={opportunity.title} accounts={accounts} maskEnabled={maskAccountNames} /></span>
                       </a>
                     );
                   })}
@@ -554,7 +553,6 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
                 <div className="flex flex-wrap gap-2 items-center">
                   {otherLinks.map((link, index) => {
                     const linkInfo = getLinkIconInfo(link.link);
-                    const blurredTitle = wrapAccountNamesWithBlur(link.title, accounts, maskAccountNames);
                     return (
                       <a
                         key={`${link.link}-${index}`}
@@ -566,7 +564,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
                         title={linkInfo.name}
                       >
                         <span className="flex-shrink-0">{linkInfo.icon}</span>
-                        <span dangerouslySetInnerHTML={{ __html: blurredTitle }} />
+                        <span><MaskedText text={link.title} accounts={accounts} maskEnabled={maskAccountNames} /></span>
                       </a>
                     );
                   })}
