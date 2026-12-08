@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Database, RefreshCw } from 'lucide-react';
-import { getIndexHealth, reindexNotes, type IndexHealth, type ReindexScope } from '../../../services/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { reindexNotes, type ReindexScope } from '../../../services/api';
+import { useIndexHealthQuery } from '../../../hooks/queries/useIndexHealthQuery';
+import { queryKeys } from '../../../lib/query/queryKeys';
 import { summarizeIndexHealth, type IndexHealthLevel } from '../../../utils/indexing/indexHealth';
 import { useAiActivity } from '../../../hooks/useAiActivity';
 import { summarizeAiActivity } from '../../../utils/health/aiActivity';
@@ -18,45 +21,26 @@ const POLL_IDLE_MS = 30000;
 /** Compact vector-index status for Settings → AI: counts, model drift, re-index actions.
  *  Notes are indexed by a background worker, so this polls while anything is pending. */
 export function IndexHealthCard() {
-  const [health, setHealth] = useState<IndexHealth | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [requesting, setRequesting] = useState<ReindexScope | null>(null);
   const activity = summarizeAiActivity(useAiActivity());
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const alive = useRef(true);
-
-  const load = useCallback(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    let busy = false;
-    try {
-      const next = await getIndexHealth();
-      if (!alive.current) return;
-      setHealth(next);
-      setError(null);
-      busy = summarizeIndexHealth(next).busy;
-    } catch {
-      if (!alive.current) return;
-      setError('Index status unavailable');
-    }
-    timer.current = setTimeout(load, busy ? POLL_BUSY_MS : POLL_IDLE_MS);
-  }, []);
-
-  useEffect(() => {
-    alive.current = true;
-    load();
-    return () => {
-      alive.current = false;
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, [load]);
+  const queryClient = useQueryClient();
+  // polled while anything is pending (3 s), otherwise every 30 s; paused while the tab is hidden
+  const query = useIndexHealthQuery({
+    intervalFor: (h) => (h && summarizeIndexHealth(h).busy ? POLL_BUSY_MS : POLL_IDLE_MS),
+  });
+  const health = query.data ?? null;
+  const error = actionError ?? (query.isError ? 'Index status unavailable' : null);
+  const load = () => queryClient.invalidateQueries({ queryKey: queryKeys.indexHealth.all });
 
   const reindex = async (scope: ReindexScope) => {
     setRequesting(scope);
+    setActionError(null);
     try {
       await reindexNotes(scope);
       await load();
     } catch {
-      setError('Could not queue the re-index');
+      setActionError('Could not queue the re-index');
     } finally {
       setRequesting(null);
     }

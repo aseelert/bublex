@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Tag, Calendar, Users, X, Building2, Clock, Layers, Sparkles, FileText, Plus, SlidersHorizontal, Eye, EyeOff, ArrowRight, Archive, Lock } from 'lucide-react';
-import { searchNotesWithMeta, getAccounts, getAllTags, getProductHighlights, getUserPreferences, updateUserPreferences, type ProductHighlight } from '../../services/api';
+import { searchNotesWithMeta, getAllTags, getProductHighlights, getUserPreferences, updateUserPreferences, type ProductHighlight } from '../../services/api';
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import VectorPauseBanner from '../common/VectorPauseBanner';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
-import type { SearchResult, Account, MeetingType } from '../../types';
+import { useAccountsQuery } from '../../hooks/queries/useAccountsQuery';
+import type { SearchResult, MeetingType } from '../../types';
 import TopNav from '../common/TopNav';
 import { useHotkey } from '../../hooks/useHotkeys';
 import { useIsActiveTab } from '../../contexts/PageTabsContext';
@@ -67,7 +68,7 @@ function SearchView() {
   const [hasSearched, setHasSearched] = useState(false);
   const [closestAvailable, setClosestAvailable] = useState(false);
   const [relaxed, setRelaxed] = useState(false);
-  const [accounts, setAccounts] = useState<Account[]>([]);
+  const { data: accounts = [] } = useAccountsQuery();
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const [showAllTags, setShowAllTags] = useState(false);
@@ -97,7 +98,6 @@ function SearchView() {
   const [showAccountPopup, setShowAccountPopup] = useState(false);
 
   useEffect(() => {
-    loadAccounts();
     loadTags();
     loadProductNames();
     loadUserPreferences();
@@ -160,15 +160,6 @@ function SearchView() {
       await updateUserPreferences({ mask_account_names: newValue });
     } catch (error) {
       console.error('Failed to update mask preference:', error);
-    }
-  };
-
-  const loadAccounts = async () => {
-    try {
-      const data = await getAccounts();
-      setAccounts(data);
-    } catch (error) {
-      console.error('Failed to load accounts:', error);
     }
   };
 

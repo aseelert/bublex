@@ -49,6 +49,21 @@ A pull request is ready to merge when:
 !!! note "The built web interface is committed"
     `frontend/dist` is tracked and only rebuilt in dedicated pull requests. Do not include `dist` changes in a feature pull request. If you hit a conflict there, rebuild (`cd frontend && npm run build`) instead of editing the files.
 
+## Server data with React Query (frontend)
+
+New and migrated read paths load their data with **TanStack Query** (`@tanstack/react-query`) instead of `useState` plus `useEffect`. The migration is gradual: old code keeps working next to it. Migrated so far: the account list (`useAccountsQuery`, used by Search and the manager report filters) and the search index health (`useIndexHealthQuery`, used by the Settings card and the reindex banner). The notification feed and the AI activity poller are still their own shared stores.
+
+How to migrate another read path:
+
+1. Add a key to `frontend/src/lib/query/queryKeys.ts`. Keys are typed tuples, general part first (`['accounts', 'list', params]`).
+2. Write a small hook in `frontend/src/hooks/queries/` that calls the existing function from `services/api/*.api.ts` in `queryFn`. Do not call axios from the hook.
+3. Replace the `useState`/`useEffect` loading code in the component with the hook. Use `data`, `isLoading`, `isError`.
+4. Polling: use `refetchInterval` with `pollInterval(...)` from `lib/query/pollInterval.ts`. It follows `utils/health/pollPolicy.ts`: nothing while the tab is hidden, slower after failures.
+5. Mutations: after the API call succeeds, call `queryClient.invalidateQueries({ queryKey: queryKeys.<group>.all })` (the shared client lives in `lib/query/queryClient.ts`). Existing mutation functions in `services/api` do this. For an instant UI change, update the cache with `queryClient.setQueryData` first and roll back (or invalidate) on error.
+6. Add a vitest test (see `lib/query/query.test.tsx`).
+
+The shared defaults (`queryClient.ts`): no retry (the API client already retries GETs, see `utils/api/requestPolicy.ts`), no refetch on window focus, `staleTime` 30 s. Override per query only with a reason.
+
 ## Saved view settings in the browser
 
 The web interface keeps per-device view settings (notes order, layout, collapsed panels, filters) in the browser. Every window (browser, Mac app) has its own copy, so an old saved value could hide a new feature in one of them. All access therefore goes through `frontend/src/utils/storage.ts`: each key is registered with a `version` and an optional `migrate` step that runs once on the first load of a newer version, reads never throw (broken JSON, blocked storage, full disk fall back to the default or to memory), and `resetStaleView()` clears the view settings. Do not call `localStorage` directly (a test fails if you do); to change what a key holds, raise its version and add a migration with a test.

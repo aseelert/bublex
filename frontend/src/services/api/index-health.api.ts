@@ -3,6 +3,8 @@
  * Background embedding status and re-index requests
  */
 import { apiClient } from './client';
+import { queryClient } from '../../lib/query/queryClient';
+import { queryKeys } from '../../lib/query/queryKeys';
 
 export type EmbeddingStatus = 'pending' | 'indexed' | 'failed';
 
@@ -39,6 +41,7 @@ export const getIndexHealth = async (timeoutMs?: number): Promise<IndexHealth> =
 
 export const reindexNotes = async (scope: ReindexScope): Promise<{ scope: string; queued: number }> => {
   const response = await apiClient.post('/index/reindex', null, { params: { scope } });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.indexHealth.all });
   return response.data;
 };
 

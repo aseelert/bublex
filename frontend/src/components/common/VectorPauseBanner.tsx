@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { getIndexHealth } from '../../services/api/index-health.api';
+import { useIndexHealthQuery } from '../../hooks/queries/useIndexHealthQuery';
 import { vectorPauseNotice } from '../../utils/indexing/indexHealth';
 import AiBubbles from './AiBubbles';
 
@@ -8,28 +7,12 @@ import AiBubbles from './AiBubbles';
  * vectors: search and chat then use keywords only. Polls the (cheap) index health while visible.
  */
 export default function VectorPauseBanner({ className = '' }: { className?: string }) {
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let timer: number | undefined;
-    const load = async () => {
-      try {
-        const health = await getIndexHealth(8000);
-        if (cancelled) return;
-        const text = vectorPauseNotice(health);
-        setNotice(text);
-        if (text) timer = window.setTimeout(load, 10000);
-      } catch {
-        /* health unavailable: no banner */
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-      if (timer) window.clearTimeout(timer);
-    };
-  }, []);
+  // loaded once; re-checked every 10 s only while the notice is showing. A failure shows no banner.
+  const { data: health } = useIndexHealthQuery({
+    timeoutMs: 8000,
+    intervalFor: (h) => (h && vectorPauseNotice(h) ? 10_000 : false),
+  });
+  const notice = health ? vectorPauseNotice(health) : null;
 
   if (!notice) return null;
   return (
