@@ -4,6 +4,7 @@
  */
 import { apiClient } from './client';
 import { fetchAllRows } from '../../utils/notes/notePaging';
+import type { ActivityCounts } from '../../utils/counts/countLabels';
 import type { ActionItem, ActionItemCreate, ActionItemUpdate, ActionItemStatus } from '../../types';
 
 export const getActionItems = async (params?: {
@@ -75,4 +76,13 @@ export const updateActionItemPosition = async (id: number, position: number): Pr
 
 export const deleteActionItem = async (id: number): Promise<void> => {
   await apiClient.delete(`/action-items/${id}`);
+};
+
+/** The one set of activity numbers (open, overdue, due soon, completed, cancelled, archived, total); same rules as every badge and the statistics. */
+export const getActionItemCounts = async (params?: {
+  account_id?: number;
+  include_private?: boolean;
+}): Promise<ActivityCounts> => {
+  const response = await apiClient.get('/action-items/counts', { params });
+  return response.data;
 };

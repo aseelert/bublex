@@ -28,6 +28,7 @@ import {
 } from './PipelineViews';
 import { PipelineSummaryBar } from '../../opportunities/PipelineSummaryBar';
 import { StatusPill } from '../../opportunities/StatusPill';
+import { opportunityBreakdown } from '../../../utils/counts/countLabels';
 import { DEFAULT_STALE_DAYS, formatMoney, isStale, newOpportunityDefaults, summarize, todayIso } from '../../../utils/opportunity/pipeline';
 import {
   Link as LinkIcon,
@@ -372,6 +373,19 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
     return sorted;
   }, [filteredOpportunities, sortField, sortDirection]);
 
+  // Label only: what the "shown" total is made of (open + untracked + closed)
+  const breakdown = useMemo(() => {
+    let open = 0, closed = 0, untracked = 0;
+    for (const o of sortedOpportunities) {
+      if (!o.stage) untracked += 1;
+      else if (o.stage === 'closed') closed += 1;
+      else open += 1;
+    }
+    return { open, untracked, closed };
+  }, [sortedOpportunities]);
+  const breakdownText = sortedOpportunities.length > 0 ? opportunityBreakdown(breakdown) : '';
+  const breakdownTitle = `${sortedOpportunities.length} rows listed: ${breakdownText}. "Open" counts opportunities with a stage that is not closed.`;
+
   const toggleSort = (field: SortField) => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
@@ -667,7 +681,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
     <div className="bx-cs-opps space-y-5">
       {page && (
         <div className="opp-page-tools">
-          <span className="opp-page-count">{sortedOpportunities.length} shown</span>
+          <span className="opp-page-count" title={breakdownTitle}>{sortedOpportunities.length} shown{breakdownText ? ` · ${breakdownText}` : ''}</span>
           {toolButtons}
         </div>
       )}

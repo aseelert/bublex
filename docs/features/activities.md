@@ -119,12 +119,14 @@ To find every promise in a note at once, use [Promises](promises.md).
 
 - **Activities without an account** are stored on a built-in account called **General Activities**. It is created on first use and is left out of per-account statistics, so general work does not distort customer numbers.
 - **Recurring activities**: a template with a title, account and rhythm (daily, weekly, every two weeks, monthly or quarterly) creates new activities on schedule. Each generated activity is a normal activity. An archived template stops creating new ones; the ones it already made stay.
+- **Every number has its word.** The Activities badge and the line under the page title say what they count: for example **50 open across 20 accounts · 15 overdue · 30 archived**. *Open* means open or in progress and not archived; *overdue* is open and due before today; *archived* is counted separately and never inside *open*. The chip next to the title (**80 shown**) only counts the rows listed below, so it changes with your filters and with *Show archived*. The numbers on the dock badge, the page, the statistics and the MCP tools come from one definition on the server, so they always agree. The *Today* badge is a different thing: it counts what needs attention (overdue or due today, quiet accounts, search index), so it is not the number of open activities.
 - The red badge on an account in the accounts list counts its open and in-progress activities that are not archived.
 - Archiving does not change *Updated*, so an archived old activity does not look new in the [Manager report](manager-report.md).
 - The account page and the account panel show **You owe / They owe** and a *Waiting on customer* filter, see [Promises](promises.md).
 
 ## For API and MCP users
 
+- `GET /api/action-items/counts` returns the shared numbers (`open`, `in_progress`, `completed`, `cancelled`, `active`, `archived`, `total`, `overdue`, `due_today`, `due_soon`, `open_accounts`); optional `account_id`, `include_private`. `bublex_list_action_items` returns the same `counts` for its scope next to the rows.
 - `GET /api/action-items` with `assigned_person_id=3` or `person_ids=3,4` (any of them), `include_archived=true` or `archived=true`. `PUT /api/action-items/{id}/archive` and `/unarchive`, or `is_archived` on update.
 - Activities without an account: leave out `account_id` (or send `null`) on `POST /api/action-items`. `GET /api/action-items/default-account` returns that account. Rename it with `DEFAULT_ACTIVITY_ACCOUNT_NAME`.
 - `POST /api/ai/suggest-activity` with `{"note_id": …}` returns a draft and saves nothing (feature *AI activity from note*, on).

@@ -39,6 +39,8 @@ Change the three limits in [Settings → Activities](../settings/activities.md).
 
 The bell shows only errors and warnings: overdue, due today, stale and index problems. The red number counts those. Information lines stay on the Today page. **Open Today** takes you to the full page. The bell checks for news every 5 minutes, but not while the browser tab is hidden.
 
+The number on the **Today** icon counts these errors and warnings, not your open activities (hover it for the wording). The Activities icon counts open activities; the two numbers are different on purpose.
+
 The **Today** card on the Home board shows only the counts and an **Open** link.
 
 ![Today in dark mode](../assets/screenshots/today-dark.png)
@@ -71,6 +73,8 @@ The **Today** card on the Home board shows only the counts and an **Open** link.
 **Settings → Admin → Features → Today digest** (on by default). When off, the Today link disappears and the bell goes back to a simple list of due dates that forgets dismissals on reload.
 
 ## For API and MCP users
+
+`GET /api/notifications` and `bublex_get_notifications` add `counts.activities` (open, overdue, due today, due soon, archived, ...) from the same definition as `GET /api/action-items/counts`.
 
 | Endpoint | Purpose |
 | --- | --- |

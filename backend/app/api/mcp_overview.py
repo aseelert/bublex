@@ -48,7 +48,7 @@ from app.services.archive_filter import apply_archive_flags, exclude_archived_ac
 from app.services.note_lineage import DEFAULT_DEPTH, MAX_DEPTH, build_note_lineage
 
 MAX_LIST = 25
-ACTIVE_STATUSES = (ActionItemStatus.OPEN, ActionItemStatus.IN_PROGRESS)
+from app.services.counts import OPEN_STATUSES as ACTIVE_STATUSES  # noqa: E402  (the one definition of "open")
 
 
 def _schema(properties: Dict[str, Any], required: Optional[List[str]] = None) -> Dict[str, Any]:

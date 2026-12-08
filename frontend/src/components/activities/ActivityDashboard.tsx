@@ -1,3 +1,4 @@
+import { activitiesSubtitle, shownLabel, type ActivityCounts } from '../../utils/counts/countLabels';
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
@@ -40,6 +41,7 @@ import {
 } from 'lucide-react';
 import {
   getActionItems,
+  getActionItemCounts,
   createActionItem,
   updateActionItem,
   updateActionItemPosition,
@@ -403,6 +405,16 @@ function ActivityDashboard() {
     });
   }, [actionItems, searchQuery]);
 
+  // The numbers in the header come from the server's one definition (open = open + in progress, not archived),
+  // so they match the dock badge and the statistics; the chip next to the title counts the rows listed below.
+  const [serverCounts, setServerCounts] = useState<ActivityCounts | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getActionItemCounts(includePrivate ? { include_private: true } : undefined)
+      .then((c) => { if (!cancelled) setServerCounts(c); })
+      .catch(() => { if (!cancelled) setServerCounts(null); });
+    return () => { cancelled = true; };
+  }, [includePrivate, actionItems]);
   const { openCount, openAccounts } = useMemo(() => {
     const open = actionItems.filter((i) => !i.is_archived && (i.status === 'open' || i.status === 'in_progress'));
     return { openCount: open.length, openAccounts: new Set(open.map((i) => i.account_id)).size };
@@ -510,13 +522,14 @@ function ActivityDashboard() {
             {bubble && <p className="act-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>}
             <h1 className="text-2xl font-semibold text-apple-gray-900">Activities</h1>
             <span className="px-2.5 py-1 rounded-full bg-apple-gray-200 text-apple-gray-700 text-xs font-medium">
-              {filteredItems.length}
-              {filteredItems.length !== actionItems.length && ` of ${actionItems.length}`}
+              {shownLabel(filteredItems.length, actionItems.length)}
             </span>
           </div>
           {bubble && (
             <p className="act-sub basis-full order-last m-0">
-              {openCount} open across {openAccounts} account{openAccounts === 1 ? '' : 's'}
+              {serverCounts
+                ? activitiesSubtitle(serverCounts, serverCounts.open_accounts)
+                : activitiesSubtitle({ open: openCount, overdue: 0, archived: 0 }, openAccounts)}
             </p>
           )}
 

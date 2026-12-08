@@ -539,15 +539,9 @@ def _account_counts(db: Session, account_ids: List[int]) -> Dict[int, Dict[str, 
         .group_by(ActionItemModel.account_id)
     ):
         counts[account_id]["action_items"] = total
-    for account_id, total in (
-        db.query(ActionItemModel.account_id, func.count(ActionItemModel.id))
-        .filter(
-            ActionItemModel.account_id.in_(account_ids),
-            ActionItemModel.is_archived.is_(False),
-            ActionItemModel.status.in_([ActionItemStatus.OPEN, ActionItemStatus.IN_PROGRESS]),
-        )
-        .group_by(ActionItemModel.account_id)
-    ):
+    from app.services.counts import open_per_account  # the one definition of "open" (services/counts.py)
+
+    for account_id, total in open_per_account(db, account_ids).items():
         counts[account_id]["open_action_items"] = total
     return counts
 
@@ -882,9 +876,16 @@ def _list_action_items(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     else:
         order = (ActionItemModel.position.asc(), ActionItemModel.id.asc())
     rows = query.order_by(*order).limit(_limit(args.get("limit"))).all()
+    # the same numbers as the badges and the statistics (services/counts.py), for the whole scope, not just the rows returned
+    from app.services.counts import activity_counts
+
+    counts = activity_counts(
+        db, account_id=args.get("account_id"), include_private=bool(args.get("include_private")),
+        include_archived_accounts=bool(args.get("include_archived")),
+    )
     if args.get("compact", True):
-        return {"action_items": [activity_row(row) for row in rows]}
-    return {"action_items": [_action_item(row) for row in rows]}
+        return {"action_items": [activity_row(row) for row in rows], "counts": counts}
+    return {"action_items": [_action_item(row) for row in rows], "counts": counts}
 
 
 def _list_people(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
