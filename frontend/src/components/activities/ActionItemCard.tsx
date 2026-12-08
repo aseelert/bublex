@@ -152,6 +152,7 @@ function ActionItemCard({
       <div
         ref={setNodeRef}
         style={style}
+        data-hotkey-item data-item-id={item.id}
         className={`act-card relative rounded-xl border border-apple-gray-200 bg-surface shadow-sm transition-all hover:shadow-md hover:border-apple-gray-300 group overflow-hidden ${
           archived ? 'opacity-60' : closed ? 'opacity-75' : ''
         }`}

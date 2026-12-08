@@ -46,6 +46,7 @@ import AppStatus from './components/common/AppStatus';
 import StarterDataDialog from './components/common/StarterDataDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
+import GlobalHotkeys from './components/common/GlobalHotkeys';
 import NotFoundPage, { LegacyNoteRedirect, NoteLinkRedirect } from './components/common/NotFoundPage';
 import PanelErrorBoundary from './components/common/PanelErrorBoundary';
 import AiBubbles from './components/common/AiBubbles';
@@ -199,6 +200,7 @@ function App() {
             <RoutedPages />
             <AgentChat />
             <ToastContainer />
+            <GlobalHotkeys />
             <BubblerNudge />
           </div>
         </Router>

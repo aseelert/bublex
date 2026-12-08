@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getNote, getAccount, getAccountNotes, getMostRecentNote, getPersons } from '../services/api';
 import TopNav from './common/TopNav';
 import { NoteEditor } from './common/lazyModals';
+import { useHotkey } from '../hooks/useHotkeys';
 import AccountBubbler from './ai/AccountBubbler';
 import LayoutRenderer from './layouts/LayoutRenderer';
 import { useLayoutContext } from '../contexts/LayoutContext';
@@ -411,29 +412,12 @@ function MainPage() {
     setRefreshAccountsList(prev => prev + 1);
   };
 
-  // Handle keyboard shortcuts
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Cmd+B or Ctrl+B: Toggle left sidebar (future enhancement)
-      if ((event.metaKey || event.ctrlKey) && event.key === 'b') {
-        event.preventDefault();
-        // TODO: Implement sidebar toggle
-      }
-      
-      // Cmd+/ or Ctrl+/: Toggle AI chat
-      if ((event.metaKey || event.ctrlKey) && event.key === '/') {
-        event.preventDefault();
-        if (selectedAccountId) {
-          setShowAIChat(!showAIChat);
-        }
-      }
-      
-      // Escape is handled by the shared dialog stack (AIChat, note editor, ...), see hooks/useDialogClose.
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showNoteEditor, showAIChat, selectedAccountId]);
+  // Cmd/Ctrl+/ toggles the account chat (shortcut registry, see hooks/useHotkeys; Esc is handled by the dialog stack)
+  useHotkey({
+    combo: 'mod+/', description: 'Open or close the account chat', group: 'Notes',
+    enabled: !!selectedAccountId, allowInInput: true,
+    handler: () => setShowAIChat((v) => !v),
+  });
 
   return (
     <div className="h-screen flex flex-col bg-apple-gray-50 overflow-hidden">
@@ -471,6 +455,7 @@ function MainPage() {
           account: selectedAccount,
           selectedNoteId,
           onNoteSelect: handleNoteSelect,
+          onNoteEdit: handleEditNote,
           onNewNote: handleNewNote,
           onToggleAIChat: handleToggleAIChat,
           onOpenAccountPage: (section) => { setOpenOppId(null); setAccountView({ section: section ?? null }); },

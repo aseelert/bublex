@@ -54,6 +54,8 @@ import { getAccountBrand } from '../../utils/account';
 import CompactNoteCard from '../notes/CompactNoteCard';
 import RelatedNotesPanel, { RelatedLine } from './RelatedNotesPanel';
 import LineageModal from './LineageModal';
+import { useListHotkeys } from '../../hooks/useListHotkeys';
+import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import SinceLastVisitCard from './SinceLastVisitCard';
 import { neighboursOf } from '../../utils/noteNeighbours';
 import { groupByDate, parseCollapsed } from '../../utils/noteDateGroups';
@@ -336,6 +338,8 @@ interface NotesListPanelProps {
   account: Account | null;
   selectedNoteId: number | null;
   onNoteSelect: (note: Note) => void;
+  /** Open the editor for a note (the e shortcut in the list). */
+  onNoteEdit?: (note: Note) => void;
   onNewNote: () => void;
   onToggleAIChat: () => void;
   /** Show the account page in the content area (optionally scrolled to a block). */
@@ -425,6 +429,7 @@ function NotesListPanel({
   account,
   selectedNoteId,
   onNoteSelect,
+  onNoteEdit,
   onNewNote,
   onToggleAIChat,
   onOpenAccountPage,
@@ -442,6 +447,15 @@ function NotesListPanel({
   const [noteLinks, setNoteLinks] = useState<NoteLink[]>([]);
   const { layout } = useLayoutContext();
   const bx = layout === 'bubble';
+  const listRef = useRef<HTMLDivElement>(null);
+  const notesById = useRef(new Map<number, Note>());
+  notesById.current = new Map(notes.map(n => [n.id, n]));
+  useListHotkeys(listRef, {
+    label: 'notes',
+    enabled: useIsActiveTab(),
+    onOpen: (id) => { const n = notesById.current.get(id); if (n) onNoteSelect(n); },
+    onEdit: onNoteEdit ? (id) => { const n = notesById.current.get(id); if (n) onNoteEdit(n); } : undefined,
+  });
   // Bubble: the compact related-notes panel under one card (anchor) and the chain of centred notes
   const [related, setRelated] = useState<{ anchor: number; trail: number[] } | null>(null);
   const [lineageFor, setLineageFor] = useState<number | null>(null);
@@ -460,7 +474,6 @@ function NotesListPanel({
   const loadedCount = useRef(0);
   const requestId = useRef(0);
   const scrolledFor = useRef<number | null>(null);
-  const listScrollRef = useRef<HTMLDivElement>(null);
   const noteAccountCache = useRef(new Map<number, number | null>());
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [showArchived, setShowArchived] = useState(false);
@@ -1249,9 +1262,9 @@ function NotesListPanel({
         )}
       </div>
 
-      {/* Notes List */}
-      <WindowRootContext.Provider value={listScrollRef}>
-      <div ref={listScrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
+      {/* Notes List (j / k / Enter / e work while it has the focus) */}
+      <WindowRootContext.Provider value={listRef}>
+      <div ref={listRef} tabIndex={-1} data-hotkey-list aria-label="Notes" className="flex-1 overflow-y-auto p-3 space-y-2 outline-none">
         {loading ? (
           <AiBubbles variant="field" label="Loading notes…" />
         ) : notes.length === 0 ? (

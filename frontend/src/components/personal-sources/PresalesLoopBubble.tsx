@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useIsActiveTab } from '../../contexts/PageTabsContext';
+import { useHotkey } from '../../hooks/useHotkeys';
 import { Link } from 'react-router-dom';
 import { CalendarClock, ClipboardPaste, ExternalLink, ListTodo, MessageSquarePlus, RefreshCw, Search, Settings as SettingsIcon, X } from 'lucide-react';
 import { getAccounts, getSourcesSchedule, runSourcesNow, type PresalesLoopSummary } from '../../services/api';
@@ -84,24 +85,12 @@ export default function PresalesLoopBubble({ enabled, data, error, loading, onRe
     return () => { alive = false; };
   }, [enabled, loadSchedule]);
 
-  // "/" jumps to the search, like everywhere else in the app (not while typing).
-  // A page kept open in a background tab must not react to the shortcuts of the current page
+  // "/" jumps to the search, like everywhere else in the app (shortcut registry; a page in a background tab does not react)
   const tabActive = useIsActiveTab();
-  const tabActiveRef = useRef(tabActive);
-  tabActiveRef.current = tabActive;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!tabActiveRef.current) return;
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (!searchRef.current) return;
-      e.preventDefault();
-      searchRef.current.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useHotkey({
+    combo: '/', description: 'Focus the search field', group: 'This page', scope: 'page', enabled: tabActive,
+    handler: () => { if (!searchRef.current) return false; searchRef.current.focus(); },
+  });
 
   const syncNow = async () => {
     setSyncing(true);

@@ -58,6 +58,28 @@ Switch the layout with the layout button in the dock (or the top bar), or in **S
 ![Insights layout: account page](../assets/screenshots/layout-insights-account.png)
 *An account page in the Insights layout.*
 
+### Command palette and keyboard shortcuts
+
+Press `Cmd+K` (Mac) or `Ctrl+K` (Windows, Linux) on any page to open the **command palette**. It is one search box for everything:
+
+1. Type a few letters. The list shows matching accounts, activities, notes (found by words) and pages, and actions such as **New note**, **New activity**, **Switch to dark mode** and **Switch to the Insights / Bubble layout**. Letters only have to appear in order, so `blf` finds *Bluefield Energy*.
+2. Move with `Up` / `Down`, press `Enter` to open or run the entry, `Esc` to close. With an empty box the palette starts with your **Recent** items.
+3. **New note** and **New activity** ask for the account first (`Backspace` in the empty box goes back).
+
+Other keys, on every page:
+
+| Key | What it does |
+| --- | --- |
+| `Cmd/Ctrl+K` | Open the command palette |
+| `?` | Show all shortcuts that work on the current page |
+| `/` | Jump to the search field of the page (on pages without one: open Search) |
+| `Cmd/Ctrl+Shift+L` | Switch light / dark mode |
+| `Cmd/Ctrl+/` | Open or close the account chat (Notes) |
+| `j` / `k` | In the notes list and the Activities list: next / previous card |
+| `Enter` / `e` | Open / edit the highlighted note or activity |
+
+The list keys only work while the list has the focus (click a card or `Tab` into it). All single-key shortcuts pause while you type in a field or while a dialog is open. The palette and the shortcut sheet are dialogs: `Tab` stays inside, and the focus goes back to where you were when they close.
+
 ### Light, dark or system
 
 Each layout remembers its own look, so you can run Bubble light and Insights dark.
@@ -98,7 +120,7 @@ Pages you opened stay as you left them while you work elsewhere. Click a dock ic
 
 ## For API and MCP users
 
-Layouts and appearance are browser settings; there is no API or MCP tool for them. The feature flag **Remember open pages** (`page_tabs`) is on by default.
+The command palette uses the existing search, account and activity endpoints; shortcuts are a browser feature with no API or MCP tool. Layouts and appearance are browser settings; there is no API or MCP tool for them. The feature flag **Remember open pages** (`page_tabs`) is on by default.
 
 
 ## Names next to the dock icons

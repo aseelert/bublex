@@ -124,6 +124,10 @@ To find every promise in a note at once, use [Promises](promises.md).
 - Archiving does not change *Updated*, so an archived old activity does not look new in the [Manager report](manager-report.md).
 - The account page and the account panel show **You owe / They owe** and a *Waiting on customer* filter, see [Promises](promises.md).
 
+## Keyboard
+
+Click an activity or `Tab` into the list, then `j` / `k` move the highlight, `Enter` opens the activity and `e` edits it. `Cmd/Ctrl+K` offers **New activity**. All shortcuts: press `?`, or see [Home and workspace](workspace-layouts.md#command-palette-and-keyboard-shortcuts).
+
 ## For API and MCP users
 
 - `GET /api/action-items/counts` returns the shared numbers (`open`, `in_progress`, `completed`, `cancelled`, `active`, `archived`, `total`, `overdue`, `due_today`, `due_soon`, `open_accounts`); optional `account_id`, `include_private`. `bublex_list_action_items` returns the same `counts` for its scope next to the rows.
