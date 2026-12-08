@@ -6,6 +6,7 @@ import {
 } from '../../services/api/database-stats.api';
 import { getErrorMessage } from '../../utils/errorHandler';
 import { formatBytes } from '../../utils/storage/storageStats';
+import { confirmDialog } from '../common/confirmDialog';
 
 /** Compact database (VACUUM, backup first) and the migration-copy retention rule with a "Clean up now" button. */
 export function StorageMaintenance({ onChanged }: { onChanged?: () => void }) {
@@ -18,7 +19,7 @@ export function StorageMaintenance({ onChanged }: { onChanged?: () => void }) {
   useEffect(() => { void loadPlan(); }, []);
 
   const compact = async () => {
-    if (!window.confirm('Compact the database? A verified backup is taken first, then the file is rebuilt (VACUUM). This can take a minute for a large database and needs free disk space of about twice its size.')) return;
+    if (!(await confirmDialog({ title: 'Compact the database?', message: 'A verified backup is taken first, then the file is rebuilt (VACUUM). This can take a minute for a large database and needs free disk space of about twice its size.', confirmLabel: 'Compact' }))) return;
     setBusy('compact'); setMessage(null); setResult(null);
     try {
       setResult(await compactDatabase());
@@ -29,7 +30,7 @@ export function StorageMaintenance({ onChanged }: { onChanged?: () => void }) {
   const cleanup = async () => {
     if (!plan || plan.remove.length === 0) return;
     const list = plan.remove.map((c) => `${c.name} (${formatBytes(c.size_bytes)})`).join('\n');
-    if (!window.confirm(`Delete these ${plan.remove.length} old migration copies (${formatBytes(plan.remove_bytes)})?\n\n${list}`)) return;
+    if (!(await confirmDialog({ title: 'Delete old migration copies?', message: `Delete these ${plan.remove.length} old migration copies (${formatBytes(plan.remove_bytes)})?\n\n${list}`, confirmLabel: 'Delete' }))) return;
     setBusy('cleanup'); setMessage(null);
     try {
       const r = await cleanupMigrationCopies();

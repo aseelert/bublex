@@ -9,6 +9,7 @@ import BubbleAccountPanel from './bubble/BubbleAccountPanel';
 import BubbleMark from './bubble/BubbleMark';
 import type { AccountSection } from '../../utils/account/accountPanel';
 import type { LayoutProps } from './types';
+import PanelErrorBoundary from '../common/PanelErrorBoundary';
 
 /**
  * Bubble (replaces Bento): three soft, rounded panels on a light lilac canvas,
@@ -68,11 +69,11 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
   return (
     <div className="bx-ws">
       <div className="bx-panel bx-accounts"><AccountsSidebar {...accountsSidebar} /></div>
-      <div className="bx-panel bx-notes"><NotesListPanel
+      <div className="bx-panel bx-notes"><PanelErrorBoundary panel="notes list"><NotesListPanel
         {...notesList}
         accountSection={panel?.section ?? null}
         onOpenAccountSection={(section) => openSection(section)}
-      /></div>
+      /></PanelErrorBoundary></div>
       <div className="bento-region bx-region">
         {accountPage ? (
           <div className="bx-panel bx-accountpage">
@@ -80,7 +81,7 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
           </div>
         ) : note && account ? (
           <>
-            <BubbleContextTiles
+            <PanelErrorBoundary panel="insights rail" resetKey={String(note.id)}><BubbleContextTiles
               note={note}
               accountId={account.id}
               onNavigateToActivity={noteContent.onNavigateToActivity}
@@ -103,14 +104,14 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
                   >
                     {sideCollapsed ? <PanelRightOpen className="w-[17px] h-[17px]" /> : <PanelRightClose className="w-[17px] h-[17px]" />}
                   </button>
-                  <NoteContentPanel
+                  <PanelErrorBoundary panel="note editor" resetKey={String(noteContent.note?.id ?? '')}><NoteContentPanel
                     {...noteContent}
                     renderRail={false}
                     inlineSummary={sideCollapsed ? inlineSummary : null}
-                  />
+                  /></PanelErrorBoundary>
                 </div>
               }
-            />
+            /></PanelErrorBoundary>
           </>
         ) : sidePanel ? (
           <div className="bento-cols">

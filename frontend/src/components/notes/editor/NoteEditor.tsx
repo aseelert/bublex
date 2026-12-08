@@ -43,6 +43,7 @@ import type { MeetingType } from '../../../types';
 import { describeDraftTime, parseServerTime } from '../../../utils/editor/noteDraft';
 import { countOpenSuggestions, customerKey, entityMatchLabel, personKey, tagKey, tagSourceLabel } from '../../../utils/editor/metadataSuggestions';
 import BxSelect from '../../common/BxSelect';
+import { showToast } from '../../common/Toast';
 
 const formatServerTime = (value: string) => {
   const time = parseServerTime(value);
@@ -135,7 +136,7 @@ function NoteEditor(props: NoteEditorProps) {
       const noteId = note?.id ?? logic.autoSavedNoteId;
       
       if (!noteId) {
-        alert('Please save the note first before adding drawings.');
+        showToast('Please save the note first before adding drawings.', 'warning');
         return;
       }
 
@@ -155,7 +156,7 @@ function NoteEditor(props: NoteEditorProps) {
       setShowDrawingCanvas(false);
     } catch (error) {
       console.error('Failed to upload drawing:', error);
-      alert('Failed to save drawing. Please try again.');
+      showToast('Failed to save drawing. Please try again.', 'error');
     }
   };
 
@@ -215,7 +216,7 @@ function NoteEditor(props: NoteEditorProps) {
       notifyAttachmentsChanged();
     } catch (err) {
       console.error('File upload failed', err);
-      alert(`Upload failed: ${file.name}. Check the file type is allowed.`);
+      showToast(`Upload failed: ${file.name}. Check the file type is allowed.`, 'error');
     } finally {
       setAttachBusy(false);
     }

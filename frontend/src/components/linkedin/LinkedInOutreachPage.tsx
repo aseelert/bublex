@@ -31,6 +31,7 @@ import AiBubbles from '../common/AiBubbles';
 import AiModelPill from '../common/AiModelPill';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import LinkedInOutreachBubble from './LinkedInOutreachBubble';
+import { confirmDialog } from '../common/confirmDialog';
 
 // LinkedIn caps connection-request notes at 300 characters.
 const CONNECTION_NOTE_LIMIT = 300;
@@ -340,7 +341,7 @@ function LinkedInOutreachClassic() {
   };
 
   const handleDeleteOutreach = async (o: LinkedInOutreach) => {
-    if (!accountId || !window.confirm('Delete this saved outreach?')) return;
+    if (!accountId || !(await confirmDialog({ title: 'Delete outreach?', message: 'Delete this saved outreach?', confirmLabel: 'Delete' }))) return;
     try {
       await deleteLinkedInOutreach(o.id);
       await loadTracking(accountId);

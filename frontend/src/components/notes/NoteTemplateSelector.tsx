@@ -25,6 +25,8 @@ import {
   type ApplyTemplateResponse 
 } from '../../services/api/note-templates.api';
 import { useEscapeClose } from '../../hooks/useDialogClose';
+import { showToast } from '../common/Toast';
+import { confirmDialog } from '../common/confirmDialog';
 
 interface NoteTemplateSelectorProps {
   accountName?: string;
@@ -71,17 +73,17 @@ function NoteTemplateSelector({ accountName, onApply, onClose }: NoteTemplateSel
       onClose();
     } catch (error) {
       console.error('Failed to apply template:', error);
-      alert('Failed to apply template');
+      showToast('Failed to apply template', 'error');
     }
   };
 
   const handleDelete = async (template: NoteTemplate) => {
     if (template.is_system) {
-      alert('Cannot delete system templates');
+      showToast('System templates cannot be deleted', 'warning');
       return;
     }
 
-    if (!confirm(`Delete template "${template.name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Delete template?', message: `Delete template "${template.name}"?`, confirmLabel: 'Delete' }))) return;
 
     try {
       await deleteNoteTemplate(template.id);
@@ -91,7 +93,7 @@ function NoteTemplateSelector({ accountName, onApply, onClose }: NoteTemplateSel
       }
     } catch (error) {
       console.error('Failed to delete template:', error);
-      alert('Failed to delete template');
+      showToast('Failed to delete template', 'error');
     }
   };
 

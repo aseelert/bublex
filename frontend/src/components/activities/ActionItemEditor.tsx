@@ -29,6 +29,7 @@ import { getProductHighlights } from '../../services/api';
 import ModalDialog from '../common/ModalDialog';
 import BubbleActionItemEditor from './BubbleActionItemEditor';
 import BxSelect from '../common/BxSelect';
+import { confirmDialog } from '../common/confirmDialog';
 
 interface ActionItemEditorProps {
   item: ActionItem | null;
@@ -316,9 +317,9 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
   };
 
   // Undo the applied rewrite; edits made after applying are only discarded after a confirm.
-  const handleUndoRewrite = () => {
+  const handleUndoRewrite = async () => {
     if (!rewriteUndo) return;
-    if (undoNeedsConfirmation(rewriteUndo, description) && !window.confirm('You changed the text after applying the rewrite. Undo and discard those changes?')) return;
+    if (undoNeedsConfirmation(rewriteUndo, description) && !(await confirmDialog({ title: 'Discard your changes?', message: 'You changed the text after applying the rewrite. Undo and discard those changes?', confirmLabel: 'Undo rewrite' }))) return;
     setDescription(undoResult(rewriteUndo));
     setRewriteUndo(null);
   };

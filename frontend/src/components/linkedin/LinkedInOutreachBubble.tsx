@@ -34,6 +34,7 @@ import {
   CONNECTION_NOTE_LIMIT, charInfo, isConnectionPromptName, isFollowUpPromptName, loadLastContact, loadPrefs,
   normalizeUrl, reconcilePrefs, saveLastContact, savePrefs,
 } from './linkedinLogic';
+import { confirmDialog } from '../common/confirmDialog';
 
 const DEFAULT_SELECTED_NOTES = 3;
 
@@ -285,7 +286,7 @@ export default function LinkedInOutreachBubble() {
   };
 
   const handleDeleteOutreach = async (o: LinkedInOutreach) => {
-    if (!accountId || !window.confirm('Delete this saved outreach?')) return;
+    if (!accountId || !(await confirmDialog({ title: 'Delete outreach?', message: 'Delete this saved outreach?', confirmLabel: 'Delete' }))) return;
     try {
       await deleteLinkedInOutreach(o.id);
       await loadTracking(accountId);

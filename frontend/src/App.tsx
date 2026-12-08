@@ -60,6 +60,7 @@ import StarterDataDialog from './components/common/StarterDataDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
 import NotFoundPage, { LegacyNoteRedirect, NoteLinkRedirect } from './components/common/NotFoundPage';
+import PanelErrorBoundary from './components/common/PanelErrorBoundary';
 // Legacy components - kept for reference
 // import AccountList from './components/accounts/AccountList';
 
@@ -77,7 +78,7 @@ function PageRoutes({ location }: { location: Location }) {
       <Route path="/cleanup" element={<CleanupPage />} />
       {/* Products lives in Settings now (settings navigation stays visible) */}
       <Route path="/products" element={<Navigate replace to="/settings?section=products" />} />
-      <Route path="/search" element={<SearchView />} />
+      <Route path="/search" element={<PanelErrorBoundary panel="search"><SearchView /></PanelErrorBoundary>} />
       <Route path="/statistics" element={<StatisticsDashboard />} />
       <Route path="/manager-report" element={<ManagerReportPage />} />
       <Route path="/presales-loop" element={<PresalesLoopPage />} />

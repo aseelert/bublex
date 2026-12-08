@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { NETWORK_ERROR_EVENT } from '../services/api/client';
 import { pingBackend } from '../services/api/admin.api';
 import { checkOllamaStatus } from '../services/api/ai-settings.api';
 import { getIndexHealth } from '../services/api/index-health.api';
@@ -57,11 +58,15 @@ export function useAppHealth(): { connectivity: Connectivity; issues: ServiceIss
     const onOnline = () => { setBrowserOnline(true); void probe(); };
     const onOffline = () => setBrowserOnline(false);
     const onVisible = () => { if (document.visibilityState === 'visible') void probe(); };
+    // A real request that never reached the server: check the connection now instead of waiting for the next poll.
+    const onNetworkError = () => { void probe(); };
+    window.addEventListener(NETWORK_ERROR_EVENT, onNetworkError);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     document.addEventListener('visibilitychange', onVisible);
     void probe();
     return () => {
+      window.removeEventListener(NETWORK_ERROR_EVENT, onNetworkError);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisible);

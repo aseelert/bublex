@@ -46,6 +46,8 @@ import ModalDialog from '../common/ModalDialog';
 import { useDialogClose, useEscapeClose } from '../../hooks/useDialogClose';
 import UnsavedChangesDialog from '../common/UnsavedChangesDialog';
 import BxSelect from '../common/BxSelect';
+import { showToast } from '../common/Toast';
+import { confirmDialog } from '../common/confirmDialog';
 
 interface NoteInsightsRailProps {
   note: Note;
@@ -386,7 +388,7 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
       loadImages();
     } catch (err) {
       console.error('File upload failed', err);
-      alert(`Upload failed: ${file.name}. Check the file type is allowed.`);
+      showToast(`Upload failed: ${file.name}. Check the file type is allowed.`, 'error');
     } finally {
       setUploadBusy(false);
     }
@@ -739,7 +741,7 @@ function NoteInsightsRail({ note, onNavigateToActivity, onNoteUpdate, onOpenOppo
   // hence the confirm + distinct trash affordance in the UI.
   const handleRemoveKeyword = async (id: number, name: string) => {
     if (keywordBusy) return;
-    if (!window.confirm(`Delete the keyword "${name}" from the product dictionary?\n\nThis removes it from every note, not just this one.`)) return;
+    if (!(await confirmDialog({ title: 'Delete keyword?', message: `Delete the keyword "${name}" from the product dictionary?\n\nThis removes it from every note, not just this one.`, confirmLabel: 'Delete' }))) return;
     setKeywordBusy(true);
     try {
       await deleteProductHighlight(id);
