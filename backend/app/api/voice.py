@@ -19,6 +19,11 @@ Endpoints:
                                     text, language and duration come back with ``attachment: null`` so the
                                     editor can insert the text into the note.
 
+    POST /api/voice/summarize     - JSON ``{"text": "<transcript>", "language": "de|en|null"}``. Writes meeting minutes
+                                    (summary, decisions, next steps) from a transcript with the model chosen for the
+                                    AI feature ``meeting_summary`` (local Ollama by default). Nothing is stored; the
+                                    text comes back as ``{"summary", "model"}``. Same flag as voice notes.
+
 Errors: 403 feature off, 404 note not found, 413 recording too large, 415 not an audio type,
 422 empty recording or no speech found, 503 package or model not installed (the message says what to do).
 
@@ -35,6 +40,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -188,5 +194,55 @@ async def transcribe(
             db, note_id=note_id, audio=data, content_type=file.content_type, filename=file.filename,
             language=language, keep_audio=keep_audio,
         )
+    except VoiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+
+
+MEETING_PROMPT = (
+    "Write meeting minutes from the transcript below. Use exactly these markdown sections: "
+    "'## Summary' (at most 4 sentences), '## Decisions' (bullets), '## Next steps' (bullets, each as "
+    "'- [ ] **Owner**: action (by DD.MM.YYYY)' when an owner or date is named). "
+    "{language}Use only what the transcript says, no invention; leave a section out when the transcript has nothing for it. "
+    "The transcript may contain recognition errors.\n\nTranscript:\n{text}\n"
+)
+MAX_SUMMARY_CHARS = 60000
+
+
+class MeetingSummaryRequest(BaseModel):
+    text: str
+    language: Optional[str] = None
+
+
+def summarize_meeting(db: Session, text: str, language: Optional[str] = None, generate=None) -> Dict[str, Any]:
+    """Meeting minutes from a transcript, written by the model chosen for the feature ``meeting_summary``."""
+    from app.services import text_generation
+
+    if not is_enabled(db, "voice_notes"):
+        raise VoiceError(403, "Voice notes are switched off (Settings → Admin → Features).")
+    text = (text or "").strip()
+    if not text:
+        raise VoiceError(422, "There is no transcript to summarize.")
+    language = (language or "").strip().lower() or None
+    names = {"de": "German", "en": "English"}
+    lang_line = f"Write the minutes in {names[language]}. " if language in names else "Write the minutes in the language of the transcript. "
+    prompt = MEETING_PROMPT.format(language=lang_line, text=text[:MAX_SUMMARY_CHARS])
+    try:
+        out = (generate or (lambda p: text_generation.complete(p, feature="meeting_summary")))(prompt)
+    except text_generation.TextGenerationError as exc:
+        raise VoiceError(502, str(exc))
+    except Exception as exc:  # noqa: BLE001 - Ollama not reachable
+        logger.warning("Meeting summary failed: %s", exc)
+        raise VoiceError(502, f"The meeting minutes could not be written: {exc}")
+    out = (out or "").strip()
+    if not out:
+        raise VoiceError(502, "The model returned an empty answer.")
+    return {"summary": out, "model": text_generation.model_used("meeting_summary")}
+
+
+@router.post("/summarize")
+def summarize(body: MeetingSummaryRequest, db: Session = Depends(get_db)):
+    """Write meeting minutes from a transcript with the local model."""
+    try:
+        return summarize_meeting(db, body.text, body.language)
     except VoiceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)

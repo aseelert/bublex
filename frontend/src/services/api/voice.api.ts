@@ -39,3 +39,16 @@ export const transcribeRecording = async (
   });
   return response.data;
 };
+
+export interface MeetingMinutes {
+  /** Markdown: ## Summary, ## Decisions, ## Next steps. */
+  summary: string;
+  /** The model that wrote it (AI feature `meeting_summary`). */
+  model: string | null;
+}
+
+/** Meeting minutes from a transcript, written by the local model. Nothing is stored. */
+export const summarizeMeeting = async (text: string, language?: string): Promise<MeetingMinutes> => {
+  const response = await apiClient.post('/voice/summarize', { text, language: language || null }, { timeout: 0 });
+  return response.data;
+};

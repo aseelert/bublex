@@ -1390,6 +1390,15 @@ def _transcribe_audio(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
+def _summarize_meeting(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.voice import VoiceError, summarize_meeting
+
+    try:
+        return summarize_meeting(db, str(args.get("text") or ""), args.get("language"))
+    except VoiceError as exc:
+        raise ValueError(exc.message) from exc
+
+
 # ------------------------------------------------------------------------ calendar (BL-036)
 
 
@@ -2091,6 +2100,17 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
         "inputSchema": _schema({}),
     },
     {
+        "name": "bublex_summarize_meeting",
+        "description": (
+            "Write meeting minutes (## Summary, ## Decisions, ## Next steps) from a transcript text with the local model (AI feature meeting_summary, "
+            "the model can be chosen in Settings -> AI). Nothing is stored: add the result to a note with bublex_update_note. Needs voice notes switched on."
+        ),
+        "inputSchema": _schema(
+            {"text": {"type": "string", "description": "The transcript, e.g. from bublex_transcribe_audio"}, "language": {"type": "string", "enum": ["de", "en"], "description": "Language of the minutes; default: the transcript's language"}},
+            ["text"],
+        ),
+    },
+    {
         "name": "bublex_transcribe_audio",
         "description": (
             "Transcribe a recording locally and attach the text to a note as a transcript attachment (read by the AI summary, not vectorized). "
@@ -2291,6 +2311,7 @@ MANAGE_HANDLERS = {
     "bublex_get_week_review": _get_week_review,
     "bublex_get_voice_status": _voice_status,
     "bublex_transcribe_audio": _transcribe_audio,
+    "bublex_summarize_meeting": _summarize_meeting,
     "bublex_export_ics": _export_ics,
     "bublex_import_ics": _import_ics,
     "bublex_list_note_templates": _list_templates,

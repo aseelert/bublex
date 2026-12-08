@@ -192,3 +192,38 @@ def test_without_a_note_the_text_is_returned_and_nothing_is_stored(flag_and_stub
     assert body["audio_kept"] is False and body["audio_attachment"] is None
     assert not os.path.exists(flag_and_stub[-1]["path"])
     assert client.post("/api/voice/transcribe", files={"file": ("rec.webm", AUDIO, "audio/webm")}, data={"note_id": "999999"}).status_code == 404
+
+
+def test_meeting_minutes_from_a_transcript(monkeypatch):
+    from app.services import text_generation
+
+    prompts = []
+    monkeypatch.setattr(text_generation, "complete", lambda p, **kw: prompts.append((p, kw)) or "## Summary\nAlles klar.")
+    body = client.post("/api/voice/summarize", json={"text": "Wir beschliessen den Termin.", "language": "de"})
+    assert body.status_code == 200, body.text
+    assert body.json()["summary"].startswith("## Summary")
+    prompt, kw = prompts[0]
+    assert kw["feature"] == "meeting_summary" and "German" in prompt and "Wir beschliessen" in prompt
+    assert text_generation.FEATURES["meeting_summary"]["label"] == "Meeting minutes"
+    assert client.post("/api/voice/summarize", json={"text": "  "}).status_code == 422
+
+
+def test_meeting_minutes_errors_and_flag(monkeypatch):
+    from app.services import text_generation
+
+    def boom(*a, **k):
+        raise text_generation.TextGenerationError("provider down")
+
+    monkeypatch.setattr(text_generation, "complete", boom)
+    assert client.post("/api/voice/summarize", json={"text": "x"}).status_code == 502
+    client.put("/api/admin/features/voice_notes", json={"enabled": False})
+    assert client.post("/api/voice/summarize", json={"text": "x"}).status_code == 403
+
+
+def test_mcp_summarize_meeting_tool(monkeypatch):
+    from app.services import text_generation
+
+    monkeypatch.setattr(text_generation, "complete", lambda p, **kw: "## Summary\nOK")
+    done = _call("bublex_summarize_meeting", {"text": "Hello team", "language": "en"})
+    assert done["result"]["structuredContent"]["summary"].startswith("## Summary")
+    assert "error" in _call("bublex_summarize_meeting", {})

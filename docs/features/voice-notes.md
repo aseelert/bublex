@@ -48,6 +48,13 @@ The default model is `small` (about 480 MB, a good balance for German and Englis
 3. Click **Record voice note**, allow the microphone and speak. The button turns red and shows the time.
 4. Click **Stop**. A long recording can take a minute to transcribe. Save the note as usual.
 
+5. **Record a meeting.** Tick **Write meeting minutes** (the model pill beside it shows which local model writes
+    them; click it to choose another). After the transcript, Bublex shows animated bubbles while the model writes
+    **Summary**, **Decisions** and **Next steps**. Read them and click **Add to the note** to put them into the note
+    text; nothing is stored until you save the note. This also works for a new note. The minutes use only the
+    transcript, and the transcript and the model both stay on your computer (Ollama by default; an external model is
+    used only if you chose one for *Meeting minutes* in Settings → AI).
+
 On a new note that is not saved yet, nothing is stored on the server: the text is simply added to the note.
 Recording stops by itself after one hour.
 
@@ -97,6 +104,8 @@ With voice notes ready, a microphone also appears in the message box of [My AI B
 - `POST /api/voice/transcribe` (multipart `file`, optional `note_id`, `language`, `keep_audio`). With a `note_id` the
   transcript is attached to the note; without one nothing is stored and the text comes back with `attachment: null`.
   Errors: `403` feature off, `415` not audio, `413` too large, `503` package or model missing.
-- MCP: `bublex_get_voice_status` and `bublex_transcribe_audio` (an existing audio file as base64; live recording needs
-  the browser).
+- `POST /api/voice/summarize` (JSON `text`, optional `language` de/en): meeting minutes from a transcript with the model of
+  the AI feature `meeting_summary`; nothing is stored. Errors: `403` feature off, `422` empty text, `502` model failed.
+- MCP: `bublex_get_voice_status`, `bublex_transcribe_audio` (an existing audio file as base64; live recording needs
+  the browser) and `bublex_summarize_meeting` (minutes from a transcript text).
 - Feature flag **Voice notes** (`voice_notes`), off by default.
