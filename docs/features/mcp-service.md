@@ -152,7 +152,7 @@ Notes and activities show a short preview and names in compact results. Pass `co
 `bublex_get_update_status`, `bublex_get_ai_activity`, `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_list_backups`,
 `bublex_get_auto_archive_status`.
 
-`bublex_search_notes` runs the same search as the Search page (`search_type` hybrid by default, fulltext or semantic; `sort` relevance or newest) and says for each note why it matched (`match`, `score`, `matched_terms`) with a `snippet` around the hit. Sensitive notes are listed without any text.
+`bublex_search_notes` runs the same search as the Search page (`search_type` hybrid by default, fulltext or semantic; `sort` relevance or newest) and says for each note why it matched (`match`, `score`, `matched_terms`) with a `snippet` around the hit. Sensitive notes are listed without any text. `query` is at most 200 characters. When no note contains the words and nothing is clearly similar by meaning, the answer is empty with `closest_available: true` and a `hint`; call again with `relaxed: true` to list the closest notes anyway (the answer carries `relaxed`).
 
 | Area | Tools |
 | --- | --- |

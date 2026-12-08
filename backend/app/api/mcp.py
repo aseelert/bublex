@@ -156,11 +156,14 @@ TOOLS: List[Dict[str, Any]] = [
             "Search notes like the Search page: hybrid (keywords + meaning, default), fulltext (words in title, "
             "content or tags) or semantic (meaning only). Each row says why it matched (match: keyword, meaning, "
             "both), the similarity score, the matched words and a snippet around the hit; sensitive notes match "
-            "but never show content. Filters: account, tags (all must match), note types, recently updated."
+            "but never show content. When no note contains the words and nothing is clearly similar by meaning, the result "
+            "is empty with closest_available: true; repeat with relaxed: true to list the closest notes anyway. "
+            "Filters: account, tags (all must match), note types, recently updated."
         ),
         "inputSchema": _schema(
             {
-                "query": {"type": "string"},
+                "query": {"type": "string", "maxLength": 200},
+                "relaxed": {"type": "boolean", "default": False, "description": "Show the closest notes by meaning even when nothing clearly matches."},
                 "account_id": {"type": "integer", "minimum": 1},
                 "tags": {"type": "array", "items": {"type": "string"}},
                 "meeting_types": {"type": "array", "items": {"type": "string", "enum": ["internal", "customer", "onsite", "email", "partner", "generic"]}},
@@ -804,14 +807,16 @@ def _get_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _search_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     """Same search as GET /api/search (app/api/search.py run_search), as compact note rows."""
-    from app.api.search import run_search
+    from app.api.search import MAX_QUERY_LENGTH, run_search_meta
 
     if not str(args.get("query", "")).strip():
         raise ValueError("query is required")
+    if len(str(args["query"])) > MAX_QUERY_LENGTH:
+        raise ValueError(f"query must be at most {MAX_QUERY_LENGTH} characters")
     search_type = args.get("search_type") or "hybrid"
     if search_type not in ("hybrid", "fulltext", "semantic"):
         raise ValueError("search_type must be hybrid, fulltext or semantic")
-    hits = run_search(
+    hits, meta = run_search_meta(
         db,
         query=str(args["query"]),
         account_ids=[int(args["account_id"])] if args.get("account_id") else [],
@@ -823,6 +828,7 @@ def _search_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         limit=_limit(args.get("limit"), 20),
         include_archived=bool(args.get("include_archived")),
         include_private=bool(args.get("include_private")),
+        relaxed=bool(args.get("relaxed")),
     )
     by_id = {
         note.id: note
@@ -840,7 +846,11 @@ def _search_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
             "snippet": None if note.is_sensitive else hit["snippet"],
         })
         notes.append(row)
-    return {"notes": notes, "query": args["query"], "search_type": search_type, "total": len(notes)}
+    out = {"notes": notes, "query": args["query"], "search_type": search_type, "total": len(notes),
+           "relaxed": meta["relaxed"], "closest_available": meta["closest_available"]}
+    if meta["closest_available"]:
+        out["hint"] = "No note contains these words and nothing is clearly similar. Repeat with relaxed: true to list the closest notes by meaning."
+    return out
 
 
 def _list_action_items(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:

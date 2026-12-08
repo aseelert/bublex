@@ -242,7 +242,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Total-Count"],
+    expose_headers=["X-Total-Count", "X-Search-Closest-Available"],
 )
 
 # Request logging middleware (must be after CORS)

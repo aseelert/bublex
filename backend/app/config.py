@@ -19,6 +19,8 @@ Environment Variables (all optional with defaults):
       Without it Ollama uses its small default and silently cuts long prompts from the start.
     - SEARCH_MIN_SCORE / SEARCH_MIN_SCORE_TEAM: vector similarity cut-offs in [0, 1] (default: 0.4 / 0.25)
     - SEARCH_MEANING_MARGIN: Search page, meaning hits must score within this of the best one (default: 0.06)
+    - SEARCH_SEMANTIC_ONLY_MIN / SEARCH_MEANING_SPREAD: when no note contains the query words, the best meaning
+      hit must reach this similarity (default 0.55) and exceed the median candidate by this much (default 0.05)
     - SEARCH_RRF_K: reciprocal-rank-fusion constant for hybrid search (default: 60)
     - BUBLEX_ALLOWED_HOSTS: extra Host names (comma separated) the API accepts besides localhost,
       127.0.0.1 and [::1]; see app/middleware/request_guard.py (BL-001)
@@ -89,6 +91,11 @@ def _env_score(name: str, default: float) -> float:
 SEARCH_MIN_SCORE = _env_score("SEARCH_MIN_SCORE", 0.4)
 SEARCH_MIN_SCORE_TEAM = _env_score("SEARCH_MIN_SCORE_TEAM", 0.25)  # lenient cut-off for "who / team" questions
 SEARCH_MEANING_MARGIN = _env_score("SEARCH_MEANING_MARGIN", 0.06)  # Search page: distance from the best meaning hit
+# Semantic-only answers (no note contains the words): the best similarity must reach this floor AND stand out
+# from the other candidates by SEARCH_MEANING_SPREAD (best minus median of the candidate scores), so
+# gibberish, whose scores are flat, finds nothing. Both are per embedding model: tune via the environment.
+SEARCH_SEMANTIC_ONLY_MIN = _env_score("SEARCH_SEMANTIC_ONLY_MIN", 0.55)
+SEARCH_MEANING_SPREAD = _env_score("SEARCH_MEANING_SPREAD", 0.05)
 SEARCH_RRF_K = int(os.getenv("SEARCH_RRF_K", "60"))  # reciprocal-rank-fusion constant for hybrid search
 
 # Ollama Configuration
