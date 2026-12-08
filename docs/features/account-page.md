@@ -67,6 +67,17 @@ In the Bubble layout, five round buttons next to the account name in the notes l
 
 You can add, edit and remove right there. **Esc** or × goes back to the note's tiles; *Open the account page* opens the full page. A picture you upload here is attached to the open note.
 
+### Timeline
+
+The **Timeline** block lists what happened on the account, newest first and grouped by month: notes and e-mails (when they were created), activities (created, due, completed), opportunities (created, changed, checked), files added to notes and LinkedIn messages. It is built from the data you already have; nothing extra is stored.
+
+1. Open the account page and scroll to **Timeline**.
+2. Click the chips (**Notes**, **E-mails**, **Activities**, **Opportunities**, **Files**, **LinkedIn**) to show only those kinds. **Clear** shows everything again.
+3. Click a month to fold or unfold it. **Show more** loads the next page.
+4. Click a note, e-mail or file to open the note; an activity or opportunity takes you to its block on the page.
+
+Good to know: sensitive notes show their title only, archived records are left out, and the same list exists for one customer contact or one person (API and MCP below).
+
 ### Health
 
 The account's health (good, watch, at risk) shows as a pill on the page and as a colour on Home. You can set the expected contact rhythm, snooze it or set a level by hand.
@@ -92,4 +103,5 @@ Everything about it is on [Account health](account-health.md).
 
 - Brief: `POST /api/accounts/{id}/brief` (`?refresh=1`); MCP `bublex_get_meeting_brief`.
 - Since your last visit: `GET /api/accounts/{id}/changes?since=&limit=`; MCP `bublex_get_account_changes`.
+- Timeline: `GET /api/accounts/{id}/timeline?types=&since=&limit=&cursor=` (also `/customers/{id}/timeline` and `/persons/{id}/timeline`); answer `{items, total, has_more, next_cursor}`; MCP `bublex_get_account_timeline` (one of `account_id`, `customer_id`, `person_id`).
 - Account data: `bublex_get_account`, `bublex_get_account_overview`, `bublex_update_account` (team, contacts, clusters).

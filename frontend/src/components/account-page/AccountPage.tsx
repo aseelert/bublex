@@ -50,6 +50,7 @@ import AccountOverviewCard from './AccountOverviewCard';
 import ImagesCard from './ImagesCard';
 import LinksCard from './LinksCard';
 import NotesCard from './NotesCard';
+import TimelineCard from './TimelineCard';
 import OpportunityPage from '../opportunities/OpportunityPage';
 import { useAccountExportEnabled } from '../account-export';
 import TeamCard from './TeamCard';
@@ -359,6 +360,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
     />
   );
   const notesCard = <NotesCard account={account} onOpenNote={onOpenNote} />;
+  const timelineCard = <TimelineCard account={account} onOpenNote={onOpenNote} onOpenSection={scrollToSection} />;
   const overviewCard = <AccountOverviewCard key={account.id} account={account} />;
   const wikiCard = <WikiCard key={account.id} account={account} />;
   const opportunitiesCard = noOpps ? null : <LinksCard account={account} filter="opportunities" onAccountChange={applyAccount} onError={onError} onOpenOpportunity={embedded ? setOpenOppId : undefined} />;
@@ -548,7 +550,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
           bubbleColumns ? (
             <>
               <div className="bx-board">
-                <div className="bx-b6 bx-stack">{teamCard}{activitiesCard}{notesCard}{otherLinksCard}</div>
+                <div className="bx-b6 bx-stack">{teamCard}{activitiesCard}{notesCard}{timelineCard}{otherLinksCard}</div>
                 <div className="bx-b6 bx-stack">
                   {customersCard}{opportunitiesCard}
                   <ImagesCard images={images} onChanged={loadImages} onError={onError} />
@@ -561,7 +563,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
             <div className="bx-stack">
               {teamCard}{customersCard}{activitiesCard}{opportunitiesCard}{otherLinksCard}
               <ImagesCard images={images} onChanged={loadImages} onError={onError} />
-              {notesCard}{detailsCard}{wikiCard}{exportImportCard}
+              {notesCard}{timelineCard}{detailsCard}{wikiCard}{exportImportCard}
             </div>
           )
         ) : (<>
@@ -569,10 +571,10 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
         {twoColumns ? (
           <div className="grid grid-cols-2 gap-5 items-start">
             <div className="space-y-5 min-w-0">{teamCard}{customersCard}{wikiCard}{detailsCard}{exportImportCard}</div>
-            <div className="space-y-5 min-w-0">{activitiesCard}{notesCard}{linksCard}</div>
+            <div className="space-y-5 min-w-0">{activitiesCard}{notesCard}{timelineCard}{linksCard}</div>
           </div>
         ) : (
-          <div className="space-y-5">{teamCard}{customersCard}{wikiCard}{activitiesCard}{notesCard}{linksCard}{detailsCard}{exportImportCard}</div>
+          <div className="space-y-5">{teamCard}{customersCard}{wikiCard}{activitiesCard}{notesCard}{timelineCard}{linksCard}{detailsCard}{exportImportCard}</div>
         )}
 
         <ImagesCard images={images} onChanged={loadImages} onError={onError} />
