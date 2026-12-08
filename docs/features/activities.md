@@ -59,8 +59,6 @@ Every active filter also shows as a removable chip under the toolbar (owner, acc
 
 ### Calendar
 
-![Activities calendar, week view](../assets/screenshots/activities-calendar.png)
-
 Choose **Calendar** next to List and Board to see the activities by due date. **Week** shows a day per column with a row for whole-day activities and the timed ones in order of start time; **Month** shows the whole month. Use the arrows and **Today** to move. Click an activity to open it. Drag it to another day to change its due date (the time stays); a message offers **Undo**. The calendar uses the same filters as the list. Activities without a due date are not shown; a note under the grid says how many there are.
 
 ### Choosing people (the person picker)

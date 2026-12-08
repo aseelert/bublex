@@ -217,6 +217,7 @@ await shot('activity-quick', 'The activity window: status, owner and due date ch
   await p.locator('[data-testid="activity-quick"]').waitFor();
 });
 await shot('activities-calendar', 'Activities calendar: week view with whole-day and timed activities, filter chips', 'docs/features/activities.md', async (p) => {
+  await go(p, '/activity', 300);
   await p.evaluate(() => { localStorage.setItem('activityCalendarView', 'week'); localStorage.setItem('activityFilters', JSON.stringify({ viewMode: 'calendar', groupBy: 'due', orderBy: 'position', filterStatuses: ['open', 'in_progress'] })); });
   await go(p, '/activity', 1800);
   await p.locator('[data-testid="activity-calendar"]').waitFor();
