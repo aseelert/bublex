@@ -495,3 +495,39 @@ def schedule_note_embedding(note_id: int, db=None) -> bool:
     except Exception:  # noqa: BLE001 - saving a note must not depend on the index
         logger.exception("Could not queue note %s for embedding", note_id)
         return False
+
+
+def requeue_notes(db, note_ids: Iterable[int]) -> int:
+    """Re-index notes whose indexed metadata changed (renamed or deleted account, person or tag,
+    archive flag, personal flag). Flags them pending and queues them; never raises.
+    Returns how many notes were queued."""
+    ids = sorted({int(i) for i in note_ids})
+    if not ids:
+        return 0
+    try:
+        mark_pending(db, ids)
+        embedding_queue.enqueue(ids)
+        return len(ids)
+    except Exception:  # noqa: BLE001 - the edit itself must not fail because of the index
+        logger.exception("Could not queue %s note(s) for re-indexing", len(ids))
+        return 0
+
+
+def note_ids_of_account(db, account_id: int) -> list:
+    from app.models.note import Note
+
+    return [row[0] for row in db.query(Note.id).filter(Note.account_id == account_id).all()]
+
+
+def note_ids_of_person(db, person_id: int) -> list:
+    """Notes the person is assigned to plus all notes of the accounts the person belongs to."""
+    from app.models.note import Note, NoteAssignment
+    from app.models.person import Person
+
+    ids = {row[0] for row in db.query(NoteAssignment.note_id).filter(NoteAssignment.person_id == person_id).all()}
+    person = db.query(Person).filter(Person.id == person_id).first()
+    if person is not None:
+        account_ids = [a.id for a in person.accounts]
+        if account_ids:
+            ids.update(row[0] for row in db.query(Note.id).filter(Note.account_id.in_(account_ids)).all())
+    return sorted(ids)

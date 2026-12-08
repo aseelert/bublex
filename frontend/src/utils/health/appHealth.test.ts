@@ -19,6 +19,8 @@ const healthy: IndexHealth = {
   embedding_model_configured: 'm',
   embedding_models_stored: ['m'],
   embedding_model_mismatch: false,
+  vector_search_paused: false,
+  vector_filters_ready: true,
   stale_model_notes: 0,
   worker: { worker_running: true, queued: 0, retrying: 0, active_note_id: null },
   recent_errors: [],

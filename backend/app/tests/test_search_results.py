@@ -37,7 +37,7 @@ class FakeMilvus:
 
     chunks = []  # (note_id, account_id, text)
 
-    def search(self, query, account_id=None, limit=10, output_fields=None, account_ids=None):
+    def search(self, query, account_id=None, limit=10, output_fields=None, account_ids=None, **_filters):
         words = set(query_terms(query))
         hits = []
         for note_id, account, chunk in FakeMilvus.chunks:

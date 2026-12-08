@@ -111,8 +111,9 @@ export function IndexHealthCard() {
           </div>
           {health.embedding_model_mismatch && (
             <p className="text-xs text-warning">
+              {health.vector_search_paused ? 'Search and chat use keywords only until the reindex is done. ' : ''}
               {health.stale_model_notes} note{health.stale_model_notes === 1 ? ' was' : 's were'} indexed with a different embedding model than the one
-              configured now. Search quality suffers until you reindex all notes.
+              configured now. Run Reindex all; it finishes in the background.
             </p>
           )}
 

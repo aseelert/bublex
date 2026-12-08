@@ -18,6 +18,8 @@ Environment Variables (all optional with defaults):
     - OLLAMA_NUM_CTX: context window in tokens sent with every generate call (default: 16384).
       Without it Ollama uses its small default and silently cuts long prompts from the start.
     - SEARCH_MIN_SCORE / SEARCH_MIN_SCORE_TEAM: vector similarity cut-offs in [0, 1] (default: 0.4 / 0.25)
+    - SEARCH_SCORES_BY_MODEL: JSON, thresholds per embedding model, e.g.
+      {"nomic-embed-text": {"min": 0.5, "team": 0.3, "margin": 0.05}}; models not listed use the values above
     - SEARCH_MEANING_MARGIN: Search page, meaning hits must score within this of the best one (default: 0.06)
     - SEARCH_RRF_K: reciprocal-rank-fusion constant for hybrid search (default: 60)
     - BUBLEX_ALLOWED_HOSTS: extra Host names (comma separated) the API accepts besides localhost,
@@ -89,6 +91,50 @@ def _env_score(name: str, default: float) -> float:
 SEARCH_MIN_SCORE = _env_score("SEARCH_MIN_SCORE", 0.4)
 SEARCH_MIN_SCORE_TEAM = _env_score("SEARCH_MIN_SCORE_TEAM", 0.25)  # lenient cut-off for "who / team" questions
 SEARCH_MEANING_MARGIN = _env_score("SEARCH_MEANING_MARGIN", 0.06)  # Search page: distance from the best meaning hit
+def _scores_by_model() -> dict:
+    """Parse SEARCH_SCORES_BY_MODEL; anything invalid is ignored (the global defaults stay in force)."""
+    raw = os.getenv("SEARCH_SCORES_BY_MODEL")
+    if not raw or not raw.strip():
+        return {}
+    import json
+    import logging
+
+    try:
+        data = json.loads(raw)
+        table = {}
+        for model, values in data.items():
+            row = {}
+            for key in ("min", "team", "margin"):
+                if key in values and 0.0 <= float(values[key]) <= 1.0:
+                    row[key] = float(values[key])
+            table[_model_key(model)] = row
+        return table
+    except Exception as exc:  # noqa: BLE001 - bad JSON must not stop the app
+        logging.getLogger(__name__).warning("Ignoring SEARCH_SCORES_BY_MODEL (%s); using the global thresholds", exc)
+        return {}
+
+
+def _model_key(name: str) -> str:
+    """Model name without registry prefix noise: 'nomic-embed-text:latest' and 'nomic-embed-text' are the same."""
+    name = (name or "").strip().lower()
+    return name[: -len(":latest")] if name.endswith(":latest") else name
+
+
+def score_thresholds(model_name: str = "") -> dict:
+    """Relevance cut-offs for one embedding model: {"min", "team", "margin"}.
+
+    Cosine scores differ between embedding models, so a cut-off tuned for one model is wrong for
+    another. Models without an entry in SEARCH_SCORES_BY_MODEL get the global values
+    (SEARCH_MIN_SCORE, SEARCH_MIN_SCORE_TEAM, SEARCH_MEANING_MARGIN), which are the safe default.
+    """
+    row = _scores_by_model().get(_model_key(model_name), {})
+    return {
+        "min": row.get("min", SEARCH_MIN_SCORE),
+        "team": row.get("team", SEARCH_MIN_SCORE_TEAM),
+        "margin": row.get("margin", SEARCH_MEANING_MARGIN),
+    }
+
+
 SEARCH_RRF_K = int(os.getenv("SEARCH_RRF_K", "60"))  # reciprocal-rank-fusion constant for hybrid search
 
 # Ollama Configuration

@@ -17,10 +17,17 @@ Counts (notes.embedding_status):
     failed     last attempt failed (error kept; retried with backoff, then on next startup)
     unindexed  never tracked (notes that predate background indexing and have no vectors)
 
+Vector search pause: ``vector_search_paused`` is true while old-model vectors are in the index (same
+condition as ``embedding_model_mismatch``). Search and the AI chat then run keyword-only until the reindex
+finishes; the UI shows a banner. ``vector_filters_ready`` is false when the vector collection was built before
+the scalar filter fields (is_archived, is_personal) existed; ``POST /api/index/reindex?scope=all`` recreates the
+collection with them (all vectors are rebuilt in the background, search is keyword-only meanwhile).
+
 Model mismatch: ``embedding_models_stored`` lists the models recorded on indexed notes;
 ``embedding_model_mismatch`` is true when any differs from the configured model, i.e.
 search mixes vectors of different models until "reindex all" is run.
 """
+import logging
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -67,6 +74,8 @@ class IndexHealth(BaseModel):
     embedding_model_configured: str
     embedding_models_stored: List[str]
     embedding_model_mismatch: bool
+    vector_search_paused: bool = False
+    vector_filters_ready: bool = True
     stale_model_notes: int
     worker: WorkerState
     recent_errors: List[IndexErrorEntry]
@@ -115,6 +124,15 @@ def _count(db: Session, *conditions) -> int:
     return db.query(func.count(NoteModel.id)).filter(*conditions).scalar() or 0
 
 
+def _filters_ready() -> bool:
+    try:
+        from app.services.milvus_service import MilvusService
+
+        return MilvusService().has_scalar_filter_fields()
+    except Exception:  # noqa: BLE001 - vector store unavailable: do not alarm about the schema
+        return True
+
+
 @router.get("/index/health", response_model=IndexHealth)
 def get_index_health(db: Session = Depends(get_db)):
     """Counts of indexed/pending/failed/unindexed notes plus embedding-model drift."""
@@ -149,6 +167,8 @@ def get_index_health(db: Session = Depends(get_db)):
         "embedding_model_configured": configured,
         "embedding_models_stored": stored,
         "embedding_model_mismatch": stale > 0,
+        "vector_search_paused": stale > 0,
+        "vector_filters_ready": _filters_ready(),
         "stale_model_notes": stale,
         "worker": embedding_queue.stats(),
         "recent_errors": [{"note_id": r[0], "title": r[1], "error": r[2]} for r in errors],
@@ -196,6 +216,17 @@ def reindex_notes(
     else:
         raise HTTPException(status_code=422, detail="scope must be one of: all, failed, missing")
     ids = [row[0] for row in query.all()]
+    if scope == "all":
+        # A full reindex is the upgrade path for the vector collection: recreate it when it still
+        # lacks the scalar filter fields, so every note is indexed with them.
+        try:
+            from app.services.milvus_service import MilvusService
+
+            milvus = MilvusService()
+            if not milvus.has_scalar_filter_fields():
+                milvus.rebuild_collection()
+        except Exception:  # noqa: BLE001 - the reindex itself still works on the old schema
+            logging.getLogger(__name__).exception("Could not recreate the vector collection")
     if ids:
         mark_pending(db, ids)
         embedding_queue.enqueue(ids)

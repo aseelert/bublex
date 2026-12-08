@@ -295,38 +295,26 @@ def _upsert_note_embedding(note: NoteModel, account: AccountModel):
     opportunities_text = ", ".join(opportunity_links) if opportunity_links else ", ".join(opportunities)
     account_persons_text = ", ".join(account_persons)
     
-    # Build location information - make it more searchable
+    # Language-neutral, short metadata (the embedding service caps every field).
     location_parts = []
     if note.location_visited:
-        location_parts.append("Vor-Ort-Termin: Ja")
-        if note.location_city:
-            location_parts.append(f"Stadt: {note.location_city}")
-            location_parts.append(f"Ort: {note.location_city}")
-            location_parts.append(note.location_city)  # Add city name separately for better searchability
-            if note.location_address:
-                location_parts.append(f"Adresse: {note.location_address}")
-                location_parts.append(f"Anschrift: {note.location_address}")
-                location_parts.append(note.location_address)  # Add address separately for better searchability
-                location_parts.append(f"Meeting fand statt in {note.location_city}, {note.location_address}")
-                location_parts.append(f"Vor-Ort-Termin in {note.location_city} an der Adresse {note.location_address}")
-    location_text = " | ".join(location_parts) if location_parts else ""
-    
-    # Build date information - make it more searchable
+        location_parts.append("on site")
+    if note.location_city:
+        location_parts.append(note.location_city)
+    if note.location_address:
+        location_parts.append(note.location_address)
+    location_text = ", ".join(location_parts)
+
     due_date_text = ""
     if note.due_date:
-        # Format date in multiple ways for better searchability
         due_date_str = str(note.due_date)
-        due_date_text = f"Datum: {due_date_str}"
-        # Also add month and year separately for better matching
+        due_date_text = due_date_str
         try:
             from datetime import datetime
-            date_obj = datetime.strptime(due_date_str, "%Y-%m-%d")
-            month_name = date_obj.strftime("%B")
-            year = date_obj.strftime("%Y")
-            due_date_text = f"{due_date_text} Datum: {month_name} {year} Datum: {year}"
+            due_date_text = f"{due_date_str} ({datetime.strptime(due_date_str, '%Y-%m-%d').strftime('%B %Y')})"
         except Exception:
             pass
-    
+
     # Remove base64 images from content for embedding generation (they're too large and not useful for embeddings)
     # Keep images in stored content, but exclude from embeddings
     content_for_embedding = note.content or ""
@@ -480,6 +468,8 @@ def _upsert_note_embedding(note: NoteModel, account: AccountModel):
             chunks=chunk_payloads,
             created_at=created_at_str,
             updated_at=updated_at_str,
+            is_archived=bool(note.is_archived),
+            is_personal=bool(getattr(account, "is_personal", False)),
         )
         logger.info(f"Successfully completed embedding upsert for note {note.id}")
     except Exception as e:
@@ -1125,6 +1115,7 @@ def archive_note(note_id: int, db: Session = Depends(get_db)):
     )
     db.commit()
     db.refresh(db_note)
+    schedule_note_embedding(note_id, db)  # is_archived is a scalar filter field of the vector index
     
     logger.info(f"Archived note {note_id}")
 
@@ -1165,6 +1156,7 @@ def unarchive_note(note_id: int, db: Session = Depends(get_db)):
     )
     db.commit()
     db.refresh(db_note)
+    schedule_note_embedding(note_id, db)  # is_archived is a scalar filter field of the vector index
     
     logger.info(f"Unarchived note {note_id}")
 

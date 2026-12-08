@@ -105,8 +105,49 @@ def similarity_score(inner_product: float) -> float:
     return max(0.0, min(1.0, float(inner_product)))
 
 
+SCALAR_FILTER_FIELDS = ("is_archived", "is_personal")
+
+
+def build_filter_expr(account_ids=None, is_archived: Optional[bool] = None, is_personal: Optional[bool] = None) -> Optional[str]:
+    """Milvus boolean expression for the scalar filters (None = no filter). Pure, so it can be tested."""
+    parts = []
+    ids = sorted({int(i) for i in (account_ids or [])})
+    if ids:
+        parts.append(f"account_id in [{','.join(str(i) for i in ids)}]")
+    if is_archived is not None:
+        parts.append(f"is_archived == {'true' if is_archived else 'false'}")
+    if is_personal is not None:
+        parts.append(f"is_personal == {'true' if is_personal else 'false'}")
+    return " and ".join(parts) if parts else None
+
+
 class MilvusService:
     """Service for Milvus vector database operations."""
+
+    # True when this class can push is_archived / is_personal into the search expression. The
+    # collection of an older install lacks those fields until the search index is rebuilt; search()
+    # then ignores the filters and the caller keeps filtering afterwards.
+    supports_scalar_filters = True
+
+    @staticmethod
+    def _collection_has_flags(collection) -> bool:
+        names = {field.name for field in collection.schema.fields}
+        return all(name in names for name in SCALAR_FILTER_FIELDS)
+
+    def rebuild_collection(self) -> None:
+        """Drop and recreate the collection with the current schema (all vectors are gone; re-index afterwards)."""
+        collection = self._ensure_collection()
+        collection.drop()
+        self._create_collection()
+
+    def has_scalar_filter_fields(self) -> bool:
+        """True when the active collection has the is_archived / is_personal fields."""
+        try:
+            collection = self._ensure_collection()
+            names = {field.name for field in collection.schema.fields}
+            return all(name in names for name in SCALAR_FILTER_FIELDS)
+        except Exception:  # noqa: BLE001 - unknown: behave as the old schema
+            return False
 
     def __init__(self):
         """Initialize Milvus service."""
@@ -169,6 +210,8 @@ class MilvusService:
             if existing_dim and existing_dim != self.embedding_dimension:
                 collection.drop()
                 return self._create_collection()
+            # is_archived / is_personal are optional: an older collection keeps working without them
+            # (filters are applied after the search) until the index is rebuilt, see rebuild_collection().
             if not required_fields.issubset(schema_fields):
                 collection.drop()
                 return self._create_collection()
@@ -192,6 +235,8 @@ class MilvusService:
             FieldSchema(name="opportunities", dtype=DataType.VARCHAR, max_length=2048),
             FieldSchema(name="created_at", dtype=DataType.VARCHAR, max_length=64),  # ISO format timestamp
             FieldSchema(name="updated_at", dtype=DataType.VARCHAR, max_length=64),  # ISO format timestamp
+            FieldSchema(name="is_archived", dtype=DataType.BOOL),  # scalar filter, see SCALAR_FILTER_FIELDS
+            FieldSchema(name="is_personal", dtype=DataType.BOOL),  # scalar filter (note of a personal account)
             FieldSchema(
                 name="embedding",
                 dtype=DataType.FLOAT_VECTOR,
@@ -235,6 +280,8 @@ class MilvusService:
         opportunities: str = "",
         created_at: str = None,
         updated_at: str = None,
+        is_archived: bool = False,
+        is_personal: bool = False,
     ):
         """
         Insert or update embedding for a note.
@@ -277,8 +324,10 @@ class MilvusService:
             [opportunities],
             [created_timestamp],  # created_at timestamp from SQLite
             [timestamp],  # updated_at timestamp from SQLite
-            [normalize_vector(embedding)],
         ]
+        if self._collection_has_flags(collection):
+            data += [[bool(is_archived)], [bool(is_personal)]]
+        data.append([normalize_vector(embedding)])
 
         collection.insert(data)
         collection.flush()
@@ -290,8 +339,10 @@ class MilvusService:
         chunks: List[dict],
         created_at: str = None,
         updated_at: str = None,
+        is_archived: bool = False,
+        is_personal: bool = False,
     ):
-        """Insert embeddings for multiple chunks of a note."""
+        """Insert embeddings for multiple chunks of a note (is_archived / is_personal: scalar search filters)."""
         import logging
         logger = logging.getLogger(__name__)
         
@@ -336,8 +387,11 @@ class MilvusService:
                 [],  # 10: opportunities
                 [],  # 11: created_at
                 [],  # 12: updated_at
-                [],  # 13: embedding
+                [],  # 13: is_archived (only when the collection has the field)
+                [],  # 14: is_personal (only when the collection has the field)
+                [],  # 15: embedding
             ]
+            has_flags = self._collection_has_flags(collection)
             
             for chunk in chunks:
                 chunk_index = chunk.get("chunk_index", 0)
@@ -366,7 +420,12 @@ class MilvusService:
                 data[10].append(chunk.get("opportunities", ""))
                 data[11].append(created_timestamp)  # created_at timestamp from SQLite
                 data[12].append(timestamp)  # updated_at timestamp from SQLite
-                data[13].append(normalize_vector(embedding))
+                data[13].append(bool(is_archived))
+                data[14].append(bool(is_personal))
+                data[15].append(normalize_vector(embedding))
+
+            if not has_flags:
+                del data[13:15]  # old collection without the scalar filter fields
             
             if not any(data[0]):  # Check if any chunks were added
                 logger.error(f"No valid chunks to insert for note {note_id}")
@@ -458,9 +517,15 @@ class MilvusService:
         limit: int = 10,
         output_fields: Optional[List[str]] = None,
         account_ids: Optional[List[int]] = None,
+        is_archived: Optional[bool] = None,
+        is_personal: Optional[bool] = None,
     ) -> List[dict]:
         """
         Search for similar notes.
+
+        ``is_archived`` / ``is_personal`` are pushed into the Milvus filter expression (so the
+        limit is spent on matching chunks only). A collection built before these fields existed
+        ignores them; callers keep their own filtering as a safety net.
 
         Args:
             query_embedding: Query embedding vector
@@ -481,12 +546,17 @@ class MilvusService:
         if account_id is not None:
             ids.add(int(account_id))
 
-        # Build filter expression (None = all accounts)
-        expr = None
+        # Build filter expression (None = no filter)
+        has_flags = self._collection_has_flags(collection)
+        expr = build_filter_expr(
+            ids,
+            is_archived=is_archived if has_flags else None,
+            is_personal=is_personal if has_flags else None,
+        )
         if ids:
-            expr = f"account_id in [{','.join(str(i) for i in sorted(ids))}]"
             try:
-                count = collection.query(expr=expr, output_fields=["note_id"], limit=1)
+                count_expr = f"account_id in [{','.join(str(i) for i in sorted(ids))}]"
+                count = collection.query(expr=count_expr, output_fields=["note_id"], limit=1)
                 if not count:
                     return []
             except Exception as exc:  # noqa: BLE001 - best effort, but not silent
@@ -942,6 +1012,10 @@ class MilvusService:
             for name in _COLUMNS:
                 default = 0 if name in ("id", "account_id", "note_id", "chunk_index") else ""
                 columns.append([r.get(name) if r.get(name) is not None else default for r in rows])
+            if self._collection_has_flags(collection):
+                # Unknown for copied rows: False never hides a note; the exact filter still runs after the search
+                # and a note is flagged correctly the next time it is indexed.
+                columns += [[False] * len(rows), [False] * len(rows)]
             columns.append([normalize_vector(list(r["embedding"])) for r in rows])
             collection.insert(columns)
             collection.flush()

@@ -62,7 +62,7 @@ class FakeMilvus:
 
     chunks = []  # (note_id, account_id, text)
 
-    def search(self, query_embedding, account_id=None, limit=10, output_fields=None, account_ids=None):
+    def search(self, query_embedding, account_id=None, limit=10, output_fields=None, account_ids=None, **_filters):
         query = normalize_vector(query_embedding)
         hits = []
         for note_id, account, chunk in FakeMilvus.chunks:

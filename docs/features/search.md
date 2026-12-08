@@ -48,6 +48,8 @@ When no note contains your words, a line says so and the closest notes by meanin
 - **Meaning search** only lists notes that are about as close as the best hit. When even the best hit is a weak match (for a word no note uses), at most eight notes are shown. Meaning search works across languages only partly: an English query finds German notes only when they are very close; search the German word to be sure.
 - Meaning search only covers notes that are **indexed** (vectorized). New and changed notes are indexed in the background after saving. Attached files join the index only when you switch on **Vectorize** for them, see [Attachments](attachments.md).
 - If the local AI (Ollama) or the vector store is not running, Hybrid search keeps working on words alone, and Semantic search falls back to full text.
+- **After you change the embedding model**, vectors of the old model cannot be compared with your question. Until **Reindex all** has finished, search and the AI chat use **words only** and a banner above the search field says so. Meaning search comes back by itself when the last note is re-indexed.
+- Renaming or deleting an account, a person or a tag, and archiving a note, queue the affected notes for re-indexing in the background.
 - Archived notes and archived accounts are left out unless you switch on **Include archived**.
 - [Personal accounts](sensitive-notes.md) are left out unless you switch on **Include private** for this page.
 - [Sensitive notes](sensitive-notes.md) are found, but their text is never shown in search: the result says *content hidden* and you open the note to read it.
@@ -82,5 +84,7 @@ POST /api/admin/search/rebuild-fts                          # repair the word in
 | `SEARCH_MIN_SCORE` | `0.4` | Hybrid and semantic search, and AI answers |
 | `SEARCH_MIN_SCORE_TEAM` | `0.25` | Questions about who works on what |
 | `SEARCH_MEANING_MARGIN` | `0.06` | Search page: a meaning hit must be at most this far below the best one |
+
+**Cut-offs per embedding model.** Scores differ from model to model, so a cut-off tuned for one model can be wrong for another. `SEARCH_SCORES_BY_MODEL` holds a JSON object with values per model name (keys `min`, `team`, `margin`); a model that is not listed uses the three values above, which is the safe default. Example: `SEARCH_SCORES_BY_MODEL='{"nomic-embed-text": {"min": 0.5, "margin": 0.05}}'`. Invalid values are ignored.
 
 The defaults suit `mxbai-embed-large`. If relevant notes are missing, lower `SEARCH_MIN_SCORE` in steps of 0.05 or raise `SEARCH_MEANING_MARGIN` (for example to `0.1`); if unrelated notes show up, do the opposite. Restart the backend afterwards.

@@ -88,6 +88,13 @@ embedding model the stored vectors came from, and a warning when that differs fr
 - Failed notes are retried automatically and again at every start.
 - **Reindex failed** retries only failed notes, **Index missing** also covers notes never indexed, **Reindex all**
   rebuilds everything. Run **Reindex all** after you change the embedding model.
+- **While the embedding model has changed and the reindex is not finished**, search and the AI chat use words only
+  (keyword search) instead of comparing old vectors with the new model. A banner on the Search page and the card say so;
+  it disappears when the last note is re-indexed.
+- **Reindex advised after upgrading to this version.** Notes are now split by section (headings and tables stay
+  together) and carry a shorter, language neutral header, and the search index stores two more fields (archived,
+  personal) so filters apply inside the vector search. Old vectors keep working; run **Reindex all** once to get the
+  better chunks and the filters (it also recreates the vector collection with the new fields).
 - In a note's details, *Vectorized* reads **Indexing…** while it waits and **Indexing failed** after a failed attempt.
 
 ## Knowing what the AI is doing
