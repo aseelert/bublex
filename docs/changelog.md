@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.3.0** (2026-12-11, the commit tagged `v2.3.0`).
 
+### Added
+
+- **Goals: completed activities and past notes count too.** Marking an activity as completed checks it against the goals of the year it was done in, the same way a saved note is checked; matches link to the activity. Archived notes are no longer skipped. A new **Check 2026** button on the Goals page checks every note of the year (archived ones too, never sensitive ones) and every completed activity in the background, shows its progress and skips known and dismissed matches. API: `GET /api/action-items/{id}/goals`, `POST /api/action-items/{id}/goals/check`, `POST/GET /api/goal-scan`; achievements carry `activity_id` and `activity_title`. MCP: `bublex_get_note_goals` and `bublex_check_note_goals` take `activity_id`, new `bublex_scan_goals`. Database: migration 0037 (`goal_achievements.action_item_id`, additive). Flags: the existing `goals` and `goal_matching`, no new flag.
+
 ## [2.3.0] - 2026-12-11 (the commit tagged v2.3.0)
 
 ### Release summary

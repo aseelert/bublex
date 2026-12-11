@@ -445,6 +445,10 @@ def create_action_item(action_item: ActionItemCreate, db: Session = Depends(get_
     ]
     assigned_customers_result = list(db_action_item.assigned_customers)
     customer_ids_result = [c.id for c in assigned_customers_result]
+    if db_action_item.status == ActionItemStatus.COMPLETED:  # a done activity may count for a yearly goal
+        from app.services import goal_matching
+
+        goal_matching.schedule_if_goals(db, db_action_item.id, kind="activity")
     return {
         "id": db_action_item.id,
         "account_id": db_action_item.account_id,
@@ -630,6 +634,10 @@ def update_action_item(
     ]
     assigned_customers_result = list(db_action_item.assigned_customers)
     customer_ids_result = [c.id for c in assigned_customers_result]
+    if db_action_item.status == ActionItemStatus.COMPLETED:  # a done activity may count for a yearly goal
+        from app.services import goal_matching
+
+        goal_matching.schedule_if_goals(db, db_action_item.id, kind="activity")
     return {
         "id": db_action_item.id,
         "account_id": db_action_item.account_id,

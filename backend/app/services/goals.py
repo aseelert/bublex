@@ -57,6 +57,8 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
         "achieved_on": _iso(row.achieved_on),
         "note_id": row.note_id,
         "note_title": None,
+        "activity_id": row.action_item_id,
+        "activity_title": None,
         "account_id": None,
         "account_name": None,
         "is_personal": False,
@@ -74,6 +76,17 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
         account = note.account
         out["account_name"] = account.name if account else None
         out["is_personal"] = bool(getattr(account, "is_personal", False))
+    if row.action_item_id:
+        from app.models.action_item import ActionItem
+
+        act = db.get(ActionItem, row.action_item_id)
+        if act is not None:
+            out["activity_title"] = act.title
+            if out["account_id"] is None:
+                out["account_id"] = act.account_id
+                account = act.account if hasattr(act, "account") else None
+                out["account_name"] = account.name if account else None
+                out["is_personal"] = bool(getattr(account, "is_personal", False))
     if goal is not None:
         out["goal_title"] = goal.title
         out["goal_year"] = goal.year
@@ -375,7 +388,7 @@ def update_achievement(db: Session, achievement_id: int, changes: Dict[str, Any]
 
 def delete_achievement(db: Session, achievement_id: int) -> Dict[str, Any]:
     row = get_achievement(db, achievement_id)
-    if row.note_id and row.source == "auto":
+    if (row.note_id or row.action_item_id) and row.source == "auto":
         # keep a dismissed marker so the same note is not found again for this goal on its next save
         row.state = "dismissed"
         row.is_archived = False
@@ -390,6 +403,15 @@ def for_note(db: Session, note_id: int) -> List[Dict[str, Any]]:
     """Confirmed and suggested achievements of a note, with their goal (the "Counts for goal" chips)."""
     rows = (db.query(GoalAchievement, Goal).join(Goal, Goal.id == GoalAchievement.goal_id)
             .filter(GoalAchievement.note_id == note_id, GoalAchievement.state.in_(("confirmed", "suggested")),
+                    GoalAchievement.is_archived.is_(False), Goal.is_archived.is_(False))
+            .order_by(GoalAchievement.state, Goal.position).all())
+    return [achievement_dict(db, a, goal) for a, goal in rows]
+
+
+def for_activity(db: Session, activity_id: int) -> List[Dict[str, Any]]:
+    """Confirmed and suggested achievements found in an activity, with their goal."""
+    rows = (db.query(GoalAchievement, Goal).join(Goal, Goal.id == GoalAchievement.goal_id)
+            .filter(GoalAchievement.action_item_id == activity_id, GoalAchievement.state.in_(("confirmed", "suggested")),
                     GoalAchievement.is_archived.is_(False), Goal.is_archived.is_(False))
             .order_by(GoalAchievement.state, Goal.position).all())
     return [achievement_dict(db, a, goal) for a, goal in rows]

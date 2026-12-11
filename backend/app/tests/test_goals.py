@@ -237,3 +237,50 @@ def test_groups_crud_per_year_new_statuses_and_grouped_export():
         assert g["group_id"] == behav
     finally:
         db.close()
+
+
+def test_completed_activities_archived_notes_and_the_year_check():
+    acc = _account("Harbor Insurance Goal Test")
+    gid = _goal("Run partner workshops", "Four enablement workshops with partners")
+    _goal("Other year workshop", "anything", year=2025)
+    r = client.post("/api/action-items", json={"account_id": acc, "title": "Partner workshop held", "description": "Enablement workshop with two partners", "due_date": "2026-06-10"})
+    assert r.status_code in (200, 201), r.text
+    act = r.json()["id"]
+    yes = lambda *a: {"verdict": "yes", "achievement": "Workshop with two partners held"}
+    score = _scorer({"Run partner workshops": 0.8})
+    db = SessionLocal()
+    try:
+        # an open activity is not checked; once completed it counts
+        assert goal_matching.check_activity(db, act, scorer=score, judge=yes) == []
+    finally:
+        db.close()
+    assert client.put(f"/api/action-items/{act}", json={"status": "completed"}).status_code == 200
+    db = SessionLocal()
+    try:
+        out = goal_matching.check_activity(db, act, scorer=score, judge=yes)
+        assert [(a["goal_id"], a["state"], a["kind"]) for a in out] == [(gid, "confirmed", "activity")]
+        assert goal_matching.check_activity(db, act, scorer=score, judge=yes) == []  # never twice
+    finally:
+        db.close()
+    rows = client.get(f"/api/action-items/{act}/goals").json()["achievements"]
+    assert rows[0]["activity_id"] == act and rows[0]["activity_title"] == "Partner workshop held" and rows[0]["account_id"] == acc
+    # archived notes count too (achievements are often past events)
+    nid = _note(acc, "Workshop recap", "partner workshop notes", date="2026-03-02")
+    assert client.put(f"/api/notes/{nid}/archive").status_code in (200, 204)
+    # the year check finds the archived note and skips what is already known
+    db = SessionLocal()
+    try:
+        items = goal_matching.scan_items(db, 2026)
+        assert ("note", nid) in items and ("activity", act) in items
+    finally:
+        db.close()
+    status = goal_matching.start_scan(2026, scorer=score, judge=yes, background=False)
+    assert status["running"] is False and status["total"] >= 2 and status["error"] is None
+    db = SessionLocal()
+    try:
+        from app.models.goal import GoalAchievement
+        assert db.query(GoalAchievement).filter(GoalAchievement.note_id == nid, GoalAchievement.goal_id == gid).count() == 1
+        assert db.query(GoalAchievement).filter(GoalAchievement.action_item_id == act).count() == 1
+    finally:
+        db.close()
+    assert client.get("/api/goal-scan").json()["year"] == 2026

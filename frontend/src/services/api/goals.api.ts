@@ -14,6 +14,9 @@ export interface GoalAchievement {
   achieved_on: string | null;
   note_id: number | null;
   note_title: string | null;
+  /** The completed activity it was found in (migration 0037). */
+  activity_id?: number | null;
+  activity_title?: string | null;
   account_id: number | null;
   account_name: string | null;
   is_personal: boolean;
@@ -116,3 +119,18 @@ export const getNoteGoals = async (noteId: number): Promise<{ note_id: number; c
   (await apiClient.get(`/notes/${noteId}/goals`)).data;
 export const checkNoteGoals = async (noteId: number): Promise<{ added: { goal_id: number; achievement_id: number; state: AchievementState }[]; achievements: GoalAchievement[] }> =>
   (await apiClient.post(`/notes/${noteId}/goals/check`)).data;
+
+/** Progress of the year check (every note, archived too, and every completed activity of a year). */
+export interface GoalScan {
+  running: boolean;
+  year: number | null;
+  done: number;
+  total: number;
+  added: number;
+  confirmed: number;
+  suggested: number;
+  error: string | null;
+  finished_at: string | null;
+}
+export const startGoalScan = async (year: number): Promise<GoalScan> => (await apiClient.post('/goal-scan', { year })).data;
+export const getGoalScan = async (): Promise<GoalScan> => (await apiClient.get('/goal-scan')).data;

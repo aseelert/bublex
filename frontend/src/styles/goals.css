@@ -26,6 +26,8 @@
 .gl-how{display:flex;align-items:flex-start;gap:8px;margin:0 0 16px;font-size:13px;color:var(--color-text-secondary)}
 .gl-how > svg{width:14px;height:14px;margin-top:2px;color:var(--color-primary);flex:none}
 .gl-how > span{flex:1;min-width:0;line-height:1.5}
+.gl-how > .gl-scan{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:28px;white-space:nowrap}
+.gl-how > .gl-tool{flex:none;white-space:nowrap}
 .gl-model{flex:none}
 .gl-card{background:var(--color-bg-primary);border-radius:18px;box-shadow:0 1px 2px rgba(23,22,42,.05),0 4px 14px rgba(23,22,42,.05);padding:14px 16px;margin-bottom:12px}
 .gl-error{color:var(--color-error,#D7443C)}

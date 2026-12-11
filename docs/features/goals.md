@@ -1,6 +1,6 @@
 # Goals
 
-Write down what you want to reach this year, and let your notes collect the proof. **Goals** keeps your yearly goals with the achievements that count for them. When you save a note, Bublex checks it against this year's goals: a clear match is added as an achievement at once, an unclear one waits for you to decide. At the end of the year you export everything as one document for your review.
+Write down what you want to reach this year, and let your notes collect the proof. **Goals** keeps your yearly goals with the achievements that count for them. When you save a note or complete an activity, Bublex checks it against this year's goals: a clear match is added as an achievement at once, an unclear one waits for you to decide. At the end of the year you export everything as one document for your review.
 
 ![The Goals page: this year's goals in groups and a note to review](../assets/screenshots/goals.png)
 *The Goals page with the example data: goals grouped like a company goal plan, the status counts and a note waiting in To review.*
@@ -47,6 +47,20 @@ Save a note as usual. A few seconds after you stop typing, Bublex compares it wi
 - The achievement gets a one-line text written by the AI, the date of the note and a link back to the note.
 - One note can count for several goals. Editing the note never adds the same achievement twice, and a match you dropped never comes back.
 
+### Achievements from your activities
+
+When you mark an activity as **Completed**, Bublex checks it the same way: its title and description against the goals of the year it was completed in. Open, in-progress and cancelled activities are not checked. A match from an activity shows the activity's name with a link; click it to open the activity.
+
+### Check the whole year
+
+Achievements are often past events. To look through everything you already wrote, click **Check 2026** (the button carries the year you are looking at) next to the line about automatic matching.
+
+1. Bublex checks every note of that year, **archived notes too**, and every completed activity, also archived ones.
+2. The bubbles show how far it is (**Checking 40 of 180**). You can keep working; the check runs in the background.
+3. At the end a message says how many achievements were added and how many wait in **To review**.
+
+Matches you already have, and matches you dismissed, are skipped, so you can run the check again at any time. With a local model it takes some seconds per note.
+
 ### Add, edit and tidy up
 
 - In the opened goal the achievements are listed newest first. **from note** marks the ones that were found in a note; the note title opens it.
@@ -66,7 +80,8 @@ Click **Export 2026** (the year you look at). You get a Markdown file with every
 
 ## Good to know
 
-- **Sensitive notes are never checked**, and their title is never shown on the Goals page.
+- **Sensitive notes are never checked**, also not by **Check 2026**, and their title is never shown on the Goals page.
+- Not every note or activity counts for a goal, and most don't: a customer status call or travel expenses stay without a match.
 - Notes of personal accounts can count for a goal; they carry a lock.
 - The check runs on this computer with your local AI model (Ollama). Choose the model with the model chip on the Goals page (**Goal matching**). Notes and goals in different languages work, because the AI decides, not the wording.
 - Without a reachable AI model, close notes still show up as suggestions, never as added achievements.
@@ -75,6 +90,6 @@ Click **Export 2026** (the year you look at). You get a Markdown file with every
 
 ## For developers and MCP
 
-- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET/POST /api/goal-groups`, `PUT/DELETE /api/goal-groups/{id}`, `POST /api/goal-groups/defaults`, `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`.
-- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals`, `bublex_check_note_goals`, `bublex_export_goals`, `bublex_update_goal_settings`. Groups are managed on the Goals page only (no MCP tools); a goal names its group with `group` in `bublex_create_goal` / `bublex_update_goal`, and a missing group is created in the goal's year.
-- Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035); table `goal_groups` and `goals.group_id` (migration 0036). Statuses: `active` (in progress), `overachieved`, `achieved`, `not_achieved`, `dropped`. Feature flags `goals` and `goal_matching`, both on by default.
+- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET/POST /api/goal-groups`, `PUT/DELETE /api/goal-groups/{id}`, `POST /api/goal-groups/defaults`, `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`, `GET /api/action-items/{id}/goals`, `POST /api/action-items/{id}/goals/check`, `POST /api/goal-scan` (body `{"year": 2026}`, the year check) and `GET /api/goal-scan` (its progress).
+- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals` and `bublex_check_note_goals` (with `note_id` or `activity_id`), `bublex_scan_goals` (`start: true` starts the year check, without it the progress), `bublex_export_goals`, `bublex_update_goal_settings`. Groups are managed on the Goals page only (no MCP tools); a goal names its group with `group` in `bublex_create_goal` / `bublex_update_goal`, and a missing group is created in the goal's year.
+- Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035); table `goal_groups` and `goals.group_id` (migration 0036); `goal_achievements.action_item_id` for achievements from activities (migration 0037). Statuses: `active` (in progress), `overachieved`, `achieved`, `not_achieved`, `dropped`. Feature flags `goals` and `goal_matching`, both on by default.

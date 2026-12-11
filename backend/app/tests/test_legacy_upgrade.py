@@ -332,6 +332,7 @@ def test_goals_tables_are_added_empty_and_idempotent(tmp_path):
     assert {"goal_id", "title", "description", "achieved_on", "note_id", "state", "source", "score", "is_archived"} <= set(schema["goal_achievements"])
     assert {"goal_tool_url", "goal_tool_label"} <= set(schema["user_preferences"])
     assert "group_id" in schema["goals"] and {"year", "name", "position"} <= set(schema["goal_groups"])  # 0036
+    assert "action_item_id" in schema["goal_achievements"]  # 0037
     conn = sqlite3.connect(legacy)
     try:
         assert conn.execute("SELECT count(*) FROM goals").fetchone() == (0,)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText, FolderPlus, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
+  Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText, ListChecks, RefreshCw, FolderPlus, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react';
 import TopNav from '../common/TopNav';
 import AiBubbles from '../common/AiBubbles';
@@ -14,9 +14,9 @@ import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { getJSON, setJSON } from '../../utils/storage';
 import {
   acceptAchievement, archiveAchievement, archiveGoal, createAchievement, createGoal, deleteAchievement, deleteGoal, dismissAchievement,
-  exportGoalsMarkdown, getGoal, getGoals, getGoalSuggestions, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
+  exportGoalsMarkdown, getGoal, getGoals, getGoalScan, getGoalSuggestions, startGoalScan, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
   addDefaultGoalGroups, createGoalGroup, deleteGoalGroup, updateGoalGroup,
-  type Goal, type GoalAchievement, type GoalGroup, type GoalInput,
+  type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalScan,
 } from '../../services/api/goals.api';
 import { ACHIEVEMENT_LIMIT, achievementCopyText, achievementCount, achievementLength, exportFileName, lengthTone, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
 import { useEscapeClose } from '../../hooks/useDialogClose';
@@ -220,7 +220,37 @@ export default function GoalsPage() {
     }
   };
 
-  const openNote = (a: GoalAchievement) => { if (a.note_id && a.account_id) navigate(`/?account=${a.account_id}&note=${a.note_id}`); };
+  const openNote = (a: GoalAchievement) => {
+    if (a.note_id && a.account_id) navigate(`/?account=${a.account_id}&note=${a.note_id}`);
+    else if (a.activity_id) navigate(`/activity?activity=${a.activity_id}`);
+  };
+
+  // The year check: every note (archived too) and completed activity of the year, in the background.
+  const [scan, setScan] = useState<GoalScan | null>(null);
+  const scanning = Boolean(scan?.running);
+  const runScan = async () => {
+    try {
+      setScan(await startGoalScan(year));
+    } catch (err) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      showToast(detail || 'The check could not start.', 'error');
+    }
+  };
+  useEffect(() => {
+    if (!scanning) return undefined;
+    const timer = window.setInterval(async () => {
+      const next = await getGoalScan().catch(() => null);
+      if (!next) return;
+      setScan(next);
+      if (!next.running) {
+        await refresh();
+        showToast(next.error
+          ? 'The check stopped with an error.'
+          : `Checked ${next.total} notes and activities of ${next.year}: ${next.confirmed} added, ${next.suggested} to review.`, next.error ? 'error' : 'success');
+      }
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [scanning]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="min-h-screen gl-page">
@@ -268,15 +298,25 @@ export default function GoalsPage() {
 
         <p className="gl-how">
           <Sparkles aria-hidden="true" />
-          <span>When you save a note, it is checked against the active goals of its year. Clear matches are added here at once, unclear ones wait in <b>To review</b>. Sensitive notes are never checked.</span>
+          <span>When you save a note or complete an activity, it is checked against the active goals of its year. Clear matches are added here at once, unclear ones wait in <b>To review</b>. Sensitive notes are never checked.</span>
           <AiModelPill feature="goal_match" className="gl-model" />
+          {scanning ? (
+            <span className="gl-scan" role="status" data-testid="goal-scan-progress">
+              <AiBubbles label="Checking notes and activities" /> Checking {scan?.done ?? 0} of {scan?.total || '…'}
+            </span>
+          ) : (
+            <button type="button" className="gl-tool gl-sm" onClick={() => void runScan()} data-testid="goal-scan"
+              title={`Check every note (archived ones too) and every completed activity of ${year} once. Known matches and dismissed ones are skipped.`}>
+              <RefreshCw /> Check {year}
+            </button>
+          )}
         </p>
 
         {error && <div className="gl-card gl-error" role="alert">{error}</div>}
 
         {suggestions.length > 0 && (
           <section className="gl-card gl-review" aria-labelledby="gl-review-h" data-testid="goal-suggestions">
-            <header><h2 id="gl-review-h">To review</h2><span className="gl-count">{suggestions.length}</span><small>Notes that might count for a goal</small></header>
+            <header><h2 id="gl-review-h">To review</h2><span className="gl-count">{suggestions.length}</span><small>Notes and activities that might count for a goal</small></header>
             <ul>
               {suggestions.map((s) => (
                 <li key={s.id} className="gl-sugg">
@@ -286,6 +326,7 @@ export default function GoalsPage() {
                     <small>
                       for <em>{s.goal_title}</em>
                       {s.note_title && <> · <button type="button" className="gl-link" onClick={() => openNote(s)}><FileText aria-hidden="true" />{s.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{s.note_title}</button></>}
+                      {!s.note_title && s.activity_title && <> · <button type="button" className="gl-link" onClick={() => openNote(s)}><ListChecks aria-hidden="true" />{s.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{s.activity_title}</button></>}
                       {s.achieved_on && <> · {germanDay(s.achieved_on)}</>}
                     </small>
                   </div>
@@ -557,6 +598,12 @@ function GoalView({ goal, detail, onClose, onStatus, onEdit, onAdd, onArchive, o
                 {a.note_title && (
                   <button type="button" className="gl-link" onClick={() => onOpenNote(a)} title="Open the note">
                     <FileText aria-hidden="true" />{a.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{a.note_title}
+                    {a.account_name && <span className={`gl-acct ${ACCOUNT_NAME_CLASS}`}>· {a.account_name}</span>}
+                  </button>
+                )}
+                {!a.note_title && a.activity_title && (
+                  <button type="button" className="gl-link" onClick={() => onOpenNote(a)} title="Open the activity">
+                    <ListChecks aria-hidden="true" />{a.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{a.activity_title}
                     {a.account_name && <span className={`gl-acct ${ACCOUNT_NAME_CLASS}`}>· {a.account_name}</span>}
                   </button>
                 )}

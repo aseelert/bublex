@@ -7,8 +7,9 @@ in-process queue, a worker thread checks it in its own database session.
 
 How a note is checked (:func:`check_note`):
 
-1. Skip it when the feature flags ``goals`` or ``goal_matching`` are off, the note is sensitive or archived, or there
-   is no active goal of the note's year (the year of the note date, else of its creation).
+1. Skip it when the feature flags ``goals`` or ``goal_matching`` are off, the note is sensitive, or there is no active
+   goal of the note's year (the year of the note date, else of its creation). Archived notes count too (achievements
+   are often past events). Completed activities are checked the same way (year of completion, else due date).
 2. Goals that already have a row for this note (confirmed, suggested or dismissed) are left alone, so editing a note
    never adds a second achievement and a dismissed match never comes back.
 3. Similarity by meaning: the note and every remaining goal are embedded with the local embedding model and compared
@@ -53,8 +54,8 @@ Judge = Callable[[str, str, str], Dict[str, Any]]  # (note text, goal title, goa
 DELAY_SECONDS = 6.0  # autosave writes often: a note is checked once it has been quiet this long
 
 _lock = threading.Lock()
-_due: Dict[int, float] = {}  # note id -> time when it may be checked (pushed back by every new save)
-_running: Set[int] = set()
+_due: Dict[Tuple[str, int], float] = {}  # (kind, id) -> time when it may be checked (pushed back by every new save)
+_running: Set[Tuple[str, int]] = set()
 _worker: Optional[threading.Thread] = None
 
 
@@ -173,67 +174,183 @@ def has_active_goals(db: Session) -> bool:
     return db.query(Goal.id).filter(Goal.status == "active", Goal.is_archived.is_(False)).first() is not None
 
 
+class _Item:
+    """A note or a completed activity, as the matcher sees it."""
+
+    def __init__(self, kind: str, row) -> None:
+        self.kind, self.row, self.id = kind, row, row.id
+        self.title = row.title or ""
+        body = row.content if kind == "note" else row.description
+        self.text = f"{self.title}\n\n{(body or '')[:NOTE_CHARS]}".strip()
+        if kind == "note":
+            self.year = note_year(row)
+            self.day = row.due_date or (row.created_at.date() if row.created_at else date.today())
+        else:
+            done = row.completed_at.date() if row.completed_at else None
+            self.day = done or row.due_date or (row.created_at.date() if row.created_at else date.today())
+            self.year = self.day.year
+        self.link = GoalAchievement.note_id if kind == "note" else GoalAchievement.action_item_id
+
+
+def _load_item(db: Session, kind: str, item_id: int) -> Optional[_Item]:
+    """The item to check, or None when it must not be checked (sensitive note, activity not completed)."""
+    if kind == "note":
+        note = db.get(Note, item_id)
+        if note is None or note.is_sensitive:  # archived notes count too: achievements are often past events
+            return None
+        return _Item("note", note)
+    from app.models.action_item import ActionItem, ActionItemStatus
+
+    item = db.get(ActionItem, item_id)
+    if item is None or item.status != ActionItemStatus.COMPLETED:  # an activity counts once it is done
+        return None
+    return _Item("activity", item)
+
+
 def check_note(db: Session, note_id: int, *, scorer: Optional[Scorer] = None, judge: Optional[Judge] = None) -> List[Dict[str, Any]]:
     """Check one note against the active goals of its year. Returns what was added: [{goal_id, achievement_id, state}]."""
-    note = db.get(Note, note_id)
-    if note is None or note.is_sensitive or note.is_archived or not _enabled(db):
+    return check_item(db, "note", note_id, scorer=scorer, judge=judge)
+
+
+def check_activity(db: Session, activity_id: int, *, scorer: Optional[Scorer] = None, judge: Optional[Judge] = None) -> List[Dict[str, Any]]:
+    """Check one completed activity against the active goals of the year it was done in."""
+    return check_item(db, "activity", activity_id, scorer=scorer, judge=judge)
+
+
+def check_item(db: Session, kind: str, item_id: int, *, scorer: Optional[Scorer] = None, judge: Optional[Judge] = None,
+               commit: bool = True) -> List[Dict[str, Any]]:
+    if not _enabled(db):
         return []
-    goals = (db.query(Goal).filter(Goal.year == note_year(note), Goal.status == "active", Goal.is_archived.is_(False))
+    item = _load_item(db, kind, item_id)
+    if item is None:
+        return []
+    goals = (db.query(Goal).filter(Goal.year == item.year, Goal.status == "active", Goal.is_archived.is_(False))
              .order_by(Goal.position, Goal.id).all())
     if not goals:
         return []
-    known = {gid for (gid,) in db.query(GoalAchievement.goal_id).filter(GoalAchievement.note_id == note.id).all()}
+    known = {gid for (gid,) in db.query(GoalAchievement.goal_id).filter(item.link == item.id).all()}
     goals = [g for g in goals if g.id not in known]
     if not goals:
         return []
-    note_text = f"{note.title}\n\n{(note.content or '')[:NOTE_CHARS]}".strip()
     goal_texts = [f"{g.title}. {g.goal_text or ''}".strip() for g in goals]
-    scores, by_meaning = (scorer or default_scorer)(note_text, goal_texts)
+    scores, by_meaning = (scorer or default_scorer)(item.text, goal_texts)
     ranked = sorted(zip(goals, scores), key=lambda pair: -pair[1])
     added: List[Dict[str, Any]] = []
     for goal, score in ranked[:MAX_CANDIDATES]:
         if not by_meaning:
             if score >= WORD_SUGGEST:
-                added.append(_add(db, goal, note, "suggested", score, None))
+                added.append(_add(db, goal, item, "suggested", score, None))
             continue
         if score < CANDIDATE:
             continue
         try:
-            verdict = (judge or default_judge)(note_text, goal.title, goal.goal_text or "")
+            verdict = (judge or default_judge)(item.text, goal.title, goal.goal_text or "")
         except Exception as exc:  # AI not reachable: only a very close match becomes a suggestion
             logger.info("Goal matching without the AI check: %s", exc)
             if score >= FALLBACK_SUGGEST:
-                added.append(_add(db, goal, note, "suggested", score, None))
+                added.append(_add(db, goal, item, "suggested", score, None))
             continue
         if verdict["verdict"] == "no":
             continue
         state = "confirmed" if verdict["verdict"] == "yes" and score >= CLEAR else "suggested"
-        added.append(_add(db, goal, note, state, score, verdict.get("achievement")))
-    if added:
+        added.append(_add(db, goal, item, state, score, verdict.get("achievement")))
+    if added and commit:
         db.commit()
     return added
 
 
-def _add(db: Session, goal: Goal, note: Note, state: str, score: float, line: Optional[str]) -> Dict[str, Any]:
-    row = GoalAchievement(goal_id=goal.id, note_id=note.id, title=(line or note.title)[:300], state=state, source="auto",
-                          score=float(score), achieved_on=note.due_date or (note.created_at.date() if note.created_at else date.today()))
+def _add(db: Session, goal: Goal, item: "_Item", state: str, score: float, line: Optional[str]) -> Dict[str, Any]:
+    link = {"note_id": item.id} if item.kind == "note" else {"action_item_id": item.id}
+    row = GoalAchievement(goal_id=goal.id, title=(line or item.title)[:500], state=state, source="auto",
+                          score=float(score), achieved_on=item.day, **link)
     db.add(row)
     db.flush()
-    return {"goal_id": goal.id, "goal_title": goal.title, "achievement_id": row.id, "state": state}
+    return {"goal_id": goal.id, "goal_title": goal.title, "achievement_id": row.id, "state": state, "kind": item.kind, "item_id": item.id}
+
+
+# ---------------------------------------------------------------- the year check (past notes and activities)
+
+_scan: Dict[str, Any] = {"running": False, "year": None, "done": 0, "total": 0, "added": 0, "confirmed": 0, "suggested": 0,
+                         "error": None, "finished_at": None}
+
+
+def scan_items(db: Session, year: int) -> List[Tuple[str, int]]:
+    """Every note (archived too, not sensitive) and every completed activity of ``year``."""
+    from sqlalchemy import extract, func, or_
+
+    from app.models.action_item import ActionItem, ActionItemStatus
+
+    notes = [("note", nid) for (nid,) in db.query(Note.id).filter(
+        Note.is_sensitive.is_(False),
+        or_(extract("year", Note.due_date) == year, (Note.due_date.is_(None)) & (extract("year", Note.created_at) == year)),
+    ).order_by(Note.id).all()]
+    day = func.coalesce(func.date(ActionItem.completed_at), ActionItem.due_date, func.date(ActionItem.created_at))
+    acts = [("activity", aid) for (aid,) in db.query(ActionItem.id).filter(
+        ActionItem.status == ActionItemStatus.COMPLETED, func.strftime("%Y", day) == str(year)).order_by(ActionItem.id).all()]
+    return notes + acts
+
+
+def scan_status() -> Dict[str, Any]:
+    with _lock:
+        return dict(_scan)
+
+
+def start_scan(year: int, *, scorer: Optional[Scorer] = None, judge: Optional[Judge] = None, background: bool = True) -> Dict[str, Any]:
+    """Check every past note and completed activity of ``year`` (once per goal; known matches are skipped)."""
+    with _lock:
+        if _scan["running"]:
+            return dict(_scan)
+        _scan.update(running=True, year=year, done=0, total=0, added=0, confirmed=0, suggested=0, error=None, finished_at=None)
+
+    def work() -> None:
+        from app.database import SessionLocal
+
+        db = SessionLocal()
+        try:
+            items = scan_items(db, year)
+            with _lock:
+                _scan["total"] = len(items)
+            for kind, item_id in items:
+                try:
+                    out = check_item(db, kind, item_id, scorer=scorer, judge=judge)
+                except Exception:  # one item must not stop the check
+                    logger.exception("Goal check failed for %s %s", kind, item_id)
+                    db.rollback()
+                    out = []
+                with _lock:
+                    _scan["done"] += 1
+                    _scan["added"] += len(out)
+                    _scan["confirmed"] += sum(1 for a in out if a["state"] == "confirmed")
+                    _scan["suggested"] += sum(1 for a in out if a["state"] == "suggested")
+        except Exception as exc:
+            logger.exception("Goal year check failed")
+            with _lock:
+                _scan["error"] = str(exc)
+        finally:
+            db.close()
+            with _lock:
+                _scan["running"] = False
+                _scan["finished_at"] = __import__("datetime").datetime.utcnow().isoformat()
+
+    if background:
+        threading.Thread(target=work, name="goal-year-check", daemon=True).start()
+        return scan_status()
+    work()
+    return scan_status()
 
 
 # ---------------------------------------------------------------- background queue
 
-def schedule(note_id: int, delay: Optional[float] = None) -> None:
-    """Check ``note_id`` in the background once it has been quiet for ``DELAY_SECONDS`` (each save pushes it back)."""
+def schedule(note_id: int, delay: Optional[float] = None, kind: str = "note") -> None:
+    """Check an item in the background once it has been quiet for ``DELAY_SECONDS`` (each save pushes it back)."""
     with _lock:
-        _due[note_id] = time.monotonic() + (DELAY_SECONDS if delay is None else delay)
+        _due[(kind, note_id)] = time.monotonic() + (DELAY_SECONDS if delay is None else delay)
         _ensure_worker()
 
 
-def is_checking(note_id: int) -> bool:
+def is_checking(note_id: int, kind: str = "note") -> bool:
     with _lock:
-        return note_id in _due or note_id in _running
+        return (kind, note_id) in _due or (kind, note_id) in _running
 
 
 def _ensure_worker() -> None:
@@ -250,32 +367,32 @@ def _run() -> None:
         with _lock:
             if not _due:
                 return
-            note_id, when = min(_due.items(), key=lambda kv: kv[1])
+            key, when = min(_due.items(), key=lambda kv: kv[1])
             wait = when - time.monotonic()
             if wait <= 0:
-                del _due[note_id]
-                _running.add(note_id)
+                del _due[key]
+                _running.add(key)
         if wait > 0:
             time.sleep(min(wait, 1.0))
             continue
         db = SessionLocal()
         try:
-            check_note(db, note_id)
-        except Exception:  # never let one note stop the worker
-            logger.exception("Goal matching failed for note %s", note_id)
+            check_item(db, key[0], key[1])
+        except Exception:  # never let one item stop the worker
+            logger.exception("Goal matching failed for %s %s", *key)
             db.rollback()
         finally:
             db.close()
             with _lock:
-                _running.discard(note_id)
+                _running.discard(key)
 
 
-def schedule_if_goals(db: Session, note_id: int) -> bool:
-    """Called by the notes API after a save: queue the note only when an active goal exists and the flags are on."""
+def schedule_if_goals(db: Session, note_id: int, kind: str = "note") -> bool:
+    """Called after a note is saved or an activity is completed: queue it only when an active goal exists and the flags are on."""
     try:
         if has_active_goals(db) and _enabled(db):
-            schedule(note_id)
+            schedule(note_id, kind=kind)
             return True
-    except Exception:  # a goals problem must never break saving a note
-        logger.exception("Could not schedule goal matching for note %s", note_id)
+    except Exception:  # a goals problem must never break saving
+        logger.exception("Could not schedule goal matching for %s %s", kind, note_id)
     return False
