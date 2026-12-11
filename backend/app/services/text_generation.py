@@ -51,6 +51,7 @@ FEATURES: Dict[str, Dict[str, str]] = {
     "account_brief": {"label": "Account brief", "description": "One-page brief before a meeting: situation, questions to ask and watch-outs."},
     "meeting_summary": {"label": "Meeting minutes", "description": "Minutes (summary, decisions, next steps) written from a recorded and transcribed meeting."},
     "prompt_critique": {"label": "Prompt critique", "description": "Reviews a prompt in the prompt editor."},
+    "goal_match": {"label": "Goal matching", "description": "Checks whether a saved note counts for one of your yearly goals and writes the achievement line."},
 }
 
 

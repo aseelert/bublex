@@ -7,9 +7,19 @@ Captures Python logger output and streams it via SSE for real-time monitoring.
 import json
 import asyncio
 import logging
+import re
 from typing import List, Any
 from datetime import datetime
 from collections import deque
+
+# Query strings of logged URLs (access log, HTTP client) can hold search words or note text: the log view (an API
+# endpoint too) shows the path only, "/api/search?…".
+_QUERY = re.compile(r"(/[^\s?\"']*)\?[^\s\"']*=[^\s\"']*")
+
+
+def redact_urls(message: str) -> str:
+    return _QUERY.sub(r"\1?…", message)
+
 
 # Store recent log messages (last 1000)
 LOG_MESSAGES: deque = deque(maxlen=1000)
@@ -28,7 +38,7 @@ class LogStreamHandler(logging.Handler):
                 "timestamp": datetime.utcnow().isoformat(),
                 "level": record.levelname,
                 "logger": record.name,
-                "message": self.format(record),
+                "message": redact_urls(self.format(record)),
                 "module": record.module,
                 "funcName": record.funcName,
                 "lineno": record.lineno,

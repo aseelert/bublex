@@ -35,6 +35,7 @@ COVERED = {
     "note-links": ("note_link", ("list", "create", "delete")),
     "note-templates": ("note_template", CRUD),
     "saved-views": ("saved_view", CRUD),
+    "goals": ("goal", CRUD),
 }
 # Covered by a differently named read tool.
 SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history", "merge": "merge_records", "data-export": "export_data", "import": "import_csv"}
@@ -181,3 +182,14 @@ def test_every_list_tool_uses_the_common_envelope_and_is_annotated():
 
 def test_bulk_tools_exist():
     assert {"bulk_update_notes", "bulk_update_action_items"} <= TOOLS
+
+
+def test_every_goal_endpoint_has_a_tool():
+    from app.api import mcp_goals as mg
+
+    routes = {f"{m} {r.path.removeprefix('/api')}" for r in app.routes if "goals" in (getattr(r, "tags", None) or [])
+              for m in getattr(r, "methods", set()) - {"HEAD", "OPTIONS"}}
+    assert len(routes) >= 18
+    missing = routes - set(mg.ENDPOINT_TOOLS)
+    assert not missing, f"goal endpoints without an MCP tool: {sorted(missing)}"
+    assert {t.removeprefix("bublex_") for t in mg.ENDPOINT_TOOLS.values()} <= TOOLS

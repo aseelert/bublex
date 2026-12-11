@@ -495,6 +495,43 @@ for entry in people_data.ARCHIVED_ACCOUNTS:
     call("POST", f"/accounts/{accounts[entry[0]]}/archive")
 call("POST", f"/clusters/{cluster_ids[people_data.ARCHIVED_CLUSTER[0]]}/archive")
 
+# yearly goals with achievements (Goals page): some from notes, some by hand, one suggestion to review
+goal_rows = 0
+goal_year = TODAY.year
+
+
+def goal(title, text, yr=goal_year, status="active"):
+    return call("POST", "/goals", {"title": title, "goal_text": text, "year": yr, "status": status}, soft=True)
+
+
+def achieve(g, title=None, note=None, when=None, description=None):
+    global goal_rows
+    if not g:
+        return None
+    body = {"title": title, "description": description, "achieved_on": when, "note_id": note}
+    row = call("POST", f"/goals/{g['id']}/achievements", {k: v for k, v in body.items() if v}, soft=True)
+    goal_rows += 1 if row else 0
+    return row
+
+
+refs = goal("Win two reference customers", "Two customers agree to be a public reference for the data platform after a successful pilot or proof of concept.")
+achieve(refs, "Evergreen Bank pilot accepted, reference talk agreed", first_note("Evergreen Bank", "poc"))
+achieve(refs, "Harbor Insurance proof of concept readout: 4x faster claims analytics", first_note("Harbor Insurance", "poc"))
+talks = goal("Speak at two industry events", "Talks, workshops or panels at user groups and conferences about data platforms and streaming.")
+achieve(talks, "Talk at the data platform user group in Hamburg", when=day(-120), description="40 people, two follow-up meetings from it.")
+stream = goal("Grow the event streaming pipeline", "New opportunities for event streaming in energy and logistics accounts.")
+achieve(stream, "Brook Event Bus demo at Bluefield Energy", first_note("Bluefield Energy", "demo"))
+maybe = achieve(stream, None, first_note("Northwind Logistics", "demo") or first_note("Delta Freight", "demo"))
+if maybe:
+    call("PUT", f"/goal-achievements/{maybe['id']}", {"state": "suggested"}, soft=True)
+goal("Finish the cloud architect certification", "Pass the professional cloud architect exam.")
+partner_goal = goal("Build the partner network", "Two delivery partners with a joint offering.", yr=goal_year - 1, status="achieved")
+achieve(partner_goal, "Joint offering with the integration partner published", when=f"{goal_year - 1}-10-14")
+spanish = goal("Learn Spanish for the Madrid account", "Hold a short meeting in Spanish.", status="dropped")
+if spanish:
+    call("POST", f"/goals/{spanish['id']}/archive", soft=True)
+counts["goal achievements"] = goal_rows
+
 # a few opportunities checked today (the pipeline review shows "checked today")
 for opp in call("GET", "/opportunities?stage=closing") or []:
     call("POST", f"/opportunities/{opp['id']}/checked", {}, soft=True)

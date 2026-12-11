@@ -42,6 +42,7 @@ import { clearActiveNote, setActiveNote } from '../../utils/agent/activeNote';
 import { pdfFileName } from '../../utils/notePdf/blocks';
 import { showToast } from '../common/Toast';
 import PanelErrorBoundary from '../common/PanelErrorBoundary';
+import NoteGoalChips from '../goals/NoteGoalChips';
 
 // Note-type taxonomy. Legacy 'online' value maps to 'customer';
 // 'onsite' (On-site Customer) is its own type and shows LOCATION.
@@ -769,6 +770,8 @@ function NoteContentPanel({
             </div>
           );
         })()}
+        {/* Yearly goals this note counts for (and the check that runs after a save) */}
+        <NoteGoalChips noteId={note.id} version={note.updated_at} />
         {/* Running indicator. Same classes as the summary box below on purpose: the Bento
             layout hides that box (the summary tile shows its own bubbles instead). */}
         {isSummarizing && !summary && (

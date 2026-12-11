@@ -47,6 +47,7 @@ from app.services import webhooks
 from app.api.mcp_personal_sources import PERSONAL_SOURCES_HANDLERS, PERSONAL_SOURCES_TOOLS
 from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
 from app.api.mcp_webhooks import WEBHOOK_HANDLERS, WEBHOOK_TOOLS
+from app.api.mcp_goals import GOAL_HANDLERS, GOAL_TOOLS
 from app.api.opportunities import purge_account_refs, purge_action_item_refs, purge_note_refs
 from app.api.mcp_overview import (
     OVERVIEW_HANDLERS,
@@ -1606,6 +1607,9 @@ TOOLS.extend(LINKEDIN_TOOLS)
 TOOL_HANDLERS.update(LINKEDIN_HANDLERS)
 TOOLS.extend(WEBHOOK_TOOLS)
 TOOL_HANDLERS.update(WEBHOOK_HANDLERS)
+# Yearly goals and their achievements (flag goals).
+TOOLS.extend(GOAL_TOOLS)
+TOOL_HANDLERS.update(GOAL_HANDLERS)
 
 MAX_BATCH = 50
 

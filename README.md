@@ -43,6 +43,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Find something you wrote | **Search**: by keyword or by meaning, filtered by account and tag | [Search](docs/features/search.md) |
 | Ask the assistant to look something up or prepare a note | **My AI Bubbler**: confirm every change before it is saved | [My AI Bubbler](docs/features/agent-chat.md) |
 | Prepare a status for your manager | **Manager report** and **Week in review** | [Manager report](docs/features/manager-report.md) |
+| Keep your yearly goals documented | **Goals**: notes you save are matched to your goals, achievements collect themselves | [Goals](docs/features/goals.md) |
 | See trends and which account needs care | **Statistics**, **Products heatmap**, **Account health** | [Account health](docs/features/account-health.md) |
 | Keep something private on screen | **Sensitive notes**, personal accounts, mask account names | [Privacy on screen](docs/features/sensitive-notes.md) |
 | Hand over an account | **Export and import** one account as a file, optionally encrypted | [Account export and import](docs/features/account-export-import.md) |

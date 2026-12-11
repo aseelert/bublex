@@ -125,6 +125,7 @@ nav:
       - Manager report: features/manager-report.md
       - Week in review: features/week-in-review.md
       - Statistics: features/statistics.md
+      - Goals: features/goals.md
       - Products heatmap: features/products-heatmap.md
       - Account health: features/account-health.md
   - Integrations:

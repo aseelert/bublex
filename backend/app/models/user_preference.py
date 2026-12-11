@@ -49,6 +49,8 @@ class UserPreference(Base):
     only_accounts_with_notes = Column(Boolean, default=False, nullable=False)
     hide_personal_accounts = Column(Boolean, default=False, nullable=False, server_default="0")  # migration 0030
     selected_chat_model = Column(String(100), nullable=True)  # User's preferred AI chat model
+    goal_tool_url = Column(String(2000), nullable=True)  # Goals page: link to the company goal tool (migration 0035)
+    goal_tool_label = Column(String(100), nullable=True)  # its name, e.g. "SAP SuccessFactors"
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 

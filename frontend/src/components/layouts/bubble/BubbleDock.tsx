@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRovingTabindex } from '../../../hooks/useRovingTabindex';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  BookOpen, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3,
+  BookOpen, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3, Trophy
 } from 'lucide-react';
 import BubbleMark from './BubbleMark';
 import { appStorage } from '../../../utils/storage';
@@ -42,6 +42,7 @@ interface Props {
   showActivitiesBadge: boolean;
   presalesLoopEnabled: boolean;
   linkedInEnabled: boolean;
+  goalsEnabled?: boolean;
   wikiEnabled: boolean;
   /** The tools that open popups: AI activity chip, filters, layout + light/dark, notifications. */
   tools: ReactNode;
@@ -99,6 +100,7 @@ export default function BubbleDock(p: Props) {
     { to: '/search', label: 'Search', icon: <Search /> },
     { to: '/manager-report', label: 'Manager report', icon: <FileText /> },
     { to: '/statistics', label: 'Statistics', icon: <BarChart3 /> },
+    { to: '/goals', label: 'Goals', icon: <Trophy />, show: p.goalsEnabled !== false, tip: 'Goals: this year\'s goals and what counts for them' },
     { to: '/wiki', label: 'Wiki', icon: <BookOpen />, show: p.wikiEnabled },
     { to: '/presales-loop', label: 'PreSales Loop', icon: <Repeat2 />, show: p.presalesLoopEnabled },
     { to: '/linkedin', label: 'LinkedIn outreach', icon: <Linkedin />, show: p.linkedInEnabled },

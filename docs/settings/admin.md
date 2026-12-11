@@ -115,6 +115,8 @@ the backend refuses the matching requests (`403`) while a feature is off. The li
 | **Calendar (ICS)** (`calendar_ics`) | On | Calendar downloads, the feed and importing invitations. See [Calendar](../features/calendar.md). |
 | **Voice notes** (`voice_notes`) | Off | Local recording and transcription. See [Voice notes](../features/voice-notes.md). |
 | **LinkedIn outreach** (`linkedin_outreach`) | On | LinkedIn contacts and message drafts. See [LinkedIn](../features/linkedin-outreach.md). |
+| **Goals** (`goals`) | On | The Goals page: yearly goals with their achievements, archive, restore and export. See [Goals](../features/goals.md). |
+| **Goals from notes** (`goal_matching`) | On | Checks each saved note against this year's active goals with the local AI: clear matches are added (with Undo), unclear ones wait in *To review*. Sensitive notes are never checked. |
 | **Outgoing webhooks** (`webhooks`) | Off | Calls a URL when a note is created, an activity is completed or an opportunity changes stage. See [Webhooks](../features/webhooks.md). |
 | **Agent chat** (`agent_chat`) | Off | My AI Bubbler on every page. See [My AI Bubbler](../features/agent-chat.md). |
 | **External models for AI features** (`ai_external_features`) | Off | Lets each AI feature run on Claude, an OpenAI-compatible server or Bob Shell instead of the local Ollama. The text of that feature is then sent to the provider. |

@@ -1,7 +1,7 @@
 import os
 import sys
 import tempfile
-from datetime import date
+from datetime import date, timedelta
 
 _DB_PATH = os.path.join(tempfile.gettempdir(), "bublex_promises.db")
 if os.path.exists(_DB_PATH):
@@ -83,9 +83,11 @@ def test_deterministic_parsing_without_model(monkeypatch):
 
 def test_model_merge_dedupe_and_existing_activity(monkeypatch):
     account, person, customer, note = _setup()
+    # due dates in the future: a date in the past is dropped (the test used fixed December dates that are now past)
+    later, soon = (date.today() + timedelta(days=20)).isoformat(), (date.today() + timedelta(days=10)).isoformat()
     reply = (
-        'Hier:\n[{"text": "Architektur-Entwurf senden", "owner_side": "ours", "owner_name": "Pat Owner", "due_date": "2026-12-15", "source_quote": "x"},'
-        '{"text": "Preisliste nachreichen", "owner_side": "customer", "owner_name": "Chris", "due_date": "2026-12-09", "source_quote": "schickt Preise"},'
+        'Hier:\n[{"text": "Architektur-Entwurf senden", "owner_side": "ours", "owner_name": "Pat Owner", "due_date": "' + later + '", "source_quote": "x"},'
+        '{"text": "Preisliste nachreichen", "owner_side": "customer", "owner_name": "Chris", "due_date": "' + soon + '", "source_quote": "schickt Preise"},'
         '{"text": "Termin fuer Workshop finden", "owner_side": "ours", "owner_name": null, "due_date": null, "source_quote": "y"}]'
     )
     _fake_model(monkeypatch, reply)
@@ -100,7 +102,7 @@ def test_model_merge_dedupe_and_existing_activity(monkeypatch):
     assert sum("Architektur" in t for t in texts) == 1  # deduped against the checkbox
     assert sum("Workshop" in t for t in texts) == 1
     price = next(p for p in data["promises"] if p["text"] == "Preisliste nachreichen")
-    assert price["owner_side"] == "customer" and price["customer_id"] == customer["id"] and price["due_date"] == "2026-12-09"
+    assert price["owner_side"] == "customer" and price["customer_id"] == customer["id"] and price["due_date"] == soon
 
 
 def test_model_failure_keeps_deterministic_result(monkeypatch):

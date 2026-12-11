@@ -828,6 +828,10 @@ def create_note(account_id: int, note: NoteCreate, db: Session = Depends(get_db)
         schedule_note_embedding(db_note.id, db)
     else:
         logger.warning(f"Account not found for note {db_note.id}, skipping embedding creation")
+    # Yearly goals: does the new note count for one? (background, only when active goals exist)
+    from app.services import goal_matching
+
+    goal_matching.schedule_if_goals(db, db_note.id)
 
     return {
         "id": db_note.id,
@@ -999,6 +1003,9 @@ def update_note(note_id: int, note_update: NoteUpdate, db: Session = Depends(get
         schedule_note_embedding(note_id, db)
     else:
         logger.warning(f"Account not found for note {note_id}, skipping embedding update")
+    from app.services import goal_matching
+
+    goal_matching.schedule_if_goals(db, note_id)
 
     return {
         "id": db_note.id,
