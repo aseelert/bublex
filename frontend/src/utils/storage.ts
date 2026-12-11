@@ -73,6 +73,8 @@ export const REGISTRY = {
   } as KeyDef,
   notesDateCollapsed: view,
   notesStacksOpen: view,
+  // Goals page: which goals are opened
+  goalsOpen: view,
   noteInsightsRail: view,
   'bublex.dependencyViewer.view': view,
   // Layout and appearance

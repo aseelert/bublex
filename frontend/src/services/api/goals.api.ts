@@ -1,0 +1,95 @@
+/**
+ * Goals API: yearly goals and the achievements that count for them (backend app/api/goals.py).
+ */
+import { apiClient } from './client';
+
+export type GoalStatus = 'active' | 'achieved' | 'dropped';
+export type AchievementState = 'confirmed' | 'suggested' | 'dismissed';
+
+export interface GoalAchievement {
+  id: number;
+  goal_id: number;
+  title: string;
+  description: string | null;
+  achieved_on: string | null;
+  note_id: number | null;
+  note_title: string | null;
+  account_id: number | null;
+  account_name: string | null;
+  is_personal: boolean;
+  state: AchievementState;
+  source: 'manual' | 'auto' | 'mcp';
+  score: number | null;
+  is_archived: boolean;
+  archived_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  goal_title?: string;
+  goal_year?: number;
+}
+
+export interface Goal {
+  id: number;
+  title: string;
+  goal_text: string | null;
+  year: number;
+  status: GoalStatus;
+  position: number;
+  is_archived: boolean;
+  archived_at: string | null;
+  achievement_count: number;
+  suggestion_count: number;
+  last_achieved_on: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  achievements?: GoalAchievement[];
+  suggestions?: GoalAchievement[];
+}
+
+export interface GoalInput {
+  title?: string;
+  goal_text?: string | null;
+  year?: number;
+  status?: GoalStatus;
+  position?: number;
+  is_archived?: boolean;
+}
+
+export interface AchievementInput {
+  title?: string;
+  description?: string | null;
+  achieved_on?: string | null;
+  note_id?: number | null;
+  goal_id?: number;
+  state?: AchievementState;
+  is_archived?: boolean;
+}
+
+export const getGoals = async (params: { year?: number; include_archived?: boolean } = {}): Promise<{ goals: Goal[]; years: number[]; suggestion_count: number }> =>
+  (await apiClient.get('/goals', { params })).data;
+export const getGoal = async (id: number, includeArchived = false): Promise<Goal> =>
+  (await apiClient.get(`/goals/${id}`, { params: includeArchived ? { include_archived: true } : {} })).data;
+export const createGoal = async (body: GoalInput): Promise<Goal> => (await apiClient.post('/goals', body)).data;
+export const updateGoal = async (id: number, body: GoalInput): Promise<Goal> => (await apiClient.put(`/goals/${id}`, body)).data;
+export const deleteGoal = async (id: number): Promise<void> => { await apiClient.delete(`/goals/${id}`); };
+export const archiveGoal = async (id: number): Promise<Goal> => (await apiClient.post(`/goals/${id}/archive`)).data;
+export const restoreGoal = async (id: number): Promise<Goal> => (await apiClient.post(`/goals/${id}/restore`)).data;
+export const getGoalSuggestions = async (year?: number): Promise<GoalAchievement[]> =>
+  (await apiClient.get('/goals/suggestions', { params: year ? { year } : {} })).data.suggestions;
+export const exportGoalsMarkdown = async (year: number, includeArchived = false): Promise<string> =>
+  (await apiClient.get('/goals/export', { params: { year, include_archived: includeArchived || undefined }, responseType: 'text' })).data;
+
+export const createAchievement = async (goalId: number, body: AchievementInput): Promise<GoalAchievement> =>
+  (await apiClient.post(`/goals/${goalId}/achievements`, body)).data;
+export const updateAchievement = async (id: number, body: AchievementInput): Promise<GoalAchievement> =>
+  (await apiClient.put(`/goal-achievements/${id}`, body)).data;
+export const deleteAchievement = async (id: number): Promise<void> => { await apiClient.delete(`/goal-achievements/${id}`); };
+export const acceptAchievement = async (id: number): Promise<GoalAchievement> => (await apiClient.post(`/goal-achievements/${id}/accept`)).data;
+export const dismissAchievement = async (id: number): Promise<GoalAchievement> => (await apiClient.post(`/goal-achievements/${id}/dismiss`)).data;
+export const archiveAchievement = async (id: number): Promise<GoalAchievement> => (await apiClient.post(`/goal-achievements/${id}/archive`)).data;
+export const restoreAchievement = async (id: number): Promise<GoalAchievement> => (await apiClient.post(`/goal-achievements/${id}/restore`)).data;
+
+export const getNoteGoals = async (noteId: number): Promise<{ note_id: number; checking: boolean; achievements: GoalAchievement[] }> =>
+  (await apiClient.get(`/notes/${noteId}/goals`)).data;
+export const checkNoteGoals = async (noteId: number): Promise<{ added: { goal_id: number; achievement_id: number; state: AchievementState }[]; achievements: GoalAchievement[] }> =>
+  (await apiClient.post(`/notes/${noteId}/goals/check`)).data;

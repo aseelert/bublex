@@ -249,6 +249,22 @@ FEATURES: List[Feature] = [
         issue="promises-tracker",
     ),
     Feature(
+        key="goals",
+        label="Goals",
+        description="Yearly goals with their achievements (the Goals page in the dock): add goals per year, record achievements by hand or from notes, archive, restore and export a year as Markdown.",
+        default=True,
+        requires_db=True,
+        issue="goals",
+    ),
+    Feature(
+        key="goal_matching",
+        label="Goals from notes",
+        description="When a note is saved, check it against this year's active goals with the local AI. A clear match is added as an achievement at once (with Undo), an unclear one waits as a suggestion. Sensitive notes are never checked. Needs \"Goals\".",
+        default=True,
+        requires_db=True,
+        issue="goals",
+    ),
+    Feature(
         key="webhooks",
         label="Outgoing webhooks",
         description="Call a URL when a note is created, an activity is completed or the stage of an opportunity changes (Settings → Webhooks). The call carries ids and titles only, never note text, and is signed with a secret (HMAC-SHA256). Local addresses are normal; a webhook to an address on the internet is marked and sends event data off this computer. While off, nothing is sent; the saved webhooks are kept.",

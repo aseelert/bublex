@@ -67,6 +67,7 @@ const ManagerReportPage = lazy(() => import('./components/manager-report/Manager
 const PresalesLoopPage = lazy(() => import('./components/personal-sources/PresalesLoopPage'));
 const WikiPage = lazy(() => import('./components/personal-sources/WikiPage'));
 const StatisticsPage = lazy(() => import('./components/statistics/StatisticsPage'));
+const GoalsPage = lazy(() => import('./components/goals/GoalsPage'));
 // Legacy components - kept for reference
 // import AccountList from './components/accounts/AccountList';
 
@@ -100,6 +101,7 @@ function PageRoutes({ location }: { location: Location }) {
       <Route path="/products" element={<Navigate replace to="/settings?section=products" />} />
       <Route path="/search" element={<PanelErrorBoundary panel="search"><SearchView /></PanelErrorBoundary>} />
       <Route path="/statistics" element={<StatisticsPage />} />
+      <Route path="/goals" element={<GoalsPage />} />
       <Route path="/manager-report" element={<ManagerReportPage />} />
       <Route path="/presales-loop" element={<PresalesLoopPage />} />
       <Route path="/wiki" element={<WikiPage />} />

@@ -1,0 +1,202 @@
+"""
+Goals API
+=========
+
+Yearly goals and the achievements that count for them (feature flag ``goals``; matching notes needs ``goal_matching``).
+
+Endpoints:
+    GET    /api/goals                          goals of a year (``year``, ``include_archived``, ``status``), with ``years``
+                                               that have goals and the open ``suggestion_count``
+    POST   /api/goals                          create (title, goal_text, year, status)
+    GET    /api/goals/suggestions              possible matches waiting for a decision (``year``)
+    GET    /api/goals/export                   Markdown of a year (``year``, ``include_archived``), for the year-end review
+    GET    /api/goals/{goal_id}                one goal with its achievements (``include_archived``) and suggestions
+    PUT    /api/goals/{goal_id}                edit (title, goal_text, year, status, position, is_archived)
+    DELETE /api/goals/{goal_id}                delete with its achievements
+    POST   /api/goals/{goal_id}/archive        archive / ``/restore`` restore
+    POST   /api/goals/{goal_id}/achievements   add an achievement by hand (title, description, achieved_on, note_id)
+    PUT    /api/goal-achievements/{id}         edit (title, description, achieved_on, goal_id, state, is_archived)
+    DELETE /api/goal-achievements/{id}         delete (one found from a note stays as "dismissed" so it is not found again)
+    POST   /api/goal-achievements/{id}/accept  a suggestion counts; ``/dismiss`` drops it (also the Undo of an auto match);
+                                               ``/archive`` and ``/restore``
+    GET    /api/notes/{note_id}/goals          the goals a note counts for (``checking`` while the background check runs)
+    POST   /api/notes/{note_id}/goals/check    check the note now and return what was added
+
+Goal status: ``active`` (matched against notes) | ``achieved`` | ``dropped``. Achievement state: ``confirmed`` |
+``suggested`` | ``dismissed``; source: ``manual`` | ``auto`` | ``mcp``. Sensitive notes are never matched and never show
+their title. Lists sort goals by year (newest), position, id; achievements by date, newest first.
+"""
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.features import is_enabled
+from app.models.note import Note
+from app.services import goal_matching
+from app.services import goals as svc
+
+router = APIRouter()
+
+
+def _flag(db: Session = Depends(get_db)) -> Session:
+    if not is_enabled(db, "goals"):
+        raise HTTPException(status_code=403, detail="Goals are switched off (Settings → Admin → Features).")
+    return db
+
+
+def _run(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except svc.GoalError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
+class GoalCreate(BaseModel):
+    title: str
+    goal_text: Optional[str] = None
+    year: Optional[int] = None
+    status: str = "active"
+
+
+class GoalUpdate(BaseModel):
+    title: Optional[str] = None
+    goal_text: Optional[str] = None
+    year: Optional[int] = None
+    status: Optional[str] = None
+    position: Optional[int] = None
+    is_archived: Optional[bool] = None
+
+
+class AchievementCreate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    achieved_on: Optional[str] = None
+    note_id: Optional[int] = None
+
+
+class AchievementUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    achieved_on: Optional[str] = None
+    goal_id: Optional[int] = None
+    state: Optional[str] = None
+    is_archived: Optional[bool] = None
+
+
+@router.get("/goals")
+def list_goals(year: Optional[int] = None, include_archived: bool = False, status: Optional[str] = None,
+               db: Session = Depends(_flag)) -> Dict[str, Any]:
+    goals = svc.list_goals(db, year=year, include_archived=include_archived, status=status)
+    return {
+        "goals": [svc.goal_dict(db, g) for g in goals],
+        "years": svc.years(db),
+        "suggestion_count": len(svc.suggestions(db, year)),
+    }
+
+
+@router.post("/goals", status_code=201)
+def create_goal(body: GoalCreate, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    goal = _run(svc.create_goal, db, title=body.title, goal_text=body.goal_text, year=body.year, status=body.status)
+    return svc.goal_dict(db, goal, with_achievements=True)
+
+
+@router.get("/goals/suggestions")
+def list_suggestions(year: Optional[int] = None, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return {"suggestions": svc.suggestions(db, year)}
+
+
+@router.get("/goals/export", response_class=PlainTextResponse)
+def export_goals(year: int, include_archived: bool = False, db: Session = Depends(_flag)) -> PlainTextResponse:
+    text = svc.export_markdown(db, year, include_archived=include_archived)
+    return PlainTextResponse(text, media_type="text/markdown; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="goals-{year}.md"'})
+
+
+@router.get("/goals/{goal_id}")
+def get_goal(goal_id: int, include_archived: bool = False, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    goal = _run(svc.get_goal, db, goal_id)
+    return svc.goal_dict(db, goal, with_achievements=True, include_archived=include_archived)
+
+
+@router.put("/goals/{goal_id}")
+def update_goal(goal_id: int, body: GoalUpdate, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    goal = _run(svc.update_goal, db, goal_id, body.model_dump(exclude_unset=True))
+    return svc.goal_dict(db, goal, with_achievements=True)
+
+
+@router.delete("/goals/{goal_id}")
+def delete_goal(goal_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return _run(svc.delete_goal, db, goal_id)
+
+
+@router.post("/goals/{goal_id}/archive")
+def archive_goal(goal_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    goal = _run(svc.get_goal, db, goal_id)
+    return svc.goal_dict(db, svc.set_goal_archived(db, goal, True))
+
+
+@router.post("/goals/{goal_id}/restore")
+def restore_goal(goal_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    goal = _run(svc.get_goal, db, goal_id)
+    return svc.goal_dict(db, svc.set_goal_archived(db, goal, False))
+
+
+@router.post("/goals/{goal_id}/achievements", status_code=201)
+def create_achievement(goal_id: int, body: AchievementCreate, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    row = _run(svc.create_achievement, db, goal_id, title=body.title or "", description=body.description,
+               achieved_on=body.achieved_on, note_id=body.note_id)
+    return svc.achievement_dict(db, row)
+
+
+@router.put("/goal-achievements/{achievement_id}")
+def update_achievement(achievement_id: int, body: AchievementUpdate, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    row = _run(svc.update_achievement, db, achievement_id, body.model_dump(exclude_unset=True))
+    return svc.achievement_dict(db, row)
+
+
+@router.delete("/goal-achievements/{achievement_id}")
+def delete_achievement(achievement_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return _run(svc.delete_achievement, db, achievement_id)
+
+
+def _set(db: Session, achievement_id: int, changes: Dict[str, Any]) -> Dict[str, Any]:
+    return svc.achievement_dict(db, _run(svc.update_achievement, db, achievement_id, changes))
+
+
+@router.post("/goal-achievements/{achievement_id}/accept")
+def accept_achievement(achievement_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return _set(db, achievement_id, {"state": "confirmed", "is_archived": False})
+
+
+@router.post("/goal-achievements/{achievement_id}/dismiss")
+def dismiss_achievement(achievement_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return _set(db, achievement_id, {"state": "dismissed"})
+
+
+@router.post("/goal-achievements/{achievement_id}/archive")
+def archive_achievement(achievement_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return _set(db, achievement_id, {"is_archived": True})
+
+
+@router.post("/goal-achievements/{achievement_id}/restore")
+def restore_achievement(achievement_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return _set(db, achievement_id, {"is_archived": False})
+
+
+@router.get("/notes/{note_id}/goals")
+def note_goals(note_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    if db.get(Note, note_id) is None:
+        raise HTTPException(status_code=404, detail="Note not found")
+    return {"note_id": note_id, "checking": goal_matching.is_checking(note_id), "achievements": svc.for_note(db, note_id)}
+
+
+@router.post("/notes/{note_id}/goals/check")
+def check_note_goals(note_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    if db.get(Note, note_id) is None:
+        raise HTTPException(status_code=404, detail="Note not found")
+    added = goal_matching.check_note(db, note_id)
+    return {"note_id": note_id, "added": added, "achievements": svc.for_note(db, note_id)}

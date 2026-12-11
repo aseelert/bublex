@@ -414,6 +414,9 @@ from app.api import product_heatmap  # noqa: E402
 app.include_router(product_heatmap.router, prefix=API_V1_PREFIX, tags=["statistics"])
 from app.api import statistics_insights  # noqa: E402
 app.include_router(statistics_insights.router, prefix=API_V1_PREFIX, tags=["statistics"])
+from app.api import goals as goals_api  # noqa: E402
+
+app.include_router(goals_api.router, prefix=API_V1_PREFIX, tags=["goals"])
 
 
 @app.get("/")

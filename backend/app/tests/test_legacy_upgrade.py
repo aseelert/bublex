@@ -322,6 +322,22 @@ def test_entity_events_table_is_added_empty_and_idempotent(tmp_path):
         conn.close()
 
 
+def test_goals_tables_are_added_empty_and_idempotent(tmp_path):
+    legacy = _legacy_db(tmp_path)
+    assert "goals" not in _schema(legacy)
+    assert _init(legacy).returncode == 0
+    assert _init(legacy).returncode == 0  # idempotent
+    schema = _schema(legacy)
+    assert {"title", "goal_text", "year", "status", "position", "is_archived", "archived_at"} <= set(schema["goals"])  # 0035
+    assert {"goal_id", "title", "description", "achieved_on", "note_id", "state", "source", "score", "is_archived"} <= set(schema["goal_achievements"])
+    conn = sqlite3.connect(legacy)
+    try:
+        assert conn.execute("SELECT count(*) FROM goals").fetchone() == (0,)
+        assert conn.execute("SELECT status FROM schema_migrations WHERE id = '0035_goals'").fetchone() == ("applied",)
+    finally:
+        conn.close()
+
+
 # Old databases were written with SQLite's foreign keys unenforced. The app now enforces
 # them, so the upgrade must (a) keep child rows when it rebuilds a parent table and
 # (b) repair rows that already point at nothing, without failing.

@@ -130,6 +130,20 @@
    "mode": "light"
   },
   {
+   "file": "goals.png",
+   "title": "Goals: this year's goals with their achievements and a note to review",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-note-chip.png",
+   "title": "Under the note title: the note might count for a goal",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "manager-report.png",
    "title": "Manager report: accounts, activities and highlights for a period",
    "doc": "docs/features/manager-report.md",

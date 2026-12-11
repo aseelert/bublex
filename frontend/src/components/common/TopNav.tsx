@@ -73,6 +73,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
   const personalSourcesEnabled = usePersonalSourcesEnabled();
   const { layout } = useLayoutContext();
   const linkedInEnabled = useFeatureFlags()('linkedin_outreach');
+  const goalsEnabled = useFeatureFlags()('goals');
   const { feed: todayFeed } = useNotifications(todayEnabled);
   const todayCount = digestBadgeCount(todayFeed);
   const staleOppDays = todayFeed?.thresholds.stale_opportunity_days ?? DEFAULT_STALE_DAYS;
@@ -287,6 +288,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
         showActivitiesBadge={showBadge}
         presalesLoopEnabled={!!presalesLoopEnabled}
         linkedInEnabled={linkedInEnabled}
+        goalsEnabled={goalsEnabled}
         wikiEnabled={!!personalSourcesEnabled}
         versionLabel={appVersion ? versionLabel(appVersion) : undefined}
         versionTitle={appVersion ? versionTooltip(appVersion, updateInfo?.checked_at, updateInfo?.status) : undefined}
@@ -369,6 +371,11 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
               <Link to={urlFor('/statistics')} className={linkClass('/statistics')}>
                 Statistics
               </Link>
+              {goalsEnabled && (
+                <Link to={urlFor('/goals')} className={linkClass('/goals')}>
+                  Goals
+                </Link>
+              )}
               {presalesLoopEnabled && (
                 <Link to={urlFor('/presales-loop')} className={linkClass('/presales-loop')}>
                   PreSales Loop
