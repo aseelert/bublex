@@ -74,7 +74,8 @@ STALE_AFTER_SECONDS = 30 * 60  # a "running" state older than this is a dead job
 RESTART_DELAY_SECONDS = 3
 VERIFY_TIMEOUT_SECONDS = 180
 SETUP_TIMEOUT = 15 * 60  # pip + npm install; a stuck install is stopped, the old dependencies stay
-RESTART_TIMEOUT = 4 * 60  # one service: stop, start, wait until it answers (bublex.sh waits at most 60 s itself)
+RESTART_TIMEOUT = 60  # one service: stop, start, wait until it answers (the owner's limit: a restart takes at most a minute)
+SERVICE_WAIT = 50  # bublex.sh waits this long for the backend to answer, so it reports first, inside RESTART_TIMEOUT
 HEARTBEAT_SECONDS = 3
 STEP_GRACE_SECONDS = 120  # read_status: a step this far past its limit is dead, even if nobody marked it
 FETCH_APPLY_TIMEOUT = 180  # seconds for the network part of the update (git fetch)
@@ -480,7 +481,7 @@ def _tail(path: Path, chars: int = 400) -> str:
 
 def run_bounded(args: List[str], *, timeout: int, label: str, log_name: str,
                 job: Optional["Job"] = None, step: Optional[str] = None, kill_group: bool = True,
-                cwd: Optional[Path] = None) -> None:
+                cwd: Optional[Path] = None, env: Optional[Dict[str, str]] = None) -> None:
     """Run a command with a hard time limit and a heartbeat in the status file.
 
     Output goes to ``<.run>/<log_name>``. On timeout the command is stopped (its whole process group with
@@ -491,7 +492,7 @@ def run_bounded(args: List[str], *, timeout: int, label: str, log_name: str,
     with open(log_path, "ab") as log:
         log.write(f"\n--- {_now()} {' '.join(args)}\n".encode())
         log.flush()
-        proc = subprocess.Popen(args, cwd=str(cwd or _repo()), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+        proc = subprocess.Popen(args, cwd=str(cwd or _repo()), env={**os.environ, **env} if env else None, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                                 start_new_session=True, close_fds=True)
         started = time.monotonic()
         last_beat = 0.0
@@ -550,7 +551,8 @@ def _restart_service(service: str, job: Optional["Job"] = None) -> None:
     """``bublex.sh restart backend|frontend`` with a time limit. Never kills the process group: the service
     started by the script lives in it."""
     run_bounded([_script(), "restart", service], timeout=RESTART_TIMEOUT, label=f"Restarting the {service}",
-                log_name="update-restart.log", job=job, step=f"restart_{service}", kill_group=False)
+                log_name="update-restart.log", job=job, step=f"restart_{service}", kill_group=False,
+                env={"BUBLEX_BACKEND_TIMEOUT": str(SERVICE_WAIT)})
 
 
 def _restart_commands(frontend: bool) -> str:

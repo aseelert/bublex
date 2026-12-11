@@ -63,7 +63,7 @@ their last output line, so you can see they are alive.
   with the version and the note and activity counts before and after.
 - **When a step fails** the window names the step (for example *Installing dependencies failed*), shows the reason,
   what to do next and the backup folder. **Copy details** copies all of it for a support message.
-- **Nothing waits forever.** Each step has a time limit: installing dependencies 15 minutes, each restart 4 minutes,
+- **Nothing waits forever.** Each step has a time limit: installing dependencies 15 minutes, each restart 1 minute,
   the check 3 minutes. A step that runs over its limit is stopped and reported as failed. If Bublex does not answer at
   all for 30 minutes the window says what to check; **Keep waiting** goes on waiting.
 
