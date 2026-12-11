@@ -10,21 +10,17 @@ export const STATUS_LABEL: Record<string, string> = {
   active: 'In progress', overachieved: 'Overachieved', achieved: 'Achieved', not_achieved: 'Not achieved', dropped: 'Dropped',
 };
 export const GOAL_STATUSES = ['active', 'overachieved', 'achieved', 'not_achieved', 'dropped'] as const;
-export const DEFAULT_CATEGORIES = ['Business Outcomes', 'Skills', 'Behaviors'];
-export const NO_CATEGORY = 'Other goals';
+export const NO_GROUP = 'Other goals';
 
-/** Goals grouped like the company goal plan: known groups in order, then other groups A–Z, then goals without one. */
-export function groupGoals(goals: Goal[], categories: string[] = DEFAULT_CATEGORIES): { name: string; goals: Goal[] }[] {
-  const order = new Map(categories.map((c, i) => [c, i]));
-  const by = new Map<string, Goal[]>();
-  for (const g of goals) {
-    const key = g.category || NO_CATEGORY;
-    by.set(key, [...(by.get(key) ?? []), g]);
-  }
-  return [...by.entries()]
-    .sort(([a], [b]) => (a === NO_CATEGORY ? 1 : 0) - (b === NO_CATEGORY ? 1 : 0)
-      || (order.get(a) ?? 99) - (order.get(b) ?? 99) || a.localeCompare(b))
-    .map(([name, list]) => ({ name, goals: sortGoals(list) }));
+/** The year's groups in their order (empty ones too), then "Other goals" for goals without a group (only if any). */
+export function groupGoals(goals: Goal[], groups: { id: number; name: string; position: number }[]): { id: number | null; name: string; goals: Goal[] }[] {
+  const out: { id: number | null; name: string; goals: Goal[] }[] = [...groups]
+    .sort((a, b) => a.position - b.position || a.id - b.id)
+    .map((g) => ({ id: g.id, name: g.name, goals: sortGoals(goals.filter((x) => x.group_id === g.id)) }));
+  const known = new Set(groups.map((g) => g.id));
+  const rest = goals.filter((x) => x.group_id == null || !known.has(x.group_id));
+  if (rest.length) out.push({ id: null, name: NO_GROUP, goals: sortGoals(rest) });
+  return out;
 }
 
 /** How many goals have each status (archived ones left out). */

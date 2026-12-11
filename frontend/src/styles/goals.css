@@ -202,3 +202,19 @@ html[data-layout="bubble"] .gl-stats{box-shadow:var(--bx-sh)}
 :root[data-mode="dark"] .gl-status.st-not_achieved{background:#4A231D;color:#FFB4A6}
 @media (max-width:820px){.gl-view-head{flex-direction:column}.gl-due{margin-left:0}}
 .gl-how,.gl-review{max-width:1200px}
+/* group headers: rename, move, delete on hover (keyboard reachable) */
+.gl-group-row{display:flex;align-items:center;gap:6px;margin:0 0 10px;min-height:32px}
+.gl-group-row .gl-group-h{margin:0}
+.gl-group-acts{display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .12s}
+.gl-group-row:hover .gl-group-acts,.gl-group-row:focus-within .gl-group-acts{opacity:1}
+@media (hover:none){.gl-group-acts{opacity:1}}
+.gl-icon:disabled{opacity:.35;cursor:default}
+.gl-icon:disabled:hover{background:transparent}
+.gl-group-edit{display:flex;align-items:center;gap:6px}
+.gl-group-edit input{height:34px;min-width:260px;padding:0 12px;border-radius:10px;border:1px solid var(--color-primary);background:var(--color-bg-primary);color:var(--color-text-primary);font-size:15px;font-weight:600}
+.gl-group-new{margin-top:4px}
+.gl-empty-group{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:72px;border:1.5px dashed var(--color-border-medium);border-radius:18px;background:transparent;color:var(--color-text-tertiary);font-size:13px;font-weight:600;cursor:pointer}
+.gl-empty-group:hover{border-color:var(--color-primary);color:var(--color-primary)}
+.gl-empty-group svg{width:15px;height:15px}
+.gl-nogroups{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;border-radius:16px;background:var(--color-bg-primary);font-size:13px;color:var(--color-text-secondary)}
+.gl-add-group{align-self:flex-start;margin-top:2px}

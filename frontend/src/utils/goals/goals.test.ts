@@ -44,10 +44,12 @@ describe('copy texts', () => {
 
 import { groupGoals, statusCounts } from './goals';
 describe('groupGoals', () => {
-  const c = (id: number, category: string | null, status: Goal['status'] = 'active') => ({ id, category, status, position: 0, is_archived: false } as unknown as Goal);
-  it('orders the company groups first, others A-Z, ungrouped last', () => {
-    const out = groupGoals([c(1, null), c(2, 'Behaviors'), c(3, 'Zeta'), c(4, 'Business Outcomes'), c(5, 'Alpha'), c(6, 'Skills')]);
-    expect(out.map((x) => x.name)).toEqual(['Business Outcomes', 'Skills', 'Behaviors', 'Alpha', 'Zeta', 'Other goals']);
+  const c = (id: number, group_id: number | null, status: Goal['status'] = 'active') => ({ id, group_id, status, position: 0, is_archived: false } as unknown as Goal);
+  it('keeps the group order, shows empty groups, puts goals without a group last', () => {
+    const groups = [{ id: 7, name: 'Skills', position: 1 }, { id: 3, name: 'Business Outcomes', position: 0 }, { id: 9, name: 'Behaviors', position: 2 }];
+    const out = groupGoals([c(1, null), c(2, 9), c(4, 3), c(6, 7)], groups);
+    expect(out.map((x) => [x.name, x.goals.length])).toEqual([['Business Outcomes', 1], ['Skills', 1], ['Behaviors', 1], ['Other goals', 1]]);
+    expect(groupGoals([], groups).map((x) => x.goals.length)).toEqual([0, 0, 0]);
   });
   it('counts statuses without archived goals', () => {
     expect(statusCounts([c(1, null), c(2, null, 'achieved'), { ...c(3, null), is_archived: true } as Goal])).toEqual({ active: 1, achieved: 1 });

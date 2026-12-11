@@ -25,7 +25,7 @@ mcp_api._refresh_embedding = lambda *args, **kwargs: False
 client = TestClient(app)
 
 # Tool list budget: tools/list is sent to the model on every session. Raise it on purpose, never by accident.
-MAX_TOOLS_LIST_BYTES = 119_500  # raised on purpose: merged PRs (webhooks, history, timeline, merge/export, bulk, doctor, statistics insights), then the 12 goal tools (+5.2 KB)
+MAX_TOOLS_LIST_BYTES = 122_000  # raised on purpose: merged PRs (webhooks, history, timeline, merge/export, bulk, doctor, statistics insights), the goal tools (+5.2 KB), then goal groups and settings (+2 KB)
 MAX_DESCRIPTION_CHARS = 400
 MAX_READ_TOOLSET_BYTES = 22_000
 
@@ -235,7 +235,7 @@ LIST_CALLS = {
     "bublex_list_customers": {}, "bublex_list_tags": {}, "bublex_list_roles": {}, "bublex_list_clusters": {},
     "bublex_list_opportunities": {}, "bublex_list_backups": {}, "bublex_list_note_links": {"note_id": None},
     "bublex_list_recurring_action_items": {}, "bublex_list_product_highlights": {}, "bublex_list_note_templates": {},
-    "bublex_list_saved_views": {}, "bublex_list_webhooks": {}, "bublex_list_goals": {}, "bublex_list_goal_suggestions": {}, "bublex_search_notes": {"query": "Compact"},
+    "bublex_list_saved_views": {}, "bublex_list_webhooks": {}, "bublex_list_goals": {}, "bublex_list_goal_suggestions": {}, "bublex_list_goal_groups": {}, "bublex_search_notes": {"query": "Compact"},
 }
 
 

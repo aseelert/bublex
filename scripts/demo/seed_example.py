@@ -500,8 +500,11 @@ goal_rows = 0
 goal_year = TODAY.year
 
 
+call("POST", "/goal-groups/defaults", {"year": goal_year}, soft=True)  # Business Outcomes, Skills, Behaviors
+
+
 def goal(title, text, yr=goal_year, status="active", category=None):
-    return call("POST", "/goals", {"title": title, "goal_text": text, "year": yr, "status": status, "category": category}, soft=True)
+    return call("POST", "/goals", {"title": title, "goal_text": text, "year": yr, "status": status, "group": category}, soft=True)
 
 
 def achieve(g, title=None, note=None, when=None, description=None):

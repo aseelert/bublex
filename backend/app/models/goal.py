@@ -11,7 +11,7 @@ Goal fields:
     - title, goal_text (what "done" means), year
     - status: ``active`` (in progress) | ``overachieved`` | ``achieved`` | ``not_achieved`` | ``dropped``; only active
       goals are matched against notes
-    - category: optional group ("Business Outcomes", "Skills", "Behaviors", or any text), migration 0036
+    - group_id: optional group of the same year (``GoalGroup``, e.g. "Skills"), migration 0036
     - position: order within a year
     - is_archived / archived_at: archive and restore (archived goals are never matched)
 
@@ -36,6 +36,25 @@ from sqlalchemy.orm import relationship
 from app.database import Base
 
 
+class GoalGroup(Base):
+    """A group of goals for one year ("Business Outcomes", "Skills", "Behaviors", ...), like a company goal plan."""
+
+    __tablename__ = "goal_groups"
+    __table_args__ = (UniqueConstraint("year", "name", name="uq_goal_group_year_name"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    year = Column(Integer, nullable=False, index=True)
+    name = Column(String(60), nullable=False)
+    position = Column(Integer, nullable=False, default=0, server_default="0")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    goals = relationship("Goal", back_populates="group")
+
+    def __repr__(self):
+        return f"<GoalGroup(id={self.id}, {self.year} {self.name!r})>"
+
+
 class Goal(Base):
     """A goal for one year."""
 
@@ -47,7 +66,7 @@ class Goal(Base):
     goal_text = Column(Text, nullable=True)
     year = Column(Integer, nullable=False)
     status = Column(String(12), nullable=False, default="active", server_default="active")
-    category = Column(String(60), nullable=True)  # group on the page, e.g. "Skills" (migration 0036)
+    group_id = Column(Integer, ForeignKey("goal_groups.id", ondelete="SET NULL"), nullable=True, index=True)  # migration 0036
     position = Column(Integer, nullable=False, default=0, server_default="0")
     is_archived = Column(Boolean, nullable=False, default=False, server_default="0")
     archived_at = Column(DateTime, nullable=True)
@@ -55,6 +74,7 @@ class Goal(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     achievements = relationship("GoalAchievement", back_populates="goal", cascade="all, delete-orphan", passive_deletes=True)
+    group = relationship("GoalGroup", back_populates="goals")
 
     def __repr__(self):
         return f"<Goal(id={self.id}, {self.year} {self.title!r})>"

@@ -34,6 +34,11 @@ ENDPOINT_TOOLS: Dict[str, str] = {
     "GET /goals/suggestions": "bublex_list_goal_suggestions",
     "GET /goals/export": "bublex_export_goals",
     "GET /goals/settings": "bublex_list_goals",
+    "GET /goal-groups": "bublex_list_goal_groups",
+    "POST /goal-groups": "bublex_create_goal_group",
+    "POST /goal-groups/defaults": "bublex_list_goal_groups",
+    "PUT /goal-groups/{group_id}": "bublex_update_goal_group",
+    "DELETE /goal-groups/{group_id}": "bublex_delete_goal_group",
     "PUT /goals/settings": "bublex_update_goal_settings",
     "GET /goals/{goal_id}": "bublex_get_goal",
     "PUT /goals/{goal_id}": "bublex_update_goal",
@@ -77,7 +82,7 @@ def _wrap(fn: Callable[[Session, Dict[str, Any]], Dict[str, Any]]):
 
 def _list(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     goals = svc.list_goals(db, year=args.get("year"), include_archived=bool(args.get("include_archived")), status=args.get("status"))
-    return {"goals": [svc.goal_dict(db, g) for g in goals], "years": svc.years(db), "categories": svc.categories(db), **svc.tool_link(db)}
+    return {"goals": [svc.goal_dict(db, g) for g in goals], "years": svc.years(db), **svc.tool_link(db)}
 
 
 def _get(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -93,12 +98,12 @@ def _create(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         if existing is not None:
             return {"created": False, "goal": svc.goal_dict(db, existing), "note": "A goal with this title already exists for the year; pass allow_duplicate to add another."}
     goal = svc.create_goal(db, title=title, goal_text=args.get("goal_text"), year=year, status=args.get("status") or "active",
-                           category=args.get("category"))
+                           group_id=args.get("group_id"), group=args.get("group"))
     return {"created": True, "goal": svc.goal_dict(db, goal)}
 
 
 def _update(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    changes = {k: args[k] for k in ("title", "goal_text", "year", "status", "category", "position", "is_archived") if k in args}
+    changes = {k: args[k] for k in ("title", "goal_text", "year", "status", "group_id", "group", "position", "is_archived") if k in args}
     goal = svc.update_goal(db, int(args["goal_id"]), changes)
     return {"goal": svc.goal_dict(db, goal)}
 
@@ -138,6 +143,31 @@ def _check(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"note_id": note_id, "added": added, "achievements": svc.for_note(db, note_id)}
 
 
+def _groups(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    year = int(args.get("year") or __import__("datetime").date.today().year)
+    if args.get("add_defaults"):
+        svc.add_default_groups(db, year)
+    return {"year": year, "groups": [svc.group_dict(db, g) for g in svc.list_groups(db, year)]}
+
+
+def _create_group(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    year = int(args.get("year") or __import__("datetime").date.today().year)
+    name = svc._group_name(args.get("name"))
+    existing = next((g for g in svc.list_groups(db, year) if g.name == name), None)
+    if existing is not None:
+        return {"created": False, "group": svc.group_dict(db, existing)}
+    return {"created": True, "group": svc.group_dict(db, svc.create_group(db, year, name, args.get("position")))}
+
+
+def _update_group(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    changes = {k: args[k] for k in ("name", "position") if k in args}
+    return {"group": svc.group_dict(db, svc.update_group(db, int(args["group_id"]), changes))}
+
+
+def _delete_group(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    return svc.delete_group(db, int(args["group_id"]))
+
+
 def _settings(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return svc.set_tool_link(db, args.get("tool_url"), args.get("tool_label"))
 
@@ -149,7 +179,8 @@ def _export(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 _YEAR = {"type": "integer", "minimum": 2000, "maximum": 2100, "description": "e.g. 2026"}
 _STATUS = {"type": "string", "enum": list(svc.GOAL_STATUSES), "description": "active = in progress, matched against notes"}
-_CATEGORY = {"type": "string", "description": "Group, e.g. Business Outcomes, Skills, Behaviors"}
+_GROUP_ID = {"type": "integer", "minimum": 1, "description": "A group of the goal's year (bublex_list_goal_groups)"}
+_GROUP = {"type": "string", "description": "Group name of the goal's year, created if missing (e.g. Skills)"}
 
 GOAL_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_list_goals", "description": "Yearly goals (one year or all) with achievement and suggestion counts.",
@@ -157,11 +188,11 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_get_goal", "description": "One goal with its achievements (newest first, with source note) and open suggestions.",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "include_archived": {"type": "boolean", "default": False}}, ["goal_id"])},
     {"name": "bublex_create_goal", "description": "Create a yearly goal (goal_text = what counts as done). Returns the existing goal of the same title and year unless allow_duplicate.",
-     "inputSchema": _schema({"title": {"type": "string", "minLength": 1}, "goal_text": {"type": "string"}, "year": _YEAR, "status": _STATUS, "category": _CATEGORY,
+     "inputSchema": _schema({"title": {"type": "string", "minLength": 1}, "goal_text": {"type": "string"}, "year": _YEAR, "status": _STATUS, "group_id": _GROUP_ID, "group": _GROUP,
                              "allow_duplicate": {"type": "boolean", "default": False}}, ["title"])},
     {"name": "bublex_update_goal", "description": "Edit a goal; is_archived true archives, false restores.",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "title": {"type": "string"}, "goal_text": {"type": "string"}, "year": _YEAR,
-                             "status": _STATUS, "category": _CATEGORY, "position": {"type": "integer"}, "is_archived": {"type": "boolean"}}, ["goal_id"])},
+                             "status": _STATUS, "group_id": _GROUP_ID, "group": _GROUP, "position": {"type": "integer"}, "is_archived": {"type": "boolean"}}, ["goal_id"])},
     {"name": "bublex_delete_goal", "description": "Delete a goal and its achievements. Prefer archiving.",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
     {"name": "bublex_list_goal_suggestions", "description": "Notes that might count for a goal (accept/dismiss via bublex_update_goal_achievement state).",
@@ -179,6 +210,14 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
      "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"])},
     {"name": "bublex_check_note_goals", "description": "Check a note against its year's active goals now (local AI); clear matches added, unclear ones suggested.",
      "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"])},
+    {"name": "bublex_list_goal_groups", "description": "Goal groups of a year (Business Outcomes, Skills, ...) with goal counts; add_defaults adds the usual three.",
+     "inputSchema": _schema({"year": _YEAR, "add_defaults": {"type": "boolean", "default": False}})},
+    {"name": "bublex_create_goal_group", "description": "Add a goal group to a year; returns the existing one of the same name.",
+     "inputSchema": _schema({"year": _YEAR, "name": {"type": "string", "minLength": 1}, "position": {"type": "integer"}}, ["name"])},
+    {"name": "bublex_update_goal_group", "description": "Rename a goal group or move it (position).",
+     "inputSchema": _schema({"group_id": {"type": "integer", "minimum": 1}, "name": {"type": "string"}, "position": {"type": "integer"}}, ["group_id"])},
+    {"name": "bublex_delete_goal_group", "description": "Delete a goal group; its goals stay without a group.",
+     "inputSchema": _schema({"group_id": {"type": "integer", "minimum": 1}}, ["group_id"])},
     {"name": "bublex_update_goal_settings", "description": "Set or clear (empty) the link to the company goal tool shown on the Goals page.",
      "inputSchema": _schema({"tool_url": {"type": "string"}, "tool_label": {"type": "string"}})},
     {"name": "bublex_export_goals", "description": "Markdown of a year: every goal with its achievements.",
@@ -197,6 +236,10 @@ GOAL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = 
     "bublex_delete_goal_achievement": _wrap(_delete_achievement),
     "bublex_get_note_goals": _wrap(_note_goals),
     "bublex_check_note_goals": _wrap(_check),
+    "bublex_list_goal_groups": _wrap(_groups),
+    "bublex_create_goal_group": _wrap(_create_group),
+    "bublex_update_goal_group": _wrap(_update_group),
+    "bublex_delete_goal_group": _wrap(_delete_group),
     "bublex_update_goal_settings": _wrap(_settings),
     "bublex_export_goals": _wrap(_export),
 }

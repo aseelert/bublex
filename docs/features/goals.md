@@ -12,8 +12,18 @@ Write down what you want to reach this year, and let your notes collect the proo
 1. Click **Goals** in the dock (the trophy; in the Insights layout **Goals** in the top bar).
 2. Pick the year at the top. This year and the next one are always there.
 3. Click **New goal**. Give it a short **Goal** ("Win two reference customers") and describe **What counts as done**; long texts and links are fine. Name the topics that count: notes are compared with this text.
-4. Pick a **Group**, for example **Business Outcomes**, **Skills** or **Behaviors** like in your company goal plan, or type your own. Goals without a group show under *Other goals*.
+4. Pick a **Group** of that year, or **New group…** to create one right there. Goals without a group show under *Other goals*.
 5. Leave the status on **In progress**. Only goals in progress are checked against your notes. At the end set **Overachieved**, **Achieved** or **Not achieved** (or **Dropped**).
+
+### Groups
+
+Groups sort your goals like the groups of your company goal plan, for example **Business Outcomes**, **Skills** and **Behaviors**. Each year has its own groups.
+
+- A year without groups offers **Add Business Outcomes, Skills and Behaviors** and **Own group**.
+- **New group for 2026** under the last group adds one.
+- Point at a group header for its buttons: **+** adds a goal to this group, the pencil renames it, the arrows move it up or down, the bin deletes it. Deleting a group keeps its goals; they show under *Other goals*.
+- An empty group shows **No goals yet. Add one**.
+- When you move a goal to another year, it keeps its group by name (the group is created in that year if needed).
 
 ### The page
 
@@ -64,6 +74,6 @@ Click **Export 2026** (the year you look at). You get a Markdown file with every
 
 ## For developers and MCP
 
-- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`.
-- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals`, `bublex_check_note_goals`, `bublex_export_goals`, `bublex_update_goal_settings`.
-- Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035); `goals.category` (migration 0036). Statuses: `active` (in progress), `overachieved`, `achieved`, `not_achieved`, `dropped`. Feature flags `goals` and `goal_matching`, both on by default.
+- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET/POST /api/goal-groups`, `PUT/DELETE /api/goal-groups/{id}`, `POST /api/goal-groups/defaults`, `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`.
+- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals`, `bublex_check_note_goals`, `bublex_export_goals`, `bublex_update_goal_settings`, `bublex_list_goal_groups`, `bublex_create_goal_group`, `bublex_update_goal_group`, `bublex_delete_goal_group`.
+- Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035); table `goal_groups` and `goals.group_id` (migration 0036). Statuses: `active` (in progress), `overachieved`, `achieved`, `not_achieved`, `dropped`. Feature flags `goals` and `goal_matching`, both on by default.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Archive, ArchiveRestore, Check, ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
+  Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText, FolderPlus, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react';
 import TopNav from '../common/TopNav';
 import AiBubbles from '../common/AiBubbles';
@@ -15,9 +15,10 @@ import { getJSON, setJSON } from '../../utils/storage';
 import {
   acceptAchievement, archiveAchievement, archiveGoal, createAchievement, createGoal, deleteAchievement, deleteGoal, dismissAchievement,
   exportGoalsMarkdown, getGoal, getGoals, getGoalSuggestions, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
-  type Goal, type GoalAchievement, type GoalInput,
+  addDefaultGoalGroups, createGoalGroup, deleteGoalGroup, updateGoalGroup,
+  type Goal, type GoalAchievement, type GoalGroup, type GoalInput,
 } from '../../services/api/goals.api';
-import { achievementCopyText, achievementCount, DEFAULT_CATEGORIES, exportFileName, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
+import { achievementCopyText, achievementCount, exportFileName, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useRef } from 'react';
@@ -25,7 +26,8 @@ import { copyText } from '../../utils/clipboard';
 import { AchievementDialog, GoalDialog, GoalToolDialog } from './GoalDialogs';
 
 type Dlg =
-  | { t: 'goal'; goal: Goal | null }
+  | { t: 'goal'; goal: Goal | null; groupId?: number | null }
+  | { t: 'delete-group'; group: GoalGroup }
   | { t: 'achievement'; goal: Goal; achievement: GoalAchievement | null }
   | { t: 'delete-goal'; goal: Goal }
   | { t: 'delete-achievement'; achievement: GoalAchievement }
@@ -47,7 +49,8 @@ export default function GoalsPage() {
   const viewId = Number(params.get('goal')) || null;
   const [folded, setFolded] = useState<Set<string>>(() => new Set(getJSON<string[]>('goalsOpen', [])));
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
+  const [groupList, setGroupList] = useState<GoalGroup[]>([]);
+  const [renaming, setRenaming] = useState<{ id: number | 'new'; name: string } | null>(null);
   const [dlg, setDlg] = useState<Dlg | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -59,7 +62,7 @@ export default function GoalsPage() {
       setGoals(sortGoals(list.goals));
       setTool({ url: list.tool_url ?? null, label: list.tool_label ?? null });
       setYears(list.years);
-      setCategories(list.categories?.length ? list.categories : DEFAULT_CATEGORIES);
+      setGroupList(list.groups ?? []);
       setSuggestions(sugg);
       setError(null);
     } catch {
@@ -92,6 +95,33 @@ export default function GoalsPage() {
     await load();
     if (goalId && goalId === viewId) await loadDetail(goalId);
   };
+  // ---- groups of this year: add, rename, move, delete
+  const saveGroupName = async () => {
+    if (!renaming) return;
+    const name = renaming.name.trim();
+    try {
+      if (!name) { setRenaming(null); return; }
+      if (renaming.id === 'new') await createGoalGroup(year, name);
+      else await updateGoalGroup(renaming.id, { name });
+      setRenaming(null);
+      await load();
+    } catch (e) {
+      const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      showToast(detail || 'The group could not be saved.', 'error');
+    }
+  };
+  const moveGroup = async (group: GoalGroup, by: number) => {
+    await updateGoalGroup(group.id, { position: group.position + by });
+    await load();
+  };
+  const removeGroup = async (group: GoalGroup) => {
+    setDlg(null);
+    const out = await deleteGoalGroup(group.id);
+    showToast(`Group "${group.name}" deleted${out.goals_without_group ? `; its ${out.goals_without_group} ${out.goals_without_group === 1 ? 'goal is' : 'goals are'} now under Other goals` : ''}.`, 'success');
+    await load();
+  };
+  const addDefaults = async () => { await addDefaultGoalGroups(year); await load(); };
+
   const setStatus = async (goal: Goal, status: Goal['status']) => {
     if (status === goal.status) return;
     const before = goal.status;
@@ -108,7 +138,8 @@ export default function GoalsPage() {
   const options = useMemo(() => yearOptions(years), [years]);
   const totals = useMemo(() => (goals ?? []).filter((g) => !g.is_archived).reduce((n, g) => n + g.achievement_count, 0), [goals]);
   const counts = useMemo(() => statusCounts(goals ?? []), [goals]);
-  const groups = useMemo(() => groupGoals((goals ?? []).filter((g) => !statusFilter || g.status === statusFilter), categories), [goals, statusFilter, categories]);
+  const groups = useMemo(() => groupGoals((goals ?? []).filter((g) => !statusFilter || g.status === statusFilter), groupList)
+    .filter((g) => !statusFilter || g.goals.length > 0), [goals, statusFilter, groupList]);
   const viewGoal = viewId ? (goals ?? []).find((g) => g.id === viewId) ?? null : null;
 
   const saveGoal = async (goal: Goal | null, body: GoalInput) => {
@@ -294,14 +325,48 @@ export default function GoalsPage() {
         )}
 
         <div className="gl-groups" data-testid="goals-list">
-          {groups.map((group) => {
+          {goals && groupList.length === 0 && !statusFilter && (
+            <div className="gl-nogroups">
+              <span>Sort your goals into groups, like in your company goal plan.</span>
+              <button type="button" className="gl-tool gl-sm" onClick={() => void addDefaults()}><FolderPlus /> Add Business Outcomes, Skills and Behaviors</button>
+              <button type="button" className="gl-ghost" onClick={() => setRenaming({ id: 'new', name: '' })}><Plus /> Own group</button>
+            </div>
+          )}
+          {groups.map((group, gi) => {
             const isFolded = folded.has(group.name);
+            const record = group.id ? groupList.find((x) => x.id === group.id) ?? null : null;
+            const isRenaming = record && renaming?.id === record.id;
             return (
-              <section key={group.name} className="gl-group" data-group={group.name}>
-                <button type="button" className="gl-group-h" onClick={() => toggleGroup(group.name)} aria-expanded={!isFolded}>
-                  {isFolded ? <ChevronRight /> : <ChevronDown />}<h2>{group.name}</h2><span className="gl-group-n">{group.goals.length}</span>
-                </button>
-                {!isFolded && (
+              <section key={group.id ?? 'none'} className="gl-group" data-group={group.name}>
+                <div className="gl-group-row">
+                  {isRenaming ? (
+                    <form className="gl-group-edit" onSubmit={(e) => { e.preventDefault(); void saveGroupName(); }}>
+                      <input autoFocus value={renaming.name} maxLength={60} onChange={(e) => setRenaming({ id: record.id, name: e.target.value })}
+                        onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setRenaming(null); } }} aria-label="Group name" />
+                      <button type="submit" className="gl-icon" aria-label="Save the name"><Check /></button>
+                      <button type="button" className="gl-icon" onClick={() => setRenaming(null)} aria-label="Cancel"><X /></button>
+                    </form>
+                  ) : (
+                    <button type="button" className="gl-group-h" onClick={() => toggleGroup(group.name)} aria-expanded={!isFolded}>
+                      {isFolded ? <ChevronRight /> : <ChevronDown />}<h2>{group.name}</h2><span className="gl-group-n">{group.goals.length}</span>
+                    </button>
+                  )}
+                  {record && !isRenaming && (
+                    <div className="gl-group-acts">
+                      <button type="button" className="gl-icon" onClick={() => setDlg({ t: 'goal', goal: null, groupId: record.id })} title={`New goal in ${record.name}`} aria-label={`New goal in ${record.name}`}><Plus /></button>
+                      <button type="button" className="gl-icon" onClick={() => setRenaming({ id: record.id, name: record.name })} title="Rename the group" aria-label={`Rename ${record.name}`}><Pencil /></button>
+                      <button type="button" className="gl-icon" onClick={() => void moveGroup(record, -1)} disabled={gi === 0} title="Move up" aria-label={`Move ${record.name} up`}><ArrowUp /></button>
+                      <button type="button" className="gl-icon" onClick={() => void moveGroup(record, 1)} disabled={gi >= groupList.length - 1} title="Move down" aria-label={`Move ${record.name} down`}><ArrowDown /></button>
+                      <button type="button" className="gl-icon is-danger" onClick={() => setDlg({ t: 'delete-group', group: record })} title="Delete the group" aria-label={`Delete ${record.name}`}><Trash2 /></button>
+                    </div>
+                  )}
+                </div>
+                {!isFolded && group.goals.length === 0 && record && (
+                  <button type="button" className="gl-empty-group" onClick={() => setDlg({ t: 'goal', goal: null, groupId: record.id })}>
+                    <Plus /> No goals in {record.name} yet. Add one
+                  </button>
+                )}
+                {!isFolded && group.goals.length > 0 && (
                   <div className="gl-grid">
                     {group.goals.map((goal) => (
                       <article key={goal.id} className={`gl-gcard st-${goal.status}${goal.is_archived ? ' is-archived' : ''}`} data-goal={goal.id}>
@@ -326,6 +391,23 @@ export default function GoalsPage() {
             );
           })}
           {goals && goals.length > 0 && groups.length === 0 && <p className="gl-none">No goal has this status.</p>}
+          {groupList.length > 0 && !statusFilter && (renaming?.id === 'new' ? (
+            <form className="gl-group-edit gl-group-new" onSubmit={(e) => { e.preventDefault(); void saveGroupName(); }}>
+              <input autoFocus value={renaming.name} maxLength={60} placeholder="Name of the new group" onChange={(e) => setRenaming({ id: 'new', name: e.target.value })}
+                onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setRenaming(null); } }} aria-label="Name of the new group" />
+              <button type="submit" className="gl-tool gl-sm"><Check /> Add group</button>
+              <button type="button" className="gl-icon" onClick={() => setRenaming(null)} aria-label="Cancel"><X /></button>
+            </form>
+          ) : (
+            <button type="button" className="gl-ghost gl-add-group" onClick={() => setRenaming({ id: 'new', name: '' })}><FolderPlus /> New group for {year}</button>
+          ))}
+          {groupList.length === 0 && renaming?.id === 'new' && (
+            <form className="gl-group-edit gl-group-new" onSubmit={(e) => { e.preventDefault(); void saveGroupName(); }}>
+              <input autoFocus value={renaming.name} maxLength={60} placeholder="Name of the new group" onChange={(e) => setRenaming({ id: 'new', name: e.target.value })} aria-label="Name of the new group" />
+              <button type="submit" className="gl-tool gl-sm"><Check /> Add group</button>
+              <button type="button" className="gl-icon" onClick={() => setRenaming(null)} aria-label="Cancel"><X /></button>
+            </form>
+          )}
         </div>
       </div>
 
@@ -348,7 +430,7 @@ export default function GoalsPage() {
       )}
 
       {dlg?.t === 'goal' && (
-        <GoalDialog goal={dlg.goal} year={year} years={options} categories={categories} onClose={() => setDlg(null)} onSave={(body) => saveGoal(dlg.goal, body)} />
+        <GoalDialog goal={dlg.goal} year={year} years={options} groups={groupList} groupId={dlg.groupId ?? null} onClose={() => setDlg(null)} onSave={(body) => saveGoal(dlg.goal, body)} />
       )}
       {dlg?.t === 'achievement' && (
         <AchievementDialog achievement={dlg.achievement} goals={(goals ?? []).filter((g) => !g.is_archived || g.id === dlg.goal.id)} goalId={dlg.goal.id}
@@ -357,6 +439,10 @@ export default function GoalsPage() {
       {dlg?.t === 'tool' && (
         <GoalToolDialog url={tool.url} label={tool.label} onClose={() => setDlg(null)}
           onSave={async (url, label) => { const saved = await updateGoalSettings({ tool_url: url, tool_label: label }); setTool({ url: saved.tool_url, label: saved.tool_label }); setDlg(null); }} />
+      )}
+      {dlg?.t === 'delete-group' && (
+        <ModalDialog title="Delete this group?" message={`The group "${dlg.group.name}" is deleted. Its goals stay and show under Other goals.`}
+          confirmLabel="Delete group" cancelLabel="Cancel" onCancel={() => setDlg(null)} onConfirm={() => void removeGroup(dlg.group)} />
       )}
       {dlg?.t === 'delete-goal' && (
         <ModalDialog title="Delete this goal?" message={`"${dlg.goal.title}" and its ${achievementCount(dlg.goal.achievement_count).toLowerCase()} are deleted for good. Archive it instead to keep them.`}
@@ -434,7 +520,7 @@ function GoalView({ goal, detail, onClose, onStatus, onEdit, onAdd, onArchive, o
       <div ref={box} className="modal-content gl-view" role="dialog" aria-modal="true" aria-label={goal.title} onClick={(e) => e.stopPropagation()} data-testid="goal-view">
         <header className="gl-view-head">
           <div className="gl-view-tt">
-            <p className="gl-kicker">{goal.category || 'Goal'} · {goal.year}</p>
+            <p className="gl-kicker">{goal.group || 'Goal'} · {goal.year}</p>
             <h2>{goal.title}</h2>
           </div>
           <div className="gl-view-act">

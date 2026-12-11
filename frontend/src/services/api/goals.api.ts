@@ -34,7 +34,8 @@ export interface Goal {
   goal_text: string | null;
   year: number;
   status: GoalStatus;
-  category: string | null;
+  group_id: number | null;
+  group: string | null;
   position: number;
   is_archived: boolean;
   archived_at: string | null;
@@ -47,12 +48,28 @@ export interface Goal {
   suggestions?: GoalAchievement[];
 }
 
+export interface GoalGroup {
+  id: number;
+  year: number;
+  name: string;
+  position: number;
+  goal_count: number;
+}
+
+export const getGoalGroups = async (year: number): Promise<GoalGroup[]> => (await apiClient.get('/goal-groups', { params: { year } })).data.groups;
+export const createGoalGroup = async (year: number, name: string): Promise<GoalGroup> => (await apiClient.post('/goal-groups', { year, name })).data;
+export const addDefaultGoalGroups = async (year: number): Promise<GoalGroup[]> => (await apiClient.post('/goal-groups/defaults', { year })).data.groups;
+export const updateGoalGroup = async (id: number, body: { name?: string; position?: number }): Promise<GoalGroup> =>
+  (await apiClient.put(`/goal-groups/${id}`, body)).data;
+export const deleteGoalGroup = async (id: number): Promise<{ goals_without_group: number }> => (await apiClient.delete(`/goal-groups/${id}`)).data;
+
 export interface GoalInput {
   title?: string;
   goal_text?: string | null;
   year?: number;
   status?: GoalStatus;
-  category?: string | null;
+  group_id?: number | null;
+  group?: string | null;
   position?: number;
   is_archived?: boolean;
 }
@@ -71,7 +88,7 @@ export interface GoalToolLink { tool_url: string | null; tool_label: string | nu
 export const updateGoalSettings = async (body: { tool_url: string | null; tool_label: string | null }): Promise<GoalToolLink> =>
   (await apiClient.put('/goals/settings', body)).data;
 
-export const getGoals = async (params: { year?: number; include_archived?: boolean } = {}): Promise<{ goals: Goal[]; years: number[]; suggestion_count: number; categories: string[] } & GoalToolLink> =>
+export const getGoals = async (params: { year?: number; include_archived?: boolean } = {}): Promise<{ goals: Goal[]; years: number[]; suggestion_count: number; groups: GoalGroup[] } & GoalToolLink> =>
   (await apiClient.get('/goals', { params })).data;
 export const getGoal = async (id: number, includeArchived = false): Promise<Goal> =>
   (await apiClient.get(`/goals/${id}`, { params: includeArchived ? { include_archived: true } : {} })).data;

@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import type { Goal, GoalAchievement, GoalInput, GoalStatus } from '../../services/api/goals.api';
+import { getGoalGroups, type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalStatus } from '../../services/api/goals.api';
 import AiBubbles from '../common/AiBubbles';
 import { STATUS_LABEL } from '../../utils/goals/goals';
 
@@ -25,11 +25,16 @@ function Shell({ title, onClose, children, footer }: { title: string; onClose: (
 }
 
 /** Create or edit a goal: title, what counts as done, year and status. */
-export function GoalDialog({ goal, year, years, categories = [], onSave, onClose }: {
+const NEW_GROUP = -1;
+
+export function GoalDialog({ goal, year, years, groups = [], groupId = null, onSave, onClose }: {
   goal: Goal | null;
   year: number;
   years: number[];
-  categories?: string[];
+  /** The groups of the page's year. */
+  groups?: GoalGroup[];
+  /** Preselected group (the + of a group header). */
+  groupId?: number | null;
   onSave: (body: GoalInput) => Promise<void>;
   onClose: () => void;
 }) {
@@ -37,7 +42,29 @@ export function GoalDialog({ goal, year, years, categories = [], onSave, onClose
   const [text, setText] = useState(goal?.goal_text ?? '');
   const [goalYear, setGoalYear] = useState(goal?.year ?? year);
   const [status, setStatus] = useState<GoalStatus>(goal?.status ?? 'active');
-  const [category, setCategory] = useState(goal?.category ?? '');
+  const [group, setGroup] = useState<number | null>(goal ? goal.group_id : groupId);
+  const [newGroup, setNewGroup] = useState('');
+  const [yearGroups, setYearGroups] = useState<GoalGroup[]>(groups);
+  // the goal's year decides which groups can be picked
+  useEffect(() => {
+    if (goalYear === year) { setYearGroups(groups); return; }
+    getGoalGroups(goalYear).then(setYearGroups).catch(() => setYearGroups([]));
+  }, [goalYear, year, groups]);
+  // another year: keep the group by its name (an existing group of that year, or a new one with the same name)
+  const groupName = useRef<string | null>(goal?.group ?? groups.find((g) => g.id === groupId)?.name ?? null);
+  useEffect(() => {
+    if (group && group !== NEW_GROUP) {
+      const known = [...groups, ...yearGroups].find((g) => g.id === group);
+      if (known) groupName.current = known.name;
+    }
+  }, [group, groups, yearGroups]);
+  useEffect(() => {
+    if (!group || group === NEW_GROUP || yearGroups.some((g) => g.id === group)) return;
+    const same = yearGroups.find((g) => g.name === groupName.current);
+    if (same) setGroup(same.id);
+    else if (groupName.current) { setGroup(NEW_GROUP); setNewGroup(groupName.current); }
+    else setGroup(null);
+  }, [yearGroups, group]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
@@ -45,7 +72,8 @@ export function GoalDialog({ goal, year, years, categories = [], onSave, onClose
     setBusy(true);
     setError(null);
     try {
-      await onSave({ title: title.trim(), goal_text: text.trim() || null, year: goalYear, status, category: category.trim() || null });
+      const groupBody: Partial<GoalInput> = group === NEW_GROUP ? { group: newGroup.trim() || null } : { group_id: group };
+      await onSave({ title: title.trim(), goal_text: text.trim() || null, year: goalYear, status, ...groupBody });
     } catch {
       setError('The goal could not be saved.');
       setBusy(false);
@@ -73,9 +101,18 @@ export function GoalDialog({ goal, year, years, categories = [], onSave, onClose
       <div className="gl-row">
         <label className="gl-field">
           <span>Group</span>
-          <input value={category} onChange={(e) => setCategory(e.target.value)} list="gl-categories" maxLength={60} placeholder="e.g. Skills" />
-          <datalist id="gl-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+          <select value={group ?? ''} onChange={(e) => setGroup(e.target.value === '' ? null : Number(e.target.value))}>
+            <option value="">No group</option>
+            {yearGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            <option value={NEW_GROUP}>New group…</option>
+          </select>
         </label>
+        {group === NEW_GROUP && (
+          <label className="gl-field">
+            <span>Name of the new group</span>
+            <input autoFocus value={newGroup} onChange={(e) => setNewGroup(e.target.value)} maxLength={60} placeholder="e.g. Skills" />
+          </label>
+        )}
         <label className="gl-field gl-field-year">
           <span>Year</span>
           <select value={goalYear} onChange={(e) => setGoalYear(Number(e.target.value))}>
@@ -93,7 +130,7 @@ export function GoalDialog({ goal, year, years, categories = [], onSave, onClose
             ))}
           </div>
       </div>
-      <p className="gl-hint">Only goals <b>In progress</b> are checked when you save a note. The group sorts the goal on the page (for example Business Outcomes, Skills, Behaviors, like in your company goal plan).</p>
+      <p className="gl-hint">Only goals <b>In progress</b> are checked when you save a note. Groups belong to a year, like the groups of your company goal plan; a goal moved to another year keeps its group by name.</p>
       {error && <p className="gl-err" role="alert">{error}</p>}
     </Shell>
   );
