@@ -37,13 +37,14 @@ Groups sort your goals like the groups of your company goal plan, for example **
 
 ### Achievements from your notes
 
-Save a note as usual. A few seconds after you stop typing, Bublex compares it with the active goals of the note's year (the note date decides the year). While it checks, the bubbles show **Checking your goals…** under the note title.
+Save a note as usual. A few seconds after you stop typing, the AI reads it together with all active goals of the note's year (the note date decides the year) and names the goals it is evidence for, if any. Most notes count for no goal, and that is the normal answer. While it checks, the bubbles show **Checking your goals…** under the note title.
 
 ![Under the note title: the note might count for a goal](../assets/screenshots/goals-note-chip.png)
 *The note counts for a goal: add it with ✓ or drop it with ×.*
 
-- **Clear match**: the achievement is added at once. Under the note title it says **Counts for** *goal*, and a message offers **Undo**.
-- **Unclear match**: under the title it says **Might count for** *goal*. Click **✓** to add it or **×** to drop it. It also waits on the Goals page in **To review** with **Add** and **Dismiss**.
+- **A match**: under the title it says **Might count for** *goal*. Click **✓** to add it or **×** to drop it. It also waits on the Goals page in **To review** with **Add** and **Dismiss**.
+- **Add clear matches at once** (Settings → Admin → Features, off by default): a match the AI calls clear is added right away; under the note title it says **Counts for** *goal*, and a message offers **Undo**.
+- **Why everything waits for you by default:** we checked the matching against 183 real notes and activities, judged by three independent reviewers. With a small local model, about a third of its clear matches were right, and it found about half of the real achievements. That is useful as suggestions, not good enough to add on its own. A stronger model (choose it in the **Goal matching** chip) does better; your notes then go to that provider.
 - The achievement gets a one-line text written by the AI, the date of the note and a link back to the note.
 - One note can count for several goals. Editing the note never adds the same achievement twice, and a match you dropped never comes back.
 

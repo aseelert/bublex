@@ -90,6 +90,7 @@ FLAGS_WITHOUT_TOOLS = {
     "personal_sources_monday": "a sync source; its items arrive through the personal-sources tools",
     "ai_external_features": "chooses the AI provider, no tool",
     "page_tabs": "a browser layout option",
+    "goal_auto_add": "changes whether a match is added or suggested, not which tools exist",
 }
 
 

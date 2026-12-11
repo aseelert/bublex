@@ -121,7 +121,8 @@ change; a running client keeps its old tool list. Your data is kept while a feat
 | **Voice notes** (`voice_notes`) | Off | Local recording and transcription. See [Voice notes](../features/voice-notes.md). |
 | **LinkedIn outreach** (`linkedin_outreach`) | On | LinkedIn contacts and message drafts. See [LinkedIn](../features/linkedin-outreach.md). |
 | **Goals** (`goals`) | On | The Goals page: yearly goals with their achievements, archive, restore and export. See [Goals](../features/goals.md). |
-| **Goals from notes** (`goal_matching`) | On | Checks each saved note and each completed activity against the active goals of its year with the local AI, and offers the year check (**Check 2026**): clear matches are added (with Undo), unclear ones wait in *To review*. Sensitive notes are never checked. |
+| **Goals from notes** (`goal_matching`) | On | Checks each saved note and each completed activity against all active goals of its year with the AI, and offers the year check (**Check 2026**): matches wait in *To review*. Sensitive notes are never checked. |
+| **Goals: add clear matches at once** (`goal_auto_add`) | Off | A match the AI calls clear is added as an achievement at once (with Undo) instead of waiting in *To review*. See [Goals](../features/goals.md). |
 | **Outgoing webhooks** (`webhooks`) | Off | Calls a URL when a note is created, an activity is completed or an opportunity changes stage. See [Webhooks](../features/webhooks.md). |
 | **Agent chat** (`agent_chat`) | Off | My AI Bubbler on every page. See [My AI Bubbler](../features/agent-chat.md). |
 | **External models for AI features** (`ai_external_features`) | Off | Lets each AI feature run on Claude, an OpenAI-compatible server or Bob Shell instead of the local Ollama. The text of that feature is then sent to the provider. |

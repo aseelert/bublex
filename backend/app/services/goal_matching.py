@@ -5,21 +5,21 @@ Goal matching: does a saved note count for one of this year's goals?
 Runs after a note is created or edited (never inside the request): ``schedule(note_id)`` puts the note on a small
 in-process queue, a worker thread checks it in its own database session.
 
-How a note is checked (:func:`check_note`):
+How a note or completed activity is checked (:func:`check_item`):
 
 1. Skip it when the feature flags ``goals`` or ``goal_matching`` are off, the note is sensitive, or there is no active
-   goal of the note's year (the year of the note date, else of its creation). Archived notes count too (achievements
-   are often past events). Completed activities are checked the same way (year of completion, else due date).
-2. Goals that already have a row for this note (confirmed, suggested or dismissed) are left alone, so editing a note
+   goal of its year (note: the note date, else its creation; activity: the day it was completed, else its due date).
+   Archived notes and activities count too (achievements are often past events).
+2. One AI call (feature ``goal_match``, the local Ollama unless routed elsewhere) gets the item and ALL active goals of
+   the year with their requirements, and names the goals the item is evidence for, each "clear" or "possible", with a
+   one-line achievement. "No goal" is the normal answer: most notes are evidence for none. Seeing all goals at once
+   lets the AI tell similar goals apart (an earlier version first ranked goals by embedding similarity; on real notes
+   that barely separated right from wrong, see ``docs/features/goals.md``).
+3. Goals that already have a row for this item (confirmed, suggested or dismissed) are left alone, so editing a note
    never adds a second achievement and a dismissed match never comes back.
-3. Similarity by meaning: the note and every remaining goal are embedded with the local embedding model and compared
-   (cosine). Without the embedding model, a word overlap score is used instead and only suggestions are made.
-4. Candidates (similarity >= ``CANDIDATE``, at most ``MAX_CANDIDATES``) go to the AI (feature ``goal_match``, the
-   local Ollama unless routed elsewhere), which answers yes / maybe / no and writes a one-line achievement. The AI
-   decides because notes and goals are often in different languages.
-5. ``yes`` with similarity >= ``CLEAR`` is added at once (``confirmed``, source ``auto``; the UI offers Undo);
-   any other ``yes`` or a ``maybe`` becomes a suggestion; ``no`` adds nothing. If the AI cannot be reached, a high
-   similarity becomes a suggestion.
+4. Every match waits as a suggestion (To review). With the flag ``goal_auto_add`` on, a "clear" match is added at
+   once (``confirmed``, source ``auto``; the UI offers Undo). If the AI cannot be reached, a high word overlap becomes
+   a suggestion.
 
 ``is_checking(note_id)`` tells the UI that a check is still running (it shows the bubbles while it waits).
 """
@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import re
 import threading
 import time
@@ -41,15 +40,13 @@ from app.models.note import Note
 
 logger = logging.getLogger(__name__)
 
-CANDIDATE = 0.45  # similarity needed to ask the AI at all
-CLEAR = 0.55  # with a "yes" from the AI: added at once
-FALLBACK_SUGGEST = 0.6  # AI unreachable: suggestion only above this
-WORD_SUGGEST = 0.34  # no embeddings: word overlap needed for a suggestion
-MAX_CANDIDATES = 3
+WORD_SUGGEST = 0.34  # AI unreachable: word overlap needed for a suggestion
+MAX_MATCHES = 3
 NOTE_CHARS = 3000
+GOAL_CHARS = 380  # per goal in the prompt (long goal texts with links are cut)
 
-Scorer = Callable[[str, Sequence[str]], Tuple[List[float], bool]]  # -> (scores, by_meaning)
-Judge = Callable[[str, str, str], Dict[str, Any]]  # (note text, goal title, goal text) -> {"verdict", "achievement"}
+# (item text, goals as {"title", "text"}) -> [{"index": 0-based goal index, "strength": "clear" | "possible", "achievement"}]
+Classifier = Callable[[str, Sequence[Dict[str, str]]], List[Dict[str, Any]]]
 
 DELAY_SECONDS = 6.0  # autosave writes often: a note is checked once it has been quiet this long
 
@@ -60,13 +57,6 @@ _worker: Optional[threading.Thread] = None
 
 
 # ---------------------------------------------------------------- scoring
-
-def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(y * y for y in b))
-    return dot / (na * nb) if na and nb else 0.0
-
 
 _WORD = re.compile(r"[\wäöüß]{4,}", re.UNICODE)
 _STOP = {"with", "from", "this", "that", "have", "will", "were", "they", "their", "about", "into", "über", "eine",
@@ -85,73 +75,67 @@ def word_overlap(note_text: str, goal_text: str) -> float:
     return len(goal_words & _words(note_text)) / len(goal_words)
 
 
-_goal_vectors: Dict[str, List[float]] = {}
+_URL = re.compile(r"https?://\S+")
 
+_PROMPT = """Decide which of a person's yearly goals a work note is evidence for. Most notes are evidence for NO goal: routine customer calls, plans, invitations, internal admin, status updates and general technical work only count when they clearly meet a specific requirement of a goal.
 
-def default_scorer(note_text: str, goal_texts: Sequence[str]) -> Tuple[List[float], bool]:
-    """Cosine similarity with the local embedding model; word overlap when the model is not reachable."""
-    try:
-        from app.services.embedding_service import EmbeddingService
-
-        service = EmbeddingService()
-        note_vec = service.generate_embedding(note_text)
-        scores = []
-        for text in goal_texts:
-            vec = _goal_vectors.get(text)
-            if vec is None:
-                vec = service.generate_embedding(text)
-                if len(_goal_vectors) > 500:
-                    _goal_vectors.clear()
-                _goal_vectors[text] = vec
-            scores.append(_cosine(note_vec, vec))
-        return scores, True
-    except Exception as exc:  # Ollama down or no embedding model: fall back to words, suggestions only
-        logger.info("Goal matching without embeddings: %s", exc)
-        return [word_overlap(note_text, t) for t in goal_texts], False
-
-
-_PROMPT = """You decide whether a work note is evidence for a personal yearly goal.
-
-Goal: {goal_title}
-What the goal means: {goal_text}
+Goals:
+{goals}
 
 Note:
 \"\"\"
 {note}
 \"\"\"
 
-Answer with JSON only, no other text:
-{{"verdict": "yes" | "maybe" | "no", "achievement": "one short line in the language of the note that states what was achieved for the goal"}}
-"yes" = the note clearly shows progress on or completion of this goal. "maybe" = related but not clearly progress. "no" = not about this goal."""
+Reply with JSON only:
+{{"matches": [{{"goal": <number>, "strength": "clear" | "possible", "requirement": "the requirement of the goal it meets, in a few words", "achievement": "one short line in the language of the note on what was achieved"}}]}}
+"clear" = the note shows the person did or achieved what the requirement asks. "possible" = related, a person should decide. An empty list when no goal fits. At most 3 matches."""
 
 
-def default_judge(note_text: str, goal_title: str, goal_text: str) -> Dict[str, Any]:
+def goal_line(title: str, text: Optional[str]) -> str:
+    body = _URL.sub("", " ".join((text or "").split())).strip()
+    return f"{(title or '').strip()}: {body[:GOAL_CHARS]}" if body else (title or "").strip()
+
+
+def default_classifier(item_text: str, goals: Sequence[Dict[str, str]]) -> List[Dict[str, Any]]:
     from app.services import text_generation
 
+    listing = "\n".join(f"[{i + 1}] {goal_line(g['title'], g.get('text'))}" for i, g in enumerate(goals))
     answer = text_generation.complete(
-        _PROMPT.format(goal_title=goal_title, goal_text=goal_text or goal_title, note=note_text),
+        _PROMPT.format(goals=listing, note=item_text),
         feature="goal_match",
-        system="You classify notes against goals. Reply with one JSON object only.",
+        system="You classify work notes against yearly goals. Reply with one JSON object only.",
     )
-    return parse_verdict(answer)
+    return parse_matches(answer, len(goals))
 
 
-def parse_verdict(answer: str) -> Dict[str, Any]:
-    """Read the AI answer; anything unreadable counts as "maybe" so a person decides."""
-    text = (answer or "").strip()
-    match = re.search(r"\{.*\}", text, re.S)
+def parse_matches(answer: str, goal_count: int) -> List[Dict[str, Any]]:
+    """Read the AI answer: valid goal numbers only, at most ``MAX_MATCHES``; anything unreadable means no match."""
+    match = re.search(r"\{.*\}", (answer or "").strip(), re.S)
     data: Dict[str, Any] = {}
     if match:
         try:
             data = json.loads(match.group(0))
         except ValueError:
             data = {}
-    verdict = str(data.get("verdict", "")).strip().lower()
-    if verdict not in ("yes", "maybe", "no"):
-        low = text.lower()
-        verdict = "yes" if re.search(r"\byes\b", low) else "no" if re.search(r"\bno\b", low) else "maybe"
-    line = " ".join(str(data.get("achievement") or "").split())[:300]
-    return {"verdict": verdict, "achievement": line}
+    out: List[Dict[str, Any]] = []
+    seen: Set[int] = set()
+    for row in (data.get("matches") or []) if isinstance(data, dict) else []:
+        if not isinstance(row, dict):
+            continue
+        try:
+            index = int(row.get("goal")) - 1
+        except (TypeError, ValueError):
+            continue
+        if not 0 <= index < goal_count or index in seen:
+            continue
+        seen.add(index)
+        strength = "clear" if str(row.get("strength", "")).strip().lower() == "clear" else "possible"
+        line = " ".join(str(row.get("achievement") or "").split())[:300]
+        out.append({"index": index, "strength": strength, "achievement": line})
+        if len(out) >= MAX_MATCHES:
+            break
+    return out
 
 
 # ---------------------------------------------------------------- check
@@ -207,17 +191,23 @@ def _load_item(db: Session, kind: str, item_id: int) -> Optional[_Item]:
     return _Item("activity", item)
 
 
-def check_note(db: Session, note_id: int, *, scorer: Optional[Scorer] = None, judge: Optional[Judge] = None) -> List[Dict[str, Any]]:
+def check_note(db: Session, note_id: int, *, classifier: Optional[Classifier] = None) -> List[Dict[str, Any]]:
     """Check one note against the active goals of its year. Returns what was added: [{goal_id, achievement_id, state}]."""
-    return check_item(db, "note", note_id, scorer=scorer, judge=judge)
+    return check_item(db, "note", note_id, classifier=classifier)
 
 
-def check_activity(db: Session, activity_id: int, *, scorer: Optional[Scorer] = None, judge: Optional[Judge] = None) -> List[Dict[str, Any]]:
+def check_activity(db: Session, activity_id: int, *, classifier: Optional[Classifier] = None) -> List[Dict[str, Any]]:
     """Check one completed activity against the active goals of the year it was done in."""
-    return check_item(db, "activity", activity_id, scorer=scorer, judge=judge)
+    return check_item(db, "activity", activity_id, classifier=classifier)
 
 
-def check_item(db: Session, kind: str, item_id: int, *, scorer: Optional[Scorer] = None, judge: Optional[Judge] = None,
+def _auto_add(db: Session) -> bool:
+    from app.features import is_enabled
+
+    return is_enabled(db, "goal_auto_add")
+
+
+def check_item(db: Session, kind: str, item_id: int, *, classifier: Optional[Classifier] = None,
                commit: bool = True) -> List[Dict[str, Any]]:
     if not _enabled(db):
         return []
@@ -229,31 +219,30 @@ def check_item(db: Session, kind: str, item_id: int, *, scorer: Optional[Scorer]
     if not goals:
         return []
     known = {gid for (gid,) in db.query(GoalAchievement.goal_id).filter(item.link == item.id).all()}
-    goals = [g for g in goals if g.id not in known]
-    if not goals:
+    if all(g.id in known for g in goals):
         return []
-    goal_texts = [f"{g.title}. {g.goal_text or ''}".strip() for g in goals]
-    scores, by_meaning = (scorer or default_scorer)(item.text, goal_texts)
-    ranked = sorted(zip(goals, scores), key=lambda pair: -pair[1])
     added: List[Dict[str, Any]] = []
-    for goal, score in ranked[:MAX_CANDIDATES]:
-        if not by_meaning:
+    try:
+        # all goals go into the prompt (known ones too) so the AI can tell similar goals apart
+        matches = (classifier or default_classifier)(item.text, [{"title": g.title, "text": g.goal_text or ""} for g in goals])
+    except Exception as exc:  # AI not reachable: a high word overlap becomes a suggestion, nothing is added
+        logger.info("Goal matching without the AI: %s", exc)
+        for goal in goals:
+            if goal.id in known:
+                continue
+            score = word_overlap(item.text, f"{goal.title} {goal.goal_text or ''}")
             if score >= WORD_SUGGEST:
                 added.append(_add(db, goal, item, "suggested", score, None))
-            continue
-        if score < CANDIDATE:
-            continue
-        try:
-            verdict = (judge or default_judge)(item.text, goal.title, goal.goal_text or "")
-        except Exception as exc:  # AI not reachable: only a very close match becomes a suggestion
-            logger.info("Goal matching without the AI check: %s", exc)
-            if score >= FALLBACK_SUGGEST:
-                added.append(_add(db, goal, item, "suggested", score, None))
-            continue
-        if verdict["verdict"] == "no":
-            continue
-        state = "confirmed" if verdict["verdict"] == "yes" and score >= CLEAR else "suggested"
-        added.append(_add(db, goal, item, state, score, verdict.get("achievement")))
+    else:
+        auto = _auto_add(db)
+        for m in matches:
+            goal = goals[m["index"]]
+            if goal.id in known:
+                continue
+            state = "confirmed" if auto and m["strength"] == "clear" else "suggested"
+            score = 1.0 if m["strength"] == "clear" else 0.5
+            added.append(_add(db, goal, item, state, score, m.get("achievement") or None))
+            known.add(goal.id)
     if added and commit:
         db.commit()
     return added
@@ -295,7 +284,7 @@ def scan_status() -> Dict[str, Any]:
         return dict(_scan)
 
 
-def start_scan(year: int, *, scorer: Optional[Scorer] = None, judge: Optional[Judge] = None, background: bool = True) -> Dict[str, Any]:
+def start_scan(year: int, *, classifier: Optional[Classifier] = None, background: bool = True) -> Dict[str, Any]:
     """Check every past note and completed activity of ``year`` (once per goal; known matches are skipped)."""
     with _lock:
         if _scan["running"]:
@@ -312,7 +301,7 @@ def start_scan(year: int, *, scorer: Optional[Scorer] = None, judge: Optional[Ju
                 _scan["total"] = len(items)
             for kind, item_id in items:
                 try:
-                    out = check_item(db, kind, item_id, scorer=scorer, judge=judge)
+                    out = check_item(db, kind, item_id, classifier=classifier)
                 except Exception:  # one item must not stop the check
                     logger.exception("Goal check failed for %s %s", kind, item_id)
                     db.rollback()

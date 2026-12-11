@@ -316,7 +316,7 @@ export default function GoalsPage() {
 
         <p className="gl-how">
           <Sparkles aria-hidden="true" />
-          <span>When you save a note or complete an activity, it is checked against the active goals of its year. Clear matches are added here at once, unclear ones wait in <b>To review</b>. Sensitive notes are never checked.</span>
+          <span>When you save a note or complete an activity, the AI checks it against all active goals of its year. Matches wait in <b>To review</b>; most notes count for no goal. Sensitive notes are never checked.</span>
           <AiModelPill feature="goal_match" className="gl-model" />
           {scanning ? (
             <span className="gl-scan" role="status" data-testid="goal-scan-progress">

@@ -259,9 +259,16 @@ FEATURES: List[Feature] = [
     Feature(
         key="goal_matching",
         label="Goals from notes",
-        description="When a note is saved or an activity is completed, check it against the active goals of its year with the local AI (the year check on the Goals page looks through past and archived ones too). A clear match is added as an achievement at once (with Undo), an unclear one waits as a suggestion. Sensitive notes are never checked. Needs \"Goals\".",
+        description="When a note is saved or an activity is completed, check it against the active goals of its year with the AI (the year check on the Goals page looks through past and archived ones too). Matches wait in To review on the Goals page. Sensitive notes are never checked. Needs \"Goals\".",
         default=True,
         requires_db=True,
+        issue="goals",
+    ),
+    Feature(
+        key="goal_auto_add",
+        label="Goals: add clear matches at once",
+        description="A match the AI calls clear is added as an achievement at once (with Undo) instead of waiting in To review. Off by default: in a check against real notes, a local model was right about only a third of its clear matches. Needs \"Goals from notes\".",
+        default=False,
         issue="goals",
     ),
     Feature(
