@@ -85,3 +85,11 @@ export function goalCopyText(achievements: { title: string; description?: string
     return `${day ? `${day} ` : ''}${achievementCopyText(a)}`;
   }).join('\n\n');
 }
+
+/** SAP SuccessFactors takes at most this many characters per comment: title and text together, as the copy button copies them. */
+export const ACHIEVEMENT_LIMIT = 1000;
+export const achievementLength = (a: { title: string; description?: string | null }) => achievementCopyText(a).length;
+/** "ok" well under the limit, "near" from 90 %, "over" above it. */
+export function lengthTone(n: number, limit = ACHIEVEMENT_LIMIT): 'ok' | 'near' | 'over' {
+  return n > limit ? 'over' : n >= limit * 0.9 ? 'near' : 'ok';
+}

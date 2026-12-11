@@ -4,7 +4,7 @@ import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { getGoalGroups, type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalStatus } from '../../services/api/goals.api';
 import AiBubbles from '../common/AiBubbles';
-import { STATUS_LABEL } from '../../utils/goals/goals';
+import { ACHIEVEMENT_LIMIT, achievementLength, lengthTone, STATUS_LABEL } from '../../utils/goals/goals';
 
 function Shell({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
   useEscapeClose(onClose);
@@ -148,10 +148,13 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
   const [description, setDescription] = useState(achievement?.description ?? '');
   const [day, setDay] = useState(achievement?.achieved_on ?? new Date().toISOString().slice(0, 10));
   const [target, setTarget] = useState(achievement?.goal_id ?? goalId);
+  const used = achievementLength({ title: title.trim(), description: description.trim() || null });
+  const tone = lengthTone(used);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     if (!title.trim()) { setError('Say in a few words what you achieved.'); return; }
+    if (used > ACHIEVEMENT_LIMIT) { setError(`Title and text together have ${used} characters; at most ${ACHIEVEMENT_LIMIT} fit into SuccessFactors.`); return; }
     setBusy(true);
     setError(null);
     try {
@@ -191,6 +194,9 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
         <span>Details (optional)</span>
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={12} placeholder="Numbers, names, what changed, links." />
       </label>
+      <p className={`gl-count-chars is-${tone}`} aria-live="polite" data-testid="achievement-length">
+        {used} / {ACHIEVEMENT_LIMIT} characters (title and text, as copied){tone === 'over' ? ': too long for SuccessFactors' : ''}
+      </p>
       {achievement?.note_title && <p className="gl-hint">From the note <b>{achievement.note_title}</b>.</p>}
       {error && <p className="gl-err" role="alert">{error}</p>}
     </Shell>

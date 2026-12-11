@@ -55,3 +55,12 @@ describe('groupGoals', () => {
     expect(statusCounts([c(1, null), c(2, null, 'achieved'), { ...c(3, null), is_archived: true } as Goal])).toEqual({ active: 1, achieved: 1 });
   });
 });
+
+import { achievementLength, lengthTone } from './goals';
+describe('length limit', () => {
+  it('counts title, line break and text like the copy button', () => {
+    expect(achievementLength({ title: 'abc', description: 'de' })).toBe(6);
+    expect(achievementLength({ title: 'abc', description: null })).toBe(3);
+    expect([lengthTone(899), lengthTone(900), lengthTone(1000), lengthTone(1001)]).toEqual(['ok', 'near', 'near', 'over']);
+  });
+});

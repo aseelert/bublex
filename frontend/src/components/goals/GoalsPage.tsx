@@ -18,7 +18,7 @@ import {
   addDefaultGoalGroups, createGoalGroup, deleteGoalGroup, updateGoalGroup,
   type Goal, type GoalAchievement, type GoalGroup, type GoalInput,
 } from '../../services/api/goals.api';
-import { achievementCopyText, achievementCount, exportFileName, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
+import { ACHIEVEMENT_LIMIT, achievementCopyText, achievementCount, achievementLength, exportFileName, lengthTone, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useRef } from 'react';
@@ -546,7 +546,13 @@ function GoalView({ goal, detail, onClose, onStatus, onEdit, onAdd, onArchive, o
             <div key={a.id} className={`gl-ach${a.is_archived ? ' is-archived' : ''}`} data-achievement={a.id}>
               <span className="gl-ach-date">{germanDay(a.achieved_on)}</span>
               <div className="gl-ach-tx">
-                <b>{a.title}{a.source === 'auto' && <span className="gl-auto" title="Found when the note was saved"><Sparkles aria-hidden="true" />from note</span>}</b>
+                <b>{a.title}{a.source === 'auto' && <span className="gl-auto" title="Found when the note was saved"><Sparkles aria-hidden="true" />from note</span>}
+                  {lengthTone(achievementLength(a)) !== 'ok' && (
+                    <span className={`gl-len is-${lengthTone(achievementLength(a))}`} title={`Title and text as copied: ${achievementLength(a)} of at most ${ACHIEVEMENT_LIMIT} characters`}>
+                      {achievementLength(a)} / {ACHIEVEMENT_LIMIT}
+                    </span>
+                  )}
+                </b>
                 {a.description && <RichText className="gl-ach-desc" text={a.description} />}
                 {a.note_title && (
                   <button type="button" className="gl-link" onClick={() => onOpenNote(a)} title="Open the note">

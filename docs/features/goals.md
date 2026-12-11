@@ -52,6 +52,7 @@ Save a note as usual. A few seconds after you stop typing, Bublex compares it wi
 - In the opened goal the achievements are listed newest first. **from note** marks the ones that were found in a note; the note title opens it.
 - In the opened goal: **+ Achievement** adds one by hand (for things that are not in a note, like a talk you gave), the pencil edits, **Archive** hides it (with **Undo**), **Restore** brings it back, and the bin deletes it after asking. Point at an achievement for the same buttons.
 - **Copy** (the two squares on the right of each achievement, always visible) puts its title and details on the clipboard, ready to paste into your company goal tool; a tick shows it worked. The same button at the top of the opened goal copies all its achievements at once, oldest first, each with its date.
+- **At most 1,000 characters** for title and text together, as SAP SuccessFactors allows per comment. The achievement dialog counts while you type (amber from 900, red above 1,000) and does not save a longer one; in the opened goal an achievement close to the limit shows its count.
 - An achievement can move to another goal: edit it and pick the goal under **Counts for**.
 - **Show archived** lists archived goals and achievements too.
 
