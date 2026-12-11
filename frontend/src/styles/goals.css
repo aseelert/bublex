@@ -26,6 +26,8 @@
 .gl-how{display:flex;align-items:flex-start;gap:8px;margin:0 0 16px;font-size:13px;color:var(--color-text-secondary)}
 .gl-how > svg{width:14px;height:14px;margin-top:2px;color:var(--color-primary);flex:none}
 .gl-how > span{flex:1;min-width:0;line-height:1.5}
+.gl-how > .gl-scan{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:28px;white-space:nowrap}
+.gl-how > .gl-tool{flex:none;white-space:nowrap}
 .gl-model{flex:none}
 .gl-card{background:var(--color-bg-primary);border-radius:18px;box-shadow:0 1px 2px rgba(23,22,42,.05),0 4px 14px rgba(23,22,42,.05);padding:14px 16px;margin-bottom:12px}
 .gl-error{color:var(--color-error,#D7443C)}
@@ -225,3 +227,25 @@ html[data-layout="bubble"] .gl-stats{box-shadow:var(--bx-sh)}
 .gl-len.is-over{background:#FDE7E3;color:#A33A2A}
 :root[data-mode="dark"] .gl-len{background:#3A2F14;color:#F0D58A}
 :root[data-mode="dark"] .gl-len.is-over{background:#4A231D;color:#FFB4A6}
+/* "Goal": add a note or activity to a goal by hand */
+.ng-pick{position:relative;display:inline-flex}
+.ng-add{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border:1px dashed var(--color-border);border-radius:999px;background:transparent;font-size:12.5px;color:var(--color-text-secondary);cursor:pointer}
+.ng-add:hover,.ng-add:focus-visible,.ng-add[aria-expanded="true"]{border-style:solid;color:var(--color-text-primary);background:var(--color-bg-secondary)}
+.ng-add svg{width:13px;height:13px}
+.ng-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:1000;width:min(420px,80vw);max-height:340px;overflow:auto;padding:6px;border-radius:12px;background:var(--color-bg-primary);border:1px solid var(--color-border);box-shadow:0 12px 32px rgba(0,0,0,.16)}
+.ng-menu button{display:flex;align-items:flex-start;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer;color:var(--color-text-primary)}
+.ng-menu button:hover:not(:disabled),.ng-menu button:focus-visible{background:var(--color-bg-secondary)}
+.ng-menu button:disabled{cursor:default;opacity:.6}
+.ng-menu button > svg{width:14px;height:14px;margin-top:2px;flex:none;color:#B7811A}
+.ng-menu-tx{display:flex;flex-direction:column;min-width:0;gap:2px}
+.ng-menu-tx b{font-size:13px;font-weight:600;line-height:1.3}
+.ng-menu-tx small{font-size:11.5px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ng-menu-wait,.ng-menu-empty{display:block;padding:8px 10px;font-size:12.5px;color:var(--color-text-tertiary)}
+.aiv-goals .ng-chips{margin:0 0 12px}
+/* Goal card: the notes and activities it counts from, small and clickable */
+.gl-srcs{display:flex;flex-wrap:wrap;gap:4px;padding:0 16px 10px;min-width:0}
+.gl-src{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:22px;padding:0 8px;border:0;border-radius:999px;background:var(--color-bg-secondary);font-size:11.5px;color:var(--color-text-secondary);cursor:pointer;min-width:0}
+.gl-src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.gl-src > svg{width:12px;height:12px;flex:none}
+.gl-src:hover,.gl-src:focus-visible{color:var(--color-text-primary);box-shadow:0 0 0 1.5px var(--color-primary)}
+.gl-src-more{font-weight:600}

@@ -19,6 +19,7 @@ GoalAchievement fields:
     - goal_id: the goal (deleting a goal deletes its achievements)
     - title, description, achieved_on (date)
     - note_id: the note it came from (NULL when added by hand or when the note was deleted); one row per goal and note
+    - action_item_id: the completed activity it came from (migration 0037); one row per goal and activity
     - state: ``confirmed`` | ``suggested`` | ``dismissed``
     - source: ``manual`` | ``auto`` (found when a note was saved) | ``mcp``
     - score: similarity of the note to the goal when it was found (0..1), NULL for manual rows
@@ -84,7 +85,10 @@ class GoalAchievement(Base):
     """Something that counts for a goal; from a note or added by hand."""
 
     __tablename__ = "goal_achievements"
-    __table_args__ = (UniqueConstraint("goal_id", "note_id", name="uq_goal_achievement_note"),)
+    __table_args__ = (
+        UniqueConstraint("goal_id", "note_id", name="uq_goal_achievement_note"),
+        Index("uq_goal_achievement_activity", "goal_id", "action_item_id", unique=True),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     goal_id = Column(Integer, ForeignKey("goals.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -92,6 +96,8 @@ class GoalAchievement(Base):
     description = Column(Text, nullable=True)
     achieved_on = Column(Date, nullable=True)
     note_id = Column(Integer, ForeignKey("notes.id", ondelete="SET NULL"), nullable=True, index=True)
+    # the completed activity it came from (migration 0037); one row per goal and activity
+    action_item_id = Column(Integer, ForeignKey("action_items.id", ondelete="SET NULL"), nullable=True, index=True)
     state = Column(String(10), nullable=False, default="confirmed", server_default="confirmed")
     source = Column(String(10), nullable=False, default="manual", server_default="manual")
     score = Column(Float, nullable=True)

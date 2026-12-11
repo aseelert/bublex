@@ -8,7 +8,7 @@ MCP tools for yearly goals and their achievements (feature flag ``goals``)
 * ``bublex_update_goal``           title, goal_text, year, status, position, is_archived (archive / restore)
 * ``bublex_delete_goal``           delete with its achievements
 * ``bublex_list_goal_suggestions`` possible matches from notes waiting for a decision
-* ``bublex_create_goal_achievement``  add an achievement by hand (optionally from a note)
+* ``bublex_create_goal_achievement``  add an achievement by hand (optionally from a note or an activity)
 * ``bublex_update_goal_achievement``  title, description, achieved_on, goal_id, state (confirmed / suggested /
                                       dismissed: accept or dismiss a suggestion), is_archived (archive / restore)
 * ``bublex_delete_goal_achievement``
@@ -48,6 +48,10 @@ ENDPOINT_TOOLS: Dict[str, str] = {
     "POST /goal-achievements/{achievement_id}/archive": "bublex_update_goal_achievement",
     "POST /goal-achievements/{achievement_id}/restore": "bublex_update_goal_achievement",
     "GET /notes/{note_id}/goals": "bublex_get_note_goals",
+    "GET /action-items/{activity_id}/goals": "bublex_get_note_goals",
+    "POST /action-items/{activity_id}/goals/check": "bublex_check_note_goals",
+    "POST /goal-scan": "bublex_scan_goals",
+    "GET /goal-scan": "bublex_scan_goals",
     "POST /notes/{note_id}/goals/check": "bublex_check_note_goals",
 }
 
@@ -124,7 +128,8 @@ def _suggestions(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _create_achievement(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     row = svc.create_achievement(db, int(args["goal_id"]), title=args.get("title") or "", description=args.get("description"),
-                                 achieved_on=args.get("achieved_on"), note_id=args.get("note_id"), source="mcp")
+                                 achieved_on=args.get("achieved_on"), note_id=args.get("note_id"),
+                                 action_item_id=args.get("activity_id"), source="mcp")
     return {"achievement": svc.achievement_dict(db, row)}
 
 
@@ -138,15 +143,33 @@ def _delete_achievement(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return svc.delete_achievement(db, int(args["achievement_id"]))
 
 
+def _which(args: Dict[str, Any]):
+    if args.get("activity_id"):
+        return "activity", int(args["activity_id"])
+    if args.get("note_id"):
+        return "note", int(args["note_id"])
+    raise ValueError("Pass note_id or activity_id.")
+
+
 def _note_goals(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    note_id = int(args["note_id"])
-    return {"note_id": note_id, "checking": goal_matching.is_checking(note_id), "achievements": svc.for_note(db, note_id)}
+    kind, item_id = _which(args)
+    rows = svc.for_note(db, item_id) if kind == "note" else svc.for_activity(db, item_id)
+    return {f"{kind}_id": item_id, "checking": goal_matching.is_checking(item_id, kind), "achievements": rows}
 
 
 def _check(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    note_id = int(args["note_id"])
-    added = goal_matching.check_note(db, note_id)
-    return {"note_id": note_id, "added": added, "achievements": svc.for_note(db, note_id)}
+    kind, item_id = _which(args)
+    added = goal_matching.check_item(db, kind, item_id)
+    rows = svc.for_note(db, item_id) if kind == "note" else svc.for_activity(db, item_id)
+    return {f"{kind}_id": item_id, "added": added, "achievements": rows}
+
+
+def _scan(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    if args.get("start"):
+        if not is_enabled(db, "goal_matching"):
+            raise ValueError("Goals from notes is switched off.")
+        return goal_matching.start_scan(int(args.get("year") or __import__("datetime").date.today().year))
+    return goal_matching.scan_status()
 
 
 def _settings(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -178,19 +201,22 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
     {"name": "bublex_list_goal_suggestions", "description": "Notes that might count for a goal (accept/dismiss via bublex_update_goal_achievement state).",
      "inputSchema": _schema({"year": _YEAR})},
-    {"name": "bublex_create_goal_achievement", "description": "Add an achievement to a goal; note_id links its note (title and date default from it).",
+    {"name": "bublex_create_goal_achievement", "description": "Add an achievement to a goal; note_id or activity_id links its source (title and date default from it).",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "title": {"type": "string"}, "description": {"type": "string"},
-                             "achieved_on": {"type": "string", "description": "YYYY-MM-DD"}, "note_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
+                             "achieved_on": {"type": "string", "description": "YYYY-MM-DD"}, "note_id": {"type": "integer", "minimum": 1},
+                             "activity_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
     {"name": "bublex_update_goal_achievement", "description": "Edit an achievement; goal_id moves it, state confirmed/dismissed accepts or drops a suggestion, is_archived archives/restores.",
      "inputSchema": _schema({"achievement_id": {"type": "integer", "minimum": 1}, "title": {"type": "string"}, "description": {"type": "string"},
                              "achieved_on": {"type": "string"}, "goal_id": {"type": "integer", "minimum": 1},
                              "state": {"type": "string", "enum": list(svc.STATES)}, "is_archived": {"type": "boolean"}}, ["achievement_id"])},
     {"name": "bublex_delete_goal_achievement", "description": "Delete an achievement (one found from a note stays dismissed so it is not found again).",
      "inputSchema": _schema({"achievement_id": {"type": "integer", "minimum": 1}}, ["achievement_id"])},
-    {"name": "bublex_get_note_goals", "description": "Goals a note counts or might count for; checking=true while the check runs.",
-     "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"])},
-    {"name": "bublex_check_note_goals", "description": "Check a note against its year's active goals now (local AI); clear matches added, unclear ones suggested.",
-     "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"])},
+    {"name": "bublex_get_note_goals", "description": "Goals a note or completed activity counts or might count for; checking=true while the check runs.",
+     "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}, "activity_id": {"type": "integer", "minimum": 1}})},
+    {"name": "bublex_check_note_goals", "description": "Check a note or completed activity against its year's active goals now (local AI); clear matches added, unclear ones suggested.",
+     "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}, "activity_id": {"type": "integer", "minimum": 1}})},
+    {"name": "bublex_scan_goals", "description": "Year check: start=true checks every note (archived too) and completed activity of year in the background; without start, the progress.",
+     "inputSchema": _schema({"year": _YEAR, "start": {"type": "boolean", "default": False}})},
     {"name": "bublex_update_goal_settings", "description": "Set or clear (empty) the link to the company goal tool shown on the Goals page.",
      "inputSchema": _schema({"tool_url": {"type": "string"}, "tool_label": {"type": "string"}})},
     {"name": "bublex_export_goals", "description": "Markdown of a year: every goal with its achievements.",
@@ -209,6 +235,7 @@ GOAL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = 
     "bublex_delete_goal_achievement": _wrap(_delete_achievement),
     "bublex_get_note_goals": _wrap(_note_goals),
     "bublex_check_note_goals": _wrap(_check),
+    "bublex_scan_goals": _wrap(_scan),
     "bublex_update_goal_settings": _wrap(_settings),
     "bublex_export_goals": _wrap(_export),
 }

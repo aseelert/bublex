@@ -1,4 +1,5 @@
 """Formatting guidelines for notes and activities written through MCP (services/content_guidelines.py)."""
+import json
 import os
 import sys
 import tempfile
@@ -22,11 +23,20 @@ client = TestClient(app)
 
 
 def _call(name, arguments=None):
-    response = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments or {}}})
-    assert response.status_code == 200, response.text
-    payload = response.json()
-    assert "error" not in payload, payload
-    return payload["result"]["structuredContent"]
+    # All test modules share one SQLite file; on slow CI runners a background worker left over from an earlier module
+    # (embeddings, goal checks) can hold the write lock past the 5 s busy timeout. Such a "database is locked" is
+    # retried here (the tool then answers "failed on the server"); any other error fails the test as before.
+    for attempt in range(3):
+        response = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments or {}}})
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert "error" not in payload, payload
+        result = payload["result"]
+        locked = result.get("isError") and "failed on the server" in json.dumps(result.get("content", ""))
+        if not locked or attempt == 2:
+            break
+    assert "structuredContent" in result, result
+    return result["structuredContent"]
 
 
 def _account():

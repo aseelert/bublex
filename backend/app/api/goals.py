@@ -22,6 +22,9 @@ Endpoints:
     POST   /api/goal-achievements/{id}/accept  a suggestion counts; ``/dismiss`` drops it (also the Undo of an auto match);
                                                ``/archive`` and ``/restore``
     GET    /api/notes/{note_id}/goals          the goals a note counts for (``checking`` while the background check runs)
+    GET    /api/action-items/{id}/goals        the same for a completed activity; ``POST .../goals/check`` checks it now
+    POST   /api/goal-scan                      check every note (archived too) and completed activity of ``year`` in the
+                                               background; ``GET /api/goal-scan`` reports progress (done, total, added)
     POST   /api/notes/{note_id}/goals/check    check the note now and return what was added
 
 Goal status: ``active`` (in progress; matched against notes) | ``overachieved`` | ``achieved`` | ``not_achieved`` |
@@ -88,6 +91,7 @@ class AchievementCreate(BaseModel):
     description: Optional[str] = None
     achieved_on: Optional[str] = None
     note_id: Optional[int] = None
+    action_item_id: Optional[int] = None  # the activity it came from
 
 
 class AchievementUpdate(BaseModel):
@@ -213,7 +217,7 @@ def restore_goal(goal_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
 @router.post("/goals/{goal_id}/achievements", status_code=201)
 def create_achievement(goal_id: int, body: AchievementCreate, db: Session = Depends(_flag)) -> Dict[str, Any]:
     row = _run(svc.create_achievement, db, goal_id, title=body.title or "", description=body.description,
-               achieved_on=body.achieved_on, note_id=body.note_id)
+               achieved_on=body.achieved_on, note_id=body.note_id, action_item_id=body.action_item_id)
     return svc.achievement_dict(db, row)
 
 
@@ -257,6 +261,35 @@ def note_goals(note_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
     if db.get(Note, note_id) is None:
         raise HTTPException(status_code=404, detail="Note not found")
     return {"note_id": note_id, "checking": goal_matching.is_checking(note_id), "achievements": svc.for_note(db, note_id)}
+
+
+@router.get("/action-items/{activity_id}/goals")
+def activity_goals(activity_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return {"activity_id": activity_id, "checking": goal_matching.is_checking(activity_id, "activity"),
+            "achievements": svc.for_activity(db, activity_id)}
+
+
+@router.post("/action-items/{activity_id}/goals/check")
+def check_activity_goals(activity_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    added = goal_matching.check_activity(db, activity_id)
+    return {"activity_id": activity_id, "added": added, "achievements": svc.for_activity(db, activity_id)}
+
+
+class ScanBody(BaseModel):
+    year: Optional[int] = None
+
+
+@router.post("/goal-scan")
+def start_goal_scan(body: ScanBody, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    """Check every past note (archived too) and completed activity of a year against its active goals, in the background."""
+    if not is_enabled(db, "goal_matching"):
+        raise HTTPException(status_code=403, detail="Goals from notes is switched off (Settings → Admin → Features).")
+    return goal_matching.start_scan(body.year or date.today().year)
+
+
+@router.get("/goal-scan")
+def goal_scan_status(db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return goal_matching.scan_status()
 
 
 @router.post("/notes/{note_id}/goals/check")

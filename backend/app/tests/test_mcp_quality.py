@@ -21,6 +21,29 @@ from app.models.customer import Customer  # noqa: E402
 from app.models.person import Person  # noqa: E402
 
 init_db()
+import pytest  # noqa: E402
+
+from app.features import FEATURES, is_enabled, set_enabled  # noqa: E402
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _all_features_on():
+    """Every feature on while these tests check the shape of every tool (a switched-off feature hides its tools,
+    see test_mcp_features); the switches are put back afterwards for the next test module."""
+    db = SessionLocal()
+    try:
+        before = {f.key: is_enabled(db, f.key) for f in FEATURES}
+        for f in FEATURES:
+            set_enabled(db, f.key, True)
+    finally:
+        db.close()
+    yield
+    db = SessionLocal()
+    try:
+        for key, on in before.items():
+            set_enabled(db, key, on)
+    finally:
+        db.close()
 mcp_api._refresh_embedding = lambda *args, **kwargs: False
 client = TestClient(app)
 

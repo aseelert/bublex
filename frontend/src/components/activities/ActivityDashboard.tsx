@@ -55,6 +55,7 @@ import {
   archiveActionItem,
   bulkActionItems,
   unarchiveActionItem,
+  getActionItem,
   getAccounts,
   getPersons,
   getUserPreferences,
@@ -194,17 +195,22 @@ function ActivityDashboard() {
     setSearchParams({}, { replace: true });
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Check for edit parameter in URL and open editor
+  // ?edit=<id> (or ?activity=<id>, e.g. from Goals and Statistics) opens the activity; an archived one that the
+  // list does not hold is loaded on its own
+  const [deepItem, setDeepItem] = useState<ActionItem | null>(null);
   useEffect(() => {
-    const editId = searchParams.get('edit');
+    const editId = searchParams.get('edit') || searchParams.get('activity');
     if (editId && actionItems.length > 0) {
-      const itemToEdit = actionItems.find((item) => item.id === parseInt(editId));
+      const id = parseInt(editId);
+      const itemToEdit = actionItems.find((item) => item.id === id);
+      setReturnTo(searchParams.get('returnTo'));
+      setReturnNoteId(searchParams.get('noteId'));
+      setReturnAccountId(searchParams.get('accountId'));
+      setSearchParams({});
       if (itemToEdit) {
-        setReturnTo(searchParams.get('returnTo'));
-        setReturnNoteId(searchParams.get('noteId'));
-        setReturnAccountId(searchParams.get('accountId'));
         setViewingId(itemToEdit.id);
-        setSearchParams({});
+      } else if (id) {
+        getActionItem(id).then((loaded) => { setDeepItem(loaded); setViewingId(loaded.id); }).catch(() => undefined);
       }
     }
   }, [searchParams, actionItems]);
@@ -416,7 +422,7 @@ function ActivityDashboard() {
       <div className="space-y-2.5">{items.map((item) => renderCard(item, false))}</div>
     </div>
   );
-  const viewingItem = viewingId !== null ? actionItems.find((i) => i.id === viewingId) ?? null : null;
+  const viewingItem = viewingId !== null ? actionItems.find((i) => i.id === viewingId) ?? (deepItem?.id === viewingId ? deepItem : null) : null;
 
   // Return-nav: if we arrived here from a note, navigate back to it
   const finishReturn = () => {

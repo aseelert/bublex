@@ -392,8 +392,11 @@ def test_validation_and_flag():
     client.put("/api/admin/features/today_digest", json={"enabled": False})
     assert client.get("/api/notifications").status_code == 403
     assert client.post("/api/notifications/dismiss", json={"keys": ["activity:1:overdue:x"]}).status_code == 403
-    off = _mcp("bublex_get_notifications")
-    assert off["enabled"] is False and off["notifications"] == []
+    # switched off: the MCP tool is not listed and a call is refused
+    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "bublex_get_notifications", "arguments": {}}})
+    assert r.json()["result"]["isError"] and "switched off" in r.json()["result"]["content"][0]["text"]
+    listed = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json()["result"]["tools"]
+    assert "bublex_get_notifications" not in {t["name"] for t in listed}
 
 
 # --------------------------------------------------------------------------- MCP

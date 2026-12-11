@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import NoteGoalChips from '../goals/NoteGoalChips';
 import { useNavigate } from 'react-router-dom';
 import { Archive, CalendarPlus, Clock, FileText, Pencil, Users, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
@@ -133,6 +134,12 @@ function ActionItemViewer({ item: initial, accounts, onEdit, onClose, onUpdated 
             </span>
           )}
           {!item.is_archived && info && <span className="text-apple-gray-500">{info}</span>}
+        </div>
+
+        {/* Yearly goals this activity counts for; "Goal" adds it by hand */}
+        <div className="aiv-goals">
+          <NoteGoalChips kind="activity" noteId={item.id} version={item.updated_at ?? item.status}
+            year={Number(String(item.completed_at || item.due_date || item.created_at || '').slice(0, 4)) || undefined} />
         </div>
 
         {/* Quick changes: no need to open the editor for status, owner or due date */}

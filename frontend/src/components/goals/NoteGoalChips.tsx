@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Sparkles, Trophy, X } from 'lucide-react';
+import { Check, Plus, Sparkles, Trophy, X } from 'lucide-react';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import AiBubbles from '../common/AiBubbles';
 import { showUndoToast } from '../common/UndoToast';
-import { acceptAchievement, dismissAchievement, getNoteGoals, updateAchievement, type GoalAchievement } from '../../services/api/goals.api';
+import { acceptAchievement, createAchievement, deleteAchievement, dismissAchievement, getActivityGoals, getGoals, getNoteGoals, updateAchievement, type Goal, type GoalAchievement } from '../../services/api/goals.api';
+import { showToast } from '../common/Toast';
+import { useEscapeClose } from '../../hooks/useDialogClose';
 import { freshAutoMatches } from '../../utils/goals/goals';
 
 /** Achievements already announced with an Undo message in this session (so a reload does not repeat it). */
@@ -13,11 +15,14 @@ const POLL_MS = 2500;
 const MAX_POLLS = 24; // about a minute: the check waits for autosave to be quiet, then asks the local AI
 
 /**
- * Under the note title: "Counts for <goal>" for every goal the note counts for, and "Might count for <goal>"
- * (add or dismiss) for unclear matches. While the background check runs after a save, the bubbles show it.
- * A match that was added automatically while the note is open is announced once with Undo.
+ * Under the note title (and in the activity window): "Counts for <goal>" for every goal the note or activity counts
+ * for, and "Might count for <goal>" (add or dismiss) for unclear matches. While the background check runs after a
+ * save, the bubbles show it. A match that was added automatically while it is open is announced once with Undo.
+ * "Goal" adds it to a goal of its year by hand; the achievement keeps the link back to the note or activity.
  */
-export default function NoteGoalChips({ noteId, version }: { noteId: number; version?: string | null }) {
+export default function NoteGoalChips({ noteId, version, kind = 'note', year }: {
+  noteId: number; version?: string | null; kind?: 'note' | 'activity'; year?: number;
+}) {
   const on = useFeatureFlags()('goals');
   const [rows, setRows] = useState<GoalAchievement[]>([]);
   const [checking, setChecking] = useState(false);
@@ -32,7 +37,7 @@ export default function NoteGoalChips({ noteId, version }: { noteId: number; ver
     first.current = false;
     const tick = async () => {
       try {
-        const res = await getNoteGoals(noteId);
+        const res = kind === 'note' ? await getNoteGoals(noteId) : await getActivityGoals(noteId);
         if (!alive) return;
         setRows(res.achievements);
         setChecking(res.checking);
@@ -55,9 +60,55 @@ export default function NoteGoalChips({ noteId, version }: { noteId: number; ver
     };
     void tick();
     return () => { alive = false; if (timer) window.clearTimeout(timer); };
-  }, [noteId, version, on]);
+  }, [noteId, version, on, kind]);
 
-  if (!on || (rows.length === 0 && !checking)) return null;
+  // "Goal": pick a goal of the year by hand
+  const pickRef = useRef<HTMLSpanElement>(null);
+  const [picking, setPicking] = useState(false);
+  const [goals, setGoals] = useState<Goal[] | null>(null);
+  const pickYear = year ?? new Date().getFullYear();
+  useEscapeClose(() => setPicking(false), picking);
+  useEffect(() => {
+    if (!picking) return undefined;
+    const close = (e: MouseEvent) => { if (pickRef.current && !pickRef.current.contains(e.target as Node)) setPicking(false); };
+    const onScroll = (e: Event) => { if (!(e.target instanceof Node && pickRef.current?.contains(e.target))) setPicking(false); };
+    document.addEventListener('mousedown', close);
+    window.addEventListener('scroll', onScroll, true);
+    return () => { document.removeEventListener('mousedown', close); window.removeEventListener('scroll', onScroll, true); };
+  }, [picking]);
+  // fixed position: the menu must not be cut off by the note column or the activity window
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const openPicker = async () => {
+    const rect = pickRef.current?.getBoundingClientRect();
+    if (rect) {
+      const width = Math.min(420, window.innerWidth - 24);
+      setMenuPos({ top: rect.bottom + 6, left: Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)), width });
+    }
+    setPicking((p) => !p);
+    if (goals === null) {
+      try {
+        const res = await getGoals({ year: pickYear });
+        setGoals(res.goals.filter((g) => !g.is_archived && g.status === 'active'));
+      } catch {
+        setGoals([]);
+      }
+    }
+  };
+  const assign = async (goal: Goal) => {
+    setPicking(false);
+    try {
+      const row = await createAchievement(goal.id, kind === 'note' ? { note_id: noteId } : { action_item_id: noteId });
+      setRows((r) => [...r.filter((x) => x.id !== row.id), { ...row, goal_title: goal.title }]);
+      showUndoToast({ message: `Counts for "${goal.title}" now.`, onUndo: async () => {
+        await deleteAchievement(row.id);
+        setRows((r) => r.filter((x) => x.id !== row.id));
+      } });
+    } catch {
+      showToast('It could not be added to the goal.', 'error');
+    }
+  };
+
+  if (!on) return null;
   const confirmed = rows.filter((r) => r.state === 'confirmed');
   const suggested = rows.filter((r) => r.state === 'suggested');
 
@@ -89,6 +140,31 @@ export default function NoteGoalChips({ noteId, version }: { noteId: number; ver
         </span>
       ))}
       {checking && <span className="ng-checking"><AiBubbles variant="dots" label="Checking your goals" /> Checking your goals…</span>}
+      <span className="ng-pick" ref={pickRef}>
+        <button type="button" className="ng-add" onClick={() => void openPicker()} aria-expanded={picking} aria-haspopup="menu"
+          title={`Count this ${kind} for one of your goals of ${pickYear}`} data-testid="goal-assign">
+          <Plus aria-hidden="true" /> Goal
+        </button>
+        {picking && (
+          <div className="ng-menu" role="menu" aria-label={`Goals of ${pickYear}`}
+            style={menuPos ? { position: 'fixed', top: menuPos.top, left: menuPos.left, width: menuPos.width } : undefined}>
+            {goals === null && <span className="ng-menu-wait"><AiBubbles variant="dots" label="Loading goals" /></span>}
+            {goals?.length === 0 && <span className="ng-menu-empty">No active goals for {pickYear}.</span>}
+            {goals?.map((g) => {
+              const has = confirmed.some((a) => a.goal_id === g.id);
+              return (
+                <button key={g.id} type="button" role="menuitem" disabled={has} onClick={() => void assign(g)} title={g.goal_text || g.title}>
+                  {has ? <Check aria-hidden="true" /> : <Trophy aria-hidden="true" />}
+                  <span className="ng-menu-tx">
+                    <b>{g.title}</b>
+                    <small>{[g.group, (g.goal_text || '').replace(/\s+/g, ' ').slice(0, 90)].filter(Boolean).join(' · ')}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </span>
     </div>
   );
 }
