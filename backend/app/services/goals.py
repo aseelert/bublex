@@ -19,10 +19,12 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.goal import Goal, GoalAchievement
+from app.models.goal import Goal, GoalAchievement, GoalGroup
 from app.models.note import Note
 
-GOAL_STATUSES = ("active", "achieved", "dropped")
+GOAL_STATUSES = ("active", "overachieved", "achieved", "not_achieved", "dropped")
+STATUS_LABELS = {"active": "In progress", "overachieved": "Overachieved", "achieved": "Achieved", "not_achieved": "Not achieved", "dropped": "Dropped"}
+DEFAULT_GROUPS = ("Business Outcomes", "Skills", "Behaviors")
 STATES = ("confirmed", "suggested", "dismissed")
 SOURCES = ("manual", "auto", "mcp")
 
@@ -89,6 +91,8 @@ def goal_dict(db: Session, goal: Goal, *, with_achievements: bool = False, inclu
         "goal_text": goal.goal_text,
         "year": goal.year,
         "status": goal.status,
+        "group_id": goal.group_id,
+        "group": goal.group.name if goal.group is not None else None,
         "position": goal.position,
         "is_archived": bool(goal.is_archived),
         "archived_at": _iso(goal.archived_at),
@@ -137,15 +141,106 @@ def _check_status(status: Optional[str]) -> None:
         raise GoalError(f"status must be one of {', '.join(GOAL_STATUSES)}")
 
 
+# ---------------------------------------------------------------- groups (per year)
+
+def _group_name(value) -> str:
+    return " ".join(str(value or "").split())[:60]
+
+
+def group_dict(db: Session, group: GoalGroup) -> Dict[str, Any]:
+    count = db.query(Goal).filter(Goal.group_id == group.id, Goal.is_archived.is_(False)).count()
+    return {"id": group.id, "year": group.year, "name": group.name, "position": group.position, "goal_count": count}
+
+
+def list_groups(db: Session, year: int) -> List[GoalGroup]:
+    return db.query(GoalGroup).filter(GoalGroup.year == year).order_by(GoalGroup.position, GoalGroup.id).all()
+
+
+def get_group(db: Session, group_id: int) -> GoalGroup:
+    group = db.get(GoalGroup, group_id)
+    if group is None:
+        raise GoalError(f"Group {group_id} not found", 404)
+    return group
+
+
+def create_group(db: Session, year: int, name: str, position: Optional[int] = None) -> GoalGroup:
+    name = _group_name(name)
+    if not name:
+        raise GoalError("Give the group a name")
+    if db.query(GoalGroup).filter(GoalGroup.year == year, GoalGroup.name == name).first():
+        raise GoalError(f'There is already a group "{name}" in {year}')
+    if position is None:
+        position = db.query(GoalGroup).filter(GoalGroup.year == year).count()
+    group = GoalGroup(year=int(year), name=name, position=int(position))
+    db.add(group)
+    db.commit()
+    db.refresh(group)
+    return group
+
+
+def update_group(db: Session, group_id: int, changes: Dict[str, Any]) -> GoalGroup:
+    group = get_group(db, group_id)
+    if changes.get("name") is not None:
+        name = _group_name(changes["name"])
+        if not name:
+            raise GoalError("The group name cannot be empty")
+        clash = db.query(GoalGroup).filter(GoalGroup.year == group.year, GoalGroup.name == name, GoalGroup.id != group.id).first()
+        if clash:
+            raise GoalError(f'There is already a group "{name}" in {group.year}')
+        group.name = name
+    if changes.get("position") is not None:
+        # move to the new place and renumber the year's groups 0..n-1
+        rows = [g for g in list_groups(db, group.year) if g.id != group.id]
+        rows.insert(max(0, min(int(changes["position"]), len(rows))), group)
+        for i, g in enumerate(rows):
+            g.position = i
+    db.commit()
+    db.refresh(group)
+    return group
+
+
+def delete_group(db: Session, group_id: int) -> Dict[str, Any]:
+    """Delete a group; its goals stay and show without a group."""
+    group = get_group(db, group_id)
+    moved = db.query(Goal).filter(Goal.group_id == group.id).update({Goal.group_id: None}, synchronize_session=False)
+    db.delete(group)
+    db.commit()
+    return {"deleted": True, "group_id": group_id, "goals_without_group": moved}
+
+
+def add_default_groups(db: Session, year: int) -> List[GoalGroup]:
+    """Business Outcomes, Skills and Behaviors for a year (the ones that exist already are kept)."""
+    have = {g.name for g in list_groups(db, year)}
+    for name in DEFAULT_GROUPS:
+        if name not in have:
+            create_group(db, year, name)
+    return list_groups(db, year)
+
+
+def _resolve_group(db: Session, year: int, group_id: Optional[int] = None, group_name: Optional[str] = None) -> Optional[int]:
+    """The group id for a goal of ``year``: an id of that year, or a name (found or created in that year)."""
+    if group_id:
+        group = get_group(db, int(group_id))
+        if group.year != year:
+            raise GoalError(f'The group "{group.name}" belongs to {group.year}, the goal to {year}')
+        return group.id
+    name = _group_name(group_name)
+    if not name:
+        return None
+    found = db.query(GoalGroup).filter(GoalGroup.year == year, GoalGroup.name == name).first()
+    return found.id if found else create_group(db, year, name).id
+
+
 def create_goal(db: Session, *, title: str, goal_text: Optional[str] = None, year: Optional[int] = None,
-                status: str = "active") -> Goal:
+                status: str = "active", group_id: Optional[int] = None, group: Optional[str] = None) -> Goal:
     title = (title or "").strip()
     if not title:
         raise GoalError("title is required")
     _check_status(status)
     year = int(year or date.today().year)
     position = (db.query(Goal).filter(Goal.year == year).count())
-    goal = Goal(title=title[:200], goal_text=(goal_text or "").strip() or None, year=year, status=status, position=position)
+    goal = Goal(title=title[:200], goal_text=(goal_text or "").strip() or None, year=year, status=status, position=position,
+                group_id=_resolve_group(db, year, group_id, group))
     db.add(goal)
     db.commit()
     db.refresh(goal)
@@ -161,13 +256,20 @@ def update_goal(db: Session, goal_id: int, changes: Dict[str, Any]) -> Goal:
         goal.title = title[:200]
     if "goal_text" in changes:
         goal.goal_text = (changes["goal_text"] or "").strip() or None
-    if "year" in changes and changes["year"] is not None:
+    if "year" in changes and changes["year"] is not None and int(changes["year"]) != goal.year:
+        old_group = goal.group.name if goal.group is not None else None
         goal.year = int(changes["year"])
+        if "group_id" not in changes and "group" not in changes:  # keep the group by name in the new year
+            goal.group_id = _resolve_group(db, goal.year, None, old_group)
     if "status" in changes and changes["status"] is not None:
         _check_status(changes["status"])
         goal.status = changes["status"]
     if "position" in changes and changes["position"] is not None:
         goal.position = int(changes["position"])
+    if "group_id" in changes:
+        goal.group_id = _resolve_group(db, goal.year, changes["group_id"] or None, None)
+    elif "group" in changes:
+        goal.group_id = _resolve_group(db, goal.year, None, changes["group"])
     if "is_archived" in changes and changes["is_archived"] is not None:
         set_goal_archived(db, goal, bool(changes["is_archived"]), commit=False)
     db.commit()
@@ -306,13 +408,21 @@ def suggestions(db: Session, year: Optional[int] = None) -> List[Dict[str, Any]]
 def export_markdown(db: Session, year: int, *, include_archived: bool = False) -> str:
     """All goals of ``year`` with their confirmed achievements, newest first, as Markdown."""
     goals = list_goals(db, year=year, include_archived=include_archived)
+    goals.sort(key=lambda g: (g.group is None, g.group.position if g.group is not None else 0, g.group_id or 0, g.position, g.id))
+    grouped = any(g.group_id for g in goals)
     lines = [f"# Goals {year}", ""]
     if not goals:
         lines.append("No goals for this year yet.")
+    current = object()
     for goal in goals:
+        if goal.group_id != current:
+            current = goal.group_id
+            if grouped:
+                lines += [f"## {goal.group.name if goal.group is not None else 'Other goals'}", ""]
         data = goal_dict(db, goal, with_achievements=True, include_archived=include_archived)
-        status = {"active": "", "achieved": " (achieved)", "dropped": " (dropped)"}[goal.status]
-        lines.append(f"## {goal.title}{status}")
+        status = "" if goal.status == "active" else f" ({STATUS_LABELS.get(goal.status, goal.status).lower()})"
+        heading = "###" if grouped else "##"
+        lines.append(f"{heading} {goal.title}{status}")
         if goal.goal_text:
             lines += ["", goal.goal_text]
         lines += ["", f"{data['achievement_count']} achievement{'s' if data['achievement_count'] != 1 else ''}", ""]

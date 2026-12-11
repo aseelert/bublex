@@ -256,7 +256,7 @@ LIST_KEYS: Dict[str, str] = {
     "bublex_list_note_templates": "note_templates", "bublex_list_saved_views": "saved_views",
     "bublex_list_playbooks": "playbooks", "bublex_list_linkedin_contacts": "contacts",
     "bublex_list_linkedin_outreaches": "outreaches", "bublex_list_webhooks": "webhooks",
-    "bublex_list_goals": "goals", "bublex_list_goal_suggestions": "suggestions",
+    "bublex_list_goals": "goals", "bublex_list_goal_suggestions": "suggestions"
 }
 FIELD_TOOLS = {
     "bublex_list_accounts", "bublex_list_notes", "bublex_list_action_items", "bublex_list_people",

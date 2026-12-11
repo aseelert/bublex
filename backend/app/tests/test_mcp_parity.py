@@ -190,6 +190,6 @@ def test_every_goal_endpoint_has_a_tool():
     routes = {f"{m} {r.path.removeprefix('/api')}" for r in app.routes if "goals" in (getattr(r, "tags", None) or [])
               for m in getattr(r, "methods", set()) - {"HEAD", "OPTIONS"}}
     assert len(routes) >= 18
-    missing = routes - set(mg.ENDPOINT_TOOLS)
-    assert not missing, f"goal endpoints without an MCP tool: {sorted(missing)}"
+    missing = routes - set(mg.ENDPOINT_TOOLS) - set(mg.ENDPOINTS_NOT_IN_MCP)
+    assert not missing, f"goal endpoints without an MCP tool or a reason: {sorted(missing)}"
     assert {t.removeprefix("bublex_") for t in mg.ENDPOINT_TOOLS.values()} <= TOOLS

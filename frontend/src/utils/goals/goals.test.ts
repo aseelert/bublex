@@ -6,8 +6,8 @@ const g = (id: number, status: Goal['status'], position = 0) => ({ id, status, p
 const a = (id: number, source: GoalAchievement['source'], state: GoalAchievement['state']) => ({ id, source, state } as GoalAchievement);
 
 describe('goals utils', () => {
-  it('sorts active, then achieved, then dropped, by position', () => {
-    expect(sortGoals([g(1, 'dropped'), g(2, 'active', 2), g(3, 'achieved'), g(4, 'active', 1)]).map((x) => x.id)).toEqual([4, 2, 3, 1]);
+  it('sorts in progress, overachieved, achieved, not achieved, dropped, by position', () => {
+    expect(sortGoals([g(1, 'dropped'), g(2, 'active', 2), g(3, 'achieved'), g(4, 'active', 1), g(5, 'overachieved'), g(6, 'not_achieved')]).map((x) => x.id)).toEqual([4, 2, 5, 3, 6, 1]);
   });
   it('writes counts and German dates', () => {
     expect(achievementCount(0)).toBe('No achievements yet');
@@ -30,5 +30,37 @@ describe('linkParts', () => {
       { text: 'See ' }, { text: 'https://example.com/a?b=1', href: 'https://example.com/a?b=1' }, { text: '. And more' },
     ]);
     expect(linkParts('no link')).toEqual([{ text: 'no link' }]);
+  });
+});
+
+import { achievementCopyText, goalCopyText } from './goals';
+describe('copy texts', () => {
+  it('copies title and details, a goal oldest first with dates', () => {
+    expect(achievementCopyText({ title: 'Talk', description: 'Hamburg' })).toBe('Talk\nHamburg');
+    expect(achievementCopyText({ title: 'Talk', description: null })).toBe('Talk');
+    expect(goalCopyText([{ title: 'B', achieved_on: '2026-12-10' }, { title: 'A', description: 'x', achieved_on: null }])).toBe('A\nx\n\n10.12.2026 B');
+  });
+});
+
+import { groupGoals, statusCounts } from './goals';
+describe('groupGoals', () => {
+  const c = (id: number, group_id: number | null, status: Goal['status'] = 'active') => ({ id, group_id, status, position: 0, is_archived: false } as unknown as Goal);
+  it('keeps the group order, shows empty groups, puts goals without a group last', () => {
+    const groups = [{ id: 7, name: 'Skills', position: 1 }, { id: 3, name: 'Business Outcomes', position: 0 }, { id: 9, name: 'Behaviors', position: 2 }];
+    const out = groupGoals([c(1, null), c(2, 9), c(4, 3), c(6, 7)], groups);
+    expect(out.map((x) => [x.name, x.goals.length])).toEqual([['Business Outcomes', 1], ['Skills', 1], ['Behaviors', 1], ['Other goals', 1]]);
+    expect(groupGoals([], groups).map((x) => x.goals.length)).toEqual([0, 0, 0]);
+  });
+  it('counts statuses without archived goals', () => {
+    expect(statusCounts([c(1, null), c(2, null, 'achieved'), { ...c(3, null), is_archived: true } as Goal])).toEqual({ active: 1, achieved: 1 });
+  });
+});
+
+import { achievementLength, lengthTone } from './goals';
+describe('length limit', () => {
+  it('counts title, line break and text like the copy button', () => {
+    expect(achievementLength({ title: 'abc', description: 'de' })).toBe(6);
+    expect(achievementLength({ title: 'abc', description: null })).toBe(3);
+    expect([lengthTone(899), lengthTone(900), lengthTone(1000), lengthTone(1001)]).toEqual(['ok', 'near', 'near', 'over']);
   });
 });

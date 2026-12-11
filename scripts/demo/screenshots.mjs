@@ -254,13 +254,15 @@ await shot('search', 'Search across notes with hybrid ranking', 'docs/features/s
   await box.press('Enter');
   await settle(p, 3000);
 });
-await shot('goals', 'Goals: this year\'s goals with their achievements and a note to review', 'docs/features/goals.md', async (p) => {
+await shot('goals', 'Goals: this year\'s goals in groups, status counts and a note to review', 'docs/features/goals.md', async (p) => {
+  await go(p, '/goals', 1800);
+  await p.locator('.gl-gcard').first().waitFor();
+});
+await shot('goals-view', 'A goal opened: full description, status and achievements with copy buttons', 'docs/features/goals.md', async (p) => {
   const list = await api('/goals');
   const first = list.goals.find((g) => g.achievement_count > 1) ?? list.goals[0];
-  await go(p, '/goals', 600);
-  await p.evaluate((id) => localStorage.setItem('goalsOpen', JSON.stringify([id])), first.id);
-  await go(p, '/goals', 1800);
-  await p.locator('.gl-ach').first().waitFor();
+  await go(p, `/goals?goal=${first.id}`, 1800);
+  await p.locator('[data-testid="goal-view"] .gl-ach').first().waitFor();
 });
 await shot('goals-note-chip', 'Under the note title: the note might count for a goal', 'docs/features/goals.md', async (p) => {
   const sugg = (await api('/goals/suggestions')).suggestions.find((s) => s.note_id);

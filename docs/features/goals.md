@@ -2,8 +2,8 @@
 
 Write down what you want to reach this year, and let your notes collect the proof. **Goals** keeps your yearly goals with the achievements that count for them. When you save a note, Bublex checks it against this year's goals: a clear match is added as an achievement at once, an unclear one waits for you to decide. At the end of the year you export everything as one document for your review.
 
-![The Goals page: this year's goals, their achievements and a note to review](../assets/screenshots/goals.png)
-*The Goals page with the example data: four goals for the year, one opened, and a note waiting in To review.*
+![The Goals page: this year's goals in groups and a note to review](../assets/screenshots/goals.png)
+*The Goals page with the example data: goals grouped like a company goal plan, the status counts and a note waiting in To review.*
 
 ## How to use it
 
@@ -11,8 +11,29 @@ Write down what you want to reach this year, and let your notes collect the proo
 
 1. Click **Goals** in the dock (the trophy; in the Insights layout **Goals** in the top bar).
 2. Pick the year at the top. This year and the next one are always there.
-3. Click **New goal**. Give it a short **Goal** ("Win two reference customers") and describe **What counts as done** in a few words. Name the topics that count: notes are compared with this text.
-4. Leave the status on **Active**. Only active goals are checked against your notes. Set **Achieved** or **Dropped** later.
+3. Click **New goal**. Give it a short **Goal** ("Win two reference customers") and describe **What counts as done**; long texts and links are fine. Name the topics that count: notes are compared with this text.
+4. Pick a **Group** of that year, or **New group…** to create one right there. Goals without a group show under *Other goals*.
+5. Leave the status on **In progress**. Only goals in progress are checked against your notes. At the end set **Overachieved**, **Achieved** or **Not achieved** (or **Dropped**).
+
+### Groups
+
+Groups sort your goals like the groups of your company goal plan, for example **Business Outcomes**, **Skills** and **Behaviors**. Each year has its own groups.
+
+- A year without groups offers **Add Business Outcomes, Skills and Behaviors** and **Own group**.
+- **New group for 2026** under the last group adds one.
+- Point at a group header for its buttons: **+** adds a goal to this group, the pencil renames it, the arrows move it up or down, the bin deletes it. Deleting a group keeps its goals; they show under *Other goals*.
+- An empty group shows **No goals yet. Add one**.
+- When you move a goal to another year, it keeps its group by name (the group is created in that year if needed).
+
+### The page
+
+- Goals are grouped (Business Outcomes, Skills, Behaviors, then your own groups) as cards. Click a group header to fold it.
+- The row of numbers on top counts the goals per status; click one to show only those goals.
+- Each card shows the status (click it to change it, with **Undo**), the number of achievements, the last one and the due date (end of the year).
+- Click a card to open the goal large: the full description with clickable links, the status, and all achievements with their buttons. **Esc** closes it.
+
+![A goal opened: full description, status and achievements with copy buttons](../assets/screenshots/goals-view.png)
+*A goal opened large, with the copy button next to each achievement.*
 
 ### Achievements from your notes
 
@@ -28,8 +49,10 @@ Save a note as usual. A few seconds after you stop typing, Bublex compares it wi
 
 ### Add, edit and tidy up
 
-- Open a goal with a click to see its full description (line breaks kept, links clickable) and its achievements, newest first. **from note** marks the ones that were found in a note; the note title opens it.
-- Point at a goal or an achievement to see its buttons: **+** adds an achievement by hand (for things that are not in a note, like a talk you gave), the pencil edits, **Archive** hides it (with **Undo**), **Restore** brings it back, and the bin deletes it after asking.
+- In the opened goal the achievements are listed newest first. **from note** marks the ones that were found in a note; the note title opens it.
+- In the opened goal: **+ Achievement** adds one by hand (for things that are not in a note, like a talk you gave), the pencil edits, **Archive** hides it (with **Undo**), **Restore** brings it back, and the bin deletes it after asking. Point at an achievement for the same buttons.
+- **Copy** (the two squares on the right of each achievement, always visible) puts its title and details on the clipboard, ready to paste into your company goal tool; a tick shows it worked. The same button at the top of the opened goal copies all its achievements at once, oldest first, each with its date.
+- **At most 1,000 characters** for title and text together, as SAP SuccessFactors allows per comment. The achievement dialog counts while you type (amber from 900, red above 1,000) and does not save a longer one; in the opened goal an achievement close to the limit shows its count.
 - An achievement can move to another goal: edit it and pick the goal under **Counts for**.
 - **Show archived** lists archived goals and achievements too.
 
@@ -52,6 +75,6 @@ Click **Export 2026** (the year you look at). You get a Markdown file with every
 
 ## For developers and MCP
 
-- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`.
-- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals`, `bublex_check_note_goals`, `bublex_export_goals`, `bublex_update_goal_settings`.
-- Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035). Feature flags `goals` and `goal_matching`, both on by default.
+- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET/POST /api/goal-groups`, `PUT/DELETE /api/goal-groups/{id}`, `POST /api/goal-groups/defaults`, `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`.
+- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals`, `bublex_check_note_goals`, `bublex_export_goals`, `bublex_update_goal_settings`. Groups are managed on the Goals page only (no MCP tools); a goal names its group with `group` in `bublex_create_goal` / `bublex_update_goal`, and a missing group is created in the goal's year.
+- Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035); table `goal_groups` and `goals.group_id` (migration 0036). Statuses: `active` (in progress), `overachieved`, `achieved`, `not_achieved`, `dropped`. Feature flags `goals` and `goal_matching`, both on by default.

@@ -25,7 +25,7 @@ mcp_api._refresh_embedding = lambda *args, **kwargs: False
 client = TestClient(app)
 
 # Tool list budget: tools/list is sent to the model on every session. Raise it on purpose, never by accident.
-MAX_TOOLS_LIST_BYTES = 119_500  # raised on purpose: merged PRs (webhooks, history, timeline, merge/export, bulk, doctor, statistics insights), then the 12 goal tools (+5.2 KB)
+MAX_TOOLS_LIST_BYTES = 120_500  # raised on purpose: merged PRs (webhooks, history, timeline, merge/export, bulk, doctor, statistics insights), the goal tools and goal settings (+6.5 KB)
 MAX_DESCRIPTION_CHARS = 400
 MAX_READ_TOOLSET_BYTES = 22_000
 

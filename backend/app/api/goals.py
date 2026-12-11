@@ -7,13 +7,13 @@ Yearly goals and the achievements that count for them (feature flag ``goals``; m
 Endpoints:
     GET    /api/goals                          goals of a year (``year``, ``include_archived``, ``status``), with ``years``
                                                that have goals and the open ``suggestion_count``
-    POST   /api/goals                          create (title, goal_text, year, status)
+    POST   /api/goals                          create (title, goal_text, year, status, group_id or group)
     GET    /api/goals/suggestions              possible matches waiting for a decision (``year``)
     GET    /api/goals/export                   Markdown of a year (``year``, ``include_archived``), for the year-end review
     GET    /api/goals/settings                 the optional link to the company goal tool (``tool_url``, ``tool_label``);
                                                ``PUT`` saves it (empty clears it; http(s) only, ``&amp;`` is unescaped)
     GET    /api/goals/{goal_id}                one goal with its achievements (``include_archived``) and suggestions
-    PUT    /api/goals/{goal_id}                edit (title, goal_text, year, status, position, is_archived)
+    PUT    /api/goals/{goal_id}                edit (title, goal_text, year, status, group_id or group, position, is_archived)
     DELETE /api/goals/{goal_id}                delete with its achievements
     POST   /api/goals/{goal_id}/archive        archive / ``/restore`` restore
     POST   /api/goals/{goal_id}/achievements   add an achievement by hand (title, description, achieved_on, note_id)
@@ -24,10 +24,16 @@ Endpoints:
     GET    /api/notes/{note_id}/goals          the goals a note counts for (``checking`` while the background check runs)
     POST   /api/notes/{note_id}/goals/check    check the note now and return what was added
 
-Goal status: ``active`` (matched against notes) | ``achieved`` | ``dropped``. Achievement state: ``confirmed`` |
+Goal status: ``active`` (in progress; matched against notes) | ``overachieved`` | ``achieved`` | ``not_achieved`` |
+``dropped``. Groups (``/api/goal-groups``) belong to a year and have a name and position:
+``GET ?year=``, ``POST`` (year, name, position), ``PUT /{id}`` (name, position: moves it), ``DELETE /{id}`` (its goals stay,
+without group), ``POST /defaults`` (year: adds Business Outcomes, Skills, Behaviors). A goal has ``group_id`` (a group of
+its year) or ``group`` (a name, found or created in its year); moving a goal to another year keeps the group by name.
+The goal list returns ``groups`` of the year. Achievement state: ``confirmed`` |
 ``suggested`` | ``dismissed``; source: ``manual`` | ``auto`` | ``mcp``. Sensitive notes are never matched and never show
 their title. Lists sort goals by year (newest), position, id; achievements by date, newest first.
 """
+from datetime import date
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -62,6 +68,8 @@ class GoalCreate(BaseModel):
     goal_text: Optional[str] = None
     year: Optional[int] = None
     status: str = "active"
+    group_id: Optional[int] = None
+    group: Optional[str] = None
 
 
 class GoalUpdate(BaseModel):
@@ -69,6 +77,8 @@ class GoalUpdate(BaseModel):
     goal_text: Optional[str] = None
     year: Optional[int] = None
     status: Optional[str] = None
+    group_id: Optional[int] = None
+    group: Optional[str] = None
     position: Optional[int] = None
     is_archived: Optional[bool] = None
 
@@ -97,14 +107,51 @@ def list_goals(year: Optional[int] = None, include_archived: bool = False, statu
         "goals": [svc.goal_dict(db, g) for g in goals],
         "years": svc.years(db),
         "suggestion_count": len(svc.suggestions(db, year)),
+        "groups": [svc.group_dict(db, g) for g in svc.list_groups(db, year or date.today().year)],
         **svc.tool_link(db),
     }
 
 
 @router.post("/goals", status_code=201)
 def create_goal(body: GoalCreate, db: Session = Depends(_flag)) -> Dict[str, Any]:
-    goal = _run(svc.create_goal, db, title=body.title, goal_text=body.goal_text, year=body.year, status=body.status)
+    goal = _run(svc.create_goal, db, title=body.title, goal_text=body.goal_text, year=body.year, status=body.status,
+                group_id=body.group_id, group=body.group)
     return svc.goal_dict(db, goal, with_achievements=True)
+
+
+class GroupBody(BaseModel):
+    year: Optional[int] = None
+    name: Optional[str] = None
+    position: Optional[int] = None
+
+
+@router.get("/goal-groups")
+def list_goal_groups(year: Optional[int] = None, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    year = year or date.today().year
+    return {"year": year, "groups": [svc.group_dict(db, g) for g in svc.list_groups(db, year)]}
+
+
+@router.post("/goal-groups", status_code=201)
+def create_goal_group(body: GroupBody, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    group = _run(svc.create_group, db, body.year or date.today().year, body.name or "", body.position)
+    return svc.group_dict(db, group)
+
+
+@router.post("/goal-groups/defaults")
+def add_default_goal_groups(body: GroupBody, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    year = body.year or date.today().year
+    return {"year": year, "groups": [svc.group_dict(db, g) for g in _run(svc.add_default_groups, db, year)]}
+
+
+@router.put("/goal-groups/{group_id}")
+def update_goal_group(group_id: int, body: GroupBody, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    group = _run(svc.update_group, db, group_id, body.model_dump(exclude_unset=True))
+    return svc.group_dict(db, group)
+
+
+@router.delete("/goal-groups/{group_id}")
+def delete_goal_group(group_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return _run(svc.delete_group, db, group_id)
 
 
 class ToolLink(BaseModel):

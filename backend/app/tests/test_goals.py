@@ -199,3 +199,41 @@ def test_goal_tool_link_is_optional_http_only_and_unescaped():
         assert mcp_api.TOOL_HANDLERS["bublex_update_goal_settings"](db, {"tool_url": ""}) == {"tool_url": None, "tool_label": None}
     finally:
         db.close()
+
+
+def test_groups_crud_per_year_new_statuses_and_grouped_export():
+    groups = client.post("/api/goal-groups/defaults", json={"year": 2028}).json()["groups"]
+    assert [g["name"] for g in groups] == ["Business Outcomes", "Skills", "Behaviors"]
+    assert client.post("/api/goal-groups/defaults", json={"year": 2028}).json()["groups"] == groups  # kept, no doubles
+    biz, skills, behav = (g["id"] for g in groups)
+    team = client.post("/api/goal-groups", json={"year": 2028, "name": " Team  spirit "}).json()
+    assert team["name"] == "Team spirit" and team["position"] == 3
+    assert client.post("/api/goal-groups", json={"year": 2028, "name": "Skills"}).status_code == 400
+    assert client.get("/api/goal-groups", params={"year": 2029}).json()["groups"] == []  # other year: own groups
+    a = client.post("/api/goals", json={"title": "Pipeline deals", "year": 2028, "group_id": biz}).json()
+    b = client.post("/api/goals", json={"title": "Learning hours", "year": 2028, "group": "Skills", "status": "overachieved"}).json()
+    c = client.post("/api/goals", json={"title": "Unsorted goal", "year": 2028}).json()
+    assert (a["group"], b["group_id"], c["group"]) == ("Business Outcomes", skills, None)
+    assert client.put(f"/api/goals/{c['id']}", json={"group_id": team["id"], "status": "not_achieved"}).json()["group"] == "Team spirit"
+    assert client.post("/api/goals", json={"title": "Wrong year", "year": 2029, "group_id": biz}).status_code == 400
+    # rename and reorder
+    assert client.put(f"/api/goal-groups/{team['id']}", json={"name": "Teamwork", "position": 0}).json()["position"] == 0
+    names = [g["name"] for g in client.get("/api/goals", params={"year": 2028}).json()["groups"]]
+    assert names == ["Teamwork", "Business Outcomes", "Skills", "Behaviors"]
+    text = client.get("/api/goals/export", params={"year": 2028}).text
+    assert text.index("## Teamwork") < text.index("## Business Outcomes") < text.index("## Skills")
+    assert "### Learning hours (overachieved)" in text and "### Unsorted goal (not achieved)" in text
+    # a goal moved to another year keeps its group by name (created there)
+    moved = client.put(f"/api/goals/{b['id']}", json={"year": 2029}).json()
+    assert moved["group"] == "Skills" and moved["group_id"] != skills
+    # deleting a group keeps its goals, without a group
+    out = client.delete(f"/api/goal-groups/{team['id']}").json()
+    assert out["goals_without_group"] == 1 and client.get(f"/api/goals/{c['id']}").json()["group_id"] is None
+    assert client.put(f"/api/goals/{a['id']}", json={"group_id": None}).json()["group"] is None
+    db = SessionLocal()
+    try:
+        h = mcp_api.TOOL_HANDLERS
+        g = h["bublex_create_goal"](db, {"title": "Via MCP", "year": 2028, "group": "Behaviors"})["goal"]
+        assert g["group_id"] == behav
+    finally:
+        db.close()
