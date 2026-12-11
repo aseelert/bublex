@@ -16,7 +16,7 @@ import {
   acceptAchievement, archiveAchievement, archiveGoal, createAchievement, createGoal, deleteAchievement, deleteGoal, dismissAchievement,
   exportGoalsMarkdown, getGoal, getGoals, getGoalScan, getGoalSuggestions, startGoalScan, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
   addDefaultGoalGroups, createGoalGroup, deleteGoalGroup, updateGoalGroup,
-  type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalScan,
+  type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalScan, type GoalSource,
 } from '../../services/api/goals.api';
 import { ACHIEVEMENT_LIMIT, achievementCopyText, copilotPrompt, achievementCount, achievementLength, exportFileName, lengthTone, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
 import { useEscapeClose } from '../../hooks/useDialogClose';
@@ -227,6 +227,11 @@ export default function GoalsPage() {
     else if (a.activity_id) navigate(`/activity?activity=${a.activity_id}`);
   };
 
+  const openSource = (src: GoalSource) => {
+    if (src.kind === 'note' && src.account_id) navigate(`/?account=${src.account_id}&note=${src.id}`);
+    else if (src.kind === 'activity') navigate(`/activity?activity=${src.id}`);
+  };
+
   // The year check: every note (archived too) and completed activity of the year, in the background.
   const [scan, setScan] = useState<GoalScan | null>(null);
   const scanning = Boolean(scan?.running);
@@ -433,6 +438,23 @@ export default function GoalsPage() {
                           <b>{goal.title}</b>
                           {goal.goal_text && <small>{goal.goal_text}</small>}
                         </button>
+                        {(goal.sources?.length ?? 0) > 0 && (
+                          <div className="gl-srcs" data-testid="goal-sources" aria-label="Counts from">
+                            {goal.sources!.map((src) => (
+                              <button key={src.achievement_id} type="button" className="gl-src" onClick={() => openSource(src)}
+                                title={`${src.kind === 'note' ? 'Open the note' : 'Open the activity'}: ${src.title ?? ''}${src.achieved_on ? ` (${germanDay(src.achieved_on)})` : ''}`}>
+                                {src.kind === 'note' ? <FileText aria-hidden="true" /> : <ListChecks aria-hidden="true" />}
+                                {src.is_personal && <PersonalLock className="!ml-0 !mr-0.5" />}
+                                <span>{src.title}</span>
+                              </button>
+                            ))}
+                            {(goal.source_count ?? 0) > goal.sources!.length && (
+                              <button type="button" className="gl-src gl-src-more" onClick={() => openGoal(goal.id)} title="Open the goal to see all">
+                                +{(goal.source_count ?? 0) - goal.sources!.length}
+                              </button>
+                            )}
+                          </div>
+                        )}
                         <div className="gl-gcard-foot">
                           {goal.is_archived
                             ? <span className="gl-status st-archived">Archived</span>

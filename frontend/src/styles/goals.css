@@ -242,3 +242,10 @@ html[data-layout="bubble"] .gl-stats{box-shadow:var(--bx-sh)}
 .ng-menu-tx small{font-size:11.5px;color:var(--color-text-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ng-menu-wait,.ng-menu-empty{display:block;padding:8px 10px;font-size:12.5px;color:var(--color-text-tertiary)}
 .aiv-goals .ng-chips{margin:0 0 12px}
+/* Goal card: the notes and activities it counts from, small and clickable */
+.gl-srcs{display:flex;flex-wrap:wrap;gap:4px;padding:0 16px 10px;min-width:0}
+.gl-src{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:22px;padding:0 8px;border:0;border-radius:999px;background:var(--color-bg-secondary);font-size:11.5px;color:var(--color-text-secondary);cursor:pointer;min-width:0}
+.gl-src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.gl-src > svg{width:12px;height:12px;flex:none}
+.gl-src:hover,.gl-src:focus-visible{color:var(--color-text-primary);box-shadow:0 0 0 1.5px var(--color-primary)}
+.gl-src-more{font-weight:600}

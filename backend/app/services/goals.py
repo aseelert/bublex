@@ -93,11 +93,23 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
     return out
 
 
+def _source(db: Session, row: GoalAchievement) -> Dict[str, Any]:
+    """A small link to the note or activity an achievement came from (sensitive notes without their title)."""
+    data = achievement_dict(db, row)
+    kind = "note" if row.note_id else "activity"
+    return {"kind": kind, "id": row.note_id or row.action_item_id, "achievement_id": row.id,
+            "title": data.get("note_title") if kind == "note" else data.get("activity_title"),
+            "account_id": data.get("account_id"), "is_personal": data.get("is_personal", False),
+            "achieved_on": data.get("achieved_on")}
+
+
 def goal_dict(db: Session, goal: Goal, *, with_achievements: bool = False, include_archived: bool = False) -> Dict[str, Any]:
     rows = [a for a in goal.achievements if a.state != "dismissed"]
     confirmed = [a for a in rows if a.state == "confirmed" and not a.is_archived]
     suggested = [a for a in rows if a.state == "suggested" and not a.is_archived]
     last = max((a.achieved_on or (a.created_at.date() if a.created_at else None) for a in confirmed), default=None, key=lambda d: d or date.min)
+    linked = sorted((a for a in confirmed if a.note_id or a.action_item_id),
+                    key=lambda a: (a.achieved_on or date.min, a.id), reverse=True)
     out: Dict[str, Any] = {
         "id": goal.id,
         "title": goal.title,
@@ -112,6 +124,9 @@ def goal_dict(db: Session, goal: Goal, *, with_achievements: bool = False, inclu
         "achievement_count": len(confirmed),
         "suggestion_count": len(suggested),
         "last_achieved_on": _iso(last),
+        # the notes and activities it counts from: count, and the newest three for small links on the goal card
+        "source_count": len(linked),
+        "sources": [_source(db, a) for a in linked[:3]],
         "created_at": _iso(goal.created_at),
         "updated_at": _iso(goal.updated_at),
     }

@@ -30,6 +30,7 @@ Groups sort your goals like the groups of your company goal plan, for example **
 - Goals are grouped (Business Outcomes, Skills, Behaviors, then your own groups) as cards. Click a group header to fold it.
 - The row of numbers on top counts the goals per status; click one to show only those goals.
 - Each card shows the status (click it to change it, with **Undo**), the number of achievements, the last one and the due date (end of the year).
+- Under the goal's text, small links show the notes and activities it counts from (the newest three, then *+2* and so on). Click one to open the note or activity; click *+2* to open the goal with all of them. Achievements you typed in by hand have no such link.
 - Click a card to open the goal large: the full description with clickable links, the status, and all achievements with their buttons. **Esc** closes it.
 
 ![A goal opened: full description, status and achievements with copy buttons](../assets/screenshots/goals-view.png)

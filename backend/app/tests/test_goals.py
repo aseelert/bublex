@@ -327,3 +327,18 @@ def test_assign_a_note_or_activity_to_a_goal_by_hand():
     n = client.post(f"/api/goals/{gid}/achievements", json={"note_id": nid}).json()
     assert n["note_id"] == nid and n["title"] == "User group recap"
     assert client.post(f"/api/goals/{gid}/achievements", json={"action_item_id": 999999}).status_code == 404
+
+
+def test_goal_lists_its_newest_sources_for_the_card():
+    acc = _account("Northwind Sources Test")
+    gid = _goal("Grow partner network", "Two new partners")
+    notes = [_note(acc, f"Partner meeting {i}", "met", date=f"2026-0{i}-10") for i in range(1, 6)]
+    for nid in notes:
+        assert client.post(f"/api/goals/{gid}/achievements", json={"note_id": nid}).status_code == 201
+    secret = _note(acc, "Secret partner deal", "x", date="2026-07-01", is_sensitive=True)
+    client.post(f"/api/goals/{gid}/achievements", json={"note_id": secret})
+    client.post(f"/api/goals/{gid}/achievements", json={"title": "By hand, no source"})
+    goal = next(g for g in client.get("/api/goals", params={"year": 2026}).json()["goals"] if g["id"] == gid)
+    assert goal["source_count"] == 6 and len(goal["sources"]) == 3
+    assert goal["sources"][0]["title"] == "Sensitive note"  # newest first, never the title of a sensitive note
+    assert [s["kind"] for s in goal["sources"]] == ["note"] * 3 and goal["sources"][1]["id"] == notes[4]

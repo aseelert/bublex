@@ -38,6 +38,9 @@ export interface Goal {
   year: number;
   status: GoalStatus;
   group_id: number | null;
+  /** Notes and activities the goal counts from: how many, and the newest three (small links on the goal card). */
+  source_count?: number;
+  sources?: GoalSource[];
   group: string | null;
   position: number;
   is_archived: boolean;
@@ -49,6 +52,16 @@ export interface Goal {
   updated_at: string | null;
   achievements?: GoalAchievement[];
   suggestions?: GoalAchievement[];
+}
+
+export interface GoalSource {
+  kind: 'note' | 'activity';
+  id: number;
+  achievement_id: number;
+  title: string | null;
+  account_id: number | null;
+  is_personal: boolean;
+  achieved_on: string | null;
 }
 
 export interface GoalGroup {
