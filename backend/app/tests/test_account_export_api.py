@@ -496,7 +496,7 @@ def test_mcp_tools_are_registered_with_valid_schemas():
             "allow_reimport", "sections"} <= set(tools["bublex_import_account"]["inputSchema"]["properties"])
     # the feature may be off here (then Settings → MCP lists these tools as hidden), so ask for the kind directly
     assert mcp_api._tool_kind("bublex_preview_account_import") == "read" and mcp_api._tool_kind("bublex_import_account") == "write"
-    assert kinds["bublex_export_account"] == "write"
+    assert mcp_api._tool_kind("bublex_export_account") == "write"
 
 
 def test_mcp_export_writes_a_file_and_returns_only_a_summary(stub, flag_on, export_dir):
