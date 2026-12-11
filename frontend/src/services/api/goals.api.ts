@@ -65,7 +65,11 @@ export interface AchievementInput {
   is_archived?: boolean;
 }
 
-export const getGoals = async (params: { year?: number; include_archived?: boolean } = {}): Promise<{ goals: Goal[]; years: number[]; suggestion_count: number }> =>
+export interface GoalToolLink { tool_url: string | null; tool_label: string | null }
+export const updateGoalSettings = async (body: { tool_url: string | null; tool_label: string | null }): Promise<GoalToolLink> =>
+  (await apiClient.put('/goals/settings', body)).data;
+
+export const getGoals = async (params: { year?: number; include_archived?: boolean } = {}): Promise<{ goals: Goal[]; years: number[]; suggestion_count: number } & GoalToolLink> =>
   (await apiClient.get('/goals', { params })).data;
 export const getGoal = async (id: number, includeArchived = false): Promise<Goal> =>
   (await apiClient.get(`/goals/${id}`, { params: includeArchived ? { include_archived: true } : {} })).data;

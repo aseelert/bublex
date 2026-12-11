@@ -152,3 +152,50 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
     </Shell>
   );
 }
+
+/** The optional link to the company's own goal tool (for example SAP SuccessFactors), shown on the Goals page. */
+export function GoalToolDialog({ url, label, onSave, onClose }: {
+  url: string | null;
+  label: string | null;
+  onSave: (url: string | null, label: string | null) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [link, setLink] = useState(url ?? '');
+  const [name, setName] = useState(label ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async (clear = false) => {
+    const value = clear ? '' : link.trim();
+    if (value && !/^https?:\/\//i.test(value)) { setError('The link must start with https:// or http://'); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      await onSave(value || null, clear ? null : name.trim() || null);
+    } catch {
+      setError('The link could not be saved.');
+      setBusy(false);
+    }
+  };
+  return (
+    <Shell title="Your goal tool" onClose={onClose} footer={(
+      <>
+        {url && <button type="button" className="btn btn-secondary gl-dlg-left" onClick={() => void save(true)} disabled={busy}>Remove link</button>}
+        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy}>
+          {busy ? <AiBubbles variant="dots" label="Saving" /> : 'Save'}
+        </button>
+      </>
+    )}>
+      <p className="gl-hint">Optional: where your company keeps your official goals. The Goals page then has a button that opens it.</p>
+      <label className="gl-field">
+        <span>Name</span>
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="e.g. SAP SuccessFactors" />
+      </label>
+      <label className="gl-field">
+        <span>Link</span>
+        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
+      </label>
+      {error && <p className="gl-err" role="alert">{error}</p>}
+    </Shell>
+  );
+}

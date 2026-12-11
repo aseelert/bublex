@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Archive, ArchiveRestore, Check, ChevronDown, ChevronRight, Download, FileText, Pencil, Plus, Sparkles, Trash2, Trophy, X,
+  Archive, ArchiveRestore, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react';
 import TopNav from '../common/TopNav';
 import AiBubbles from '../common/AiBubbles';
@@ -14,17 +14,18 @@ import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { getJSON, setJSON } from '../../utils/storage';
 import {
   acceptAchievement, archiveAchievement, archiveGoal, createAchievement, createGoal, deleteAchievement, deleteGoal, dismissAchievement,
-  exportGoalsMarkdown, getGoal, getGoals, getGoalSuggestions, restoreAchievement, restoreGoal, updateAchievement, updateGoal,
+  exportGoalsMarkdown, getGoal, getGoals, getGoalSuggestions, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
   type Goal, type GoalAchievement, type GoalInput,
 } from '../../services/api/goals.api';
 import { achievementCount, exportFileName, germanDay, linkParts, sortGoals, STATUS_LABEL, yearOptions } from '../../utils/goals/goals';
-import { AchievementDialog, GoalDialog } from './GoalDialogs';
+import { AchievementDialog, GoalDialog, GoalToolDialog } from './GoalDialogs';
 
 type Dlg =
   | { t: 'goal'; goal: Goal | null }
   | { t: 'achievement'; goal: Goal; achievement: GoalAchievement | null }
   | { t: 'delete-goal'; goal: Goal }
-  | { t: 'delete-achievement'; achievement: GoalAchievement };
+  | { t: 'delete-achievement'; achievement: GoalAchievement }
+  | { t: 'tool' };
 
 /**
  * Goals: this year's goals and what counts for them. Achievements come from notes (found when a note is saved,
@@ -45,11 +46,13 @@ export default function GoalsPage() {
   const [dlg, setDlg] = useState<Dlg | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [tool, setTool] = useState<{ url: string | null; label: string | null }>({ url: null, label: null });
 
   const load = useCallback(async () => {
     try {
       const [list, sugg] = await Promise.all([getGoals({ year, include_archived: includeArchived || undefined }), getGoalSuggestions(year)]);
       setGoals(sortGoals(list.goals));
+      setTool({ url: list.tool_url ?? null, label: list.tool_label ?? null });
       setYears(list.years);
       setSuggestions(sugg);
       setError(null);
@@ -190,6 +193,20 @@ export default function GoalsPage() {
             <button type="button" className="gl-pri" onClick={() => setDlg({ t: 'goal', goal: null })}><Plus /> New goal</button>
           </div>
         </header>
+        <div className="gl-toolbar">
+          {tool.url ? (
+            <>
+              <a className="gl-tool gl-sm" href={tool.url} target="_blank" rel="noopener noreferrer" data-testid="goal-tool-link" title={tool.url}>
+                <ExternalLink /> Open {tool.label || 'your goal tool'}
+              </a>
+              <button type="button" className="gl-icon" onClick={() => setDlg({ t: 'tool' })} title="Change the link to your goal tool" aria-label="Change the link to your goal tool"><Pencil /></button>
+            </>
+          ) : (
+            <button type="button" className="gl-ghost" onClick={() => setDlg({ t: 'tool' })} title="Optional: a button that opens your company's goal tool">
+              <Link2 /> Link your goal tool
+            </button>
+          )}
+        </div>
 
         <p className="gl-how">
           <Sparkles aria-hidden="true" />
@@ -307,6 +324,10 @@ export default function GoalsPage() {
       {dlg?.t === 'achievement' && (
         <AchievementDialog achievement={dlg.achievement} goals={(goals ?? []).filter((g) => !g.is_archived || g.id === dlg.goal.id)} goalId={dlg.goal.id}
           onClose={() => setDlg(null)} onSave={(body) => saveAchievement(dlg.goal, dlg.achievement, body)} />
+      )}
+      {dlg?.t === 'tool' && (
+        <GoalToolDialog url={tool.url} label={tool.label} onClose={() => setDlg(null)}
+          onSave={async (url, label) => { const saved = await updateGoalSettings({ tool_url: url, tool_label: label }); setTool({ url: saved.tool_url, label: saved.tool_label }); setDlg(null); }} />
       )}
       {dlg?.t === 'delete-goal' && (
         <ModalDialog title="Delete this goal?" message={`"${dlg.goal.title}" and its ${achievementCount(dlg.goal.achievement_count).toLowerCase()} are deleted for good. Archive it instead to keep them.`}

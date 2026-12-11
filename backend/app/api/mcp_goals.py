@@ -33,6 +33,8 @@ ENDPOINT_TOOLS: Dict[str, str] = {
     "POST /goals": "bublex_create_goal",
     "GET /goals/suggestions": "bublex_list_goal_suggestions",
     "GET /goals/export": "bublex_export_goals",
+    "GET /goals/settings": "bublex_list_goals",
+    "PUT /goals/settings": "bublex_update_goal_settings",
     "GET /goals/{goal_id}": "bublex_get_goal",
     "PUT /goals/{goal_id}": "bublex_update_goal",
     "DELETE /goals/{goal_id}": "bublex_delete_goal",
@@ -75,7 +77,7 @@ def _wrap(fn: Callable[[Session, Dict[str, Any]], Dict[str, Any]]):
 
 def _list(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     goals = svc.list_goals(db, year=args.get("year"), include_archived=bool(args.get("include_archived")), status=args.get("status"))
-    return {"goals": [svc.goal_dict(db, g) for g in goals], "years": svc.years(db)}
+    return {"goals": [svc.goal_dict(db, g) for g in goals], "years": svc.years(db), **svc.tool_link(db)}
 
 
 def _get(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -135,6 +137,10 @@ def _check(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"note_id": note_id, "added": added, "achievements": svc.for_note(db, note_id)}
 
 
+def _settings(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    return svc.set_tool_link(db, args.get("tool_url"), args.get("tool_label"))
+
+
 def _export(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     year = int(args["year"])
     return {"year": year, "markdown": svc.export_markdown(db, year, include_archived=bool(args.get("include_archived")))}
@@ -171,6 +177,8 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
      "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"])},
     {"name": "bublex_check_note_goals", "description": "Check a note against its year's active goals now (local AI); clear matches added, unclear ones suggested.",
      "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"])},
+    {"name": "bublex_update_goal_settings", "description": "Set or clear (empty) the link to the company goal tool shown on the Goals page.",
+     "inputSchema": _schema({"tool_url": {"type": "string"}, "tool_label": {"type": "string"}})},
     {"name": "bublex_export_goals", "description": "Markdown of a year: every goal with its achievements.",
      "inputSchema": _schema({"year": _YEAR, "include_archived": {"type": "boolean", "default": False}}, ["year"])},
 ]
@@ -187,5 +195,6 @@ GOAL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = 
     "bublex_delete_goal_achievement": _wrap(_delete_achievement),
     "bublex_get_note_goals": _wrap(_note_goals),
     "bublex_check_note_goals": _wrap(_check),
+    "bublex_update_goal_settings": _wrap(_settings),
     "bublex_export_goals": _wrap(_export),
 }

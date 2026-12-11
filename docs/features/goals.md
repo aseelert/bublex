@@ -33,6 +33,10 @@ Save a note as usual. A few seconds after you stop typing, Bublex compares it wi
 - An achievement can move to another goal: edit it and pick the goal under **Counts for**.
 - **Show archived** lists archived goals and achievements too.
 
+### Link your company's goal tool
+
+If your company keeps the official goals in its own tool (for example SAP SuccessFactors), click **Link your goal tool** under the page title, give it a name and paste the link. The page then shows **Open** *name*; it opens the tool in your browser (also from the Mac app). The pencil next to it changes the link, **Remove link** in the dialog takes it away. The link is optional and only stored in your Bublex.
+
 ### Year-end export
 
 Click **Export 2026** (the year you look at). You get a Markdown file with every goal, its status, what counts as done and each achievement with its date and note, ready for your review or appraisal.
@@ -48,6 +52,6 @@ Click **Export 2026** (the year you look at). You get a Markdown file with every
 
 ## For developers and MCP
 
-- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`.
-- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals`, `bublex_check_note_goals`, `bublex_export_goals`.
-- Database: tables `goals` and `goal_achievements` (migration 0035). Feature flags `goals` and `goal_matching`, both on by default.
+- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`.
+- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals`, `bublex_check_note_goals`, `bublex_export_goals`, `bublex_update_goal_settings`.
+- Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035). Feature flags `goals` and `goal_matching`, both on by default.

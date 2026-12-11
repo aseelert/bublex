@@ -324,3 +324,37 @@ def export_markdown(db: Session, year: int, *, include_archived: bool = False) -
                 lines.append(f"  {a['description']}")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
+
+
+# ---------------------------------------------------------------- link to the company goal tool
+
+def _prefs(db: Session):
+    from app.models.user_preference import UserPreference
+
+    row = db.query(UserPreference).filter(UserPreference.id == 1).first()
+    if row is None:
+        row = UserPreference(id=1)
+        db.add(row)
+        db.flush()
+    return row
+
+
+def tool_link(db: Session) -> Dict[str, Optional[str]]:
+    row = _prefs(db)
+    return {"tool_url": row.goal_tool_url, "tool_label": row.goal_tool_label}
+
+
+def set_tool_link(db: Session, url: Optional[str], label: Optional[str]) -> Dict[str, Optional[str]]:
+    """Save (or clear with empty values) the link to the company's own goal tool. Only http(s) addresses."""
+    import html
+
+    url = html.unescape((url or "").strip()) or None  # a link copied from a web page may carry &amp;
+    if url and not url.lower().startswith(("http://", "https://")):
+        raise GoalError("The link must start with http:// or https://")
+    if url and len(url) > 2000:
+        raise GoalError("The link is too long (at most 2000 characters)")
+    row = _prefs(db)
+    row.goal_tool_url = url
+    row.goal_tool_label = ((label or "").strip()[:100] or None) if url else None
+    db.commit()
+    return tool_link(db)

@@ -10,6 +10,8 @@ Endpoints:
     POST   /api/goals                          create (title, goal_text, year, status)
     GET    /api/goals/suggestions              possible matches waiting for a decision (``year``)
     GET    /api/goals/export                   Markdown of a year (``year``, ``include_archived``), for the year-end review
+    GET    /api/goals/settings                 the optional link to the company goal tool (``tool_url``, ``tool_label``);
+                                               ``PUT`` saves it (empty clears it; http(s) only, ``&amp;`` is unescaped)
     GET    /api/goals/{goal_id}                one goal with its achievements (``include_archived``) and suggestions
     PUT    /api/goals/{goal_id}                edit (title, goal_text, year, status, position, is_archived)
     DELETE /api/goals/{goal_id}                delete with its achievements
@@ -95,6 +97,7 @@ def list_goals(year: Optional[int] = None, include_archived: bool = False, statu
         "goals": [svc.goal_dict(db, g) for g in goals],
         "years": svc.years(db),
         "suggestion_count": len(svc.suggestions(db, year)),
+        **svc.tool_link(db),
     }
 
 
@@ -102,6 +105,21 @@ def list_goals(year: Optional[int] = None, include_archived: bool = False, statu
 def create_goal(body: GoalCreate, db: Session = Depends(_flag)) -> Dict[str, Any]:
     goal = _run(svc.create_goal, db, title=body.title, goal_text=body.goal_text, year=body.year, status=body.status)
     return svc.goal_dict(db, goal, with_achievements=True)
+
+
+class ToolLink(BaseModel):
+    tool_url: Optional[str] = None
+    tool_label: Optional[str] = None
+
+
+@router.get("/goals/settings")
+def get_goal_settings(db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return svc.tool_link(db)
+
+
+@router.put("/goals/settings")
+def put_goal_settings(body: ToolLink, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    return _run(svc.set_tool_link, db, body.tool_url, body.tool_label)
 
 
 @router.get("/goals/suggestions")

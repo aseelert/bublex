@@ -185,3 +185,17 @@ def test_export_markdown_and_mcp_tools():
         assert h["bublex_delete_goal"](db, {"goal_id": made["id"]})["deleted"] is True
     finally:
         db.close()
+
+
+def test_goal_tool_link_is_optional_http_only_and_unescaped():
+    assert client.get("/api/goals/settings").json() == {"tool_url": None, "tool_label": None}
+    url = "https://goals.example.com/sf/goals?company=acme&amp;view=list#/goal-list?x=1&amp;y=2"
+    out = client.put("/api/goals/settings", json={"tool_url": url, "tool_label": "Goal tool"}).json()
+    assert out == {"tool_url": "https://goals.example.com/sf/goals?company=acme&view=list#/goal-list?x=1&y=2", "tool_label": "Goal tool"}
+    assert client.get("/api/goals", params={"year": 2026}).json()["tool_label"] == "Goal tool"
+    assert client.put("/api/goals/settings", json={"tool_url": "javascript:alert(1)"}).status_code == 400
+    db = SessionLocal()
+    try:
+        assert mcp_api.TOOL_HANDLERS["bublex_update_goal_settings"](db, {"tool_url": ""}) == {"tool_url": None, "tool_label": None}
+    finally:
+        db.close()
