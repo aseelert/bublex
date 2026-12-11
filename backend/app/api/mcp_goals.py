@@ -34,11 +34,6 @@ ENDPOINT_TOOLS: Dict[str, str] = {
     "GET /goals/suggestions": "bublex_list_goal_suggestions",
     "GET /goals/export": "bublex_export_goals",
     "GET /goals/settings": "bublex_list_goals",
-    "GET /goal-groups": "bublex_list_goal_groups",
-    "POST /goal-groups": "bublex_create_goal_group",
-    "POST /goal-groups/defaults": "bublex_list_goal_groups",
-    "PUT /goal-groups/{group_id}": "bublex_update_goal_group",
-    "DELETE /goal-groups/{group_id}": "bublex_delete_goal_group",
     "PUT /goals/settings": "bublex_update_goal_settings",
     "GET /goals/{goal_id}": "bublex_get_goal",
     "PUT /goals/{goal_id}": "bublex_update_goal",
@@ -54,6 +49,17 @@ ENDPOINT_TOOLS: Dict[str, str] = {
     "POST /goal-achievements/{achievement_id}/restore": "bublex_update_goal_achievement",
     "GET /notes/{note_id}/goals": "bublex_get_note_goals",
     "POST /notes/{note_id}/goals/check": "bublex_check_note_goals",
+}
+
+
+# The owner's decision (11.12.2026): groups are managed on the Goals page only. A goal can still name its group
+# (``group`` / ``group_id`` in bublex_create_goal / bublex_update_goal; a missing name is created in the goal's year).
+ENDPOINTS_NOT_IN_MCP: Dict[str, str] = {
+    "GET /goal-groups": "groups are managed on the Goals page; goals carry their group name",
+    "POST /goal-groups": "groups are managed on the Goals page; bublex_create_goal with group creates a missing one",
+    "POST /goal-groups/defaults": "groups are managed on the Goals page",
+    "PUT /goal-groups/{group_id}": "groups are managed on the Goals page",
+    "DELETE /goal-groups/{group_id}": "groups are managed on the Goals page",
 }
 
 
@@ -143,31 +149,6 @@ def _check(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"note_id": note_id, "added": added, "achievements": svc.for_note(db, note_id)}
 
 
-def _groups(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    year = int(args.get("year") or __import__("datetime").date.today().year)
-    if args.get("add_defaults"):
-        svc.add_default_groups(db, year)
-    return {"year": year, "groups": [svc.group_dict(db, g) for g in svc.list_groups(db, year)]}
-
-
-def _create_group(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    year = int(args.get("year") or __import__("datetime").date.today().year)
-    name = svc._group_name(args.get("name"))
-    existing = next((g for g in svc.list_groups(db, year) if g.name == name), None)
-    if existing is not None:
-        return {"created": False, "group": svc.group_dict(db, existing)}
-    return {"created": True, "group": svc.group_dict(db, svc.create_group(db, year, name, args.get("position")))}
-
-
-def _update_group(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    changes = {k: args[k] for k in ("name", "position") if k in args}
-    return {"group": svc.group_dict(db, svc.update_group(db, int(args["group_id"]), changes))}
-
-
-def _delete_group(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    return svc.delete_group(db, int(args["group_id"]))
-
-
 def _settings(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return svc.set_tool_link(db, args.get("tool_url"), args.get("tool_label"))
 
@@ -179,7 +160,7 @@ def _export(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 _YEAR = {"type": "integer", "minimum": 2000, "maximum": 2100, "description": "e.g. 2026"}
 _STATUS = {"type": "string", "enum": list(svc.GOAL_STATUSES), "description": "active = in progress, matched against notes"}
-_GROUP_ID = {"type": "integer", "minimum": 1, "description": "A group of the goal's year (bublex_list_goal_groups)"}
+_GROUP_ID = {"type": "integer", "minimum": 1, "description": "A group of the goal's year (see group_id in bublex_list_goals)"}
 _GROUP = {"type": "string", "description": "Group name of the goal's year, created if missing (e.g. Skills)"}
 
 GOAL_TOOLS: List[Dict[str, Any]] = [
@@ -210,14 +191,6 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
      "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"])},
     {"name": "bublex_check_note_goals", "description": "Check a note against its year's active goals now (local AI); clear matches added, unclear ones suggested.",
      "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"])},
-    {"name": "bublex_list_goal_groups", "description": "Goal groups of a year (Business Outcomes, Skills, ...) with goal counts; add_defaults adds the usual three.",
-     "inputSchema": _schema({"year": _YEAR, "add_defaults": {"type": "boolean", "default": False}})},
-    {"name": "bublex_create_goal_group", "description": "Add a goal group to a year; returns the existing one of the same name.",
-     "inputSchema": _schema({"year": _YEAR, "name": {"type": "string", "minLength": 1}, "position": {"type": "integer"}}, ["name"])},
-    {"name": "bublex_update_goal_group", "description": "Rename a goal group or move it (position).",
-     "inputSchema": _schema({"group_id": {"type": "integer", "minimum": 1}, "name": {"type": "string"}, "position": {"type": "integer"}}, ["group_id"])},
-    {"name": "bublex_delete_goal_group", "description": "Delete a goal group; its goals stay without a group.",
-     "inputSchema": _schema({"group_id": {"type": "integer", "minimum": 1}}, ["group_id"])},
     {"name": "bublex_update_goal_settings", "description": "Set or clear (empty) the link to the company goal tool shown on the Goals page.",
      "inputSchema": _schema({"tool_url": {"type": "string"}, "tool_label": {"type": "string"}})},
     {"name": "bublex_export_goals", "description": "Markdown of a year: every goal with its achievements.",
@@ -236,10 +209,6 @@ GOAL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = 
     "bublex_delete_goal_achievement": _wrap(_delete_achievement),
     "bublex_get_note_goals": _wrap(_note_goals),
     "bublex_check_note_goals": _wrap(_check),
-    "bublex_list_goal_groups": _wrap(_groups),
-    "bublex_create_goal_group": _wrap(_create_group),
-    "bublex_update_goal_group": _wrap(_update_group),
-    "bublex_delete_goal_group": _wrap(_delete_group),
     "bublex_update_goal_settings": _wrap(_settings),
     "bublex_export_goals": _wrap(_export),
 }

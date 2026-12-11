@@ -233,11 +233,6 @@ def test_groups_crud_per_year_new_statuses_and_grouped_export():
     db = SessionLocal()
     try:
         h = mcp_api.TOOL_HANDLERS
-        assert [g["name"] for g in h["bublex_list_goal_groups"](db, {"year": 2028})["items"]] == ["Business Outcomes", "Skills", "Behaviors"]
-        made = h["bublex_create_goal_group"](db, {"year": 2028, "name": "Extra"})
-        assert made["created"] is True and h["bublex_create_goal_group"](db, {"year": 2028, "name": "Extra"})["created"] is False
-        assert h["bublex_update_goal_group"](db, {"group_id": made["group"]["id"], "name": "Extra 2"})["group"]["name"] == "Extra 2"
-        assert h["bublex_delete_goal_group"](db, {"group_id": made["group"]["id"]})["deleted"] is True
         g = h["bublex_create_goal"](db, {"title": "Via MCP", "year": 2028, "group": "Behaviors"})["goal"]
         assert g["group_id"] == behav
     finally:
