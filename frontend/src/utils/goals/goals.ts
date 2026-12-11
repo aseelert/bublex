@@ -122,7 +122,9 @@ export function copilotPrompt(goal: { id: number; title: string; goal_text?: str
       'Titel: eine Zeile, was erreicht wurde (höchstens 120 Zeichen)',
       `Details: 1 bis 3 Sätze mit Kunde oder Partner, Zahlen und Ergebnis (Titel und Details zusammen höchstens ${room} Zeichen)`,
       'Quelle: Betreff der Mail oder des Termins',
+      'Bezug: ein Satz, welche Anforderung des Ziels das erfüllt',
       '',
+      'Nimm nur auf, was eine konkrete Anforderung dieses Ziels erfüllt. Allgemeine technische Arbeit ohne diesen Bezug gehört nicht hinein; liste sie höchstens am Ende unter „Unsicher" mit einem Satz, warum.',
       'Sortiere nach Datum, älteste zuerst. Fasse mehrere Mails zum selben Ereignis zu einem Block zusammen. Erfinde nichts; wenn nichts passt, schreibe „Keine Belege gefunden".',
     ].join('\n');
   }
@@ -140,7 +142,9 @@ export function copilotPrompt(goal: { id: number; title: string; goal_text?: str
     'Title: one line on what was achieved (at most 120 characters)',
     `Details: 1 to 3 sentences with customer or partner, numbers and result (title and details together at most ${room} characters)`,
     'Source: subject of the mail or meeting',
+    'Fit: one sentence on which requirement of the goal this meets',
     '',
+    'Include only what meets a concrete requirement of this goal. General technical work without that link does not belong here; at most list it at the end under "Unsure" with one sentence why.',
     'Sort by date, oldest first. Merge several mails about the same event into one block. Do not invent anything; if nothing fits, write "No evidence found".',
   ].join('\n');
 }

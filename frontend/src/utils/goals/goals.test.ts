@@ -71,6 +71,7 @@ describe('copilotPrompt', () => {
     expect(p).toContain('Bublex-Ziel 4 (Skills): Aufbau des Netzwerks');
     expect(p).toContain('01.01.2026');
     expect(p).toContain('höchstens 900 Zeichen');
+    expect(p).toContain('Bezug: ein Satz');
     expect(p).toContain('Was das Ziel verlangt: Du bindest Kunden und Partner ein.');
   });
   it('falls back to English', () => {
