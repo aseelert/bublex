@@ -435,17 +435,12 @@ class OllamaService:
         if original_length > MAX_TEXT_LENGTH:
             logger.warning(
                 f"Text length ({original_length} chars) exceeds safe limit ({MAX_TEXT_LENGTH} chars). "
-                f"Truncating to first {MAX_TEXT_LENGTH} characters. "
-                f"First 100 chars: {text[:100]}..."
+                f"Truncating to first {MAX_TEXT_LENGTH} characters."
             )
             text = text[:MAX_TEXT_LENGTH]
         
-        # Log text details for debugging (but not the full text to avoid log spam)
-        logger.debug(
-            f"Generating embedding: model={self.embedding_model}, "
-            f"text_length={len(text)}, "
-            f"first_50_chars={text[:50]}..."
-        )
+        # Only the size: the text can be a note or a search and never belongs in the log (the log view is an API too)
+        logger.debug(f"Generating embedding: model={self.embedding_model}, text_length={len(text)}")
         
         # The model's limit is in tokens, not characters (German text with Markdown and URLs needs many
         # more tokens per character than the estimate above). When Ollama rejects the input as too long,
@@ -497,8 +492,7 @@ class OllamaService:
             
             logger.error(
                 f"Ollama embedding generation failed: {error_detail}. "
-                f"Text length: {len(text)}, Model: {self.embedding_model}, "
-                f"First 100 chars: {text[:100]}..."
+                f"Text length: {len(text)}, Model: {self.embedding_model}"
             )
             raise Exception(f"Error generating embedding: {error_detail}")
         except httpx.HTTPError as e:
