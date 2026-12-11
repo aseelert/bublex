@@ -22,6 +22,8 @@ export interface McpStatus {
   transport: string;
   protocol_versions: string[];
   tools: McpTool[];
+  /** Tools of switched-off features (Settings → Admin → Features): not offered. */
+  hidden_tools?: { name: string; feature: string }[];
 }
 
 export const getMcpStatus = async (): Promise<McpStatus> => {

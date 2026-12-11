@@ -98,6 +98,11 @@ never opens this page behaves as described. A change takes effect at once: the a
 the backend refuses the matching requests (`403`) while a feature is off. The list is searchable and has an
 *All / On / Off* filter.
 
+A feature that is off also offers **no MCP tools**: its tools disappear from the tool list of connected assistants
+(Claude Code, Claude Desktop, Bob) and of the AI Bubbler, and a direct call answers that the feature is switched off.
+Settings → MCP says how many tools are hidden and by which features. Reconnect or refresh an MCP client after a
+change; a running client keeps its old tool list. Your data is kept while a feature is off.
+
 | Feature | Default | What it controls |
 | --- | --- | --- |
 | **AI activity from note** (`ai_activity_from_note`) | On | The button that drafts a follow-up activity from a note. |

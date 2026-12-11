@@ -163,6 +163,11 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 
 ## Good to know
 
+- **Switched-off features have no tools.** A feature that is off in Settings → Admin → Features (for example Goals,
+  Outgoing webhooks, LinkedIn outreach, My sources, Email capture, Voice notes) offers none of its tools: they are not
+  in `tools/list`, not offered to the AI Bubbler, and a call answers that the feature is switched off. Settings → MCP
+  lists how many tools are hidden. Refresh the MCP client after switching a feature on or off.
+
 - **No duplicates by accident.** The create tools for accounts, people, contacts, roles, clusters, product
   highlights, note templates, opportunities and note links return the existing record with `created: false` when
   the name (for contacts: the e-mail; for opportunities: the link) already exists. Pass `allow_duplicate: true` on

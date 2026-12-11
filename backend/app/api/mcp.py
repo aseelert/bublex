@@ -1728,8 +1728,11 @@ def _error(request_id: Any, code: int, message: str, data: Optional[Any] = None)
 
 
 def _listed_tools(toolset: Optional[str] = None) -> List[Dict[str, Any]]:
-    """The tools/list payload: every tool with annotations; ``toolset`` narrows it (default all)."""
-    names = mcp_common.toolset_names(toolset, TOOLS, _tool_kind)
+    """The tools/list payload: every tool with annotations; ``toolset`` narrows it (default all). Tools of switched-off
+    features are left out (``mcp_features``)."""
+    from app.api import mcp_features
+
+    names = set(mcp_features.enabled_tool_names(list(mcp_common.toolset_names(toolset, TOOLS, _tool_kind))))
     return [
         {**tool, "annotations": mcp_common.annotations_for(tool["name"], _tool_kind(tool["name"]))}
         for tool in TOOLS
@@ -1758,6 +1761,11 @@ def _call_tool(params: Dict[str, Any]) -> Dict[str, Any]:
         return mcp_common.tool_error_result(f"{problem} (tool {canonical})")
     db = SessionLocal()
     try:
+        from app.api import mcp_features
+
+        flag = mcp_features.blocked_by(canonical, mcp_features.disabled_flags(db))
+        if flag:  # a switched-off feature offers no tools
+            return mcp_common.tool_error_result(mcp_features.off_message(flag))
         with entity_history.event_source("mcp"):  # the change history records where a change came from
             return _content(handler(db, arguments))
     except EditConflict as conflict:
@@ -1862,7 +1870,19 @@ def _tool_kind(name: str) -> str:
 def mcp_status(request: Request) -> Dict[str, Any]:
     """Live status for the Settings page. The MCP server is part of this FastAPI app,
     so if this answers, the MCP endpoint is up too."""
+    from app.api import mcp_features
+    from app.features import FEATURES
+
     base = str(request.base_url).rstrip("/").replace("127.0.0.1", "localhost")
+    offered = set(mcp_features.enabled_tool_names([t["name"] for t in TOOLS]))
+    labels = {f.key: f.label for f in FEATURES}
+    db = SessionLocal()
+    try:
+        off = mcp_features.disabled_flags(db)
+    finally:
+        db.close()
+    hidden = [{"name": t["name"], "feature": labels.get(mcp_features.blocked_by(t["name"], off) or "", "")}
+              for t in TOOLS if t["name"] not in offered]
     return {
         "running": True,
         "name": SERVER_NAME,
@@ -1870,5 +1890,8 @@ def mcp_status(request: Request) -> Dict[str, Any]:
         "endpoint": f"{base}/mcp",
         "transport": "streamable-http",
         "protocol_versions": list(SUPPORTED_PROTOCOL_VERSIONS),
-        "tools": [{"name": tool["name"], "description": tool["description"], "kind": _tool_kind(tool["name"])} for tool in TOOLS],
+        "tools": [{"name": tool["name"], "description": tool["description"], "kind": _tool_kind(tool["name"])}
+                  for tool in TOOLS if tool["name"] in offered],
+        # tools of switched-off features: not offered to MCP clients or the AI Bubbler
+        "hidden_tools": hidden,
     }

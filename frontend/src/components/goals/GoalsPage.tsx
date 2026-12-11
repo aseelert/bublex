@@ -21,6 +21,7 @@ import {
 import { ACHIEVEMENT_LIMIT, achievementCopyText, copilotPrompt, achievementCount, achievementLength, exportFileName, lengthTone, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { useRef } from 'react';
 import { copyText } from '../../utils/clipboard';
 import { AchievementDialog, GoalDialog, GoalToolDialog } from './GoalDialogs';
@@ -38,6 +39,7 @@ type Dlg =
  * see the "Goals from notes" flag) or are added by hand. Possible matches wait in "To review".
  */
 export default function GoalsPage() {
+  const goalsOn = useFeatureFlags()('goals');
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const year = Number(params.get('year')) || new Date().getFullYear();
@@ -251,6 +253,22 @@ export default function GoalsPage() {
     }, 2000);
     return () => window.clearInterval(timer);
   }, [scanning]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!goalsOn) {
+    return (
+      <div className="min-h-screen gl-page">
+        <TopNav />
+        <div className="gl-wrap">
+          <div className="gl-card gl-empty" data-testid="goals-off">
+            <span className="gl-empty-ic"><Trophy /></span>
+            <p className="gl-empty-h">Goals is switched off</p>
+            <p>Your goals and achievements are kept. Switch <b>Goals</b> on again in Settings → Admin → Features.</p>
+            <button type="button" className="gl-tool gl-sm" onClick={() => navigate('/settings?section=admin')}>Open Settings</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen gl-page">
