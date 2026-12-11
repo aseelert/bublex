@@ -494,8 +494,8 @@ def test_mcp_tools_are_registered_with_valid_schemas():
     assert tools["bublex_export_account"]["inputSchema"]["required"] == ["account_id"]
     assert {"file_path", "content_base64", "passphrase", "mode", "target_account_id", "people", "customers",
             "allow_reimport", "sections"} <= set(tools["bublex_import_account"]["inputSchema"]["properties"])
-    kinds = {t["name"]: t["kind"] for t in client.get("/api/mcp/status").json()["tools"]}
-    assert kinds["bublex_preview_account_import"] == "read" and kinds["bublex_import_account"] == "write"
+    # the feature may be off here (then Settings → MCP lists these tools as hidden), so ask for the kind directly
+    assert mcp_api._tool_kind("bublex_preview_account_import") == "read" and mcp_api._tool_kind("bublex_import_account") == "write"
     assert kinds["bublex_export_account"] == "write"
 
 
