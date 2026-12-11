@@ -500,8 +500,8 @@ goal_rows = 0
 goal_year = TODAY.year
 
 
-def goal(title, text, yr=goal_year, status="active"):
-    return call("POST", "/goals", {"title": title, "goal_text": text, "year": yr, "status": status}, soft=True)
+def goal(title, text, yr=goal_year, status="active", category=None):
+    return call("POST", "/goals", {"title": title, "goal_text": text, "year": yr, "status": status, "category": category}, soft=True)
 
 
 def achieve(g, title=None, note=None, when=None, description=None):
@@ -514,17 +514,19 @@ def achieve(g, title=None, note=None, when=None, description=None):
     return row
 
 
-refs = goal("Win two reference customers", "Two customers agree to be a public reference for the data platform after a successful pilot or proof of concept.")
+refs = goal("Win two reference customers", "Two customers agree to be a public reference for the data platform after a successful pilot or proof of concept.", category="Business Outcomes")
 achieve(refs, "Evergreen Bank pilot accepted, reference talk agreed", first_note("Evergreen Bank", "poc"))
 achieve(refs, "Harbor Insurance proof of concept readout: 4x faster claims analytics", first_note("Harbor Insurance", "poc"))
-talks = goal("Speak at two industry events", "Talks, workshops or panels at user groups and conferences about data platforms and streaming.")
+talks = goal("Speak at two industry events", "Talks, workshops or panels at user groups and conferences about data platforms and streaming.", category="Behaviors", status="overachieved")
 achieve(talks, "Talk at the data platform user group in Hamburg", when=day(-120), description="40 people, two follow-up meetings from it.")
-stream = goal("Grow the event streaming pipeline", "New opportunities for event streaming in energy and logistics accounts.")
+stream = goal("Grow the event streaming pipeline", "New opportunities for event streaming in energy and logistics accounts.", category="Business Outcomes")
 achieve(stream, "Brook Event Bus demo at Bluefield Energy", first_note("Bluefield Energy", "demo"))
 maybe = achieve(stream, None, first_note("Northwind Logistics", "demo") or first_note("Delta Freight", "demo"))
 if maybe:
     call("PUT", f"/goal-achievements/{maybe['id']}", {"state": "suggested"}, soft=True)
-goal("Finish the cloud architect certification", "Pass the professional cloud architect exam.")
+goal("Finish the cloud architect certification", "Pass the professional cloud architect exam.", category="Skills")
+goal("120 learning hours", "At least 30 learning hours per quarter and one level 4 badge.", category="Skills", status="achieved")
+goal("Three new contacts per quarter", "Build relationships through events, webinars and meetings.", category="Behaviors", status="not_achieved")
 partner_goal = goal("Build the partner network", "Two delivery partners with a joint offering.", yr=goal_year - 1, status="achieved")
 achieve(partner_goal, "Joint offering with the integration partner published", when=f"{goal_year - 1}-10-14")
 spanish = goal("Learn Spanish for the Madrid account", "Hold a short meeting in Spanish.", status="dropped")

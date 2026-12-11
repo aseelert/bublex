@@ -12,7 +12,7 @@ function Shell({ title, onClose, children, footer }: { title: string; onClose: (
   useFocusTrap(box);
   return (
     <div role="presentation" className="modal-backdrop" onClick={onClose}>
-      <div ref={box} className="modal-content max-w-lg gl-dlg" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className="modal-content gl-dlg" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="gl-dlg-head">
           <h3>{title}</h3>
           <button type="button" className="gl-x" onClick={onClose} aria-label="Close"><X /></button>
@@ -25,10 +25,11 @@ function Shell({ title, onClose, children, footer }: { title: string; onClose: (
 }
 
 /** Create or edit a goal: title, what counts as done, year and status. */
-export function GoalDialog({ goal, year, years, onSave, onClose }: {
+export function GoalDialog({ goal, year, years, categories = [], onSave, onClose }: {
   goal: Goal | null;
   year: number;
   years: number[];
+  categories?: string[];
   onSave: (body: GoalInput) => Promise<void>;
   onClose: () => void;
 }) {
@@ -36,6 +37,7 @@ export function GoalDialog({ goal, year, years, onSave, onClose }: {
   const [text, setText] = useState(goal?.goal_text ?? '');
   const [goalYear, setGoalYear] = useState(goal?.year ?? year);
   const [status, setStatus] = useState<GoalStatus>(goal?.status ?? 'active');
+  const [category, setCategory] = useState(goal?.category ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
@@ -43,7 +45,7 @@ export function GoalDialog({ goal, year, years, onSave, onClose }: {
     setBusy(true);
     setError(null);
     try {
-      await onSave({ title: title.trim(), goal_text: text.trim() || null, year: goalYear, status });
+      await onSave({ title: title.trim(), goal_text: text.trim() || null, year: goalYear, status, category: category.trim() || null });
     } catch {
       setError('The goal could not be saved.');
       setBusy(false);
@@ -65,28 +67,33 @@ export function GoalDialog({ goal, year, years, onSave, onClose }: {
       </label>
       <label className="gl-field">
         <span>What counts as done</span>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5}
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={10}
           placeholder="Describe it in a few words. Notes are matched against this text, so name the topics that count." />
       </label>
       <div className="gl-row">
         <label className="gl-field">
+          <span>Group</span>
+          <input value={category} onChange={(e) => setCategory(e.target.value)} list="gl-categories" maxLength={60} placeholder="e.g. Skills" />
+          <datalist id="gl-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+        </label>
+        <label className="gl-field gl-field-year">
           <span>Year</span>
           <select value={goalYear} onChange={(e) => setGoalYear(Number(e.target.value))}>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </label>
-        <div className="gl-field">
+      </div>
+      <div className="gl-field">
           <span>Status</span>
           <div className="gl-seg" role="radiogroup" aria-label="Status">
-            {(['active', 'achieved', 'dropped'] as GoalStatus[]).map((s) => (
+            {(['active', 'overachieved', 'achieved', 'not_achieved', 'dropped'] as GoalStatus[]).map((s) => (
               <button key={s} type="button" role="radio" aria-checked={status === s} className={status === s ? 'is-on' : ''} onClick={() => setStatus(s)}>
                 {STATUS_LABEL[s]}
               </button>
             ))}
           </div>
-        </div>
       </div>
-      <p className="gl-hint">Only <b>active</b> goals are checked when you save a note.</p>
+      <p className="gl-hint">Only goals <b>In progress</b> are checked when you save a note. The group sorts the goal on the page (for example Business Outcomes, Skills, Behaviors, like in your company goal plan).</p>
       {error && <p className="gl-err" role="alert">{error}</p>}
     </Shell>
   );
@@ -132,7 +139,7 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
           placeholder="e.g. Pilot signed with Acme Retail" onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
       </label>
       <div className="gl-row">
-        <label className="gl-field">
+        <label className="gl-field gl-field-year">
           <span>Date</span>
           <input type="date" value={day ?? ''} onChange={(e) => setDay(e.target.value)} />
         </label>
@@ -145,7 +152,7 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
       </div>
       <label className="gl-field">
         <span>Details (optional)</span>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Numbers, names, what changed." />
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={12} placeholder="Numbers, names, what changed, links." />
       </label>
       {achievement?.note_title && <p className="gl-hint">From the note <b>{achievement.note_title}</b>.</p>}
       {error && <p className="gl-err" role="alert">{error}</p>}

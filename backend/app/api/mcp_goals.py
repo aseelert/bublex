@@ -77,7 +77,7 @@ def _wrap(fn: Callable[[Session, Dict[str, Any]], Dict[str, Any]]):
 
 def _list(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     goals = svc.list_goals(db, year=args.get("year"), include_archived=bool(args.get("include_archived")), status=args.get("status"))
-    return {"goals": [svc.goal_dict(db, g) for g in goals], "years": svc.years(db), **svc.tool_link(db)}
+    return {"goals": [svc.goal_dict(db, g) for g in goals], "years": svc.years(db), "categories": svc.categories(db), **svc.tool_link(db)}
 
 
 def _get(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -92,12 +92,13 @@ def _create(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         existing = db.query(Goal).filter(Goal.year == year, Goal.title.ilike(title)).first() if title else None
         if existing is not None:
             return {"created": False, "goal": svc.goal_dict(db, existing), "note": "A goal with this title already exists for the year; pass allow_duplicate to add another."}
-    goal = svc.create_goal(db, title=title, goal_text=args.get("goal_text"), year=year, status=args.get("status") or "active")
+    goal = svc.create_goal(db, title=title, goal_text=args.get("goal_text"), year=year, status=args.get("status") or "active",
+                           category=args.get("category"))
     return {"created": True, "goal": svc.goal_dict(db, goal)}
 
 
 def _update(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    changes = {k: args[k] for k in ("title", "goal_text", "year", "status", "position", "is_archived") if k in args}
+    changes = {k: args[k] for k in ("title", "goal_text", "year", "status", "category", "position", "is_archived") if k in args}
     goal = svc.update_goal(db, int(args["goal_id"]), changes)
     return {"goal": svc.goal_dict(db, goal)}
 
@@ -147,7 +148,8 @@ def _export(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 _YEAR = {"type": "integer", "minimum": 2000, "maximum": 2100, "description": "e.g. 2026"}
-_STATUS = {"type": "string", "enum": list(svc.GOAL_STATUSES), "description": "active = matched against notes"}
+_STATUS = {"type": "string", "enum": list(svc.GOAL_STATUSES), "description": "active = in progress, matched against notes"}
+_CATEGORY = {"type": "string", "description": "Group, e.g. Business Outcomes, Skills, Behaviors"}
 
 GOAL_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_list_goals", "description": "Yearly goals (one year or all) with achievement and suggestion counts.",
@@ -155,11 +157,11 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_get_goal", "description": "One goal with its achievements (newest first, with source note) and open suggestions.",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "include_archived": {"type": "boolean", "default": False}}, ["goal_id"])},
     {"name": "bublex_create_goal", "description": "Create a yearly goal (goal_text = what counts as done). Returns the existing goal of the same title and year unless allow_duplicate.",
-     "inputSchema": _schema({"title": {"type": "string", "minLength": 1}, "goal_text": {"type": "string"}, "year": _YEAR, "status": _STATUS,
+     "inputSchema": _schema({"title": {"type": "string", "minLength": 1}, "goal_text": {"type": "string"}, "year": _YEAR, "status": _STATUS, "category": _CATEGORY,
                              "allow_duplicate": {"type": "boolean", "default": False}}, ["title"])},
     {"name": "bublex_update_goal", "description": "Edit a goal; is_archived true archives, false restores.",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "title": {"type": "string"}, "goal_text": {"type": "string"}, "year": _YEAR,
-                             "status": _STATUS, "position": {"type": "integer"}, "is_archived": {"type": "boolean"}}, ["goal_id"])},
+                             "status": _STATUS, "category": _CATEGORY, "position": {"type": "integer"}, "is_archived": {"type": "boolean"}}, ["goal_id"])},
     {"name": "bublex_delete_goal", "description": "Delete a goal and its achievements. Prefer archiving.",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
     {"name": "bublex_list_goal_suggestions", "description": "Notes that might count for a goal (accept/dismiss via bublex_update_goal_achievement state).",

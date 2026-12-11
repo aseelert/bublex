@@ -3,7 +3,7 @@
  */
 import { apiClient } from './client';
 
-export type GoalStatus = 'active' | 'achieved' | 'dropped';
+export type GoalStatus = 'active' | 'overachieved' | 'achieved' | 'not_achieved' | 'dropped';
 export type AchievementState = 'confirmed' | 'suggested' | 'dismissed';
 
 export interface GoalAchievement {
@@ -34,6 +34,7 @@ export interface Goal {
   goal_text: string | null;
   year: number;
   status: GoalStatus;
+  category: string | null;
   position: number;
   is_archived: boolean;
   archived_at: string | null;
@@ -51,6 +52,7 @@ export interface GoalInput {
   goal_text?: string | null;
   year?: number;
   status?: GoalStatus;
+  category?: string | null;
   position?: number;
   is_archived?: boolean;
 }
@@ -69,7 +71,7 @@ export interface GoalToolLink { tool_url: string | null; tool_label: string | nu
 export const updateGoalSettings = async (body: { tool_url: string | null; tool_label: string | null }): Promise<GoalToolLink> =>
   (await apiClient.put('/goals/settings', body)).data;
 
-export const getGoals = async (params: { year?: number; include_archived?: boolean } = {}): Promise<{ goals: Goal[]; years: number[]; suggestion_count: number } & GoalToolLink> =>
+export const getGoals = async (params: { year?: number; include_archived?: boolean } = {}): Promise<{ goals: Goal[]; years: number[]; suggestion_count: number; categories: string[] } & GoalToolLink> =>
   (await apiClient.get('/goals', { params })).data;
 export const getGoal = async (id: number, includeArchived = false): Promise<Goal> =>
   (await apiClient.get(`/goals/${id}`, { params: includeArchived ? { include_archived: true } : {} })).data;

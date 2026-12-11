@@ -1,12 +1,38 @@
 import type { Goal, GoalAchievement } from '../../services/api/goals.api';
 
-/** Order on the Goals page: active first, then achieved, then dropped; within a status by position. */
-const STATUS_ORDER: Record<string, number> = { active: 0, achieved: 1, dropped: 2 };
+/** Order within a group: in progress first, then over-/achieved, not achieved, dropped; then by position. */
+const STATUS_ORDER: Record<string, number> = { active: 0, overachieved: 1, achieved: 2, not_achieved: 3, dropped: 4 };
 export function sortGoals(goals: Goal[]): Goal[] {
   return [...goals].sort((a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9) || a.position - b.position || a.id - b.id);
 }
 
-export const STATUS_LABEL: Record<string, string> = { active: 'Active', achieved: 'Achieved', dropped: 'Dropped' };
+export const STATUS_LABEL: Record<string, string> = {
+  active: 'In progress', overachieved: 'Overachieved', achieved: 'Achieved', not_achieved: 'Not achieved', dropped: 'Dropped',
+};
+export const GOAL_STATUSES = ['active', 'overachieved', 'achieved', 'not_achieved', 'dropped'] as const;
+export const DEFAULT_CATEGORIES = ['Business Outcomes', 'Skills', 'Behaviors'];
+export const NO_CATEGORY = 'Other goals';
+
+/** Goals grouped like the company goal plan: known groups in order, then other groups A–Z, then goals without one. */
+export function groupGoals(goals: Goal[], categories: string[] = DEFAULT_CATEGORIES): { name: string; goals: Goal[] }[] {
+  const order = new Map(categories.map((c, i) => [c, i]));
+  const by = new Map<string, Goal[]>();
+  for (const g of goals) {
+    const key = g.category || NO_CATEGORY;
+    by.set(key, [...(by.get(key) ?? []), g]);
+  }
+  return [...by.entries()]
+    .sort(([a], [b]) => (a === NO_CATEGORY ? 1 : 0) - (b === NO_CATEGORY ? 1 : 0)
+      || (order.get(a) ?? 99) - (order.get(b) ?? 99) || a.localeCompare(b))
+    .map(([name, list]) => ({ name, goals: sortGoals(list) }));
+}
+
+/** How many goals have each status (archived ones left out). */
+export function statusCounts(goals: Goal[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const g of goals) if (!g.is_archived) out[g.status] = (out[g.status] ?? 0) + 1;
+  return out;
+}
 
 /** "3 achievements" / "No achievements yet". */
 export function achievementCount(n: number): string {

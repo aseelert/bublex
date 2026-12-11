@@ -199,3 +199,17 @@ def test_goal_tool_link_is_optional_http_only_and_unescaped():
         assert mcp_api.TOOL_HANDLERS["bublex_update_goal_settings"](db, {"tool_url": ""}) == {"tool_url": None, "tool_label": None}
     finally:
         db.close()
+
+
+def test_categories_new_statuses_and_grouped_export():
+    a = client.post("/api/goals", json={"title": "Pipeline deals", "year": 2028, "category": " Business  Outcomes "}).json()
+    b = client.post("/api/goals", json={"title": "Learning hours", "year": 2028, "category": "Skills", "status": "overachieved"}).json()
+    c = client.post("/api/goals", json={"title": "Unsorted goal", "year": 2028}).json()
+    assert a["category"] == "Business Outcomes" and b["status"] == "overachieved" and c["category"] is None
+    assert client.put(f"/api/goals/{c['id']}", json={"category": "Team spirit", "status": "not_achieved"}).json()["status"] == "not_achieved"
+    listed = client.get("/api/goals", params={"year": 2028}).json()
+    assert listed["categories"][:3] == ["Business Outcomes", "Skills", "Behaviors"] and "Team spirit" in listed["categories"]
+    text = client.get("/api/goals/export", params={"year": 2028}).text
+    assert text.index("## Business Outcomes") < text.index("## Skills") < text.index("## Team spirit")
+    assert "### Learning hours (overachieved)" in text and "### Unsorted goal (not achieved)" in text
+    assert client.put(f"/api/goals/{c['id']}", json={"category": ""}).json()["category"] is None

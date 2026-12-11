@@ -22,7 +22,9 @@ from sqlalchemy.orm import Session
 from app.models.goal import Goal, GoalAchievement
 from app.models.note import Note
 
-GOAL_STATUSES = ("active", "achieved", "dropped")
+GOAL_STATUSES = ("active", "overachieved", "achieved", "not_achieved", "dropped")
+STATUS_LABELS = {"active": "In progress", "overachieved": "Overachieved", "achieved": "Achieved", "not_achieved": "Not achieved", "dropped": "Dropped"}
+DEFAULT_CATEGORIES = ("Business Outcomes", "Skills", "Behaviors")
 STATES = ("confirmed", "suggested", "dismissed")
 SOURCES = ("manual", "auto", "mcp")
 
@@ -89,6 +91,7 @@ def goal_dict(db: Session, goal: Goal, *, with_achievements: bool = False, inclu
         "goal_text": goal.goal_text,
         "year": goal.year,
         "status": goal.status,
+        "category": goal.category,
         "position": goal.position,
         "is_archived": bool(goal.is_archived),
         "archived_at": _iso(goal.archived_at),
@@ -137,15 +140,27 @@ def _check_status(status: Optional[str]) -> None:
         raise GoalError(f"status must be one of {', '.join(GOAL_STATUSES)}")
 
 
+def _category(value) -> Optional[str]:
+    text = " ".join(str(value or "").split())[:60]
+    return text or None
+
+
+def categories(db: Session) -> List[str]:
+    """The groups to offer: the defaults first, then every other one in use."""
+    used = sorted({c for (c,) in db.query(Goal.category).distinct().all() if c} - set(DEFAULT_CATEGORIES), key=str.lower)
+    return [*DEFAULT_CATEGORIES, *used]
+
+
 def create_goal(db: Session, *, title: str, goal_text: Optional[str] = None, year: Optional[int] = None,
-                status: str = "active") -> Goal:
+                status: str = "active", category: Optional[str] = None) -> Goal:
     title = (title or "").strip()
     if not title:
         raise GoalError("title is required")
     _check_status(status)
     year = int(year or date.today().year)
     position = (db.query(Goal).filter(Goal.year == year).count())
-    goal = Goal(title=title[:200], goal_text=(goal_text or "").strip() or None, year=year, status=status, position=position)
+    goal = Goal(title=title[:200], goal_text=(goal_text or "").strip() or None, year=year, status=status, position=position,
+                category=_category(category))
     db.add(goal)
     db.commit()
     db.refresh(goal)
@@ -168,6 +183,8 @@ def update_goal(db: Session, goal_id: int, changes: Dict[str, Any]) -> Goal:
         goal.status = changes["status"]
     if "position" in changes and changes["position"] is not None:
         goal.position = int(changes["position"])
+    if "category" in changes:
+        goal.category = _category(changes["category"])
     if "is_archived" in changes and changes["is_archived"] is not None:
         set_goal_archived(db, goal, bool(changes["is_archived"]), commit=False)
     db.commit()
@@ -306,13 +323,21 @@ def suggestions(db: Session, year: Optional[int] = None) -> List[Dict[str, Any]]
 def export_markdown(db: Session, year: int, *, include_archived: bool = False) -> str:
     """All goals of ``year`` with their confirmed achievements, newest first, as Markdown."""
     goals = list_goals(db, year=year, include_archived=include_archived)
+    order = {c: i for i, c in enumerate(DEFAULT_CATEGORIES)}
+    goals.sort(key=lambda g: (g.category is None, order.get(g.category or "", 99), (g.category or "").lower(), g.position, g.id))
     lines = [f"# Goals {year}", ""]
     if not goals:
         lines.append("No goals for this year yet.")
+    current = object()
     for goal in goals:
+        if goal.category != current:
+            current = goal.category
+            if any(g.category for g in goals):
+                lines += [f"## {goal.category or 'Other goals'}", ""]
         data = goal_dict(db, goal, with_achievements=True, include_archived=include_archived)
-        status = {"active": "", "achieved": " (achieved)", "dropped": " (dropped)"}[goal.status]
-        lines.append(f"## {goal.title}{status}")
+        status = "" if goal.status == "active" else f" ({STATUS_LABELS.get(goal.status, goal.status).lower()})"
+        heading = "###" if any(g.category for g in goals) else "##"
+        lines.append(f"{heading} {goal.title}{status}")
         if goal.goal_text:
             lines += ["", goal.goal_text]
         lines += ["", f"{data['achievement_count']} achievement{'s' if data['achievement_count'] != 1 else ''}", ""]

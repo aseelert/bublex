@@ -131,7 +131,14 @@
   },
   {
    "file": "goals.png",
-   "title": "Goals: this year's goals with their achievements and a note to review",
+   "title": "Goals: this year's goals in groups, status counts and a note to review",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-view.png",
+   "title": "A goal opened: full description, status and achievements with copy buttons",
    "doc": "docs/features/goals.md",
    "layout": "bubble",
    "mode": "light"

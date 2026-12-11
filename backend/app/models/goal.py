@@ -9,7 +9,9 @@ added or dismissed. A dismissed match is kept (``state = dismissed``) so editing
 
 Goal fields:
     - title, goal_text (what "done" means), year
-    - status: ``active`` | ``achieved`` | ``dropped``; only active goals are matched against notes
+    - status: ``active`` (in progress) | ``overachieved`` | ``achieved`` | ``not_achieved`` | ``dropped``; only active
+      goals are matched against notes
+    - category: optional group ("Business Outcomes", "Skills", "Behaviors", or any text), migration 0036
     - position: order within a year
     - is_archived / archived_at: archive and restore (archived goals are never matched)
 
@@ -45,6 +47,7 @@ class Goal(Base):
     goal_text = Column(Text, nullable=True)
     year = Column(Integer, nullable=False)
     status = Column(String(12), nullable=False, default="active", server_default="active")
+    category = Column(String(60), nullable=True)  # group on the page, e.g. "Skills" (migration 0036)
     position = Column(Integer, nullable=False, default=0, server_default="0")
     is_archived = Column(Boolean, nullable=False, default=False, server_default="0")
     archived_at = Column(DateTime, nullable=True)
