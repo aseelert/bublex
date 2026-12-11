@@ -7,7 +7,8 @@ export const MAX_GET_RETRIES = 2;
 const BACKOFF_BASE_MS = 400;
 
 /** Health probes poll on their own schedule: never retry them and never toast about them. */
-const QUIET_PATHS = ['/admin/version', '/ai-settings/ollama-status', '/index/health'];
+// The update progress polls through the restart, when failures are expected (Update now).
+const QUIET_PATHS = ['/admin/version', '/ai-settings/ollama-status', '/index/health', '/admin/update/status'];
 
 export function isQuietUrl(url: string | undefined): boolean {
   if (!url) return false;

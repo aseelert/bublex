@@ -21,6 +21,9 @@ Admin API
     POST /api/admin/storage/reveal        Body {"target": "data_folder|database|search_index|backups|code_folder"}: show it in
                                           Finder (macOS only, only these known paths). 400 for anything else
     GET  /api/admin/update/status         Progress of the update: state idle|running|restarting|done|failed, steps, backup files, before/after counts (survives the restart)
+                                          steps preflight, backup, pull, setup, restart_backend, restart_frontend, verify, each with
+                                          state, detail, started_at, finished_at, elapsed_s, timeout_s, last_output (heartbeat);
+                                          target_commit, failed_step, helper_pid. A step past its time limit or a dead helper reads as failed
     GET  /api/admin/search/status         FTS5 + Milvus index state (incl. legacy L2 collection)
     POST /api/admin/search/rebuild-fts    Re-index all notes into the FTS5 table
     POST /api/admin/search/rebuild-vectors  Fill the cosine Milvus collection (copy legacy / re-embed as background job)

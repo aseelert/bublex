@@ -144,15 +144,34 @@ export interface UpdatePlan {
 export type UpdateRunState = 'idle' | 'running' | 'restarting' | 'done' | 'failed';
 export type UpdateStepState = 'pending' | 'running' | 'done' | 'failed';
 
+export interface UpdateStep {
+  /** preflight, backup, pull, setup, restart_backend, restart_frontend, verify (older versions: restart) */
+  name: string;
+  state: UpdateStepState;
+  detail?: string | null;
+  /** ISO time the step started; with timeout_s the app shows elapsed time and a step that takes too long. */
+  started_at?: string | null;
+  finished_at?: string | null;
+  elapsed_s?: number | null;
+  timeout_s?: number | null;
+  /** Heartbeat of a long step: the last line of its output. */
+  last_output?: string | null;
+}
+
 export interface UpdateStatus {
   state: UpdateRunState;
-  steps: { name: string; state: UpdateStepState; detail?: string | null }[];
+  steps: UpdateStep[];
   backup: { directory: string | null; files: { path: string; size: number }[] } | null;
   before: { commit: string | null; notes: number; activities: number } | null;
   after: { commit: string | null; notes: number; activities: number } | null;
   error: string | null;
   /** Identifies the run, so a leftover state from an earlier run is not mistaken for this one. */
   job_id?: string | null;
+  /** The commit the pull brought in: the restarted backend must report it. */
+  target_commit?: string | null;
+  /** Name of the step that failed (with state failed). */
+  failed_step?: string | null;
+  updated_at?: string | null;
 }
 
 export const getUpdatePlan = async (): Promise<UpdatePlan> => {

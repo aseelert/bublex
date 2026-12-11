@@ -1,4 +1,4 @@
-import type { UpdatePlan, UpdateRunState, UpdateStatus, UpdateStepState } from '../../services/api/admin.api';
+import type { UpdatePlan } from '../../services/api/admin.api';
 
 type VersionParts = { version?: string | null; git_commit?: string | null; git_branch?: string | null };
 
@@ -51,12 +51,6 @@ export function updateMode(plan: Pick<UpdatePlan, 'install_method' | 'can_apply'
   return plan.can_apply ? 'apply' : 'blocked';
 }
 
-export const stepStateLabel = (s: UpdateStepState): string =>
-  ({ pending: 'Waiting', running: 'Running', done: 'Done', failed: 'Failed' })[s] ?? s;
-
-export const runStateLabel = (s: UpdateRunState): string =>
-  ({ idle: 'Idle', running: 'Updating', restarting: 'Restarting the backend', done: 'Update finished', failed: 'Update failed' })[s] ?? s;
-
 export const formatBytes = (n: number | null | undefined): string => {
   if (n == null) return '?';
   const u = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -68,29 +62,3 @@ export const formatBytes = (n: number | null | undefined): string => {
   }
   return `${x >= 10 || i === 0 ? Math.round(x) : x.toFixed(1)} ${u[i]}`;
 };
-
-export type PollAction = 'continue' | 'reload' | 'show_failure';
-
-/**
- * What to do after one poll. A failed request (backend restarting) is never an error:
- * keep polling. Only a reported state ends the loop.
- */
-export function nextPollAction(result: { ok: true; status: UpdateStatus } | { ok: false }, jobId?: string | null): PollAction {
-  if (!result.ok) return 'continue';
-  // a leftover "done" / "failed" of an earlier run must not end this one
-  if (jobId && result.status.job_id && result.status.job_id !== jobId) return 'continue';
-  if (result.status.state === 'done') return 'reload';
-  if (result.status.state === 'failed') return 'show_failure';
-  return 'continue';
-}
-
-/** True once a restarting backend answers again with a different commit than before. */
-export function backendIsBack(before: string | null | undefined, now: string | null | undefined): boolean {
-  return !!now && now !== before;
-}
-
-export const restoreHint = (dir: string | null | undefined): string =>
-  `Your data was backed up first${dir ? ` to ${dir}` : ''}. To go back, restore it under Settings > Backup & Scheduler > Restore, or run backend/scripts/restore_database.py.`;
-
-/** Stop waiting for a backend that never came back (10 minutes by default). */
-export const pollTimedOut = (startedMs: number, nowMs: number, limitMs = 10 * 60 * 1000): boolean => nowMs - startedMs > limitMs;

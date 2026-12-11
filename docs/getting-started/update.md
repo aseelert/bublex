@@ -29,7 +29,8 @@ The version is shown at the top right of the app, for example `v1.2.0 - 778801a`
     1. Switch on **Update now** once in **Settings → Admin → Features** (off by default). **Update check** is on by default.
     2. **Settings → Admin → Updates** then shows whether a newer version exists, what is new and the steps.
     3. Click **Update now**. A confirmation names the new version and the backup folder.
-    4. Each step shows its progress. The page reloads when the new version is up.
+    4. An update window shows each step with its progress and time: Back up, Pull the new version, Install dependencies (only when needed), Restart the backend, Restart the frontend, Check the new version. Bublex not answering for a while is part of the restart; the window keeps waiting and comes back after a page reload.
+    5. When the check passes, the page reloads once and the window says **Bublex is updated**. If a step fails, it names the step, what to do and where the backup is. Every step has a time limit, so nothing hangs forever (see [Admin](../settings/admin.md#while-it-runs)).
 
 === "By hand"
 
@@ -60,7 +61,7 @@ The version is shown at the top right of the app, for example `v1.2.0 - 778801a`
 2. **Backs up your data.** The notes database and the search index are copied before anything else. If the backup fails, the update does not run.
 3. **Gets the new version.** Only a clean fast-forward: never a merge, reset or force. If GitHub does not answer, the update stops with *Nothing was changed*.
 4. **Installs new packages**, only if the package lists changed.
-5. **Restarts Bublex.** Database updates run automatically at the start.
+5. **Restarts Bublex**: the backend, then the frontend, each with a time limit. Database updates run automatically at the start.
 6. **Checks the result.** It compares the version, the database updates, the search index and the number of notes and activities before and after.
 
 ## Where the backup goes
