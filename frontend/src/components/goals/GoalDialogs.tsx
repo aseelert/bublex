@@ -128,7 +128,7 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
     )}>
       <label className="gl-field">
         <span>Achievement</span>
-        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300}
+        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} maxLength={500}
           placeholder="e.g. Pilot signed with Acme Retail" onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
       </label>
       <div className="gl-row">

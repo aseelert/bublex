@@ -233,7 +233,7 @@ def create_achievement(db: Session, goal_id: int, *, title: str, description: Op
             db.refresh(existing)
             return existing
     on = _parse_date(achieved_on) or (note.due_date if note is not None and note.due_date else None) or date.today()
-    row = GoalAchievement(goal_id=goal_id, title=title[:300], description=(description or "").strip() or None,
+    row = GoalAchievement(goal_id=goal_id, title=title[:500], description=(description or "").strip() or None,
                           achieved_on=on, note_id=note.id if note is not None else None, state="confirmed",
                           source=source if source in SOURCES else "manual")
     db.add(row)
@@ -248,7 +248,7 @@ def update_achievement(db: Session, achievement_id: int, changes: Dict[str, Any]
         title = changes["title"].strip()
         if not title:
             raise GoalError("title cannot be empty")
-        row.title = title[:300]
+        row.title = title[:500]
     if "description" in changes:
         row.description = (changes["description"] or "").strip() or None
     if "achieved_on" in changes:

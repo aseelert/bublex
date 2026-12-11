@@ -65,7 +65,7 @@ class GoalAchievement(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     goal_id = Column(Integer, ForeignKey("goals.id", ondelete="CASCADE"), nullable=False, index=True)
-    title = Column(String(300), nullable=False)
+    title = Column(String(500), nullable=False)
     description = Column(Text, nullable=True)
     achieved_on = Column(Date, nullable=True)
     note_id = Column(Integer, ForeignKey("notes.id", ondelete="SET NULL"), nullable=True, index=True)
