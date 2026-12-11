@@ -18,7 +18,7 @@ import {
   addDefaultGoalGroups, createGoalGroup, deleteGoalGroup, updateGoalGroup,
   type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalScan,
 } from '../../services/api/goals.api';
-import { ACHIEVEMENT_LIMIT, achievementCopyText, achievementCount, achievementLength, exportFileName, lengthTone, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
+import { ACHIEVEMENT_LIMIT, achievementCopyText, copilotPrompt, achievementCount, achievementLength, exportFileName, lengthTone, germanDay, GOAL_STATUSES, goalCopyText, groupGoals, linkParts, sortGoals, STATUS_LABEL, statusCounts, yearOptions } from '../../utils/goals/goals';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useRef } from 'react';
@@ -509,15 +509,15 @@ function RichText({ text, className }: { text: string; className?: string }) {
 }
 
 /** Copies its text; the icon turns into a tick for a moment so you see it worked. */
-function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
+function CopyButton({ text, label, className, children, title }: { text: string; label: string; className?: string; children?: React.ReactNode; title?: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button type="button" className={className} title={done ? 'Copied' : label} aria-label={label}
+    <button type="button" className={className} title={done ? 'Copied' : title || label} aria-label={label}
       onClick={async () => {
         if (await copyText(text)) { setDone(true); window.setTimeout(() => setDone(false), 1400); }
         else showToast('Copying did not work here. Select the text and copy it by hand.', 'error');
       }}>
-      {done ? <Check /> : <Copy />}
+      {done ? <Check /> : <Copy />}{children}
     </button>
   );
 }
@@ -568,6 +568,10 @@ function GoalView({ goal, detail, onClose, onStatus, onEdit, onAdd, onArchive, o
             {goal.is_archived ? <span className="gl-status st-archived">Archived</span> : <StatusMenu status={goal.status} onPick={onStatus} label={goal.title} />}
             <button type="button" className="gl-tool gl-sm" onClick={onAdd}><Plus /> Achievement</button>
             {live.length > 0 && <CopyButton text={goalCopyText(live)} label="Copy all achievements" className="gl-icon gl-copy-all" />}
+            <CopyButton text={copilotPrompt(goal)} label="Copy a prompt for your e-mail assistant" className="gl-tool gl-sm"
+              title="Copies a prompt for Copilot in Outlook (or another e-mail assistant): it searches your mails for evidence of this goal. Paste its answer into the AI Bubbler to add the achievements.">
+              {' '}Mail prompt
+            </CopyButton>
             <button type="button" className="gl-icon" onClick={onEdit} title="Edit the goal" aria-label="Edit the goal"><Pencil /></button>
             <button type="button" className="gl-icon" onClick={onArchive} title={goal.is_archived ? 'Restore' : 'Archive'} aria-label={goal.is_archived ? 'Restore the goal' : 'Archive the goal'}>{goal.is_archived ? <ArchiveRestore /> : <Archive />}</button>
             <button type="button" className="gl-icon is-danger" onClick={onDelete} title="Delete" aria-label="Delete the goal"><Trash2 /></button>

@@ -771,7 +771,8 @@ function NoteContentPanel({
           );
         })()}
         {/* Yearly goals this note counts for (and the check that runs after a save) */}
-        <NoteGoalChips noteId={note.id} version={note.updated_at} />
+        <NoteGoalChips noteId={note.id} version={note.updated_at}
+          year={Number(String(note.due_date || note.created_at || '').slice(0, 4)) || undefined} />
         {/* Running indicator. Same classes as the summary box below on purpose: the Bento
             layout hides that box (the summary tile shows its own bubbles instead). */}
         {isSummarizing && !summary && (

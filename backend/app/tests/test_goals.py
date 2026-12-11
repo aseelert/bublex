@@ -284,3 +284,21 @@ def test_completed_activities_archived_notes_and_the_year_check():
     finally:
         db.close()
     assert client.get("/api/goal-scan").json()["year"] == 2026
+
+
+def test_assign_a_note_or_activity_to_a_goal_by_hand():
+    acc = _account("Acme Retail Assign Test")
+    gid = _goal("Share knowledge", "Talks and community work")
+    r = client.post("/api/action-items", json={"account_id": acc, "title": "Talk at the user group", "due_date": "2026-09-14"})
+    act = r.json()["id"]
+    a = client.post(f"/api/goals/{gid}/achievements", json={"action_item_id": act})
+    assert a.status_code == 201, a.text
+    row = a.json()
+    assert row["title"] == "Talk at the user group" and row["activity_id"] == act and row["achieved_on"] == "2026-09-14"
+    again = client.post(f"/api/goals/{gid}/achievements", json={"action_item_id": act}).json()
+    assert again["id"] == row["id"]  # one row per goal and activity
+    assert [x["goal_id"] for x in client.get(f"/api/action-items/{act}/goals").json()["achievements"]] == [gid]
+    nid = _note(acc, "User group recap", "slides shared")
+    n = client.post(f"/api/goals/{gid}/achievements", json={"note_id": nid}).json()
+    assert n["note_id"] == nid and n["title"] == "User group recap"
+    assert client.post(f"/api/goals/{gid}/achievements", json={"action_item_id": 999999}).status_code == 404

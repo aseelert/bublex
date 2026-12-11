@@ -328,18 +328,30 @@ def _parse_date(value) -> Optional[date]:
 
 
 def create_achievement(db: Session, goal_id: int, *, title: str, description: Optional[str] = None,
-                       achieved_on=None, note_id: Optional[int] = None, source: str = "manual") -> GoalAchievement:
+                       achieved_on=None, note_id: Optional[int] = None, action_item_id: Optional[int] = None,
+                       source: str = "manual") -> GoalAchievement:
+    """Add an achievement; ``note_id`` or ``action_item_id`` links the note or activity it came from (one row per goal and source)."""
     get_goal(db, goal_id)
     title = (title or "").strip()
     note = db.get(Note, note_id) if note_id else None
     if note_id and note is None:
         raise GoalError(f"Note {note_id} not found", 404)
+    activity = None
+    if action_item_id:
+        from app.models.action_item import ActionItem
+
+        activity = db.get(ActionItem, action_item_id)
+        if activity is None:
+            raise GoalError(f"Activity {action_item_id} not found", 404)
     if not title and note is not None:
         title = "Sensitive note" if note.is_sensitive else note.title
+    if not title and activity is not None:
+        title = activity.title
     if not title:
         raise GoalError("title is required")
-    if note is not None:
-        existing = db.query(GoalAchievement).filter(GoalAchievement.goal_id == goal_id, GoalAchievement.note_id == note.id).first()
+    if note is not None or activity is not None:
+        link = GoalAchievement.note_id == note.id if note is not None else GoalAchievement.action_item_id == activity.id
+        existing = db.query(GoalAchievement).filter(GoalAchievement.goal_id == goal_id, link).first()
         if existing is not None:  # one row per goal and note: adding it again confirms it
             existing.state = "confirmed"
             existing.is_archived = False
@@ -347,9 +359,14 @@ def create_achievement(db: Session, goal_id: int, *, title: str, description: Op
             db.commit()
             db.refresh(existing)
             return existing
-    on = _parse_date(achieved_on) or (note.due_date if note is not None and note.due_date else None) or date.today()
+    activity_day = None
+    if activity is not None:
+        activity_day = (activity.completed_at.date() if activity.completed_at else None) or activity.due_date
+    on = (_parse_date(achieved_on) or (note.due_date if note is not None and note.due_date else None) or activity_day
+          or date.today())
     row = GoalAchievement(goal_id=goal_id, title=title[:500], description=(description or "").strip() or None,
-                          achieved_on=on, note_id=note.id if note is not None else None, state="confirmed",
+                          achieved_on=on, note_id=note.id if note is not None else None,
+                          action_item_id=activity.id if activity is not None else None, state="confirmed",
                           source=source if source in SOURCES else "manual")
     db.add(row)
     db.commit()

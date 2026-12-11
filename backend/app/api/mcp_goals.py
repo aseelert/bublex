@@ -8,7 +8,7 @@ MCP tools for yearly goals and their achievements (feature flag ``goals``)
 * ``bublex_update_goal``           title, goal_text, year, status, position, is_archived (archive / restore)
 * ``bublex_delete_goal``           delete with its achievements
 * ``bublex_list_goal_suggestions`` possible matches from notes waiting for a decision
-* ``bublex_create_goal_achievement``  add an achievement by hand (optionally from a note)
+* ``bublex_create_goal_achievement``  add an achievement by hand (optionally from a note or an activity)
 * ``bublex_update_goal_achievement``  title, description, achieved_on, goal_id, state (confirmed / suggested /
                                       dismissed: accept or dismiss a suggestion), is_archived (archive / restore)
 * ``bublex_delete_goal_achievement``
@@ -128,7 +128,8 @@ def _suggestions(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _create_achievement(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     row = svc.create_achievement(db, int(args["goal_id"]), title=args.get("title") or "", description=args.get("description"),
-                                 achieved_on=args.get("achieved_on"), note_id=args.get("note_id"), source="mcp")
+                                 achieved_on=args.get("achieved_on"), note_id=args.get("note_id"),
+                                 action_item_id=args.get("activity_id"), source="mcp")
     return {"achievement": svc.achievement_dict(db, row)}
 
 
@@ -200,9 +201,10 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
     {"name": "bublex_list_goal_suggestions", "description": "Notes that might count for a goal (accept/dismiss via bublex_update_goal_achievement state).",
      "inputSchema": _schema({"year": _YEAR})},
-    {"name": "bublex_create_goal_achievement", "description": "Add an achievement to a goal; note_id links its note (title and date default from it).",
+    {"name": "bublex_create_goal_achievement", "description": "Add an achievement to a goal; note_id or activity_id links its source (title and date default from it).",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "title": {"type": "string"}, "description": {"type": "string"},
-                             "achieved_on": {"type": "string", "description": "YYYY-MM-DD"}, "note_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
+                             "achieved_on": {"type": "string", "description": "YYYY-MM-DD"}, "note_id": {"type": "integer", "minimum": 1},
+                             "activity_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
     {"name": "bublex_update_goal_achievement", "description": "Edit an achievement; goal_id moves it, state confirmed/dismissed accepts or drops a suggestion, is_archived archives/restores.",
      "inputSchema": _schema({"achievement_id": {"type": "integer", "minimum": 1}, "title": {"type": "string"}, "description": {"type": "string"},
                              "achieved_on": {"type": "string"}, "goal_id": {"type": "integer", "minimum": 1},

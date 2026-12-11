@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { achievementCount, freshAutoMatches, germanDay, sortGoals, yearOptions } from './goals';
+import { achievementCount, copilotPrompt, freshAutoMatches, germanDay, sortGoals, yearOptions } from './goals';
 import type { Goal, GoalAchievement } from '../../services/api/goals.api';
 
 const g = (id: number, status: Goal['status'], position = 0) => ({ id, status, position } as Goal);
@@ -62,5 +62,21 @@ describe('length limit', () => {
     expect(achievementLength({ title: 'abc', description: 'de' })).toBe(6);
     expect(achievementLength({ title: 'abc', description: null })).toBe(3);
     expect([lengthTone(899), lengthTone(900), lengthTone(1000), lengthTone(1001)]).toEqual(['ok', 'near', 'near', 'over']);
+  });
+});
+
+describe('copilotPrompt', () => {
+  it('writes a German prompt for German goals and names the goal for the way back', () => {
+    const p = copilotPrompt({ id: 4, title: 'Aufbau des Netzwerks', goal_text: 'Du bindest Kunden und Partner ein.', group: 'Skills', year: 2026 });
+    expect(p).toContain('Bublex-Ziel 4 (Skills): Aufbau des Netzwerks');
+    expect(p).toContain('01.01.2026');
+    expect(p).toContain('höchstens 900 Zeichen');
+    expect(p).toContain('Was das Ziel verlangt: Du bindest Kunden und Partner ein.');
+  });
+  it('falls back to English', () => {
+    const p = copilotPrompt({ id: 7, title: 'Win two reference customers', goal_text: null, year: 2027 });
+    expect(p.startsWith('Search my e-mails')).toBe(true);
+    expect(p).toContain('Bublex goal 7: Win two reference customers');
+    expect(p).not.toContain('What the goal asks for');
   });
 });

@@ -91,6 +91,7 @@ class AchievementCreate(BaseModel):
     description: Optional[str] = None
     achieved_on: Optional[str] = None
     note_id: Optional[int] = None
+    action_item_id: Optional[int] = None  # the activity it came from
 
 
 class AchievementUpdate(BaseModel):
@@ -216,7 +217,7 @@ def restore_goal(goal_id: int, db: Session = Depends(_flag)) -> Dict[str, Any]:
 @router.post("/goals/{goal_id}/achievements", status_code=201)
 def create_achievement(goal_id: int, body: AchievementCreate, db: Session = Depends(_flag)) -> Dict[str, Any]:
     row = _run(svc.create_achievement, db, goal_id, title=body.title or "", description=body.description,
-               achieved_on=body.achieved_on, note_id=body.note_id)
+               achieved_on=body.achieved_on, note_id=body.note_id, action_item_id=body.action_item_id)
     return svc.achievement_dict(db, row)
 
 

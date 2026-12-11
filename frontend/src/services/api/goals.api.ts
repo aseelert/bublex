@@ -82,6 +82,8 @@ export interface AchievementInput {
   description?: string | null;
   achieved_on?: string | null;
   note_id?: number | null;
+  /** Link the activity it came from (only when adding). */
+  action_item_id?: number | null;
   goal_id?: number;
   state?: AchievementState;
   is_archived?: boolean;
@@ -117,6 +119,8 @@ export const restoreAchievement = async (id: number): Promise<GoalAchievement> =
 
 export const getNoteGoals = async (noteId: number): Promise<{ note_id: number; checking: boolean; achievements: GoalAchievement[] }> =>
   (await apiClient.get(`/notes/${noteId}/goals`)).data;
+export const getActivityGoals = async (activityId: number): Promise<{ activity_id: number; checking: boolean; achievements: GoalAchievement[] }> =>
+  (await apiClient.get(`/action-items/${activityId}/goals`)).data;
 export const checkNoteGoals = async (noteId: number): Promise<{ added: { goal_id: number; achievement_id: number; state: AchievementState }[]; achievements: GoalAchievement[] }> =>
   (await apiClient.post(`/notes/${noteId}/goals/check`)).data;
 
