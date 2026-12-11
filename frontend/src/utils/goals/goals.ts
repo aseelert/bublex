@@ -50,3 +50,16 @@ export function linkParts(text: string): TextPart[] {
   if (last < text.length) parts.push({ text: text.slice(last) });
   return parts;
 }
+
+/** The text the copy button puts on the clipboard: title, then the details (ready to paste into a goal tool). */
+export function achievementCopyText(a: { title: string; description?: string | null }): string {
+  return a.description ? `${a.title}\n${a.description}` : a.title;
+}
+
+/** All confirmed achievements of a goal, oldest first, one block each (dates DD.MM.YYYY). */
+export function goalCopyText(achievements: { title: string; description?: string | null; achieved_on?: string | null }[]): string {
+  return [...achievements].reverse().map((a) => {
+    const day = germanDay(a.achieved_on);
+    return `${day ? `${day} ` : ''}${achievementCopyText(a)}`;
+  }).join('\n\n');
+}

@@ -32,3 +32,12 @@ describe('linkParts', () => {
     expect(linkParts('no link')).toEqual([{ text: 'no link' }]);
   });
 });
+
+import { achievementCopyText, goalCopyText } from './goals';
+describe('copy texts', () => {
+  it('copies title and details, a goal oldest first with dates', () => {
+    expect(achievementCopyText({ title: 'Talk', description: 'Hamburg' })).toBe('Talk\nHamburg');
+    expect(achievementCopyText({ title: 'Talk', description: null })).toBe('Talk');
+    expect(goalCopyText([{ title: 'B', achieved_on: '2026-12-10' }, { title: 'A', description: 'x', achieved_on: null }])).toBe('A\nx\n\n10.12.2026 B');
+  });
+});

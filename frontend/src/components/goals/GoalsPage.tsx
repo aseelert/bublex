@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Archive, ArchiveRestore, Check, ChevronDown, ChevronRight, Download, ExternalLink, FileText, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
+  Archive, ArchiveRestore, Check, ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react';
 import TopNav from '../common/TopNav';
 import AiBubbles from '../common/AiBubbles';
@@ -17,7 +17,8 @@ import {
   exportGoalsMarkdown, getGoal, getGoals, getGoalSuggestions, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
   type Goal, type GoalAchievement, type GoalInput,
 } from '../../services/api/goals.api';
-import { achievementCount, exportFileName, germanDay, linkParts, sortGoals, STATUS_LABEL, yearOptions } from '../../utils/goals/goals';
+import { achievementCopyText, achievementCount, exportFileName, germanDay, goalCopyText, linkParts, sortGoals, STATUS_LABEL, yearOptions } from '../../utils/goals/goals';
+import { copyText } from '../../utils/clipboard';
 import { AchievementDialog, GoalDialog, GoalToolDialog } from './GoalDialogs';
 
 type Dlg =
@@ -273,6 +274,9 @@ export default function GoalsPage() {
                     {goal.last_achieved_on && <span className="gl-last">last {germanDay(goal.last_achieved_on)}</span>}
                   </div>
                   <div className="gl-acts">
+                    {detail?.achievements && detail.achievements.length > 0 && isOpen && (
+                      <CopyButton text={goalCopyText(detail.achievements.filter((x) => !x.is_archived))} label={`Copy all achievements of ${goal.title}`} />
+                    )}
                     <button type="button" onClick={() => setDlg({ t: 'achievement', goal, achievement: null })} title="Add an achievement" aria-label={`Add an achievement to ${goal.title}`}><Plus /></button>
                     <button type="button" onClick={() => setDlg({ t: 'goal', goal })} title="Edit the goal" aria-label={`Edit ${goal.title}`}><Pencil /></button>
                     {goal.is_archived
@@ -302,6 +306,7 @@ export default function GoalsPage() {
                           )}
                         </div>
                         <div className="gl-acts">
+                          <CopyButton text={achievementCopyText(a)} label={`Copy: ${a.title}`} className="gl-copy" />
                           <button type="button" onClick={() => setDlg({ t: 'achievement', goal, achievement: a })} title="Edit" aria-label={`Edit ${a.title}`}><Pencil /></button>
                           {a.is_archived
                             ? <button type="button" onClick={() => void restoreAch(a)} title="Restore" aria-label={`Restore ${a.title}`}><ArchiveRestore /></button>
@@ -349,5 +354,19 @@ function RichText({ text, className }: { text: string; className?: string }) {
         ? <a key={i} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>
         : <span key={i}>{part.text}</span>))}
     </p>
+  );
+}
+
+/** Copies its text; the icon turns into a tick for a moment so you see it worked. */
+function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" className={className} title={done ? 'Copied' : label} aria-label={label}
+      onClick={async () => {
+        if (await copyText(text)) { setDone(true); window.setTimeout(() => setDone(false), 1400); }
+        else showToast('Copying did not work here. Select the text and copy it by hand.', 'error');
+      }}>
+      {done ? <Check /> : <Copy />}
+    </button>
   );
 }

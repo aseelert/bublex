@@ -147,3 +147,9 @@ html[data-layout="bubble"] .ng-chips{margin:8px 0 12px}
 .gl-icon:hover{background:var(--color-bg-primary);color:var(--color-text-primary)}
 a.gl-tool{text-decoration:none}
 .gl-dlg-left{margin-right:auto}
+/* the copy button of an achievement stays visible: it is used often (paste into the company goal tool) */
+.gl-ach > .gl-acts{opacity:1}
+.gl-ach > .gl-acts > button:not(.gl-copy){opacity:0;transition:opacity .12s}
+.gl-ach:hover > .gl-acts > button,.gl-ach:focus-within > .gl-acts > button{opacity:1}
+@media (hover:none){.gl-ach > .gl-acts > button{opacity:1}}
+.gl-acts button.gl-copy{color:var(--color-text-secondary)}
