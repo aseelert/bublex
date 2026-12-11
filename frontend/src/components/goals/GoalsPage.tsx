@@ -17,7 +17,7 @@ import {
   exportGoalsMarkdown, getGoal, getGoals, getGoalSuggestions, restoreAchievement, restoreGoal, updateAchievement, updateGoal,
   type Goal, type GoalAchievement, type GoalInput,
 } from '../../services/api/goals.api';
-import { achievementCount, exportFileName, germanDay, sortGoals, STATUS_LABEL, yearOptions } from '../../utils/goals/goals';
+import { achievementCount, exportFileName, germanDay, linkParts, sortGoals, STATUS_LABEL, yearOptions } from '../../utils/goals/goals';
 import { AchievementDialog, GoalDialog } from './GoalDialogs';
 
 type Dlg =
@@ -266,6 +266,7 @@ export default function GoalsPage() {
                 </div>
                 {isOpen && (
                   <div className="gl-achs">
+                    {goal.goal_text && <RichText className="gl-goal-full" text={goal.goal_text} />}
                     {!detail && <AiBubbles variant="field" label="Loading achievements…" />}
                     {detail && detail.achievements && detail.achievements.length === 0 && (
                       <p className="gl-none">Nothing yet. Save a note about it, or <button type="button" className="gl-link" onClick={() => setDlg({ t: 'achievement', goal, achievement: null })}>add one by hand</button>.</p>
@@ -275,7 +276,7 @@ export default function GoalsPage() {
                         <span className="gl-ach-date">{germanDay(a.achieved_on)}</span>
                         <div className="gl-ach-tx">
                           <b>{a.title}{a.source === 'auto' && <span className="gl-auto" title="Found when the note was saved"><Sparkles aria-hidden="true" />from note</span>}</b>
-                          {a.description && <p>{a.description}</p>}
+                          {a.description && <RichText className="gl-ach-desc" text={a.description} />}
                           {a.note_title && (
                             <button type="button" className="gl-link" onClick={() => openNote(a)} title="Open the note">
                               <FileText aria-hidden="true" />{a.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{a.note_title}
@@ -316,5 +317,16 @@ export default function GoalsPage() {
           confirmLabel="Delete" cancelLabel="Cancel" onCancel={() => setDlg(null)} onConfirm={() => void removeAch(dlg.achievement)} />
       )}
     </div>
+  );
+}
+
+/** Plain text with its line breaks kept and links clickable (descriptions often hold dashboard links). */
+function RichText({ text, className }: { text: string; className?: string }) {
+  return (
+    <p className={className}>
+      {linkParts(text).map((part, i) => (part.href
+        ? <a key={i} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>
+        : <span key={i}>{part.text}</span>))}
+    </p>
   );
 }

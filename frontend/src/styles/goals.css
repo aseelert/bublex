@@ -136,3 +136,6 @@ html[data-layout="bubble"] .ng-chips{margin:8px 0 12px}
 :root[data-mode="dark"] .ng-chip.is-on b{color:#FFE9AE}
 @media (max-width:820px){.gl-goal-meta .gl-last{display:none}.gl-ach-date{width:70px}}
 @media (prefers-reduced-motion:reduce){.gl-switch i,.gl-switch i b,.gl-acts{transition:none}}
+.gl-goal-full{margin:6px 6px 10px;padding:10px 12px;border-radius:12px;background:var(--color-bg-tertiary,var(--color-bg-secondary));font-size:13px;line-height:1.55;color:var(--color-text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+.gl-goal-full a,.gl-ach-desc a{color:var(--color-primary);text-decoration:underline;word-break:break-all}
+.gl-ach-tx .gl-ach-desc{margin:3px 0 0;font-size:13px;line-height:1.55;color:var(--color-text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}

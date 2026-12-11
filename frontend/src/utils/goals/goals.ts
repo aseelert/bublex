@@ -33,3 +33,20 @@ export function freshAutoMatches(rows: GoalAchievement[], seen: ReadonlySet<numb
 
 /** Markdown file name of the year-end export. */
 export const exportFileName = (year: number) => `goals-${year}.md`;
+
+export type TextPart = { text: string; href?: string };
+const URL_RE = /(https?:\/\/[^\s<>"')]+)/g;
+/** Split plain text into text and link parts (goal descriptions often hold dashboard links). */
+export function linkParts(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(URL_RE)) {
+    const at = m.index ?? 0;
+    if (at > last) parts.push({ text: text.slice(last, at) });
+    const url = m[0].replace(/[.,;:]+$/, '');
+    parts.push({ text: url, href: url });
+    last = at + url.length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+}

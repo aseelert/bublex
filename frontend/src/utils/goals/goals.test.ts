@@ -22,3 +22,13 @@ describe('goals utils', () => {
     expect(freshAutoMatches([a(1, 'auto', 'confirmed'), a(2, 'auto', 'suggested'), a(3, 'manual', 'confirmed'), a(4, 'auto', 'confirmed')], new Set([4])).map((x) => x.id)).toEqual([1]);
   });
 });
+
+import { linkParts } from './goals';
+describe('linkParts', () => {
+  it('finds links and keeps the rest as text', () => {
+    expect(linkParts('See https://example.com/a?b=1. And more')).toEqual([
+      { text: 'See ' }, { text: 'https://example.com/a?b=1', href: 'https://example.com/a?b=1' }, { text: '. And more' },
+    ]);
+    expect(linkParts('no link')).toEqual([{ text: 'no link' }]);
+  });
+});

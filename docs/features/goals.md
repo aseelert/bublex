@@ -28,7 +28,7 @@ Save a note as usual. A few seconds after you stop typing, Bublex compares it wi
 
 ### Add, edit and tidy up
 
-- Open a goal with a click to see its achievements, newest first. **from note** marks the ones that were found in a note; the note title opens it.
+- Open a goal with a click to see its full description (line breaks kept, links clickable) and its achievements, newest first. **from note** marks the ones that were found in a note; the note title opens it.
 - Point at a goal or an achievement to see its buttons: **+** adds an achievement by hand (for things that are not in a note, like a talk you gave), the pencil edits, **Archive** hides it (with **Undo**), **Restore** brings it back, and the bin deletes it after asking.
 - An achievement can move to another goal: edit it and pick the goal under **Counts for**.
 - **Show archived** lists archived goals and achievements too.

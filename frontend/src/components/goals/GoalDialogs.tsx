@@ -65,7 +65,7 @@ export function GoalDialog({ goal, year, years, onSave, onClose }: {
       </label>
       <label className="gl-field">
         <span>What counts as done</span>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3}
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5}
           placeholder="Describe it in a few words. Notes are matched against this text, so name the topics that count." />
       </label>
       <div className="gl-row">
