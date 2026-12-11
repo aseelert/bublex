@@ -131,6 +131,8 @@ export const REGISTRY = {
   bxPipelineReviewSummary: v1,
   linkedinLastContact: v1,
   'bublex.starter.dismissed': v1,
+  // Update now: job id of the last update result this browser has shown (shown once)
+  'bublex.update.seen': v1,
   'bublex.noteDraft.': { version: 1, prefix: true } as KeyDef,
   // Related-note suggestions the user dismissed (JSON list of note ids, one key per note)
   'bublex.relatedDismissed.': { version: 1, prefix: true } as KeyDef,

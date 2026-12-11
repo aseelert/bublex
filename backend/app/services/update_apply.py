@@ -9,13 +9,20 @@ Steps (a failed step stops everything after it):
                when backup encryption is on). If this fails the update does not run.
 3. pull        ``git pull --ff-only`` (never merge, reset, stash or force)
 4. setup       ``./scripts/bublex.sh setup`` only when ``backend/requirements.txt`` or
-               ``frontend/package-lock.json`` changed
-5. restart     backend (frontend only if ``package-lock.json`` changed) from a detached helper, because the
-               request that started the update dies with the restart. Migrations run at start.
-6. verify      new commit is running, migrations all applied, index health, note and activity counts
+               ``frontend/package-lock.json`` changed (time limit ``SETUP_TIMEOUT``)
+5. restart_backend / restart_frontend
+               both services, one after the other, from a detached helper (``restart-finish``), because the
+               process that started the update dies with the restart. Migrations run at start. Each has a
+               time limit (``RESTART_TIMEOUT``).
+6. verify      new commit is running, no failed or pending migration, index health, note and activity counts
 
 The state is written to ``<backup folder>/pre-update/update-status.json`` so it survives the restart.
-The detached helper finishes the job with ``python -m app.services.update_apply finish``.
+Every step records ``started_at``, ``timeout_s`` and, while it runs, a heartbeat (``elapsed_s`` and the last line
+of its output), so the app can show that it is alive. A step that overruns its limit is stopped and reported as
+failed with its name; ``read_status`` also reports a step as failed when its process died or it is far past its
+limit, so nothing waits forever. The detached helper is
+``python -m app.services.update_apply restart-finish``; ``finish`` (verification only) stays for helpers started by
+older versions.
 
 Command line (same code as the REST API)::
 
@@ -60,11 +67,18 @@ logger = logging.getLogger(__name__)
 REMOTE = update_check.REMOTE
 BRANCH = update_check.BRANCH
 DEPENDENCY_FILES = ["backend/requirements.txt", "frontend/package-lock.json"]
-STEP_NAMES = ["preflight", "backup", "pull", "setup", "restart", "verify"]
+STEP_NAMES = ["preflight", "backup", "pull", "setup", "restart_backend", "restart_frontend", "verify"]
+RESTART_STEPS = ["restart_backend", "restart_frontend"]
 STATUS_FILE = "update-status.json"
+MIRROR_FILE = "update-status.json"  # copy in <repo>/.run for the frontend dev server while the backend is down
 STALE_AFTER_SECONDS = 30 * 60  # a "running" state older than this is a dead job, not a running one
 RESTART_DELAY_SECONDS = 3
 VERIFY_TIMEOUT_SECONDS = 180
+SETUP_TIMEOUT = 15 * 60  # pip + npm install; a stuck install is stopped, the old dependencies stay
+RESTART_TIMEOUT = 60  # one service: stop, start, wait until it answers (the owner's limit: a restart takes at most a minute)
+SERVICE_WAIT = 50  # bublex.sh waits this long for the backend to answer, so it reports first, inside RESTART_TIMEOUT
+HEARTBEAT_SECONDS = 3
+STEP_GRACE_SECONDS = 120  # read_status: a step this far past its limit is dead, even if nobody marked it
 FETCH_APPLY_TIMEOUT = 180  # seconds for the network part of the update (git fetch)
 MERGE_TIMEOUT = 60  # seconds for the local fast-forward
 STEPS_TEXT = [
@@ -72,7 +86,7 @@ STEPS_TEXT = [
     "Back up the SQLite database and the vector store",
     "git fetch, then fast-forward only (never a merge, reset or force)",
     "./scripts/bublex.sh setup (only if a dependency file changed)",
-    "Restart everything: backend and frontend (migrations run at start)",
+    "Restart the backend, then the frontend (migrations run at start)",
     "Verify the new version, the migrations and the counts",
 ]
 
@@ -209,10 +223,43 @@ def read_status(backup_dir: Optional[str] = None) -> Dict[str, Any]:
         # "restarting" is excluded on purpose: a detached helper finishes that part after the backend process is gone
         status["state"] = "failed"
         status["error"] = status.get("error") or "The update process ended before it finished. Your data is in the backup shown below; check the app, then try again."
+    helper = status.get("helper_pid")
+    if status["state"] == "restarting" and isinstance(helper, int) and not _alive(helper):
+        status["state"] = "failed"
+        step = _running_step(status) or "restart"
+        status["error"] = status.get("error") or (
+            f"The restart helper ended during the step '{step}' before it finished. Check the app with "
+            "./scripts/bublex.sh status (or the menu bar app) and start it if needed. Your data is in the backup shown below.")
+    if status["state"] in ("running", "restarting"):
+        overdue = _overdue_step(status)
+        if overdue:
+            status["state"] = "failed"
+            status["error"] = status.get("error") or (
+                f"The step '{overdue['name']}' did not finish within {_minutes(overdue.get('timeout_s'))} and is treated as failed. "
+                "Check the app with ./scripts/bublex.sh status. Your data is in the backup shown below.")
     if status["state"] in ("running", "restarting") and _age_seconds(status.get("updated_at")) > STALE_AFTER_SECONDS:
         status["state"] = "failed"
         status["error"] = status.get("error") or "The update stopped without finishing (no progress for 30 minutes)."
     return status
+
+
+def _running_step(status: Dict[str, Any]) -> Optional[str]:
+    return next((s.get("name") for s in status.get("steps") or [] if s.get("state") == "running"), None)
+
+
+def _overdue_step(status: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """A running step whose limit (plus a grace period) is over: its process is stuck or gone."""
+    for s in status.get("steps") or []:
+        limit = s.get("timeout_s")
+        if s.get("state") == "running" and isinstance(limit, (int, float)) and _age_seconds(s.get("started_at")) > limit + STEP_GRACE_SECONDS:
+            return s
+    return None
+
+
+def _minutes(seconds: Any) -> str:
+    if not isinstance(seconds, (int, float)):
+        return "its time limit"
+    return f"{int(seconds)} seconds" if seconds < 120 else f"{int(round(seconds / 60))} minutes"
 
 
 def _alive(pid: int) -> bool:
@@ -256,14 +303,48 @@ class Job:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
         os.replace(tmp, self.path)
+        self._mirror()
 
-    def step(self, name: str, state: str, detail: str = "") -> None:
+    def _mirror(self) -> None:
+        """A copy in ``<repo>/.run/update-status.json``: when the new backend does not come up, the frontend dev server
+        serves this file (``/__bublex/update-status``), so the update window can still show which step failed."""
+        try:
+            run_dir = _repo() / ".run"
+            if run_dir.is_dir():
+                tmp = run_dir / (MIRROR_FILE + ".tmp")
+                tmp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
+                os.replace(tmp, run_dir / MIRROR_FILE)
+        except OSError:  # the copy is a convenience; the real status file above is what counts
+            pass
+
+    def step(self, name: str, state: str, detail: str = "", timeout: Optional[int] = None) -> None:
+        if not any(s["name"] == name for s in self.data["steps"]):
+            # a status file written by an older version has other step names: add the missing one
+            self.data["steps"].append({"name": name, "state": "pending", "detail": ""})
         for s in self.data["steps"]:
             if s["name"] == name:
+                if state == "running" and s["state"] != "running":
+                    s["started_at"], s["elapsed_s"] = _now(), 0
+                    s.pop("finished_at", None)
+                if timeout is not None:
+                    s["timeout_s"] = timeout
+                if state in ("done", "failed"):
+                    s["finished_at"] = _now()
+                    if s.get("started_at"):
+                        s["elapsed_s"] = int(_age_seconds(s["started_at"]))
                 s["state"], s["detail"] = state, detail
         self.save()
         if self.emit:
             self.emit({"event": "step", "name": name, "state": state, "detail": detail})
+
+    def heartbeat(self, name: str, elapsed: float, last_line: str = "") -> None:
+        """Proof of life for a long step: seconds so far and the last output line, saved to the status file."""
+        for s in self.data["steps"]:
+            if s["name"] == name:
+                s["elapsed_s"] = int(elapsed)
+                if last_line:
+                    s["last_output"] = last_line[-200:]
+        self.save()
 
     def set_state(self, state: str, error: Optional[str] = None) -> None:
         self.data["state"] = state
@@ -387,84 +468,222 @@ def _git_checks(plan: Dict[str, Any], blockers: List[str]) -> None:
 
 # ------------------------------------------------------------------ injectable heavy parts
 
-def _run_setup() -> None:
-    done = subprocess.run([str(_repo() / "scripts" / "bublex.sh"), "setup"], cwd=_repo(), capture_output=True, text=True)
-    if done.returncode != 0:
-        raise UpdateFailed(f"setup failed: {(done.stderr or done.stdout).strip()[-400:]}")
+def _log_dir() -> Path:
+    run_dir = _repo() / ".run"
+    return run_dir if run_dir.is_dir() else Path(backup_settings()["directory"]) / "pre-update"
+
+
+def _last_line(path: Path) -> str:
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 4096))
+            lines = [l.strip() for l in f.read().decode("utf-8", "replace").splitlines() if l.strip()]
+    except OSError:
+        return ""
+    # strip colour codes bublex.sh may print
+    import re
+    return re.sub(r"\x1b\[[0-9;]*m", "", lines[-1]) if lines else ""
+
+
+def _tail(path: Path, chars: int = 400) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").strip()[-chars:]
+    except OSError:
+        return ""
+
+
+def run_bounded(args: List[str], *, timeout: int, label: str, log_name: str,
+                job: Optional["Job"] = None, step: Optional[str] = None, kill_group: bool = True,
+                cwd: Optional[Path] = None, env: Optional[Dict[str, str]] = None) -> None:
+    """Run a command with a hard time limit and a heartbeat in the status file.
+
+    Output goes to ``<.run>/<log_name>``. On timeout the command is stopped (its whole process group with
+    ``kill_group``, e.g. pip and npm below ``bublex.sh setup``; only the script itself for a restart, so a
+    service it already started keeps running) and ``UpdateFailed`` names the step and the last output line."""
+    log_path = _log_dir() / log_name
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(log_path, "ab") as log:
+        log.write(f"\n--- {_now()} {' '.join(args)}\n".encode())
+        log.flush()
+        proc = subprocess.Popen(args, cwd=str(cwd or _repo()), env={**os.environ, **env} if env else None, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                start_new_session=True, close_fds=True)
+        started = time.monotonic()
+        last_beat = 0.0
+        while True:
+            try:
+                proc.wait(timeout=1)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            elapsed = time.monotonic() - started
+            if job is not None and step and elapsed - last_beat >= HEARTBEAT_SECONDS:
+                last_beat = elapsed
+                job.heartbeat(step, elapsed, _last_line(log_path))
+            if elapsed > timeout:
+                _stop(proc, kill_group)
+                raise UpdateFailed(
+                    f"{label} did not finish within {_minutes(timeout)} and was stopped. "
+                    f"Last output: {_last_line(log_path) or '(none)'}. Full log: {log_path}")
+    if proc.returncode != 0:
+        raise UpdateFailed(f"{label} failed (exit code {proc.returncode}): {_tail(log_path)} (log: {log_path})")
+
+
+def _stop(proc: subprocess.Popen, kill_group: bool) -> None:
+    import signal
+
+    def send(sig: int) -> None:
+        try:
+            if kill_group:
+                os.killpg(proc.pid, sig)
+            else:
+                proc.send_signal(sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+    send(signal.SIGTERM)
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        send(signal.SIGKILL)
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def _script() -> str:
+    return str(_repo() / "scripts" / "bublex.sh")
+
+
+def _run_setup(job: Optional["Job"] = None) -> None:
+    run_bounded([_script(), "setup"], timeout=SETUP_TIMEOUT, label="Installing dependencies (./scripts/bublex.sh setup)",
+                log_name="update-setup.log", job=job, step="setup", kill_group=True)
+
+
+def _restart_service(service: str, job: Optional["Job"] = None) -> None:
+    """``bublex.sh restart backend|frontend`` with a time limit. Never kills the process group: the service
+    started by the script lives in it."""
+    run_bounded([_script(), "restart", service], timeout=RESTART_TIMEOUT, label=f"Restarting the {service}",
+                log_name="update-restart.log", job=job, step=f"restart_{service}", kill_group=False,
+                env={"BUBLEX_BACKEND_TIMEOUT": str(SERVICE_WAIT)})
 
 
 def _restart_commands(frontend: bool) -> str:
-    script = shlex.quote(str(_repo() / "scripts" / "bublex.sh"))
+    script = shlex.quote(_script())
     # always everything (backend and frontend), whatever changed: a half-restarted app confuses more than it saves
     return f"{script} restart"
 
 
-def _restart_detached(frontend: bool) -> None:
-    """Start a helper in its own session: it restarts the backend and then runs ``finish`` (verification)."""
+def _restart_detached(frontend: bool) -> Optional[int]:
+    """Start a helper in its own session: it restarts the backend, then the frontend, then verifies
+    (``restart-finish``). Returns its pid so ``read_status`` can tell when it died."""
     backend_dir = _repo() / "backend"
-    shell = (
-        f"sleep {RESTART_DELAY_SECONDS}; {_restart_commands(frontend)}; "
-        f"cd {shlex.quote(str(backend_dir))} && {shlex.quote(sys.executable)} -m app.services.update_apply finish"
-    )
+    args = [sys.executable, "-m", "app.services.update_apply", "restart-finish", "--delay", str(RESTART_DELAY_SECONDS)]
     run_dir = _repo() / ".run"
     log = open(run_dir / "update-helper.log", "ab") if run_dir.is_dir() else subprocess.DEVNULL
-    subprocess.Popen(["/bin/sh", "-c", shell], cwd=_repo(), start_new_session=True,
-                     stdin=subprocess.DEVNULL, stdout=log, stderr=log, close_fds=True)
+    proc = subprocess.Popen(args, cwd=str(backend_dir), start_new_session=True,
+                            stdin=subprocess.DEVNULL, stdout=log, stderr=log, close_fds=True)
+    return getattr(proc, "pid", None)
 
 
 def _restart_now(frontend: bool) -> None:
-    done = subprocess.run(["/bin/sh", "-c", _restart_commands(frontend)], cwd=_repo(), capture_output=True, text=True)
+    done = subprocess.run(["/bin/sh", "-c", _restart_commands(frontend)], cwd=_repo(), capture_output=True, text=True,
+                          timeout=2 * RESTART_TIMEOUT)
     if done.returncode != 0:
         raise UpdateFailed(f"restart failed: {(done.stderr or done.stdout).strip()[-400:]}")
 
 
+_NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # local address: never through a proxy
+
+
 def _http_json(path: str) -> Any:
     port = os.getenv("BACKEND_PORT", "8000")
-    with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as resp:
+    with _NO_PROXY.open(f"http://127.0.0.1:{port}{path}", timeout=5) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _verify(expected_commit: Optional[str]) -> Dict[str, Any]:
+def same_commit(a: Optional[str], b: Optional[str]) -> bool:
+    """Short and long hashes of the same commit match (``abc1234`` vs ``abc1234def...``)."""
+    if not a or not b:
+        return False
+    n = min(len(a), len(b))
+    return n >= 7 and a[:n] == b[:n]
+
+
+def check_running(expected_commit: Optional[str], ver: Dict[str, Any], mig: Optional[Dict[str, Any]]) -> List[str]:
+    """Problems with a restarted backend: wrong commit, failed or pending migrations. Empty = fine."""
+    problems: List[str] = []
+    if expected_commit and not same_commit(ver.get("git_commit"), expected_commit):
+        problems.append(f"The backend runs {ver.get('git_commit')}, expected {expected_commit}: it was not restarted with the new code.")
+    if mig is None:
+        problems.append("The migration status could not be read.")
+    else:
+        failed = [m.get("id") for m in mig.get("migrations") or [] if m.get("state") == "failed"]
+        if failed:
+            problems.append(f"Migration {', '.join(map(str, failed))} failed. Open Settings > Admin > Migrations; the backup taken before it is shown there.")
+        elif mig.get("state") != "ok":
+            problems.append(f"Migrations are '{mig.get('state')}', not all applied.")
+    return problems
+
+
+def _verify(expected_commit: Optional[str], job: Optional["Job"] = None) -> Dict[str, Any]:
     """Wait for the restarted backend and check it. Returns ``{"ok", "problems", "detail"}``."""
-    deadline = time.time() + VERIFY_TIMEOUT_SECONDS
+    started = time.monotonic()
     ver = None
-    while time.time() < deadline:
+    while time.monotonic() - started < VERIFY_TIMEOUT_SECONDS:
         try:
             ver = _http_json("/api/admin/version")
             break
         except Exception:  # noqa: BLE001 - still starting
+            if job is not None:
+                job.heartbeat("verify", time.monotonic() - started, "waiting for the backend to answer")
             time.sleep(2)
-    problems: List[str] = []
     if ver is None:
-        return {"ok": False, "problems": ["The backend did not answer after the restart."], "detail": ""}
-    if expected_commit and ver.get("git_commit") != expected_commit:
-        problems.append(f"The backend runs {ver.get('git_commit')}, expected {expected_commit}.")
+        return {"ok": False, "problems": [f"The backend did not answer within {_minutes(VERIFY_TIMEOUT_SECONDS)} after the restart."], "detail": ""}
     try:
         mig = _http_json("/api/admin/migrations")
-        if mig.get("state") != "ok":
-            problems.append(f"Migrations are '{mig.get('state')}', not all applied.")
-    except Exception as exc:  # noqa: BLE001
-        problems.append(f"Migrations could not be read: {exc.__class__.__name__}")
+    except Exception:  # noqa: BLE001
+        mig = None
+    problems = check_running(expected_commit, ver, mig)
     health = ""
     try:
         h = _http_json("/api/index/health")
         health = f"index: {h.get('indexed')}/{h.get('total_notes')} notes indexed, {h.get('failed')} failed"
-    except Exception as exc:  # noqa: BLE001
-        problems.append(f"Index health could not be read: {exc.__class__.__name__}")
+    except Exception as exc:  # noqa: BLE001 - informational only
+        health = f"index health not readable ({exc.__class__.__name__})"
     return {"ok": not problems, "problems": problems, "detail": f"commit {ver.get('git_commit')}; migrations ok; {health}"}
 
 
 @dataclass
 class Hooks:
-    """The parts that touch the machine; tests replace them so nothing is installed or restarted."""
-    setup: Callable[[], None] = _run_setup
-    restart: Callable[[bool], None] = _restart_detached  # API: detached helper
-    verify: Callable[[Optional[str]], Dict[str, Any]] = _verify
+    """The parts that touch the machine; tests replace them so nothing is installed or restarted.
+
+    ``setup``, ``restart_service`` and ``verify`` may take the ``Job`` as keyword ``job`` to report a heartbeat
+    (see ``_call``); test doubles without it work too."""
+    setup: Callable[..., None] = _run_setup
+    restart: Callable[[bool], Any] = _restart_detached  # API: detached helper (returns its pid)
+    verify: Callable[..., Dict[str, Any]] = _verify
     detached_restart: bool = True
+    # one service at a time (backend, frontend); None = ``restart`` restarts both in one go
+    restart_service: Optional[Callable[..., None]] = None
 
 
-api_hooks = Hooks()
-cli_hooks = Hooks(restart=_restart_now, detached_restart=False)
+api_hooks = Hooks(restart_service=_restart_service)
+cli_hooks = Hooks(restart=_restart_now, detached_restart=False, restart_service=_restart_service)
+
+
+def _call(fn: Callable[..., Any], *args: Any, job: Optional["Job"] = None) -> Any:
+    """Pass the job to hooks that accept it (heartbeat); plain test doubles are called without it."""
+    import inspect
+
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        params = {}
+    if "job" in params:
+        return fn(*args, job=job)
+    return fn(*args)
 
 
 # ------------------------------------------------------------------ the update
@@ -556,27 +775,36 @@ def run_apply(emit: Optional[Callable[[Dict[str, Any]], None]] = None, hooks: Op
         else:
             deps = plan["dependency_files_changed"]
         job.data["dependency_files_changed"] = deps
+        job.data["target_commit"] = new_commit
         if deps:
-            job.step("setup", "running", ", ".join(deps))
-            hooks.setup()
-            job.step("setup", "done", "dependencies installed")
+            job.step("setup", "running", ", ".join(deps), timeout=SETUP_TIMEOUT)
+            _call(hooks.setup, job=job)
+            job.step("setup", "done", "dependencies installed: " + ", ".join(deps))
         else:
             job.step("setup", "done", "skipped: no dependency file changed")
 
         frontend = "frontend/package-lock.json" in deps
         if not restart:
-            job.step("restart", "done", "skipped (--no-restart): restart the backend to apply the update")
+            for name in RESTART_STEPS:
+                job.step(name, "done", "skipped (--no-restart): run ./scripts/bublex.sh restart to apply the update")
             job.step("verify", "done", "skipped (no restart)")
             job.data["after"] = {"commit": new_commit, **counts()}
             job.set_state("done")
         elif hooks.detached_restart:
-            job.step("restart", "running", "restarting from a detached helper")
+            job.step("restart_backend", "running", "handing over to the restart helper", timeout=RESTART_TIMEOUT + 60)
             job.set_state("restarting")
-            hooks.restart(frontend)  # the helper runs `finish` after the restart
+            helper = hooks.restart(frontend)  # the helper restarts both services, then verifies
+            if isinstance(helper, int):
+                job.data["helper_pid"] = helper
+                job.save()
+        elif hooks.restart_service is not None:
+            _restart_services(job, hooks)
+            _finish(job, new_commit, hooks)
         else:
-            job.step("restart", "running")
+            job.step("restart_backend", "running", timeout=RESTART_TIMEOUT)
             hooks.restart(frontend)
-            job.step("restart", "done", "backend restarted")
+            job.step("restart_backend", "done", "backend restarted")
+            job.step("restart_frontend", "done", "restarted together with the backend")
             _finish(job, new_commit, hooks)
     except UpdateFailed as exc:
         _fail(job, str(exc))
@@ -586,19 +814,41 @@ def run_apply(emit: Optional[Callable[[Dict[str, Any]], None]] = None, hooks: Op
     return job.data
 
 
+STEP_LABELS = {
+    "preflight": "Checking", "backup": "Backing up", "pull": "Pulling the new version", "setup": "Installing dependencies",
+    "restart_backend": "Restarting the backend", "restart_frontend": "Restarting the frontend", "restart": "Restarting",
+    "verify": "Checking the new version",
+}
+
+
 def _fail(job: Job, message: str) -> None:
+    failed_step = None
     for s in job.data["steps"]:
         if s["state"] == "running":
             s["state"], s["detail"] = "failed", message
-    job.data["error"] = f"{message} {restore_hint(job.data)}"
+            s["finished_at"] = _now()
+            failed_step = failed_step or s["name"]
+    failed_step = failed_step or next((s["name"] for s in job.data["steps"] if s["state"] == "failed"), None)
+    job.data["failed_step"] = failed_step
+    prefix = f"{STEP_LABELS.get(failed_step, failed_step)} failed: " if failed_step else ""
+    job.data["error"] = f"{prefix}{message} {restore_hint(job.data)}"
     job.set_state("failed")
     if job.emit:
         job.emit({"event": "step", "name": "error", "state": "failed", "detail": job.data["error"]})
 
 
+def _restart_services(job: Job, hooks: Hooks) -> None:
+    """Backend first (migrations run at its start), then the frontend. A failure names the service."""
+    for service in ("backend", "frontend"):
+        name = f"restart_{service}"
+        job.step(name, "running", f"stopping and starting the {service}", timeout=RESTART_TIMEOUT)
+        _call(hooks.restart_service, service, job=job)
+        job.step(name, "done", f"{service} restarted")
+
+
 def _finish(job: Job, expected_commit: Optional[str], hooks: Hooks) -> None:
-    job.step("verify", "running")
-    outcome = hooks.verify(expected_commit)
+    job.step("verify", "running", "checking the version, the migrations and the counts", timeout=VERIFY_TIMEOUT_SECONDS + 30)
+    outcome = _call(hooks.verify, expected_commit, job=job)
     job.data["after"] = {"commit": expected_commit, **counts()}
     if outcome["ok"]:
         job.step("verify", "done", outcome["detail"])
@@ -609,13 +859,37 @@ def _finish(job: Job, expected_commit: Optional[str], hooks: Hooks) -> None:
 
 
 def finish(hooks: Optional[Hooks] = None) -> Dict[str, Any]:
-    """Called by the detached helper after the restart: verify and close the status file."""
+    """Verification only. Called by the helper of OLDER versions after their own ``bublex.sh restart``."""
     hooks = hooks or api_hooks
     job = Job.load(backup_settings()["directory"])
     if job.data["state"] != "restarting":
         return job.data
-    job.step("restart", "done", "backend restarted")
-    _finish(job, _short_head(), hooks)
+    for s in job.data["steps"]:
+        if s["name"] in ("restart", *RESTART_STEPS) and s["state"] != "done":
+            job.step(s["name"], "done", "restarted")
+    _finish(job, job.data.get("target_commit") or _short_head(), hooks)
+    return job.data
+
+
+def restart_and_finish(hooks: Optional[Hooks] = None, delay: float = RESTART_DELAY_SECONDS) -> Dict[str, Any]:
+    """The detached helper: restart the backend, then the frontend (each with a time limit), then verify.
+    Every failure is written to the status file with the step's name, so the app never waits forever."""
+    hooks = hooks or api_hooks
+    job = Job.load(backup_settings()["directory"])
+    if job.data["state"] != "restarting":
+        return job.data
+    job.data["helper_pid"] = os.getpid()
+    job.save()
+    if delay:
+        time.sleep(delay)  # let the request that started the update finish its answer
+    try:
+        _restart_services(job, hooks if hooks.restart_service else Hooks(restart_service=_restart_service))
+        _finish(job, job.data.get("target_commit") or _short_head(), hooks)
+    except UpdateFailed as exc:
+        _fail(job, str(exc))
+    except Exception as exc:  # noqa: BLE001 - never leave the status on "restarting"
+        logger.exception("update restart failed")
+        _fail(job, f"{exc.__class__.__name__}: {exc}")
     return job.data
 
 
@@ -676,6 +950,8 @@ def _cli(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--no-restart", action="store_true")
     ap.add_argument("--job-id", default=None, help="id shown in the status file (the app passes the one it returned)")
     sub.add_parser("finish")
+    rf = sub.add_parser("restart-finish")
+    rf.add_argument("--delay", type=float, default=RESTART_DELAY_SECONDS)
     args = parser.parse_args(argv)
 
     if args.cmd == "plan":
@@ -683,6 +959,8 @@ def _cli(argv: Optional[List[str]] = None) -> int:
         return 0
     if args.cmd == "finish":
         return 0 if finish().get("state") == "done" else 1
+    if args.cmd == "restart-finish":
+        return 0 if restart_and_finish(delay=args.delay).get("state") == "done" else 1
 
     if not args.yes:
         print(json.dumps({"event": "result", "state": "blocked", "error": "Pass --yes to confirm."}))

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, CloudOff, RefreshCw, X } from 'lucide-react';
 import { useAppHealth } from '../../hooks/useAppHealth';
 import { connectivityMessage, issuesSignature, worstLevel } from '../../utils/health/appHealth';
+import { UPDATING_EVENT } from '../../utils/updates/updateProgress';
 
 const DISMISSED_KEY = 'appStatusDismissed';
 
@@ -24,6 +25,13 @@ export default function AppStatus() {
   const { connectivity, issues, retryNow } = useAppHealth();
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string>(readDismissed);
+  // While an update runs the backend restarts on purpose; the update window explains it, so no "cannot be reached" pill.
+  const [updating, setUpdating] = useState(() => document.documentElement.hasAttribute('data-updating'));
+  useEffect(() => {
+    const on = (e: Event) => setUpdating(Boolean((e as CustomEvent<boolean>).detail));
+    window.addEventListener(UPDATING_EVENT, on);
+    return () => window.removeEventListener(UPDATING_EVENT, on);
+  }, []);
 
   const signature = issuesSignature(issues);
   const level = worstLevel(issues);
@@ -36,8 +44,8 @@ export default function AppStatus() {
     }
   }, [signature, dismissed]);
 
-  const message = connectivityMessage(connectivity);
-  const showChip = connectivity === 'online' && level !== null && dismissed !== signature;
+  const message = updating ? null : connectivityMessage(connectivity);
+  const showChip = !updating && connectivity === 'online' && level !== null && dismissed !== signature;
 
   const dismiss = () => {
     setDismissed(signature);

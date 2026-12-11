@@ -43,11 +43,32 @@ for a `git clone` install; a Homebrew install shows `bublex upgrade` instead.
    updated.
 3. The new version is downloaded (fast-forward only: never a merge, reset or force).
 4. New dependencies are installed only when they changed.
-5. Everything restarts, backend and frontend; database upgrades run at start.
+5. Everything restarts: the backend first (database upgrades run at its start), then the frontend.
 6. The result shows the new version, the upgrade state, the index health and the note and activity counts before and
    after. If something fails, it points to the backup and how to restore it.
 
-The page keeps checking while Bublex restarts and reloads when the new version is up. See also
+#### While it runs
+
+After you confirm, an **update window** shows each step with the animated bubbles and how long it has been running:
+**Back up**, **Pull the new version**, **Install dependencies** (only when a dependency file changed; otherwise the
+line disappears), **Restart the backend**, **Restart the frontend** and **Check the new version**. Long steps show
+their last output line, so you can see they are alive.
+
+- **Bublex restarts during the update.** For a while the backend does not answer. The window says so and keeps
+  waiting; this is expected and not an error. The page may also reload by itself after the pull or the frontend
+  restart: the window comes back on its own and continues where it was.
+- **Hide** (the small icon at the top right) folds the window into a pill at the bottom left; click it to open it again.
+- **When it is done** the window checks the result itself: the backend must run the new version and no database
+  upgrade may have failed or still be pending. Then the page reloads once and the window shows **Bublex is updated**
+  with the version and the note and activity counts before and after.
+- **When a step fails** the window names the step (for example *Installing dependencies failed*), shows the reason,
+  what to do next and the backup folder. **Copy details** copies all of it for a support message.
+- **Nothing waits forever.** Each step has a time limit: installing dependencies 15 minutes, each restart 1 minute,
+  the check 3 minutes. A step that runs over its limit is stopped and reported as failed. If Bublex does not answer at
+  all for 30 minutes the window says what to check; **Keep waiting** goes on waiting.
+
+It works the same in a browser and in the Mac app. The logs of the update are in `.run/` in the Bublex folder
+(`update-job.log`, `update-setup.log`, `update-restart.log`, `update-helper.log`). See also
 [Update Bublex](../getting-started/update.md) for the terminal way.
 
 ## Doctor

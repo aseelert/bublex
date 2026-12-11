@@ -44,6 +44,7 @@ import AppErrorBoundary from './components/common/AppErrorBoundary';
 import SkipLink from './components/common/SkipLink';
 import AppStatus from './components/common/AppStatus';
 import StarterDataDialog from './components/common/StarterDataDialog';
+import UpdateProgressDialog from './components/common/UpdateProgressDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
 import GlobalHotkeys from './components/common/GlobalHotkeys';
@@ -199,6 +200,7 @@ function App() {
             <AccountMaskGuard />
             <AppStatus />
             <StarterDataDialog />
+            <UpdateProgressDialog />
             <RoutedPages />
             <AgentChat />
             <ToastContainer />

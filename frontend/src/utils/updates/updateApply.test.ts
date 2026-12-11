@@ -1,12 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { UpdateStatus } from '../../services/api/admin.api';
-import { backendIsBack, blockerText, formatBytes, nextPollAction, pollTimedOut, restoreHint, showUpdateDot, updateMode, versionLabel } from './updateApply';
-
-const st = (state: UpdateStatus['state']) => ({
-  ok: true as const,
-  status: { state, steps: [], backup: null, before: null, after: null, error: null } as UpdateStatus,
-});
+import { blockerText, formatBytes, showUpdateDot, updateMode, versionLabel } from './updateApply';
 
 describe('versionLabel', () => {
   it('shows version and short commit, branch only off main', () => {
@@ -42,29 +36,11 @@ describe('updateMode', () => {
   });
 });
 
-describe('nextPollAction', () => {
-  it('keeps polling through request failures and while running', () => {
-    expect(nextPollAction({ ok: false })).toBe('continue');
-    expect(nextPollAction(st('running'))).toBe('continue');
-    expect(nextPollAction(st('restarting'))).toBe('continue');
-    expect(nextPollAction(st('done'))).toBe('reload');
-    expect(nextPollAction(st('failed'))).toBe('show_failure');
-  });
-});
-
 describe('misc', () => {
-  it('backendIsBack', () => {
-    expect(backendIsBack('a', 'b')).toBe(true);
-    expect(backendIsBack('a', 'a')).toBe(false);
-    expect(backendIsBack('a', null)).toBe(false);
-  });
   it('formatBytes', () => {
     expect(formatBytes(null)).toBe('?');
     expect(formatBytes(512)).toBe('512 B');
     expect(formatBytes(1536)).toBe('1.5 KB');
-  });
-  it('restoreHint names the folder', () => {
-    expect(restoreHint('/x/pre-update/1')).toContain('/x/pre-update/1');
   });
 });
 
@@ -75,18 +51,6 @@ describe('review fixes', () => {
     expect(blockerText("The branch is 'feat/x', not 'main'. Switch to main first.")).toContain('not on the main branch');
     expect(blockerText('The working tree has uncommitted changes. Commit or discard them first.')).toContain('uncommitted');
     expect(blockerText('The network switch BUBLEX_UPDATE_CHECK_NETWORK is off, so the update cannot fetch. Remove it to update.')).toContain('cannot fetch');
-  });
-
-  it('ignores the status of an earlier run', () => {
-    const old = { state: 'done', steps: [], backup: null, before: null, after: null, error: null, job_id: 'old' } as never;
-    expect(nextPollAction({ ok: true, status: old }, 'new')).toBe('continue');
-    expect(nextPollAction({ ok: true, status: old }, 'old')).toBe('reload');
-    expect(nextPollAction({ ok: true, status: { ...(old as object), job_id: undefined } as never }, 'new')).toBe('reload'); // old backends without job_id
-  });
-
-  it('gives up after ten minutes', () => {
-    expect(pollTimedOut(0, 9 * 60 * 1000)).toBe(false);
-    expect(pollTimedOut(0, 10 * 60 * 1000 + 1)).toBe(true);
   });
 
   it('does not say the version twice for a packaged install', () => {

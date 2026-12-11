@@ -129,7 +129,7 @@ def test_plan_ready_when_behind(env):
     assert [os.path.basename(p) for p in will_write] == ["notes.db", "milvus_lite.db"]
     assert all(p.startswith(os.path.join(env["backups"], "pre-update")) for p in will_write)
     assert plan["backup"]["free_bytes"] > 0 and plan["backup"]["encrypted"] is False
-    assert len(plan["steps"]) == 6
+    assert len(plan["steps"]) == 6  # human-readable plan; the status has 7 steps (restart split in backend + frontend)
 
 
 def test_plan_blocks_when_up_to_date(env):
@@ -229,7 +229,8 @@ def test_no_restart_skips_restart_and_setup(env):
     push_new(env)
     result = update_apply.run_apply(hooks=env["fake"].hooks, restart=False)
     assert result["state"] == "done" and env["fake"].calls == []
-    assert "skipped" in [s for s in result["steps"] if s["name"] == "restart"][0]["detail"]
+    for name in ("restart_backend", "restart_frontend"):
+        assert "skipped" in [s for s in result["steps"] if s["name"] == name][0]["detail"]
 
 
 def test_failed_backup_stops_before_the_pull(env, monkeypatch):
@@ -524,3 +525,224 @@ def test_a_git_lock_blocks_the_update_with_a_clear_message(env):
         assert plan["can_apply"] is False and any("index.lock" in b for b in plan["blockers"])
     finally:
         os.remove(lock)
+
+
+# ------------------------------------------------------------------ hangs, time limits, progress (update progress fix)
+
+def _status_file(data):
+    path = update_apply.status_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({**update_apply._empty_status(), **data}))
+
+
+def test_a_hanging_step_is_stopped_at_its_limit_with_its_children(env, tmp_path):
+    """Regression: setup (pip/npm) ran without a time limit, so a stuck install kept the update 'running' forever."""
+    pidfile = tmp_path / "child.pid"
+    script = f"echo installing; sleep 60 & echo $! > {pidfile}; wait"
+    with pytest.raises(update_apply.UpdateFailed) as exc:
+        update_apply.run_bounded(["/bin/sh", "-c", script], timeout=2, label="Installing dependencies", log_name="t-setup.log")
+    assert "did not finish within 2 seconds" in str(exc.value) and "installing" in str(exc.value)
+    child = int(pidfile.read_text())
+    import time as _t
+    for _ in range(20):
+        if not update_apply._alive(child):
+            break
+        _t.sleep(0.1)
+    assert not update_apply._alive(child)  # the whole process group was stopped, not only the shell
+
+
+def test_a_long_step_writes_a_heartbeat(env, monkeypatch):
+    monkeypatch.setattr(update_apply, "HEARTBEAT_SECONDS", 0)
+    job = update_apply.Job(env["backups"])
+    job.step("setup", "running", "backend/requirements.txt", timeout=60)
+    update_apply.run_bounded(["/bin/sh", "-c", "echo Collecting fastapi; sleep 2.5"], timeout=30, label="setup",
+                             log_name="t-beat.log", job=job, step="setup")
+    step = [s for s in update_apply.read_status()["steps"] if s["name"] == "setup"][0]
+    assert step["elapsed_s"] >= 1 and step["last_output"] == "Collecting fastapi"
+    assert step["timeout_s"] == 60 and step["started_at"]
+
+
+def test_a_failed_command_reports_its_exit_code_and_output(env):
+    with pytest.raises(update_apply.UpdateFailed) as exc:
+        update_apply.run_bounded(["/bin/sh", "-c", "echo pip says no; exit 3"], timeout=10, label="Installing dependencies", log_name="t-fail.log")
+    assert "exit code 3" in str(exc.value) and "pip says no" in str(exc.value)
+
+
+def test_a_setup_failure_names_the_step_and_keeps_the_backup_path(env):
+    push_new(env, "backend/requirements.txt")
+
+    def broken_setup():
+        raise update_apply.UpdateFailed("Installing dependencies did not finish within 15 minutes and was stopped.")
+
+    hooks = update_apply.Hooks(setup=broken_setup, restart=lambda f: None, verify=lambda c: {"ok": True, "problems": [], "detail": ""})
+    result = update_apply.run_apply(hooks=hooks)
+    assert result["state"] == "failed" and result["failed_step"] == "setup"
+    assert result["error"].startswith("Installing dependencies failed:")
+    assert result["backup"]["directory"] and result["backup"]["directory"] in result["error"]
+    assert [s["state"] for s in result["steps"] if s["name"] == "setup"] == ["failed"]
+
+
+def test_detached_restart_records_the_helper_so_a_dead_helper_is_reported(env):
+    push_new(env)
+    hooks = update_apply.Hooks(setup=lambda: None, restart=lambda f: 2_000_000_000, verify=lambda c: {"ok": True, "problems": [], "detail": ""})
+    result = update_apply.run_apply(hooks=hooks)
+    assert result["state"] == "restarting" and result["helper_pid"] == 2_000_000_000
+    assert result["target_commit"] == git(env["running"], "rev-parse", "--short", "HEAD")
+    status = update_apply.read_status()
+    assert status["state"] == "failed" and "restart helper ended" in status["error"] and "restart_backend" in status["error"]
+
+
+def test_restart_helper_restarts_backend_then_frontend_then_verifies(env):
+    push_new(env)
+    calls = []
+    verify_seen = []
+    hooks = update_apply.Hooks(setup=lambda: None, restart=lambda f: os.getpid(),
+                               restart_service=lambda svc: calls.append(svc),
+                               verify=lambda c: verify_seen.append(c) or {"ok": True, "problems": [], "detail": "ok"})
+    update_apply.run_apply(hooks=hooks)
+    done = update_apply.restart_and_finish(hooks, delay=0)
+    assert calls == ["backend", "frontend"]
+    assert done["state"] == "done" and verify_seen == [done["target_commit"]]
+    steps = {s["name"]: s for s in done["steps"]}
+    assert steps["restart_backend"]["state"] == steps["restart_frontend"]["state"] == steps["verify"]["state"] == "done"
+    assert all(steps[n].get("finished_at") for n in ("restart_backend", "restart_frontend", "verify"))
+
+
+def test_a_frontend_restart_failure_is_reported_with_its_step(env):
+    push_new(env)
+
+    def restart(svc):
+        if svc == "frontend":
+            raise update_apply.UpdateFailed("Restarting the frontend did not finish within 4 minutes and was stopped.")
+
+    hooks = update_apply.Hooks(setup=lambda: None, restart=lambda f: os.getpid(), restart_service=restart,
+                               verify=lambda c: {"ok": True, "problems": [], "detail": ""})
+    update_apply.run_apply(hooks=hooks)
+    result = update_apply.restart_and_finish(hooks, delay=0)
+    assert result["state"] == "failed" and result["failed_step"] == "restart_frontend"
+    assert "Restarting the frontend failed" in result["error"] and result["backup"]["directory"] in result["error"]
+    assert update_apply.read_status()["state"] == "failed"
+
+
+def test_a_step_far_past_its_limit_is_reported_failed(env):
+    _status_file({"state": "restarting", "job_id": "j1", "updated_at": update_apply._now(), "steps": [
+        {"name": "restart_backend", "state": "running", "detail": "", "started_at": "2020-01-01T00:00:00Z", "timeout_s": 240}]})
+    status = update_apply.read_status()
+    assert status["state"] == "failed" and "'restart_backend' did not finish within 4 minutes" in status["error"]
+    assert update_apply.is_running() is False
+
+
+def test_finish_from_an_older_helper_still_closes_the_job(env):
+    """The first update after this change is run by the old code: its helper calls `finish` with the old step names."""
+    _status_file({"state": "restarting", "job_id": "old", "updated_at": update_apply._now(), "steps": [
+        {"name": n, "state": "done", "detail": ""} for n in ("preflight", "backup", "pull", "setup")] + [
+        {"name": "restart", "state": "running", "detail": ""}, {"name": "verify", "state": "pending", "detail": ""}]})
+    done = update_apply.finish(update_apply.Hooks(verify=lambda c: {"ok": True, "problems": [], "detail": "ok"}))
+    assert done["state"] == "done"
+    assert {s["name"]: s["state"] for s in done["steps"]}["restart"] == "done"
+
+
+def test_check_running_finds_wrong_commit_and_failed_or_pending_migrations():
+    ok_mig = {"state": "ok", "migrations": [{"id": "0001", "state": "applied"}]}
+    assert update_apply.check_running("abc1234", {"git_commit": "abc1234"}, ok_mig) == []
+    assert update_apply.check_running("abc1234def0", {"git_commit": "abc1234"}, ok_mig) == []  # short vs long
+    assert "expected abc1234" in update_apply.check_running("abc1234", {"git_commit": "0000000"}, ok_mig)[0]
+    failed = update_apply.check_running("abc1234", {"git_commit": "abc1234"}, {"state": "failed", "migrations": [{"id": "0042", "state": "failed"}]})
+    assert "Migration 0042 failed" in failed[0]
+    assert "pending" in update_apply.check_running(None, {"git_commit": "x"}, {"state": "pending", "migrations": []})[0]
+    assert update_apply.check_running(None, {"git_commit": "x"}, None) == ["The migration status could not be read."]
+    assert update_apply.same_commit("abc", "abc") is False  # too short to be sure
+
+
+def test_verify_talks_to_the_local_backend_without_a_proxy(monkeypatch):
+    """Regression: urllib used the system/corporate proxy for 127.0.0.1, so the check after the restart could hang or fail."""
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = {"/api/admin/version": {"git_commit": "abc1234"},
+                    "/api/admin/migrations": {"state": "ok", "migrations": []},
+                    "/api/index/health": {"indexed": 1, "total_notes": 1, "failed": 0}}.get(self.path)
+            self.send_response(200 if body else 404)
+            self.end_headers()
+            self.wfile.write(json.dumps(body or {}).encode())
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setenv("BACKEND_PORT", str(server.server_address[1]))
+        monkeypatch.setenv("http_proxy", "http://127.0.0.1:9")
+        monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:9")
+        monkeypatch.setenv("no_proxy", "")
+        out = update_apply._verify("abc1234")
+        assert out["ok"] is True, out
+    finally:
+        server.shutdown()
+
+
+def test_cli_has_the_restart_helper_command(env, monkeypatch):
+    seen = []
+    monkeypatch.setattr(update_apply, "restart_and_finish", lambda delay=0: seen.append(delay) or {"state": "done"})
+    assert update_apply._cli(["restart-finish", "--delay", "0"]) == 0 and seen == [0.0]
+
+
+def _fake_script(env, body):
+    script = os.path.join(env["running"], "scripts", "bublex.sh")
+    os.makedirs(os.path.dirname(script), exist_ok=True)
+    with open(script, "w") as f:
+        f.write("#!/bin/sh\n" + body + "\n")
+    os.chmod(script, 0o755)
+    return script
+
+
+def test_restart_helper_runs_the_real_script_per_service(env):
+    """End to end with a stand-in bublex.sh in a throwaway clone: one call per service, in order, logged."""
+    push_new(env)
+    marker = os.path.join(str(env["tmp"]), "calls.txt")
+    _fake_script(env, f'echo "$1 $2" >> {marker}; echo "Backend ready"')
+    update_apply.run_apply(hooks=update_apply.Hooks(setup=lambda: None, restart=lambda f: os.getpid(),
+                                                    verify=lambda c: {"ok": True, "problems": [], "detail": ""}))
+    hooks = update_apply.Hooks(restart_service=update_apply._restart_service, verify=lambda c: {"ok": True, "problems": [], "detail": "ok"})
+    done = update_apply.restart_and_finish(hooks, delay=0)
+    assert done["state"] == "done", done.get("error")
+    assert open(marker).read().split("\n")[:2] == ["restart backend", "restart frontend"]
+
+
+def test_a_hanging_restart_script_fails_the_backend_step_and_skips_the_frontend(env, monkeypatch):
+    push_new(env)
+    marker = os.path.join(str(env["tmp"]), "calls.txt")
+    _fake_script(env, f'echo "$1 $2" >> {marker}; echo "Waiting for the lock"; sleep 30')
+    monkeypatch.setattr(update_apply, "RESTART_TIMEOUT", 2)
+    update_apply.run_apply(hooks=update_apply.Hooks(setup=lambda: None, restart=lambda f: os.getpid(),
+                                                    verify=lambda c: {"ok": True, "problems": [], "detail": ""}))
+    hooks = update_apply.Hooks(restart_service=update_apply._restart_service, verify=lambda c: {"ok": True, "problems": [], "detail": ""})
+    result = update_apply.restart_and_finish(hooks, delay=0)
+    assert result["state"] == "failed" and result["failed_step"] == "restart_backend"
+    assert "Restarting the backend failed" in result["error"] and "Waiting for the lock" in result["error"]
+    assert open(marker).read().strip() == "restart backend"  # the frontend was not touched after the failure
+
+
+def test_status_is_mirrored_to_the_run_folder_for_the_dev_server(env):
+    """While the new backend is down, the frontend dev server serves <repo>/.run/update-status.json, so a failed
+    restart is shown instead of an endless wait."""
+    import json
+    import os
+
+    run_dir = os.path.join(env["running"], ".run")
+    os.makedirs(run_dir, exist_ok=True)
+    job = update_apply.Job(env["backups"], job_id="mirror1")
+    job.step("restart_backend", "failed", "did not finish within 60 seconds")
+    job.data["state"] = "failed"
+    job.save()
+    mirrored = json.load(open(os.path.join(run_dir, "update-status.json")))
+    assert mirrored["job_id"] == "mirror1" and mirrored["state"] == "failed"
+    assert any(s["name"] == "restart_backend" and s["state"] == "failed" for s in mirrored["steps"])
+    # no .run folder (e.g. a Homebrew install): nothing is written there, the real status file still is
+    import shutil
+    shutil.rmtree(run_dir)
+    job.save()
+    assert not os.path.exists(run_dir) and os.path.exists(update_apply.status_path(env["backups"]))
