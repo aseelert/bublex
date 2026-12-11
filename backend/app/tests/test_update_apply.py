@@ -724,3 +724,25 @@ def test_a_hanging_restart_script_fails_the_backend_step_and_skips_the_frontend(
     assert result["state"] == "failed" and result["failed_step"] == "restart_backend"
     assert "Restarting the backend failed" in result["error"] and "Waiting for the lock" in result["error"]
     assert open(marker).read().strip() == "restart backend"  # the frontend was not touched after the failure
+
+
+def test_status_is_mirrored_to_the_run_folder_for_the_dev_server(env):
+    """While the new backend is down, the frontend dev server serves <repo>/.run/update-status.json, so a failed
+    restart is shown instead of an endless wait."""
+    import json
+    import os
+
+    run_dir = os.path.join(env["running"], ".run")
+    os.makedirs(run_dir, exist_ok=True)
+    job = update_apply.Job(env["backups"], job_id="mirror1")
+    job.step("restart_backend", "failed", "did not finish within 60 seconds")
+    job.data["state"] = "failed"
+    job.save()
+    mirrored = json.load(open(os.path.join(run_dir, "update-status.json")))
+    assert mirrored["job_id"] == "mirror1" and mirrored["state"] == "failed"
+    assert any(s["name"] == "restart_backend" and s["state"] == "failed" for s in mirrored["steps"])
+    # no .run folder (e.g. a Homebrew install): nothing is written there, the real status file still is
+    import shutil
+    shutil.rmtree(run_dir)
+    job.save()
+    assert not os.path.exists(run_dir) and os.path.exists(update_apply.status_path(env["backups"]))

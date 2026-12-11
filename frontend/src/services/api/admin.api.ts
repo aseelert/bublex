@@ -184,6 +184,18 @@ export const applyUpdate = async (): Promise<{ job_id: string }> => {
   return response.data;
 };
 
+/** The update status the frontend dev server keeps while the backend is down (see vite.config.ts); null if none. */
+export const getUpdateStatusFallback = async (): Promise<UpdateStatus | null> => {
+  try {
+    const response = await fetch('/__bublex/update-status', { cache: 'no-store' });
+    if (!response.ok) return null;
+    const data = (await response.json()) as UpdateStatus;
+    return data && data.state && (data.state as string) !== 'unknown' ? data : null;
+  } catch {
+    return null;
+  }
+};
+
 export const getUpdateStatus = async (): Promise<UpdateStatus> => {
   const response = await apiClient.get('/admin/update/status', { timeout: 5000 });
   return response.data;

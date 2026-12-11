@@ -70,6 +70,7 @@ DEPENDENCY_FILES = ["backend/requirements.txt", "frontend/package-lock.json"]
 STEP_NAMES = ["preflight", "backup", "pull", "setup", "restart_backend", "restart_frontend", "verify"]
 RESTART_STEPS = ["restart_backend", "restart_frontend"]
 STATUS_FILE = "update-status.json"
+MIRROR_FILE = "update-status.json"  # copy in <repo>/.run for the frontend dev server while the backend is down
 STALE_AFTER_SECONDS = 30 * 60  # a "running" state older than this is a dead job, not a running one
 RESTART_DELAY_SECONDS = 3
 VERIFY_TIMEOUT_SECONDS = 180
@@ -302,6 +303,19 @@ class Job:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
         os.replace(tmp, self.path)
+        self._mirror()
+
+    def _mirror(self) -> None:
+        """A copy in ``<repo>/.run/update-status.json``: when the new backend does not come up, the frontend dev server
+        serves this file (``/__bublex/update-status``), so the update window can still show which step failed."""
+        try:
+            run_dir = _repo() / ".run"
+            if run_dir.is_dir():
+                tmp = run_dir / (MIRROR_FILE + ".tmp")
+                tmp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
+                os.replace(tmp, run_dir / MIRROR_FILE)
+        except OSError:  # the copy is a convenience; the real status file above is what counts
+            pass
 
     def step(self, name: str, state: str, detail: str = "", timeout: Optional[int] = None) -> None:
         if not any(s["name"] == name for s in self.data["steps"]):

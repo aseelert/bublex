@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Circle, Copy, Minimize2, RefreshCw, XCircle, AlertTriangle } from 'lucide-react';
 import AiBubbles from './AiBubbles';
-import { getMigrationStatus, getUpdateStatus, getVersionInfo, type UpdateStatus } from '../../services/api';
+import { getMigrationStatus, getUpdateStatus, getUpdateStatusFallback, getVersionInfo, type UpdateStatus } from '../../services/api';
 import {
   UNREACHABLE_HINT_MS,
   UPDATE_STARTED_EVENT,
@@ -142,6 +142,13 @@ export default function UpdateProgressDialog() {
       } catch {
         result = { ok: false };
         if (!cancelled) setReachable(false);
+        // backend down: if the update itself already failed (e.g. the new backend does not start), the dev server
+        // has the status, so the window can say which step failed instead of waiting
+        const fallback = await getUpdateStatusFallback();
+        if (fallback && fallback.state === 'failed' && (!jobId.current || fallback.job_id === jobId.current)) {
+          result = { ok: true, status: fallback };
+          if (!cancelled) remember(fallback);
+        }
       }
       if (cancelled) return;
       const outcome = nextUpdatePoll(result, { jobId: jobId.current, startedMs: startedMs.current, nowMs: Date.now() });

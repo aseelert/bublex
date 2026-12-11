@@ -2,6 +2,23 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import type { Plugin } from 'vite'
+
+// While an update restarts the backend, /api is unreachable. If the new backend does not come up, the update window
+// still needs to show which step failed: the backend mirrors its update status to <repo>/.run/update-status.json and
+// this dev-server route serves it (read-only, local server only).
+const updateStatusFallback = (): Plugin => ({
+  name: 'bublex-update-status',
+  configureServer(server) {
+    server.middlewares.use('/__bublex/update-status', (_req, res) => {
+      let body = '{"state":"unknown"}'
+      try { body = readFileSync(new URL('../.run/update-status.json', import.meta.url), 'utf-8') } catch { /* no update yet */ }
+      res.setHeader('Content-Type', 'application/json')
+      res.setHeader('Cache-Control', 'no-store')
+      res.end(body)
+    })
+  },
+})
 
 // Build metadata shown in Settings → Admin (compared with the backend's git commit).
 const git = (cmd: string) => {
@@ -14,7 +31,7 @@ const backendUrl = process.env.BACKEND_URL || 'http://127.0.0.1:8000'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), updateStatusFallback()],
   // Escape non-ASCII characters in the bundle (\uXXXX): libraries such as KaTeX contain right-to-left
   // control characters, which secret and "Trojan Source" scanners refuse in raw form.
   esbuild: { charset: 'ascii' },
