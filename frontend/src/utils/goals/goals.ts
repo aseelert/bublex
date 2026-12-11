@@ -93,3 +93,58 @@ export const achievementLength = (a: { title: string; description?: string | nul
 export function lengthTone(n: number, limit = ACHIEVEMENT_LIMIT): 'ok' | 'near' | 'over' {
   return n > limit ? 'over' : n >= limit * 0.9 ? 'near' : 'ok';
 }
+
+/** German or English? German goals get a German prompt (umlauts or common German words decide). */
+export function looksGerman(text: string): boolean {
+  return /[äöüß]/i.test(text) || /\b(und|der|die|das|mit|für|nicht|eine?n?)\b/i.test(text);
+}
+
+/**
+ * A prompt to paste into an e-mail assistant (for example Copilot in Outlook): search the mailbox for evidence of this
+ * goal and answer in blocks that fit an achievement (date, title, details within the 1,000-character limit, source).
+ * The first line names the goal ("Bublex goal 4") so the answer can be handed back to the AI Bubbler.
+ */
+export function copilotPrompt(goal: { id: number; title: string; goal_text?: string | null; group?: string | null; year: number }): string {
+  const text = (goal.goal_text || '').replace(/\s+/g, ' ').trim();
+  const room = ACHIEVEMENT_LIMIT - 100;
+  if (looksGerman(`${goal.title} ${text}`)) {
+    const head = `Bublex-Ziel ${goal.id}`;
+    return [
+      `Durchsuche meine E-Mails, Termine und Teams-Chats vom 01.01.${goal.year} bis heute nach Belegen für dieses Jahresziel.`,
+      '',
+      `${head}${goal.group ? ` (${goal.group})` : ''}: ${goal.title.trim()}`,
+      ...(text ? [`Was das Ziel verlangt: ${text}`] : []),
+      '',
+      'Liste nur, was ich selbst getan oder erreicht habe: gehaltene Termine, Workshops, Vorträge, Abschlüsse, neue Kontakte, erledigte Aufgaben. Keine reinen Einladungen, Planungen oder Newsletter.',
+      '',
+      `Beginne die Antwort mit der Zeile „${head}". Danach für jeden Beleg genau einen Block:`,
+      'Datum: TT.MM.JJJJ',
+      'Titel: eine Zeile, was erreicht wurde (höchstens 120 Zeichen)',
+      `Details: 1 bis 3 Sätze mit Kunde oder Partner, Zahlen und Ergebnis (Titel und Details zusammen höchstens ${room} Zeichen)`,
+      'Quelle: Betreff der Mail oder des Termins',
+      'Bezug: ein Satz, welche Anforderung des Ziels das erfüllt',
+      '',
+      'Nimm nur auf, was eine konkrete Anforderung dieses Ziels erfüllt. Allgemeine technische Arbeit ohne diesen Bezug gehört nicht hinein; liste sie höchstens am Ende unter „Unsicher" mit einem Satz, warum.',
+      'Sortiere nach Datum, älteste zuerst. Fasse mehrere Mails zum selben Ereignis zu einem Block zusammen. Erfinde nichts; wenn nichts passt, schreibe „Keine Belege gefunden".',
+    ].join('\n');
+  }
+  const head = `Bublex goal ${goal.id}`;
+  return [
+    `Search my e-mails, meetings and Teams chats from 01.01.${goal.year} until today for evidence of this yearly goal.`,
+    '',
+    `${head}${goal.group ? ` (${goal.group})` : ''}: ${goal.title.trim()}`,
+    ...(text ? [`What the goal asks for: ${text}`] : []),
+    '',
+    'List only what I did or achieved myself: meetings held, workshops, talks, deals closed, new contacts, finished tasks. No plain invitations, plans or newsletters.',
+    '',
+    `Start the answer with the line "${head}". Then one block per piece of evidence:`,
+    'Date: DD.MM.YYYY',
+    'Title: one line on what was achieved (at most 120 characters)',
+    `Details: 1 to 3 sentences with customer or partner, numbers and result (title and details together at most ${room} characters)`,
+    'Source: subject of the mail or meeting',
+    'Fit: one sentence on which requirement of the goal this meets',
+    '',
+    'Include only what meets a concrete requirement of this goal. General technical work without that link does not belong here; at most list it at the end under "Unsure" with one sentence why.',
+    'Sort by date, oldest first. Merge several mails about the same event into one block. Do not invent anything; if nothing fits, write "No evidence found".',
+  ].join('\n');
+}

@@ -57,6 +57,8 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
         "achieved_on": _iso(row.achieved_on),
         "note_id": row.note_id,
         "note_title": None,
+        "activity_id": row.action_item_id,
+        "activity_title": None,
         "account_id": None,
         "account_name": None,
         "is_personal": False,
@@ -74,10 +76,31 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
         account = note.account
         out["account_name"] = account.name if account else None
         out["is_personal"] = bool(getattr(account, "is_personal", False))
+    if row.action_item_id:
+        from app.models.action_item import ActionItem
+
+        act = db.get(ActionItem, row.action_item_id)
+        if act is not None:
+            out["activity_title"] = act.title
+            if out["account_id"] is None:
+                out["account_id"] = act.account_id
+                account = act.account if hasattr(act, "account") else None
+                out["account_name"] = account.name if account else None
+                out["is_personal"] = bool(getattr(account, "is_personal", False))
     if goal is not None:
         out["goal_title"] = goal.title
         out["goal_year"] = goal.year
     return out
+
+
+def _source(db: Session, row: GoalAchievement) -> Dict[str, Any]:
+    """A small link to the note or activity an achievement came from (sensitive notes without their title)."""
+    data = achievement_dict(db, row)
+    kind = "note" if row.note_id else "activity"
+    return {"kind": kind, "id": row.note_id or row.action_item_id, "achievement_id": row.id,
+            "title": data.get("note_title") if kind == "note" else data.get("activity_title"),
+            "account_id": data.get("account_id"), "is_personal": data.get("is_personal", False),
+            "achieved_on": data.get("achieved_on")}
 
 
 def goal_dict(db: Session, goal: Goal, *, with_achievements: bool = False, include_archived: bool = False) -> Dict[str, Any]:
@@ -85,6 +108,8 @@ def goal_dict(db: Session, goal: Goal, *, with_achievements: bool = False, inclu
     confirmed = [a for a in rows if a.state == "confirmed" and not a.is_archived]
     suggested = [a for a in rows if a.state == "suggested" and not a.is_archived]
     last = max((a.achieved_on or (a.created_at.date() if a.created_at else None) for a in confirmed), default=None, key=lambda d: d or date.min)
+    linked = sorted((a for a in confirmed if a.note_id or a.action_item_id),
+                    key=lambda a: (a.achieved_on or date.min, a.id), reverse=True)
     out: Dict[str, Any] = {
         "id": goal.id,
         "title": goal.title,
@@ -99,6 +124,9 @@ def goal_dict(db: Session, goal: Goal, *, with_achievements: bool = False, inclu
         "achievement_count": len(confirmed),
         "suggestion_count": len(suggested),
         "last_achieved_on": _iso(last),
+        # the notes and activities it counts from: count, and the newest three for small links on the goal card
+        "source_count": len(linked),
+        "sources": [_source(db, a) for a in linked[:3]],
         "created_at": _iso(goal.created_at),
         "updated_at": _iso(goal.updated_at),
     }
@@ -315,18 +343,30 @@ def _parse_date(value) -> Optional[date]:
 
 
 def create_achievement(db: Session, goal_id: int, *, title: str, description: Optional[str] = None,
-                       achieved_on=None, note_id: Optional[int] = None, source: str = "manual") -> GoalAchievement:
+                       achieved_on=None, note_id: Optional[int] = None, action_item_id: Optional[int] = None,
+                       source: str = "manual") -> GoalAchievement:
+    """Add an achievement; ``note_id`` or ``action_item_id`` links the note or activity it came from (one row per goal and source)."""
     get_goal(db, goal_id)
     title = (title or "").strip()
     note = db.get(Note, note_id) if note_id else None
     if note_id and note is None:
         raise GoalError(f"Note {note_id} not found", 404)
+    activity = None
+    if action_item_id:
+        from app.models.action_item import ActionItem
+
+        activity = db.get(ActionItem, action_item_id)
+        if activity is None:
+            raise GoalError(f"Activity {action_item_id} not found", 404)
     if not title and note is not None:
         title = "Sensitive note" if note.is_sensitive else note.title
+    if not title and activity is not None:
+        title = activity.title
     if not title:
         raise GoalError("title is required")
-    if note is not None:
-        existing = db.query(GoalAchievement).filter(GoalAchievement.goal_id == goal_id, GoalAchievement.note_id == note.id).first()
+    if note is not None or activity is not None:
+        link = GoalAchievement.note_id == note.id if note is not None else GoalAchievement.action_item_id == activity.id
+        existing = db.query(GoalAchievement).filter(GoalAchievement.goal_id == goal_id, link).first()
         if existing is not None:  # one row per goal and note: adding it again confirms it
             existing.state = "confirmed"
             existing.is_archived = False
@@ -334,9 +374,14 @@ def create_achievement(db: Session, goal_id: int, *, title: str, description: Op
             db.commit()
             db.refresh(existing)
             return existing
-    on = _parse_date(achieved_on) or (note.due_date if note is not None and note.due_date else None) or date.today()
+    activity_day = None
+    if activity is not None:
+        activity_day = (activity.completed_at.date() if activity.completed_at else None) or activity.due_date
+    on = (_parse_date(achieved_on) or (note.due_date if note is not None and note.due_date else None) or activity_day
+          or date.today())
     row = GoalAchievement(goal_id=goal_id, title=title[:500], description=(description or "").strip() or None,
-                          achieved_on=on, note_id=note.id if note is not None else None, state="confirmed",
+                          achieved_on=on, note_id=note.id if note is not None else None,
+                          action_item_id=activity.id if activity is not None else None, state="confirmed",
                           source=source if source in SOURCES else "manual")
     db.add(row)
     db.commit()
@@ -375,7 +420,7 @@ def update_achievement(db: Session, achievement_id: int, changes: Dict[str, Any]
 
 def delete_achievement(db: Session, achievement_id: int) -> Dict[str, Any]:
     row = get_achievement(db, achievement_id)
-    if row.note_id and row.source == "auto":
+    if (row.note_id or row.action_item_id) and row.source == "auto":
         # keep a dismissed marker so the same note is not found again for this goal on its next save
         row.state = "dismissed"
         row.is_archived = False
@@ -390,6 +435,15 @@ def for_note(db: Session, note_id: int) -> List[Dict[str, Any]]:
     """Confirmed and suggested achievements of a note, with their goal (the "Counts for goal" chips)."""
     rows = (db.query(GoalAchievement, Goal).join(Goal, Goal.id == GoalAchievement.goal_id)
             .filter(GoalAchievement.note_id == note_id, GoalAchievement.state.in_(("confirmed", "suggested")),
+                    GoalAchievement.is_archived.is_(False), Goal.is_archived.is_(False))
+            .order_by(GoalAchievement.state, Goal.position).all())
+    return [achievement_dict(db, a, goal) for a, goal in rows]
+
+
+def for_activity(db: Session, activity_id: int) -> List[Dict[str, Any]]:
+    """Confirmed and suggested achievements found in an activity, with their goal."""
+    rows = (db.query(GoalAchievement, Goal).join(Goal, Goal.id == GoalAchievement.goal_id)
+            .filter(GoalAchievement.action_item_id == activity_id, GoalAchievement.state.in_(("confirmed", "suggested")),
                     GoalAchievement.is_archived.is_(False), Goal.is_archived.is_(False))
             .order_by(GoalAchievement.state, Goal.position).all())
     return [achievement_dict(db, a, goal) for a, goal in rows]

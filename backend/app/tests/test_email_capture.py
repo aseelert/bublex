@@ -312,7 +312,9 @@ def test_mcp_tools_preview_import_and_status(world):
     assert again["duplicate"] is True
     status = _call("bublex_get_email_capture_status")
     assert status["capture_enabled"] is True and status["recent"][0]["source"] in ("mcp",)
-    assert _call("bublex_run_email_watcher")["ran"] is False
+    # the folder watcher is switched off by default: its tool is refused
+    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "bublex_run_email_watcher", "arguments": {}}})
+    assert r.json()["result"]["isError"] and "switched off" in r.json()["result"]["content"][0]["text"]
     kinds = {t["name"]: t["kind"] for t in client.get("/api/mcp/status").json()["tools"]}
     assert kinds["bublex_import_email"] == "write" and kinds["bublex_get_email_capture_status"] == "read"
 

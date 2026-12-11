@@ -277,6 +277,7 @@ export function McpSection() {
               ))}
             </div>
           </div>
+          {hiddenNote(status)}
           <div className="bz-note bz-note-warn">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <div>
@@ -482,6 +483,7 @@ export function McpSection() {
       {/* Tools */}
       <section className="space-y-3">
         <h3 className="text-base font-semibold text-apple-gray-900">Available tools{status ? ` (${status.tools.length})` : ''}</h3>
+        {hiddenNote(status)}
         <div className="rounded-lg border border-warning bg-warning-light/40 p-3 text-xs text-apple-gray-700 flex gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 text-warning-dark mt-0.5" />
           <span>
@@ -512,5 +514,18 @@ export function McpSection() {
         })}
       </section>
     </div>
+  );
+}
+
+/** "12 tools are hidden because their feature is off": switched-off features offer no MCP tools. */
+function hiddenNote(status: McpStatus | null) {
+  const hidden = status?.hidden_tools ?? [];
+  if (hidden.length === 0) return null;
+  const features = [...new Set(hidden.map((t) => t.feature).filter(Boolean))].sort();
+  return (
+    <p className="text-xs text-apple-gray-500" data-testid="mcp-hidden-tools">
+      {hidden.length} {hidden.length === 1 ? 'tool is' : 'tools are'} hidden because {features.length === 1 ? 'its feature is' : 'their features are'} switched off
+      in Settings → Admin → Features: {features.join(', ')}.
+    </p>
   );
 }

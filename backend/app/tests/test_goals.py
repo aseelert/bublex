@@ -78,44 +78,68 @@ def test_achievements_by_hand_archive_restore_and_note_link():
     assert client.delete(f"/api/goal-achievements/{manual['id']}").json()["deleted"] is True
 
 
-def _scorer(mapping):
-    def score(note_text, goal_texts):
-        return [mapping.get(t.split(".")[0], 0.0) for t in goal_texts], True
-    return score
+def _classifier(mapping):
+    """Fake AI: {goal title: "clear" | "possible"}; goals not named are no match. Records the goals it was shown."""
+    seen = []
+
+    def classify(item_text, goals):
+        seen.append([g["title"] for g in goals])
+        return [{"index": i, "strength": mapping[g["title"]], "achievement": f"{g['title']}: done"}
+                for i, g in enumerate(goals) if g["title"] in mapping]
+    classify.seen = seen
+    return classify
 
 
-def test_matching_adds_clear_suggests_unclear_and_never_duplicates():
+def _flag(key, on):
+    from app.features import set_enabled
+    db = SessionLocal()
+    try:
+        set_enabled(db, key, on)
+    finally:
+        db.close()
+
+
+def test_matching_suggests_by_default_adds_clear_with_auto_add_and_never_duplicates():
     acc = _account("Bluefield Energy Goal Test")
     clear = _goal("Grow the data platform pipeline", "Two new pilots")
     unclear = _goal("Speak at conferences", "Three talks")
     other = _goal("Learn Rust", "Finish the book")
-    _goal("Old goal", "anything", year=2025)  # another year: never checked
+    _goal("Old goal", "anything", year=2025)  # another year: never shown to the AI
     nid = _note(acc, "Pilot signed with Bluefield", "The second pilot is signed.")
-    judge = lambda note, title, text: {"verdict": {"Grow the data platform pipeline": "yes", "Speak at conferences": "maybe"}.get(title, "no"), "achievement": f"{title}: done"}
+    ai = _classifier({"Grow the data platform pipeline": "clear", "Speak at conferences": "possible"})
     db = SessionLocal()
     try:
-        added = goal_matching.check_note(db, nid, scorer=_scorer({"Grow the data platform pipeline": 0.8, "Speak at conferences": 0.5, "Learn Rust": 0.2}), judge=judge)
-        assert {(a["goal_id"], a["state"]) for a in added} == {(clear, "confirmed"), (unclear, "suggested")}
+        # default: every match waits in To review
+        added = goal_matching.check_note(db, nid, classifier=ai)
+        assert {(a["goal_id"], a["state"]) for a in added} == {(clear, "suggested"), (unclear, "suggested")}
+        assert "Old goal" not in ai.seen[0] and "Learn Rust" in ai.seen[0]  # all goals of the year, at once
         # editing the note checks again: nothing new, no duplicates
-        assert goal_matching.check_note(db, nid, scorer=_scorer({"Grow the data platform pipeline": 0.9, "Speak at conferences": 0.9}), judge=judge) == []
+        assert goal_matching.check_note(db, nid, classifier=ai) == []
     finally:
         db.close()
     chips = client.get(f"/api/notes/{nid}/goals").json()["achievements"]
-    assert {(c["goal_id"], c["state"]) for c in chips} == {(clear, "confirmed"), (unclear, "suggested")}
+    assert {(c["goal_id"], c["state"]) for c in chips} == {(clear, "suggested"), (unclear, "suggested")}
     assert other not in {c["goal_id"] for c in chips}
-    auto = next(c for c in chips if c["goal_id"] == clear)
-    assert auto["source"] == "auto" and auto["title"].startswith("Grow the data platform pipeline")
-    # Undo of an auto match = dismiss; a dismissed match never comes back
-    client.post(f"/api/goal-achievements/{auto['id']}/dismiss")
     sugg = next(c for c in chips if c["goal_id"] == unclear)
+    assert sugg["source"] == "auto" and sugg["title"] == "Speak at conferences: done"
     assert client.post(f"/api/goal-achievements/{sugg['id']}/accept").json()["state"] == "confirmed"
-    states = {c["goal_id"]: c["state"] for c in client.get(f"/api/notes/{nid}/goals").json()["achievements"]}
-    assert states == {unclear: "confirmed"}
+    first = next(c for c in chips if c["goal_id"] == clear)
+    client.post(f"/api/goal-achievements/{first['id']}/dismiss")  # a dismissed match never comes back
     db = SessionLocal()
     try:
-        assert goal_matching.check_note(db, nid, scorer=_scorer({"Grow the data platform pipeline": 0.95}), judge=judge) == []
+        assert goal_matching.check_note(db, nid, classifier=ai) == []
     finally:
         db.close()
+    # with "add clear matches at once": clear -> confirmed, possible -> suggested
+    nid2 = _note(acc, "Second pilot signed", "Pilot three is signed.")
+    _flag("goal_auto_add", True)
+    db = SessionLocal()
+    try:
+        added = goal_matching.check_note(db, nid2, classifier=ai)
+        assert {(a["goal_id"], a["state"]) for a in added} == {(clear, "confirmed"), (unclear, "suggested")}
+    finally:
+        db.close()
+        _flag("goal_auto_add", False)
 
 
 def test_matching_skips_sensitive_notes_flag_off_and_falls_back_without_ai():
@@ -125,19 +149,19 @@ def test_matching_skips_sensitive_notes_flag_off_and_falls_back_without_ai():
     plain = _note(acc, "Exam passed too", "I passed the architect certification exam")
     db = SessionLocal()
     try:
-        assert goal_matching.check_note(db, secret, scorer=_scorer({"Cloud certification": 0.99}), judge=lambda *a: {"verdict": "yes", "achievement": "x"}) == []
+        assert goal_matching.check_note(db, secret, classifier=_classifier({"Cloud certification": "clear"})) == []
         def broken(*a):
             raise RuntimeError("Ollama is not running")
-        out = goal_matching.check_note(db, plain, scorer=_scorer({"Cloud certification": 0.7}), judge=broken)
+        # without the AI: word overlap, suggestions only
+        out = goal_matching.check_note(db, plain, classifier=broken)
         assert [(a["goal_id"], a["state"]) for a in out] == [(gid, "suggested")]
     finally:
         db.close()
-    # without embeddings: word overlap, suggestions only
-    plain2 = _note(acc, "Second exam", "architect certification exam passed")
+    # the AI says no goal: nothing is added
+    plain2 = _note(acc, "Travel expenses", "Submitted the travel expenses for October")
     db = SessionLocal()
     try:
-        out = goal_matching.check_note(db, plain2, scorer=lambda n, g: ([goal_matching.word_overlap(n, t) for t in g], False))
-        assert [(a["goal_id"], a["state"]) for a in out] == [(gid, "suggested")]
+        assert goal_matching.check_note(db, plain2, classifier=_classifier({})) == []
     finally:
         db.close()
     # matching switched off: nothing is checked; Goals switched off: the API says so
@@ -146,7 +170,7 @@ def test_matching_skips_sensitive_notes_flag_off_and_falls_back_without_ai():
     db = SessionLocal()
     try:
         set_enabled(db, "goal_matching", False)
-        assert goal_matching.check_note(db, plain3, scorer=lambda n, g: ([0.99] * len(g), True), judge=lambda *a: {"verdict": "yes", "achievement": "x"}) == []
+        assert goal_matching.check_note(db, plain3, classifier=_classifier({"Cloud certification": "clear"})) == []
         assert goal_matching.schedule_if_goals(db, plain3) is False
         set_enabled(db, "goal_matching", True)
         set_enabled(db, "goals", False)
@@ -158,10 +182,12 @@ def test_matching_skips_sensitive_notes_flag_off_and_falls_back_without_ai():
     assert all(s["note_title"] != "Exam passed" for s in suggestions)
 
 
-def test_parse_verdict_is_forgiving():
-    assert goal_matching.parse_verdict('Sure: {"verdict": "YES", "achievement": " Signed  pilot "}') == {"verdict": "yes", "achievement": "Signed pilot"}
-    assert goal_matching.parse_verdict("no idea")["verdict"] == "no"
-    assert goal_matching.parse_verdict("hmm")["verdict"] == "maybe"
+def test_parse_matches_is_forgiving():
+    out = goal_matching.parse_matches('Sure: {"matches": [{"goal": 2, "strength": "CLEAR", "achievement": " Signed  pilot "}, {"goal": 9}, {"goal": 2}, {"goal": "x"}]}', 3)
+    assert out == [{"index": 1, "strength": "clear", "achievement": "Signed pilot"}]
+    assert goal_matching.parse_matches("no idea", 3) == []
+    assert goal_matching.parse_matches('{"matches": [{"goal": 1, "strength": "maybe"}]}', 1)[0]["strength"] == "possible"
+    assert "http" not in goal_matching.goal_line("Data care", "Keep ISC tidy. Dashboard: https://example.com/x?y=1 done")
 
 
 def test_export_markdown_and_mcp_tools():
@@ -237,3 +263,82 @@ def test_groups_crud_per_year_new_statuses_and_grouped_export():
         assert g["group_id"] == behav
     finally:
         db.close()
+
+
+def test_completed_activities_archived_notes_and_the_year_check():
+    acc = _account("Harbor Insurance Goal Test")
+    gid = _goal("Run partner workshops", "Four enablement workshops with partners")
+    _goal("Other year workshop", "anything", year=2025)
+    r = client.post("/api/action-items", json={"account_id": acc, "title": "Partner workshop held", "description": "Enablement workshop with two partners", "due_date": "2026-06-10"})
+    assert r.status_code in (200, 201), r.text
+    act = r.json()["id"]
+    ai = _classifier({"Run partner workshops": "clear"})
+    db = SessionLocal()
+    try:
+        # an open activity is not checked; once completed it counts
+        assert goal_matching.check_activity(db, act, classifier=ai) == []
+    finally:
+        db.close()
+    assert client.put(f"/api/action-items/{act}", json={"status": "completed"}).status_code == 200
+    db = SessionLocal()
+    try:
+        out = goal_matching.check_activity(db, act, classifier=ai)
+        assert [(a["goal_id"], a["state"], a["kind"]) for a in out] == [(gid, "suggested", "activity")]
+        assert goal_matching.check_activity(db, act, classifier=ai) == []  # never twice
+    finally:
+        db.close()
+    rows = client.get(f"/api/action-items/{act}/goals").json()["achievements"]
+    assert rows[0]["activity_id"] == act and rows[0]["activity_title"] == "Partner workshop held" and rows[0]["account_id"] == acc
+    # archived notes count too (achievements are often past events)
+    nid = _note(acc, "Workshop recap", "partner workshop notes", date="2026-03-02")
+    assert client.put(f"/api/notes/{nid}/archive").status_code in (200, 204)
+    # the year check finds the archived note and skips what is already known
+    db = SessionLocal()
+    try:
+        items = goal_matching.scan_items(db, 2026)
+        assert ("note", nid) in items and ("activity", act) in items
+    finally:
+        db.close()
+    status = goal_matching.start_scan(2026, classifier=ai, background=False)
+    assert status["running"] is False and status["total"] >= 2 and status["error"] is None
+    db = SessionLocal()
+    try:
+        from app.models.goal import GoalAchievement
+        assert db.query(GoalAchievement).filter(GoalAchievement.note_id == nid, GoalAchievement.goal_id == gid).count() == 1
+        assert db.query(GoalAchievement).filter(GoalAchievement.action_item_id == act).count() == 1
+    finally:
+        db.close()
+    assert client.get("/api/goal-scan").json()["year"] == 2026
+
+
+def test_assign_a_note_or_activity_to_a_goal_by_hand():
+    acc = _account("Acme Retail Assign Test")
+    gid = _goal("Share knowledge", "Talks and community work")
+    r = client.post("/api/action-items", json={"account_id": acc, "title": "Talk at the user group", "due_date": "2026-09-14"})
+    act = r.json()["id"]
+    a = client.post(f"/api/goals/{gid}/achievements", json={"action_item_id": act})
+    assert a.status_code == 201, a.text
+    row = a.json()
+    assert row["title"] == "Talk at the user group" and row["activity_id"] == act and row["achieved_on"] == "2026-09-14"
+    again = client.post(f"/api/goals/{gid}/achievements", json={"action_item_id": act}).json()
+    assert again["id"] == row["id"]  # one row per goal and activity
+    assert [x["goal_id"] for x in client.get(f"/api/action-items/{act}/goals").json()["achievements"]] == [gid]
+    nid = _note(acc, "User group recap", "slides shared")
+    n = client.post(f"/api/goals/{gid}/achievements", json={"note_id": nid}).json()
+    assert n["note_id"] == nid and n["title"] == "User group recap"
+    assert client.post(f"/api/goals/{gid}/achievements", json={"action_item_id": 999999}).status_code == 404
+
+
+def test_goal_lists_its_newest_sources_for_the_card():
+    acc = _account("Northwind Sources Test")
+    gid = _goal("Grow partner network", "Two new partners")
+    notes = [_note(acc, f"Partner meeting {i}", "met", date=f"2026-0{i}-10") for i in range(1, 6)]
+    for nid in notes:
+        assert client.post(f"/api/goals/{gid}/achievements", json={"note_id": nid}).status_code == 201
+    secret = _note(acc, "Secret partner deal", "x", date="2026-07-01", is_sensitive=True)
+    client.post(f"/api/goals/{gid}/achievements", json={"note_id": secret})
+    client.post(f"/api/goals/{gid}/achievements", json={"title": "By hand, no source"})
+    goal = next(g for g in client.get("/api/goals", params={"year": 2026}).json()["goals"] if g["id"] == gid)
+    assert goal["source_count"] == 6 and len(goal["sources"]) == 3
+    assert goal["sources"][0]["title"] == "Sensitive note"  # newest first, never the title of a sensitive note
+    assert [s["kind"] for s in goal["sources"]] == ["note"] * 3 and goal["sources"][1]["id"] == notes[4]

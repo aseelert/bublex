@@ -225,13 +225,13 @@ def test_mcp_search_uses_the_same_search_and_hides_sensitive_content():
 
     account = _account("Snippet MCP Co")
     visible = _note(account, "Kafka sizing", "three kafka brokers for the pilot", vector_text="kafka sizing brokers")
-    secret = _note(account, "Kafka pricing", "kafka discount 41 percent", is_sensitive=True, vector_text="kafka pricing")
+    secret = _note(account, "Kafka pricing", "kafka discount ZQX-SECRET-MARKER percent", is_sensitive=True, vector_text="kafka pricing")
     with SessionLocal() as db:
         result = mcp._search_notes(db, {"query": "kafka", "account_id": account})
         assert result["search_type"] == "hybrid"
         rows = {row["id"]: row for row in result["notes"]}
         assert rows[visible]["match"] == "both" and "kafka" in rows[visible]["snippet"]
-        assert rows[secret]["snippet"] is None and "41" not in str(rows[secret])
+        assert rows[secret]["snippet"] is None and "ZQX-SECRET-MARKER" not in str(rows[secret])  # not a number: ids may contain it
         assert "preview" not in rows[visible]
         newest = mcp._search_notes(db, {"query": "kafka", "account_id": account, "search_type": "fulltext", "sort": "newest"})
         assert {row["id"] for row in newest["notes"]} == {visible, secret}
