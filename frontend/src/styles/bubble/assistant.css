@@ -2,7 +2,7 @@
    assistant.css: "My AI Bubbler" in the Bubble layout, 1:1 with the mockup
    (#bubbler in backlog/mocks/bublex-2026/c-bubble.html). AgentChat renders
    `aside.bx-bubbler` only while the Bubble layout is active; everything is
-   scoped to html[data-layout="bubble"], so Insights is untouched. Tokens: --bx-*.
+   scoped to html[data-layout="bubble"]. Tokens: --bx-*.
    ============================================================================ */
 html[data-layout="bubble"] aside.bx-bubbler{
   position:fixed;right:20px;bottom:88px;z-index:60;display:flex;flex-direction:column;overflow:hidden;

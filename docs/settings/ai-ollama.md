@@ -23,8 +23,8 @@ test again.
 
 ### When Ollama is not running
 
-- A small round **AI** button with a coloured dot sits next to the data-storage button (top right in the Bubble layout,
-  at the bottom of the credit row on the pages without a top bar). **Green** means Ollama answers, **red** means it does
+- A small round **AI** button with a coloured dot sits next to the data-storage button at the top
+  right of the page. **Green** means Ollama answers, **red** means it does
   not, **grey** means Bublex has not checked yet. Hover over it or tab to it to read the status; a click opens this page.
   Bublex checks every few seconds while it is busy and every 30 seconds otherwise, and not at all while the tab is hidden.
 - AI buttons (for example **AI Summarize**) look muted while Ollama is offline. A click still tries, and the card shows
@@ -125,7 +125,7 @@ embedding model the stored vectors came from, and a warning when that differs fr
 ## Knowing what the AI is doing
 
 - **Activity indicator.** While Ollama is working or notes wait for indexing, the dock shows a round button with
-  rising bubbles and a short line such as *Indexing · 12 notes* or *AI · working* (in Insights a chip in the top bar).
+  rising bubbles and a short line such as *Indexing · 12 notes* or *AI · working*.
   Point at it for details, click it to come here. It disappears when everything is idle.
 - **Warnings.** About once a minute Bublex checks Ollama and the index. When something needs you, a small chip appears
   in the bottom-right corner: *Ollama is not reachable*, *N notes could not be indexed*, *Search indexing is stopped*

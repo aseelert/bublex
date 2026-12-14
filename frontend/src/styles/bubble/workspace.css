@@ -66,46 +66,14 @@ html[data-layout="bubble"] .bento-note [data-note-header] > div:nth-child(3) > d
 html[data-layout="bubble"] .bento-note [data-note-scroll] > .p-6{padding:6px 28px 28px}
 
 /* ================= note editor overlay ================= */
-html[data-layout="bubble"] .modal-backdrop:has(.ne-body){padding:20px 20px 20px calc(var(--bx-dock) + 20px);background:rgba(23,22,42,.32)}
-html[data-layout="bubble"] .modal-content:has(.ne-body){max-width:1240px;margin:0;border-radius:24px;padding:20px 28px 22px;max-height:calc(100vh - 40px);box-shadow:0 30px 80px rgba(23,22,42,.25);font-family:var(--bx-text)}
-html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mb-4{position:absolute;margin:0;right:22px;top:16px;z-index:2}
-html[data-layout="bubble"] .modal-content:has(.ne-body){position:relative}
-html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mb-4 button{width:34px;height:34px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--bx-soft)}
-html[data-layout="bubble"] .ne-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
-html[data-layout="bubble"] .ne-body > .ne-side{margin:0}
-html[data-layout="bubble"] .ne-main{min-width:0}
-html[data-layout="bubble"] .ne-side{background:var(--bx-soft);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:16px}
-html[data-layout="bubble"] .ne-side > *{margin:0 !important}
-html[data-layout="bubble"] .ne-side .grid.grid-cols-2{grid-template-columns:1fr;gap:16px}
-html[data-layout="bubble"] .ne-side label{font:700 11.5px var(--bx-text);color:var(--bx-mute);text-transform:none;letter-spacing:0}
-html[data-layout="bubble"] .ne-side :is(input:not([type="checkbox"]):not([type="file"]),select){height:38px;border-radius:19px;border:0;background:var(--bx-card);font:500 13.5px var(--bx-text);padding:0 14px;color:var(--bx-ink);box-shadow:none}
-html[data-layout="bubble"] .ne-side textarea{border-radius:16px;border:0;background:var(--bx-card);font:500 13.5px var(--bx-text)}
-html[data-layout="bubble"] .ne-side button.rounded-full,html[data-layout="bubble"] .ne-side button.rounded-md.border,html[data-layout="bubble"] .ne-side button.rounded-lg.border{border-radius:15px;min-height:30px;font:600 12.5px var(--bx-text)}
-html[data-layout="bubble"] .ne-side .rounded-lg.border{border-radius:16px;border:0;background:var(--bx-card)}
-html[data-layout="bubble"] .ne-side .border-warning,html[data-layout="bubble"] .ne-side [class*="bg-info-light"],html[data-layout="bubble"] .ne-side [class*="bg-apple-blue-50"]{border-color:transparent}
-html[data-layout="bubble"] .ne-side > .rounded-lg.border:nth-child(3){background:var(--bx-acc2)}
-html[data-layout="bubble"] .ne-side button.bg-black{border-radius:17px;height:32px;padding:0 14px;font:700 12.5px var(--bx-text);background:var(--bx-ink)}
+
 /* title: big Gabarito field */
-html[data-layout="bubble"] .ne-main #note-title{height:56px;font:600 30px var(--bx-display);letter-spacing:-.02em;border:0;border-bottom:0;background:transparent;box-shadow:none;border-radius:0;padding-left:0 !important;color:var(--bx-ink)}
-html[data-layout="bubble"] .ne-main #note-title::placeholder{color:var(--bx-faint)}
-html[data-layout="bubble"] .ne-main label[for="note-title"]{font:700 11.5px var(--bx-text);color:var(--bx-mute)}
-html[data-layout="bubble"] .ne-main .relative > button[title^="Generate title"]{height:32px;padding:0 12px;border-radius:16px;background:var(--bx-soft);color:var(--bx-ink);font:700 12.5px var(--bx-text)}
-html[data-layout="bubble"] .ne-main .relative > button[title^="Generate title"]:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+
 /* voice bar + option buttons: soft round */
-html[data-layout="bubble"] .ne-main > div:nth-child(2){border:0;border-radius:var(--bx-r);background:var(--bx-soft)}
-html[data-layout="bubble"] .ne-main > div:nth-child(2) button{border-radius:17px}
-html[data-layout="bubble"] .ne-main > div:nth-child(3) button,html[data-layout="bubble"] .ne-main > div:nth-child(4) > div > .flex.mb-2 button,html[data-layout="bubble"] .ne-main select{border:0;border-radius:17px;background:var(--bx-soft);color:var(--bx-ink);font:600 12.5px var(--bx-text);min-height:32px}
-html[data-layout="bubble"] .ne-main > div:nth-child(3) button:hover,html[data-layout="bubble"] .ne-main > div:nth-child(4) > div > .flex.mb-2 button:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+
 /* formatting toolbar: one soft round bar */
-html[data-layout="bubble"] .ne-main .flex.flex-wrap.border-b{background:var(--bx-soft);border:0;border-radius:22px;padding:4px 8px;gap:2px}
-html[data-layout="bubble"] .ne-main .flex.flex-wrap.border-b > button{width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--bx-ink2)}
-html[data-layout="bubble"] .ne-main .flex.flex-wrap.border-b > button:hover{background:var(--bx-card);color:var(--bx-ink)}
-html[data-layout="bubble"] .ne-main .flex.flex-wrap.border-b > .w-px{background:transparent;width:8px}
-html[data-layout="bubble"] .ne-main .input:not(#note-title),html[data-layout="bubble"] .ne-main [contenteditable="true"]{font:400 15px/1.7 var(--bx-text);border-radius:var(--bx-r);border-color:var(--bx-line)}
+
 /* footer */
-html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mt-6 button{height:34px;padding:0 18px;border-radius:17px;font:700 13px var(--bx-text)}
-html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mt-6 button:first-child{background:var(--bx-soft);color:var(--bx-ink)}
-html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mt-6 button:last-child{background:var(--bx-acc);color:#fff}
 
 /* ================= Bubbler chat (CSS only) ================= */
 html[data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r){border:0;--tw-ring-color:transparent;box-shadow:0 24px 70px rgba(23,22,42,.28);font-family:var(--bx-text);background:var(--bx-card)}
@@ -159,7 +127,6 @@ html[data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-st
 :root[data-mode="dark"][data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-stack-primary::before{background:var(--bx-soft);box-shadow:inset 0 0 0 1px var(--bx-line)}
 :root[data-mode="dark"][data-layout="bubble"] [data-notes-list] .note-stack:not(.expanded) .note-stack-primary::after{background:var(--bx-bg);box-shadow:inset 0 0 0 1px var(--bx-line)}
 
-
 /* ================= round 2 ================= */
 /* --- note text: the mockup .prose --- */
 html[data-layout="bubble"] .note-content{font:400 15px/1.7 var(--bx-text) !important;color:var(--bx-ink) !important}
@@ -187,22 +154,13 @@ html[data-layout="bubble"] .note-content tr:last-child td{border-bottom:0 !impor
 html[data-layout="bubble"] .note-content td:first-child{color:var(--bx-mute);font-weight:600;white-space:nowrap}
 html[data-layout="bubble"] .note-content td:first-child strong{color:var(--bx-mute);font-weight:600}
 /* keyword chips: product, competitor, date, e-mail, link */
-html[data-layout="bubble"] :is(.note-content,.ne-main [contenteditable="true"],.chat-markdown) .product-highlight{background:var(--bx-sky);color:var(--bx-sky-ink) !important;border-radius:6px;padding:0 5px;font-weight:600 !important}
-html[data-layout="bubble"] :is(.note-content,.ne-main [contenteditable="true"],.chat-markdown) .product-highlight .product-highlight{background:transparent;padding:0}
+
 html[data-layout="bubble"] :is(.note-content,.chat-markdown) .product-highlight-competitor{background:var(--bx-peach);color:var(--bx-peach-ink) !important;border-radius:6px;padding:0 5px;font-weight:600 !important}
 html[data-layout="bubble"] :is(.note-content,.chat-markdown) .product-highlight-competitor .product-highlight-competitor{background:transparent;padding:0}
 html[data-layout="bubble"] .note-content .date-highlight{background:var(--bx-butter);color:var(--bx-butter-ink);border-radius:6px;padding:0 5px;font-weight:600;text-decoration:none}
 html[data-layout="bubble"] .note-content .email-highlight{background:var(--bx-mint);color:var(--bx-mint-ink);border-radius:6px;padding:0 5px;font-weight:600;text-decoration:none}
 html[data-layout="bubble"] .note-content .link-highlight{background:var(--bx-acc2);color:var(--bx-acc-ink);border-radius:6px;padding:0 5px;font-weight:600;text-decoration:none}
 /* editor body uses the same type */
-html[data-layout="bubble"] .ne-main [contenteditable="true"]{color:var(--bx-ink);border:0;background:transparent;padding:6px 2px;min-height:360px}
-html[data-layout="bubble"] .ne-main [contenteditable="true"] h1{font:600 30px/1.12 var(--bx-display);letter-spacing:-.025em;margin:6px 0 10px}
-html[data-layout="bubble"] .ne-main [contenteditable="true"] h2{font:600 20px/1.2 var(--bx-display);letter-spacing:-.02em;margin:18px 0 6px}
-html[data-layout="bubble"] .ne-main [contenteditable="true"] h3{font:600 16px/1.25 var(--bx-display);margin:16px 0 4px}
-html[data-layout="bubble"] .ne-main [contenteditable="true"] :is(ul,ol){margin:0 0 10px 20px}
-html[data-layout="bubble"] .ne-main [contenteditable="true"] li::marker{color:var(--bx-faint)}
-html[data-layout="bubble"] .ne-main [contenteditable="true"] a{color:var(--bx-acc)}
-html[data-layout="bubble"] .ne-main [contenteditable="true"] :is(code){background:var(--bx-soft);border-radius:6px;padding:1px 5px}
 
 /* --- note header: meta lines --- */
 html[data-layout="bubble"] .bento-note [data-note-header] > div:nth-child(2) > div:first-child{font:500 13px var(--bx-text);color:var(--bx-ink2)}
@@ -277,11 +235,10 @@ html[data-layout="bubble"] .t-team .bento-add,html[data-layout="bubble"] .t-cust
 html[data-layout="bubble"] .bento-tchev{width:26px;height:26px;display:grid;place-items:center}
 html[data-layout="bubble"] .bento-ticon{width:auto;height:auto;background:transparent !important;border-radius:0;color:inherit;padding:0}
 html[data-layout="bubble"] .bento-tbody .bento-empty-line{font:500 12.5px var(--bx-text);opacity:.7}
-html[data-layout="bubble"] :is(.bento-ai-title,.bento-link,.bento-pname,.bento-pn){font:600 13px/1.3 var(--bx-text)}
-html[data-layout="bubble"] :is(.bento-ai-foot,.bento-ltype,.bento-prole,.bento-psub){font:500 11.5px var(--bx-text);opacity:.8}
+
 html[data-layout="bubble"] .bento-mini-av{width:28px;height:28px;border-radius:50%;font:700 10px var(--bx-text)}
 html[data-layout="bubble"] .bento-tag{height:24px;display:inline-flex;align-items:center;border-radius:12px;padding:0 10px;font:600 12px var(--bx-text);background:rgba(255,255,255,.8);color:inherit;border:0}
-html[data-layout="bubble"] .bento-kw{height:24px;display:inline-flex;align-items:center;border-radius:12px;padding:0 10px;font:600 12px var(--bx-text);background:transparent;box-shadow:inset 0 0 0 1.5px rgba(36,90,158,.35);color:var(--bx-sky-ink);border:0}
+
 html[data-layout="bubble"] .bento-side-collapsed{width:52px;border-radius:var(--bx-r)}
 html[data-layout="bubble"] .bento-side-icon-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bx-soft)}
 html[data-layout="bubble"] .bento-side-icon-btn:hover{background:var(--bx-acc2)}
@@ -297,36 +254,8 @@ html[data-layout="bubble"] .bento-add{align-self:center;margin-top:0;margin-bott
 html[data-layout="bubble"] .bento-tchev{align-self:center}
 
 /* --- note editor: closer to the mockup --- */
-html[data-layout="bubble"] .modal-content:has(.ne-body){padding:0;overflow:hidden;display:flex;flex-direction:column}
-html[data-layout="bubble"] .modal-content:has(.ne-body) > .ne-body{flex:1;min-height:0;align-items:stretch;gap:0;margin:0}
-html[data-layout="bubble"] .ne-main{padding:28px 44px 24px;overflow:auto;max-height:calc(100vh - 40px)}
-html[data-layout="bubble"] .ne-side{border-radius:0;padding:56px 18px 18px;overflow:auto;max-height:calc(100vh - 40px);gap:18px}
-html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mb-4{right:14px;top:12px}
-html[data-layout="bubble"] .modal-content:has(.ne-body) > .flex.justify-end.mt-6{padding:12px 24px;margin:0;border-top:1px solid var(--bx-line)}
-html[data-layout="bubble"] .ne-main button:not(.w-full):is(.bg-black,[class*="bg-black"]){background:var(--bx-acc);color:#fff;border-radius:17px;height:34px;padding:0 16px;font:700 13px var(--bx-text)}
-html[data-layout="bubble"] .ne-main button:is([title^="AI Rewrite"],[title^="Record"]){background:var(--bx-soft);border:0;border-radius:17px;height:32px;padding:0 12px;font:600 12.5px var(--bx-text);color:var(--bx-ink)}
-html[data-layout="bubble"] .ne-main button.bg-black:first-child{background:var(--bx-soft);color:var(--bx-ink)}
-html[data-layout="bubble"] .ne-main :is(input[type="checkbox"]){accent-color:var(--bx-acc)}
-html[data-layout="bubble"] .ne-main select{height:32px;border-radius:16px;padding:0 12px}
+
 /* side: meeting type chips, persons, tags */
-html[data-layout="bubble"] .ne-side [role="radiogroup"]{gap:6px}
-html[data-layout="bubble"] .ne-side [role="radio"]{min-height:30px;height:30px;padding:0 12px;border:0;border-radius:15px;background:var(--bx-card);color:var(--bx-ink2);font:600 12.5px var(--bx-text);box-shadow:none}
-html[data-layout="bubble"] .ne-side [role="radio"] svg{display:none}
-html[data-layout="bubble"] .ne-side [role="radio"][aria-checked="true"]{background:var(--bx-ink);color:var(--bx-bg)}
-html[data-layout="bubble"] .ne-side .flex-wrap > button{height:28px;border:0;border-radius:14px;padding:0 12px;font:600 12.5px var(--bx-text)}
-html[data-layout="bubble"] .ne-side .flex-wrap > button.bg-black{background:var(--bx-ink);color:var(--bx-bg)}
-html[data-layout="bubble"] .ne-side .flex-wrap > button:is([class*="bg-apple-blue-50"]){background:var(--bx-card);color:var(--bx-ink2)}
-html[data-layout="bubble"] .ne-side .flex-wrap > button:is([class*="bg-apple-blue-50"]):hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
-html[data-layout="bubble"] .ne-side .flex-wrap > input{height:28px;border-radius:14px;background:var(--bx-card);padding:0 12px;font-size:12.5px}
-html[data-layout="bubble"] .ne-side .max-h-48{border-radius:19px !important;background:var(--bx-card);padding:4px}
-html[data-layout="bubble"] .ne-side .max-h-48 > button,html[data-layout="bubble"] .ne-side .max-h-48 > div{border-radius:12px;border:0 !important;padding:6px 10px}
-html[data-layout="bubble"] .ne-side .max-h-48 > button[class*="bg-"]{background:var(--bx-acc2)}
-html[data-layout="bubble"] .ne-side .max-h-48 :is(.bg-apple-blue-500,[class*="bg-apple-blue-5"]){background:var(--bx-acc);border-radius:12px;font:700 11px var(--bx-text)}
-html[data-layout="bubble"] .ne-side .max-h-48 .text-\[11px\]{font:600 13px var(--bx-text);color:var(--bx-ink)}
-html[data-layout="bubble"] .ne-side .max-h-48 .text-\[10px\]{font:500 11.5px var(--bx-text);color:var(--bx-mute)}
-html[data-layout="bubble"] .ne-side button[class*="text-apple-blue-6"]{color:var(--bx-acc);font-weight:700}
-html[data-layout="bubble"] .ne-side input[type="date"]{width:100%;max-width:none !important}
-html[data-layout="bubble"] .ne-main > div:nth-child(2) button[class*="bg-black"]{background:var(--bx-ink);color:var(--bx-bg);height:34px;border-radius:17px;padding:0 16px}
 
 /* --- note card 1:1: toolbar row, then date line, title, people --- */
 html[data-layout="bubble"] .bento-note{position:relative}
@@ -495,7 +424,6 @@ html[data-layout="bubble"] [data-notes-list] .note-card .w-4.h-4.rounded-full{ba
 html[data-layout="bubble"] .bx-daterange .rdp-button{border:0 !important}
 html[data-layout="bubble"] .bx-daterange :is(.rdp-selected,.rdp-range_start,.rdp-range_end):not(.rdp-range_middle) .rdp-day_button,html[data-layout="bubble"] .bx-daterange :is(.rdp-selected,.rdp-range_start,.rdp-range_end){--rdp-accent-color:var(--bx-acc)}
 
-
 /* --- accounts panel 1:1: each cluster is its own soft card --- */
 html[data-layout="bubble"] [data-sidebar] [role="list"]{padding:0 10px}
 html[data-layout="bubble"] .bx-chead{margin-top:10px;height:34px;box-sizing:border-box;background:var(--bx-soft);border-radius:14px 14px 0 0;padding:10px 14px 0;display:flex;align-items:center;gap:6px;cursor:pointer;font:700 12px var(--bx-text);color:var(--bx-ink2)}
@@ -514,9 +442,8 @@ html[data-layout="bubble"] .bx-arow .nm{flex:1;min-width:0;font:600 13.5px/1.2 v
 html[data-layout="bubble"] .bx-arow .nm small{display:block;margin-top:2px;font:500 11.5px var(--bx-text);color:var(--bx-mute)}
 html[data-layout="bubble"] .bx-arow .od{flex:none;min-width:19px;height:19px;border-radius:10px;background:#F25C54;color:#fff;font:700 10.5px var(--bx-text);display:grid;place-items:center;padding:0 5px}
 
-
 /* --- notes column header: toolbar row, intelligence card --- */
-html[data-layout="bubble"] [data-notes-list] > div:first-child .bento-count, html[data-layout="bubble"] [data-notes-list] > div:first-child button[title="Open the account page"] .relative > div.absolute{display:none}
+ html[data-layout="bubble"] [data-notes-list] > div:first-child button[title="Open the account page"] .relative > div.absolute{display:none}
 html[data-layout="bubble"] .bx-toolrow{display:flex;align-items:center;gap:4px}
 html[data-layout="bubble"] .bx-sortwrap{position:relative}
 html[data-layout="bubble"] .bx-sortbtn{height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--bx-soft);color:var(--bx-ink);font:600 13px var(--bx-text);display:inline-flex;align-items:center;gap:7px;cursor:pointer}

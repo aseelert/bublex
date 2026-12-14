@@ -4,7 +4,7 @@ import {
   runStorageMigrations, setJSON, setString, subscribe,
 } from './storage';
 import { initialSort } from './notes/noteStacks';
-import { getLayout } from './layout/layoutManager';
+import { getMode } from './layout/layoutManager';
 import { readStoredPersonIds } from './personPicker';
 
 // Node 26 ships its own (disabled) localStorage that hides jsdom's: use a plain in-memory Storage.
@@ -114,8 +114,17 @@ describe('migrations', () => {
     localStorage.setItem('app-layout', 'bento');
     localStorage.setItem('app-mode-bento', 'dark');
     runStorageMigrations();
-    expect(localStorage.getItem('app-layout')).toBe('bubble');
+    expect(localStorage.getItem('app-layout')).toBeNull();
     expect(localStorage.getItem('app-mode-bubble')).toBe('dark');
+    expect(localStorage.getItem('app-mode-bento')).toBeNull();
+  });
+  it('keeps the Bubble appearance when the saved layout was Bubble', () => {
+    localStorage.setItem('app-layout', 'bubble');
+    localStorage.setItem('app-mode-bubble', 'light');
+    localStorage.setItem('app-mode-insights', 'dark');
+    runStorageMigrations();
+    expect(localStorage.getItem('app-layout')).toBeNull();
+    expect(getMode()).toBe('light');
   });
   it('adds personIds to old filter saves without losing a field', () => {
     localStorage.setItem('accountFilters', JSON.stringify({ techsalesId: 7, search: 'acme', onlyWithNotes: true, maskNames: true }));
@@ -138,19 +147,25 @@ describe('old saved values never hide a feature', () => {
     runStorageMigrations();
     expect(initialSort(getString('notesSortOrder'))).toBe('created');
   });
-  it('keeps the saved Insights layout and the filters readable', () => {
+  it('an old Insights layout opens in Bubble with its appearance; the filters stay readable', () => {
     localStorage.setItem('app-layout', 'insights');
+    localStorage.setItem('app-mode-insights', 'dark');
+    localStorage.setItem('app-mode-bubble', 'light');
+    localStorage.setItem('app-chrome-insights', 'dark');
     localStorage.setItem('accountFilters', JSON.stringify({ personId: 4, search: 'x', onlyWithNotes: true }));
     localStorage.setItem('globalFilters', JSON.stringify({ techsalesId: 4, search: 'x', onlyWithNotes: true }));
     runStorageMigrations();
-    expect(getLayout()).toBe('insights');
+    expect(localStorage.getItem('app-layout')).toBeNull();
+    expect(getMode()).toBe('dark');
+    expect(localStorage.getItem('app-mode-insights')).toBeNull();
+    expect(localStorage.getItem('app-chrome-insights')).toBeNull();
     expect(readStoredPersonIds(getJSON('accountFilters', {}))).toEqual([4]);
     expect(readStoredPersonIds(getJSON('globalFilters', {}))).toEqual([4]);
     expect(getJSON<{ search: string }>('accountFilters', { search: '' }).search).toBe('x');
   });
   it('a fresh profile starts with the defaults', () => {
     runStorageMigrations();
-    expect(getLayout()).toBe('bubble');
+    expect(getMode()).toBe('system');
     expect(initialSort(getString('notesSortOrder'))).toBe('created');
   });
 });

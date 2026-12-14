@@ -34,7 +34,7 @@ Archived and sensitive notes are never suggested, and a sensitive note gets no s
 
 ### Related notes in the notes list
 
-Under each card a quiet line names the closest linked note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain. In the *Insights* layout, linked notes are also grouped into one paper stack (feature flag **Related-note stacks**).
+Under each card a quiet line names the closest linked note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain.
 
 ### Stack notes by hand
 

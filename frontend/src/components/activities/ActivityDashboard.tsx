@@ -8,7 +8,6 @@ import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import { showUndoToast } from '../common/UndoToast';
 import { showToast } from '../common/Toast';
 import { useAgentDataChanged } from '../../utils/agent/dataChanged';
-import { useLayoutContext } from '../../contexts/LayoutContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   DndContext,
@@ -90,7 +89,6 @@ const UNASSIGNED_ID = -1;
 type OrderBy = 'position' | 'due_date' | 'created_at';
 
 function ActivityDashboard() {
-  const bubble = useLayoutContext().layout === 'bubble';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
@@ -699,19 +697,17 @@ function ActivityDashboard() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 act-head">
           <div className="flex items-center gap-3">
-            {bubble && <p className="act-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>}
+            <p className="act-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
             <h1 className="text-2xl font-semibold text-apple-gray-900">Activities</h1>
             <span className="px-2.5 py-1 rounded-full bg-apple-gray-200 text-apple-gray-700 text-xs font-medium">
               {shownLabel(filteredItems.length, actionItems.length)}
             </span>
           </div>
-          {bubble && (
-            <p className="act-sub basis-full order-last m-0">
-              {serverCounts
-                ? activitiesSubtitle(serverCounts, serverCounts.open_accounts)
-                : activitiesSubtitle({ open: openCount, overdue: 0, archived: 0 }, openAccounts)}
-            </p>
-          )}
+          <p className="act-sub basis-full order-last m-0">
+            {serverCounts
+              ? activitiesSubtitle(serverCounts, serverCounts.open_accounts)
+              : activitiesSubtitle({ open: openCount, overdue: 0, archived: 0 }, openAccounts)}
+          </p>
 
           <div className="flex items-center gap-2">
             <div className="inline-flex items-center gap-1 bg-apple-gray-100 rounded-lg p-1 act-seg">
@@ -733,12 +729,10 @@ function ActivityDashboard() {
               ))}
             </div>
 
-            {bubble && (
-              <button type="button" className="act-feed" onClick={() => setShowFeed((v) => !v)} aria-expanded={showFeed}>
-                <CalendarPlus className="w-4 h-4" />
-                Calendar feed
-              </button>
-            )}
+            <button type="button" className="act-feed" onClick={() => setShowFeed((v) => !v)} aria-expanded={showFeed}>
+              <CalendarPlus className="w-4 h-4" />
+              Calendar feed
+            </button>
             <button
               className={`p-2 rounded-lg transition-colors ${
                 maskAccountNames
@@ -761,7 +755,7 @@ function ActivityDashboard() {
           </div>
         </div>
 
-        {bubble && showFeed && (
+        {showFeed && (
           <div className="act-feed-box"><ActivityCalendarBox activityId={null} hasDueDate={false} feedOnly /></div>
         )}
 
@@ -904,7 +898,7 @@ function ActivityDashboard() {
             onArchive={handleArchive}
             accounts={accounts}
             maskAccountNames={maskAccountNames}
-            onAdd={bubble ? handleCreate : undefined}
+            onAdd={handleCreate}
             onPositionUpdate={async (id, position) => {
               await updateActionItemPosition(id, position);
             }}

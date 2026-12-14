@@ -7,7 +7,7 @@ A saved view is a named set of filters for the accounts list. Instead of choosin
 
 ## How to use it
 
-Open **Filters** in the dock (or the top bar in Insights). **Saved views** is below the switches.
+Open **Filters** in the dock. **Saved views** is below the switches.
 
 | You want to… | Do this |
 | --- | --- |

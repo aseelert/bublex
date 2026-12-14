@@ -6,7 +6,7 @@
  * Every row has a one-click fix in place (add a person to a note, fill a contact's title, link a note to an
  * opportunity, pick a pipeline stage, tick off an overdue activity, ...). A fixed row slides out and the
  * counts follow. "Ignore" hides a finding for good in this browser (`bxCleanupIgnored`); "Show ignored"
- * brings those back. Account names are masked like everywhere else. Works in every layout (see cleanup.css).
+ * brings those back. Account names are masked like everywhere else. Styles: cleanup.css.
  */
 import AiBubbles from '../common/AiBubbles';
 import { useCallback, useEffect, useMemo, useState } from 'react';

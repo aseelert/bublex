@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Linkedin, MessageSquareText, FileText, Tag, Plus, RefreshCw, X } from 'lucide-react';
+import { MessageSquareText, FileText, Tag, Plus, RefreshCw, X } from 'lucide-react';
 import type { AISettings, OutreachPrompt, LinkedInOutreachTemplate } from '../../../services/api';
 import { getAISettings, updateAISettings, critiquePrompt } from '../../../services/api';
 import { PromptCard } from './PromptCard';
 import { SectionHeader } from './SectionHeader';
-import { useLayoutContext } from '../../../contexts/LayoutContext';
 import { confirmDialog } from '../../common/confirmDialog';
 
 const PROMPT_DESCRIPTION =
@@ -52,7 +51,6 @@ const NEW_ITEM: Record<ListField, { name: string; text: string }> = {
 };
 
 export function LinkedInSection() {
-  const bubble = useLayoutContext().layout === 'bubble';
   // Local drafts + last-saved server copy per list (saving one card must not
   // persist unsaved edits of another).
   const [drafts, setDrafts] = useState<Record<ListField, Item[]> | null>(null);
@@ -170,21 +168,21 @@ export function LinkedInSection() {
     const items = drafts?.[field] ?? [];
     const isPrompt = field === 'linkedin_outreach_prompts';
     return (
-      <div className={`bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5 ${bubble ? 'bz-card bz-li-card' : ''}`}>
-        <div className={`flex items-center justify-between mb-3 ${bubble ? 'bz-card-h' : ''}`}>
+      <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5 bz-card bz-li-card">
+        <div className="flex items-center justify-between mb-3 bz-card-h">
           <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2">
             {icon} {title}
-            <span className={`text-[11px] font-semibold rounded-full px-1.5 py-px bg-apple-gray-100 text-apple-gray-600 ${bubble ? 'bz-cnt' : ''}`}>{items.length}</span>
+            <span className="text-[11px] font-semibold rounded-full px-1.5 py-px bg-apple-gray-100 text-apple-gray-600 bz-cnt">{items.length}</span>
           </h3>
           <button
             onClick={() => handleAdd(field)}
             disabled={!drafts}
-            className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-apple-gray-600 bg-apple-gray-50 border border-apple-gray-200 rounded-lg hover:bg-apple-gray-100 disabled:opacity-50 transition-colors ${bubble ? 'bz-pill' : ''}`}
+            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-apple-gray-600 bg-apple-gray-50 border border-apple-gray-200 rounded-lg hover:bg-apple-gray-100 disabled:opacity-50 transition-colors bz-pill"
           >
-            <Plus className="w-3.5 h-3.5" /> {bubble ? 'New' : 'Add'}
+            <Plus className="w-3.5 h-3.5" /> New
           </button>
         </div>
-        {bubble && <p className="bz-sub">{description.split('. ')[0].replace(/\.$/, '')}.</p>}
+        <p className="bz-sub">{description.split('. ')[0].replace(/\.$/, '')}.</p>
         {items.length === 0 ? (
           <p className="text-sm text-apple-gray-500">None yet — click Add.</p>
         ) : (
@@ -221,29 +219,16 @@ export function LinkedInSection() {
   };
 
   return (
-    <div className={`space-y-5 ${bubble ? 'bz-linkedin' : ''}`}>
-      {bubble ? (
-        <SectionHeader
-          title="LinkedIn outreach"
-          description="Prompts, templates and product tags used by the LinkedIn outreach page to generate outreach messages with your local model."
-          badge={drafts ? (
-            <span className="bz-status">
-              ● {drafts.linkedin_outreach_prompts.length} prompts · {drafts.linkedin_outreach_templates.length} templates · {drafts.linkedin_outreach_products.length} products
-            </span>
-          ) : undefined}
-        />
-      ) : (
-        <>
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl font-semibold text-apple-gray-900 flex items-center gap-2">
-              <Linkedin className="w-5 h-5 text-apple-gray-500" /> LinkedIn Outreach
-            </h2>
-          </div>
-          <p className="text-sm text-apple-gray-600 -mt-2">
-            Prompts, templates and product tags used by the LinkedIn outreach page to generate outreach messages with your local model.
-          </p>
-        </>
-      )}
+    <div className="space-y-5 bz-linkedin">
+      <SectionHeader
+        title="LinkedIn outreach"
+        description="Prompts, templates and product tags used by the LinkedIn outreach page to generate outreach messages with your local model."
+        badge={drafts ? (
+          <span className="bz-status">
+            ● {drafts.linkedin_outreach_prompts.length} prompts · {drafts.linkedin_outreach_templates.length} templates · {drafts.linkedin_outreach_products.length} products
+          </span>
+        ) : undefined}
+      />
 
       {error && (
         <div role="alert" className="flex items-center gap-2 text-sm text-error bg-error-light border border-error rounded-lg px-3 py-2">

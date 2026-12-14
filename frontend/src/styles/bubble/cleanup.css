@@ -1,5 +1,5 @@
 /* Clean-up page (/cleanup, components/cleanup/CleanupPage.tsx).
-   Base rules work in every layout (Insights: white cards); the Bubble block restyles them with the
+   Base rules use the --color-* tokens; the Bubble block restyles them with the
    pastel severity tiles of the mockup. Dark mode follows the --bx-* tokens. */
 
 .cu-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 14px}

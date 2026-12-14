@@ -34,7 +34,7 @@ interface Props { onClose: () => void }
 export default function CommandPalette({ onClose }: Props) {
   const navigate = useNavigate();
   const flag = useFeatureFlags();
-  const { layout, setLayout, toggleMode, resolvedMode } = useLayoutContext();
+  const { toggleMode, resolvedMode } = useLayoutContext();
   const masked = useAccountMask();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -93,7 +93,6 @@ export default function CommandPalette({ onClose }: Props) {
     { key: 'a:new-note', kind: 'action', title: 'New note', subtitle: 'Choose the account first', keywords: 'create write add', run: () => { setPick('note'); setQuery(''); setActive(0); inputRef.current?.focus(); } },
     { key: 'a:new-activity', kind: 'action', title: 'New activity', subtitle: 'Choose the account first', keywords: 'task todo create add action item', run: () => { setPick('activity'); setQuery(''); setActive(0); inputRef.current?.focus(); } },
     { key: 'a:mode', kind: 'action', title: resolvedMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', keywords: 'theme appearance dark light night', run: () => { toggleMode(); onClose(); } },
-    { key: 'a:layout', kind: 'action', title: layout === 'bubble' ? 'Switch to the Insights layout' : 'Switch to the Bubble layout', keywords: 'layout view workspace', run: () => { setLayout(layout === 'bubble' ? 'insights' : 'bubble'); onClose(); } },
     { key: 'a:shortcuts', kind: 'action', title: 'Show keyboard shortcuts', keywords: 'help keys hotkeys cheat sheet', hint: '?', run: () => { onClose(); window.dispatchEvent(new CustomEvent('bublex:show-shortcuts')); } },
   ];
   const pages: Array<[string, string, string, boolean?]> = [

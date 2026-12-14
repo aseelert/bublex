@@ -1,6 +1,6 @@
 # Home and workspace
 
-Bublex opens on **Home**, a board that shows what needs you today and lets you capture something new in one click. From there the **dock** on the left takes you to every page. You can choose between two layouts, **Bubble** (the default) and **Insights**, and give each its own light or dark look.
+Bublex opens on **Home**, a board that shows what needs you today and lets you capture something new in one click. From there the **dock** on the left takes you to every page. You can give it a light or dark look.
 
 ![Home: today at a glance, capture tiles and the account bubbles](../assets/screenshots/home.png)
 *Home with the example data: Today's counts, quick capture, your accounts as bubbles and the open pipeline.*
@@ -59,7 +59,7 @@ A card with a filter shows it in a small label at its bottom right, so a filtere
 
 ### The dock
 
-In the Bubble layout a slim column of round buttons on the left replaces the top bar. From top to bottom: Home, Notes, Today, Activities, Opportunities, Search, Manager report and the optional pages (Wiki, PreSales Loop, LinkedIn), then **Filters**, the **bell**, the layout switcher with light and dark, **Settings** and the version. Hover a button to see its name; popups open next to the dock.
+A slim column of round buttons on the left is the dock. From top to bottom: Home, Notes, Today, Activities, Opportunities, Search, Manager report and the optional pages (Wiki, PreSales Loop, LinkedIn), then **Filters**, the **bell**, the light/dark button, **Settings** and the version. Hover a button to see its name; popups open next to the dock.
 
 - Badges show counts: overdue activities, opportunities not checked for a while, notifications.
 - While notes are being indexed, a re-embed runs or the local model is busy, a round button with rising bubbles appears above Filters, with a short line such as *Indexing · 12 notes*. Point at it for details, click it for Settings → AI.
@@ -72,28 +72,19 @@ In the Bubble layout a slim column of round buttons on the left replaces the top
 **Notes** in the dock opens the workspace: your accounts, the notes of the selected account, and the open note with its context. How to write notes is explained in [Writing notes](notes-editor.md); the coloured tiles next to a note in [Note context panel](insights-rail.md); the round buttons next to the account name in [Account page](account-page.md#the-account-panel-next-to-a-note).
 
 ![Notes workspace in dark mode](../assets/screenshots/home-notes-dark.png)
-*The notes workspace in the Bubble layout, dark mode.*
+*The notes workspace in dark mode.*
 
-### Choose a layout
+### One layout: Bubble
 
-Switch the layout with the layout button in the dock (or the top bar), or in **Settings → Appearance**. Your choice is remembered. A layout never changes your data or which functions you have; it only changes how the pages look.
+Bublex has one layout, **Bubble**: rounded panels, the dock on the left, the note's context as coloured tiles, and the Home board. While you wait for the AI or a page to load, small bubbles flow instead of a spinner.
 
-| Layout | Best for |
-| --- | --- |
-| **Bubble** (default) | A soft, visual workspace: rounded panels, the dock on the left, the note's context as coloured tiles, and the Home board. While you wait for the AI or a page to load, small bubbles flow instead of a spinner. |
-| **Insights** | The classic workspace: three columns, a top bar and the collapsible context rail on the right. It has the same AI features, including the assistant and the model choice per feature. |
-
-![Insights layout: the classic workspace with a top bar](../assets/screenshots/layout-insights.png)
-*The Insights layout with its top bar and context rail.*
-
-![Insights layout: account page](../assets/screenshots/layout-insights-account.png)
-*An account page in the Insights layout.*
+Older versions also offered an *Insights* layout with a top bar. It is gone. If you used it, Bublex opens in Bubble the next time and keeps your light or dark choice. Your data, filters and settings stay as they were.
 
 ### Command palette and keyboard shortcuts
 
 Press `Cmd+K` (Mac) or `Ctrl+K` (Windows, Linux) on any page to open the **command palette**. It is one search box for everything:
 
-1. Type a few letters. The list shows matching accounts, activities, notes (found by words) and pages, and actions such as **New note**, **New activity**, **Switch to dark mode** and **Switch to the Insights / Bubble layout**. Letters only have to appear in order, so `blf` finds *Bluefield Energy*.
+1. Type a few letters. The list shows matching accounts, activities, notes (found by words) and pages, and actions such as **New note**, **New activity**, and **Switch to dark mode**. Letters only have to appear in order, so `blf` finds *Bluefield Energy*.
 2. Move with `Up` / `Down`, press `Enter` to open or run the entry, `Esc` to close. With an empty box the palette starts with your **Recent** items.
 3. **New note** and **New activity** ask for the account first (`Backspace` in the empty box goes back).
 
@@ -113,24 +104,19 @@ The list keys only work while the list has the focus (click a card or `Tab` into
 
 ### Light, dark or system
 
-Each layout remembers its own look, so you can run Bubble light and Insights dark.
-
 | Setting | Meaning |
 | --- | --- |
 | **Light** | The classic light look. |
 | **Dark** | A dark palette across the whole app. |
 | **System** | The default on first start: follows your operating system and switches when it does. Once you flip the button or pick Light or Dark, that choice is remembered. |
 
-Change it with the sun/moon button next to the layout switcher (flips the current layout), in the layout menu, or in **Settings → Appearance**, which has one card per layout with a preview. In light mode, Insights also lets you choose a **dark** or **white** side rail and top bar.
+Change it with the sun/moon button in the dock (flips between light and dark) or in **Settings → Appearance**, which shows a preview and also offers **System**.
 
-![Appearance: layout, light or dark mode, privacy options](../assets/screenshots/settings-appearance.png)
+![Appearance: light, dark or system](../assets/screenshots/settings-appearance.png)
 *Settings → Appearance.*
 
 ![Home in dark mode](../assets/screenshots/home-dark.png)
-*Home in the Bubble layout, dark mode.*
-
-![Insights layout in dark mode](../assets/screenshots/layout-insights-dark.png)
-*The Insights layout in dark mode.*
+*Home in dark mode.*
 
 ### Remember open pages
 
@@ -143,19 +129,18 @@ Pages you opened stay as you left them while you work elsewhere. Click a dock ic
 ## Good to know
 
 - Keyboard: the first Tab stop is **Skip to main content**. The dock is a single Tab stop; move inside it with the arrow keys (Home and End jump to the first and last button). Notes, accounts, activities and opportunities in the lists open with Enter or Space. Controls that normally show on hover (remove, fold, drag) also show when they have focus, and always on touch screens. Dialogs keep Tab inside and return focus to the button that opened them.
-- Every dropdown in the Bubble layout opens the app's own rounded menu, with a search field when the list is long and full keyboard support (arrow keys, Enter, Esc).
-- Switching layouts keeps your selection, filters and edits: both layouts use the same data.
-- Attachments open in an in-app preview (image, PDF or extracted text) in both layouts.
+- Every dropdown opens the app's own rounded menu, with a search field when the list is long and full keyboard support (arrow keys, Enter, Esc).
+- Attachments open in an in-app preview (image, PDF or extracted text).
 - The app shows the credit "Made by Alexander Seelert" with the version. In Bubble it is a small pill at the top right; in the notes workspace it is the round avatar at the bottom of the dock. Click the version to open Settings → Admin.
 - Turn off *Remember open pages* in **Settings → Admin → Features** if you want every page to start fresh.
 
 ## For API and MCP users
 
-The command palette uses the existing search, account and activity endpoints; shortcuts are a browser feature with no API or MCP tool. Layouts and appearance are browser settings; there is no API or MCP tool for them. The feature flag **Remember open pages** (`page_tabs`) is on by default.
+The command palette uses the existing search, account and activity endpoints; shortcuts are a browser feature with no API or MCP tool. The appearance is a browser setting; there is no API or MCP tool for them. The feature flag **Remember open pages** (`page_tabs`) is on by default.
 
 
 ## Names next to the dock icons
 
-In the Bubble layout the dock on the left can show the name of every page next to its icon. Click the panel button at the bottom of the dock (**Show labels** / **Hide labels**). Your choice is remembered. Until you choose, the names show by themselves when the window is at least 1600 pixels wide.
+The dock on the left can show the name of every page next to its icon. Click the panel button at the bottom of the dock (**Show labels** / **Hide labels**). Your choice is remembered. Until you choose, the names show by themselves when the window is at least 1600 pixels wide.
 
 A small dot under a dock icon means the page is kept open and returns as you left it (see *Remember open pages* in Settings, Admin). The red dot on your initials means a new version is available. Hover the dot to read this.

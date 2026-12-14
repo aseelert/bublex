@@ -104,10 +104,6 @@ export default function ManagerReportPage() {
     <div className="mr-page h-screen flex flex-col bg-apple-gray-50">
       {/* Top Navigation */}
       <TopNav
-        currentFilters={{
-          accountCount: 0,
-          filteredAccountCount: 0,
-        }}
         filters={{
           personIds: [],
           search: '',

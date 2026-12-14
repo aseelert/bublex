@@ -13,7 +13,6 @@ import {
 } from '../../services/api';
 import type { OpportunityOutcome, OpportunityStage } from '../../types';
 import { DEFAULT_CURRENCY, OUTCOMES, STAGES, daysSince, formatMoney, statusLabel, todayIso } from '../../utils/opportunity/pipeline';
-import { useLayoutContext } from '../../contexts/LayoutContext';
 import type { Note } from '../../types';
 import TopNav from '../common/TopNav';
 import { showToast } from '../common/Toast';
@@ -65,16 +64,15 @@ export default function OpportunityPage({ embedded = false, opportunityId, onClo
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reload, setReload] = useState(0);
-  const bubble = useLayoutContext().layout === 'bubble';
   const [oppNotes, setOppNotes] = useState<Note[]>([]);
   const noteKey = (opp?.note_ids ?? []).join(',');
   useEffect(() => {
-    if (!bubble || !noteKey) { setOppNotes([]); return; }
+    if (!noteKey) { setOppNotes([]); return; }
     let cancelled = false;
     Promise.all(noteKey.split(',').slice(0, 20).map((nid) => getNote(Number(nid)).catch(() => null)))
       .then((list) => { if (!cancelled) setOppNotes(list.filter((n): n is Note => !!n)); });
     return () => { cancelled = true; };
-  }, [bubble, noteKey]);
+  }, [noteKey]);
 
   const apply = useCallback((o: Opportunity) => {
     setOpp(o);
@@ -186,11 +184,9 @@ export default function OpportunityPage({ embedded = false, opportunityId, onClo
           </div>
         ) : (
           <div className="opp-backrow">
-            {bubble && (
-              <Link to="/opportunities" className="opp-btn opp-back" aria-label="Back to the Opportunities page">
-                <ArrowLeft className="w-4 h-4" /> Opportunities
-              </Link>
-            )}
+            <Link to="/opportunities" className="opp-btn opp-back" aria-label="Back to the Opportunities page">
+              <ArrowLeft className="w-4 h-4" /> Opportunities
+            </Link>
             <nav className="flex items-center gap-1.5 text-sm text-apple-gray-500" aria-label="Breadcrumb">
               <Link to="/opportunities" className="hover:text-primary">Opportunities</Link>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -215,12 +211,10 @@ export default function OpportunityPage({ embedded = false, opportunityId, onClo
             <a href={opp.link} target="_blank" rel="noreferrer" className={buttonPrimary}>
               <ExternalLink className="w-4 h-4" /> {opp.is_salesforce ? 'Open in Salesforce' : 'Open link'}
             </a>
-            {bubble && (
-              <button type="button" onClick={() => save({ last_checked: todayIso() })} disabled={saving || draft.last_checked === todayIso()}
-                title="Set last checked to today and save" className="bx-checked inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium disabled:opacity-60">
-                <Check className="w-4 h-4" /> {draft.last_checked === todayIso() ? 'Checked today' : 'Mark checked today'}
-              </button>
-            )}
+            <button type="button" onClick={() => save({ last_checked: todayIso() })} disabled={saving || draft.last_checked === todayIso()}
+              title="Set last checked to today and save" className="bx-checked inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium disabled:opacity-60">
+              <Check className="w-4 h-4" /> {draft.last_checked === todayIso() ? 'Checked today' : 'Mark checked today'}
+            </button>
           </div>
         </section>
 
@@ -247,25 +241,23 @@ export default function OpportunityPage({ embedded = false, opportunityId, onClo
           </div>
         </section>
 
-        {bubble && (
-          <section className="bx-acard bx-oppnotes" aria-label="Notes that mention it">
-            <header className="bx-acard-h flex items-center gap-2.5 px-5 py-3.5"><h2>Notes that mention it</h2><span>{opp.note_ids.length}</span></header>
-            <div className="bx-acard-b">
-              {oppNotes.length === 0 ? <p className="text-sm text-apple-gray-500">No note is linked to this opportunity yet.</p> : (
-                <ul className="bx-oppnote-list">
-                  {oppNotes.map((n) => (
-                    <li key={n.id}>
-                      <Link to={`/?account=${opp.account_id}&note=${n.id}`}>
-                        <span className="bx-oppnote-ic">{n.is_sensitive ? <Lock className="w-4 h-4" /> : <FileText className="w-4 h-4" />}</span>
-                        <span className="min-w-0"><b>{n.title}</b><small>{(n.created_at ?? '').slice(0, 10)}{n.is_sensitive ? ' · sensitive' : ''}</small></span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
-        )}
+        <section className="bx-acard bx-oppnotes" aria-label="Notes that mention it">
+          <header className="bx-acard-h flex items-center gap-2.5 px-5 py-3.5"><h2>Notes that mention it</h2><span>{opp.note_ids.length}</span></header>
+          <div className="bx-acard-b">
+            {oppNotes.length === 0 ? <p className="text-sm text-apple-gray-500">No note is linked to this opportunity yet.</p> : (
+              <ul className="bx-oppnote-list">
+                {oppNotes.map((n) => (
+                  <li key={n.id}>
+                    <Link to={`/?account=${opp.account_id}&note=${n.id}`}>
+                      <span className="bx-oppnote-ic">{n.is_sensitive ? <Lock className="w-4 h-4" /> : <FileText className="w-4 h-4" />}</span>
+                      <span className="min-w-0"><b>{n.title}</b><small>{(n.created_at ?? '').slice(0, 10)}{n.is_sensitive ? ' · sensitive' : ''}</small></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
 
         <Card title="Details" icon={<FileText className="w-5 h-5" />}>
           <div className="space-y-4">

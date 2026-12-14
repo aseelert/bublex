@@ -44,7 +44,7 @@ FEATURES: List[Feature] = [
     Feature(
         key="related_note_stacks",
         label="Related-note stacks",
-        description="Group linked notes in the notes list as a stack that opens into a lineage thread.",
+        description="Note stacks over MCP (bublex_stack_note, bublex_unstack_note). Stacks in the notes list work without it.",
         issue="#2",
     ),
     Feature(

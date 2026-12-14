@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, RefreshCw, Check, X, RotateCcw, Save, Download, Trash2, Sparkles,
-  ChevronDown, Search, Server, Cpu, MessageSquareText, Wifi, WifiOff, HardDrive, Pencil, Plus,
+  ChevronDown, Search, Server, MessageSquareText, HardDrive, Pencil, Plus,
 } from 'lucide-react';
 import type { OllamaConnectionStatus, RecommendedModel, AISettings } from '../../../services/api';
 import {
@@ -28,7 +28,6 @@ import { FeatureModelsCard } from './FeatureModelsCard';
 import { AgentProvidersCard } from './AgentProvidersCard';
 import SmartTextarea from '../../common/SmartTextarea';
 import { sameModel } from '../../../utils/models';
-import { useLayoutContext } from '../../../contexts/LayoutContext';
 import BxSelect from '../../common/BxSelect';
 
 interface AISettingsSectionProps {
@@ -170,7 +169,6 @@ export function AISettingsSection({
   autoSaveStatus,
   onOpenAdmin,
 }: AISettingsSectionProps) {
-  const bubble = useLayoutContext().layout === 'bubble';
   const [tab, setTab] = useState<Tab>('connection');
   const [customModelName, setCustomModelName] = useState('');
 
@@ -438,25 +436,15 @@ export function AISettingsSection({
   );
 
   return (
-    <div className={`space-y-5 ${bubble ? 'bz-ai' : ''}`}>
+    <div className="space-y-5 bz-ai">
       <SectionHeader
-        title={bubble ? 'AI & prompts' : 'AI / Ollama'}
-        description={bubble ? 'Everything runs on your Mac through Ollama.' : 'Connect Ollama, choose the models and manage the prompts behind every AI feature.'}
-        badge={bubble ? (
+        title="AI & prompts"
+        description="Everything runs on your Mac through Ollama."
+        badge={
           <span className={`bz-status ${connected ? '' : 'bz-status-off'}`} title={connected ? `${modelCount} model${modelCount === 1 ? '' : 's'} available` : 'Ollama not reachable'}>
             ● {connected ? 'Ollama connected' : 'Ollama disconnected'}
           </span>
-        ) : (
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-              connected ? 'bg-success-light text-success' : 'bg-error-light text-error'
-            }`}
-            title={connected ? `${modelCount} model${modelCount === 1 ? '' : 's'} available` : 'Ollama not reachable'}
-          >
-            {connected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-            {connected ? `Connected · ${modelCount} model${modelCount === 1 ? '' : 's'}` : 'Disconnected'}
-          </span>
-        )}
+        }
         actions={
           autoSaveStatus === 'saving' ? (
             <span className="flex items-center gap-1 text-sm text-apple-gray-500"><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving…</span>
@@ -482,88 +470,35 @@ export function AISettingsSection({
       {/* ── TAB: Connection & Models ─────────────────────────────── */}
       {tab === 'connection' && (
         <div className="space-y-5">
-          {bubble && (
-            <div className="bz-ai-board">
-              <div className="bz-card bz-ai-models">
-                <div className="bz-card-h"><h3>Models</h3></div>
-                <div className="bz-srow bz-srow-col">
-                  <div className="bz-tx"><b>Ollama address</b><small>{connected ? `Connected, ${modelCount} model${modelCount === 1 ? '' : 's'} available` : 'Not reachable: start Ollama, then Test'}</small></div>
-                  <div className="bz-ctl">
-                    <input
-                      type="text"
-                      value={ollamaUrl}
-                      onChange={(e) => setOllamaUrl(e.target.value)}
-                      aria-label="Ollama base URL"
-                      placeholder="http://localhost:11434"
-                    />
-                    <button type="button" onClick={onTestConnection} disabled={testing} className="bz-pill">
-                      <RefreshCw className={`w-3.5 h-3.5 ${testing ? 'animate-spin' : ''}`} /> Test
-                    </button>
-                  </div>
-                </div>
-                <div className="bz-srow">
-                  <div className="bz-tx"><b>Chat model</b><small>Summaries, rewrite, titles, reports and chat</small></div>
-                  <div className="bz-ctl bz-ctl-model"><ModelSelect value={chatModel} onChange={setChatModel} installed={installedModels} /></div>
-                </div>
-                <div className="bz-srow">
-                  <div className="bz-tx"><b>Embedding model</b><small>Search and related notes</small></div>
-                  <div className="bz-ctl bz-ctl-model"><ModelSelect value={embeddingModel} onChange={setEmbeddingModel} installed={installedModels} /></div>
+          <div className="bz-ai-board">
+            <div className="bz-card bz-ai-models">
+              <div className="bz-card-h"><h3>Models</h3></div>
+              <div className="bz-srow bz-srow-col">
+                <div className="bz-tx"><b>Ollama address</b><small>{connected ? `Connected, ${modelCount} model${modelCount === 1 ? '' : 's'} available` : 'Not reachable: start Ollama, then Test'}</small></div>
+                <div className="bz-ctl">
+                  <input
+                    type="text"
+                    value={ollamaUrl}
+                    onChange={(e) => setOllamaUrl(e.target.value)}
+                    aria-label="Ollama base URL"
+                    placeholder="http://localhost:11434"
+                  />
+                  <button type="button" onClick={onTestConnection} disabled={testing} className="bz-pill">
+                    <RefreshCw className={`w-3.5 h-3.5 ${testing ? 'animate-spin' : ''}`} /> Test
+                  </button>
                 </div>
               </div>
-              {libraryCard}
+              <div className="bz-srow">
+                <div className="bz-tx"><b>Chat model</b><small>Summaries, rewrite, titles, reports and chat</small></div>
+                <div className="bz-ctl bz-ctl-model"><ModelSelect value={chatModel} onChange={setChatModel} installed={installedModels} /></div>
+              </div>
+              <div className="bz-srow">
+                <div className="bz-tx"><b>Embedding model</b><small>Search and related notes</small></div>
+                <div className="bz-ctl bz-ctl-model"><ModelSelect value={embeddingModel} onChange={setEmbeddingModel} installed={installedModels} /></div>
+              </div>
             </div>
-          )}
-          {!bubble && (<>
-          {/* Connection */}
-          <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-            <h3 className="text-base font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
-              <Wifi className="w-4 h-4 text-apple-gray-400" /> Ollama Connection
-            </h3>
-            <label className="block text-sm font-medium text-apple-gray-700 mb-1">Base URL</label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={ollamaUrl}
-                onChange={(e) => setOllamaUrl(e.target.value)}
-                className="flex-1 px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
-                placeholder="http://localhost:11434"
-              />
-              <button
-                onClick={onTestConnection}
-                disabled={testing}
-                className="px-4 py-2 text-sm font-medium bg-apple-gray-100 text-apple-gray-700 rounded-lg hover:bg-apple-gray-200 transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
-              >
-                {testing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                Test
-              </button>
-            </div>
-            <div className="mt-3 flex items-center gap-2 text-sm">
-              {connected ? (
-                <span className="flex items-center gap-1.5 text-success"><Check className="w-4 h-4" /> Connected — {modelCount} model{modelCount === 1 ? '' : 's'} available</span>
-              ) : (
-                <span className="flex items-center gap-1.5 text-error"><X className="w-4 h-4" /> Disconnected — start Ollama, then Test</span>
-              )}
-            </div>
+            {libraryCard}
           </div>
-
-          {/* Model Selection */}
-          <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-            <h3 className="text-base font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-apple-gray-400" /> Model Selection
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-apple-gray-700 mb-1">Chat Model</label>
-                <ModelSelect value={chatModel} onChange={setChatModel} installed={installedModels} />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-apple-gray-700 mb-1">Embedding Model</label>
-                <ModelSelect value={embeddingModel} onChange={setEmbeddingModel} installed={installedModels} />
-              </div>
-            </div>
-          </div>
-
-          </>)}
 
           <AgentProvidersCard />
 

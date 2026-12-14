@@ -5,8 +5,7 @@ import TopNav from './common/TopNav';
 import { NoteEditor } from './common/lazyModals';
 import { useHotkey } from '../hooks/useHotkeys';
 import AccountBubbler from './ai/AccountBubbler';
-import LayoutRenderer from './layouts/LayoutRenderer';
-import { useLayoutContext } from '../contexts/LayoutContext';
+import BubbleLayout from './layouts/BubbleLayout';
 import type { Account, Note, Person } from '../types';
 import { readStoredPersonIds, selectionText, type PickerPerson } from '../utils/personPicker';
 import { useAccountMask } from '../utils/account/accountMask';
@@ -21,7 +20,6 @@ function MainPage() {
   const setSearchParamsRef = useRef(setSearchParams);
   setSearchParamsRef.current = setSearchParams;
   const navigate = useNavigate();
-  const { layout } = useLayoutContext();
   
   // URL state management
   const accountIdParam = searchParams.get('account');
@@ -407,8 +405,7 @@ function MainPage() {
 
   // Navigate to the Activities dashboard and open an activity editor. When a
   // note/account is in context, include return-nav params so the editor can
-  // navigate back to this note on close. Shared by the content panel and the
-  // (Wide layout) standalone Insights rail.
+  // navigate back to this note on close.
   const handleNavigateToActivity = (activityId: number) => {
     const returnParams =
       selectedNoteId && selectedAccountId
@@ -428,24 +425,12 @@ function MainPage() {
   return (
     <div className="h-screen flex flex-col bg-apple-gray-50 overflow-hidden">
       <TopNav
-        currentFilters={{
-          personName: currentPersonName,
-          personNames: currentPersonNames,
-          personAccountCount: filteredPersonAccountCount,
-          search: filters.search || undefined,
-          onlyWithNotes: filters.onlyWithNotes || undefined,
-          accountCount: totalAccountCount,
-          filteredAccountCount: filteredAccountCount,
-        }}
         filters={filters}
         onFiltersChange={setFilters}
       />
       
-      {/* Workspace — the panels below are arranged by the selected layout
-          (Standard / Focus / Wide / Compact). All layouts receive identical
-          props, so selection/filters/state are preserved across a switch. */}
-      <LayoutRenderer
-        layout={layout}
+      {/* Workspace — the Bubble layout arranges the panels below. */}
+      <BubbleLayout
         accountsSidebar={{
           selectedAccountId,
           onAccountSelect: handleAccountSelect,
@@ -517,15 +502,6 @@ function MainPage() {
               }
             : null
         }
-        rail={{
-          note: selectedNote,
-          opportunities: selectedAccount?.salesforce_opportunities || [],
-          onNavigateToActivity: handleNavigateToActivity,
-          onNoteUpdate: (updatedNote) => {
-            setSelectedNote(updatedNote);
-            setRefreshNotesList(prev => prev + 1);
-          },
-        }}
       />
 
       {/* Modals/Overlays */}

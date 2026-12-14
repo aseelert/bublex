@@ -1,9 +1,9 @@
 # Note context panel
 
-Next to the open note, Bublex shows everything that belongs to it: its AI summary, action items, related notes, people, links, tags and files. In the Bubble layout these are coloured **tiles**; in the Insights layout they form the **rail** on the right. Most of it can be changed right there, so you rarely need to open the editor just to add a contact or a tag.
+Next to the open note, Bublex shows everything that belongs to it: its AI summary, action items, related notes, people, links, tags and files. They are coloured **tiles** on the right. Most of it can be changed right there, so you rarely need to open the editor just to add a contact or a tag.
 
 ![Notes workspace: accounts, notes, the open note and its context](../assets/screenshots/home-notes.png)
-*The context tiles next to a note in the Bubble layout.*
+*The context tiles next to a note.*
 
 ## How to use it
 
@@ -46,7 +46,6 @@ The new person is created, added to the account and assigned to the note in one 
 - A note-type badge at the top shows the meeting type.
 - Customer contacts show clickable e-mail and phone links.
 - Link titles are shortened to one line; point at one to see the full title and address.
-- In the Insights layout the same boxes appear as an accordion in the rail, with a chevron at the top to collapse the whole rail.
 
 ## For API and MCP users
 

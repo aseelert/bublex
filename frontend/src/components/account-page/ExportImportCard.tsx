@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { PackageOpen } from 'lucide-react';
 import type { Account, AccountImportResult, ExportSection } from '../../types';
 import { ExportPanel, ImportPanel, useAccountExportEnabled } from '../account-export';
-import { Card, Segmented, isBubbleLayout } from './ui';
+import { Card, Segmented } from './ui';
 
 interface ExportImportCardProps {
   account: Account;
@@ -16,9 +16,8 @@ interface ExportImportCardProps {
 export default function ExportImportCard({ account, accounts, counts, onImported }: ExportImportCardProps) {
   const enabled = useAccountExportEnabled();
   const [tab, setTab] = useState<'export' | 'import'>('export');
-  // Bubble: collapsed until opened (by the header pills or the button)
-  const collapsible = isBubbleLayout();
-  const [open, setOpen] = useState(!collapsible);
+  // Collapsed until opened (by the header pills or the button)
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const h = (e: Event) => { setTab((e as CustomEvent<'export' | 'import'>).detail); setOpen(true); };
     window.addEventListener('bx-export-tab', h);
@@ -31,7 +30,7 @@ export default function ExportImportCard({ account, accounts, counts, onImported
       id="export-import"
       title="Export & import"
       icon={<PackageOpen className="w-5 h-5" />}
-      className={collapsible && !open ? 'bx-collapsed' : ''}
+      className={open ? '' : 'bx-collapsed'}
       action={
         <>
           {open && (
@@ -44,11 +43,9 @@ export default function ExportImportCard({ account, accounts, counts, onImported
               ]}
             />
           )}
-          {collapsible && (
-            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="export-import-body" className="bx-showall-btn">
-              {open ? 'Hide' : 'Show'}
-            </button>
-          )}
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="export-import-body" className="bx-showall-btn">
+            {open ? 'Hide' : 'Show'}
+          </button>
         </>
       }
     >

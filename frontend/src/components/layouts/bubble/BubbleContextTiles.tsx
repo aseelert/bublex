@@ -63,8 +63,8 @@ const LINK_TYPE_CLS: Record<string, string> = {
 /**
  * BubbleContextTiles: the note on the left and its context as one column of
  * coloured tiles on the right (AI summary, action items, related notes, team,
- * customers, links, tags + keywords, attachments). Every tile keeps the inline
- * "+ Add" / remove of the Insights rail (same APIs) and can be collapsed on its
+ * customers, links, tags + keywords, attachments). Every tile has an inline
+ * "+ Add" / remove and can be collapsed on its
  * own; the whole column collapses to an icon strip. Class names keep the
  * `bento-` prefix because the attachment preview is shared with other views.
  */
@@ -376,7 +376,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
     return highlights.filter(p => hay.indexOf((p.product_name || '').toLowerCase()) !== -1);
   }, [highlights, note.title, note.content]);
 
-  // ---- persistence (mirrors the Insights rail) ----
+  // ---- persistence ----
   const persist = async (patch: Parameters<typeof updateNote>[1]) => {
     setBusy(true);
     try { const u = await updateNote(note.id, patch); onNoteUpdate?.(u); }

@@ -30,8 +30,6 @@ interface Props {
   accountId: number;
   onOpenNote: (noteId: number) => void;
   onOpenSection?: (section: 'activities' | 'opportunities') => void;
-  /** Bubble look (lilac speech bubble); otherwise a plain bordered card. */
-  bubble: boolean;
 }
 
 /**
@@ -39,7 +37,7 @@ interface Props {
  * The last visit is kept in the browser (see accountVisits.ts) and is recorded after 30 s on the account, when
  * leaving it after that, or with "Got it".
  */
-export default function SinceLastVisitCard({ accountId, onOpenNote, onOpenSection, bubble }: Props) {
+export default function SinceLastVisitCard({ accountId, onOpenNote, onOpenSection }: Props) {
   const [data, setData] = useState<AccountChanges | null>(null);
   const [hidden, setHidden] = useState(false);
   const openedAt = useRef(Date.now());
@@ -75,7 +73,7 @@ export default function SinceLastVisitCard({ accountId, onOpenNote, onOpenSectio
   const more = data.total - shown.length;
 
   return (
-    <section className={bubble ? 'bx-since' : 'bx-since is-plain'} aria-label="Since your last visit" data-testid="since-last-visit">
+    <section className="bx-since" aria-label="Since your last visit" data-testid="since-last-visit">
       <header>
         <b>Since your last visit · {shortDate(data.since)}</b>
         <button type="button" className="bx-since-x" onClick={dismiss} title="Got it" aria-label="Dismiss"><X className="w-3.5 h-3.5" /></button>

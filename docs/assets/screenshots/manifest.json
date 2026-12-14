@@ -102,27 +102,6 @@
    "mode": "light"
   },
   {
-   "file": "layout-insights-account.png",
-   "title": "Insights layout: account page",
-   "doc": "docs/features/workspace-layouts.md",
-   "layout": "insights",
-   "mode": "light"
-  },
-  {
-   "file": "layout-insights-dark.png",
-   "title": "Insights layout in dark mode",
-   "doc": "docs/features/workspace-layouts.md",
-   "layout": "insights",
-   "mode": "dark"
-  },
-  {
-   "file": "layout-insights.png",
-   "title": "Insights layout: the classic workspace with a top bar",
-   "doc": "docs/features/workspace-layouts.md",
-   "layout": "insights",
-   "mode": "light"
-  },
-  {
    "file": "linkedin.png",
    "title": "LinkedIn outreach: contacts and message drafts per account",
    "doc": "docs/features/linkedin-outreach.md",
@@ -355,7 +334,7 @@
   },
   {
    "file": "settings-appearance.png",
-   "title": "Appearance: layout, light or dark mode, privacy options",
+   "title": "Appearance: light, dark or system",
    "doc": "docs/features/workspace-layouts.md",
    "layout": "bubble",
    "mode": "light"

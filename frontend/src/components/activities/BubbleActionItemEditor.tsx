@@ -7,7 +7,7 @@
  * wide writing area (status line, big title, description without a box) and a 320px rail with the fields
  * (account, status, due, owners, customer contacts, linked notes, archive, delete).
  *
- * It only draws. All state and behaviour stay in ActionItemEditor.tsx (the Insights layout keeps its own editor) and
+ * It only draws. All state and behaviour stay in ActionItemEditor.tsx and
  * arrive through the `s` prop. Styles: styles/bubble/editor.css (shared bxe-*) and styles/bubble/activity-editor.css (bxa-*).
  */
 import { useEffect, useRef, useState } from 'react';

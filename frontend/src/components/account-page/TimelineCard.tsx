@@ -108,7 +108,7 @@ export default function TimelineCard({ account, onOpenNote, onOpenSection }: Pro
       ) : error && items.length === 0 ? (
         <p className="py-6 text-center text-sm text-error-dark">Could not load the timeline.</p>
       ) : items.length === 0 ? (
-        <EmptyState icon={<History className="w-8 h-8" />} text={types.length ? 'Nothing of this kind yet' : 'Nothing has happened here yet'}
+        <EmptyState text={types.length ? 'Nothing of this kind yet' : 'Nothing has happened here yet'}
                     hint="Notes, activities, opportunities, files and LinkedIn messages show up here." />
       ) : (
         <>

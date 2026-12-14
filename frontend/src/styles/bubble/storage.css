@@ -1,4 +1,4 @@
-/* Storage card (Settings > Databases > SQLite). Works in Bubble and Insights; colours follow --bx-* with fallbacks. */
+/* Storage card (Settings > Databases > SQLite). Colours follow --bx-* with fallbacks. */
 .stg-card{background:var(--bx-card,#fff);color:var(--bx-ink,#17162A);border-radius:22px;padding:18px 22px 20px;box-shadow:0 1px 3px rgba(23,22,42,.08);min-width:0}
 .stg-card.stg-err{color:#b3261e}
 .stg-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:12px}

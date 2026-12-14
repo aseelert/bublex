@@ -1,9 +1,8 @@
 /**
- * BxSelect: a drop-in for <select> that, in the Bubble layout, opens the app's own menu instead of the operating
+ * BxSelect: a drop-in for <select> that opens the app's own menu instead of the operating
  * system's (rounded list, search when there are many options, check mark, arrow keys, Enter, Esc, type to jump).
  * Same props as <select>: `value`, `onChange(e)` (e.target.value is the picked value), `disabled`, `className`,
- * `aria-label`, `title`, and <option> / <optgroup> children. Outside the Bubble layout, and for `multiple`, it
- * renders the native select unchanged (also outside a LayoutProvider, for example in unit tests).
+ * `aria-label`, `title`, and <option> / <optgroup> children. For `multiple` it renders the native select unchanged.
  */
 import {
   Children, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState,
@@ -11,7 +10,6 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
-import { useOptionalLayout } from '../../contexts/LayoutContext';
 import { FLOATING_LAYER } from '../../utils/floatingLayer';
 
 export interface BxOption {
@@ -50,8 +48,7 @@ export function readOptions(children: ReactNode, group?: string): BxOption[] {
 type Props = SelectHTMLAttributes<HTMLSelectElement> & { children?: ReactNode; triggerIcon?: ReactNode };
 
 export default function BxSelect({ triggerIcon, ...props }: Props) {
-  const bubble = useOptionalLayout() === 'bubble';
-  if ((!bubble && !triggerIcon) || props.multiple) return <select {...props} />;
+  if (props.multiple) return <select {...props} />;
   return <BubbleMenuSelect {...props} triggerIcon={triggerIcon} />;
 }
 

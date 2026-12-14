@@ -17,8 +17,8 @@ import { getString, setString } from '../../utils/storage';
  * next to the dock. Accounts (collapsible, from AccountsSidebar), the notes of
  * the account, and the note with its context as one column of coloured tiles.
  * The tile column collapses to an icon strip (arrow in the breadcrumb row) and
- * each tile collapses on its own. Every panel is the real component, so all
- * functions of the Insights layout stay available.
+ * each tile collapses on its own. Every panel is the real component. Bubble is
+ * the only layout.
  */
 export default function BubbleLayout({ accountsSidebar, notesList, noteContent, accountPage }: LayoutProps) {
   const { note, account } = noteContent;
@@ -82,7 +82,7 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
           </div>
         ) : note && account ? (
           <>
-            <PanelErrorBoundary panel="insights rail" resetKey={String(note.id)}><BubbleContextTiles
+            <PanelErrorBoundary panel="context tiles" resetKey={String(note.id)}><BubbleContextTiles
               note={note}
               accountId={account.id}
               onNavigateToActivity={noteContent.onNavigateToActivity}
@@ -107,7 +107,6 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
                   </button>
                   <PanelErrorBoundary panel="note editor" resetKey={String(noteContent.note?.id ?? '')}><NoteContentPanel
                     {...noteContent}
-                    renderRail={false}
                     inlineSummary={sideCollapsed ? inlineSummary : null}
                   /></PanelErrorBoundary>
                 </div>

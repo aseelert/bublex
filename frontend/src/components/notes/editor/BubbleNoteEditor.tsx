@@ -7,7 +7,7 @@
  * Template / Cancel / Save on the right), a plain wide writing area and a 320px rail with the note fields.
  *
  * It only draws; all state and behaviour come from `useNoteEditorLogic` (NoteEditorLogic.ts) and the attachment
- * state of NoteEditor.tsx, so the Insights layout keeps its own editor untouched. Styles: styles/bubble/editor.css.
+ * state of NoteEditor.tsx. Styles: styles/bubble/editor.css.
  */
 import { useEffect, useRef, useState, type RefObject, type MutableRefObject } from 'react';
 import {

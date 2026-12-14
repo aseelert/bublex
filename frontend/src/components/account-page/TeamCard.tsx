@@ -51,7 +51,7 @@ export default function TeamCard({ account, allPersons, roles, onAccountChange, 
     const q = query.trim().toLowerCase();
     return q ? team.filter((p) => `${p.name} ${getRoleLabel(p)}`.toLowerCase().includes(q)) : team;
   }, [team, query]);
-  const paged = usePaged(filtered, firstPage(12), 20, query);
+  const paged = usePaged(filtered, firstPage(), 20, query);
 
   const setTeam = async (ids: number[]) => {
     const updated = await updateAccount(account.id, { assigned_person_ids: ids });
@@ -192,7 +192,7 @@ export default function TeamCard({ account, allPersons, roles, onAccountChange, 
       {team.length > SEARCH_FROM && <SearchField value={query} onChange={setQuery} placeholder={`Search ${team.length} people…`} className="mb-3" />}
 
       {team.length === 0 ? (
-        <EmptyState icon={<Users className="w-8 h-8" />} text="Nobody is on this account yet" hint="Use “Add person” to build the team." />
+        <EmptyState text="Nobody is on this account yet" hint="Use “Add person” to build the team." />
       ) : filtered.length === 0 ? (
         <p className="py-6 text-center text-sm text-apple-gray-500">No one matches “{query}”.</p>
       ) : (
@@ -246,7 +246,7 @@ export default function TeamCard({ account, allPersons, roles, onAccountChange, 
               </li>
             ))}
           </ul>
-          <ShowMore paged={paged} noun="more people" />
+          <ShowMore paged={paged} />
         </>
       )}
 

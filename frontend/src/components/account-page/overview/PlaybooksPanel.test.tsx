@@ -38,8 +38,13 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-async function runGreatDemo() {
+/** The playbooks live in their own tab of the intelligence hub. */
+async function openPlaybooksTab() {
   render(<MemoryRouter><AccountOverviewCard account={account} /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('tab', { name: /Playbooks/ }));
+}
+async function runGreatDemo() {
+  await openPlaybooksTab();
   fireEvent.click(await screen.findByRole('button', { name: /Great demo/ }));
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Run/ })); });
   await screen.findByText('Demo storyline for Kafka');
@@ -78,14 +83,14 @@ describe('PlaybooksPanel · Continue in chat', () => {
 
   it('Suggest next actions asks the chat and scrolls to it', async () => {
     render(<MemoryRouter><AccountOverviewCard account={account} /></MemoryRouter>);
-    await screen.findByText(/entries in the last 90 days/);
+    await screen.findByText(/in 90 days/);
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Suggest next actions/ })); });
     expect(askAccount).toHaveBeenCalledWith(1, expect.stringMatching(/next best actions for Acme/), []);
     expect(scrollIntoView).toHaveBeenCalled();
   });
 
   it('an offering playbook asks for the pasted offering only and sends it labelled', async () => {
-    render(<MemoryRouter><AccountOverviewCard account={account} /></MemoryRouter>);
+    await openPlaybooksTab();
     fireEvent.click(await screen.findByRole('button', { name: /Who to propose/ }));
     expect(screen.queryByText(/Who will be there/)).toBeNull();
     fireEvent.change(screen.getByRole('textbox', { name: 'Offering' }), { target: { value: 'Fleet demo: real-time + agentic' } });

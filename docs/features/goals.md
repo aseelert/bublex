@@ -9,7 +9,7 @@ Write down what you want to reach this year, and let your notes collect the proo
 
 ### Add your goals
 
-1. Click **Goals** in the dock (the trophy; in the Insights layout **Goals** in the top bar).
+1. Click **Goals** in the dock (the trophy).
 2. Pick the year at the top. This year and the next one are always there.
 3. Click **New goal**. Give it a short **Goal** ("Win two reference customers") and describe **What counts as done**; long texts and links are fine. Name the topics that count: notes are compared with this text.
 4. Pick a **Group** of that year, or **New group…** to create one right there. Goals without a group show under *Other goals*.

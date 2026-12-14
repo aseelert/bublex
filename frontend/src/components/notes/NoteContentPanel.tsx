@@ -19,14 +19,12 @@ import AiInlineError from '../common/AiInlineError';
 import { useAiStatus } from '../../hooks/useAiStatus';
 import { refreshAiActivity } from '../../hooks/useAiActivity';
 import { describeAiError, type AiErrorInfo } from '../../utils/health/aiStatus';
-import AiModelPill from '../common/AiModelPill';
 import type { ContextAttachment } from '../../services/api/ai-operations.api';
 import { getAccountBrand } from '../../utils/account';
 import { wrapAccountNamesWithBlur } from '../../utils/account';
 import { MaskedText } from '../common/MaskedText';
 import { useNavigate } from 'react-router-dom';
 import NoteViewer from '../notes/NoteViewer';
-import NoteInsightsRail from './NoteInsightsRail';
 import OpportunityPage from '../opportunities/OpportunityPage';
 import { NoteDependencyViewer } from '../common/lazyModals';
 import LineageModal from '../notes/LineageModal';
@@ -36,13 +34,11 @@ import NoteMoveDialog from './NoteMoveDialog';
 import ModalDialog from '../common/ModalDialog';
 import MilvusDataModal from '../dev-tools/MilvusDataModal';
 import type { Note, Account, MeetingType } from '../../types';
-import { useLayoutContext } from '../../contexts/LayoutContext';
 import { pickSaveTarget } from '../../utils/saveFile';
 import { clearActiveNote, setActiveNote } from '../../utils/agent/activeNote';
 import { pdfFileName } from '../../utils/notePdf/blocks';
 import { showToast } from '../common/Toast';
 import { showUndoToast } from '../common/UndoToast';
-import PanelErrorBoundary from '../common/PanelErrorBoundary';
 import NoteGoalChips from '../goals/NoteGoalChips';
 
 // Note-type taxonomy. Legacy 'online' value maps to 'customer';
@@ -83,11 +79,9 @@ interface NoteContentPanelProps {
   onNoteUpdate: (note: Note) => void;
   onNoteDeleted?: () => void;
   onNavigateToActivity?: (activityId: number) => void;
-  /** When false, the Insights rail is omitted so a layout can render it as its own column. Default true. */
-  renderRail?: boolean;
-  /** Open an opportunity in the workspace instead of leaving for its page. */
+  /** Open an opportunity in the workspace instead of leaving for its page (used by the layout's context tiles). */
   onOpenOpportunity?: (id: number) => void;
-  /** When set, this opportunity is shown in place of the note; the rail / context tiles stay. */
+  /** When set, this opportunity is shown in place of the note; the context tiles stay. */
   opportunityView?: { opportunityId: number; onClose: () => void } | null;
   /** When provided by a parent layout (e.g. Bento with collapsed side panel),
    *  this summary is shown immediately without the user needing to click Sparkles. */
@@ -103,15 +97,11 @@ function NoteContentPanel({
   onNoteUpdate,
   onNoteDeleted,
   onNavigateToActivity,
-  renderRail = true,
-  onOpenOpportunity,
   opportunityView,
   inlineSummary,
 }: NoteContentPanelProps) {
   const headerRef = useRef<HTMLDivElement>(null);
   const headerWidth = useElementWidth(headerRef, note?.id);
-  /** Narrow header (three-pane layout at 1280 px): the model pill makes room for the action icons. */
-  const narrowHeader = headerWidth > 0 && headerWidth < 760;
   /** Very narrow (rail open at 1280 px): the type badge and prompt picker give way, the same info is in the rail and the More menu. */
   const tightHeader = headerWidth > 0 && headerWidth < 520;
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -404,8 +394,6 @@ function NoteContentPanel({
     }).format(new Date(normalized));
   };
 
-  const { layout } = useLayoutContext();
-  const bx = layout === 'bubble';
   const formatDate = (value?: string) => {
     if (!value) return '';
     return new Intl.DateTimeFormat('de-DE', {
@@ -492,7 +480,7 @@ function NoteContentPanel({
               );
             })()}
 
-            {bx && <span className="bx-noteid">Note #{note.id}</span>}
+            <span className="bx-noteid">Note #{note.id}</span>
 
             {/* Primary Actions - Icon Only */}
             <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -511,7 +499,6 @@ function NoteContentPanel({
                 <Sparkles className={`w-4 h-4${isSummarizing ? ' ai-spinning' : ''}`} />
               </button>
               {!tightHeader && <PromptSelector application="summary" variant="icon" />}
-              {!bx && !narrowHeader && <AiModelPill feature="summary" />}
               {featureEnabled('ai_activity_from_note') && !tightHeader && (
               <button
                 onClick={handleDraftActivity}
@@ -573,11 +560,6 @@ function NoteContentPanel({
                           <ListPlus className="w-4 h-4" />
                           Activity from this note
                         </button>
-                      )}
-                      {!bx && narrowHeader && (
-                        <div className="px-3 py-1.5 border-b border-apple-gray-100 mb-1 flex items-center gap-2 text-xs text-apple-gray-500">
-                          Summary model <AiModelPill feature="summary" />
-                        </div>
                       )}
                       <button
                         onClick={() => {
@@ -746,7 +728,7 @@ function NoteContentPanel({
 
       {/* Note Content - Scrollable */}
       <div className="flex-1 overflow-y-auto" data-note-scroll>
-        {bx && (() => {
+        {(() => {
           const ini = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
           const team = note.assigned_persons ?? [];
           const cust = note.assigned_customers ?? [];
@@ -872,12 +854,6 @@ function NoteContentPanel({
         />
       </div>
       </div>
-      )}
-
-      {/* Insights rail — note-scoped activities, links, team, tags, attachments.
-          Omitted when renderRail=false so a layout (e.g. Wide) can render it as its own column. */}
-      {renderRail && (
-        <PanelErrorBoundary panel="insights rail" resetKey={String(note?.id ?? '')}><NoteInsightsRail note={note} opportunities={account?.salesforce_opportunities || []} onNavigateToActivity={onNavigateToActivity} onNoteUpdate={onNoteUpdate} onOpenOpportunity={onOpenOpportunity} /></PanelErrorBoundary>
       )}
 
       {/* Delete Confirmation Dialog */}

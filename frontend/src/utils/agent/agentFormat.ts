@@ -46,14 +46,9 @@ export function argsSummary(args: Record<string, unknown>): string {
   return parts.join(' · ');
 }
 
-/** The chat panel's three sizes: width classes of the open panel. */
+/** The chat panel's three sizes, in the order the size button cycles through them. */
 export type AgentSize = 'compact' | 'wide' | 'full';
 export const SIZE_ORDER: AgentSize[] = ['compact', 'wide', 'full'];
-export const SIZE_WIDTH: Record<AgentSize, string> = {
-  compact: 'w-[min(27rem,calc(100vw-1.5rem))]',
-  wide: 'w-[min(46rem,calc(100vw-1.5rem))]',
-  full: 'w-[min(80rem,calc(100vw-1.5rem))]',
-};
 export function nextSize(size: AgentSize): AgentSize {
   return SIZE_ORDER[(SIZE_ORDER.indexOf(size) + 1) % SIZE_ORDER.length];
 }

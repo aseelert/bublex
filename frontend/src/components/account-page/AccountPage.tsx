@@ -4,10 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowUpRight,
   Check,
   ChevronRight,
-  Contact,
   FileText,
   Link2,
   Linkedin,
@@ -60,14 +58,13 @@ import { usePersonalSourcesEnabled } from '../personal-sources/usePersonalSource
 import { DEFAULT_STALE_DAYS, formatCompactTotals, summarize } from '../../utils/opportunity/pipeline';
 import { staleOpportunityCount } from '../../utils/opportunity/accountStale';
 import { splitAccountLinks } from '../../utils/account/accountPanel';
-import { useLayoutContext } from '../../contexts/LayoutContext';
 import { Download, Upload } from 'lucide-react';
 import { getAccountsHealth } from '../../services/api/accounts.api';
 import HealthPopover, { type HealthTarget } from '../accounts/HealthPopover';
 import HistoryPopover from '../common/HistoryPopover';
 import { HEALTH_LABEL, healthBadge, healthClass, healthTooltip, type AccountHealth } from '../../utils/account/accountHealth';
 
-function StatTile({ onClick, icon, value, label, tone, bx, sub }: { onClick: () => void; icon: ReactNode; value: number | string; label: string; tone?: 'warn'; bx?: string; sub?: string }) {
+function StatTile({ onClick, icon, value, label, bx, sub }: { onClick: () => void; icon: ReactNode; value: number | string; label: string; bx?: string; sub?: string }) {
   return (
     <button
       type="button"
@@ -76,12 +73,12 @@ function StatTile({ onClick, icon, value, label, tone, bx, sub }: { onClick: () 
     >
       <span
         className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center"
-        style={tone === 'warn' ? { backgroundColor: '#fee2e2', color: '#dc2626' } : { backgroundColor: 'color-mix(in srgb, var(--acct) 14%, transparent)', color: 'var(--acct)' }}
+        style={{ backgroundColor: 'color-mix(in srgb, var(--acct) 14%, transparent)', color: 'var(--acct)' }}
       >
         {icon}
       </span>
       <span className="min-w-0">
-        <span className={`block text-xl font-semibold leading-tight ${tone === 'warn' ? 'text-red-600' : 'text-apple-gray-900'}`}>{value}</span>
+        <span className="block text-xl font-semibold leading-tight text-apple-gray-900">{value}</span>
         <span className="block text-xs text-apple-gray-500 truncate">{label}</span>
         {sub && <span className="bx-sub block truncate">{sub}</span>}
       </span>
@@ -103,7 +100,6 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
   const { id } = useParams<{ id: string }>();
   const accountId = accountIdProp ?? Number(id);
   const navigate = useNavigate();
-  const bubble = useLayoutContext().layout === 'bubble';
 
   const linkedInEnabled = useFeatureFlags()('linkedin_outreach');
   const intelligenceOn = usePersonalSourcesEnabled();
@@ -144,9 +140,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
     observer.observe(rootEl);
     return () => observer.disconnect();
   }, [rootEl]);
-  const twoColumns = width >= 980;
   const bubbleColumns = width >= 820;
-  const statColumns = width >= 980 ? 6 : width >= 560 ? 3 : 2;
 
   const scrollToSection = useCallback(
     (sectionId: string) => rootEl?.querySelector(`#${sectionId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
@@ -316,7 +310,6 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
   const noCustomers = hideEmpty('customers', contacts.length);
   const noOpps = hideEmpty('opportunities', stats.links - stats.otherLinks);
   const noLinks = hideEmpty('links', stats.otherLinks);
-  const noAllLinks = hideEmpty('links', stats.links);
   const noLinkedIn = personal;
 
   const teamCard = noTeam ? null : (
@@ -366,7 +359,6 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
   const wikiCard = <WikiCard key={account.id} account={account} />;
   const opportunitiesCard = noOpps ? null : <LinksCard account={account} filter="opportunities" onAccountChange={applyAccount} onError={onError} onOpenOpportunity={embedded ? setOpenOppId : undefined} />;
   const otherLinksCard = noLinks ? null : <LinksCard account={account} filter="links" onAccountChange={applyAccount} onError={onError} />;
-  const linksCard = noAllLinks ? null : <LinksCard account={account} onAccountChange={applyAccount} onError={onError} onOpenOpportunity={embedded ? setOpenOppId : undefined} />;
 
   if (embedded && openOppId !== null) {
     return (
@@ -460,11 +452,11 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
                     to={`/accounts/${account.id}/linkedin`}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface border border-apple-gray-200 text-apple-gray-800 text-sm font-medium shadow-sm hover:border-apple-gray-300 hover:bg-apple-gray-50 transition-colors"
                   >
-                    <Linkedin className="w-4 h-4" /> {bubble ? 'LinkedIn' : 'LinkedIn outreach'}
+                    <Linkedin className="w-4 h-4" /> LinkedIn
                   </Link>
                 )}
                 <HistoryPopover entityType="account" entityId={account.id} scope="account" />
-                {bubble && exportOn && (
+                {exportOn && (
                   <>
                     <button type="button" onClick={() => openExport('export')} className="inline-flex items-center gap-1.5 rounded-lg"><Download className="w-4 h-4" /> Export</button>
                     <button type="button" onClick={() => openExport('import')} className="inline-flex items-center gap-1.5 rounded-lg"><Upload className="w-4 h-4" /> Import</button>
@@ -474,7 +466,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
                   onClick={onClose}
                   className="bx-dark inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface border border-apple-gray-200 text-apple-gray-800 text-sm font-medium shadow-sm hover:border-apple-gray-300 hover:bg-apple-gray-50 transition-colors"
                 >
-                  <ArrowLeft className="w-4 h-4" /> {bubble ? 'Notes' : 'Back to notes'}
+                  <ArrowLeft className="w-4 h-4" /> Notes
                 </button>
                 </div>
               ) : (
@@ -484,11 +476,11 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
                     to={`/accounts/${account.id}/linkedin`}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface border border-apple-gray-200 text-apple-gray-800 text-sm font-medium shadow-sm hover:border-apple-gray-300 hover:bg-apple-gray-50 transition-colors"
                   >
-                    <Linkedin className="w-4 h-4" /> {bubble ? 'LinkedIn' : 'LinkedIn outreach'}
+                    <Linkedin className="w-4 h-4" /> LinkedIn
                   </Link>
                 )}
                 <HistoryPopover entityType="account" entityId={account.id} scope="account" />
-                {bubble && exportOn && (
+                {exportOn && (
                   <>
                     <button type="button" onClick={() => openExport('export')} className="inline-flex items-center gap-1.5 rounded-lg"><Download className="w-4 h-4" /> Export</button>
                     <button type="button" onClick={() => openExport('import')} className="inline-flex items-center gap-1.5 rounded-lg"><Upload className="w-4 h-4" /> Import</button>
@@ -498,7 +490,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
                   to={`/?account=${account.id}`}
                   className="bx-dark inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-hover transition-colors"
                 >
-                  {bubble ? <><ArrowLeft className="w-4 h-4" /> Notes</> : <>Open notes <ArrowUpRight className="w-4 h-4" /></>}
+                  <ArrowLeft className="w-4 h-4" /> Notes
                 </Link>
                 </div>
               )}
@@ -514,74 +506,49 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
               </div>
             )}
 
-            {bubble ? (
-              // At a glance: key facts of the customer in one strip (each one jumps to its card)
-              <div className="bx-stats bx-strip mt-5 grid gap-3" style={{ gridTemplateColumns: `${personal ? 'repeat(auto-fit, minmax(150px, 1fr))' : `repeat(${bubbleColumns ? 6 : 3}, minmax(0, 1fr))`}` }}>
-                <StatTile onClick={() => scrollToSection('notes')} icon={<FileText className="w-5 h-5" />} value={stats.notes} label="Notes"
-                  sub={account.last_note_activity ? `Last ${new Date(account.last_note_activity).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : 'No note yet'} bx="bx-sky" />
-                <StatTile onClick={() => scrollToSection('activities')} icon={<ListChecks className="w-5 h-5" />} value={stats.open} label="Open activities"
-                  sub={stats.overdue > 0 ? `${stats.overdue} overdue` : 'None overdue'} bx={stats.overdue > 0 ? 'bx-peach' : 'bx-butter'} />
-                {!noOpps && <StatTile onClick={() => scrollToSection('opportunities')} icon={<Target className="w-5 h-5" />} value={formatCompactTotals(stats.pipeline.open.amount)} label="Open pipeline"
-                  sub={`${stats.pipeline.open.count} ${stats.pipeline.open.count === 1 ? 'opportunity' : 'opportunities'}`} bx="bx-mint" />}
-                {!noOpps && <StatTile onClick={() => scrollToSection('opportunities')} icon={<AlertTriangle className="w-5 h-5" />} value={stats.stale} label="Stale opportunities"
-                  sub={stats.stale > 0 ? `Not checked in ${staleDays}+ days` : 'All checked'} bx={stats.stale > 0 ? 'bx-butter' : 'bx-white'} />}
-                {!noTeam && <StatTile onClick={() => scrollToSection('team')} icon={<Users className="w-5 h-5" />} value={team.length} label="Team"
-                  sub={`+ ${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}`} bx="bx-lilac" />}
-                {!noLinks && <StatTile onClick={() => scrollToSection('links')} icon={<Link2 className="w-5 h-5" />} value={stats.otherLinks} label="Links"
-                  sub={`${images.length} ${images.length === 1 ? 'file' : 'files'}`} bx="bx-white" />}
-              </div>
-            ) : (
-            <div className="bx-stats mt-5 grid gap-3" style={{ gridTemplateColumns: `repeat(${statColumns}, minmax(0, 1fr))` }}>
-              <StatTile onClick={() => scrollToSection('notes')} icon={<FileText className="w-5 h-5" />} value={stats.notes} label="Notes" bx="bx-sky" />
-              <StatTile onClick={() => scrollToSection('activities')} icon={<ListChecks className="w-5 h-5" />} value={stats.open} label="Open activities" bx="bx-butter" />
-              <StatTile onClick={() => scrollToSection('activities')} icon={<AlertTriangle className="w-5 h-5" />} value={stats.overdue} label="Overdue" bx="bx-peach" tone={stats.overdue > 0 ? 'warn' : undefined} />
-              {!noTeam && <StatTile onClick={() => scrollToSection('team')} icon={<Users className="w-5 h-5" />} value={team.length} label="Team members" bx="bx-lilac" />}
-              {!noCustomers && <StatTile onClick={() => scrollToSection('customers')} icon={<Contact className="w-5 h-5" />} value={contacts.length} label="Customer contacts" bx="bx-mint" />}
-              {!noAllLinks && <StatTile onClick={() => scrollToSection('links')} icon={<Link2 className="w-5 h-5" />} value={stats.links} label="Links & OI" bx="bx-white" />}
+            // At a glance: key facts of the customer in one strip (each one jumps to its card)
+            <div className="bx-stats bx-strip mt-5 grid gap-3" style={{ gridTemplateColumns: `${personal ? 'repeat(auto-fit, minmax(150px, 1fr))' : `repeat(${bubbleColumns ? 6 : 3}, minmax(0, 1fr))`}` }}>
+              <StatTile onClick={() => scrollToSection('notes')} icon={<FileText className="w-5 h-5" />} value={stats.notes} label="Notes"
+                sub={account.last_note_activity ? `Last ${new Date(account.last_note_activity).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : 'No note yet'} bx="bx-sky" />
+              <StatTile onClick={() => scrollToSection('activities')} icon={<ListChecks className="w-5 h-5" />} value={stats.open} label="Open activities"
+                sub={stats.overdue > 0 ? `${stats.overdue} overdue` : 'None overdue'} bx={stats.overdue > 0 ? 'bx-peach' : 'bx-butter'} />
+              {!noOpps && <StatTile onClick={() => scrollToSection('opportunities')} icon={<Target className="w-5 h-5" />} value={formatCompactTotals(stats.pipeline.open.amount)} label="Open pipeline"
+                sub={`${stats.pipeline.open.count} ${stats.pipeline.open.count === 1 ? 'opportunity' : 'opportunities'}`} bx="bx-mint" />}
+              {!noOpps && <StatTile onClick={() => scrollToSection('opportunities')} icon={<AlertTriangle className="w-5 h-5" />} value={stats.stale} label="Stale opportunities"
+                sub={stats.stale > 0 ? `Not checked in ${staleDays}+ days` : 'All checked'} bx={stats.stale > 0 ? 'bx-butter' : 'bx-white'} />}
+              {!noTeam && <StatTile onClick={() => scrollToSection('team')} icon={<Users className="w-5 h-5" />} value={team.length} label="Team"
+                sub={`+ ${contacts.length} ${contacts.length === 1 ? 'contact' : 'contacts'}`} bx="bx-lilac" />}
+              {!noLinks && <StatTile onClick={() => scrollToSection('links')} icon={<Link2 className="w-5 h-5" />} value={stats.otherLinks} label="Links"
+                sub={`${images.length} ${images.length === 1 ? 'file' : 'files'}`} bx="bx-white" />}
             </div>
-            )}
           </div>
         </section>
 
         {/* What is going on and questions about the account (personal sources), first so it is seen */}
-        {bubble && intelligenceOn ? <section className="bx-intelzone" aria-label="Intelligence">{overviewCard}</section> : overviewCard}
-        {bubble && <h2 className="bx-profileh">Customer profile<small>Everything about the customer in one place</small></h2>}
+        {intelligenceOn ? <section className="bx-intelzone" aria-label="Intelligence">{overviewCard}</section> : overviewCard}
+        <h2 className="bx-profileh">Customer profile<small>Everything about the customer in one place</small></h2>
 
-        {bubble ? (
-          // Two balanced stacks (7 + 5 of 12 columns, like the mockup board) when wide enough, one stack otherwise.
-          // No cell spans rows, so there are no holes; the other columns end at about the same height.
-          bubbleColumns ? (
-            <>
-              <div className="bx-board">
-                <div className="bx-b6 bx-stack">{teamCard}{activitiesCard}{notesCard}{timelineCard}{otherLinksCard}</div>
-                <div className="bx-b6 bx-stack">
-                  {customersCard}{opportunitiesCard}
-                  <ImagesCard images={images} onChanged={loadImages} onError={onError} />
-                  {detailsCard}{wikiCard}
-                </div>
+        {/* Two balanced stacks (7 + 5 of 12 columns, like the mockup board) when wide enough, one stack otherwise.
+            No cell spans rows, so there are no holes; the other columns end at about the same height. */}
+        {bubbleColumns ? (
+          <>
+            <div className="bx-board">
+              <div className="bx-b6 bx-stack">{teamCard}{activitiesCard}{notesCard}{timelineCard}{otherLinksCard}</div>
+              <div className="bx-b6 bx-stack">
+                {customersCard}{opportunitiesCard}
+                <ImagesCard images={images} onChanged={loadImages} onError={onError} />
+                {detailsCard}{wikiCard}
               </div>
-              <div className="bx-board"><div className="bx-b12">{exportImportCard}</div></div>
-            </>
-          ) : (
-            <div className="bx-stack">
-              {teamCard}{customersCard}{activitiesCard}{opportunitiesCard}{otherLinksCard}
-              <ImagesCard images={images} onChanged={loadImages} onError={onError} />
-              {notesCard}{timelineCard}{detailsCard}{wikiCard}{exportImportCard}
             </div>
-          )
-        ) : (<>
-
-        {twoColumns ? (
-          <div className="grid grid-cols-2 gap-5 items-start">
-            <div className="space-y-5 min-w-0">{teamCard}{customersCard}{wikiCard}{detailsCard}{exportImportCard}</div>
-            <div className="space-y-5 min-w-0">{activitiesCard}{notesCard}{timelineCard}{linksCard}</div>
-          </div>
+            <div className="bx-board"><div className="bx-b12">{exportImportCard}</div></div>
+          </>
         ) : (
-          <div className="space-y-5">{teamCard}{customersCard}{wikiCard}{activitiesCard}{notesCard}{timelineCard}{linksCard}{detailsCard}{exportImportCard}</div>
+          <div className="bx-stack">
+            {teamCard}{customersCard}{activitiesCard}{opportunitiesCard}{otherLinksCard}
+            <ImagesCard images={images} onChanged={loadImages} onError={onError} />
+            {notesCard}{timelineCard}{detailsCard}{wikiCard}{exportImportCard}
+          </div>
         )}
-
-        <ImagesCard images={images} onChanged={loadImages} onError={onError} />
-        </>)}
       </main>
     </div>
   );

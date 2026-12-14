@@ -159,7 +159,7 @@ export default function LinksCard({ account, onAccountChange, onError, onOpenOpp
       // Opportunities first, then the rest, each in stored order.
       .sort((a, b) => Number(b.type === 'salesforce') - Number(a.type === 'salesforce') || a.index - b.index);
   }, [indexed, query, activeFilter]);
-  const paged = usePaged(matching, firstPage(10), 25, `${activeFilter}|${query}`);
+  const paged = usePaged(matching, firstPage(), 25, `${activeFilter}|${query}`);
   const pipeline = useMemo(() => summarize(links), [links]);
 
   return (
@@ -181,7 +181,6 @@ export default function LinksCard({ account, onAccountChange, onError, onOpenOpp
 
         {links.length === 0 && !adding && (
           <EmptyState
-            icon={<Link2 className="w-8 h-8" />}
             text={filter === 'opportunities' ? 'No opportunities yet' : 'No links yet'}
             hint={filter === 'opportunities' ? 'Add a Salesforce opportunity link to track its stage and amount.' : filter === 'links' ? 'Box folders, SharePoint, Mural boards… all in one place.' : 'Salesforce opportunities, Box folders, Mural boards… all in one place.'}
           />
@@ -265,7 +264,7 @@ export default function LinksCard({ account, onAccountChange, onError, onOpenOpp
             )}
           </ul>
         )}
-        <ShowMore paged={paged} noun="more" />
+        <ShowMore paged={paged} />
       </div>
     </Card>
   );

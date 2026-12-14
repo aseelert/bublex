@@ -10,7 +10,7 @@ import { Avatar } from '../activities/PersonAvatar';
 import { DUE_TONE_CLASS, STATUS_META, archivedLabel, describeDue, formatDueTime, isClosed, nextStatus } from '../activities/activityUtils';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { isWaitingOnCustomer, owedSplit } from '../../utils/promises/promises';
-import { Card, EmptyState, SearchField, Segmented, ShowMore, buttonPrimary, firstPage, isBubbleLayout, usePaged } from './ui';
+import { Card, EmptyState, SearchField, Segmented, ShowMore, buttonPrimary, firstPage, usePaged } from './ui';
 
 const STATUS_ICON: Record<ActionItemStatus, typeof Circle> = {
   open: Circle,
@@ -72,7 +72,7 @@ export default function ActivitiesCard({ account, accounts, items: allItems, onC
         : (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')
     );
   }, [items, view, query, waitingOnly]);
-  const paged = usePaged(matching, firstPage(10), 25, `${view}|${query}|${waitingOnly}`);
+  const paged = usePaged(matching, firstPage(), 25, `${view}|${query}|${waitingOnly}`);
   // A search that finds nothing here may still match in another tab: say so instead of looking empty.
   const matchesInAllTabs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -147,7 +147,7 @@ export default function ActivitiesCard({ account, accounts, items: allItems, onC
           )}
         </div>
       )}
-      {(items.length > 0 || !isBubbleLayout()) && <div className="flex flex-wrap items-center gap-3 mb-4">
+      {items.length > 0 && <div className="flex flex-wrap items-center gap-3 mb-4">
         <Segmented
           value={view}
           onChange={setView}
@@ -166,7 +166,6 @@ export default function ActivitiesCard({ account, accounts, items: allItems, onC
 
       {matching.length === 0 ? (
         <EmptyState
-          icon={<ListChecks className="w-8 h-8" />}
           text={query ? `No activity matches “${query}”` : view === 'open' ? 'Nothing open on this account' : 'No activities here'}
           hint={
             query && matchesInAllTabs > 0
@@ -225,7 +224,7 @@ export default function ActivitiesCard({ account, accounts, items: allItems, onC
           })}
         </ul>
       )}
-      <ShowMore paged={paged} noun="more activities" />
+      <ShowMore paged={paged} />
 
       {(creating || editing) && (
         <ActionItemEditor

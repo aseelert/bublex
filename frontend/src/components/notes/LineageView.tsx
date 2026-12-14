@@ -413,7 +413,7 @@ export default function LineageView({ noteId, onNavigateToNote, onNavigateToActi
             <button type="button" onClick={centerOnRoot} title="Go to this note" aria-label="Go to this note"><Crosshair className="w-4 h-4" /></button>
           </div>
           <div className="lineage-hint">
-            {isAlone ? 'No linked notes yet. Link notes in the Insights panel to build a lineage.' : 'Drag to move, scroll to zoom, click a note to open it'}
+            {isAlone ? 'No linked notes yet. Link notes in the Links card next to the note to build a lineage.' : 'Drag to move, scroll to zoom, click a note to open it'}
           </div>
         </div>
 

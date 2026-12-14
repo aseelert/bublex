@@ -3,6 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AccountMatches } from '../../../services/api';
 import AccountMatchesCard from './AccountMatchesCard';
 
+// These tests drive the component through a native <select>; BxSelect's own menu has its own tests (BxSelect.test.tsx).
+vi.mock('../../common/BxSelect', async (orig) => ({
+  ...(await orig<typeof import('../../common/BxSelect')>()),
+  default: (p: import('react').SelectHTMLAttributes<HTMLSelectElement> & { triggerIcon?: unknown }) => {
+    const { triggerIcon: _icon, ...rest } = p;
+    return <select {...rest} />;
+  },
+}));
+
+
 const api = vi.hoisted(() => ({ getAccountMatches: vi.fn(), updatePersonalSources: vi.fn() }));
 vi.mock('../../../services/api', () => api);
 

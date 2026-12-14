@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { showToast } from '../common/Toast';
 import { KIND_GROUP_LABEL, dateTimeDE, displayName, fileKind, fileStatus, kindLabel, type FileKind } from '../../utils/files/fileKind';
 import { deleteImage, getDownloadUrl, getImageUrl, uploadFile, type ImageInfo } from '../../services/api';
-import { Card, EmptyState, SearchField, Segmented, ShowMore, buttonPrimary, isBubbleLayout, usePaged } from './ui';
+import { Card, EmptyState, SearchField, Segmented, ShowMore, buttonPrimary, usePaged } from './ui';
 import { appStorage } from '../../utils/storage';
 
 interface ImagesCardProps {
@@ -104,7 +104,7 @@ export default function ImagesCard({ images, onChanged, onError, upload }: Image
       .filter((i) => !q || `${displayName(i)} ${i.note_title ?? ''}`.toLowerCase().includes(q))
       .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
   }, [images, query, kind, sub]);
-  const paged = usePaged(matching, isBubbleLayout() ? (view === 'list' ? 12 : 8) : 12, 24, `${kind}|${sub}|${query}|${view}`);
+  const paged = usePaged(matching, view === 'list' ? 12 : 8, 24, `${kind}|${sub}|${query}|${view}`);
   const totalBytes = images.reduce((sum, img) => sum + (img.size_bytes || 0), 0);
 
   const lightboxItems = useMemo(() => matching.filter(isImage), [matching]);
@@ -233,7 +233,6 @@ export default function ImagesCard({ images, onChanged, onError, upload }: Image
     >
       {images.length === 0 ? (
         <EmptyState
-          icon={<ImageIcon className="w-8 h-8" />}
           text="No images or files yet"
           hint={upload ? 'Add one here: it is attached to the open note.' : 'They appear here once you add them to a note of this account.'}
         />
@@ -331,7 +330,7 @@ export default function ImagesCard({ images, onChanged, onError, upload }: Image
               })}
             </ul>
           )}
-          <ShowMore paged={paged} noun="more" />
+          <ShowMore paged={paged} />
         </>
       )}
 

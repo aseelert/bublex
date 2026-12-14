@@ -9,9 +9,9 @@ Bublex puts AI helpers right next to your notes: a summary of a note, a cleaner 
 
 ### Summarize a note
 
-1. Open a note and click **AI summary** (the sparkle; in the Bubble layout the speech bubble at the top of the note's tiles).
+1. Open a note and click **AI summary** (the speech bubble at the top of the note's tiles).
 2. The summary appears in the language of the note, word by word while the model writes it. Before the first word arrives the bubbles show that the model is working. While it is written, the button reads **Stop**: click it to cancel. Leaving the note also stops it.
-3. In the Bubble layout the enlarge button grows the summary in steps, up to a floating panel. **Esc** shrinks it.
+3. The enlarge button grows the summary in steps, up to a floating panel. **Esc** shrinks it.
 
 The summary also uses:
 

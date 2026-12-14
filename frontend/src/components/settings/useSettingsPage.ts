@@ -99,8 +99,8 @@ function initialSection(): SettingsSection {
   const requested = new URLSearchParams(window.location.search).get('section');
   const found = DEEP_LINK_SECTIONS.find(section => section === requested);
   if (found) return found;
-  // Bubble opens on the Settings overview; the other layouts keep opening on Statistics.
-  return document.documentElement.dataset.layout === 'bubble' ? 'overview' : 'statistics';
+  // Settings opens on the overview.
+  return 'overview';
 }
 
 /** The URL id of a section: the sub-pages of Debug and Databases share their parent's link. */

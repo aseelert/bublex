@@ -10,7 +10,7 @@
 ### Switch it on
 
 1. Open **Settings → Admin → Features** and switch on **Agent chat** (off by default).
-2. A round **My AI Bubbler** button appears on the right edge of every page (in the Insights layout a tab on the right edge). A green *MCP connected* bubble in the panel means the tools are ready.
+2. A round **My AI Bubbler** button appears on the right edge of every page. A green *MCP connected* bubble in the panel means the tools are ready.
 
 ### Ask and confirm
 
@@ -38,7 +38,7 @@ With [Voice notes](voice-notes.md) switched on and ready, a microphone appears i
 
 ### Move the button
 
-In the Bubble layout you can drag the button up and down the right edge. The place is remembered in this browser, and the panel opens above or below it. With the keyboard, focus the button and press **Alt+↑ / Alt+↓**; a double-click puts it back.
+You can drag the button up and down the right edge. The place is remembered in this browser, and the panel opens above or below it. With the keyboard, focus the button and press **Alt+↑ / Alt+↓**; a double-click puts it back.
 
 ## Choose the model
 
@@ -95,7 +95,7 @@ The local model gets a day-to-day set of up to 25 tools, because small models ch
 
 ## Account Bubbler (the chat of one account)
 
-When **My AI Bubbler** is switched on (Settings → Admin → Features, *Agent chat*) and you use the Bubble layout, the **Chat** button of an account opens the **Account Bubbler**. It is the same assistant as My AI Bubbler (tools, steps, confirmation cards, model menu, chat history, copy buttons), but it only knows **this one account**: every question is about it, and every tool call is limited to its notes, activities, people and opportunities. It cannot read or change other accounts, even if the model tries.
+When **My AI Bubbler** is switched on (Settings → Admin → Features, *Agent chat*), the **Chat** button of an account opens the **Account Bubbler**. It is the same assistant as My AI Bubbler (tools, steps, confirmation cards, model menu, chat history, copy buttons), but it only knows **this one account**: every question is about it, and every tool call is limited to its notes, activities, people and opportunities. It cannot read or change other accounts, even if the model tries.
 
 - **Time period chips** above the input: All time, Last week, Last month, Last 3 months or Custom… (calendar). The period is sent with every question, so "what happened" means that period.
 - **Starter questions are about the account**, written for "this account" (no name in the input, so the screen-sharing mask never blurs your question): *What is open this week?*, *Opportunity status*, *Catch me up*, *Prepare my next meeting*, *Who is who?*, *Risks and blockers*, *Write a follow-up*, *Create an activity*.
@@ -105,7 +105,7 @@ When **My AI Bubbler** is switched on (Settings → Admin → Features, *Agent c
 - The top bar is dark indigo with white icons and is titled "<account name> Bubbler", so you can tell it from My AI Bubbler.
 - When both are open, they are stacked at the right edge: the Account Bubbler on top, My AI Bubbler below it, and neither covers the other or the round button. Opening the Account Bubbler shrinks My AI Bubbler to its compact size; it returns to its size when you close the Account Bubbler.
 - Its chat history is kept per account, in this browser.
-- With the feature off, or in the Insights layout, the Chat button opens the older note-search chat.
+- With the feature off, the Chat button opens the older note-search chat.
 - Not offered in an account chat: searches across accounts, people and customer contact lists, reports, merging, and creating or deleting accounts.
 
 *For developers / MCP:* `POST /api/agent/chat` and `/api/agent/chat/stream` take an optional `account_id` (404 when unknown). The server pins `account_id` on every tool call, hides cross-account tools and refuses notes, activities and opportunities of another account. No new MCP tool.

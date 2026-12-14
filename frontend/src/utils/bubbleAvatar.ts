@@ -37,11 +37,6 @@ export function pastelAvatar(name: string, dark = false): { background: string; 
   return { background, color };
 }
 
-/** True while the Bubble layout is active (read from <html>, so it also works outside the layout context). */
-export function isBubbleLayout(): boolean {
-  return typeof document !== 'undefined' && document.documentElement.getAttribute('data-layout') === 'bubble';
-}
-
 export function isDarkMode(): boolean {
   return typeof document !== 'undefined' && document.documentElement.getAttribute('data-mode') === 'dark';
 }
