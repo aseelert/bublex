@@ -96,6 +96,31 @@ def test_same_account_only_drops_other_accounts(monkeypatch):
     assert [s["note_id"] for s in only] == [IDS[1]]
 
 
+def test_suggestion_names_shared_products_people_and_tags(monkeypatch):
+    """`shared` lists names both notes have in common, never note text."""
+    from app.models.note import NoteAssignment, NoteTag
+    from app.models.person import Person
+    from app.models.product_highlight import ProductHighlight
+    _patch(monkeypatch)
+    db = SessionLocal()
+    try:
+        db.add(ProductHighlight(product_name="Zephyr Stream"))
+        p = Person(name="Priya Nair")
+        db.add(p)
+        db.flush()
+        for nid in (IDS[0], IDS[1]):
+            n = db.get(Note, nid)
+            n.content = f"BODY about Zephyr Stream {nid}"
+            db.add(NoteAssignment(note_id=nid, person_id=p.id))
+            db.add(NoteTag(note_id=nid, tag_name="pilot"))
+        db.commit()
+    finally:
+        db.close()
+    s = client.get(f"/api/notes/{IDS[0]}/related").json()["suggestions"][0]
+    assert s["note_id"] == IDS[1]
+    assert s["shared"] == [{"kind": "product", "label": "Zephyr Stream"}, {"kind": "person", "label": "Priya Nair"}, {"kind": "tag", "label": "pilot"}]
+
+
 def test_sensitive_note_gets_no_suggestions(monkeypatch):
     _patch(monkeypatch)
     data = client.get(f"/api/notes/{IDS[7]}/related").json()

@@ -614,7 +614,8 @@ OVERVIEW_TOOLS: List[Dict[str, Any]] = [
         "name": "bublex_get_related_notes",
         "description": (
             "Suggestions: notes similar in meaning to one note (existing embeddings), not yet linked to it. Titles, account, type and "
-            "similarity score only, never content. Archived and sensitive notes are never suggested; a sensitive note gets none. "
+            "similarity score only, never content; `shared` names what a suggestion has in common with the note (products, "
+            "people, tags). Archived and sensitive notes are never suggested; a sensitive note gets none. "
             "`reason` explains an empty list. To accept one, call bublex_create_note_link."
         ),
         "inputSchema": _schema(

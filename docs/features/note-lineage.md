@@ -27,19 +27,22 @@ Arrows show the direction. Click a linked note to open it; × removes the link. 
 
 Next to an open note, the **Related Notes** tile also shows **Suggested**: up to five notes that are close in meaning to the open note and are not linked to it yet. Bublex finds them with the search index it already has; nothing leaves your computer. While it looks, the animated bubbles show.
 
-![Suggested related notes in the Related Notes tile: title, why, score, Link](../assets/screenshots/note-related-suggestions.png)
-*Suggested notes under the linked notes, each with why it is suggested, its score and Link.*
+![The Related Notes tile: linked notes as chips with All, Follows and Related, then suggestion cards with what they share](../assets/screenshots/note-related-suggestions.png)
+*Linked notes as chips on top, suggestions as cards that say what they share with the open note.*
+
+**Linked notes** sit at the top of the tile as small chips: the link type, then the title. Click a chip to open the note; point at it for × to remove the link. The switch **All · Follows · Related** shows all links, only the thread links (*follows*, *blocks*, *duplicate*, the parent), or only *related* and *references*.
 
 Each suggestion shows:
 
 - **The title.** Click it to open that note.
 - **Why** it is suggested: *Very close match*, *Close match* or *Similar match*, then the date the note was written. Only notes of the **same account** are suggested; another customer's notes never show up here.
 - **The score** in percent: how close the meaning is.
+- **What it shares** with the open note, as small chips: products from Settings → Products that both notes mention (blue), people assigned to both (lilac) and common tags (grey). These are names only, never text from the notes.
 
 What you can do:
 
 1. **Link**: Bublex creates a normal link of type *related*. The note moves up into the linked notes; × there removes the link again.
-2. **Hide** (the crossed-out eye, shown when you point at a suggestion): the suggestion disappears for this note, and the next one moves up. A message offers **Undo**. Hidden suggestions are remembered in this browser or app window only. **n hidden** next to *Suggested* shows them all again.
+2. **Hide**: the suggestion disappears for this note, and the next one moves up. A message offers **Undo**. Hidden suggestions are remembered in this browser or app window only. **n hidden** next to *Suggested* shows them all again.
 
 When there is nothing to suggest, the tile says why: no similar notes, the search index is not ready yet, or this note is not indexed yet (it is, a moment after you save it).
 

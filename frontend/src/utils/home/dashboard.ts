@@ -62,7 +62,7 @@ export const CARDS: CardMeta[] = [
   { type: 'accounts', label: 'Accounts', hint: 'Your accounts as bubbles or a list: size, health, overdue', group: 'Accounts', size: { w: 8, h: 9 }, min: { w: 3, h: 4 },
     defaults: { view: 'bubbles', health: 'all', design: 'card' },
     fields: [VIEW([['bubbles', 'Bubbles'], ['list', 'List'], ['grid', 'Grid']]), { key: 'health', label: 'Health', kind: 'select', options: [
-      { value: 'all', label: 'All' }, { value: 'at_risk', label: 'At risk' }, { value: 'watch', label: 'Watch' }, { value: 'good', label: 'Good' }] }, DESIGN] },
+      { value: 'all', label: 'All' }, { value: 'risk', label: 'At risk' }, { value: 'watch', label: 'Watch' }, { value: 'good', label: 'Good' }, { value: 'snoozed', label: 'Snoozed' }] }, DESIGN] },
   { type: 'recent', label: 'Recently active', hint: 'Accounts with the newest notes', group: 'Accounts', size: { w: 4, h: 9 }, min: { w: 2, h: 3 },
     defaults: { limit: '5', view: 'list', design: 'card' }, fields: [LIMIT, VIEW([['list', 'List'], ['grid', 'Grid']]), DESIGN] },
   { type: 'activities', label: 'Activities board', hint: 'Open, in progress and done; drag to change the status', group: 'Activities', size: { w: 8, h: 8 }, min: { w: 3, h: 4 },

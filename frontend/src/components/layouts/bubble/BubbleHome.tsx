@@ -186,11 +186,16 @@ export default function BubbleHome() {
   }, [items]);
 
   const bubbles = useMemo(() => {
-    const top = [...shownAccounts].filter((a) => (a.notes_count ?? 0) > 0)
-      .filter((a) => matchesHealthFilter(health[String(a.id)], healthFilter))
-      .sort((a, b) => (b.notes_count ?? 0) - (a.notes_count ?? 0)).slice(0, 18);
-    return cloudW > 0 ? packBubbles(top.map((a) => ({ id: a.id, value: a.notes_count ?? 1 })), cloudW, 250) : [];
-  }, [shownAccounts, cloudW, health, healthFilter]);
+    // the cloud keeps its shape when a health chip is picked: the other bubbles fade instead of moving (mock "Clean cloud")
+    // the 18 biggest, plus every account that needs a look (at risk, watch, snoozed), so each chip has its bubbles
+    const ranked = [...shownAccounts].filter((a) => (a.notes_count ?? 0) > 0)
+      .sort((a, b) => (b.notes_count ?? 0) - (a.notes_count ?? 0));
+    const top = ranked.slice(0, 18);
+    const flagged = ranked.slice(18).filter((a) => ['risk', 'watch', 'snoozed'].includes(health[String(a.id)]?.level ?? ''));
+    const all = [...top, ...flagged].slice(0, 28);
+    return cloudW > 0 ? packBubbles(all.map((a) => ({ id: a.id, value: a.notes_count ?? 1 })), cloudW, all.length > 18 ? 400 : 300) : [];
+    // (the cloud's height follows: see cloudH)
+  }, [shownAccounts, cloudW, health]);
   const healthTotals = useMemo(() => healthCounts(health, shownAccounts.filter((a) => (a.notes_count ?? 0) > 0).map((a) => a.id)), [shownAccounts, health]);
   const accountById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a])), [accounts]);
 
@@ -322,7 +327,7 @@ export default function BubbleHome() {
             </div>
             {set.view === 'list' || set.view === 'grid' ? (
               <ul className={`dash-acc ${set.view === 'grid' ? 'is-grid' : ''}`}>
-                {shownAccounts.filter((a) => set.health === 'all' || !set.health || matchesHealthFilter(health[String(a.id)], set.health as HealthFilter)).map((a) => {
+                {shownAccounts.filter((a) => set.health === 'all' || !set.health || matchesHealthFilter(health[String(a.id)], (set.health === 'at_risk' ? 'risk' : set.health) as HealthFilter)).map((a) => {
                   const od = overdueByAccount.get(a.id) ?? 0;
                   const h = health[String(a.id)];
                   return (
@@ -335,7 +340,7 @@ export default function BubbleHome() {
                   );
                 })}
               </ul>
-            ) : (<div className="bx-bubbles" ref={setCloud}>
+            ) : (<div className="bx-bubbles" ref={setCloud} style={{ height: Math.max(300, ...bubbles.map((b) => b.y + b.r + 4)) }}>
               {bubbles.map((b) => {
                 const a = accountById.get(b.id);
                 if (!a) return null;
@@ -347,7 +352,9 @@ export default function BubbleHome() {
                 return (
                   <button
                     key={a.id}
-                    className={`bx-bub${h ? ` bx-health ${healthClass(h)}` : ''}${od ? ' has-od' : ''}${od >= 5 ? ' is-hot' : ''}`}
+                    className={`bx-bub${h ? ` bx-health ${healthClass(h)}` : ''}${od ? ' has-od' : ''}${od >= 5 ? ' is-hot' : ''}${matchesHealthFilter(h, healthFilter) ? '' : ' is-dim'}`}
+                    aria-hidden={matchesHealthFilter(h, healthFilter) ? undefined : true}
+                    tabIndex={matchesHealthFilter(h, healthFilter) ? undefined : -1}
                     style={{ '--ring': `${ring}px`, left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, ...(h ? {} : { background: `hsl(${hue} 70% 91%)`, color: `hsl(${hue} 45% 28%)` }) } as React.CSSProperties}
                     title={`${maskAccountText(a.name, masked)}${h ? ` · ${healthTooltip(h)}` : ''} · ${a.notes_count ?? 0} notes${od ? `, ${od} overdue ${od === 1 ? 'activity' : 'activities'}` : ''}${stale ? `, ${staleOpportunitiesTooltip(stale, staleDays)}` : ''}`}
                     onClick={() => { if (longPress.current.fired) { longPress.current.fired = false; return; } navigate(`/?account=${a.id}`); }}

@@ -112,7 +112,7 @@ every match with a hint to narrow it down by id.
 | "Who is on the Bluefield Energy team, who are the contacts, what is open?" | `bublex_get_account_overview` with `name: "bluefield"` |
 | "What do we have on Priya Nair?" | `bublex_get_customer_overview` |
 | "What led to this note and which deadlines hang on it?" | `bublex_get_note_lineage` with `note_id` |
-| "Which other notes are similar to this one?" | `bublex_get_related_notes` with `note_id` (titles and scores only) |
+| "Which other notes are similar to this one?" | `bublex_get_related_notes` with `note_id` (titles, scores and what they share: products, people, tags; `same_account_only` for one account) |
 | "Who or what is 'northwind'?" | `bublex_find` (accounts, people, contacts and note titles at once) |
 | "What is overdue?" | `bublex_list_action_items` with `overdue`, `sort`, `assigned_person_id` or `person_ids` |
 | "Which accounts do Alex and Sam work on?" | `bublex_list_accounts` with `person_ids` |
