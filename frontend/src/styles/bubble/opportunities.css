@@ -206,3 +206,30 @@ html[data-layout="bubble"] .opp-btn.opp-btn-pri{background:var(--bx-acc);color:#
 /* Clean cloud: a health chip fades the other bubbles instead of moving them */
 .bx-bub{transition:transform .18s,opacity .25s}
 .bx-bub.is-dim{opacity:.16;pointer-events:none;animation:none}
+
+/* Home account bubbles in the Bublex bubble look (14.12.2026): the same glassy, see-through bubbles as the
+   app's waiting bubbles (radial gradient from the colour, a soft rim and a highlight), tinted by health,
+   drifting very slowly. Health stays readable by hue; overdue keeps the red ring, snoozed the moon. */
+.bx-bubbles .bx-bub{--tint:#6D5DF6;
+  background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--tint) 34%,transparent),color-mix(in srgb,var(--tint) 14%,transparent) 62%,color-mix(in srgb,var(--tint) 26%,transparent));
+  border:1.5px solid color-mix(in srgb,var(--tint) 55%,transparent);
+  color:color-mix(in srgb,var(--tint) 62%,#17162A);
+  animation:bx-drift var(--dur,22s) ease-in-out var(--delay,0s) infinite alternate}
+.bx-bubbles .bx-bub.bx-health.h-good{--tint:#6D5DF6;background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--tint) 34%,transparent),color-mix(in srgb,var(--tint) 14%,transparent) 62%,color-mix(in srgb,var(--tint) 26%,transparent));color:color-mix(in srgb,var(--tint) 62%,#17162A)}
+.bx-bubbles .bx-bub.bx-health.h-watch{--tint:#E3A21A;background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--tint) 34%,transparent),color-mix(in srgb,var(--tint) 14%,transparent) 62%,color-mix(in srgb,var(--tint) 26%,transparent));color:color-mix(in srgb,var(--tint) 55%,#17162A)}
+.bx-bubbles .bx-bub.bx-health.h-risk{--tint:#E5536B;background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--tint) 34%,transparent),color-mix(in srgb,var(--tint) 14%,transparent) 62%,color-mix(in srgb,var(--tint) 26%,transparent));color:color-mix(in srgb,var(--tint) 62%,#17162A)}
+.bx-bubbles .bx-bub.bx-health:is(.h-snoozed,.h-no_data){--tint:#8A89A0;background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--tint) 22%,transparent),color-mix(in srgb,var(--tint) 8%,transparent) 62%,color-mix(in srgb,var(--tint) 16%,transparent));color:var(--bx-mute)}
+.bx-bubbles .bx-bub::before{box-shadow:inset -4px -6px 14px color-mix(in srgb,var(--tint) 16%,transparent);background:none}
+.bx-bubbles .bx-bub::after{top:12%;left:22%;width:30%;height:18%;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%)}
+.bx-bubbles .bx-bub.has-od{border-color:transparent}
+.bx-bubbles .bx-bub.is-hot{animation:bx-drift var(--dur,22s) ease-in-out var(--delay,0s) infinite alternate,bx-od-pulse 2.2s ease-in-out infinite}
+.bx-bubbles .bx-bub:hover,.bx-bubbles .bx-bub:focus-visible{animation-play-state:paused;transform:translate(var(--dx,0),var(--dy,0)) scale(1.05)}
+@keyframes bx-drift{from{transform:translate(0,0)}to{transform:translate(var(--dx,0),var(--dy,0))}}
+:root[data-mode="dark"] .bx-bubbles .bx-bub{color:color-mix(in srgb,var(--tint) 45%,#fff)}
+:root[data-mode="dark"] .bx-bubbles .bx-bub.bx-health:is(.h-good,.h-watch,.h-risk){color:color-mix(in srgb,var(--tint) 45%,#fff)}
+:root[data-mode="dark"] .bx-bubbles .bx-bub::after{background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.4),rgba(255,255,255,0) 70%)}
+@media (prefers-reduced-motion:reduce){.bx-bubbles .bx-bub,.bx-bubbles .bx-bub.is-hot{animation:none}}
+/* the health chips use the same colours as the bubbles, with a small dot */
+.bx-hfilter .bx-hchip:is(.h-good,.h-watch,.h-risk,.h-snoozed)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--chip-dot)}
+.bx-hfilter .bx-hchip.h-good{--chip-dot:#6D5DF6}.bx-hfilter .bx-hchip.h-watch{--chip-dot:#E3A21A}.bx-hfilter .bx-hchip.h-risk{--chip-dot:#E5536B}.bx-hfilter .bx-hchip.h-snoozed{--chip-dot:#B4B3C6}
+.bx-hfilter .bx-hchip.on:is(.h-good,.h-watch,.h-risk,.h-snoozed){background:color-mix(in srgb,var(--chip-dot) 18%,var(--bx-card));color:color-mix(in srgb,var(--chip-dot) 60%,var(--bx-ink))}

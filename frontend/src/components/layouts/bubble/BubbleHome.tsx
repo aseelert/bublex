@@ -68,6 +68,15 @@ const money = (v: number, cur: string) => {
  * bubbles (size = notes, red ring = overdue), recently active accounts, the
  * activity columns and the open pipeline. Everything links to the full page.
  */
+/** A slow, calm drift per bubble (a few px, 16-30 s), different for each account but stable between renders. */
+function driftOf(id: number): Record<string, string> {
+  const r = (n: number) => { const x = Math.sin(id * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+  return {
+    '--dx': `${(r(1) * 10 - 5).toFixed(1)}px`, '--dy': `${(r(2) * 8 - 4).toFixed(1)}px`,
+    '--dur': `${(16 + r(3) * 14).toFixed(1)}s`, '--delay': `${(-r(4) * 20).toFixed(1)}s`,
+  };
+}
+
 export default function BubbleHome() {
   const navigate = useNavigate();
   /** Makes a whole card a link; buttons, links and fields inside keep their own action. */
@@ -193,7 +202,9 @@ export default function BubbleHome() {
     const top = ranked.slice(0, 18);
     const flagged = ranked.slice(18).filter((a) => ['risk', 'watch', 'snoozed'].includes(health[String(a.id)]?.level ?? ''));
     const all = [...top, ...flagged].slice(0, 28);
-    return cloudW > 0 ? packBubbles(all.map((a) => ({ id: a.id, value: a.notes_count ?? 1 })), cloudW, all.length > 18 ? 400 : 300) : [];
+    // loosely sorted: at risk on the left, then watch, good, and snoozed or no data on the right
+    const ANCHOR: Record<string, number> = { risk: 0.14, watch: 0.34, good: 0.62, snoozed: 0.9, no_data: 0.9 };
+    return cloudW > 0 ? packBubbles(all.map((a) => ({ id: a.id, value: a.notes_count ?? 1, anchor: ANCHOR[health[String(a.id)]?.level ?? 'no_data'] ?? 0.62 })), cloudW, all.length > 18 ? 400 : 300, 14) : [];
     // (the cloud's height follows: see cloudH)
   }, [shownAccounts, cloudW, health]);
   const healthTotals = useMemo(() => healthCounts(health, shownAccounts.filter((a) => (a.notes_count ?? 0) > 0).map((a) => a.id)), [shownAccounts, health]);
@@ -355,7 +366,7 @@ export default function BubbleHome() {
                     className={`bx-bub${h ? ` bx-health ${healthClass(h)}` : ''}${od ? ' has-od' : ''}${od >= 5 ? ' is-hot' : ''}${matchesHealthFilter(h, healthFilter) ? '' : ' is-dim'}`}
                     aria-hidden={matchesHealthFilter(h, healthFilter) ? undefined : true}
                     tabIndex={matchesHealthFilter(h, healthFilter) ? undefined : -1}
-                    style={{ '--ring': `${ring}px`, left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, ...(h ? {} : { background: `hsl(${hue} 70% 91%)`, color: `hsl(${hue} 45% 28%)` }) } as React.CSSProperties}
+                    style={{ '--ring': `${ring}px`, ...driftOf(a.id), left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, ...(h ? {} : { '--tint': `hsl(${hue} 60% 55%)` }) } as React.CSSProperties}
                     title={`${maskAccountText(a.name, masked)}${h ? ` · ${healthTooltip(h)}` : ''} · ${a.notes_count ?? 0} notes${od ? `, ${od} overdue ${od === 1 ? 'activity' : 'activities'}` : ''}${stale ? `, ${staleOpportunitiesTooltip(stale, staleDays)}` : ''}`}
                     onClick={() => { if (longPress.current.fired) { longPress.current.fired = false; return; } navigate(`/?account=${a.id}`); }}
                     onContextMenu={(e) => { e.preventDefault(); setHealthTarget({ id: a.id, name: maskAccountText(a.name, masked), health: h, x: e.clientX, y: e.clientY }); }}

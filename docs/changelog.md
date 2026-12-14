@@ -25,6 +25,8 @@ Changes since release **v2.3.0** (2026-12-11, the commit tagged `v2.3.0`).
 
 ### Changed
 
+- **Home: account bubbles in the Bublex look.** The account bubbles are glassy and see-through like the app's waiting bubbles, tinted by health (violet good, amber watch, red at risk, grey snoozed); they drift very slowly (off with reduced motion, paused on hover) without ever touching, and gather loosely by health (at risk left, good and snoozed right). The health chips show the same colours. Frontend only, no database change.
+
 - **Related Notes tile redesigned ("Reasons").** Linked notes are compact chips with a switch **All · Follows · Related**; each suggestion is a card with its match, date and score, chips for what it shares with the open note (products, people, tags), **Link** and **Hide**. API: `GET /api/notes/{id}/related` returns `shared` (`kind` product/person/tag, `label`) per suggestion; MCP `bublex_get_related_notes` returns the same field. Names only, never note text. No database change, no flag.
 - **Home: Accounts cloud ("Clean cloud").** A health chip fades the other bubbles instead of rebuilding the cloud; accounts at risk, on watch or snoozed always get a bubble; the cloud is a little taller. The Accounts card's *Health* setting now really filters *At risk* (it used a wrong value) and offers *Snoozed*. Frontend only, no database change.
 
