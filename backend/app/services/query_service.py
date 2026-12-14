@@ -163,7 +163,14 @@ class QueryService:
                 f"People: {json.dumps(people[:300], ensure_ascii=False)}\n"
                 f"Question: {query}\nJSON:"
             )
-            data = OllamaService().generate_json(prompt, schema)
+            from app.services import text_generation
+
+            if text_generation.routed_elsewhere("chat_understanding"):
+                answer = text_generation.complete(prompt, feature="chat_understanding")
+                match = re.search(r"\{.*\}", answer or "", re.S)
+                data = json.loads(match.group(0)) if match else None
+            else:
+                data = OllamaService().generate_json(prompt, schema)
             if not isinstance(data, dict):
                 raise ValueError("not an object")
         except Exception as exc:  # Ollama down, timeout, bad JSON: fall back

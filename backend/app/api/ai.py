@@ -522,7 +522,7 @@ def _chat_run(request: ChatRequest, db: Session, text_source):
             context = f"{context}\n\nTags in Notes: {', '.join(unique_tags)}"
 
         # Classify query to determine if people section is needed
-        query_classification = ollama_service.classify_query_type(request.message, model=request.model)
+        query_classification = _classify_query(ollama_service, request.message, request.model)
         
         # Only add people to context if this is a people-focused query
         if people_from_sources and query_classification == 'people_focused':
@@ -907,6 +907,22 @@ def _client_gone(http_request: Request) -> bool:
         return False
 
 
+def _classify_query(ollama_service, message: str, model) -> str:
+    """people_focused or content_focused: the local model, or the provider chosen for "chat_understanding"."""
+    from app.services import text_generation
+
+    if not text_generation.routed_elsewhere("chat_understanding"):
+        return ollama_service.classify_query_type(message, model=model)
+    from app.models.ai_settings import DEFAULT_CLASSIFICATION_PROMPT
+
+    try:
+        template = ollama_service.get_prompt("classification_prompt", DEFAULT_CLASSIFICATION_PROMPT)
+        answer = text_generation.complete(template.format(query=message), feature="chat_understanding").lower()
+    except Exception:  # the provider failed: the safe default, as the local path does
+        return "content_focused"
+    return "people_focused" if ("people_focused" in answer or "people focused" in answer) else "content_focused"
+
+
 def _summarize_document(text: str, filename: str, ollama, template: str, max_windows: int = DOC_SUMMARY_MAX_WINDOWS,
                         should_stop=None):
     """Summarize one attached document's extracted text into a concise digest.
@@ -930,6 +946,10 @@ def _summarize_document(text: str, filename: str, ollama, template: str, max_win
         except Exception:
             from app.models.ai_settings import DEFAULT_DOCUMENT_SUMMARY_PROMPT
             prompt = DEFAULT_DOCUMENT_SUMMARY_PROMPT.format(lang_instruction=li, filename=fn, content=content)
+        from app.services import text_generation
+
+        if text_generation.routed_elsewhere("document_summary"):
+            return (text_generation.complete(prompt, feature="document_summary") or "").strip()
         return (ollama.chat(prompt, context=None) or "").strip()
 
     if len(text) <= DOC_SUMMARY_WINDOW:

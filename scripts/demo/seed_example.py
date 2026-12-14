@@ -518,15 +518,22 @@ def achieve(g, title=None, note=None, when=None, description=None):
 
 
 refs = goal("Win two reference customers", "Two customers agree to be a public reference for the data platform after a successful pilot or proof of concept.", category="Business Outcomes")
-achieve(refs, "Evergreen Bank pilot accepted, reference talk agreed", first_note("Evergreen Bank", "poc"))
-achieve(refs, "Harbor Insurance proof of concept readout: 4x faster claims analytics", first_note("Harbor Insurance", "poc"))
+achieve(refs, "Evergreen Bank pilot accepted, reference talk agreed", first_note("Evergreen Bank", "poc"),
+        description="I led the proof of concept with Evergreen Bank's data team. The pilot met all acceptance criteria, and the bank agreed to a joint reference talk at the user group, the first of the two references this goal asks for.")
+achieve(refs, "Harbor Insurance proof of concept readout: 4x faster claims analytics", first_note("Harbor Insurance", "poc"),
+        description="I presented the proof of concept results to Harbor Insurance: claims analytics ran four times faster. The customer is now reviewing a public reference for the data platform.")
 talks = goal("Speak at two industry events", "Talks, workshops or panels at user groups and conferences about data platforms and streaming.", category="Behaviors", status="overachieved")
 achieve(talks, "Talk at the data platform user group in Hamburg", when=day(-120), description="40 people, two follow-up meetings from it.")
 stream = goal("Grow the event streaming pipeline", "New opportunities for event streaming in energy and logistics accounts.", category="Business Outcomes")
 achieve(stream, "Brook Event Bus demo at Bluefield Energy", first_note("Bluefield Energy", "demo"))
-maybe = achieve(stream, None, first_note("Northwind Logistics", "demo") or first_note("Delta Freight", "demo"))
-if maybe:
+maybe = achieve(stream, "Streaming demo for Northwind Logistics opened a new opportunity", first_note("Northwind Logistics", "demo") or first_note("Delta Freight", "demo"),
+               description="I showed Northwind Logistics how the event bus streams shipment events in real time. Their operations lead asked for a sizing, which opens a new event streaming opportunity in logistics.")
+if maybe:  # a suggestion to review, as the AI writes it
     call("PUT", f"/goal-achievements/{maybe['id']}", {"state": "suggested"}, soft=True)
+maybe2 = achieve(refs, "Acme Retail pilot finished: queries 15 times faster", first_note("Acme Retail", "poc"),
+                 description="I ran the customer data platform pilot with six users at Acme Retail; queries ran 15 times faster than on the old system. The customer asked for an offer and a rollout in two waves, a step towards Acme Retail as a reference.")
+if maybe2:
+    call("PUT", f"/goal-achievements/{maybe2['id']}", {"state": "suggested"}, soft=True)
 goal("Finish the cloud architect certification", "Pass the professional cloud architect exam.", category="Skills")
 goal("120 learning hours", "At least 30 learning hours per quarter and one level 4 badge.", category="Skills", status="achieved")
 goal("Three new contacts per quarter", "Build relationships through events, webinars and meetings.", category="Behaviors", status="not_achieved")

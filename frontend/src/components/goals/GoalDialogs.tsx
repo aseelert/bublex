@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ExternalLink, FileText, ListChecks, Sparkles, X } from 'lucide-react';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { getGoalGroups, type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalStatus } from '../../services/api/goals.api';
+import { draftAchievement, getGoalGroups, redraftAchievement, type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalStatus } from '../../services/api/goals.api';
+import AiModelPill from '../common/AiModelPill';
+import { PersonalLock } from '../common/IncludePrivateChip';
+import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import AiBubbles from '../common/AiBubbles';
-import { ACHIEVEMENT_LIMIT, achievementLength, lengthTone, STATUS_LABEL } from '../../utils/goals/goals';
+import { ACHIEVEMENT_LIMIT, achievementLength, germanDay, lengthTone, STATUS_LABEL } from '../../utils/goals/goals';
 
-function Shell({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
+function Shell({ title, onClose, children, footer, wide = false }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode; wide?: boolean }) {
   useEscapeClose(onClose);
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box);
   return (
     <div role="presentation" className="modal-backdrop" onClick={onClose}>
-      <div ref={box} className="modal-content gl-dlg" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className={`modal-content gl-dlg${wide ? ' gl-dlg-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="gl-dlg-head">
           <h3>{title}</h3>
           <button type="button" className="gl-x" onClick={onClose} aria-label="Close"><X /></button>
@@ -245,6 +248,186 @@ export function GoalToolDialog({ url, label, onSave, onClose }: {
         <span>Link</span>
         <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
       </label>
+      {error && <p className="gl-err" role="alert">{error}</p>}
+    </Shell>
+  );
+}
+
+/** Where an achievement comes from, as the review shows it. */
+export interface AchievementSource {
+  kind: 'note' | 'activity';
+  id: number;
+  title: string | null;
+  account_id?: number | null;
+  account_name?: string | null;
+  is_personal?: boolean;
+  people?: string[];
+  date?: string | null;
+  excerpt?: string | null;
+}
+
+export function sourceOf(a: GoalAchievement): AchievementSource | null {
+  if (a.note_id) return { kind: 'note', id: a.note_id, title: a.note_title, account_id: a.account_id, account_name: a.account_name, is_personal: a.is_personal, people: a.people, date: a.source_date, excerpt: a.source_excerpt };
+  if (a.activity_id) return { kind: 'activity', id: a.activity_id, title: a.activity_title ?? null, account_id: a.account_id, account_name: a.account_name, is_personal: a.is_personal, people: a.people, date: a.source_date, excerpt: a.source_excerpt };
+  return null;
+}
+
+export interface ReviewSave { goal_id: number; title: string; description: string | null; achieved_on: string | null }
+
+const FITS: Record<string, string> = { clear: 'Fits clearly', possible: 'Might fit', no: 'Hardly fits' };
+
+/**
+ * Review an achievement before it counts: where it comes from (note or activity, account, people, date, the start of
+ * its text), which goal it goes to (changeable), and the text as it would go into the goal tool: a title and a summary,
+ * together at most 1,000 characters. "Write with AI" lets the AI (model chip) write title and summary for the chosen
+ * goal; everything stays editable. Used for suggestions (To review), for "+ Goal" on a note or activity and to edit an
+ * achievement that came from one.
+ */
+export function AchievementReviewDialog({ heading, source, goals, initial, achievementId, autoDraft = false, saveLabel, onSave, onDismiss, onOpenSource, onClose }: {
+  heading: string;
+  source: AchievementSource | null;
+  goals: Goal[];
+  initial: { goal_id: number; title: string; description: string | null; achieved_on: string | null };
+  /** An achievement that exists already (a suggestion or one to edit): the AI writes it again from its source. */
+  achievementId?: number;
+  /** Let the AI write title and summary at once (a new achievement from "+ Goal"). */
+  autoDraft?: boolean;
+  saveLabel: string;
+  onSave: (body: ReviewSave) => Promise<void>;
+  onDismiss?: () => Promise<void>;
+  onOpenSource?: (source: AchievementSource) => void;
+  onClose: () => void;
+}) {
+  const [goalId, setGoalId] = useState(initial.goal_id);
+  const [title, setTitle] = useState(initial.title);
+  const [description, setDescription] = useState(initial.description ?? '');
+  const [day, setDay] = useState(initial.achieved_on ?? source?.date ?? new Date().toISOString().slice(0, 10));
+  const [drafting, setDrafting] = useState(false);
+  const [fits, setFits] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const edited = useRef(false);
+  const used = achievementLength({ title: title.trim(), description: description.trim() || null });
+  const tone = lengthTone(used);
+  const goal = goals.find((g) => g.id === goalId);
+
+  const write = async (forGoal: number) => {
+    if (!source) return;
+    setDrafting(true);
+    setError(null);
+    try {
+      const d = achievementId
+        ? await redraftAchievement(achievementId, forGoal)
+        : await draftAchievement(forGoal, source.kind === 'note' ? { note_id: source.id } : { action_item_id: source.id });
+      setTitle(d.title);
+      setDescription(d.description ?? '');
+      if (d.achieved_on) setDay(d.achieved_on);
+      setFits(d.fits);
+      edited.current = false;
+    } catch (err) {
+      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setError(detail || 'The AI could not write it. Write it yourself, or try again.');
+    } finally {
+      setDrafting(false);
+    }
+  };
+  useEffect(() => { if (autoDraft) void write(initial.goal_id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickGoal = (id: number) => {
+    setGoalId(id);
+    // nothing typed yet: write it for the new goal right away
+    if (source && !edited.current && (autoDraft || fits !== null)) void write(id);
+  };
+  const save = async () => {
+    if (!title.trim()) { setError('Say in a few words what you achieved.'); return; }
+    if (used > ACHIEVEMENT_LIMIT) { setError(`Title and summary together have ${used} characters; at most ${ACHIEVEMENT_LIMIT} fit into the goal tool.`); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      await onSave({ goal_id: goalId, title: title.trim(), description: description.trim() || null, achieved_on: day || null });
+    } catch {
+      setError('It could not be saved.');
+      setBusy(false);
+    }
+  };
+  const dismiss = async () => {
+    if (!onDismiss) return;
+    setBusy(true);
+    try { await onDismiss(); } catch { setError('It could not be dismissed.'); setBusy(false); }
+  };
+
+  return (
+    <Shell wide title={heading} onClose={onClose} footer={(
+      <>
+        {onDismiss && <button type="button" className="btn btn-secondary gl-dismiss" onClick={() => void dismiss()} disabled={busy}>Not for a goal</button>}
+        <span className="gl-foot-gap" />
+        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy || drafting} data-testid="review-save">
+          {busy ? <AiBubbles variant="dots" label="Saving" /> : saveLabel}
+        </button>
+      </>
+    )}>
+      {source && (
+        <section className="gl-rv-src" data-testid="review-source" aria-label="Where it comes from">
+          <div className="gl-rv-src-h">
+            {source.kind === 'note' ? <FileText aria-hidden="true" /> : <ListChecks aria-hidden="true" />}
+            <span className="gl-rv-kind">{source.kind === 'note' ? 'Note' : 'Activity'}</span>
+            <b>{source.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{source.title}</b>
+            {onOpenSource && (
+              <button type="button" className="gl-link gl-rv-open" onClick={() => onOpenSource(source)} title={`Open the ${source.kind}`}>
+                <ExternalLink aria-hidden="true" /> Open
+              </button>
+            )}
+          </div>
+          <p className="gl-rv-meta">
+            {source.account_name && <span className={ACCOUNT_NAME_CLASS}>{source.account_name}</span>}
+            {(source.people?.length ?? 0) > 0 && <span>with {source.people!.join(', ')}</span>}
+            {source.date && <span>{germanDay(source.date)}</span>}
+          </p>
+          {source.excerpt && <blockquote className="gl-rv-ex">{source.excerpt}</blockquote>}
+        </section>
+      )}
+      <div className="gl-row">
+        <label className="gl-field">
+          <span>Counts for</span>
+          <select value={goalId} onChange={(e) => pickGoal(Number(e.target.value))} data-testid="review-goal">
+            {goals.map((g) => <option key={g.id} value={g.id}>{g.group ? `${g.group} · ` : ''}{g.title}</option>)}
+          </select>
+        </label>
+        <label className="gl-field gl-field-year">
+          <span>Date</span>
+          <input type="date" value={day ?? ''} onChange={(e) => setDay(e.target.value)} />
+        </label>
+      </div>
+      {goal?.goal_text && <p className="gl-rv-goal" title={goal.goal_text}>{goal.goal_text}</p>}
+      <div className="gl-rv-ai">
+        {source && (
+          <button type="button" className="gl-tool gl-sm" onClick={() => void write(goalId)} disabled={drafting} data-testid="review-write">
+            <Sparkles /> {drafting ? 'Writing…' : title ? 'Write again with AI' : 'Write with AI'}
+          </button>
+        )}
+        {source && <AiModelPill feature="goal_match" />}
+        {fits && !drafting && <span className={`gl-fit is-${fits}`}>{FITS[fits] ?? fits}</span>}
+      </div>
+      {drafting ? (
+        <div className="gl-rv-wait"><AiBubbles variant="field" label="Writing title and summary for this goal" /></div>
+      ) : (
+        <>
+          <label className="gl-field">
+            <span>Achievement</span>
+            <input value={title} onChange={(e) => { setTitle(e.target.value); edited.current = true; }} maxLength={500}
+              placeholder="e.g. Pilot signed with Acme Retail" data-testid="review-title" />
+          </label>
+          <label className="gl-field">
+            <span>Summary</span>
+            <textarea value={description} onChange={(e) => { setDescription(e.target.value); edited.current = true; }} rows={8}
+              placeholder="What you did, with whom, the result, and which part of the goal it serves." data-testid="review-summary" />
+          </label>
+          <p className={`gl-count-chars is-${tone}`} aria-live="polite" data-testid="achievement-length">
+            {used} / {ACHIEVEMENT_LIMIT} characters (title and summary, as copied){tone === 'over' ? ': too long for the goal tool' : ''}
+          </p>
+        </>
+      )}
       {error && <p className="gl-err" role="alert">{error}</p>}
     </Shell>
   );

@@ -88,8 +88,27 @@ Note:
 \"\"\"
 
 Reply with JSON only:
-{{"matches": [{{"goal": <number>, "strength": "clear" | "possible", "requirement": "the requirement of the goal it meets, in a few words", "achievement": "one short line in the language of the note on what was achieved"}}]}}
-"clear" = the note shows the person did or achieved what the requirement asks. "possible" = related, a person should decide. An empty list when no goal fits. At most 3 matches."""
+{{"matches": [{{"goal": <number>, "strength": "clear" | "possible", "requirement": "the requirement of the goal it meets, in a few words", "title": "...", "summary": "..."}}]}}
+"clear" = the note shows the person did or achieved what the requirement asks. "possible" = related, a person should decide. An empty list when no goal fits. At most 3 matches.
+{writing}"""
+
+_WRITING = """For each match write the achievement as it would go into a year-end goal review, in the language of the goal:
+- "title": one line on what was achieved, at most 100 characters, no date.
+- "summary": 2 to 4 sentences in the first person ("I ..."): what I did, with which customer, partner or colleagues (names from the note), the concrete result or number, and which requirement of the goal it serves. At most 700 characters. Only facts from the note; nothing invented; no "planned" as if done."""
+
+_DRAFT_PROMPT = """Write the achievement for a yearly goal from a work note, as it would go into a year-end goal review.
+
+Goal: {goal}
+
+Note ({source}):
+\"\"\"
+{note}
+\"\"\"
+
+Reply with JSON only:
+{{"fits": "clear" | "possible" | "no", "title": "...", "summary": "..."}}
+{writing}
+"fits" says how well the note shows progress on this goal; write title and summary even when it only fits a little."""
 
 
 def goal_line(title: str, text: Optional[str]) -> str:
@@ -102,7 +121,7 @@ def default_classifier(item_text: str, goals: Sequence[Dict[str, str]]) -> List[
 
     listing = "\n".join(f"[{i + 1}] {goal_line(g['title'], g.get('text'))}" for i, g in enumerate(goals))
     answer = text_generation.complete(
-        _PROMPT.format(goals=listing, note=item_text),
+        _PROMPT.format(goals=listing, note=item_text, writing=_WRITING),
         feature="goal_match",
         system="You classify work notes against yearly goals. Reply with one JSON object only.",
     )
@@ -131,8 +150,9 @@ def parse_matches(answer: str, goal_count: int) -> List[Dict[str, Any]]:
             continue
         seen.add(index)
         strength = "clear" if str(row.get("strength", "")).strip().lower() == "clear" else "possible"
-        line = " ".join(str(row.get("achievement") or "").split())[:300]
-        out.append({"index": index, "strength": strength, "achievement": line})
+        title = " ".join(str(row.get("title") or row.get("achievement") or "").split())[:200]
+        summary = " ".join(str(row.get("summary") or "").split())[:900]
+        out.append({"index": index, "strength": strength, "achievement": title, "summary": summary or None})
         if len(out) >= MAX_MATCHES:
             break
     return out
@@ -176,7 +196,7 @@ class _Item:
         self.link = GoalAchievement.note_id if kind == "note" else GoalAchievement.action_item_id
 
 
-def _load_item(db: Session, kind: str, item_id: int) -> Optional[_Item]:
+def _load_item(db: Session, kind: str, item_id: int, completed_only: bool = True) -> Optional[_Item]:
     """The item to check, or None when it must not be checked (sensitive note, activity not completed)."""
     if kind == "note":
         note = db.get(Note, item_id)
@@ -186,7 +206,7 @@ def _load_item(db: Session, kind: str, item_id: int) -> Optional[_Item]:
     from app.models.action_item import ActionItem, ActionItemStatus
 
     item = db.get(ActionItem, item_id)
-    if item is None or item.status != ActionItemStatus.COMPLETED:  # an activity counts once it is done
+    if item is None or (completed_only and item.status != ActionItemStatus.COMPLETED):  # an activity counts once it is done
         return None
     return _Item("activity", item)
 
@@ -241,20 +261,85 @@ def check_item(db: Session, kind: str, item_id: int, *, classifier: Optional[Cla
                 continue
             state = "confirmed" if auto and m["strength"] == "clear" else "suggested"
             score = 1.0 if m["strength"] == "clear" else 0.5
-            added.append(_add(db, goal, item, state, score, m.get("achievement") or None))
+            added.append(_add(db, goal, item, state, score, m.get("achievement") or None, m.get("summary")))
             known.add(goal.id)
     if added and commit:
         db.commit()
     return added
 
 
-def _add(db: Session, goal: Goal, item: "_Item", state: str, score: float, line: Optional[str]) -> Dict[str, Any]:
+def _add(db: Session, goal: Goal, item: "_Item", state: str, score: float, line: Optional[str],
+         summary: Optional[str] = None) -> Dict[str, Any]:
     link = {"note_id": item.id} if item.kind == "note" else {"action_item_id": item.id}
-    row = GoalAchievement(goal_id=goal.id, title=(line or item.title)[:500], state=state, source="auto",
+    row = GoalAchievement(goal_id=goal.id, title=(line or item.title)[:500], description=fit_summary(line or item.title, summary),
+                          state=state, source="auto",
                           score=float(score), achieved_on=item.day, **link)
     db.add(row)
     db.flush()
     return {"goal_id": goal.id, "goal_title": goal.title, "achievement_id": row.id, "state": state, "kind": item.kind, "item_id": item.id}
+
+
+# ---------------------------------------------------------------- writing one achievement
+
+LIMIT = 1000  # title + "\n" + description, as copied into the goal tool
+
+
+def fit_summary(title: str, summary: Optional[str]) -> Optional[str]:
+    """Cut the summary at a sentence (else a word) so title and summary stay within ``LIMIT``."""
+    text = " ".join((summary or "").split())
+    if not text:
+        return None
+    room = LIMIT - len(title or "") - 1
+    if len(text) <= room:
+        return text
+    cut = text[:room]
+    end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+    return cut[: end + 1] if end > room // 2 else cut.rsplit(" ", 1)[0] + " …"
+
+
+Drafter = Callable[[str, str, str], Dict[str, Any]]  # (item text, goal line, source label) -> {"fits", "title", "summary"}
+
+
+def default_drafter(item_text: str, goal: str, source: str) -> Dict[str, Any]:
+    from app.services import text_generation
+
+    answer = text_generation.complete(
+        _DRAFT_PROMPT.format(goal=goal, source=source, note=item_text, writing=_WRITING),
+        feature="goal_match",
+        system="You write achievements for a year-end goal review. Reply with one JSON object only.",
+    )
+    match = re.search(r"\{.*\}", (answer or "").strip(), re.S)
+    data: Dict[str, Any] = {}
+    if match:
+        try:
+            data = json.loads(match.group(0))
+        except ValueError:
+            data = {}
+    fits = str(data.get("fits", "")).strip().lower()
+    return {"fits": fits if fits in ("clear", "possible", "no") else "possible",
+            "title": " ".join(str(data.get("title") or "").split())[:200],
+            "summary": " ".join(str(data.get("summary") or "").split())[:900]}
+
+
+class DraftError(Exception):
+    pass
+
+
+def draft(db: Session, goal_id: int, kind: str, item_id: int, *, drafter: Optional[Drafter] = None) -> Dict[str, Any]:
+    """Write (not save) the achievement a note or activity would add to a goal: title, summary, date, how well it fits."""
+    goal = db.get(Goal, goal_id)
+    if goal is None:
+        raise DraftError("Goal not found")
+    item = _load_item(db, kind, item_id, completed_only=False)
+    if item is None:
+        raise DraftError("Sensitive notes are not sent to the AI; write the achievement yourself."
+                         if kind == "note" and db.get(Note, item_id) is not None else f"{kind.title()} not found")
+    source = "an activity" if kind == "activity" else "a note"
+    out = (drafter or default_drafter)(item.text, goal_line(goal.title, goal.goal_text), source)
+    title = out.get("title") or item.title
+    return {"goal_id": goal.id, "fits": out.get("fits", "possible"), "title": title[:500],
+            "description": fit_summary(title, out.get("summary")), "achieved_on": item.day.isoformat(),
+            "kind": kind, "item_id": item.id}
 
 
 # ---------------------------------------------------------------- the year check (past notes and activities)

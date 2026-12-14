@@ -35,6 +35,8 @@ ENDPOINT_TOOLS: Dict[str, str] = {
     "GET /goals/export": "bublex_export_goals",
     "GET /goals/settings": "bublex_list_goals",
     "PUT /goals/settings": "bublex_update_goal_settings",
+    "POST /goals/{goal_id}/draft": "bublex_draft_goal_achievement",
+    "POST /goal-achievements/{achievement_id}/draft": "bublex_draft_goal_achievement",
     "GET /goals/{goal_id}": "bublex_get_goal",
     "PUT /goals/{goal_id}": "bublex_update_goal",
     "DELETE /goals/{goal_id}": "bublex_delete_goal",
@@ -92,7 +94,7 @@ def _wrap(fn: Callable[[Session, Dict[str, Any]], Dict[str, Any]]):
 
 def _list(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     goals = svc.list_goals(db, year=args.get("year"), include_archived=bool(args.get("include_archived")), status=args.get("status"))
-    return {"goals": [svc.goal_dict(db, g) for g in goals], "years": svc.years(db), **svc.tool_link(db)}
+    return {"goals": [svc.goal_dict(db, g) for g in goals], "years": svc.years(db), **svc.tool_link(db), "model": svc.model_route()}
 
 
 def _get(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -173,7 +175,24 @@ def _scan(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _settings(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    return svc.set_tool_link(db, args.get("tool_url"), args.get("tool_label"))
+    if "tool_url" in args or "tool_label" in args:
+        svc.set_tool_link(db, args.get("tool_url"), args.get("tool_label"))
+    if "model" in args or "provider_id" in args:
+        svc.set_model_route(args.get("provider_id"), args.get("model"))
+    return {**svc.tool_link(db), "model": svc.model_route()}
+
+
+def _draft(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    if args.get("activity_id"):
+        kind, item_id = "activity", int(args["activity_id"])
+    elif args.get("note_id"):
+        kind, item_id = "note", int(args["note_id"])
+    else:
+        raise ValueError("Pass note_id or activity_id.")
+    try:
+        return goal_matching.draft(db, int(args["goal_id"]), kind, item_id)
+    except goal_matching.DraftError as exc:
+        raise ValueError(str(exc))
 
 
 def _export(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -217,8 +236,12 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
      "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}, "activity_id": {"type": "integer", "minimum": 1}})},
     {"name": "bublex_scan_goals", "description": "Year check: start=true checks every note (archived too) and completed activity of year in the background; without start, the progress.",
      "inputSchema": _schema({"year": _YEAR, "start": {"type": "boolean", "default": False}})},
-    {"name": "bublex_update_goal_settings", "description": "Set or clear (empty) the link to the company goal tool shown on the Goals page.",
-     "inputSchema": _schema({"tool_url": {"type": "string"}, "tool_label": {"type": "string"}})},
+    {"name": "bublex_update_goal_settings", "description": "Set the goal tool link and/or the AI provider_id + model for goal matching (empty = default).",
+     "inputSchema": _schema({"tool_url": {"type": "string"}, "tool_label": {"type": "string"},
+                             "provider_id": {"type": "string"}, "model": {"type": "string"}})},
+    {"name": "bublex_draft_goal_achievement", "description": "AI drafts (not saved) the achievement a note or activity would add to a goal.",
+     "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "note_id": {"type": "integer", "minimum": 1},
+                             "activity_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
     {"name": "bublex_export_goals", "description": "Markdown of a year: every goal with its achievements.",
      "inputSchema": _schema({"year": _YEAR, "include_archived": {"type": "boolean", "default": False}}, ["year"])},
 ]
@@ -236,6 +259,7 @@ GOAL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = 
     "bublex_get_note_goals": _wrap(_note_goals),
     "bublex_check_note_goals": _wrap(_check),
     "bublex_scan_goals": _wrap(_scan),
+    "bublex_draft_goal_achievement": _wrap(_draft),
     "bublex_update_goal_settings": _wrap(_settings),
     "bublex_export_goals": _wrap(_export),
 }

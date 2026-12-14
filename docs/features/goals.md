@@ -41,12 +41,31 @@ Groups sort your goals like the groups of your company goal plan, for example **
 Save a note as usual. A few seconds after you stop typing, the AI reads it together with all active goals of the note's year (the note date decides the year) and names the goals it is evidence for, if any. Most notes count for no goal, and that is the normal answer. While it checks, the bubbles show **Checking your goals…** under the note title.
 
 ![Under the note title: the note might count for a goal](../assets/screenshots/goals-note-chip.png)
-*The note counts for a goal: add it with ✓ or drop it with ×.*
+*The note might count for a goal: click it to review, ✓ adds it as written, × drops it.*
 
-- **A match**: under the title it says **Might count for** *goal*. Click **✓** to add it or **×** to drop it. It also waits on the Goals page in **To review** with **Add** and **Dismiss**.
+- **A match** comes with the text the AI wrote for the goal: an **achievement** title (one line) and a **summary** (two to four sentences in the first person: what you did, with whom, the result, which part of the goal it serves). Title and summary together stay within 1,000 characters, so they fit into the goal tool.
+- Under the note title it says **Might count for** *goal*. Click it to review, **✓** adds it as written, **×** drops it. It also waits on the Goals page in **To review**.
 - **Add clear matches at once** (Settings → Admin → Features, off by default): a match the AI calls clear is added right away; under the note title it says **Counts for** *goal*, and a message offers **Undo**.
-- **Why everything waits for you by default:** we checked the matching against 183 real notes and activities, judged by three independent reviewers. With a small local model, about a third of its clear matches were right, and it found about half of the real achievements. That is useful as suggestions, not good enough to add on its own. A stronger model (choose it in the **Goal matching** chip) does better; your notes then go to that provider.
-- The achievement gets a one-line text written by the AI, the date of the note and a link back to the note.
+- **Why everything waits for you by default:** we checked the matching against 183 real notes and activities, judged by three independent reviewers. With a small local model, about a third of its clear matches were right, and it found about half of the real achievements. That is useful as suggestions, not good enough to add on its own. A stronger model (choose it in the **Goals** model chip, or under Settings → AI → Models per feature) does better; your notes then go to that provider.
+- The achievement gets the date of the note and a link back to it.
+
+### Review before it counts
+
+**To review** on the Goals page lists every match with where it comes from: the note or activity (click to open it), the account, the people on it and its date, the goal it would count for and the text the AI wrote.
+
+![To review: source, goal and the proposed text](../assets/screenshots/goals-review-list.png)
+*Each suggestion shows the note, account, people and date, the goal and the proposed achievement.*
+
+1. Click **Review**. The review window shows the start of the note or activity, so you can check what the AI read.
+2. Check **Counts for**: pick another goal if it fits better. If you have not changed the text yet, the AI writes it again for the new goal.
+3. Edit the **Achievement** and the **Summary**. The counter shows how many of the 1,000 characters are used.
+4. **Write again with AI** writes title and summary again (the chip next to it shows and changes the model). The label next to it says how well the note fits: *Fits clearly*, *Might fit* or *Hardly fits*.
+5. Click **Add to goal**. A message offers **Undo**. **Not for a goal** drops the suggestion; it does not come back.
+
+![The review window: source, goal, title and summary](../assets/screenshots/goals-review.png)
+*Review: where it comes from, which goal, and the text as it goes into the goal tool.*
+
+**Add** in the list takes the text as written, without opening the review. Achievements that came from a note or activity open in the same window when you edit them, so you can let the AI write the summary again.
 - One note can count for several goals. Editing the note never adds the same achievement twice, and a match you dropped never comes back.
 
 ### Achievements from your activities
@@ -59,9 +78,8 @@ The automatic check does not catch everything. To count a note or activity for a
 
 1. Open the note, or open the activity.
 2. Click **+ Goal** under the note title (in the activity window: under the date and account).
-3. Pick the goal. The list shows the active goals of the note's or activity's year, with their group and the start of their text, so goals with the same title are easy to tell apart.
-
-The achievement is added with the title and date of the note or activity and a link back to it, and a message offers **Undo**. A goal it already counts for is shown with a check mark.
+3. Pick the goal. The list shows the active goals of the note's or activity's year, with their group and the start of their text, so goals with the same title are easy to tell apart. A goal it already counts for is shown with a check mark.
+4. The review window opens and the AI writes the achievement and its summary for that goal (the bubbles show it is writing). Change what you like, then click **Add to goal**. A message offers **Undo**.
 
 ### Find evidence in your e-mails
 
@@ -106,13 +124,14 @@ Click **Export 2026** (the year you look at). You get a Markdown file with every
 - **Sensitive notes are never checked**, also not by **Check 2026**, and their title is never shown on the Goals page.
 - Not every note or activity counts for a goal, and most don't: a customer status call or travel expenses stay without a match.
 - Notes of personal accounts can count for a goal; they carry a lock.
-- The check runs on this computer with your local AI model (Ollama). Choose the model with the model chip on the Goals page (**Goal matching**). Notes and goals in different languages work, because the AI decides, not the wording.
+- The check and the writing run on your local AI model (Ollama) unless you choose another: the model chip on the Goals page and in the review window, or Settings → AI → **Models per feature** → **Goals**. Claude or ChatGPT write noticeably better summaries and are much faster than a small local model; the text of the note then goes to that provider. Notes and goals in different languages work, because the AI decides, not the wording.
+- Sensitive notes are never sent to the AI, also not by **Write with AI**; write their achievement yourself.
 - Without a reachable AI model, close notes still show up as suggestions, never as added achievements.
 - Deleting a goal deletes its achievements. Deleting a note keeps the achievement, only the link to the note goes.
 - Admins can switch off **Goals** or only **Goals from notes** under Settings → Admin → Features.
 
 ## For developers and MCP
 
-- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET/POST /api/goal-groups`, `PUT/DELETE /api/goal-groups/{id}`, `POST /api/goal-groups/defaults`, `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`, `GET /api/action-items/{id}/goals`, `POST /api/action-items/{id}/goals/check`, `POST /api/goals/{id}/achievements` with `note_id` or `action_item_id` (add a note or activity by hand), `POST /api/goal-scan` (body `{"year": 2026}`, the year check) and `GET /api/goal-scan` (its progress).
-- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals` and `bublex_check_note_goals` (with `note_id` or `activity_id`), `bublex_create_goal_achievement` (with `note_id` or `activity_id`), `bublex_scan_goals` (`start: true` starts the year check, without it the progress), `bublex_export_goals`, `bublex_update_goal_settings`. Groups are managed on the Goals page only (no MCP tools); a goal names its group with `group` in `bublex_create_goal` / `bublex_update_goal`, and a missing group is created in the goal's year.
+- REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET/POST /api/goal-groups`, `PUT/DELETE /api/goal-groups/{id}`, `POST /api/goal-groups/defaults`, `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`, `GET /api/action-items/{id}/goals`, `POST /api/action-items/{id}/goals/check`, `POST /api/goals/{id}/achievements` with `note_id` or `action_item_id` (add a note or activity by hand), `POST /api/goal-scan` (body `{"year": 2026}`, the year check) and `GET /api/goal-scan` (its progress). `POST /api/goals/{id}/draft` and `POST /api/goal-achievements/{id}/draft` (AI writes, does not save); `GET/PUT /api/goals/settings` also carry `model`. Achievements carry `people`, `source_date` and `source_excerpt` (never for sensitive notes).
+- MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals` and `bublex_check_note_goals` (with `note_id` or `activity_id`), `bublex_create_goal_achievement` (with `note_id` or `activity_id`), `bublex_scan_goals` (`start: true` starts the year check, without it the progress), `bublex_draft_goal_achievement` (the AI writes, without saving, the achievement a note or activity would add to a goal), `bublex_export_goals`, `bublex_update_goal_settings` (goal tool link, and `provider_id` + `model` for the Goals AI). Groups are managed on the Goals page only (no MCP tools); a goal names its group with `group` in `bublex_create_goal` / `bublex_update_goal`, and a missing group is created in the goal's year.
 - Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035); table `goal_groups` and `goals.group_id` (migration 0036); `goal_achievements.action_item_id` for achievements from activities (migration 0037). Statuses: `active` (in progress), `overachieved`, `achieved`, `not_achieved`, `dropped`. Feature flags `goals` and `goal_matching`, both on by default.

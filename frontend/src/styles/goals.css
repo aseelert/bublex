@@ -249,3 +249,34 @@ html[data-layout="bubble"] .gl-stats{box-shadow:var(--bx-sh)}
 .gl-src > svg{width:12px;height:12px;flex:none}
 .gl-src:hover,.gl-src:focus-visible{color:var(--color-text-primary);box-shadow:0 0 0 1.5px var(--color-primary)}
 .gl-src-more{font-weight:600}
+/* Review an achievement: source, goal, AI text */
+.gl-dlg.gl-dlg-wide{width:min(860px,calc(100vw - 32px))}
+.gl-rv-src{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--color-bg-secondary)}
+.gl-rv-src-h{display:flex;align-items:center;gap:8px;min-width:0}
+.gl-rv-src-h > svg{width:15px;height:15px;flex:none;color:var(--color-primary)}
+.gl-rv-src-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.gl-rv-kind{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-tertiary);flex:none}
+.gl-rv-open{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.gl-rv-open svg{width:13px;height:13px}
+.gl-rv-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;font-size:12.5px;color:var(--color-text-secondary)}
+.gl-rv-ex{margin:0;padding-left:10px;border-left:3px solid var(--color-border-medium);font-size:12.5px;line-height:1.5;color:var(--color-text-secondary)}
+.gl-rv-goal{margin:-4px 0 0;font-size:12px;line-height:1.45;color:var(--color-text-tertiary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gl-rv-ai{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.gl-rv-wait{min-height:220px;display:flex;align-items:center;justify-content:center}
+.gl-fit{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--color-bg-secondary);color:var(--color-text-secondary)}
+.gl-fit.is-clear{background:#E6F6EE;color:#1E7A4D}
+.gl-fit.is-no{background:#FDECEC;color:#B42318}
+:root[data-mode="dark"] .gl-fit.is-clear{background:#163A2A;color:#9BE3BE}
+:root[data-mode="dark"] .gl-fit.is-no{background:#3A1A1A;color:#F5B5B0}
+.gl-foot-gap{flex:1}
+/* To review: where it comes from, the goal, the proposed text */
+.gl-sugg{align-items:flex-start;padding:12px 2px}
+.gl-sugg .gl-sugg-ic{margin-top:2px}
+.gl-sugg-tx{display:flex;flex-direction:column;gap:3px}
+.gl-sugg-tx small.gl-sugg-src{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;white-space:normal}
+.gl-sugg-src .gl-link{font-weight:600;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex}
+.gl-sugg-goal{font-size:12.5px;color:var(--color-text-tertiary)}
+.gl-sugg-sum{font-size:12.5px;line-height:1.45;color:var(--color-text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gl-sugg-act{align-items:center}
+.ng-chip.is-maybe .ng-open{display:inline-flex;align-items:center;min-width:0;max-width:100%;padding:0;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;width:auto;height:auto;border-radius:0}
+.ng-chip.is-maybe .ng-open:hover span{text-decoration:underline}

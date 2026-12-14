@@ -5,7 +5,7 @@ import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import AiBubbles from '../common/AiBubbles';
 import { showUndoToast } from '../common/UndoToast';
 import { acceptAchievement, createAchievement, deleteAchievement, dismissAchievement, getActivityGoals, getGoals, getNoteGoals, updateAchievement, type Goal, type GoalAchievement } from '../../services/api/goals.api';
-import { showToast } from '../common/Toast';
+import { AchievementReviewDialog, sourceOf, type ReviewSave } from './GoalDialogs';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { freshAutoMatches } from '../../utils/goals/goals';
 
@@ -20,8 +20,10 @@ const MAX_POLLS = 24; // about a minute: the check waits for autosave to be quie
  * save, the bubbles show it. A match that was added automatically while it is open is announced once with Undo.
  * "Goal" adds it to a goal of its year by hand; the achievement keeps the link back to the note or activity.
  */
-export default function NoteGoalChips({ noteId, version, kind = 'note', year }: {
+export default function NoteGoalChips({ noteId, version, kind = 'note', year, sourceTitle, sourceAccount }: {
   noteId: number; version?: string | null; kind?: 'note' | 'activity'; year?: number;
+  /** Shown in the review as where the achievement comes from. */
+  sourceTitle?: string | null; sourceAccount?: string | null;
 }) {
   const on = useFeatureFlags()('goals');
   const [rows, setRows] = useState<GoalAchievement[]>([]);
@@ -94,18 +96,49 @@ export default function NoteGoalChips({ noteId, version, kind = 'note', year }: 
       }
     }
   };
-  const assign = async (goal: Goal) => {
-    setPicking(false);
+  // "+ Goal" and "Might count for" open the review: the AI writes title and summary for the goal, editable
+  const [review, setReview] = useState<{ goal: Goal; suggestion?: GoalAchievement } | null>(null);
+  const ensureGoals = async (): Promise<Goal[]> => {
+    if (goals) return goals;
     try {
-      const row = await createAchievement(goal.id, kind === 'note' ? { note_id: noteId } : { action_item_id: noteId });
-      setRows((r) => [...r.filter((x) => x.id !== row.id), { ...row, goal_title: goal.title }]);
-      showUndoToast({ message: `Counts for "${goal.title}" now.`, onUndo: async () => {
-        await deleteAchievement(row.id);
-        setRows((r) => r.filter((x) => x.id !== row.id));
-      } });
+      const res = await getGoals({ year: pickYear });
+      const list = res.goals.filter((g) => !g.is_archived && g.status === 'active');
+      setGoals(list);
+      return list;
     } catch {
-      showToast('It could not be added to the goal.', 'error');
+      setGoals([]);
+      return [];
     }
+  };
+  const assign = (goal: Goal) => {
+    setPicking(false);
+    setReview({ goal });
+  };
+  const openSuggestion = async (a: GoalAchievement) => {
+    const list = await ensureGoals();
+    const goal = list.find((g) => g.id === a.goal_id);
+    if (goal) setReview({ goal, suggestion: a });
+  };
+  const saveReview = async (body: ReviewSave) => {
+    const target = (goals ?? []).find((g) => g.id === body.goal_id);
+    if (review?.suggestion) {
+      const a = review.suggestion;
+      await updateAchievement(a.id, { ...body, state: 'confirmed' });
+      setRows((r) => r.map((x) => (x.id === a.id ? { ...x, ...body, state: 'confirmed', goal_title: target?.title ?? x.goal_title } : x)));
+      setReview(null);
+      showUndoToast({ message: `Counts for "${target?.title ?? a.goal_title}" now.`, onUndo: async () => {
+        await updateAchievement(a.id, { state: 'suggested', goal_id: a.goal_id });
+        setRows((r) => r.map((x) => (x.id === a.id ? a : x)));
+      } });
+      return;
+    }
+    const row = await createAchievement(body.goal_id, { ...(kind === 'note' ? { note_id: noteId } : { action_item_id: noteId }), title: body.title, description: body.description, achieved_on: body.achieved_on });
+    setRows((r) => [...r.filter((x) => x.id !== row.id), { ...row, goal_title: target?.title ?? row.goal_title }]);
+    setReview(null);
+    showUndoToast({ message: `Counts for "${target?.title ?? ''}" now.`, onUndo: async () => {
+      await deleteAchievement(row.id);
+      setRows((r) => r.filter((x) => x.id !== row.id));
+    } });
   };
 
   if (!on) return null;
@@ -134,8 +167,11 @@ export default function NoteGoalChips({ noteId, version, kind = 'note', year }: 
       ))}
       {suggested.map((a) => (
         <span key={a.id} className="ng-chip is-maybe" title={a.title}>
-          <Sparkles aria-hidden="true" /><span>Might count for <b>{a.goal_title}</b></span>
-          <button type="button" onClick={() => void add(a)} aria-label={`Add to the goal ${a.goal_title}`} title="Add it as an achievement"><Check /></button>
+          <Sparkles aria-hidden="true" />
+          <button type="button" className="ng-open" onClick={() => void openSuggestion(a)} title="Review the text before it counts" data-testid="goal-suggestion-open">
+            <span>Might count for <b>{a.goal_title}</b></span>
+          </button>
+          <button type="button" onClick={() => void add(a)} aria-label={`Add to the goal ${a.goal_title}`} title="Add it as written"><Check /></button>
           <button type="button" onClick={() => void drop(a)} aria-label={`Dismiss for the goal ${a.goal_title}`} title="Not for this goal"><X /></button>
         </span>
       ))}
@@ -165,6 +201,21 @@ export default function NoteGoalChips({ noteId, version, kind = 'note', year }: 
           </div>
         )}
       </span>
+      {review && (
+        <AchievementReviewDialog
+          heading={review.suggestion ? 'Review: does it count for this goal?' : `Count this ${kind} for a goal`}
+          source={review.suggestion ? sourceOf(review.suggestion) : { kind, id: noteId, title: sourceTitle ?? (kind === 'note' ? 'This note' : 'This activity'), account_name: sourceAccount ?? null }}
+          goals={goals ?? [review.goal]}
+          initial={review.suggestion
+            ? { goal_id: review.suggestion.goal_id, title: review.suggestion.title, description: review.suggestion.description ?? null, achieved_on: review.suggestion.achieved_on }
+            : { goal_id: review.goal.id, title: '', description: null, achieved_on: null }}
+          achievementId={review.suggestion?.id}
+          autoDraft={!review.suggestion}
+          saveLabel="Add to goal"
+          onSave={saveReview}
+          onDismiss={review.suggestion ? async () => { const a = review.suggestion!; setReview(null); await drop(a); } : undefined}
+          onClose={() => setReview(null)} />
+      )}
     </div>
   );
 }

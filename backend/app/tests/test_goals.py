@@ -7,6 +7,11 @@ _DB_PATH = os.path.join(tempfile.gettempdir(), "bublex_goals.db")
 if os.path.exists(_DB_PATH):
     os.remove(_DB_PATH)
 os.environ["DATABASE_URL"] = f"sqlite:///{_DB_PATH}"
+# the AI model routes live in a JSON file: never the real one in the home folder
+_AGENT_CONFIG = os.path.join(tempfile.gettempdir(), "bublex_goals_agent_providers.json")
+if os.path.exists(_AGENT_CONFIG):
+    os.remove(_AGENT_CONFIG)
+os.environ["BUBLEX_AGENT_CONFIG"] = _AGENT_CONFIG
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -184,7 +189,7 @@ def test_matching_skips_sensitive_notes_flag_off_and_falls_back_without_ai():
 
 def test_parse_matches_is_forgiving():
     out = goal_matching.parse_matches('Sure: {"matches": [{"goal": 2, "strength": "CLEAR", "achievement": " Signed  pilot "}, {"goal": 9}, {"goal": 2}, {"goal": "x"}]}', 3)
-    assert out == [{"index": 1, "strength": "clear", "achievement": "Signed pilot"}]
+    assert out == [{"index": 1, "strength": "clear", "achievement": "Signed pilot", "summary": None}]
     assert goal_matching.parse_matches("no idea", 3) == []
     assert goal_matching.parse_matches('{"matches": [{"goal": 1, "strength": "maybe"}]}', 1)[0]["strength"] == "possible"
     assert "http" not in goal_matching.goal_line("Data care", "Keep ISC tidy. Dashboard: https://example.com/x?y=1 done")
@@ -214,15 +219,15 @@ def test_export_markdown_and_mcp_tools():
 
 
 def test_goal_tool_link_is_optional_http_only_and_unescaped():
-    assert client.get("/api/goals/settings").json() == {"tool_url": None, "tool_label": None}
+    assert client.get("/api/goals/settings").json() == {"tool_url": None, "tool_label": None, "model": {"provider_id": None, "model": None}}
     url = "https://goals.example.com/sf/goals?company=acme&amp;view=list#/goal-list?x=1&amp;y=2"
     out = client.put("/api/goals/settings", json={"tool_url": url, "tool_label": "Goal tool"}).json()
-    assert out == {"tool_url": "https://goals.example.com/sf/goals?company=acme&view=list#/goal-list?x=1&y=2", "tool_label": "Goal tool"}
+    assert {k: out[k] for k in ("tool_url", "tool_label")} == {"tool_url": "https://goals.example.com/sf/goals?company=acme&view=list#/goal-list?x=1&y=2", "tool_label": "Goal tool"}
     assert client.get("/api/goals", params={"year": 2026}).json()["tool_label"] == "Goal tool"
     assert client.put("/api/goals/settings", json={"tool_url": "javascript:alert(1)"}).status_code == 400
     db = SessionLocal()
     try:
-        assert mcp_api.TOOL_HANDLERS["bublex_update_goal_settings"](db, {"tool_url": ""}) == {"tool_url": None, "tool_label": None}
+        assert mcp_api.TOOL_HANDLERS["bublex_update_goal_settings"](db, {"tool_url": ""})["tool_url"] is None
     finally:
         db.close()
 
@@ -342,3 +347,73 @@ def test_goal_lists_its_newest_sources_for_the_card():
     assert goal["source_count"] == 6 and len(goal["sources"]) == 3
     assert goal["sources"][0]["title"] == "Sensitive note"  # newest first, never the title of a sensitive note
     assert [s["kind"] for s in goal["sources"]] == ["note"] * 3 and goal["sources"][1]["id"] == notes[4]
+
+
+
+def test_ai_writes_title_and_summary_within_the_limit_and_the_review_sees_the_source():
+    acc = _account("Harbor Insurance Review Test")
+    person = client.post("/api/persons", json={"name": "Priya Nair"}).json()
+    gid = _goal("Win reference customers", "Two customers agree to be a public reference")
+    nid = _note(acc, "Reference call agreed", "Harbor agreed to be a **public reference** after the pilot. [link](https://example.com)",
+                assigned_person_ids=[person["id"]])
+    long_summary = "I led the pilot with Harbor Insurance. " * 40  # far over the limit
+    ai = lambda text, goals: [{"index": 0, "strength": "possible", "achievement": "Harbor Insurance agreed to be a public reference", "summary": long_summary}]
+    db = SessionLocal()
+    try:
+        goal_matching.check_note(db, nid, classifier=ai)
+    finally:
+        db.close()
+    sugg = next(s for s in client.get("/api/goals/suggestions").json()["suggestions"] if s["note_id"] == nid)
+    assert sugg["title"] == "Harbor Insurance agreed to be a public reference"
+    assert len(sugg["title"]) + 1 + len(sugg["description"]) <= 1000 and sugg["description"].endswith(".")
+    assert sugg["account_name"] == "Harbor Insurance Review Test" and sugg["source_date"] == "2026-05-04"
+    assert sugg["people"] == ["Priya Nair"]
+    assert sugg["source_excerpt"].startswith("Harbor agreed to be a public reference") and "https" not in sugg["source_excerpt"]
+    # the review: edit, then add (a PUT with state confirmed)
+    done = client.put(f"/api/goal-achievements/{sugg['id']}", json={"state": "confirmed", "title": "Reference: Harbor Insurance", "description": "I won Harbor as a reference."}).json()
+    assert done["state"] == "confirmed" and done["description"] == "I won Harbor as a reference."
+
+
+def test_draft_writes_without_saving_and_never_sends_sensitive_notes(monkeypatch):
+    acc = _account("Acme Retail Draft Test")
+    gid = _goal("Share knowledge", "Talks in enablement calls")
+    nid = _note(acc, "Talk in the enablement call", "I presented lessons learned to 60 colleagues.")
+    secret = _note(acc, "Secret talk", "x", is_sensitive=True)
+    seen = []
+    def fake(text, goal, source):
+        seen.append((text, goal, source))
+        return {"fits": "clear", "title": "Talk in the enablement call", "summary": "I presented lessons learned to 60 colleagues."}
+    monkeypatch.setattr(goal_matching, "default_drafter", fake)
+    out = client.post(f"/api/goals/{gid}/draft", json={"note_id": nid}).json()
+    assert out["fits"] == "clear" and out["title"] == "Talk in the enablement call" and out["achieved_on"] == "2026-05-04"
+    assert "Share knowledge" in seen[0][1] and seen[0][2] == "a note"
+    assert client.get(f"/api/notes/{nid}/goals").json()["achievements"] == []  # nothing saved
+    r = client.post(f"/api/goals/{gid}/draft", json={"note_id": secret})
+    assert r.status_code == 422 and len(seen) == 1
+    # an achievement from a note can be written again
+    a = client.post(f"/api/goals/{gid}/achievements", json={"note_id": nid}).json()
+    again = client.post(f"/api/goal-achievements/{a['id']}/draft", json={}).json()
+    assert again["description"] == "I presented lessons learned to 60 colleagues."
+    by_hand = client.post(f"/api/goals/{gid}/achievements", json={"title": "No source"}).json()
+    assert client.post(f"/api/goal-achievements/{by_hand['id']}/draft", json={}).status_code == 422
+
+
+def test_goal_model_setting_in_rest_and_mcp():
+    out = client.put("/api/goals/settings", json={"model": {"provider_id": "ollama", "model": "gemma4:latest"}}).json()
+    assert out["model"] == {"provider_id": "ollama", "model": "gemma4:latest"}
+    fm = client.get("/api/ai-settings/feature-models").json()
+    assert next(f for f in fm["features"] if f["id"] == "goal_match")["model"] == "gemma4:latest"
+    assert client.put("/api/goals/settings", json={"model": {"provider_id": "nope"}}).status_code == 400
+    db = SessionLocal()
+    try:
+        out = mcp_api.TOOL_HANDLERS["bublex_update_goal_settings"](db, {"provider_id": "", "model": ""})
+    finally:
+        db.close()
+    assert client.get("/api/goals/settings").json()["model"] == {"provider_id": None, "model": None}
+
+
+def test_fit_summary_cuts_at_a_sentence():
+    assert goal_matching.fit_summary("T", "Short.") == "Short."
+    cut = goal_matching.fit_summary("x" * 900, "First sentence here. " * 10)
+    assert len("x" * 900) + 1 + len(cut) <= 1000 and cut.endswith(".")
+    assert goal_matching.fit_summary("T", "") is None
