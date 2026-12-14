@@ -181,5 +181,5 @@ html[data-layout="bubble"] .opp-btn.opp-btn-pri{background:var(--bx-acc);color:#
 .bx-hmini{font-size:9px;margin-left:2px}
 /* a stale card's own "Checked today" confirm, always visible (not only on hover) */
 .bx-pl-card.is-stale .bx-pl-acts{opacity:1}
-.bx-pl-acts .bx-pl-check{display:inline-flex;align-items:center;gap:4px;width:auto !important;padding:0 9px !important;border-radius:12px;background:var(--bx-butter,#FFF3C4) !important;color:var(--bx-butter-ink,#7A5A00) !important;font:600 11.5px var(--bx-text,system-ui)}
+.bx-pl-acts .bx-pl-check{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none;width:auto !important;padding:0 9px !important;border-radius:12px;background:var(--bx-butter,#FFF3C4) !important;color:var(--bx-butter-ink,#7A5A00) !important;font:600 11.5px var(--bx-text,system-ui)}
 .bx-pl-acts .bx-pl-check:hover{background:var(--bx-mint,#DDF3E4) !important;color:var(--bx-mint-ink,#1E7A45) !important}

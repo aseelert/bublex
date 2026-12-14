@@ -73,7 +73,7 @@ export const WeeklyAnalysisTab: React.FC<Props> = ({ insights, loading, error, w
 
       <section className="si-card" aria-label="Weekly curves">
         <header className="si-card-h si-card-row">
-          <div><h3>Week by week</h3><p>{mode === 'flow' ? 'Notes written and activities created and finished each week. Click a week for its days.' : 'Median days an activity took, by the week it was completed.'}</p></div>
+          <div><h3>Week by week</h3><p>{mode === 'flow' ? 'Notes written and activities created and finished each week.' : 'Median days an activity took, by the week it was completed.'}</p></div>
           <div className="si-ctrl">
             <div className="si-seg" role="group" aria-label="What to show">
               <button type="button" className={mode === 'flow' ? 'is-on' : ''} aria-pressed={mode === 'flow'} onClick={() => setMode('flow')}>Flow</button>

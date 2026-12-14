@@ -293,7 +293,16 @@ for (const [name, tab, title] of [
     await settle(p, 1800);
   }, { fullPage: true });
 }
-await shot('products-heatmap', 'Products: which account talks about which product', 'docs/settings/index.md', (p) => go(p, settingsUrl('products'), 2000));
+await shot('products-heatmap', 'Products: which account talks about which product', 'docs/features/products-heatmap.md', (p) => go(p, '/statistics?tab=products', 2200));
+await shot('statistics-accounts', 'Account Performance: activity per account', 'docs/features/statistics.md', async (p) => {
+  await go(p, '/statistics?tab=accounts', 2000);
+  await p.locator('[data-testid="account-activity"]').waitFor();
+});
+await shot('home-edit', 'Home in Edit dashboard mode', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 1800);
+  await p.locator('[data-testid="home-edit"]').click();
+  await p.locator('[data-testid="home-edit-tray"]').waitFor();
+});
 await shot('linkedin', 'LinkedIn outreach: contacts and message drafts per account', 'docs/features/linkedin-outreach.md', (p) => go(p, '/linkedin', 1800));
 
 // ---------------------------------------------------------------- Settings

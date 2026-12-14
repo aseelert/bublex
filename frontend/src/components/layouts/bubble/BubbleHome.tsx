@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUp, CalendarPlus, FileUp, Mail, Mic, NotebookPen, Plus, Search, Users } from 'lucide-react';
+import { ArrowRight, ArrowUp, CalendarPlus, Check, FileUp, LayoutGrid, Mail, Mic, NotebookPen, Plus, RotateCcw, Search, Trophy, Users } from 'lucide-react';
+import HomeBoard, { Slot } from './HomeBoard';
+import { DEFAULT_LAYOUT, normalizeLayout, type HomeLayout } from '../../../utils/home/homeLayout';
+import { getJSON, setJSON } from '../../../utils/storage';
+import { getGoals, type Goal } from '../../../services/api/goals.api';
 import TopNav from '../../common/TopNav';
 import { SLOGAN } from '../../common/CreditMarker';
 import AiBubbles from '../../common/AiBubbles';
@@ -91,6 +95,17 @@ export default function BubbleHome() {
   const [healthTarget, setHealthTarget] = useState<HealthTarget | null>(null);
   const longPress = useRef<{ timer?: number; fired: boolean }>({ fired: false });
   const [dlg, setDlg] = useState<Dlg | null>(null);
+  // Edit dashboard: which cards, order and width (per browser window, like the other view choices)
+  const [layout, setLayoutState] = useState<HomeLayout>(() => normalizeLayout(getJSON('homeLayout', null)));
+  const [editing, setEditing] = useState(false);
+  const setLayout = (next: HomeLayout) => { setLayoutState(next); setJSON('homeLayout', next); };
+  const goalsOn = flags('goals');
+  const goalsShown = goalsOn && layout.some((w) => w.id === 'goals' && !w.hidden);
+  const [goalYear, setGoalYear] = useState<{ goals: Goal[]; review: number } | null>(null);
+  useEffect(() => {
+    if (!goalsShown) return;
+    getGoals({ year: new Date().getFullYear() }).then((r) => setGoalYear({ goals: r.goals, review: r.suggestion_count })).catch(() => setGoalYear(null));
+  }, [goalsShown]);
   const [dragging, setDragging] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
@@ -226,6 +241,14 @@ export default function BubbleHome() {
           <p className="bx-slogan">{SLOGAN}</p>
         </div>
         <div className="bx-home-actions">
+          {editing ? (
+            <>
+              <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setLayout(DEFAULT_LAYOUT.map((w) => ({ ...w })))} title="Back to the standard cards"><RotateCcw className="w-4 h-4" />Reset</button>
+              <button type="button" className="bx-pill bx-pill-pri" onClick={() => setEditing(false)} data-testid="home-edit-done"><Check className="w-4 h-4" />Done</button>
+            </>
+          ) : (
+            <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setEditing(true)} data-testid="home-edit" title="Add, remove, reorder and resize the cards"><LayoutGrid className="w-4 h-4" />Edit dashboard</button>
+          )}
           <Link to="/search" className="bx-home-search"><Search className="w-4 h-4" />Search notes, people, accounts</Link>
           <Link to="/?new=1" className="bx-pill bx-pill-pri"><Plus className="w-4 h-4" />New note</Link>
         </div>
@@ -234,10 +257,12 @@ export default function BubbleHome() {
       {loading ? (
         <div className="bx-wait"><AiBubbles variant="field" label="Gathering your day…" /></div>
       ) : (
-        <div className="bx-board bx-home-board">
+        <div className={`bx-board bx-home-board${editing ? ' is-editing' : ''}`}>
           <div className="b12"><FirstRunChecklist accounts={accounts?.length ?? 0} notes={(accounts ?? []).reduce((n, a) => n + (a.notes_count ?? 0), 0)} /></div>
+          <HomeBoard layout={layout} editing={editing} onChange={setLayout}>
           {/* TODAY */}
-          <section className={`bx-card bx-today b3${todayEnabled ? ' is-link' : ''}`} {...(todayEnabled ? cardLink('/today', 'Open Today') : {})}>
+          <Slot id="today">
+          <section className={`bx-card bx-today${todayEnabled ? ' is-link' : ''}`} {...(todayEnabled ? cardLink('/today', 'Open Today') : {})}>
             <div className="bx-card-h"><h3>Today</h3>{todayEnabled && <Link to="/today" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link>}</div>
             {todayEnabled ? (
               <>
@@ -254,8 +279,10 @@ export default function BubbleHome() {
             )}
           </section>
 
+          </Slot>
           {/* CAPTURE */}
-          <section className="bx-card b5">
+          <Slot id="capture">
+          <section className="bx-card">
             <div className="bx-card-h"><h3>Capture</h3></div>
             <div className="bx-capture">
               <button className="c-sky" onClick={() => startNote('note')}><span><NotebookPen /></span>Note</button>
@@ -272,8 +299,10 @@ export default function BubbleHome() {
             {notice && <p className="bx-err" role="alert">{notice}</p>}
           </section>
 
+          </Slot>
           {/* ASK */}
-          <section className="bx-card b4 bx-side bx-askcard">
+          <Slot id="ask">
+          <section className="bx-card bx-side bx-askcard">
             <div className="bx-card-h">
               <h3>Ask</h3>
               {assistantOn && (
@@ -300,8 +329,10 @@ export default function BubbleHome() {
             )}
           </section>
 
+          </Slot>
           {/* ACCOUNTS AS BUBBLES */}
-          <section className="bx-card b8 is-link" {...cardLink('/', 'Open all accounts')}>
+          <Slot id="accounts">
+          <section className="bx-card is-link" {...cardLink('/', 'Open all accounts')}>
             <div className="bx-card-h"><h3>Accounts</h3><span className="bx-count">{shownAccounts.length}</span>
               <span className="bx-legend">size = notes · colour = health · red ring = overdue · amber dot = opportunities to check</span>
               <span role="presentation" onClick={(e) => e.stopPropagation()}><IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} /></span>
@@ -351,8 +382,10 @@ export default function BubbleHome() {
             {healthTarget && <HealthPopover target={healthTarget} onClose={() => setHealthTarget(null)} onChanged={(id, nh) => setHealth((prev) => ({ ...prev, [String(id)]: nh }))} />}
           </section>
 
+          </Slot>
           {/* RECENT */}
-          <section className="bx-card b4 bx-side is-link" {...cardLink('/', 'Open accounts')}>
+          <Slot id="recent">
+          <section className="bx-card bx-side is-link" {...cardLink('/', 'Open accounts')}>
             <div className="bx-card-h"><h3>Recently active</h3></div>
             <ul className="bx-list">
               {recent.map((a) => (
@@ -367,8 +400,10 @@ export default function BubbleHome() {
             </ul>
           </section>
 
+          </Slot>
           {/* ACTIVITIES */}
-          <section className="bx-card b8 is-link" {...cardLink('/activity', 'Open the activities board')}>
+          <Slot id="activities">
+          <section className="bx-card is-link" {...cardLink('/activity', 'Open the activities board')}>
             <div className="bx-card-h"><h3>Activities</h3><span className="bx-count">{columns[0].rows.length + columns[1].rows.length} open</span><Link to="/activity" className="bx-pill bx-pill-ghost">Board</Link></div>
             <HomeActivityBoard
               items={items ?? []}
@@ -380,8 +415,10 @@ export default function BubbleHome() {
             />
           </section>
 
+          </Slot>
           {/* PIPELINE */}
-          <section className="bx-card b4 bx-side is-link" {...cardLink('/opportunities', 'Open Opportunities')}>
+          <Slot id="pipeline">
+          <section className="bx-card bx-side is-link" {...cardLink('/opportunities', 'Open Opportunities')}>
             <div className="bx-card-h"><h3>Pipeline</h3><Link to="/opportunities" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link></div>
             {pipeline.count === 0 ? <p className="bx-none">No open opportunities with a stage yet.</p> : (
               <>
@@ -410,6 +447,29 @@ export default function BubbleHome() {
               </>
             )}
           </section>
+          </Slot>
+          {/* GOALS */}
+          {goalsOn && (
+            <Slot id="goals">
+              <section className="bx-card bx-side is-link" {...cardLink('/goals', 'Open Goals')} data-testid="home-goals">
+                <div className="bx-card-h"><h3>Goals {new Date().getFullYear()}</h3><Link to="/goals" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link></div>
+                {!goalYear ? <AiBubbles variant="dots" label="Loading goals" /> : goalYear.goals.length === 0 ? (
+                  <p className="bx-none">No goals for this year yet.</p>
+                ) : (
+                  <>
+                    <div className="bx-big">{goalYear.goals.reduce((n, g) => n + g.achievement_count, 0)}</div>
+                    <small className="bx-sub">achievements in {goalYear.goals.length} {goalYear.goals.length === 1 ? 'goal' : 'goals'}{goalYear.review > 0 ? ` · ${goalYear.review} to review` : ''}</small>
+                    <ul className="bx-goal-list">
+                      {goalYear.goals.slice(0, 5).map((g) => (
+                        <li key={g.id}><Trophy aria-hidden="true" /><span>{g.title}</span><b>{g.achievement_count}</b></li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </section>
+            </Slot>
+          )}
+          </HomeBoard>
         </div>
       )}
 

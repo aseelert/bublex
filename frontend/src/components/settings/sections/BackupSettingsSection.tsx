@@ -250,9 +250,16 @@ export function BackupSettingsSection({
             </button>
           </div>
           {folder && !folder.readable && (
-            <div className="bz-warn" role="alert" style={{ background: 'var(--bx-peach, #FDE7E1)', color: 'var(--bx-peach-ink, #8A3A22)', borderRadius: 14, padding: '10px 14px', margin: '0 0 10px', fontSize: 13, lineHeight: 1.5 }}>
-              <b>The backup folder cannot be read{folder.error ? ` (${folder.error})` : ''}.</b> {folder.hint}
-            </div>
+            // a folder that does not exist yet is normal before the first backup: a calm note, not an error
+            /exist/i.test(`${folder.error ?? ''} ${folder.hint ?? ''}`) ? (
+              <div className="bz-note" role="status" style={{ background: 'var(--bx-soft, #F2F1F7)', color: 'var(--bx-ink2, #4B4A63)', borderRadius: 14, padding: '10px 14px', margin: '0 0 10px', fontSize: 13, lineHeight: 1.5 }}>
+                <b>No backups yet.</b> The folder is created with the first backup.
+              </div>
+            ) : (
+              <div className="bz-warn" role="alert" style={{ background: 'var(--bx-peach, #FDE7E1)', color: 'var(--bx-peach-ink, #8A3A22)', borderRadius: 14, padding: '10px 14px', margin: '0 0 10px', fontSize: 13, lineHeight: 1.5 }}>
+                <b>The backup folder cannot be read{folder.error ? ` (${folder.error})` : ''}.</b> {folder.hint}
+              </div>
+            )
           )}
           {loadingBackups ? (
             <div className="bz-empty">Loading backups...</div>

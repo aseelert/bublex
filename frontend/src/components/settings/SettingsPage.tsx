@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import AiBubbles from '../common/AiBubbles';
 import {
@@ -71,7 +72,6 @@ import PanelErrorBoundary from '../common/PanelErrorBoundary';
 const SQLiteBrowser = lazy(() => import('../dev-tools/SQLiteBrowser').then((m) => ({ default: m.SQLiteBrowser })));
 const MilvusBrowser = lazy(() => import('../dev-tools/MilvusBrowser').then((m) => ({ default: m.MilvusBrowser })));
 const StatisticsDashboard = lazy(() => import('../statistics/StatisticsDashboard').then((m) => ({ default: m.StatisticsDashboard })));
-const ProductHeatmapPage = lazy(() => import('../products/ProductHeatmapPage'));
 
 function SettingsPage() {
   const {
@@ -176,7 +176,6 @@ function SettingsPage() {
   const sections: Array<{ id: SettingsSection; label: string; icon: React.ComponentType<{ className?: string }>; hasSubsections?: boolean }> = [
     { id: 'appearance', label: 'Appearance', icon: Palette },
     { id: 'statistics', label: 'Statistics & Analytics', icon: BarChart3 },
-    { id: 'products', label: 'Products', icon: BarChart3 },
     { id: 'clusters', label: 'Clusters / Groups', icon: Target },
     { id: 'accounts', label: 'Accounts', icon: Building2 },
     { id: 'persons', label: 'People', icon: Users },
@@ -346,8 +345,8 @@ function SettingsPage() {
             {activeSection === 'linkedin' && <LinkedInSection />}
             {activeSection === 'webhooks' && <WebhooksSection onMessage={setMessage} />}
             {activeSection === 'import-export' && <ImportExportSection accounts={accounts} onOpenAdmin={() => setActiveSection('admin')} />}
-            {activeSection === 'statistics' && <StatisticsDashboard onOpenProducts={() => selectSection('products')} />}
-            {activeSection === 'products' && <ProductHeatmapPage embedded />}
+            {activeSection === 'statistics' && <StatisticsDashboard />}
+            {activeSection === 'products' && <Navigate replace to="/statistics?tab=products" />}
             {activeSection === 'archive' && <ArchiveSection onChanged={handleAccountLifecycleChanged} />}
 
             {activeSection === 'ai' && (

@@ -39,6 +39,9 @@ type Dlg =
  * Goals: this year's goals and what counts for them. Achievements come from notes (found when a note is saved,
  * see the "Goals from notes" flag) or are added by hand. Possible matches wait in "To review".
  */
+/** To review shows this many first; the rest behind "Show all". */
+const REVIEW_FIRST = 3;
+
 export default function GoalsPage() {
   const goalsOn = useFeatureFlags()('goals');
   const navigate = useNavigate();
@@ -49,6 +52,7 @@ export default function GoalsPage() {
   const [suggestions, setSuggestions] = useState<GoalAchievement[]>([]);
   const [details, setDetails] = useState<Record<number, Goal>>({});
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [reviewAll, setReviewAll] = useState(false);
   const viewId = Number(params.get('goal')) || null;
   const [folded, setFolded] = useState<Set<string>>(() => new Set(getJSON<string[]>('goalsOpen', [])));
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -363,7 +367,7 @@ export default function GoalsPage() {
           <section className="gl-card gl-review" aria-labelledby="gl-review-h" data-testid="goal-suggestions">
             <header><h2 id="gl-review-h">To review</h2><span className="gl-count">{suggestions.length}</span><small>Notes and activities that might count for a goal</small></header>
             <ul>
-              {suggestions.map((s) => (
+              {(reviewAll ? suggestions : suggestions.slice(0, REVIEW_FIRST)).map((s) => (
                 <li key={s.id} className="gl-sugg" data-testid="suggestion">
                   <span className="gl-sugg-ic"><Sparkles aria-hidden="true" /></span>
                   <div className="gl-sugg-tx">
@@ -385,12 +389,17 @@ export default function GoalsPage() {
                   </div>
                   <div className="gl-sugg-act">
                     <button type="button" className="gl-pri gl-sm" onClick={() => setDlg({ t: 'review', achievement: s })} data-testid="suggestion-review"><Pencil /> Review</button>
-                    <button type="button" className="gl-tool gl-sm" onClick={() => void accept(s)} title="Add it as written"><Check /> Add</button>
+                    <button type="button" className="gl-tool gl-sm" onClick={() => void accept(s)} title="Add it as written"><Check /> Add as written</button>
                     <button type="button" className="gl-icon" onClick={() => void dismiss(s)} aria-label={`Dismiss: ${s.title}`} title="Not for this goal"><X /></button>
                   </div>
                 </li>
               ))}
             </ul>
+            {suggestions.length > REVIEW_FIRST && (
+              <button type="button" className="gl-more" onClick={() => setReviewAll((v) => !v)} aria-expanded={reviewAll}>
+                {reviewAll ? 'Show fewer' : `Show all ${suggestions.length}`}
+              </button>
+            )}
           </section>
         )}
 
@@ -400,6 +409,9 @@ export default function GoalsPage() {
           <div className="gl-card gl-empty">
             <span className="gl-empty-ic"><Trophy /></span>
             <p className="gl-empty-h">No goals for {year} yet</p>
+            {!includeArchived && (
+              <button type="button" className="gl-link" onClick={() => setIncludeArchived(true)}>Show archived goals of {year}</button>
+            )}
             <p>Write down what you want to reach this year. Notes you save are then checked against it, so your achievements collect themselves.</p>
             <button type="button" className="gl-pri" onClick={() => setDlg({ t: 'goal', goal: null })}><Plus /> Add your first goal</button>
           </div>
@@ -493,7 +505,6 @@ export default function GoalsPage() {
                           <span className="gl-num" title={achievementCount(goal.achievement_count)}><Trophy aria-hidden="true" />{goal.achievement_count}</span>
                           {goal.suggestion_count > 0 && <span className="gl-num gl-num-sugg" title={`${goal.suggestion_count} to review`}><Sparkles aria-hidden="true" />{goal.suggestion_count}</span>}
                           {goal.last_achieved_on && <span className="gl-last">last {germanDay(goal.last_achieved_on)}</span>}
-                          <span className="gl-due" title="Due at the end of the goal's year">Due 31.12.{goal.year}</span>
                         </div>
                       </article>
                     ))}

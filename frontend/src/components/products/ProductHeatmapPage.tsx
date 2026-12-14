@@ -23,8 +23,11 @@ import { buildMatrix, formatDateDe, isRecent, LEVELS, levelFor, levelStart, PERI
 
 interface Selected { account: HeatmapAccount; product: string }
 
-/** `embedded`: shown inside Settings (Products section), without its own navigation. */
-export default function ProductHeatmapPage({ embedded = false }: { embedded?: boolean } = {}) {
+/** `embedded`: a tab of Statistics, without its own navigation, page title, private switch and reload: the Statistics
+ * header has those (pass its `includePrivate` and bump `reloadKey` on its Refresh). */
+export default function ProductHeatmapPage({ embedded = false, includePrivate: outerPrivate, reloadKey = 0 }: {
+  embedded?: boolean; includePrivate?: boolean; reloadKey?: number;
+} = {}) {
   const navigate = useNavigate();
   const masked = useAccountMask();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]['id']>('all');
@@ -33,7 +36,8 @@ export default function ProductHeatmapPage({ embedded = false }: { embedded?: bo
   const [data, setData] = useState<ProductHeatmap | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [includePrivate, setIncludePrivate] = useIncludePrivate('products');
+  const [ownPrivate, setIncludePrivate] = useIncludePrivate('products');
+  const includePrivate = embedded && outerPrivate !== undefined ? outerPrivate : ownPrivate;
   const [selected, setSelected] = useState<Selected | null>(null);
   const [notes, setNotes] = useState<HeatmapNotes | null>(null);
   const days = PERIODS.find((p) => p.id === period)?.days ?? null;
@@ -49,7 +53,7 @@ export default function ProductHeatmapPage({ embedded = false }: { embedded?: bo
       setLoading(false);
     }
   }, [days, includePrivate]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, reloadKey]);
 
   useEffect(() => {
     if (!selected) { setNotes(null); return; }
@@ -69,9 +73,9 @@ export default function ProductHeatmapPage({ embedded = false }: { embedded?: bo
       {!embedded && <TopNav />}
       <div className={embedded ? 'space-y-5 ph-wrap' : 'max-w-6xl mx-auto px-6 py-6 space-y-5 ph-wrap'}>
         <div className="ph-head">
-          <span className="ph-head-ic"><Grid3x3 className="w-5 h-5" /></span>
+          {!embedded && <span className="ph-head-ic"><Grid3x3 className="w-5 h-5" /></span>}
           <div className="ph-head-tx">
-            <h1 className="text-2xl font-semibold text-apple-gray-900">Products</h1>
+            {!embedded && <h1 className="text-2xl font-semibold text-apple-gray-900">Products</h1>}
             <p className="text-sm text-apple-gray-500">Who talks about what: notes per account and product from Settings, Product highlights.</p>
           </div>
           <div className="ph-head-act">
@@ -86,8 +90,8 @@ export default function ProductHeatmapPage({ embedded = false }: { embedded?: bo
             </label>
             <button type="button" className={`ph-chip${whiteSpace ? ' is-on' : ''}`} aria-pressed={whiteSpace} onClick={() => setWhiteSpace((v) => !v)}
               title="Outline products an account never mentioned while accounts of the same cluster do">White space</button>
-            <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} />
-            <button type="button" className="ph-chip" onClick={() => void load()} title="Reload"><RefreshCw className={`w-3.5 h-3.5${loading ? ' animate-spin' : ''}`} /></button>
+            {!embedded && <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} />}
+            {!embedded && <button type="button" className="ph-chip" onClick={() => void load()} title="Reload"><RefreshCw className={`w-3.5 h-3.5${loading ? ' animate-spin' : ''}`} /></button>}
           </div>
         </div>
 

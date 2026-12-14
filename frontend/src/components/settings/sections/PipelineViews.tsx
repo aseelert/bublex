@@ -146,7 +146,7 @@ function Actions({ opp, ctx }: { opp: Opportunity; ctx: RowCtx }) {
     <span role="presentation" className="bx-pl-acts" onClick={(e) => e.stopPropagation()}>
       {stale && (
         <button type="button" className="bx-pl-check" title="Confirm: checked today (this opportunity only)" aria-label={`Mark ${opp.title} as checked today`} onClick={() => ctx.onMarkChecked(opp)}>
-          <CheckCheck className="w-3.5 h-3.5" /> <span>Checked today</span>
+          <CheckCheck className="w-3.5 h-3.5" /> <span>Checked</span>
         </button>
       )}
       <button type="button" title="Edit" aria-label="Edit" onClick={() => ctx.onEdit(opp)}>

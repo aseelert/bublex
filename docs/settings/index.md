@@ -47,7 +47,6 @@ assistant create everything through [MCP](../features/mcp-service.md).
 | --- | --- | --- | --- |
 | Workspace | Appearance | Layout (Bubble or Insights), light, dark or system per layout, privacy switches | [Home and workspace](../features/workspace-layouts.md) |
 | Workspace | Statistics | Notes, activities and usage at a glance | [Statistics](../features/statistics.md) |
-| Workspace | Products | Which account talks about which product | [Products heatmap](../features/products-heatmap.md) |
 | Your accounts | Clusters | Group accounts by region, industry or segment | [Accounts and clusters](accounts-clusters.md) |
 | Your accounts | Accounts | Create accounts, icon and colour, team, personal accounts | [Accounts and clusters](accounts-clusters.md) |
 | Your accounts | Roles | Names and colours used to classify colleagues | [People and roles](people-roles.md) |

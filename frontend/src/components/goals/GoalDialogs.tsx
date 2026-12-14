@@ -418,7 +418,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
         <>
           <label className="gl-field">
             <span>Achievement</span>
-            <input value={title} onChange={(e) => { setTitle(e.target.value); edited.current = true; }} maxLength={500}
+            <input value={title} onChange={(e) => { setTitle(e.target.value); edited.current = true; }} maxLength={500} autoFocus
               placeholder="e.g. Pilot signed with Acme Retail" data-testid="review-title" />
           </label>
           <label className="gl-field">
@@ -431,7 +431,12 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
           </p>
         </>
       )}
-      {error && <p className="gl-err" role="alert">{error}</p>}
+      {error && (
+        <p className="gl-err" role="alert">
+          {error}
+          {/model|ollama|provider|AI could not/i.test(error) && <> <a className="gl-link" href="/settings?section=ai">Open Settings → AI</a></>}
+        </p>
+      )}
     </Shell>
   );
 }

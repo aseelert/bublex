@@ -52,6 +52,7 @@ import StackOrMergeDialog from './StackOrMergeDialog';
 import { STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
 import { showUndoToast } from '../common/UndoToast';
 import AiBubbles from '../common/AiBubbles';
+import { useEscapeClose } from '../../hooks/useDialogClose';
 import { getAccountBrand } from '../../utils/account';
 import CompactNoteCard from '../notes/CompactNoteCard';
 import RelatedNotesPanel, { RelatedLine } from './RelatedNotesPanel';
@@ -462,7 +463,10 @@ function NotesListPanel({
   const [related, setRelated] = useState<{ anchor: number; trail: number[] } | null>(null);
   const [lineageFor, setLineageFor] = useState<number | null>(null);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  useEscapeClose(() => setSortMenuOpen(false), sortMenuOpen);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Esc closes the sort and "more" menus (keyboard users were stuck behind their backdrop)
+  useEscapeClose(() => setMoreOpen(false), moreOpen);
   const toolRef = useRef<HTMLDivElement>(null);
   const toolWidth = useElementWidth(toolRef, account?.id);
   /** Under this width Select and Chat move into the "more" menu so New and the sort control never clip. */
@@ -1388,9 +1392,13 @@ function NotesListPanel({
                     disabled={loadingMore}
                     className="inline-flex items-center h-8 px-3 rounded-lg border border-apple-gray-200 bg-surface text-xs font-medium text-apple-gray-800 hover:border-[var(--acct)] hover:text-[var(--acct)] disabled:opacity-50 transition-colors"
                   >
-                    {loadingMore ? 'Loading…' : loadMoreLabel(remaining)}
+                    {loadingMore ? <><AiBubbles variant="dots" label="Loading more notes" />&nbsp;Loading</> : loadMoreLabel(remaining)}
                   </button>
                 </div>
+              )}
+
+              {!hasMore && notes.length > 20 && (
+                <p className="pt-1 text-center text-[11px] text-apple-gray-500" data-testid="notes-all-loaded">All {notes.length} notes loaded</p>
               )}
 
               {/* Archived Notes Section */}
