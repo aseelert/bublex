@@ -76,6 +76,11 @@ const GoalsPage = lazy(() => import('./components/goals/GoalsPage'));
 initializeLayout();
 // Decide now, before any page saves its own defaults: a profile without history lands on Home (not on a note)
 const FRESH_PROFILE = startedAsFreshProfile();
+// Bublex always starts on Home: the Mac app and a fresh browser load open the bare address "/".
+// A link to an account or note ("/?account=…&note=…") or any other page still opens where it points.
+if (typeof window !== 'undefined' && window.location.pathname === '/' && !window.location.search) {
+  window.history.replaceState(window.history.state, '', `/home${window.location.hash}`);
+}
 
 /** The workspace address "/" without an account or note: a fresh profile goes to Home first. */
 function WorkspaceRoute() {

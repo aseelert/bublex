@@ -20,7 +20,7 @@ The colour shows the level:
 
 You see it in three places:
 
-- **Home**: the account bubbles take the health colour (violet good, amber watch, red at risk, grey snoozed) and gather loosely by it, at risk on the left. Point at a bubble for the score and the reasons. The chips **All · At risk · Watch · Good · Snoozed** pick a level: the other bubbles fade instead of moving, so the cloud keeps its shape, and every account at risk, on watch or snoozed has its bubble even when it has few notes. A small moon marks a snoozed account, a small pin a level you set by hand.
+- **Home**: the account bubbles take the health colour (violet good, amber watch, red at risk, grey snoozed) and lean by it inside one cloud, at risk to the left. Point at a bubble for the score and the reasons. The chips **All · At risk · Watch · Good · Snoozed** pick a level: the other bubbles fade instead of moving, so the cloud keeps its shape, and every account at risk, on watch or snoozed has its bubble even when it has few notes. A small moon marks a snoozed account, a small pin a level you set by hand.
 - **Accounts list**: a small dot next to each account.
 - **Account page**: the **Health** pill.
 

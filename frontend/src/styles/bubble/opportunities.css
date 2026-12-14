@@ -233,3 +233,16 @@ html[data-layout="bubble"] .opp-btn.opp-btn-pri{background:var(--bx-acc);color:#
 .bx-hfilter .bx-hchip:is(.h-good,.h-watch,.h-risk,.h-snoozed)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--chip-dot)}
 .bx-hfilter .bx-hchip.h-good{--chip-dot:#6D5DF6}.bx-hfilter .bx-hchip.h-watch{--chip-dot:#E3A21A}.bx-hfilter .bx-hchip.h-risk{--chip-dot:#E5536B}.bx-hfilter .bx-hchip.h-snoozed{--chip-dot:#B4B3C6}
 .bx-hfilter .bx-hchip.on:is(.h-good,.h-watch,.h-risk,.h-snoozed){background:color-mix(in srgb,var(--chip-dot) 18%,var(--bx-card));color:color-mix(in srgb,var(--chip-dot) 60%,var(--bx-ink))}
+/* A gentle float you can see (a few px in a slow loop), and bubbles you can grab and move */
+.bx-bubbles .bx-bub,.bx-bubbles .bx-bub.bx-health{animation:bx-float var(--dur,12s) ease-in-out var(--delay,0s) infinite;cursor:grab;touch-action:none}
+.bx-bubbles .bx-bub.is-hot{animation:bx-float var(--dur,12s) ease-in-out var(--delay,0s) infinite,bx-od-pulse 2.2s ease-in-out infinite}
+@keyframes bx-float{
+  0%,100%{transform:translate(0,0)}
+  25%{transform:translate(var(--dx,4px),calc(var(--dy,3px) * -1))}
+  50%{transform:translate(calc(var(--dx,4px) * .3),var(--dy,3px))}
+  75%{transform:translate(calc(var(--dx,4px) * -1),calc(var(--dy,3px) * .4))}}
+.bx-bubbles .bx-bub:hover,.bx-bubbles .bx-bub:focus-visible{animation-play-state:paused}
+.bx-bubbles .bx-bub.is-drag{animation:none;transition:none;cursor:grabbing;z-index:5;transform:scale(1.06);box-shadow:0 10px 30px rgba(23,22,42,.18)}
+.bx-bub-reset{margin-left:auto;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:0;border-radius:13px;background:var(--bx-soft);color:var(--bx-ink2);font:600 12px var(--bx-text);cursor:pointer}
+.bx-bub-reset:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+@media (prefers-reduced-motion:reduce){.bx-bubbles .bx-bub,.bx-bubbles .bx-bub.bx-health,.bx-bubbles .bx-bub.is-hot{animation:none}}
