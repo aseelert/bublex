@@ -189,7 +189,7 @@ def test_matching_skips_sensitive_notes_flag_off_and_falls_back_without_ai():
 
 def test_parse_matches_is_forgiving():
     out = goal_matching.parse_matches('Sure: {"matches": [{"goal": 2, "strength": "CLEAR", "achievement": " Signed  pilot "}, {"goal": 9}, {"goal": 2}, {"goal": "x"}]}', 3)
-    assert out == [{"index": 1, "strength": "clear", "achievement": "Signed pilot", "summary": None}]
+    assert out == [{"index": 1, "strength": "clear", "achievement": "Signed pilot", "summary": None, "evidence": None}]
     assert goal_matching.parse_matches("no idea", 3) == []
     assert goal_matching.parse_matches('{"matches": [{"goal": 1, "strength": "maybe"}]}', 1)[0]["strength"] == "possible"
     assert "http" not in goal_matching.goal_line("Data care", "Keep ISC tidy. Dashboard: https://example.com/x?y=1 done")
@@ -432,3 +432,25 @@ def test_achieved_goals_still_collect_evidence_but_dropped_ones_do_not():
         db.close()
     assert done in {a["goal_id"] for a in added} and gone not in {a["goal_id"] for a in added}
     assert "Status dropped goal" not in ai.seen[0]
+
+
+
+def test_a_match_needs_a_real_quote_and_known_achievements_are_examples():
+    assert goal_matching.quote_in_text("Queries run 15 times faster", "Result: **queries run 15 times faster** on average")
+    assert goal_matching.quote_in_text(None, "anything")
+    assert not goal_matching.quote_in_text("The customer agreed to be a public reference", "Pilot finished. Next: offer.")
+    acc = _account("Bluefield Quote Test")
+    gid = _goal("Quote goal", "x")
+    client.post(f"/api/goals/{gid}/achievements", json={"title": "Earlier talk at the user group"})
+    nid = _note(acc, "Talk given", "I gave a talk at the meetup.")
+    seen = []
+    def ai(text, goals):
+        seen.append(goals)
+        return []
+    db = SessionLocal()
+    try:
+        goal_matching.check_note(db, nid, classifier=ai)
+    finally:
+        db.close()
+    mine = next(g for g in seen[0] if g["title"] == "Quote goal")
+    assert mine["examples"] == ["Earlier talk at the user group"]

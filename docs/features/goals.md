@@ -66,6 +66,7 @@ Save a note as usual. A few seconds after you stop typing, the AI reads it toget
 *Review: where it comes from, which goal, and the text as it goes into the goal tool.*
 
 **Add** in the list takes the text as written, without opening the review. Achievements that came from a note or activity open in the same window when you edit them, so you can let the AI write the summary again.
+- To pick the goal, the AI also sees what already counts for each goal, so confirming good matches makes later suggestions better. It must quote the sentence of the note that proves a match; a match without such a sentence is dropped.
 - One note can count for several goals. Editing the note never adds the same achievement twice, and a match you dropped never comes back.
 
 ### Achievements from your activities

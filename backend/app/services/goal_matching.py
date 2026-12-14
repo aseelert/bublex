@@ -88,7 +88,12 @@ Note:
 \"\"\"
 
 Reply with JSON only:
-{{"matches": [{{"goal": <number>, "strength": "clear" | "possible", "requirement": "the requirement of the goal it meets, in a few words", "title": "...", "summary": "...", "reason": "..."}}]}}
+{{"matches": [{{"goal": <number>, "strength": "clear" | "possible", "requirement": "the requirement of the goal it meets, in a few words", "evidence": "a short exact quote from the note that shows it", "title": "...", "summary": "...", "reason": "..."}}]}}
+How to decide, for each goal:
+1. Find the concrete thing the person did or achieved in the note (not a plan, an open to-do or someone else's task).
+2. Check it against the goal's requirement AND every condition in the goal's text (which customers, industries, products, kind of event). A goal about "energy and logistics accounts" does not fit a retailer; a goal about talks does not fit a customer workshop.
+3. Compare with what already counts for that goal (examples under the goal): a match should be the same kind of evidence.
+4. Quote the sentence of the note that proves it in "evidence", copied exactly. No such sentence: no match.
 "clear" = the note shows the person did or achieved what the requirement asks. "possible" = related, a person should decide. An empty list when no goal fits. At most 3 matches.
 {writing}"""
 
@@ -131,17 +136,47 @@ def language_line(goal_texts: Sequence[str]) -> str:
     return "Write title, summary and reason in English (the language of the goals), also when the note is in German."
 
 
+def _goal_block(index: int, goal: Dict[str, Any]) -> str:
+    block = f"[{index + 1}] {goal_line(goal['title'], goal.get('text'))}"
+    examples = [e for e in (goal.get("examples") or []) if e][:4]
+    if examples:
+        block += "\n    Already counts for this goal: " + "; ".join(e[:120] for e in examples)
+    return block
+
+
 def default_classifier(item_text: str, goals: Sequence[Dict[str, str]]) -> List[Dict[str, Any]]:
     from app.services import text_generation
 
-    listing = "\n".join(f"[{i + 1}] {goal_line(g['title'], g.get('text'))}" for i, g in enumerate(goals))
+    listing = "\n".join(_goal_block(i, g) for i, g in enumerate(goals))
     writing = _WRITING + "\n" + language_line([f"{g['title']} {g.get('text') or ''}" for g in goals])
     answer = text_generation.complete(
         _PROMPT.format(goals=listing, note=item_text, writing=writing),
         feature="goal_match",
         system="You classify work notes against yearly goals. Reply with one JSON object only.",
     )
-    return parse_matches(answer, len(goals))
+    return [m for m in parse_matches(answer, len(goals)) if quote_in_text(m.get("evidence"), item_text)]
+
+
+def quote_in_text(quote: Optional[str], text: str) -> bool:
+    """The AI must back a match with a quote from the note; a quote that is not there means it made the match up.
+    Compared loosely (case, spaces, punctuation, markdown marks); a missing quote is accepted (older answers)."""
+    if not quote or not quote.strip():
+        return True
+
+    def norm(value: str) -> str:
+        return " ".join(re.sub(r"[^\w%€$]+", " ", value.lower()).split())
+
+    q, t = norm(quote), norm(text)
+    if not q:
+        return True
+    if q in t:
+        return True
+    words = q.split()
+    if len(words) < 4:
+        return False
+    # a few changed words: most of the quote's word sequence (6-word windows) must be in the note
+    windows = [" ".join(words[i:i + 6]) for i in range(0, max(1, len(words) - 5))]
+    return sum(1 for w in windows if w in t) >= max(1, len(windows) // 2)
 
 
 def parse_matches(answer: str, goal_count: int) -> List[Dict[str, Any]]:
@@ -168,7 +203,8 @@ def parse_matches(answer: str, goal_count: int) -> List[Dict[str, Any]]:
         strength = "clear" if str(row.get("strength", "")).strip().lower() == "clear" else "possible"
         title = " ".join(str(row.get("title") or row.get("achievement") or "").split())[:200]
         summary = " ".join(str(row.get("summary") or "").split())[:900]
-        out.append({"index": index, "strength": strength, "achievement": title, "summary": summary or None})
+        evidence = " ".join(str(row.get("evidence") or "").split())[:400] or None
+        out.append({"index": index, "strength": strength, "achievement": title, "summary": summary or None, "evidence": evidence})
         if len(out) >= MAX_MATCHES:
             break
     return out
@@ -250,6 +286,14 @@ def _auto_add(db: Session) -> bool:
     return is_enabled(db, "goal_auto_add")
 
 
+def _examples(db: Session, goal_id: int) -> List[str]:
+    """Titles of achievements that already count for the goal (confirmed, newest first): what kind of evidence fits."""
+    rows = (db.query(GoalAchievement.title).filter(GoalAchievement.goal_id == goal_id, GoalAchievement.state == "confirmed",
+                                                   GoalAchievement.is_archived.is_(False))
+            .order_by(GoalAchievement.achieved_on.desc(), GoalAchievement.id.desc()).limit(4).all())
+    return [t for (t,) in rows if t]
+
+
 def check_item(db: Session, kind: str, item_id: int, *, classifier: Optional[Classifier] = None,
                commit: bool = True) -> List[Dict[str, Any]]:
     if not _enabled(db):
@@ -267,7 +311,7 @@ def check_item(db: Session, kind: str, item_id: int, *, classifier: Optional[Cla
     added: List[Dict[str, Any]] = []
     try:
         # all goals go into the prompt (known ones too) so the AI can tell similar goals apart
-        matches = (classifier or default_classifier)(item.text, [{"title": g.title, "text": g.goal_text or ""} for g in goals])
+        matches = (classifier or default_classifier)(item.text, [{"title": g.title, "text": g.goal_text or "", "examples": _examples(db, g.id)} for g in goals])
     except Exception as exc:  # AI not reachable: a high word overlap becomes a suggestion, nothing is added
         logger.info("Goal matching without the AI: %s", exc)
         for goal in goals:
