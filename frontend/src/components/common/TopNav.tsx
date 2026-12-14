@@ -310,15 +310,15 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
     <nav className="topnav bg-surface border-b border-apple-gray-200 sticky top-0 z-50">
       <div className="max-w-full mx-auto px-6">
         <div className="flex items-center justify-between h-[70px]">
-          {/* Left: Logo and Brand */}
-          <div className="flex items-center gap-8">
-            <Link to="/" className="flex items-center space-x-3 group py-3 hover:opacity-90 transition-all flex-shrink-0 whitespace-nowrap">
+          {/* Left: Logo and Brand (the wordmark only from 1536 px, so the bar fits at 1280 without a side scroll) */}
+          <div className="flex items-center gap-4 2xl:gap-8">
+            <Link to="/" aria-label="Bublex" className="flex items-center space-x-3 group py-3 hover:opacity-90 transition-all flex-shrink-0 whitespace-nowrap">
               <div className="relative flex items-center justify-center">
                 <span className="topnav-mark transition-transform group-hover:scale-105">
                   <BubbleMark size={42} />
                 </span>
               </div>
-              <div className="flex flex-col justify-center">
+              <div className="topnav-wordmark hidden 2xl:flex flex-col justify-center">
                 <span
                   className="text-xl font-bold bg-clip-text"
                   style={{
@@ -399,7 +399,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
           </div>
 
           {/* Right: Filter Badges and Attribution */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-shrink-0">
             {/* Active Filters */}
             {hasFilters && (
               <div className="topnav-chips">

@@ -377,6 +377,12 @@ function MainPage() {
     // If we have an updated note and it's the currently selected note, update it
     if (updatedNote && selectedNoteId === updatedNote.id) {
       setSelectedNote(updatedNote);
+    } else if (updatedNote && !editingNote && (!selectedAccountId || updatedNote.account_id === selectedAccountId)) {
+      // A new (or duplicated) note was created: show it in the reader instead of the note that was open before.
+      setAccountView(null);
+      setOpenOppId(null);
+      setSelectedNoteId(updatedNote.id);
+      setSelectedNote(updatedNote);
     }
     // Refresh notes list and account to show changes (including OI/Links updates)
     setRefreshNotesList(prev => prev + 1);

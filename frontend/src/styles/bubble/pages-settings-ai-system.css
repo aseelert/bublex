@@ -46,6 +46,8 @@ html[data-layout="bubble"] .bx-set-main .bz-srow .bz-tx small,
 html[data-layout="bubble"] .bx-set-main .bz-list-r .bz-tx small,
 html[data-layout="bubble"] .bx-set-main .bz-frow .bz-tx small{display:block;font:500 12.5px/1.45 var(--bx-text);color:var(--bx-mute);margin-top:1px}
 html[data-layout="bubble"] .bx-set-main .bz-ctl{display:flex;align-items:center;gap:8px;flex:none;min-width:0}
+/* model picker: the "not installed" hint goes under the select, not beside it (it squeezed the label and left the card) */
+html[data-layout="bubble"] .bx-set-main .bz-ctl.bz-ctl-model{flex-direction:column;align-items:stretch;width:300px;max-width:50%}
 html[data-layout="bubble"] .bx-set-main .bz-ctl select{min-width:200px;max-width:260px;padding-right:34px;font-weight:600}
 html[data-layout="bubble"] .bx-set-main .bz-ctl input.bz-num{width:96px}
 html[data-layout="bubble"] .bx-set-main .bz-ctl > div{min-width:0}

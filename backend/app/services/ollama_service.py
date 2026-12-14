@@ -59,6 +59,25 @@ from app.services import ai_activity, ai_status
 _log = logging.getLogger(__name__)
 
 
+class OllamaModelMissingError(Exception):
+    """Ollama answered 404 because the chosen chat model is not installed. The message is written for the user."""
+
+
+def _raise_if_model_missing(response: "httpx.Response", model: str) -> None:
+    """Turn Ollama's 404 "model ... not found" into OllamaModelMissingError (a clear message instead of a bare 404)."""
+    if getattr(response, "status_code", None) != 404:  # test doubles may have no status
+        return
+    try:
+        detail = str(response.json().get("error") or "")
+    except Exception:
+        detail = response.text or ""
+    if "not found" in detail.lower() or not detail:
+        raise OllamaModelMissingError(
+            f"The model \u201c{model}\u201d is not installed in Ollama. Choose an installed model in Settings \u2192 AI, "
+            f"or install it with: ollama pull {model}"
+        )
+
+
 def context_window(prompt: str) -> int:
     """Tokens to ask Ollama for: the configured window, never less than the prompt needs (about 3.5 characters
     per token plus room for the answer), rounded up to a multiple of 2048 and capped at 131072."""
@@ -347,6 +366,7 @@ class OllamaService:
         try:
             with ai_activity.track("generate"), self._get_client() as client:
                 response = client.post("/api/generate", json=payload)
+                _raise_if_model_missing(response, chat_model)
                 response.raise_for_status()
                 result = response.json()
                 return result.get("response", "")
@@ -376,6 +396,7 @@ class OllamaService:
                 with client.stream("POST", "/api/generate", json=payload) as response:
                     if response.status_code >= 400:
                         response.read()
+                        _raise_if_model_missing(response, chat_model)
                         response.raise_for_status()
                     for line in response.iter_lines():
                         if not line:

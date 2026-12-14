@@ -188,7 +188,8 @@ def test_archived_cluster_leaves_lists_and_grouping_until_restored():
     assert client.post(f"/api/clusters/{cluster}/archive").json()["archived_at"]
     assert cluster not in _ids("/api/clusters") and cluster in _ids("/api/clusters", archived_only="true")
     assert client.get(f"/api/accounts/{acc}").json()["clusters"] == []  # ungrouped
-    listed = next(a for a in client.get("/api/accounts").json() if a["id"] == acc)
+    # limit: the shared test database holds more than one page of accounts when the whole suite runs
+    listed = next(a for a in client.get("/api/accounts", params={"limit": 1000}).json() if a["id"] == acc)
     assert listed["clusters"] == []
     archived_cluster = next(c for c in client.get("/api/archive").json()["clusters"] if c["id"] == cluster)
     assert acc in {a["id"] for a in archived_cluster["accounts"]}  # membership kept for restore

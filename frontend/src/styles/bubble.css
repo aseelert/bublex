@@ -270,6 +270,13 @@ html[data-layout="bubble"] svg.animate-spin > *{display:none}
   --bx-r:18px; --bx-sh:0 1px 2px rgba(23,22,42,.05),0 4px 14px rgba(23,22,42,.05);
   --bx-text:"Figtree",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; --bx-display:"Gabarito",var(--bx-text);
 }
+:root[data-mode="dark"]:not([data-layout="bubble"]){ /* the same palette in dark mode (Insights dark showed a light Home) */
+  --bx-bg:#121119; --bx-card:#1C1B27; --bx-soft:#242333; --bx-ink:#ECEBF7; --bx-ink2:#BDBBD3; --bx-mute:#8C8AA6; --bx-faint:#5C5A75; --bx-line:#2E2C40;
+  --bx-acc:#8C86FF; --bx-acc2:#2A2850; --bx-acc-ink:#C9C6FF;
+  --bx-mint:#183528; --bx-mint-ink:#7FD8AA; --bx-butter:#352C14; --bx-butter-ink:#F1CF73; --bx-sky:#172C45; --bx-sky-ink:#8CBEF5;
+  --bx-lilac:#2A2245; --bx-lilac-ink:#C3B0FA; --bx-peach:#3A2119; --bx-peach-ink:#F4A68C;
+  --bx-sh:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+}
 .bx-home{background:var(--bx-bg);color:var(--bx-ink);font-family:var(--bx-text);padding:0 20px 40px 8px}
 html:not([data-layout="bubble"]) .bx-home{padding-left:20px}
 .bx-home-head{display:flex;align-items:flex-end;gap:12px;padding:26px 8px 18px;flex-wrap:wrap}
@@ -298,6 +305,7 @@ html[data-layout="bubble"] .bx-board.bx-home-board{align-items:stretch}
 .bx-count{font-size:11.5px;font-weight:700;color:var(--bx-mute);background:var(--bx-soft);border-radius:9px;padding:1px 7px}
 .bx-legend{margin-left:auto;font-size:12px;color:var(--bx-mute);font-weight:600}
 .bx-legend + .bx-pill{margin-left:8px !important}
+.bx-card .bx-card-h > .bx-pill{flex:none} /* the header pill (All accounts, Open) never shrinks into a clipped label */
 .bx-today{background:#17162A;color:#fff}
 .bx-today .bx-pill-ghost{background:rgba(255,255,255,.12);box-shadow:none;color:#fff}
 .bx-today-nums{display:flex;gap:clamp(14px,2vw,26px);align-items:flex-start}

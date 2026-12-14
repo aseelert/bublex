@@ -4,11 +4,21 @@
  */
 import { appStorage } from '../storage';
 export const VISITED_KEY = 'bublex.visited';
-const HISTORY_KEYS = ['accountFilters', 'globalFilters', 'bxPageTabs', 'notesSortOrder', 'bublex.starter.dismissed', 'bublex.onboarding'];
+const HISTORY_KEYS = ['accountFilters', 'globalFilters', 'notesSortOrder', 'bublex.starter.dismissed', 'bublex.onboarding'];
+/** The open-page list lives in sessionStorage (utils/tabs/pageTabs.ts), not in the registered app storage. */
+const PAGE_TABS_KEY = 'bxPageTabs';
 
-export function isFreshProfile(storage: Pick<Storage, 'getItem'> = appStorage): boolean {
+function sessionStore(): Pick<Storage, 'getItem'> | null {
+  try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; }
+}
+
+export function isFreshProfile(
+  storage: Pick<Storage, 'getItem'> = appStorage,
+  session: Pick<Storage, 'getItem'> | null = sessionStore(),
+): boolean {
   try {
     if (storage.getItem(VISITED_KEY)) return false;
+    if (session?.getItem(PAGE_TABS_KEY)) return false;
     return !HISTORY_KEYS.some((k) => storage.getItem(k) !== null);
   } catch {
     return false;
