@@ -10,6 +10,8 @@ import { PersonalLock } from '../common/IncludePrivateChip';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import type { ActionItem, Note } from '../../types';
 import type { Opportunity } from '../../services/api/opportunities.api';
+import { Bars, Columns, Donut, Lines, PALETTE, type Datum } from './charts';
+import { TrendList } from '../statistics/insights/TrendList';
 import { getRecentActivity, getStatisticsInsights, getStatisticsOverview, type InsightTrendRow, type StatisticsInsights } from '../../services/api/statistics.api';
 import { getProductHeatmap, type ProductHeatmap } from '../../services/api/product-heatmap.api';
 import { getGoals, type Goal } from '../../services/api/goals.api';
@@ -46,6 +48,32 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="bx-none">{children}</p>;
 }
 
+/** One row of a list card: a tinted icon tile, the title, a quiet second line and an optional value on the right. */
+function Row({ icon, tone = 'lilac', title, meta, value, onClick }: {
+  icon: React.ReactNode; tone?: string; title: React.ReactNode; meta?: React.ReactNode; value?: React.ReactNode; onClick?: () => void;
+}) {
+  return (
+    <li>
+      <button type="button" className="dl-row" onClick={onClick}>
+        <span className={`dl-ic t-${tone}`} aria-hidden="true">{icon}</span>
+        <span className="dl-tx"><b>{title}</b>{meta && <small>{meta}</small>}</span>
+        {value !== undefined && value !== null && value !== '' && <span className="dl-val">{value}</span>}
+      </button>
+    </li>
+  );
+}
+
+/** Rows grouped under a small header per group (account, stage, ...), groups by size. */
+function grouped<T>(rows: T[], key: (r: T) => string): Array<[string, T[]]> {
+  const m = new Map<string, T[]>();
+  rows.forEach((r) => { const k = key(r); m.set(k, [...(m.get(k) ?? []), r]); });
+  return [...m.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+}
+
+function countBy<T>(rows: T[], key: (r: T) => string): Datum[] {
+  return grouped(rows, key).map(([label, list], i) => ({ label, value: list.length, color: PALETTE[i % PALETTE.length] }));
+}
+
 /** Overdue or due-soon activities, oldest first, filtered by account. */
 export function ActivityListCard({ card, ctx, mode, bare = false }: { card: Card; ctx: WidgetCtx; mode: 'overdue' | 'upcoming' | 'open'; bare?: boolean }) {
   const navigate = useNavigate();
@@ -60,20 +88,27 @@ export function ActivityListCard({ card, ctx, mode, bare = false }: { card: Card
     .filter((i) => ctx.includePrivate || !ctx.isPersonal(i.account_id))
     .filter((i) => mode === 'open' || (i.due_date && (mode === 'overdue' ? i.due_date < today : i.due_date >= today && i.due_date <= until)))
     .sort((a, b) => String(a.due_date ?? '9999').localeCompare(String(b.due_date ?? '9999')));
-  const list = rows.length === 0 ? <Empty>{mode === 'overdue' ? 'Nothing overdue. Well done.' : mode === 'open' ? 'No open activities.' : `Nothing due in the next ${days} days.`}</Empty> : (
-        <ul className="dash-rows">
-          {rows.slice(0, limit).map((i) => (
-            <li key={i.id}>
-              <button type="button" onClick={() => navigate(`/activity?activity=${i.id}`)}>
-                {mode === 'overdue' ? <AlertTriangle className="dash-ic is-bad" aria-hidden="true" /> : <CalendarClock className="dash-ic" aria-hidden="true" />}
-                <span className="tx">
-                  <b>{ctx.isPersonal(i.account_id) ? <><PersonalLock className="!ml-0" />Private activity</> : i.title}</b>
-                  <small><span className={ACCOUNT_NAME_CLASS}>{ctx.accountName(i.account_id)}</span>{i.due_date ? ` · ${ctx.fmtDue(i.due_date)}` : ''}</small>
-                </span>
-              </button>
-            </li>
-          ))}
-          {rows.length > limit && <li className="dash-more">+{rows.length - limit} more on the board</li>}
+  const view = str(card.settings.view, 'list');
+  const row = (i: ActionItem) => (
+    <Row key={i.id} tone={mode === 'overdue' ? 'rose' : 'butter'}
+      icon={mode === 'overdue' ? <AlertTriangle /> : <CalendarClock />}
+      title={ctx.isPersonal(i.account_id) ? <><PersonalLock className="!ml-0" />Private activity</> : i.title}
+      meta={<span className={ACCOUNT_NAME_CLASS}>{ctx.accountName(i.account_id)}</span>}
+      value={i.due_date ? <span className={mode === 'overdue' ? 'dl-pill is-bad' : 'dl-pill'}>{ctx.fmtDue(i.due_date)}</span> : undefined}
+      onClick={() => navigate(`/activity?activity=${i.id}`)} />
+  );
+  const list = rows.length === 0 ? <Empty>{mode === 'overdue' ? 'Nothing overdue. Well done.' : mode === 'open' ? 'No open activities.' : `Nothing due in the next ${days} days.`}</Empty>
+    : view === 'bars' ? <Bars data={countBy(rows, (i) => ctx.accountName(i.account_id))} />
+    : view === 'grouped' ? (
+      <div className="dl-groups">
+        {grouped(rows.slice(0, limit * 3), (i) => ctx.accountName(i.account_id)).map(([g, list]) => (
+          <section key={g}><h4><span className={ACCOUNT_NAME_CLASS}>{g}</span><em>{list.length}</em></h4><ul className="dl-list">{list.map(row)}</ul></section>
+        ))}
+      </div>
+    ) : (
+        <ul className="dl-list">
+          {rows.slice(0, limit).map(row)}
+          {rows.length > limit && <li className="dl-more">+{rows.length - limit} more on the board</li>}
         </ul>
       );
   if (bare) return list;
@@ -100,33 +135,37 @@ export function RecentNotesCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
       .catch(() => { if (live) setNotes([]); });
     return () => { live = false; };
   }, [account, ctx.includePrivate]);
-  const rows = (notes ?? [])
+  const view = str(card.settings.view, 'list');
+  const all = (notes ?? [])
     .filter((n) => meeting === 'all' || n.meeting_type === meeting || (meeting === 'customer' && (n.meeting_type as string) === 'online'))
-    .sort((a, b) => String(b.due_date ?? b.created_at).localeCompare(String(a.due_date ?? a.created_at)))
-    .slice(0, limit);
+    .sort((a, b) => String(b.due_date ?? b.created_at).localeCompare(String(a.due_date ?? a.created_at)));
+  const rows = all.slice(0, limit);
+  const MEETING: Record<string, string> = { onsite: 'On-site', customer: 'Customer call', online: 'Customer call', partner: 'Partner', internal: 'Internal', email: 'E-mail', generic: 'Other' };
+  const noteRow = (n: Note) => (
+    <Row key={n.id} tone="sky" icon={<FileText />} title={n.title}
+      meta={<><span className={ACCOUNT_NAME_CLASS}>{ctx.accountName(n.account_id)}</span>{MEETING[n.meeting_type] ? ` · ${MEETING[n.meeting_type]}` : ''}</>}
+      value={<span className="dl-pill">{ctx.fmtDue((n.due_date ?? n.created_at)?.slice(0, 10))}</span>}
+      onClick={() => navigate(`/?account=${n.account_id}&note=${n.id}`)} />
+  );
   return (
     <section className="bx-card dash-list-card">
       <Head card={card} to="/" />
-      {notes === null ? <AiBubbles variant="field" label="Loading notes" /> : rows.length === 0 ? <Empty>No notes match these filters.</Empty> : (
-        <ul className="dash-rows">
-          {rows.map((n) => (
-            <li key={n.id}>
-              <button type="button" onClick={() => navigate(`/?account=${n.account_id}&note=${n.id}`)}>
-                <FileText className="dash-ic" aria-hidden="true" />
-                <span className="tx">
-                  <b>{n.title}</b>
-                  <small><span className={ACCOUNT_NAME_CLASS}>{ctx.accountName(n.account_id)}</span> · {ctx.fmtDue((n.due_date ?? n.created_at)?.slice(0, 10))}</small>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {notes === null ? <AiBubbles variant="field" label="Loading notes" /> : rows.length === 0 ? <Empty>No notes match these filters.</Empty>
+        : view === 'donut' ? <Donut data={countBy(all, (n) => ctx.accountName(n.account_id)).slice(0, 7)} centerSub="notes" />
+        : view === 'grouped' ? (
+          <div className="dl-groups">
+            {grouped(rows, (n) => ctx.accountName(n.account_id)).map(([g, list]) => (
+              <section key={g}><h4><span className={ACCOUNT_NAME_CLASS}>{g}</span><em>{list.length}</em></h4><ul className="dl-list">{list.map(noteRow)}</ul></section>
+            ))}
+          </div>
+        ) : <ul className="dl-list">{rows.map(noteRow)}</ul>}
     </section>
   );
 }
 
-const STAGE_ORDER = ['lead', 'qualified', 'proposal', 'negotiation', 'won', 'lost'];
+import { STAGE_ORDER } from '../../utils/opportunity/hottest';
+import { stageLabel } from '../../utils/opportunity/pipeline';
+const stageIdx = (s: unknown) => { const i = (STAGE_ORDER as readonly string[]).indexOf(String(s ?? '')); return i < 0 ? 99 : i; };
 
 /** Open opportunities as a list. */
 export function OpportunitiesCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
@@ -135,31 +174,36 @@ export function OpportunitiesCard({ card, ctx }: { card: Card; ctx: WidgetCtx })
   const sort = str(card.settings.sort, 'amount');
   const limit = num(card.settings.limit, 10);
   const rows = ctx.opps
-    .filter((o) => !['won', 'lost', 'closed'].includes(String(o.stage ?? '')))
+    .filter((o) => !o.archived && !o.outcome && o.stage && o.stage !== 'closed')
     .filter((o) => !account || String(o.account_id) === account)
     .filter((o) => ctx.includePrivate || !ctx.isPersonal(o.account_id))
     .sort((a, b) => sort === 'amount' ? (Number(b.amount) || 0) - (Number(a.amount) || 0)
       : sort === 'stale' ? String(a.last_checked ?? '').localeCompare(String(b.last_checked ?? ''))
-        : STAGE_ORDER.indexOf(String(b.stage)) - STAGE_ORDER.indexOf(String(a.stage)));
+        : stageIdx(b.stage) - stageIdx(a.stage));
+  const view = str(card.settings.view, 'list');
+  const stageName = (st: unknown) => stageLabel(String(st ?? '')) || 'No stage';
+  const money = (v: number, cur?: string | null) => `${v >= 1000 ? `${Math.round(v / 1000).toLocaleString()}k` : v.toLocaleString()} ${cur ?? ''}`.trim();
+  const oppRow = (o: Opportunity) => (
+    <Row key={o.id} tone="butter" icon={<span className="dl-stage">{stageName(o.stage).slice(0, 1)}</span>}
+      title={ctx.isPersonal(o.account_id) ? <><PersonalLock className="!ml-0" />Private opportunity</> : o.title}
+      meta={<><span className={ACCOUNT_NAME_CLASS}>{ctx.accountName(o.account_id)}</span> · {stageName(o.stage)}{o.last_checked ? ` · checked ${ctx.fmtDue(o.last_checked)}` : ''}</>}
+      value={o.amount ? <span className="dl-amt">{money(Number(o.amount), o.currency)}</span> : undefined}
+      onClick={() => navigate(`/accounts/${o.account_id}`)} />
+  );
+  const byStage = grouped(rows, (o) => stageName(o.stage)).sort((a, b) => stageIdx(a[1][0]?.stage) - stageIdx(b[1][0]?.stage));
   return (
     <section className="bx-card dash-list-card">
       <Head card={card} count={rows.length} to="/opportunities" />
-      {rows.length === 0 ? <Empty>No open opportunities{account ? ' for this account' : ''}.</Empty> : (
-        <ul className="dash-rows">
-          {rows.slice(0, limit).map((o) => (
-            <li key={o.id}>
-              <button type="button" onClick={() => navigate(`/accounts/${o.account_id}`)}>
-                <span className="dash-stage" aria-hidden="true">{String(o.stage ?? '').slice(0, 1).toUpperCase()}</span>
-                <span className="tx">
-                  <b>{ctx.isPersonal(o.account_id) ? <><PersonalLock className="!ml-0" />Private opportunity</> : o.title}</b>
-                  <small><span className={ACCOUNT_NAME_CLASS}>{ctx.accountName(o.account_id)}</span> · {o.stage}{o.last_checked ? ` · checked ${ctx.fmtDue(o.last_checked)}` : ''}</small>
-                </span>
-                {o.amount ? <span className="amt">{Number(o.amount).toLocaleString()} {o.currency ?? ''}</span> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {rows.length === 0 ? <Empty>No open opportunities{account ? ' for this account' : ''}.</Empty>
+        : view === 'donut' ? <Donut data={byStage.map(([g, list], i) => ({ label: g, value: list.length, color: PALETTE[i % PALETTE.length], onClick: () => navigate('/opportunities') }))} centerSub="open" />
+        : view === 'bars' ? <Bars data={byStage.map(([g, list], i) => ({ label: g, value: list.reduce((n, o) => n + (Number(o.amount) || 0), 0), sub: `${list.length} open`, color: PALETTE[i % PALETTE.length] }))} format={(v) => money(v, rows[0]?.currency)} />
+        : view === 'grouped' ? (
+          <div className="dl-groups">
+            {byStage.map(([g, list]) => (
+              <section key={g}><h4>{g}<em>{list.length}</em></h4><ul className="dl-list">{list.slice(0, limit).map(oppRow)}</ul></section>
+            ))}
+          </div>
+        ) : <ul className="dl-list">{rows.slice(0, limit).map(oppRow)}</ul>}
     </section>
   );
 }
@@ -177,25 +221,16 @@ export function ProductsCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
     getProductHeatmap(period === 'all' ? null : Number(period), ctx.includePrivate).then((d) => { if (live) setData(d); }).catch(() => { if (live) setData({ products: [], accounts: [], cells: [], period: { days: null, from: null, to: '' } }); });
     return () => { live = false; };
   }, [period, ctx.includePrivate]);
+  const navigate = useNavigate();
   const rows = (data?.products ?? []).filter((p) => competitors || !p.is_competitor).filter((p) => p.total_notes > 0)
     .sort((a, b) => b.total_notes - a.total_notes).slice(0, limit);
-  const max = Math.max(1, ...rows.map((r) => r.total_notes));
   return (
     <section className="bx-card dash-list-card">
       <Head card={card} to="/statistics?tab=products" />
-      {!data ? <AiBubbles variant="field" label="Counting products" /> : rows.length === 0 ? <Empty>No product mentioned in this period.</Empty> : (
-        <ul className={`dash-rows${view === 'bars' ? ' is-bars' : ''}`}>
-          {rows.map((p) => (
-            <li key={p.name}>
-              <Link to="/statistics?tab=products" className="dash-bar-row">
-                <span className="tx"><b>{p.name}{p.is_competitor && <em className="dash-comp">competitor</em>}</b><small>{p.accounts} {p.accounts === 1 ? 'account' : 'accounts'}</small></span>
-                {view === 'bars' && <span className="dash-bar"><i style={{ width: `${(p.total_notes / max) * 100}%` }} /></span>}
-                <span className="amt">{p.total_notes}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {!data ? <AiBubbles variant="field" label="Counting products" /> : rows.length === 0 ? <Empty>No product mentioned in this period.</Empty>
+        : view === 'donut' ? <Donut data={rows.map((p, i) => ({ label: p.name, value: p.total_notes, color: PALETTE[i % PALETTE.length], onClick: () => navigate('/statistics?tab=products') }))} centerSub="mentions" />
+        : view === 'bars' ? <Bars data={rows.map((p, i) => ({ label: p.name, value: p.total_notes, sub: `${p.accounts} ${p.accounts === 1 ? 'account' : 'accounts'}${p.is_competitor ? ' · competitor' : ''}`, color: p.is_competitor ? '#E5536B' : PALETTE[i % PALETTE.length], onClick: () => navigate('/statistics?tab=products') }))} />
+        : <ul className="dl-list">{rows.map((p) => <Row key={p.name} tone={p.is_competitor ? 'rose' : 'lilac'} icon={<span className="dl-stage">{p.name.slice(0, 1)}</span>} title={p.name} meta={`${p.accounts} ${p.accounts === 1 ? 'account' : 'accounts'}${p.is_competitor ? ' · competitor' : ''}`} value={<span className="dl-amt">{p.total_notes}</span>} onClick={() => navigate('/statistics?tab=products')} />)}</ul>}
     </section>
   );
 }
@@ -214,26 +249,23 @@ export function NotesChartCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
   }, [weeks, ctx.includePrivate]);
   const rows = (data?.weekly ?? []).slice(-weeks);
   const keys = [
-    { k: 'notes', label: 'Notes', color: 'var(--bx-acc, #4F46E5)', get: (r: typeof rows[number]) => r.notes },
-    { k: 'created', label: 'Activities created', color: 'var(--color-warning, #f59e0b)', get: (r: typeof rows[number]) => r.activities_created },
-    { k: 'completed', label: 'Activities done', color: 'var(--color-meeting-onsite, #24a148)', get: (r: typeof rows[number]) => r.activities_completed },
+    { k: 'notes', label: 'Notes', color: PALETTE[0], get: (r: typeof rows[number]) => r.notes },
+    { k: 'created', label: 'Activities created', color: PALETTE[1], get: (r: typeof rows[number]) => r.activities_created },
+    { k: 'completed', label: 'Activities done', color: PALETTE[2], get: (r: typeof rows[number]) => r.activities_completed },
   ].filter((s) => series.includes(s.k));
-  const max = Math.max(1, ...rows.flatMap((r) => keys.map((s) => s.get(r))));
+  const chart = str(card.settings.chart, 'area');
   return (
     <section className="bx-card dash-chart-card">
       <Head card={card} to="/statistics?tab=weekly" />
       {!data ? <AiBubbles variant="field" label="Drawing the weeks" /> : rows.length === 0 ? <Empty>No weeks to show yet.</Empty> : (
         <>
-          <div className="dash-chart" role="img" aria-label={`${keys.map((s) => s.label).join(', ')} per week, last ${rows.length} weeks`}>
-            {rows.map((r) => (
-              <div key={r.week_start} className="dash-chart-col" title={`${r.label}: ${keys.map((s) => `${s.label} ${s.get(r)}`).join(', ')}`}>
-                <div className="dash-chart-bars">
-                  {keys.map((s) => <i key={s.k} style={{ height: `${(s.get(r) / max) * 100}%`, background: s.color }} />)}
-                </div>
-              </div>
-            ))}
+          {chart === 'bars'
+            ? <Columns labels={rows.map((r) => r.label)} series={keys.map((s) => ({ key: s.k, label: s.label, color: s.color, values: rows.map(s.get) }))} />
+            : <Lines labels={rows.map((r) => r.label)} area={chart === 'area'} series={keys.map((s) => ({ key: s.k, label: s.label, color: s.color, values: rows.map(s.get) }))} />}
+          <div className="dash-legend">
+            {keys.map((s) => <span key={s.k}><i style={{ background: s.color }} />{s.label} <b>{rows.reduce((n, r) => n + s.get(r), 0)}</b></span>)}
+            <span className="dash-legend-r">{rows[0]?.label} – {rows[rows.length - 1]?.label}</span>
           </div>
-          <div className="dash-legend">{keys.map((s) => <span key={s.k}><i style={{ background: s.color }} />{s.label}</span>)}</div>
         </>
       )}
     </section>
@@ -254,21 +286,23 @@ export function TrendingCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
     return () => { live = false; };
   }, [period, ctx.includePrivate]);
   const rows: InsightTrendRow[] = (data?.trending?.[what] ?? []).slice(0, 8);
+  const view = str(card.settings.view, 'trend');
+  const open = (r: InsightTrendRow) => (r.account_id ? navigate(`/?account=${r.account_id}`) : navigate('/statistics?tab=trending'));
+  const WHAT = { accounts: 'Accounts', products: 'Products', tags: 'Tags' };
+  if (data && view === 'trend') {
+    // the same ranked list with state chips and small curves as Statistics → Trending
+    return (
+      <div className="dash-si">
+        <TrendList title={str(card.settings.title) || `Trending ${WHAT[what].toLowerCase()}`} hint={`Last ${period} days against the ${period} days before.`}
+          rows={rows} windowDays={period} accounts={what === 'accounts'} onOpen={open} empty={`Nothing moved in the last ${period} days.`} locked={what !== 'accounts'} />
+      </div>
+    );
+  }
   return (
     <section className="bx-card dash-list-card">
       <Head card={card} to="/statistics?tab=trending" />
-      {!data ? <AiBubbles variant="field" label="Finding what moved" /> : rows.length === 0 ? <Empty>Nothing moved in the last {period} days.</Empty> : (
-        <ul className="dash-rows">
-          {rows.map((r) => (
-            <li key={r.name}>
-              <button type="button" onClick={() => r.account_id ? navigate(`/?account=${r.account_id}`) : navigate('/statistics?tab=trending')}>
-                <span className="tx"><b className={what === 'accounts' ? ACCOUNT_NAME_CLASS : undefined}>{r.name}</b><small>{r.recent} now · {r.previous} before</small></span>
-                <span className={`dash-delta ${r.delta > 0 ? 'is-up' : r.delta < 0 ? 'is-down' : ''}`}>{r.delta > 0 ? '+' : ''}{r.delta}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {!data ? <AiBubbles variant="field" label="Finding what moved" /> : rows.length === 0 ? <Empty>Nothing moved in the last {period} days.</Empty>
+        : <Bars data={rows.map((r) => ({ label: r.name, value: r.recent, sub: `${r.delta > 0 ? '+' : ''}${r.delta} vs before`, color: r.delta >= 0 ? PALETTE[2] : PALETTE[3], onClick: () => open(r) }))} />}
     </section>
   );
 }
