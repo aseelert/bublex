@@ -8,7 +8,7 @@ All text is fictional. Placeholders: {acct} account, {c1}/{c2} customer contacts
 DETAILS = {
     "Nimbus Data Platform": {"de": ["Lakehouse auf Object Storage, offene Tabellenformate", "Abfragen über die SQL-Engine, bestehende BI-Tools bleiben nutzbar"],
                      "en": ["lakehouse on object storage with open table formats", "queries via the SQL engine, existing BI tools keep working"]},
-    "Atlas Warehouse": {"de": ["Atlas Warehouse-Warehouse bleibt für das Finanzreporting führend", "Migration der Lizenzen auf das neue Metrik-Modell prüfen"],
+    "Atlas Warehouse": {"de": ["Atlas Warehouse bleibt für das Finanzreporting führend", "Migration der Lizenzen auf das neue Metrik-Modell prüfen"],
             "en": ["the Atlas Warehouse warehouse stays the system of record for finance reporting", "check moving the licences to the new metric model"]},
     "Currents Streaming": {"de": ["Ereignisse aus dem Kernsystem laufen bereits über Currents Streaming, drei Topics sind produktiv", "Schema Registry noch nicht überall genutzt"],
                   "en": ["events from the core system already flow through Currents Streaming, three topics are in production", "schema registry is not used everywhere yet"]},
