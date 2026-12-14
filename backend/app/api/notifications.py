@@ -9,7 +9,8 @@ computed from live data on every request; only dismissals and snoozes are stored
 Endpoints:
     GET  /api/notifications           - The feed (see filters below)
     POST /api/notifications/dismiss   - Dismiss keys, or ``{"all": true}`` for every active notification
-    POST /api/notifications/snooze    - Hide keys for ``days`` days (1-30; the UI offers 1 and 7)
+    POST /api/notifications/snooze    - Hide keys for ``days`` days (1-3650; the UI offers 1 day, 1 week,
+                                        1 month, a custom number of days and "until I undo" = 3650)
     POST /api/notifications/restore   - Undo dismiss / snooze for keys
 
 Query parameters (GET):

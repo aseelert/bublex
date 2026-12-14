@@ -24,7 +24,9 @@ import type { Account, ActionItem } from '../../../types';
 import { staleOpportunityCount } from '../../../utils/opportunity/accountStale';
 import { overdueRingWidth, staleOpportunitiesTooltip } from '../../../utils/opportunity/staleBadge';
 import { DEFAULT_STALE_DAYS } from '../../../utils/opportunity/pipeline';
-import { packBubbles } from './packBubbles';
+import { packBubbles, settleDrop, type PackedBubble } from './packBubbles';
+import AccountPeek from '../../home/AccountPeek';
+import { getProductHeatmap } from '../../../services/api/product-heatmap.api';
 import BubbleMark from './BubbleMark';
 import FirstRunChecklist from './FirstRunChecklist';
 import HomeActivityBoard from './HomeActivityBoard';
@@ -68,12 +70,12 @@ const money = (v: number, cur: string) => {
  * bubbles (size = notes, red ring = overdue), recently active accounts, the
  * activity columns and the open pipeline. Everything links to the full page.
  */
-/** A slow, calm drift per bubble (a few px, 16-30 s), different for each account but stable between renders. */
+/** A gentle float per bubble (3-6 px, a 9-15 s loop), different for each account but stable between renders. */
 function driftOf(id: number): Record<string, string> {
   const r = (n: number) => { const x = Math.sin(id * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
   return {
-    '--dx': `${(r(1) * 10 - 5).toFixed(1)}px`, '--dy': `${(r(2) * 8 - 4).toFixed(1)}px`,
-    '--dur': `${(16 + r(3) * 14).toFixed(1)}s`, '--delay': `${(-r(4) * 20).toFixed(1)}s`,
+    '--dx': `${((r(1) < 0.5 ? -1 : 1) * (3.5 + r(5) * 2.5)).toFixed(1)}px`, '--dy': `${((r(2) < 0.5 ? -1 : 1) * (3 + r(6) * 2)).toFixed(1)}px`,
+    '--dur': `${(9 + r(3) * 6).toFixed(1)}s`, '--delay': `${(-r(4) * 15).toFixed(1)}s`,
   };
 }
 
@@ -203,10 +205,47 @@ export default function BubbleHome() {
     const flagged = ranked.slice(18).filter((a) => ['risk', 'watch', 'snoozed'].includes(health[String(a.id)]?.level ?? ''));
     const all = [...top, ...flagged].slice(0, 28);
     // loosely sorted: at risk on the left, then watch, good, and snoozed or no data on the right
-    const ANCHOR: Record<string, number> = { risk: 0.14, watch: 0.34, good: 0.62, snoozed: 0.9, no_data: 0.9 };
+    const ANCHOR: Record<string, number> = { risk: 0.3, watch: 0.42, good: 0.56, snoozed: 0.72, no_data: 0.72 };
     return cloudW > 0 ? packBubbles(all.map((a) => ({ id: a.id, value: a.notes_count ?? 1, anchor: ANCHOR[health[String(a.id)]?.level ?? 'no_data'] ?? 0.62 })), cloudW, all.length > 18 ? 400 : 300, 14) : [];
     // (the cloud's height follows: see cloudH)
   }, [shownAccounts, cloudW, health]);
+
+  // Bubbles you moved by hand stay where you put them (saved per window: x as a share of the width, y in px)
+  const [bubblePos, setBubblePos] = useState<Record<string, [number, number]>>(() => getJSON('homeBubblePos', {}) ?? {});
+  const [bubDrag, setBubDrag] = useState<{ id: number; x: number; y: number } | null>(null);
+  const drag = useRef<{ id: number; sx: number; sy: number; bx: number; by: number; moved: boolean } | null>(null);
+  const packedH = Math.max(300, ...bubbles.map((b) => b.y + b.r + 4));
+  const cloudH = Math.max(packedH, ...bubbles.map((b) => (bubblePos[String(b.id)] ? bubblePos[String(b.id)][1] + b.r + 4 : 0)));
+  const placed: PackedBubble[] = useMemo(() => bubbles.map((b) => {
+    if (bubDrag?.id === b.id) return { ...b, x: bubDrag.x, y: bubDrag.y };
+    const p = bubblePos[String(b.id)];
+    return p && cloudW > 0 ? { ...b, x: Math.min(cloudW - b.r, Math.max(b.r, p[0] * cloudW)), y: Math.max(b.r, p[1]) } : b;
+  }), [bubbles, bubblePos, bubDrag, cloudW, cloudH]);
+  const dropBubble = (id: number, x: number, y: number) => {
+    const me = placed.find((b) => b.id === id);
+    if (!me || cloudW <= 0) return;
+    // the nearest free spot; when the cloud is full there, it may grow downwards a little
+    const spot = settleDrop({ x, y, r: me.r }, placed.filter((b) => b.id !== id), cloudW, cloudH + 2 * me.r + 28, 14);
+    const next = { ...bubblePos, [String(id)]: [spot.x / cloudW, Math.round(spot.y)] as [number, number] };
+    setBubblePos(next);
+    setJSON('homeBubblePos', next);
+  };
+  const resetBubbles = () => { setBubblePos({}); setJSON('homeBubblePos', {}); };
+
+  // Hover summary: open after a short pause on a bubble, stay while the pointer is on the bubble or the panel
+  const [peekId, setPeekId] = useState<number | null>(null);
+  const peekTimer = useRef<number | undefined>(undefined);
+  const peekWant = (id: number | null, delay: number) => { window.clearTimeout(peekTimer.current); peekTimer.current = window.setTimeout(() => setPeekId(id), delay); };
+  useEffect(() => () => window.clearTimeout(peekTimer.current), []);
+  const [productsByAccount, setProductsByAccount] = useState<Map<number, string[]> | null>(null);
+  useEffect(() => {
+    if (peekId === null || productsByAccount) return;
+    getProductHeatmap(180, true).then((h) => {
+      const m = new Map<number, string[]>();
+      [...h.cells].sort((a, b) => b.notes - a.notes).forEach((c) => m.set(c.account_id, [...(m.get(c.account_id) ?? []), c.product]));
+      setProductsByAccount(m);
+    }).catch(() => setProductsByAccount(new Map()));
+  }, [peekId, productsByAccount]);
   const healthTotals = useMemo(() => healthCounts(health, shownAccounts.filter((a) => (a.notes_count ?? 0) > 0).map((a) => a.id)), [shownAccounts, health]);
   const accountById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a])), [accounts]);
 
@@ -335,6 +374,11 @@ export default function BubbleHome() {
                 <button key={f.id} type="button" className={`bx-hchip h-${f.id}${healthFilter === f.id ? ' on' : ''}`} aria-pressed={healthFilter === f.id}
                   onClick={() => setHealthFilter(f.id)}>{f.label} <b>{healthTotals[f.id]}</b></button>
               ))}
+              {set.view !== 'list' && set.view !== 'grid' && Object.keys(bubblePos).length > 0 && (
+                <button type="button" className="bx-bub-reset" onClick={(e) => { e.stopPropagation(); resetBubbles(); }} title="Put the bubbles you moved back into the cloud">
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />Reset positions
+                </button>
+              )}
             </div>
             {set.view === 'list' || set.view === 'grid' ? (
               <ul className={`dash-acc ${set.view === 'grid' ? 'is-grid' : ''}`}>
@@ -351,8 +395,8 @@ export default function BubbleHome() {
                   );
                 })}
               </ul>
-            ) : (<div className="bx-bubbles" ref={setCloud} style={{ height: Math.max(300, ...bubbles.map((b) => b.y + b.r + 4)) }}>
-              {bubbles.map((b) => {
+            ) : (<div className="bx-bubbles" ref={setCloud} style={{ height: cloudH }}>
+              {placed.map((b) => {
                 const a = accountById.get(b.id);
                 if (!a) return null;
                 const hue = hueOf(a);
@@ -363,21 +407,41 @@ export default function BubbleHome() {
                 return (
                   <button
                     key={a.id}
-                    className={`bx-bub${h ? ` bx-health ${healthClass(h)}` : ''}${od ? ' has-od' : ''}${od >= 5 ? ' is-hot' : ''}${matchesHealthFilter(h, healthFilter) ? '' : ' is-dim'}`}
+                    className={`bx-bub${h ? ` bx-health ${healthClass(h)}` : ''}${od ? ' has-od' : ''}${od >= 5 ? ' is-hot' : ''}${matchesHealthFilter(h, healthFilter) ? '' : ' is-dim'}${bubDrag?.id === a.id ? ' is-drag' : ''}`}
                     aria-hidden={matchesHealthFilter(h, healthFilter) ? undefined : true}
                     tabIndex={matchesHealthFilter(h, healthFilter) ? undefined : -1}
                     style={{ '--ring': `${ring}px`, ...driftOf(a.id), left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, ...(h ? {} : { '--tint': `hsl(${hue} 60% 55%)` }) } as React.CSSProperties}
                     title={`${maskAccountText(a.name, masked)}${h ? ` · ${healthTooltip(h)}` : ''} · ${a.notes_count ?? 0} notes${od ? `, ${od} overdue ${od === 1 ? 'activity' : 'activities'}` : ''}${stale ? `, ${staleOpportunitiesTooltip(stale, staleDays)}` : ''}`}
-                    onClick={() => { if (longPress.current.fired) { longPress.current.fired = false; return; } navigate(`/?account=${a.id}`); }}
+                    onClick={(e) => { e.stopPropagation(); if (longPress.current.fired || drag.current?.moved) { longPress.current.fired = false; drag.current = null; return; } navigate(`/?account=${a.id}`); }}
                     onContextMenu={(e) => { e.preventDefault(); setHealthTarget({ id: a.id, name: maskAccountText(a.name, masked), health: h, x: e.clientX, y: e.clientY }); }}
                     onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      // grab to move: the bubble follows the pointer once it moved a few px; a plain click still opens the account
+                      drag.current = { id: a.id, sx: e.clientX, sy: e.clientY, bx: b.x, by: b.y, moved: false };
+                      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
                       if (e.pointerType === 'mouse') return;
                       const { clientX: x, clientY: y } = e;
                       longPress.current.fired = false;
-                      longPress.current.timer = window.setTimeout(() => { longPress.current.fired = true; setHealthTarget({ id: a.id, name: maskAccountText(a.name, masked), health: h, x, y }); }, 550);
+                      longPress.current.timer = window.setTimeout(() => { if (drag.current?.moved) return; longPress.current.fired = true; setHealthTarget({ id: a.id, name: maskAccountText(a.name, masked), health: h, x, y }); }, 550);
                     }}
-                    onPointerUp={() => window.clearTimeout(longPress.current.timer)}
-                    onPointerLeave={() => window.clearTimeout(longPress.current.timer)}
+                    onPointerMove={(e) => {
+                      const d = drag.current;
+                      if (!d || d.id !== a.id) return;
+                      const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+                      if (!d.moved && Math.hypot(dx, dy) < 5) return;
+                      if (!d.moved) { d.moved = true; window.clearTimeout(longPress.current.timer); }
+                      setBubDrag({ id: a.id, x: Math.min(cloudW - b.r, Math.max(b.r, d.bx + dx)), y: Math.min(cloudH + b.r, Math.max(b.r, d.by + dy)) });
+                    }}
+                    onPointerUp={(e) => {
+                      window.clearTimeout(longPress.current.timer);
+                      const d = drag.current;
+                      if (d?.moved && d.id === a.id) dropBubble(a.id, Math.min(cloudW - b.r, Math.max(b.r, d.bx + e.clientX - d.sx)), Math.min(cloudH + b.r, Math.max(b.r, d.by + e.clientY - d.sy)));
+                      setBubDrag(null);
+                      if (!d?.moved) drag.current = null;
+                    }}
+                    onPointerCancel={() => { window.clearTimeout(longPress.current.timer); drag.current = null; setBubDrag(null); }}
+                    onMouseEnter={() => { if (!bubDrag) peekWant(a.id, 280); }}
+                    onMouseLeave={() => peekWant(null, 220)}
                   >
                     {healthBadge(h) && (
                       <i className="bx-hbadge" aria-hidden="true" title={healthBadge(h) === 'snoozed' ? 'Snoozed' : 'Level set by hand'}>
@@ -392,6 +456,27 @@ export default function BubbleHome() {
                   </button>
                 );
               })}
+              {(() => {
+                const pb = placed.find((x) => x.id === peekId);
+                const pa = pb ? accountById.get(pb.id) : undefined;
+                if (!pb || !pa || bubDrag) return null;
+                return (
+                  <AccountPeek
+                    account={pa}
+                    displayName={maskAccountText(pa.name, masked)}
+                    health={health[String(pa.id)]}
+                    items={(items ?? []).filter((i) => i.account_id === pa.id)}
+                    opps={(opps ?? []).filter((o) => o.account_id === pa.id)}
+                    products={productsByAccount?.get(pa.id) ?? []}
+                    side={pb.x > cloudW / 2 ? 'left' : 'right'}
+                    maxHeight={Math.max(220, Math.round((cloudH + 120) * 0.5))}
+                    onOpen={() => navigate(`/?account=${pa.id}`)}
+                    onNewNote={() => navigate(`/?account=${pa.id}&new=1`)}
+                    onEnter={() => window.clearTimeout(peekTimer.current)}
+                    onLeave={() => peekWant(null, 220)}
+                  />
+                );
+              })()}
             </div>
             )}
             {healthTarget && <HealthPopover target={healthTarget} onClose={() => setHealthTarget(null)} onChanged={(id, nh) => setHealth((prev) => ({ ...prev, [String(id)]: nh }))} />}

@@ -77,6 +77,8 @@ export const REGISTRY = {
   goalsOpen: view,
   homeLayout: view,
   homeGrid: view,
+  // Home account cloud: bubbles moved by hand, {account id: [x as a share of the width, y in px]}
+  homeBubblePos: view,
   dockLayout: view,
   noteInsightsRail: view,
   'bublex.dependencyViewer.view': view,

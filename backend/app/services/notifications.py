@@ -86,7 +86,8 @@ _KIND_ORDER = {kind: index for index, kind in enumerate(KINDS)}
 
 PRUNE_AFTER_DAYS = 90
 MAX_KEYS = 500
-MAX_SNOOZE_DAYS = 30
+MAX_SNOOZE_DAYS = 3650  # "until I undo" in the UI is the longest snooze, ten years
+UNTIL_UNDO_DAYS = MAX_SNOOZE_DAYS
 DEFAULT_LIMIT = 500
 MAX_LIMIT = 1000
 MAX_INDEX_ROWS = 20
@@ -570,7 +571,7 @@ def dismiss_all(
 
 
 def snooze(db: Session, keys: Iterable[str], days: int, now: Optional[datetime] = None) -> Dict[str, Any]:
-    """Hide notification keys for ``days`` days (1-30); they come back when the time is up if still true."""
+    """Hide notification keys for ``days`` days (1-3650; 3650 = until undone); they come back afterwards if still true."""
     if not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= MAX_SNOOZE_DAYS:
         raise ValueError(f"days must be a whole number between 1 and {MAX_SNOOZE_DAYS}")
     cleaned = clean_keys(keys)

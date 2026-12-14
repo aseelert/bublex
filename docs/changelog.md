@@ -25,6 +25,14 @@ Changes since release **v2.3.0** (2026-12-11, the commit tagged `v2.3.0`).
 
 ### Changed
 
+- **Account header above the notes, tidied.** The account's parts are one strip of labelled tabs (People, Opps, Activities, Pictures, Links) with their counts, instead of small round icons with badges; the tool row shows the sort order by name, **Select**, **Chat** and **+ New** as labelled buttons. The **…** menu (only in very narrow columns) is in the Bubble style, never wraps and sits above the notes. The subline shows region and number of notes. Frontend only.
+
+- **Home: account summary on hover.** Pointing at an account bubble opens a compact panel beside the cloud (at most half the card high): health and its reasons, notes, open and overdue activities, open opportunities and pipeline, last note, products mentioned, the next due activity, the three latest notes (titles only), **Open account** and **New note**. Frontend only, uses existing endpoints.
+- **Snooze longer, or until you undo it.** The clock on Today offers 1 day, 1 week, 1 month, *Until I undo* and a custom date. API: `POST /api/notifications/snooze` accepts `days` 1-3650 (was 1-30); MCP `bublex_snooze_notification` the same. The *Stale accounts* hint now says *No activity for a while* (the rule counts any activity, not only notes). No database change.
+
+- **Home: account cloud you can arrange.** The bubbles stay in one cloud (health only leans them left or right, no separate islands), float gently so you can see it also in the Mac app, and can be grabbed and dropped somewhere else: the bubble settles on the nearest free spot (the cloud grows if needed) and keeps its place after a restart (saved in this window, `homeBubblePos`); **Reset positions** undoes it. Reduced motion stops the floating. Frontend only, no database change.
+- **Bublex starts on Home.** Opening the app (Mac app or the bare address in the browser) always shows Home first instead of the last workspace page; links to an account, a note or another page are unchanged. Frontend only.
+
 - **Home: account bubbles in the Bublex look.** The account bubbles are glassy and see-through like the app's waiting bubbles, tinted by health (violet good, amber watch, red at risk, grey snoozed); they drift very slowly (off with reduced motion, paused on hover) without ever touching, and gather loosely by health (at risk left, good and snoozed right). The health chips show the same colours. Frontend only, no database change.
 
 - **Related Notes tile redesigned ("Reasons").** Linked notes are compact chips with a switch **All · Follows · Related**; each suggestion is a card with its match, date and score, chips for what it shares with the open note (products, people, tags), **Link** and **Hide**. API: `GET /api/notes/{id}/related` returns `shared` (`kind` product/person/tag, `label`) per suggestion; MCP `bublex_get_related_notes` returns the same field. Names only, never note text. No database change, no flag.

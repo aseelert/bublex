@@ -15,7 +15,7 @@ import TopNav from '../common/TopNav';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { useNotifications } from '../../hooks/useNotifications';
 import { getNotifications, type AppNotification } from '../../services/api/notifications.api';
-import { groupNotifications, notificationPath, snoozeLabel, SNOOZE_CHOICES } from '../../utils/notifications/notifications';
+import { daysUntil, groupNotifications, notificationPath, snoozeLabel, SNOOZE_CHOICES } from '../../utils/notifications/notifications';
 import { NotificationIcon } from './notificationIcons';
 import AiBubbles from '../common/AiBubbles';
 import { PersonalLock } from '../common/IncludePrivateChip';
@@ -35,10 +35,12 @@ export function greeting(hour: number): string {
 
 type Actions = ReturnType<typeof useNotifications>['actions'];
 
-/** One clock button that opens a small menu: snooze for 1 day or 1 week (the existing snooze API). */
+/** One clock button that opens a small menu: 1 day, 1 week, 1 month, until I undo, or a custom date. */
 export function SnoozeMenu({ onSnooze }: { onSnooze: (days: number) => void }) {
   const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState('');
   const wrap = useRef<HTMLSpanElement>(null);
+  const customDays = custom ? daysUntil(custom) : null;
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
@@ -55,10 +57,15 @@ export function SnoozeMenu({ onSnooze }: { onSnooze: (days: number) => void }) {
       {open && (
         <span className="today-snoozepop" role="menu" aria-label="Snooze for">
           {SNOOZE_CHOICES.map((choice) => (
-            <button key={choice.days} type="button" role="menuitem" onClick={() => { setOpen(false); onSnooze(choice.days); }}>
+            <button key={choice.days} type="button" role="menuitem" onClick={() => { setOpen(false); onSnooze(choice.days); }}
+              title={choice.days >= 3650 ? 'Hidden until you restore it (Dismissed and snoozed at the bottom of Today). A stale account comes back on its own once it has new activity.' : undefined}>
               {choice.label}
             </button>
           ))}
+          <span className="today-snoozecustom" role="group" aria-label="Snooze until a date">
+            <input type="date" value={custom} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} onChange={(e) => setCustom(e.target.value)} aria-label="Snooze until" />
+            <button type="button" disabled={!customDays} onClick={() => { if (customDays) { setOpen(false); onSnooze(customDays); setCustom(''); } }}>Until</button>
+          </span>
         </span>
       )}
     </span>
@@ -113,7 +120,7 @@ const Row = memo(function Row({
         {muted ? (
           <>
             <span className="today-state">
-              {n.state === 'snoozed' && n.snoozed_until ? `Snoozed, back ${snoozeLabel(n.snoozed_until)}` : 'Dismissed'}
+              {n.state === 'snoozed' && n.snoozed_until ? (snoozeLabel(n.snoozed_until) === 'when you undo it' ? 'Hidden until you undo it' : `Snoozed, back ${snoozeLabel(n.snoozed_until)}`) : 'Dismissed'}
             </span>
             <button type="button" className="today-btn" onClick={() => void actions.restore([n.key])} title="Show this notification again">
               <RotateCcw className="w-3.5 h-3.5" /> Restore
@@ -309,7 +316,7 @@ export default function TodayPage() {
             )}
 
             <p className="text-xs text-apple-gray-400">
-              Stale accounts: no note for more than {feed.thresholds.stale_account_days} days. Stale opportunities: not checked for more than{' '}
+              Stale accounts: no activity (note, meeting or other entry) for more than {feed.thresholds.stale_account_days} days. Stale opportunities: not checked for more than{' '}
               {feed.thresholds.stale_opportunity_days} days. Due soon: within {feed.thresholds.due_soon_days} days. Change these in{' '}
               <Link className="underline" to="/settings">Settings → Activities</Link>.
               {feed.truncated && ' The list was cut at the server limit.'}

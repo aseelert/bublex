@@ -32,7 +32,8 @@ export function packBubbles(items: Array<{ id: number; value: number; anchor?: n
       for (let y = r; y <= height - r; y += step) {
         for (let x = r; x <= width - r; x += step) {
           // flatten the distance to the box's aspect, so bubbles spread sideways
-          const d = (it.anchor === undefined ? 0.3 : 5) * ((x - ax) / width) ** 2 + ((y - cy) / height) ** 2;
+          // one cluster around the centre; an anchor only leans an item towards its side of it
+          const d = 0.3 * ((x - cx) / width) ** 2 + (it.anchor === undefined ? 0 : 0.9 * ((x - ax) / width) ** 2) + ((y - cy) / height) ** 2;
           if (best && d >= best.d) continue;
           if (fits(x, y, r)) best = { x, y, d };
         }
@@ -43,4 +44,27 @@ export function packBubbles(items: Array<{ id: number; value: number; anchor?: n
     }
   }
   return placed;
+}
+
+/**
+ * Where a bubble dropped at (x, y) can stay: the nearest free spot inside the box that keeps `gap`
+ * to every other bubble, searched in rings around the drop point. Falls back to the drop point
+ * clamped into the box when nothing is free nearby.
+ */
+export function settleDrop(drop: { x: number; y: number; r: number }, others: PackedBubble[], width: number, height: number, gap = 6): { x: number; y: number } {
+  const { r } = drop;
+  const clampX = (x: number) => Math.min(width - r, Math.max(r, x));
+  const clampY = (y: number) => Math.min(height - r, Math.max(r, y));
+  const free = (x: number, y: number) => others.every((o) => Math.hypot(o.x - x, o.y - y) >= o.r + r + gap);
+  const x0 = clampX(drop.x), y0 = clampY(drop.y);
+  if (free(x0, y0)) return { x: x0, y: y0 };
+  for (let dist = 6; dist <= Math.max(width, height); dist += 6) {
+    const steps = Math.max(12, Math.round(dist / 4));
+    for (let k = 0; k < steps; k += 1) {
+      const a = (k / steps) * Math.PI * 2;
+      const x = clampX(x0 + Math.cos(a) * dist), y = clampY(y0 + Math.sin(a) * dist);
+      if (free(x, y)) return { x, y };
+    }
+  }
+  return { x: x0, y: y0 };
 }

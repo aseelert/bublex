@@ -459,3 +459,20 @@ def test_migration_adds_table_and_columns_and_is_idempotent():
         conn.execute(text("INSERT INTO notification_states (key, dismissed_at) VALUES ('a:1:x', CURRENT_TIMESTAMP)"))
         with pytest.raises(Exception):
             conn.execute(text("INSERT INTO notification_states (key, dismissed_at) VALUES ('a:1:x', CURRENT_TIMESTAMP)"))
+
+
+def test_snooze_until_undone_and_limits():
+    """'Until I undo' is the longest snooze (3650 days); longer is refused; restore brings it back."""
+    from app.services import notifications as svc
+    db = SessionLocal()
+    try:
+        out = svc.snooze(db, ["account:999:stale:2026-01-01"], svc.UNTIL_UNDO_DAYS)
+        assert out["snoozed"] == 1 and out["snoozed_until"][:4] >= "2036"
+        try:
+            svc.snooze(db, ["account:999:stale:2026-01-01"], svc.UNTIL_UNDO_DAYS + 1)
+            raise AssertionError("expected a ValueError")
+        except ValueError:
+            pass
+        assert svc.restore(db, ["account:999:stale:2026-01-01"])["restored"] == 1
+    finally:
+        db.close()

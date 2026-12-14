@@ -19,7 +19,7 @@ export interface TodaySection {
 const SECTION_DEFS: Array<Omit<TodaySection, 'items'>> = [
   { id: 'overdue', title: 'Overdue', hint: 'Open activities past their due date', kinds: ['activity_overdue'] },
   { id: 'due', title: 'Due this week', hint: 'Due today or soon', kinds: ['activity_due_today', 'activity_due_soon'] },
-  { id: 'stale_accounts', title: 'Stale accounts', hint: 'No note for a while', kinds: ['account_stale'] },
+  { id: 'stale_accounts', title: 'Stale accounts', hint: 'No activity for a while', kinds: ['account_stale'] },
   { id: 'stale_opportunities', title: 'Stale opportunities', hint: 'Open deals that were not checked', kinds: ['opportunity_stale'] },
   { id: 'attention', title: 'Needs attention', hint: 'Search index and backup problems', kinds: ['index_failed', 'index_pending', 'backup_stale'] },
   { id: 'info', title: 'For your information', hint: 'Nothing to do', kinds: ['update_available', 'auto_archived', 'new_notes'] },
@@ -79,10 +79,23 @@ export function notificationPath(n: Pick<AppNotification, 'entity_type' | 'entit
   }
 }
 
+/** "Until I undo": the longest snooze the server accepts (ten years); it ends when you restore it. */
+export const UNTIL_UNDO_DAYS = 3650;
+
 export const SNOOZE_CHOICES = [
   { days: 1, label: '1 day' },
   { days: 7, label: '1 week' },
+  { days: 30, label: '1 month' },
+  { days: UNTIL_UNDO_DAYS, label: 'Until I undo' },
 ] as const;
+
+/** Whole days from now until the end of `isoDay` (YYYY-MM-DD), at least 1; null for a past or invalid day. */
+export function daysUntil(isoDay: string, now: Date = new Date()): number | null {
+  const end = new Date(`${isoDay}T23:59:59`);
+  if (Number.isNaN(end.getTime())) return null;
+  const days = Math.ceil((end.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+  return days >= 1 ? Math.min(days, UNTIL_UNDO_DAYS) : null;
+}
 
 /** When a snooze of `days` days that starts at `now` ends (the server uses the same rule). */
 export function snoozeUntil(now: Date, days: number): Date {
@@ -95,6 +108,7 @@ export function snoozeLabel(until: Date | string, now: Date = new Date()): strin
   const ms = end.getTime() - now.getTime();
   if (ms <= 0) return 'now';
   const days = Math.ceil(ms / (24 * 60 * 60 * 1000));
+  if (days > 3 * 365) return 'when you undo it';
   return days <= 1 ? 'tomorrow' : `in ${days} days`;
 }
 
