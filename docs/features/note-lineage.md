@@ -56,7 +56,7 @@ Good to know:
 
 Under each card a quiet line names the closest linked note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain.
 
-**Related notes as one stack.** With the feature switch **Related-note stacks** on (the default, Settings → Admin → Features), notes joined by a strong link (**follows**, **blocks**, **duplicate**) also sit together in the list as **one stack**, in a dashed frame at the place of the first of them. Notes you stacked by hand stay in it. Notes that are only *related* or *referenced* do not form a stack: they stay cards of their own, with the line under the card and the suggestions next to the note.
+**Related notes as one stack.** With the feature switch **Related-note stacks** on (the default, Settings → Admin → Features), a note and the notes linked to it **directly** by a strong link (**follows**, **blocks**, **duplicate**), one step up or down, sit together in the list as a small group in a dashed frame. A long chain is never one big stack: the note with the most direct links is the centre of a group, and a note two steps away forms its own group or stays a card. The group sits where its highest note is. Stacks you made by hand stay exactly as they are, in their own frame, and never join a related group. Notes that are only *related* or *referenced* do not form a stack: they stay cards of their own, with the line under the card and the suggestions next to the note.
 
 ![Linked notes grouped in the notes list, folded, with the kinds of links](../assets/screenshots/notes-related-group.png)
 *Folded: the first note, how many related notes are under it and which kinds of links join them.*

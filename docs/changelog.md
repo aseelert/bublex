@@ -43,6 +43,8 @@ Changes since release **v2.3.0** (2026-12-11, the commit tagged `v2.3.0`).
 
 ### Fixed
 
+- **Related-note groups only one step deep; hand-made stacks as before.** With *Related-note stacks* on, a group in the notes list now holds one note and its direct neighbours (follows, blocks, duplicate), not a whole chain of follow-ups; stacks made by hand keep their own frame, *Take out* and drop behaviour and are never pulled into a related group. Frontend only, no database change, flag unchanged.
+
 - **Related notes stay in their account.** The *Suggested* list next to a note showed similar notes of other accounts; it now asks only for notes of the note's own account (`GET /api/notes/{id}/related?same_account_only=true`, the backend also checks it again). In the notes list a strong link between notes of two accounts no longer puts them into one group. The MCP tool `bublex_get_related_notes` is unchanged (it keeps its `same_account_only` argument). No database change.
 
 - **Home: account bubbles.** The bubbles have a soft 3D look (shading and a highlight) instead of flat discs; the coloured pin and moon emoji became small plain line icons; a snoozed account is grey. The opportunities card on Home now counts only open opportunities with a stage, in the real stage order. Frontend only, no database change.
