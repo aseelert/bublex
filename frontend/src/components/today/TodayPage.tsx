@@ -231,7 +231,8 @@ export default function TodayPage() {
             {!bubble && <span className="today-logo"><SunMedium className="w-5 h-5" /></span>}
             <div>
               {bubble && <p className="today-date">{today}</p>}
-              <h1 className="text-2xl font-semibold text-apple-gray-900">{bubble ? greeting(new Date().getHours()) : 'Today'}</h1>
+              {/* "Today", not the greeting: the greeting belongs to Home, and two "Good morning" pages were confusing */}
+              <h1 className="text-2xl font-semibold text-apple-gray-900">Today</h1>
               <p className="text-sm text-apple-gray-500">{bubble ? (activeTotal === 0 ? 'Nothing waits for you.' : `${activeTotal} thing${activeTotal === 1 ? '' : 's'} want${activeTotal === 1 ? 's' : ''} your attention. Tick it off, snooze it for a day or a week, or dismiss it.`) : today}</p>
             </div>
           </div>

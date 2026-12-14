@@ -637,3 +637,114 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
 .bx-dock-panel-ic{display:grid;place-items:center;width:28px;height:28px;flex:none;color:var(--bx-ink2,inherit)}
 .bx-dock-panel-tx{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bx-dock-panel-reset{margin-top:10px;width:100%;height:32px;border:0;border-radius:12px;background:var(--bx-soft,#F2F1F7);font:600 12.5px var(--bx-text,inherit);color:var(--bx-ink2,inherit);cursor:pointer}
+/* ===== Home dashboard: free grid (react-grid-layout) ===== */
+.dash-grid{position:relative;min-height:120px}
+.dash-cell{position:relative;display:flex;flex-direction:column;min-width:0}
+.dash-cell > .dash-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.dash-cell > .dash-body > .bx-card,.dash-cell > .dash-body > section{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.dash-cell.design-tinted > .dash-body > .bx-card{background:color-mix(in srgb,var(--bx-acc,#4F46E5) 7%,var(--bx-card,#fff))}
+.dash-cell.design-plain > .dash-body > .bx-card{background:transparent;box-shadow:none;border:1px dashed var(--bx-line,#E6E5EE)}
+/* gear (always reachable by keyboard, visible on hover) and the drag grip in edit mode */
+.dash-gear,.dash-grip{position:absolute;top:10px;z-index:5;display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:10px;background:var(--bx-card,#fff);color:var(--bx-ink2,#4B4A63);box-shadow:0 1px 4px rgba(20,18,40,.12);cursor:pointer}
+.dash-gear{right:10px;opacity:0;transition:opacity .15s}
+.dash-cell:hover .dash-gear,.dash-gear:focus-visible,.dash-gear.is-open,.dash-grid.is-editing .dash-gear{opacity:1}
+.dash-grip{left:10px;cursor:grab;touch-action:none}
+.dash-grip:active{cursor:grabbing}
+.dash-gear svg,.dash-grip svg{width:16px;height:16px}
+.dash-filters{position:absolute;bottom:8px;right:12px;z-index:4;max-width:60%;padding:2px 9px;border-radius:999px;background:var(--bx-soft,#F2F1F7);font-size:11.5px;font-weight:600;color:var(--bx-ink2,#4B4A63);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-grid.is-editing .dash-cell{outline:2px dashed color-mix(in srgb,var(--bx-acc,#4F46E5) 45%,transparent);outline-offset:2px;border-radius:var(--bx-r,18px)}
+.dash-grid.is-editing .dash-body{pointer-events:none;user-select:none}
+.dash-grid.is-editing .dash-body > .bx-card{padding-left:48px}
+.react-grid-item.react-grid-placeholder{background:var(--bx-acc,#4F46E5) !important;opacity:.12 !important;border-radius:var(--bx-r,18px)}
+.react-grid-item.react-draggable-dragging{z-index:30;box-shadow:0 18px 40px rgba(20,18,40,.2);border-radius:var(--bx-r,18px)}
+/* resize from every side and corner: thin bars on the edges, dots on the corners */
+.dash-grid .react-resizable-handle{background-image:none !important;z-index:6}
+.dash-grid .react-resizable-handle::after{content:"";position:absolute;background:var(--bx-acc,#4F46E5);opacity:0;border-radius:4px;transition:opacity .15s}
+.dash-grid .react-grid-item:hover > .react-resizable-handle::after{opacity:.55}
+.dash-grid .react-resizable-handle-n,.dash-grid .react-resizable-handle-s{left:24px !important;right:24px;width:auto !important;height:10px !important;margin:0 !important;transform:none !important;cursor:ns-resize}
+.dash-grid .react-resizable-handle-n{top:-5px !important}.dash-grid .react-resizable-handle-s{bottom:-5px !important}
+.dash-grid .react-resizable-handle-e,.dash-grid .react-resizable-handle-w{top:24px !important;bottom:24px;height:auto !important;width:10px !important;margin:0 !important;transform:none !important;cursor:ew-resize}
+.dash-grid .react-resizable-handle-e{right:-5px !important}.dash-grid .react-resizable-handle-w{left:-5px !important}
+.dash-grid .react-resizable-handle-n::after,.dash-grid .react-resizable-handle-s::after{left:40%;right:40%;top:3px;height:4px}
+.dash-grid .react-resizable-handle-e::after,.dash-grid .react-resizable-handle-w::after{top:40%;bottom:40%;left:3px;width:4px}
+.dash-grid .react-resizable-handle-ne,.dash-grid .react-resizable-handle-nw,.dash-grid .react-resizable-handle-se,.dash-grid .react-resizable-handle-sw{width:16px !important;height:16px !important;transform:none !important}
+.dash-grid .react-resizable-handle-ne::after,.dash-grid .react-resizable-handle-nw::after,.dash-grid .react-resizable-handle-se::after,.dash-grid .react-resizable-handle-sw::after{inset:4px;border-radius:50%}
+/* settings panel of a card */
+.dash-panel-veil{position:fixed;inset:0;z-index:119}
+.dash-panel{position:fixed;top:80px;right:20px;z-index:120;width:320px;max-height:min(560px,80vh);overflow:auto;padding:14px;border-radius:16px;background:var(--bx-card,#fff);box-shadow:0 18px 44px rgba(20,18,40,.22);display:flex;flex-direction:column;gap:10px;color:var(--bx-ink,inherit)}
+.dash-panel-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dash-panel-h b{font:600 15px var(--bx-display,inherit)}
+.dash-panel-h button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--bx-ink2,inherit);cursor:pointer}
+.dash-panel-h button:hover{background:var(--bx-soft,#F2F1F7)}
+.dash-panel-h svg{width:15px;height:15px}
+.dash-f{display:flex;flex-direction:column;gap:5px;border:0;padding:0;margin:0;min-width:0}
+.dash-f > span,.dash-f legend{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bx-mute,#8A89A0);padding:0}
+.dash-f select,.dash-f input:not([type=checkbox]){height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--bx-line,#E6E5EE);background:var(--bx-card,#fff);color:var(--bx-ink,inherit);font:inherit;font-size:13px}
+.dash-f-toggle{flex-direction:row;align-items:center;gap:8px;font-size:13px}
+.dash-f-toggle > span{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--bx-ink,inherit)}
+.dash-f-multi{display:flex;flex-wrap:wrap;gap:6px}
+.dash-f-multi label{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--bx-soft,#F2F1F7);font-size:12.5px;cursor:pointer}
+.dash-panel-foot{display:flex;gap:8px;padding-top:4px;border-top:1px solid var(--bx-line,#E6E5EE)}
+.dash-panel-foot button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:0;border-radius:10px;background:var(--bx-soft,#F2F1F7);font:600 12.5px var(--bx-text,inherit);color:var(--bx-ink2,inherit);cursor:pointer}
+.dash-panel-foot button.is-danger{color:#B42318;margin-left:auto}
+.dash-panel-foot svg{width:14px;height:14px}
+/* add card gallery */
+.dash-gallery{width:min(860px,calc(100vw - 32px));max-height:86vh;overflow:auto;padding:22px}
+.dash-gallery-sub{margin:4px 0 10px;font-size:13px;color:var(--bx-ink2,inherit)}
+.dash-gallery h4{margin:14px 0 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bx-mute,#8A89A0)}
+.dash-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.dash-gallery-item{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;border:1px solid var(--bx-line,#E6E5EE);border-radius:14px;background:var(--bx-card,#fff);text-align:left;cursor:pointer;color:var(--bx-ink,inherit)}
+.dash-gallery-item:hover,.dash-gallery-item:focus-visible{border-color:var(--bx-acc,#4F46E5);box-shadow:0 0 0 2px color-mix(in srgb,var(--bx-acc,#4F46E5) 20%,transparent)}
+.dash-gallery-item b{font-size:14px}.dash-gallery-item b small{font-weight:500;color:var(--bx-mute,#8A89A0)}
+.dash-gallery-item span{font-size:12.5px;line-height:1.4;color:var(--bx-ink2,inherit)}
+.dash-gallery-item i{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-style:normal;font-size:12px;font-weight:700;color:var(--bx-acc,#4F46E5)}
+.dash-gallery-item i svg{width:13px;height:13px}
+/* list cards */
+.dash-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;min-height:0}
+.dash-rows li > button,.dash-rows li > a{display:flex;align-items:center;gap:10px;width:100%;padding:7px 6px;border:0;border-radius:10px;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer;text-decoration:none;min-width:0}
+.dash-rows li > button:hover,.dash-rows li > a:hover,.dash-rows li > button:focus-visible{background:var(--bx-soft,#F2F1F7)}
+.dash-rows .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.dash-rows .tx b{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-rows .tx small{font-size:12px;color:var(--bx-mute,#8A89A0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-rows .amt{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;flex:none}
+.dash-ic{width:15px;height:15px;flex:none;color:var(--bx-ink2,#4B4A63)}.dash-ic.is-bad{color:#D92D20}
+.dash-more{font-size:12px;color:var(--bx-mute,#8A89A0);padding:4px 6px}
+.dash-stage{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--bx-butter,#FFF3C4);color:var(--bx-butter-ink,#7A5A00);font-size:11px;font-weight:700;flex:none}
+.dash-bar-row{display:flex;align-items:center;gap:10px}
+.dash-bar{flex:1.2;height:8px;border-radius:4px;background:var(--bx-soft,#F2F1F7);overflow:hidden;min-width:40px}
+.dash-bar i{display:block;height:100%;border-radius:4px;background:var(--bx-acc,#4F46E5)}
+.dash-comp{margin-left:6px;font-style:normal;font-size:10.5px;font-weight:700;color:#B42318}
+.dash-delta{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}.dash-delta.is-up{color:#1E7A4D}.dash-delta.is-down{color:#B42318}
+/* chart card */
+.dash-chart{flex:1;min-height:90px;display:flex;align-items:stretch;gap:4px;padding-top:6px}
+.dash-chart-col{flex:1;min-width:0;display:flex}
+.dash-chart-bars{flex:1;display:flex;align-items:flex-end;gap:1px}
+.dash-chart-bars i{flex:1;min-height:2px;border-radius:3px 3px 0 0}
+.dash-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--bx-ink2,inherit)}
+.dash-legend span{display:inline-flex;align-items:center;gap:6px}.dash-legend i{width:10px;height:10px;border-radius:3px}
+/* key numbers */
+.dash-kpis{flex-direction:row !important;align-items:center;gap:10px;flex-wrap:wrap}
+.dash-kpi{flex:1;min-width:110px;display:flex;flex-direction:column;padding:6px 10px;border-radius:12px;text-decoration:none;color:inherit}
+.dash-kpi:hover{background:var(--bx-soft,#F2F1F7)}
+.dash-kpi b{font:700 28px var(--bx-display,inherit);line-height:1.1;font-variant-numeric:tabular-nums}.dash-kpi b.is-bad{color:#D92D20}
+.dash-kpi small{font-size:12px;color:var(--bx-mute,#8A89A0)}
+/* view variants of the first cards */
+.bx-today-nums.is-list{flex-direction:column;gap:6px}
+.bx-today-nums.is-list a{display:flex;align-items:baseline;gap:10px}
+.bx-today-nums.is-list b{font-size:26px}
+.bx-capture.is-list{grid-template-columns:1fr;gap:6px}
+.bx-capture.is-list button{flex-direction:row;padding:8px 12px;justify-content:flex-start;font-size:13px}
+.bx-capture.is-list button span{width:30px;height:30px}
+.bx-capture.is-compact{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.bx-capture.is-compact button{flex-direction:row;padding:6px 8px;gap:6px;font-size:12px}
+.bx-capture.is-compact button span{width:24px;height:24px}.bx-capture.is-compact button svg{width:14px;height:14px}
+.bx-capture{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.dash-acc,.bx-list.is-grid{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.dash-acc.is-grid,.bx-list.is-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px}
+.dash-acc button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border:0;border-radius:12px;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.dash-acc button:hover{background:var(--bx-soft,#F2F1F7)}
+.dash-acc .tx{display:flex;flex-direction:column;min-width:0}.dash-acc .tx b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dash-acc .tx small{font-size:12px;color:var(--bx-mute,#8A89A0)}
+
+/* room for the gear and the filter line, so they never cover the card's own header or last row */
+.dash-cell .bx-card-h{padding-right:34px}
+.dash-cell:has(.dash-filters) > .dash-body > .bx-card{padding-bottom:34px}

@@ -76,6 +76,7 @@ export const REGISTRY = {
   // Goals page: which goals are opened
   goalsOpen: view,
   homeLayout: view,
+  homeGrid: view,
   dockLayout: view,
   noteInsightsRail: view,
   'bublex.dependencyViewer.view': view,

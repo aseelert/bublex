@@ -297,6 +297,9 @@ function BoardCard({ opp, ctx }: { opp: Opportunity; ctx: RowCtx }) {
   );
 }
 
+/** Cards per stage column before "Show more" (and the step of each "Show more"). */
+export const STAGE_PAGE = 10;
+
 export function PipelineBoard({ items, ctx }: { items: Opportunity[]; ctx: RowCtx }) {
   const open = STAGES.filter((s) => s.value !== 'closed');
   const columns: Array<{ id: string; label: string; items: Opportunity[]; tone?: string }> = open.map((s) => ({
@@ -310,6 +313,9 @@ export function PipelineBoard({ items, ctx }: { items: Opportunity[]; ctx: RowCt
   // Untracked links (no stage yet) get a lane of their own, so none of them is hidden
   if (unstaged.length) columns.push({ id: 'none', label: 'No stage', items: unstaged, tone: 'muted' });
 
+  // long stages (100 or more opportunities) show the first ones and "Show more", so a column stays short
+  const [shown, setShown] = useState<Record<string, number>>({});
+  const limitOf = (id: string) => shown[id] ?? STAGE_PAGE;
   const scroller = useRef<HTMLDivElement>(null);
   const [cue, setCue] = useState<ScrollCue>({ left: false, right: false });
   const update = useCallback(() => {
@@ -342,7 +348,16 @@ export function PipelineBoard({ items, ctx }: { items: Opportunity[]; ctx: RowCt
                 <small title={Object.entries(sum).map(([c, v]) => formatMoney(v, c)).join(' + ')}>{compactMoney(sum)}</small>
               </header>
               <div className="bx-pl-cards">
-                {col.items.length === 0 ? <p className="bx-pl-colempty">Nothing here</p> : col.items.map((o) => <BoardCard key={o.id} opp={o} ctx={ctx} />)}
+                {col.items.length === 0 ? <p className="bx-pl-colempty">Nothing here</p> : col.items.slice(0, limitOf(col.id)).map((o) => <BoardCard key={o.id} opp={o} ctx={ctx} />)}
+                {col.items.length > limitOf(col.id) && (
+                  <button type="button" className="bx-pl-more" data-testid="stage-more"
+                    onClick={() => setShown((s) => ({ ...s, [col.id]: limitOf(col.id) + STAGE_PAGE }))}>
+                    Show {Math.min(STAGE_PAGE, col.items.length - limitOf(col.id))} more · {col.items.length - limitOf(col.id)} hidden
+                  </button>
+                )}
+                {limitOf(col.id) > STAGE_PAGE && (
+                  <button type="button" className="bx-pl-more is-less" onClick={() => setShown((s) => ({ ...s, [col.id]: STAGE_PAGE }))}>Show fewer</button>
+                )}
               </div>
             </section>
           );
