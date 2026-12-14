@@ -186,3 +186,20 @@ html[data-layout="bubble"] .opp-btn.opp-btn-pri{background:var(--bx-acc);color:#
 .bx-pl-more{width:100%;margin-top:4px;padding:8px 10px;border:1px dashed var(--bx-line,#E6E5EE);border-radius:12px;background:transparent;font:600 12px var(--bx-text,system-ui);color:var(--bx-ink2,#4B4A63);cursor:pointer}
 .bx-pl-more:hover,.bx-pl-more:focus-visible{border-style:solid;background:var(--bx-card,#fff);color:var(--bx-ink,inherit)}
 .bx-pl-more.is-less{border:0;padding:4px;color:var(--bx-mute,#8A89A0)}
+/* Home bubbles: a soft 3D bubble (inner shading and a glossy highlight) instead of a flat disc */
+.bx-bub{overflow:visible}
+.bx-bub::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  box-shadow:inset -6px -9px 18px rgba(30,25,60,.10),inset 5px 6px 14px rgba(255,255,255,.55);
+  background:radial-gradient(circle at 50% 120%,rgba(30,25,60,.06),transparent 60%)}
+.bx-bub::after{content:"";position:absolute;top:11%;left:20%;width:34%;height:22%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%);transform:rotate(-18deg)}
+.bx-bub > span,.bx-bub > small{position:relative;z-index:1}
+:root[data-mode="dark"] .bx-bub::before{box-shadow:inset -6px -9px 18px rgba(0,0,0,.28),inset 5px 6px 14px rgba(255,255,255,.12)}
+:root[data-mode="dark"] .bx-bub::after{background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.35),rgba(255,255,255,0) 70%)}
+/* Snoozed: grey, quieter */
+.bx-bub.bx-health.h-snoozed{background:var(--bx-soft);color:var(--bx-mute)}
+.bx-hchip.h-snoozed.on{background:var(--bx-soft);color:var(--bx-ink)}
+/* the pin (level set by hand) and the moon (snoozed) as plain line icons in a small white disc */
+.bx-hbadge{position:absolute;top:4%;right:6%;z-index:2;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--bx-card,#fff);color:var(--bx-ink2,#4B4A63);box-shadow:0 1px 3px rgba(20,18,40,.18);font-size:0}
+.bx-hbadge svg{width:11px;height:11px;stroke-width:2.2}
+@media (prefers-reduced-motion:reduce){.bx-bub{transition:none}}

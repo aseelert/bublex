@@ -513,6 +513,20 @@
    "doc": "docs/features/workspace-layouts.md",
    "layout": "bubble",
    "mode": "light"
+  },
+  {
+   "file": "home-charts.png",
+   "title": "Home with chart cards: lines, donut, trend list, bars and grouped lists",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-gallery.png",
+   "title": "Add card: a picture of every card type",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
   }
  ]
 }
