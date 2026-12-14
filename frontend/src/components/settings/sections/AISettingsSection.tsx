@@ -503,11 +503,11 @@ export function AISettingsSection({
                 </div>
                 <div className="bz-srow">
                   <div className="bz-tx"><b>Chat model</b><small>Summaries, rewrite, titles, reports and chat</small></div>
-                  <div className="bz-ctl"><ModelSelect value={chatModel} onChange={setChatModel} installed={installedModels} /></div>
+                  <div className="bz-ctl bz-ctl-model"><ModelSelect value={chatModel} onChange={setChatModel} installed={installedModels} /></div>
                 </div>
                 <div className="bz-srow">
                   <div className="bz-tx"><b>Embedding model</b><small>Search and related notes</small></div>
-                  <div className="bz-ctl"><ModelSelect value={embeddingModel} onChange={setEmbeddingModel} installed={installedModels} /></div>
+                  <div className="bz-ctl bz-ctl-model"><ModelSelect value={embeddingModel} onChange={setEmbeddingModel} installed={installedModels} /></div>
                 </div>
               </div>
               {libraryCard}
