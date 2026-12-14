@@ -16,7 +16,7 @@ Home (`/home`) is a set of cards. Click any card to open its full page; buttons 
 | **Today** | How many activities are overdue, due this week and how many accounts have gone quiet. **Open** takes you to [Today](today-and-notifications.md). |
 | **Capture** | Tiles to start something new: **Note**, **Voice**, **E-mail**, **Invitation** and **Transcript** (a Teams transcript). |
 | **Ask** | A question box and three suggested questions for [My AI Bubbler](agent-chat.md); **Open Bubbler** opens the full chat. |
-| **Accounts** | Your accounts as bubbles. A bigger bubble means more notes. The colour shows the [account health](account-health.md); a red ring means overdue activities (thicker with more), a small amber dot means opportunities nobody checked for a while. |
+| **Accounts** | Your accounts as bubbles. A bigger bubble means more notes. The colour shows the [account health](account-health.md); a red ring means overdue activities (thicker with more), a small amber dot means opportunities nobody checked for a while. A small pin marks a health level you set by hand, a small moon a snoozed account (grey). Right-click a bubble (or use its menu) to set *Good*, *Watch* or *At risk*, snooze it, or go back to automatic. |
 | **Recently active** | The accounts you worked on last. |
 | **Activities** | Your activities in three columns: **Open**, **In progress** and **Done**. Drag a card into another column to change its status, or use the small status button on the card (also with the keyboard). A message offers **Undo**. With **Include private** on, activities of personal accounts show as **Private activity** with a lock; the eye shows one for this session. |
 | **Pipeline** | The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open [Opportunities](opportunities.md). An opportunity of a personal account shows as **Private opportunity**. |
@@ -41,12 +41,20 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 | --- | --- |
 | Today | Big numbers or a list; dark or light |
 | Capture | Which tiles show (for example only *Note* and *E-mail*), tiles, list or small buttons, the drop area on or off |
-| Ask | Suggested questions on or off |
+| Ask | A question that is already in the box when Home opens (for example *What is open at Acme Retail?*), suggested questions on or off, and your own suggested questions, one per line |
 | Accounts | Bubbles, list or grid; health filter |
-| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities) |
+| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View:** a clean list; *grouped* by account (or by stage for opportunities) with a small header and count per group; *bars* per account (Overdue, Due soon) or the amount per stage (Opportunities); a *donut* by stage (Opportunities) or by account (Recent notes) |
 | Activities board | Account filter; board or list |
-| Products, Trending, Notes and activities per week | Period or weeks, how many, bars or list, competitors, which lines |
+| Products | Period, how many, competitors; bars, donut or list |
+| Trending | Accounts, products or tags, period; the trend list with small curves and *Rising/Falling* chips as on **Statistics → Trending**, or bars |
+| Notes and activities per week | Weeks, which lines; smooth lines with a soft area, plain lines, or bars |
 | Key numbers | Which numbers: notes this week, open, overdue, due this week, open pipeline, accounts |
+
+Charts draw themselves in when the card appears or its data changes (bars grow, the donut fills, the lines reveal from left to right); with *Reduce motion* switched on in the system they appear at once. Click a donut slice, legend row or bar to open what it counts. The **Add card** gallery shows a small picture of every card type.
+
+![Home with chart cards: smooth lines, a donut by stage, the trend list, bars and opportunities grouped by stage](../assets/screenshots/home-charts.png)
+
+![The Add card gallery with a small picture of every card type](../assets/screenshots/home-gallery.png)
 
 A card with a filter shows it in a small label at its bottom right, so a filtered list is never mistaken for everything. **Duplicate** copies a card with its settings, **Remove** takes it off the board. The dashboard is saved in this window (browser or Mac app) and kept across restarts; the layout you had before this version is taken over.
 

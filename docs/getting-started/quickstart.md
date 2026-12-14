@@ -18,7 +18,7 @@ On the very first start Bublex asks how you want to begin:
 
 Starting empty? Home shows a **Getting started** card with five steps: add your first account, write your first note, connect the AI (it checks that Ollama answers and has models), load the Example data, and connect an MCP client (tick that one yourself). The steps tick themselves as you go, and the small **x** on the card hides it for good.
 
-![Getting started card on an empty Home](../assets/screenshots/home-getting-started.png)
+![Home with the Getting started card at the top](../assets/screenshots/home.png)
 *The Getting started card on an empty installation.*
 
 Create your first account:

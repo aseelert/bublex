@@ -8,12 +8,14 @@ export type CardType =
   | 'today' | 'capture' | 'ask' | 'accounts' | 'recent' | 'activities' | 'pipeline' | 'goals'
   | 'overdue' | 'upcoming' | 'recentNotes' | 'opportunities' | 'products' | 'notesChart' | 'trending' | 'kpis';
 
-export type FieldKind = 'select' | 'multi' | 'account' | 'toggle';
+export type FieldKind = 'select' | 'multi' | 'account' | 'toggle' | 'text' | 'lines';
 export interface SettingField {
   key: string;
   label: string;
   kind: FieldKind;
   options?: { value: string; label: string }[];
+  /** For text and lines: a hint shown in the empty field. */
+  placeholder?: string;
 }
 export interface CardMeta {
   type: CardType;
@@ -53,7 +55,10 @@ export const CARDS: CardMeta[] = [
     fields: [{ key: 'tiles', label: 'Tiles', kind: 'multi', options: CAPTURE_TILES }, VIEW([['tiles', 'Tiles'], ['list', 'List'], ['compact', 'Small buttons']]),
       { key: 'drop', label: 'Show the drop area', kind: 'toggle' }, DESIGN] },
   { type: 'ask', label: 'Ask', hint: 'Ask the Bubbler about your accounts', group: 'Day', size: { w: 3, h: 6 }, min: { w: 2, h: 3 },
-    defaults: { suggestions: true, design: 'card' }, fields: [{ key: 'suggestions', label: 'Show suggested questions', kind: 'toggle' }, DESIGN] },
+    defaults: { suggestions: true, prompt: '', own: '', design: 'card' },
+    fields: [{ key: 'prompt', label: 'Question already in the box', kind: 'text', placeholder: 'e.g. What is open at Acme Retail?' },
+      { key: 'suggestions', label: 'Show suggested questions', kind: 'toggle' },
+      { key: 'own', label: 'Your own suggested questions (one per line)', kind: 'lines', placeholder: 'Which accounts went quiet?\nWhat did we promise this week?' }, DESIGN] },
   { type: 'accounts', label: 'Accounts', hint: 'Your accounts as bubbles or a list: size, health, overdue', group: 'Accounts', size: { w: 8, h: 9 }, min: { w: 3, h: 4 },
     defaults: { view: 'bubbles', health: 'all', design: 'card' },
     fields: [VIEW([['bubbles', 'Bubbles'], ['list', 'List'], ['grid', 'Grid']]), { key: 'health', label: 'Health', kind: 'select', options: [
@@ -63,30 +68,34 @@ export const CARDS: CardMeta[] = [
   { type: 'activities', label: 'Activities board', hint: 'Open, in progress and done; drag to change the status', group: 'Activities', size: { w: 8, h: 8 }, min: { w: 3, h: 4 },
     defaults: { account: '', view: 'board', design: 'card' }, fields: [ACCOUNT, VIEW([['board', 'Board'], ['list', 'List']]), DESIGN] },
   { type: 'overdue', label: 'Overdue activities', hint: 'What is late, oldest first', group: 'Activities', size: { w: 4, h: 6 }, min: { w: 2, h: 3 },
-    defaults: { account: '', limit: '10', design: 'card' }, fields: [ACCOUNT, LIMIT, DESIGN] },
+    defaults: { account: '', limit: '10', view: 'list', design: 'card' }, fields: [ACCOUNT, LIMIT, VIEW([['list', 'List'], ['grouped', 'Grouped by account'], ['bars', 'Bars per account']]), DESIGN] },
   { type: 'upcoming', label: 'Due soon', hint: 'Activities due in the next days', group: 'Activities', size: { w: 4, h: 6 }, min: { w: 2, h: 3 },
-    defaults: { account: '', days: '7', limit: '10', design: 'card' },
-    fields: [ACCOUNT, { key: 'days', label: 'Due within', kind: 'select', options: [{ value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '30', label: '30 days' }] }, LIMIT, DESIGN] },
+    defaults: { account: '', days: '7', limit: '10', view: 'list', design: 'card' },
+    fields: [ACCOUNT, { key: 'days', label: 'Due within', kind: 'select', options: [{ value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '30', label: '30 days' }] }, LIMIT,
+      VIEW([['list', 'List'], ['grouped', 'Grouped by account'], ['bars', 'Bars per account']]), DESIGN] },
   { type: 'recentNotes', label: 'Recent notes', hint: 'The newest notes, filtered by account and meeting type', group: 'Notes', size: { w: 4, h: 7 }, min: { w: 2, h: 3 },
-    defaults: { account: '', meeting: 'all', limit: '10', design: 'card' },
+    defaults: { account: '', meeting: 'all', limit: '10', view: 'list', design: 'card' },
     fields: [ACCOUNT, { key: 'meeting', label: 'Meeting type', kind: 'select', options: [
       { value: 'all', label: 'All' }, { value: 'onsite', label: 'On-site' }, { value: 'customer', label: 'Customer call' },
-      { value: 'partner', label: 'Partner' }, { value: 'internal', label: 'Internal' }] }, LIMIT, DESIGN] },
+      { value: 'partner', label: 'Partner' }, { value: 'internal', label: 'Internal' }] }, LIMIT,
+      VIEW([['list', 'List'], ['grouped', 'Grouped by account'], ['donut', 'Donut by account']]), DESIGN] },
   { type: 'pipeline', label: 'Pipeline', hint: 'Open opportunities by stage and the hottest ones', group: 'Sales', size: { w: 4, h: 8 }, min: { w: 2, h: 4 },
     defaults: { hot: true, design: 'card' }, fields: [{ key: 'hot', label: 'Show the hottest', kind: 'toggle' }, DESIGN] },
   { type: 'opportunities', label: 'Opportunities', hint: 'Open opportunities as a list, by amount or by last check', group: 'Sales', size: { w: 4, h: 7 }, min: { w: 2, h: 3 },
-    defaults: { account: '', sort: 'amount', limit: '10', design: 'card' },
-    fields: [ACCOUNT, { key: 'sort', label: 'Sort by', kind: 'select', options: [{ value: 'amount', label: 'Amount' }, { value: 'stale', label: 'Not checked longest' }, { value: 'stage', label: 'Stage' }] }, LIMIT, DESIGN] },
+    defaults: { account: '', sort: 'amount', limit: '10', view: 'list', design: 'card' },
+    fields: [ACCOUNT, VIEW([['list', 'List'], ['grouped', 'Grouped by stage'], ['donut', 'Donut by stage'], ['bars', 'Amount per stage']]),
+      { key: 'sort', label: 'Sort by', kind: 'select', options: [{ value: 'amount', label: 'Amount' }, { value: 'stale', label: 'Not checked longest' }, { value: 'stage', label: 'Stage' }] }, LIMIT, DESIGN] },
   { type: 'products', label: 'Products', hint: 'Which products your notes mention most', group: 'Analytics', size: { w: 4, h: 7 }, min: { w: 2, h: 3 },
     defaults: { period: '90', limit: '10', view: 'bars', competitors: true, design: 'card' },
-    fields: [PERIOD, LIMIT, VIEW([['bars', 'Bars'], ['list', 'List']]), { key: 'competitors', label: 'Include competitors', kind: 'toggle' }, DESIGN] },
+    fields: [PERIOD, LIMIT, VIEW([['bars', 'Bars'], ['donut', 'Donut'], ['list', 'List']]), { key: 'competitors', label: 'Include competitors', kind: 'toggle' }, DESIGN] },
   { type: 'notesChart', label: 'Notes and activities per week', hint: 'A small chart of the last weeks', group: 'Analytics', size: { w: 6, h: 6 }, min: { w: 3, h: 4 },
-    defaults: { weeks: '12', series: ['notes', 'created', 'completed'], design: 'card' },
-    fields: [{ key: 'weeks', label: 'Weeks', kind: 'select', options: [{ value: '8', label: '8 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' }] },
+    defaults: { weeks: '12', series: ['notes', 'created', 'completed'], chart: 'area', design: 'card' },
+    fields: [{ key: 'chart', label: 'Chart', kind: 'select', options: [{ value: 'area', label: 'Smooth lines with area' }, { value: 'line', label: 'Lines' }, { value: 'bars', label: 'Bars' }] },
+      { key: 'weeks', label: 'Weeks', kind: 'select', options: [{ value: '8', label: '8 weeks' }, { value: '12', label: '12 weeks' }, { value: '26', label: '26 weeks' }] },
       { key: 'series', label: 'Show', kind: 'multi', options: [{ value: 'notes', label: 'Notes' }, { value: 'created', label: 'Activities created' }, { value: 'completed', label: 'Activities done' }] }, DESIGN] },
   { type: 'trending', label: 'Trending', hint: 'Accounts, products or tags that moved most', group: 'Analytics', size: { w: 4, h: 7 }, min: { w: 2, h: 3 },
-    defaults: { what: 'accounts', period: '30', design: 'card' },
-    fields: [{ key: 'what', label: 'What', kind: 'select', options: [{ value: 'accounts', label: 'Accounts' }, { value: 'products', label: 'Products' }, { value: 'tags', label: 'Tags' }] },
+    defaults: { what: 'accounts', period: '30', view: 'trend', design: 'card' },
+    fields: [VIEW([['trend', 'Trend list with curves'], ['bars', 'Bars']]), { key: 'what', label: 'What', kind: 'select', options: [{ value: 'accounts', label: 'Accounts' }, { value: 'products', label: 'Products' }, { value: 'tags', label: 'Tags' }] },
       { ...PERIOD, options: PERIOD.options.filter((o) => ['7', '30', '90'].includes(o.value)) }, DESIGN] },
   { type: 'kpis', label: 'Key numbers', hint: 'A row of numbers you choose', group: 'Analytics', size: { w: 12, h: 3 }, min: { w: 2, h: 2 },
     defaults: { metrics: ['notesWeek', 'open', 'overdue', 'pipeline'], design: 'card' },

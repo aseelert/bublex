@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUp, CalendarPlus, Check, FileUp, LayoutGrid, Mail, Mic, NotebookPen, Plus, RotateCcw, Search, Users } from 'lucide-react';
+import { ArrowRight, ArrowUp, CalendarPlus, Check, FileUp, LayoutGrid, Mail, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
 import DashboardGrid, { AddCardDialog } from '../../home/DashboardGrid';
 import { ActivityListCard, GoalsCard, KpisCard, NotesChartCard, OpportunitiesCard, ProductsCard, RecentNotesCard, TrendingCard, type WidgetCtx } from '../../home/widgets';
 import { addCard, defaultDashboard, metaOf, normalizeDashboard, type Card, type Dashboard } from '../../../utils/home/dashboard';
@@ -99,6 +99,9 @@ export default function BubbleHome() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const setDash = (next: Dashboard) => { setDashState(next); setJSON('homeGrid', next); };
+  // the Ask card can come with a question already in the box (its settings); typed text always wins
+  const askPrompt = String(dash.cards.find((c) => c.type === 'ask')?.settings.prompt ?? '');
+  useEffect(() => { if (askPrompt) setQuestion((q) => q || askPrompt); }, [askPrompt]);
   const goalsOn = flags('goals');
   const [dragging, setDragging] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -293,7 +296,7 @@ export default function BubbleHome() {
                 </form>
                 {set.suggestions !== false && <><div className="bx-ask-try">Try</div>
                 <div className="bx-ask-sugs">
-                  {SUGGESTIONS.map((q) => (
+                  {((typeof set.own === 'string' && set.own.trim()) ? set.own.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8) : SUGGESTIONS).map((q) => (
                     <button key={q} type="button" className="bx-ask-sug" onClick={() => ask(q)}>{q}<ArrowRight className="w-3.5 h-3.5" /></button>
                   ))}
                 </div></>}
@@ -358,7 +361,11 @@ export default function BubbleHome() {
                     onPointerUp={() => window.clearTimeout(longPress.current.timer)}
                     onPointerLeave={() => window.clearTimeout(longPress.current.timer)}
                   >
-                    {healthBadge(h) && <i className="bx-hbadge" aria-hidden="true">{healthBadge(h) === 'snoozed' ? '\u{1F319}' : '\u{1F4CC}'}</i>}
+                    {healthBadge(h) && (
+                      <i className="bx-hbadge" aria-hidden="true" title={healthBadge(h) === 'snoozed' ? 'Snoozed' : 'Level set by hand'}>
+                        {healthBadge(h) === 'snoozed' ? <MoonStar /> : <Pin />}
+                      </i>
+                    )}
                     <span style={{ fontSize: b.r > 44 ? 13 : 11 }}>{b.r > 34 ? maskAccountText(a.name, masked) : initials(a.name)}{a.is_personal && <PersonalLock className="!ml-1" />}</span>
                     {b.r > 52 && <small>{a.notes_count} notes</small>}
                     {stale > 0 && <i className="bx-bub-st" aria-hidden="true" />}

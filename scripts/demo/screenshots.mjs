@@ -304,6 +304,29 @@ await shot('home-edit', 'Home in Edit dashboard mode', 'docs/features/workspace-
   await p.locator('[data-card="capture"] [data-testid="card-gear"]').click();
   await p.locator('[data-testid="card-settings"]').waitFor();
 });
+// a dashboard with the chart views (donut, bars, smooth lines, trend list, grouped list)
+const CHART_DASH = { version: 2, cards: [
+  { i: 'c1', type: 'notesChart', x: 0, y: 0, w: 6, h: 7, settings: { chart: 'area' } },
+  { i: 'c2', type: 'opportunities', x: 6, y: 0, w: 6, h: 7, settings: { view: 'donut' } },
+  { i: 'c3', type: 'trending', x: 0, y: 7, w: 4, h: 8, settings: { view: 'trend' } },
+  { i: 'c4', type: 'overdue', x: 4, y: 7, w: 4, h: 8, settings: { view: 'list' } },
+  { i: 'c5', type: 'products', x: 8, y: 7, w: 4, h: 8, settings: { view: 'bars' } },
+  { i: 'c6', type: 'opportunities', x: 0, y: 15, w: 6, h: 8, settings: { view: 'grouped' } },
+  { i: 'c7', type: 'opportunities', x: 6, y: 15, w: 6, h: 8, settings: { view: 'bars' } },
+] };
+await shot('home-charts', 'Home with chart cards: lines, donut, trend list, bars and grouped lists', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 600);
+  await p.evaluate((d) => localStorage.setItem('homeGrid', JSON.stringify(d)), CHART_DASH);
+  await go(p, '/home', 2600);
+  await p.evaluate((d) => localStorage.removeItem('homeGrid'), null);
+});
+await shot('home-gallery', 'Add card: a picture of every card type', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 1500);
+  await p.locator('[data-testid="home-edit"]').click();
+  await p.getByRole('button', { name: 'Add card' }).first().click();
+  await p.locator('[data-testid="card-gallery"]').waitFor();
+  await p.waitForTimeout(400);
+});
 await shot('linkedin', 'LinkedIn outreach: contacts and message drafts per account', 'docs/features/linkedin-outreach.md', (p) => go(p, '/linkedin', 1800));
 
 // ---------------------------------------------------------------- Settings
