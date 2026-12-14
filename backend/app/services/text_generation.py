@@ -19,7 +19,8 @@ Rules
   message (the API answers 502); there is never a silent fallback to another provider.
 * The provider gets the very same prompt the local model would get (``OllamaService.build_prompt``).
 * Embeddings and the query classifier stay on the local Ollama.
-* Every call is tracked in ``ai_activity`` so the "AI busy" indicator works for providers too.
+* Every call is tracked in ``ai_activity`` with its feature, provider and model, so the "AI busy" indicator in the
+  dock says what runs where (for example "Goals · Claude"), for providers too.
 """
 from __future__ import annotations
 
@@ -131,7 +132,8 @@ def complete(prompt: str, *, feature: str, context: Optional[str] = None, system
         if query_classification:
             extra["query_classification"] = query_classification
         try:
-            return OllamaService().chat(text, context=context, **extra)
+            with ai_activity.for_feature(feature):
+                return OllamaService().chat(text, context=context, **extra)
         except OllamaModelMissingError as exc:
             raise TextGenerationError(str(exc)) from exc
 
@@ -142,7 +144,7 @@ def complete(prompt: str, *, feature: str, context: Optional[str] = None, system
     turn = agent_service._TURNS[provider["kind"]]
     transcript: List[Dict[str, Any]] = [{"role": "user", "content": full_prompt}]
     try:
-        with ai_activity.track("generate"):
+        with ai_activity.track("generate", feature=feature, provider=route.label, model=provider.get("model") or route.model):
             if provider["kind"] == "anthropic":
                 reply = agent_service._anthropic_turn(provider, system or DEFAULT_SYSTEM, transcript, [], max_tokens=EXTERNAL_MAX_TOKENS)
             else:
@@ -173,12 +175,29 @@ def complete_stream(prompt: str, *, feature: str, context: Optional[str] = None,
         if query_classification:
             extra["query_classification"] = query_classification
         try:
-            yield from OllamaService().chat_stream(text, context=context, **extra)
+            yield from _attributed(OllamaService().chat_stream(text, context=context, **extra), feature)
         except OllamaModelMissingError as exc:
             raise TextGenerationError(str(exc)) from exc
         return
     yield complete(prompt, feature=feature, context=context, system=system, model=model,
                    query_classification=query_classification)
+
+
+def _attributed(pieces: Iterator[str], feature: str) -> Iterator[str]:
+    """Run each step of a streaming generator with ``feature`` set for ``ai_activity`` (the generator body runs in
+    the caller's context, step by step, so the feature cannot simply be set around it)."""
+    try:
+        while True:
+            with ai_activity.for_feature(feature):
+                try:
+                    piece = next(pieces)
+                except StopIteration:
+                    return
+            yield piece
+    finally:
+        close = getattr(pieces, "close", None)
+        if close:
+            close()
 
 
 def routed_elsewhere(feature: str) -> bool:

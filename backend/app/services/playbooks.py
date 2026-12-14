@@ -217,7 +217,7 @@ def generate(prompt: str, max_tokens: int = ANSWER_TOKENS, feature: str = "playb
     payload = {"model": svc.model, "prompt": prompt, "stream": False, "think": False,
                "options": {"num_ctx": max(num_ctx, 8192), "num_predict": max_tokens}}
     try:
-        with ai_activity.track("generate"), svc._get_client() as client:
+        with ai_activity.track("generate", feature=feature, provider="Ollama", model=svc.model), svc._get_client() as client:
             for _ in range(2):
                 r = client.post("/api/generate", json=payload)
                 r.raise_for_status()

@@ -7,8 +7,12 @@ lets the user re-queue notes.
 
 Endpoints:
     GET  /api/index/health            - counts per status, embedding model stored vs configured, worker state
-    GET  /api/index/activity          - cheap "what is the AI doing right now": Ollama requests in flight,
+    GET  /api/index/activity          - cheap "what is the AI doing right now": model requests in flight,
                                         index backlog and the full re-embed job. No database access, safe to poll.
+                                        Each entry of ``ollama.active`` names kind, feature, feature_label,
+                                        provider, model, started_at, seconds and a title ("Goals · Claude");
+                                        it covers every provider, not only Ollama. ``index.embedding_model``
+                                        is the model of the last indexing request (in memory).
     POST /api/index/reindex?scope=    - re-queue notes: all | failed | missing (pending + failed + untracked)
 
 Counts (notes.embedding_status):
@@ -82,9 +86,17 @@ class IndexHealth(BaseModel):
 
 
 class OllamaRequest(BaseModel):
-    kind: str
-    label: str
+    """One model request in flight (the name is historic: it also covers Claude, OpenAI-compatible and Bob)."""
+
+    kind: str  # generate | embed | pull
+    label: str  # writing | indexing | downloading a model
     seconds: float
+    feature: Optional[str] = None  # goal_match, summary, bubbler, search_index, ... (None when unknown)
+    feature_label: Optional[str] = None  # "Goals", "Note summary", "Bubbler", "Search index"
+    provider: Optional[str] = None  # "Ollama" or the provider name ("Claude", "ChatGPT", "Bob")
+    model: Optional[str] = None  # model id, e.g. "gemma4:latest" or the embedding model
+    started_at: Optional[float] = None  # epoch seconds
+    title: Optional[str] = None  # one line for people: "Goals · Claude"
 
 
 class OllamaActivity(BaseModel):
@@ -100,6 +112,8 @@ class IndexBacklog(BaseModel):
     active_note_id: Optional[int] = None
     # queued + retrying + the note being indexed now
     backlog: int
+    # model of the last indexing request (in memory; None before the first one since the start)
+    embedding_model: Optional[str] = None
 
 
 class ReembedJob(BaseModel):
@@ -202,7 +216,7 @@ def get_ai_activity():
         "busy": ollama["busy"] or backlog > 0 or job_running,
         "ai": ai_status.get_status(),
         "ollama": ollama,
-        "index": {**worker, "backlog": backlog},
+        "index": {**worker, "backlog": backlog, "embedding_model": ai_activity.last_embedding_model()},
         "reembed_job": {
             "status": job.get("status", "idle"),
             "processed": job.get("processed", 0),

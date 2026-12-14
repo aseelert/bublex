@@ -170,7 +170,10 @@ class QueryService:
                 match = re.search(r"\{.*\}", answer or "", re.S)
                 data = json.loads(match.group(0)) if match else None
             else:
-                data = OllamaService().generate_json(prompt, schema)
+                from app.services import ai_activity
+
+                with ai_activity.for_feature("chat_understanding"):
+                    data = OllamaService().generate_json(prompt, schema)
             if not isinstance(data, dict):
                 raise ValueError("not an object")
         except Exception as exc:  # Ollama down, timeout, bad JSON: fall back
@@ -431,7 +434,10 @@ class QueryService:
             # Generate embedding for query
             query_embedding = None
             try:
-                query_embedding = self.embedding_service.generate_embedding(query)
+                from app.services import ai_activity
+
+                with ai_activity.for_feature("search"):
+                    query_embedding = self.embedding_service.generate_embedding(query)
             except Exception as e:
                 logger.warning(f"Failed to generate embedding for query: {query[:100]}... Error: {e}")
                 keyword_fallback = True

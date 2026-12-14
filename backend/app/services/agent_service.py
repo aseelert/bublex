@@ -33,7 +33,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app import branding
-from app.services import agent_providers, bob_shell, entity_history
+from app.services import agent_providers, ai_activity, bob_shell, entity_history
 from app.services.agent_context import compact_transcript, format_result
 
 logger = logging.getLogger(__name__)
@@ -655,6 +655,9 @@ def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]],
     turn = _TURNS[provider["kind"]]
     system = system_prompt()
     cost = 0.0
+    # the dock's "AI busy" indicator: "Bubbler · Claude"
+    activity_feature = "account_bubbler" if ACCOUNT_SCOPE.get() is not None else "bubbler"
+    activity_provider = (provider.get("name") or provider.get("id")) if provider.get("external") else "Ollama"
 
     def execute(call: Dict[str, Any], *, internal: bool = False, declined: bool = False) -> Tuple[str, bool]:
         _check_stopped()
@@ -694,7 +697,8 @@ def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]],
 
         token = _BOB_UPDATE.set(bob_step if on_step else None)
         try:
-            reply = turn(provider, prompt, context, available)
+            with ai_activity.track("generate", feature=activity_feature, provider=activity_provider, model=provider.get("model")):
+                reply = turn(provider, prompt, context, available)
         finally:
             _BOB_UPDATE.reset(token)
         if len(steps) == offset:  # Bob's completed steps when no callback was used.

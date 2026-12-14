@@ -237,7 +237,10 @@ def _vector_hits(
     if min_score is None:
         min_score = score_thresholds(configured_embedding_model())["min"]
     try:
-        query_embedding = EmbeddingService().generate_embedding(query)
+        from app.services import ai_activity
+
+        with ai_activity.for_feature("search"):
+            query_embedding = EmbeddingService().generate_embedding(query)
         results = MilvusService().search(
             query_embedding,
             account_ids=account_ids or None,

@@ -45,14 +45,35 @@ export const reindexNotes = async (scope: ReindexScope): Promise<{ scope: string
   return response.data;
 };
 
+/** One model request in flight. The fields after `seconds` are absent on an older backend. */
+export interface AiActivityTask {
+  /** generate | embed | pull */
+  kind: string;
+  /** writing | indexing | downloading a model */
+  label: string;
+  seconds: number;
+  /** Feature id: goal_match, summary, bubbler, search_index, ... */
+  feature?: string | null;
+  /** What the user calls the feature: "Goals", "Note summary", "Search index". */
+  feature_label?: string | null;
+  /** "Ollama" or the provider name ("Claude", "ChatGPT", "Bob"). */
+  provider?: string | null;
+  model?: string | null;
+  /** Epoch seconds. */
+  started_at?: number | null;
+  /** One line for people: "Goals · Claude". */
+  title?: string | null;
+}
+
 /** What the AI side is doing right now (cheap, in-memory on the backend). */
 export interface AiActivity {
   busy: boolean;
   /** Is Ollama reachable? Probed by the backend at most every few seconds. Absent on an older backend. */
   ai?: { reachable: boolean; reason: string | null; message: string | null; checked_at: number | null };
+  /** Every model request in flight (the name is historic: Claude, OpenAI-compatible and Bob are in it too). */
   ollama: {
     busy: boolean;
-    active: { kind: string; label: string; seconds: number }[];
+    active: AiActivityTask[];
     last_finished_at: number | null;
   };
   index: {
@@ -62,6 +83,8 @@ export interface AiActivity {
     active_note_id: number | null;
     /** queued + retrying + the note being indexed now */
     backlog: number;
+    /** The embedding model of the last indexing request (absent on an older backend, null before the first one). */
+    embedding_model?: string | null;
   };
   reembed_job: { status: string; processed: number; total: number | null };
 }

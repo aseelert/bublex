@@ -83,7 +83,8 @@ async function mask(page) {
 
 /**
  * Define one screenshot. `run(page)` navigates and prepares the screen; the picture is taken afterwards.
- * `mode` chooses the look (light or dark); `doc` is the docs page the picture belongs to.
+ * `mode` chooses the look (light or dark); `doc` is the docs page the picture belongs to. `clip` is a rectangle or a
+ * function of the page that returns one (for a part whose position depends on the screen).
  */
 async function shot(file, title, doc, run, { mode = 'light', fullPage = false, clip, element } = {}) {
   if (ONLY && !file.includes(ONLY)) return;
@@ -93,7 +94,7 @@ async function shot(file, title, doc, run, { mode = 'light', fullPage = false, c
     await settle(page, 600);
     await mask(page);
     if (element) await page.locator(element).first().screenshot({ path: `${OUT}/${file}.png` });  // one part of the page
-    else await page.screenshot({ path: `${OUT}/${file}.png`, fullPage, ...(clip ? { clip } : {}) });
+    else await page.screenshot({ path: `${OUT}/${file}.png`, fullPage, ...(clip ? { clip: typeof clip === 'function' ? await clip(page) : clip } : {}) });
     manifest.push({ file: `${file}.png`, title, doc, layout: 'bubble', mode });
     console.log('  ok  ', file);
   } catch (error) {
@@ -350,6 +351,31 @@ await shot('data-storage', 'Data storage: database, search index and backups thi
   await p.locator('.bx-store-pop .bx-store-row').first().waitFor();
   await settle(p, 600);
 });
+
+// ---------------------------------------------------------------- AI indicator in the dock
+// The indicator only shows while the AI works, so the picture uses a fixed example answer of /api/index/activity
+// (a note summary on the local model while the search index catches up) instead of waiting for a real run.
+const AI_ACTIVITY_ROUTE = '**/api/index/activity';
+await shot('ai-activity-dock', 'The AI indicator in the dock: what runs, on which provider and model', 'docs/features/workspace-layouts.md', async (p) => {
+  const now = Date.now() / 1000;
+  const task = (kind, feature, feature_label, model, seconds) => ({ kind, label: kind === 'embed' ? 'indexing' : 'writing', seconds, feature, feature_label,
+    provider: 'Ollama', model, started_at: now - seconds, title: `${feature_label} · Ollama` });
+  await p.route(AI_ACTIVITY_ROUTE, (r) => r.fulfill({ json: {
+    busy: true, ai: { reachable: true, reason: null, message: null, checked_at: now },
+    ollama: { busy: true, active: [task('generate', 'summary', 'Note summary', 'gemma4:latest', 21), task('embed', 'search_index', 'Search index', 'mxbai-embed-large', 0.4)], last_finished_at: null },
+    index: { worker_running: true, queued: 11, retrying: 0, active_note_id: 7, backlog: 12, embedding_model: 'mxbai-embed-large' },
+    reembed_job: { status: 'idle', processed: 0, total: null },
+  } }));
+  await go(p, '/home', 1500);
+  const indicator = p.locator('[data-testid="ai-activity"]');
+  await indicator.waitFor();
+  await indicator.hover();
+  await settle(p, 500);
+}, { clip: async (p) => {
+  const box = await p.locator('[data-testid="ai-activity"]').boundingBox();
+  return { x: 0, y: Math.max(0, box.y - 70), width: 460, height: 230 };
+} });
+if (contexts.light) await contexts.light.page.unroute(AI_ACTIVITY_ROUTE);
 
 // ---------------------------------------------------------------- Dark mode
 await shot('home-dark', 'Home in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, '/home', 1800), { mode: 'dark' });

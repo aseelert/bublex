@@ -1,59 +1,170 @@
 /**
- * Pure logic for the "AI is working" header indicator (BL-022): what to say and how often to poll.
+ * Pure logic for the "AI is working" indicator (BL-022): what to say and how often to poll.
+ *
+ * The dock button says what runs: the AI feature and where it runs ("Goals" / "Claude"), the search index
+ * ("Search index" / "12 notes") or a count when several things run at once ("2 AI tasks").
  */
-import type { AiActivity } from '../../services/api/index-health.api';
+import type { AiActivity, AiActivityTask } from '../../services/api/index-health.api';
+
+/** Writing text (a feature or the Bubbler), indexing (embeddings, re-embed) or both at once. */
+export type AiActivityTone = 'write' | 'index' | 'mixed';
+
+/** One line of the details popover. */
+export interface AiActivityRow {
+  /** "Goals", "Search index", "Bubbler" */
+  title: string;
+  /** "Claude · claude-x", "Ollama · mxbai-embed-large" (empty when unknown) */
+  where: string;
+  /** "12 s", "2 min", "12 notes waiting" */
+  meta: string;
+  /** Start time as HH:MM, when known */
+  started?: string;
+  tone: 'write' | 'index';
+}
 
 export interface AiActivitySummary {
   busy: boolean;
   /** Short text for the header chip. */
   label: string;
-  /** Longer text for the tooltip / Settings line. */
+  /** Longer text for the tooltip / screen readers / Settings line. */
   detail: string;
-  /** Two short lines for the round dock button of the Bubble layout ('Indexing' / '12 notes'). */
+  /** Two short lines for the round dock button of the Bubble layout ('Goals' / 'Claude'). */
   dock?: [string, string];
+  tone?: AiActivityTone;
+  /** What runs, one row each, for the popover. */
+  rows: AiActivityRow[];
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function describeOllama(activity: AiActivity): string | null {
-  const running = activity.ollama.active;
-  if (running.length === 0) return null;
-  const longest = running[0];
-  const labels = Array.from(new Set(running.map(r => r.label)));
-  const seconds = Math.round(longest.seconds);
-  return `Ollama is ${labels.join(' and ')}${running.length > 1 ? ` (${running.length} requests)` : ''}${seconds >= 5 ? `, ${seconds}s so far` : ''}`;
+/** A model id as people read it: no ':latest' tag, no 'library/' prefix. */
+export function shortModel(model: string | null | undefined): string {
+  if (!model) return '';
+  return model.replace(/^.*\//, '').replace(/:latest$/, '');
+}
+
+export function formatSeconds(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+function clock(epochSeconds: number | null | undefined): string | undefined {
+  if (!epochSeconds) return undefined;
+  const d = new Date(epochSeconds * 1000);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** The feature name of one request ("Goals"), or what it does when the backend did not say. */
+function taskName(task: AiActivityTask): string {
+  if (task.feature_label) return task.feature_label;
+  if (task.kind === 'embed') return 'Search index';
+  if (task.kind === 'pull') return 'Model download';
+  return 'AI';
+}
+
+function where(provider: string | null | undefined, model: string | null | undefined): string {
+  const m = shortModel(model);
+  if (provider && m && m.toLowerCase() !== provider.toLowerCase()) return `${provider} · ${m}`;
+  return provider || m || '';
+}
+
+function describeTasks(writing: AiActivityTask[]): string | null {
+  if (writing.length === 0) return null;
+  return writing
+    .map(t => {
+      const w = where(t.provider, t.model);
+      const secs = Math.round(t.seconds);
+      const name = t.feature_label || (t.kind === 'pull' ? 'Downloading a model' : 'The AI is writing');
+      return `${name}${w ? ` on ${w}` : ''}${secs >= 5 ? `, ${secs}s so far` : ''}`;
+    })
+    .join('; ');
 }
 
 export function summarizeAiActivity(activity: AiActivity | null | undefined): AiActivitySummary {
   if (!activity || !activity.busy) {
-    return { busy: false, label: '', detail: 'Ollama is idle. No notes are waiting to be indexed.' };
+    return { busy: false, label: '', detail: 'The AI is idle. No notes are waiting to be indexed.', rows: [] };
   }
-  const parts: string[] = [];
-  const ollama = describeOllama(activity);
-  if (ollama) parts.push(ollama);
-
+  const active = activity.ollama.active;
+  // Text work: features, the Bubbler, model downloads. Embeddings belong to the index line below.
+  const writing = active.filter(t => t.kind !== 'embed');
+  const embedding = active.filter(t => t.kind === 'embed');
   const backlog = activity.index.backlog;
+  const job = activity.reembed_job;
+  const reembed = job.status === 'running';
+  const embedModel = embedding[0]?.model ?? activity.index.embedding_model ?? null;
+  const embedProvider = embedding[0]?.provider ?? (embedModel ? 'Ollama' : null);
+  // Search queries embed too ("Search"); they are short and only named when nothing else runs.
+  const searching = embedding.filter(t => t.feature && t.feature !== 'search_index');
+  const indexing = reembed || backlog > 0 || embedding.length > searching.length;
+
+  const rows: AiActivityRow[] = writing.map(t => ({
+    title: taskName(t),
+    where: where(t.provider, t.model),
+    meta: formatSeconds(t.seconds),
+    started: clock(t.started_at),
+    tone: 'write',
+  }));
+  if (indexing) {
+    rows.push({
+      title: reembed ? 'Re-embedding' : 'Search index',
+      where: where(embedProvider, embedModel),
+      meta: reembed
+        ? (job.total ? `${job.processed} of ${job.total} notes` : 'running')
+        : backlog > 0 ? `${plural(backlog, 'note')} waiting` : 'indexing',
+      started: clock(embedding[0]?.started_at),
+      tone: 'index',
+    });
+  } else if (searching.length && writing.length === 0) {
+    const s = searching[0];
+    rows.push({ title: taskName(s), where: where(s.provider, s.model), meta: formatSeconds(s.seconds), started: clock(s.started_at), tone: 'index' });
+  }
+
+  // The detail line (tooltip, screen readers, Settings).
+  const parts: string[] = [];
+  const tasks = describeTasks(writing);
+  if (tasks) parts.push(tasks);
   if (backlog > 0) {
     const retrying = activity.index.retrying > 0 ? ` (${activity.index.retrying} waiting to retry)` : '';
-    parts.push(`${plural(backlog, 'note')} waiting to be indexed${retrying}`);
+    parts.push(`${plural(backlog, 'note')} waiting to be indexed${retrying}${embedModel ? ` with ${shortModel(embedModel)}` : ''}`);
+  } else if (indexing && !reembed) {
+    parts.push(`${parts.length ? 'indexing' : 'Indexing'} a note${embedModel ? ` with ${shortModel(embedModel)}` : ''}`);
   }
-  const job = activity.reembed_job;
-  if (job.status === 'running') {
-    parts.push(job.total ? `re-embedding ${job.processed} of ${job.total} notes` : 'a full re-embed is running');
-  }
+  if (reembed) parts.push(job.total ? `re-embedding ${job.processed} of ${job.total} notes` : 'a full re-embed is running');
+  if (parts.length === 0 && searching.length) parts.push(`${taskName(searching[0])} on ${where(searching[0].provider, searching[0].model) || 'the local model'}`);
+  if (parts.length === 0) parts.push('The AI is working');
+  const detail = parts.join('. ') + '.';
+
+  const taskCount = writing.length + (indexing ? 1 : 0);
+  const tone: AiActivityTone = writing.length && indexing ? 'mixed' : writing.length ? 'write' : 'index';
 
   let label: string;
-  if (job.status === 'running') label = 'Re-embedding';
-  else if (activity.ollama.busy && backlog > 0) label = `AI working · ${plural(backlog, 'note')} queued`;
-  else if (activity.ollama.busy) label = 'AI working';
-  else label = `Indexing ${plural(backlog, 'note')}`;
-
   let dock: [string, string];
-  if (job.status === 'running') dock = ['Re-embed', job.total ? `${job.processed}/${job.total}` : 'running'];
-  else if (backlog > 0) dock = ['Indexing', plural(backlog, 'note')];
-  else dock = ['AI', 'working'];
+  if (taskCount > 1) {
+    label = `${taskCount} AI tasks`;
+    const providers = Array.from(new Set(writing.map(t => t.provider).filter(Boolean)));
+    dock = [`${taskCount} AI tasks`, indexing ? 'AI + index' : providers.length ? providers.join(' + ') : 'writing'];
+  } else if (writing.length === 1) {
+    const t = writing[0];
+    const name = taskName(t);
+    label = t.provider ? `${name} · ${where(t.provider, t.model)}` : name === 'AI' ? 'AI working' : name;
+    dock = [name, t.provider || 'working'];
+  } else if (reembed) {
+    label = 'Re-embedding';
+    dock = ['Re-embed', job.total ? `${job.processed}/${job.total}` : 'running'];
+  } else if (indexing) {
+    label = backlog > 0 ? `Indexing ${plural(backlog, 'note')}` : 'Indexing';
+    dock = ['Search index', backlog > 0 ? plural(backlog, 'note') : shortModel(embedModel) || 'indexing'];
+  } else if (searching.length) {
+    label = taskName(searching[0]);
+    dock = [taskName(searching[0]), searching[0].provider || 'working'];
+  } else {
+    label = 'AI working';
+    dock = ['AI', 'working'];
+  }
 
-  return { busy: true, label, detail: parts.join('. ') + '.', dock };
+  return { busy: true, label, detail, dock, tone, rows };
 }
 
 export const POLL_BUSY_MS = 3_000;

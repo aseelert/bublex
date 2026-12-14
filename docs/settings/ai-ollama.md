@@ -124,9 +124,12 @@ embedding model the stored vectors came from, and a warning when that differs fr
 
 ## Knowing what the AI is doing
 
-- **Activity indicator.** While Ollama is working or notes wait for indexing, the dock shows a round button with
-  rising bubbles and a short line such as *Indexing · 12 notes* or *AI · working*.
-  Point at it for details, click it to come here. It disappears when everything is idle.
+- **Activity indicator.** While the AI works or notes wait for indexing, the dock shows a round button with
+  rising bubbles and two short lines that say what runs: the feature and its provider (*Goals · Claude*,
+  *Note summary · Ollama*, *Bubbler · ChatGPT*), *Search index · 12 notes* when only embeddings run, or
+  *2 AI tasks*. Violet bubbles: the AI writes; blue bubbles: the search index is built. Point at it for a card with
+  each task, its provider and model (for example *Ollama · mxbai-embed-large* for the index), how long it runs and
+  since when; click it to come here. It disappears when everything is idle.
 - **Warnings.** About once a minute Bublex checks Ollama and the index. When something needs you, a small chip appears
   in the bottom-right corner: *Ollama is not reachable*, *N notes could not be indexed*, *Search indexing is stopped*
   or *Embedding model changed*. Click it for details; **x** hides it until the problem changes.
@@ -142,7 +145,10 @@ embedding model the stored vectors came from, and a warning when that differs fr
 ## For API and MCP users
 
 - REST: `/api/ai-settings`, `GET` / `PUT /api/ai-settings/feature-models`, `/api/agent/providers`.
-- REST: `GET /api/index/activity` now carries `ai: {reachable, reason, message, checked_at}`; AI endpoints answer `503` with `{"error": "ai_unavailable", "detail": "Ollama is not reachable"}` when Ollama cannot be reached.
-- MCP: `bublex_get_ai_activity` (now also says whether Ollama is reachable), `bublex_get_index_health`, `bublex_reindex_notes`. Provider settings and routing are
+- REST: `GET /api/index/activity` lists every model request in flight in `ollama.active` (also Claude,
+  OpenAI-compatible and Bob) with `kind`, `feature`, `feature_label`, `provider`, `model`, `started_at`, `seconds`
+  and `title` (for example "Goals · Claude"); `index.embedding_model` is the model of the last indexing request.
+  It also carries `ai: {reachable, reason, message, checked_at}`; AI endpoints answer `503` with `{"error": "ai_unavailable", "detail": "Ollama is not reachable"}` when Ollama cannot be reached.
+- MCP: `bublex_get_ai_activity` (the same fields: which feature runs on which provider and model, and whether Ollama is reachable), `bublex_get_index_health`, `bublex_reindex_notes`. Provider settings and routing are
   not available through MCP.
 - Environment defaults: `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`, `OLLAMA_TIMEOUT`, `OLLAMA_NUM_CTX`.
