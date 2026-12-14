@@ -65,7 +65,7 @@ class OllamaModelMissingError(Exception):
 
 def _raise_if_model_missing(response: "httpx.Response", model: str) -> None:
     """Turn Ollama's 404 "model ... not found" into OllamaModelMissingError (a clear message instead of a bare 404)."""
-    if response.status_code != 404:
+    if getattr(response, "status_code", None) != 404:  # test doubles may have no status
         return
     try:
         detail = str(response.json().get("error") or "")
