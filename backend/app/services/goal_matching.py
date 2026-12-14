@@ -10,7 +10,7 @@ How a note or completed activity is checked (:func:`check_item`):
 1. Skip it when the feature flags ``goals`` or ``goal_matching`` are off, the note is sensitive, or there is no active
    goal of its year (note: the note date, else its creation; activity: the day it was completed, else its due date).
    Archived notes and activities count too (achievements are often past events).
-2. One AI call (feature ``goal_match``, the local Ollama unless routed elsewhere) gets the item and ALL active goals of
+2. One AI call (feature ``goal_match``, the local Ollama unless routed elsewhere) gets the item and ALL goals of
    the year with their requirements, and names the goals the item is evidence for, each "clear" or "possible", with a
    one-line achievement. "No goal" is the normal answer: most notes are evidence for none. Seeing all goals at once
    lets the AI tell similar goals apart (an earlier version first ranked goals by embedding similarity; on real notes
@@ -88,13 +88,18 @@ Note:
 \"\"\"
 
 Reply with JSON only:
-{{"matches": [{{"goal": <number>, "strength": "clear" | "possible", "requirement": "the requirement of the goal it meets, in a few words", "title": "...", "summary": "..."}}]}}
+{{"matches": [{{"goal": <number>, "strength": "clear" | "possible", "requirement": "the requirement of the goal it meets, in a few words", "title": "...", "summary": "...", "reason": "..."}}]}}
 "clear" = the note shows the person did or achieved what the requirement asks. "possible" = related, a person should decide. An empty list when no goal fits. At most 3 matches.
 {writing}"""
 
-_WRITING = """For each match write the achievement as it would go into a year-end goal review, in the language of the goal:
+_WRITING = """For each match write the achievement exactly as it would go into a year-end goal review. Write it in the language of the goal, even when the note is in another language:
 - "title": one line on what was achieved, at most 100 characters, no date.
-- "summary": 2 to 4 sentences in the first person ("I ..."): what I did, with which customer, partner or colleagues (names from the note), the concrete result or number, and which requirement of the goal it serves. At most 700 characters. Only facts from the note; nothing invented; no "planned" as if done."""
+- "summary": 2 to 4 sentences in the first person ("I ..."): what I did, with which customer (the account named above), the concrete result or number, and which requirement of the goal it serves. At most 700 characters.
+- Only facts the text states. Name only people the text names, in their role from the text. Open to-dos ("- [ ] Name: ...", "next steps") are not achievements: never write them as done or as mine, and never in the future tense ("I will ...").
+- Use one language only: the language of the goal's text, also for words taken from the note.
+- The summary states facts only. Never add doubts, caveats or advice to the reader ("could count", "needs a decision", "not yet documented"): put that in "reason" instead.
+- "reason": one short sentence for the person reviewing: why it fits, or what is missing for it to fit.
+Respect every condition in the goal's text (for example which accounts, industries or products count); a note outside them does not fit."""
 
 _DRAFT_PROMPT = """Write the achievement for a yearly goal from a work note, as it would go into a year-end goal review.
 
@@ -106,7 +111,7 @@ Note ({source}):
 \"\"\"
 
 Reply with JSON only:
-{{"fits": "clear" | "possible" | "no", "title": "...", "summary": "..."}}
+{{"fits": "clear" | "possible" | "no", "title": "...", "summary": "...", "reason": "..."}}
 {writing}
 "fits" says how well the note shows progress on this goal; write title and summary even when it only fits a little."""
 
@@ -116,12 +121,23 @@ def goal_line(title: str, text: Optional[str]) -> str:
     return f"{(title or '').strip()}: {body[:GOAL_CHARS]}" if body else (title or "").strip()
 
 
+def language_line(goal_texts: Sequence[str]) -> str:
+    """The models often follow the note's language; say the goals' language outright (German or English)."""
+    from app.api.ai import detect_language
+
+    german = sum(1 for t in goal_texts if detect_language(t or "") == "de")
+    if german * 2 > len(goal_texts):
+        return "Write title, summary and reason in German (the language of the goals), also when the note is in English."
+    return "Write title, summary and reason in English (the language of the goals), also when the note is in German."
+
+
 def default_classifier(item_text: str, goals: Sequence[Dict[str, str]]) -> List[Dict[str, Any]]:
     from app.services import text_generation
 
     listing = "\n".join(f"[{i + 1}] {goal_line(g['title'], g.get('text'))}" for i, g in enumerate(goals))
+    writing = _WRITING + "\n" + language_line([f"{g['title']} {g.get('text') or ''}" for g in goals])
     answer = text_generation.complete(
-        _PROMPT.format(goals=listing, note=item_text, writing=_WRITING),
+        _PROMPT.format(goals=listing, note=item_text, writing=writing),
         feature="goal_match",
         system="You classify work notes against yearly goals. Reply with one JSON object only.",
     )
@@ -175,7 +191,7 @@ def _enabled(db: Session) -> bool:
 
 
 def has_active_goals(db: Session) -> bool:
-    return db.query(Goal.id).filter(Goal.status == "active", Goal.is_archived.is_(False)).first() is not None
+    return db.query(Goal.id).filter(Goal.status != "dropped", Goal.is_archived.is_(False)).first() is not None
 
 
 class _Item:
@@ -185,7 +201,6 @@ class _Item:
         self.kind, self.row, self.id = kind, row, row.id
         self.title = row.title or ""
         body = row.content if kind == "note" else row.description
-        self.text = f"{self.title}\n\n{(body or '')[:NOTE_CHARS]}".strip()
         if kind == "note":
             self.year = note_year(row)
             self.day = row.due_date or (row.created_at.date() if row.created_at else date.today())
@@ -193,6 +208,14 @@ class _Item:
             done = row.completed_at.date() if row.completed_at else None
             self.day = done or row.due_date or (row.created_at.date() if row.created_at else date.today())
             self.year = self.day.year
+        # the AI needs the account, the people and the date to write a correct summary (not only the text)
+        account = getattr(getattr(row, "account", None), "name", None)
+        head = [f"Title: {self.title}", f"Date: {self.day.strftime('%d.%m.%Y')}"]
+        if account:
+            head.append(f"Account (customer): {account}")
+        # the people linked to a note are not necessarily the ones who took part: they are left out on purpose,
+        # so the AI only names people the text itself names
+        self.text = ("\n".join(head) + "\n\n" + (body or "")[:NOTE_CHARS]).strip()
         self.link = GoalAchievement.note_id if kind == "note" else GoalAchievement.action_item_id
 
 
@@ -212,12 +235,12 @@ def _load_item(db: Session, kind: str, item_id: int, completed_only: bool = True
 
 
 def check_note(db: Session, note_id: int, *, classifier: Optional[Classifier] = None) -> List[Dict[str, Any]]:
-    """Check one note against the active goals of its year. Returns what was added: [{goal_id, achievement_id, state}]."""
+    """Check one note against the goals of its year (not dropped). Returns what was added: [{goal_id, achievement_id, state}]."""
     return check_item(db, "note", note_id, classifier=classifier)
 
 
 def check_activity(db: Session, activity_id: int, *, classifier: Optional[Classifier] = None) -> List[Dict[str, Any]]:
-    """Check one completed activity against the active goals of the year it was done in."""
+    """Check one completed activity against the goals (not dropped) of the year it was done in."""
     return check_item(db, "activity", activity_id, classifier=classifier)
 
 
@@ -234,7 +257,7 @@ def check_item(db: Session, kind: str, item_id: int, *, classifier: Optional[Cla
     item = _load_item(db, kind, item_id)
     if item is None:
         return []
-    goals = (db.query(Goal).filter(Goal.year == item.year, Goal.status == "active", Goal.is_archived.is_(False))
+    goals = (db.query(Goal).filter(Goal.year == item.year, Goal.status != "dropped", Goal.is_archived.is_(False))
              .order_by(Goal.position, Goal.id).all())
     if not goals:
         return []
@@ -304,7 +327,7 @@ def default_drafter(item_text: str, goal: str, source: str) -> Dict[str, Any]:
     from app.services import text_generation
 
     answer = text_generation.complete(
-        _DRAFT_PROMPT.format(goal=goal, source=source, note=item_text, writing=_WRITING),
+        _DRAFT_PROMPT.format(goal=goal, source=source, note=item_text, writing=_WRITING + "\n" + language_line([goal])),
         feature="goal_match",
         system="You write achievements for a year-end goal review. Reply with one JSON object only.",
     )
@@ -318,7 +341,8 @@ def default_drafter(item_text: str, goal: str, source: str) -> Dict[str, Any]:
     fits = str(data.get("fits", "")).strip().lower()
     return {"fits": fits if fits in ("clear", "possible", "no") else "possible",
             "title": " ".join(str(data.get("title") or "").split())[:200],
-            "summary": " ".join(str(data.get("summary") or "").split())[:900]}
+            "summary": " ".join(str(data.get("summary") or "").split())[:900],
+            "reason": " ".join(str(data.get("reason") or "").split())[:300] or None}
 
 
 class DraftError(Exception):
@@ -337,7 +361,7 @@ def draft(db: Session, goal_id: int, kind: str, item_id: int, *, drafter: Option
     source = "an activity" if kind == "activity" else "a note"
     out = (drafter or default_drafter)(item.text, goal_line(goal.title, goal.goal_text), source)
     title = out.get("title") or item.title
-    return {"goal_id": goal.id, "fits": out.get("fits", "possible"), "title": title[:500],
+    return {"goal_id": goal.id, "fits": out.get("fits", "possible"), "reason": out.get("reason"), "title": title[:500],
             "description": fit_summary(title, out.get("summary")), "achieved_on": item.day.isoformat(),
             "kind": kind, "item_id": item.id}
 

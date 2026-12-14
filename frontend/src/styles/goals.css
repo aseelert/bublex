@@ -280,3 +280,4 @@ html[data-layout="bubble"] .gl-stats{box-shadow:var(--bx-sh)}
 .gl-sugg-act{align-items:center}
 .ng-chip.is-maybe .ng-open{display:inline-flex;align-items:center;min-width:0;max-width:100%;padding:0;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;width:auto;height:auto;border-radius:0}
 .ng-chip.is-maybe .ng-open:hover span{text-decoration:underline}
+.gl-rv-reason{margin:-4px 0 0;font-size:12.5px;line-height:1.45;color:var(--color-text-secondary);font-style:italic}

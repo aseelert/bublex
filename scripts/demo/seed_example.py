@@ -526,8 +526,8 @@ talks = goal("Speak at two industry events", "Talks, workshops or panels at user
 achieve(talks, "Talk at the data platform user group in Hamburg", when=day(-120), description="40 people, two follow-up meetings from it.")
 stream = goal("Grow the event streaming pipeline", "New opportunities for event streaming in energy and logistics accounts.", category="Business Outcomes")
 achieve(stream, "Brook Event Bus demo at Bluefield Energy", first_note("Bluefield Energy", "demo"))
-maybe = achieve(stream, "Streaming demo for Northwind Logistics opened a new opportunity", first_note("Northwind Logistics", "demo") or first_note("Delta Freight", "demo"),
-               description="I showed Northwind Logistics how the event bus streams shipment events in real time. Their operations lead asked for a sizing, which opens a new event streaming opportunity in logistics.")
+maybe = achieve(stream, "Currents Streaming demo for Northwind Logistics, price indication requested", first_note("Northwind Logistics", "demo") or first_note("Delta Freight", "demo"),
+               description="I demonstrated Currents Streaming with the pilot data to five people from the business and IT at Northwind Logistics. They liked the response times and the easy link to their BI tools; three topics already run in production, and a price indication for three scenarios is being prepared.")
 if maybe:  # a suggestion to review, as the AI writes it
     call("PUT", f"/goal-achievements/{maybe['id']}", {"state": "suggested"}, soft=True)
 maybe2 = achieve(refs, "Acme Retail pilot finished: queries 15 times faster", first_note("Acme Retail", "poc"),

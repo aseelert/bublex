@@ -38,12 +38,12 @@ Groups sort your goals like the groups of your company goal plan, for example **
 
 ### Achievements from your notes
 
-Save a note as usual. A few seconds after you stop typing, the AI reads it together with all active goals of the note's year (the note date decides the year) and names the goals it is evidence for, if any. Most notes count for no goal, and that is the normal answer. While it checks, the bubbles show **Checking your goals…** under the note title.
+Save a note as usual. A few seconds after you stop typing, the AI reads it together with all goals of the note's year (in progress, achieved, overachieved or not achieved; not dropped ones) (the note date decides the year) and names the goals it is evidence for, if any. Most notes count for no goal, and that is the normal answer. While it checks, the bubbles show **Checking your goals…** under the note title.
 
 ![Under the note title: the note might count for a goal](../assets/screenshots/goals-note-chip.png)
 *The note might count for a goal: click it to review, ✓ adds it as written, × drops it.*
 
-- **A match** comes with the text the AI wrote for the goal: an **achievement** title (one line) and a **summary** (two to four sentences in the first person: what you did, with whom, the result, which part of the goal it serves). Title and summary together stay within 1,000 characters, so they fit into the goal tool.
+- **A match** comes with the text the AI wrote for the goal: an **achievement** title (one line) and a **summary** (two to four sentences in the first person: what you did, with which customer, the result, which part of the goal it serves). Title and summary together stay within 1,000 characters, so they fit into the goal tool. The text is written in the language of your goals, uses only facts from the note, and never turns open to-dos (yours or other people's) into achievements.
 - Under the note title it says **Might count for** *goal*. Click it to review, **✓** adds it as written, **×** drops it. It also waits on the Goals page in **To review**.
 - **Add clear matches at once** (Settings → Admin → Features, off by default): a match the AI calls clear is added right away; under the note title it says **Counts for** *goal*, and a message offers **Undo**.
 - **Why everything waits for you by default:** we checked the matching against 183 real notes and activities, judged by three independent reviewers. With a small local model, about a third of its clear matches were right, and it found about half of the real achievements. That is useful as suggestions, not good enough to add on its own. A stronger model (choose it in the **Goals** model chip, or under Settings → AI → Models per feature) does better; your notes then go to that provider.
@@ -59,7 +59,7 @@ Save a note as usual. A few seconds after you stop typing, the AI reads it toget
 1. Click **Review**. The review window shows the start of the note or activity, so you can check what the AI read.
 2. Check **Counts for**: pick another goal if it fits better. If you have not changed the text yet, the AI writes it again for the new goal.
 3. Edit the **Achievement** and the **Summary**. The counter shows how many of the 1,000 characters are used.
-4. **Write again with AI** writes title and summary again (the chip next to it shows and changes the model). The label next to it says how well the note fits: *Fits clearly*, *Might fit* or *Hardly fits*.
+4. **Write again with AI** writes title and summary again (the chip next to it shows and changes the model). The label next to it says how well the note fits: *Fits clearly*, *Might fit* or *Hardly fits*, and a line below says why, or what is missing. That line is for you; it is not part of the text.
 5. Click **Add to goal**. A message offers **Undo**. **Not for a goal** drops the suggestion; it does not come back.
 
 ![The review window: source, goal, title and summary](../assets/screenshots/goals-review.png)
@@ -78,7 +78,7 @@ The automatic check does not catch everything. To count a note or activity for a
 
 1. Open the note, or open the activity.
 2. Click **+ Goal** under the note title (in the activity window: under the date and account).
-3. Pick the goal. The list shows the active goals of the note's or activity's year, with their group and the start of their text, so goals with the same title are easy to tell apart. A goal it already counts for is shown with a check mark.
+3. Pick the goal. The list shows the goals of the note's or activity's year (all but dropped ones), with their group and the start of their text, so goals with the same title are easy to tell apart. A goal it already counts for is shown with a check mark.
 4. The review window opens and the AI writes the achievement and its summary for that goal (the bubbles show it is writing). Change what you like, then click **Add to goal**. A message offers **Undo**.
 
 ### Find evidence in your e-mails

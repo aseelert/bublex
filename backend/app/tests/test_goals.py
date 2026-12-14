@@ -417,3 +417,18 @@ def test_fit_summary_cuts_at_a_sentence():
     cut = goal_matching.fit_summary("x" * 900, "First sentence here. " * 10)
     assert len("x" * 900) + 1 + len(cut) <= 1000 and cut.endswith(".")
     assert goal_matching.fit_summary("T", "") is None
+
+
+def test_achieved_goals_still_collect_evidence_but_dropped_ones_do_not():
+    acc = _account("Cedar Health Status Test")
+    done = client.post("/api/goals", json={"title": "Status achieved goal", "goal_text": "x", "year": 2026, "status": "achieved"}).json()["id"]
+    gone = client.post("/api/goals", json={"title": "Status dropped goal", "goal_text": "x", "year": 2026, "status": "dropped"}).json()["id"]
+    nid = _note(acc, "Evidence for an achieved goal", "text")
+    ai = _classifier({"Status achieved goal": "clear", "Status dropped goal": "clear"})
+    db = SessionLocal()
+    try:
+        added = goal_matching.check_note(db, nid, classifier=ai)
+    finally:
+        db.close()
+    assert done in {a["goal_id"] for a in added} and gone not in {a["goal_id"] for a in added}
+    assert "Status dropped goal" not in ai.seen[0]

@@ -160,6 +160,8 @@ export const getGoalScan = async (): Promise<GoalScan> => (await apiClient.get('
 export interface AchievementDraft {
   goal_id: number;
   fits: 'clear' | 'possible' | 'no';
+  /** Why it fits, or what is missing (for the reviewer, not part of the text). */
+  reason?: string | null;
   title: string;
   description: string | null;
   achieved_on: string | null;

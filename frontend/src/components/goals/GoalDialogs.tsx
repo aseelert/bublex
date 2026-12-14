@@ -304,6 +304,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
   const [day, setDay] = useState(initial.achieved_on ?? source?.date ?? new Date().toISOString().slice(0, 10));
   const [drafting, setDrafting] = useState(false);
   const [fits, setFits] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const edited = useRef(false);
@@ -323,6 +324,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
       setDescription(d.description ?? '');
       if (d.achieved_on) setDay(d.achieved_on);
       setFits(d.fits);
+      setReason(d.reason ?? null);
       edited.current = false;
     } catch (err) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
@@ -409,6 +411,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
         {source && <AiModelPill feature="goal_match" />}
         {fits && !drafting && <span className={`gl-fit is-${fits}`}>{FITS[fits] ?? fits}</span>}
       </div>
+      {reason && !drafting && <p className="gl-rv-reason" data-testid="review-reason">{reason}</p>}
       {drafting ? (
         <div className="gl-rv-wait"><AiBubbles variant="field" label="Writing title and summary for this goal" /></div>
       ) : (

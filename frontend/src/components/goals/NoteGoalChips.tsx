@@ -90,7 +90,7 @@ export default function NoteGoalChips({ noteId, version, kind = 'note', year, so
     if (goals === null) {
       try {
         const res = await getGoals({ year: pickYear });
-        setGoals(res.goals.filter((g) => !g.is_archived && g.status === 'active'));
+        setGoals(res.goals.filter((g) => !g.is_archived && g.status !== 'dropped'));
       } catch {
         setGoals([]);
       }
@@ -102,7 +102,7 @@ export default function NoteGoalChips({ noteId, version, kind = 'note', year, so
     if (goals) return goals;
     try {
       const res = await getGoals({ year: pickYear });
-      const list = res.goals.filter((g) => !g.is_archived && g.status === 'active');
+      const list = res.goals.filter((g) => !g.is_archived && g.status !== 'dropped');
       setGoals(list);
       return list;
     } catch {
