@@ -12,6 +12,7 @@ import { Copy, GripVertical, Plus, Settings2, Trash2, X } from 'lucide-react';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
+import CardPreview from './CardPreview';
 import {
   CARDS, COLS, addCard, applyPositions, duplicateCard, filterSummary, metaOf, removeCard, setSettings,
   type Card, type CardType, type Dashboard, type SettingField,
@@ -29,6 +30,16 @@ function Field({ f, value, onChange, accounts }: { f: SettingField; value: unkno
       <label className="dash-f dash-f-toggle">
         <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
         <span>{f.label}</span>
+      </label>
+    );
+  }
+  if (f.kind === 'text' || f.kind === 'lines') {
+    return (
+      <label className="dash-f">
+        <span>{f.label}</span>
+        {f.kind === 'text'
+          ? <input value={String(value ?? '')} placeholder={f.placeholder} maxLength={300} onChange={(e) => onChange(e.target.value)} />
+          : <textarea value={String(value ?? '')} placeholder={f.placeholder} rows={4} maxLength={1200} onChange={(e) => onChange(e.target.value)} />}
       </label>
     );
   }
@@ -106,8 +117,8 @@ export function AddCardDialog({ onAdd, onClose, present }: { onAdd: (t: CardType
   useEscapeClose(onClose);
   useFocusTrap(box);
   const groups = [...new Set(CARDS.map((c) => c.group))];
-  return (
-    <div role="presentation" className="modal-backdrop" onClick={onClose}>
+  return createPortal(
+    <div role="presentation" className="modal-backdrop dash-gallery-bd" onClick={onClose}>
       <div ref={box} className="modal-content dash-gallery" role="dialog" aria-modal="true" aria-label="Add a card" onClick={(e) => e.stopPropagation()} data-testid="card-gallery">
         <div className="dash-panel-h"><b>Add a card</b><button type="button" onClick={onClose} aria-label="Close"><X /></button></div>
         <p className="dash-gallery-sub">Pick what you want to see. You can add a card type more than once, for example one activity list per account, and set its filters with the gear.</p>
@@ -117,6 +128,7 @@ export function AddCardDialog({ onAdd, onClose, present }: { onAdd: (t: CardType
             <div className="dash-gallery-grid">
               {CARDS.filter((c) => c.group === g).map((c) => (
                 <button key={c.type} type="button" className="dash-gallery-item" onClick={() => onAdd(c.type)} data-card-type={c.type}>
+                  <span className="dash-prev-wrap"><CardPreview type={c.type} /></span>
                   <b>{c.label}{present.has(c.type) && <small> · on the board</small>}</b>
                   <span>{c.hint}</span>
                   <i><Plus /> Add</i>
@@ -126,7 +138,8 @@ export function AddCardDialog({ onAdd, onClose, present }: { onAdd: (t: CardType
           </section>
         ))}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
