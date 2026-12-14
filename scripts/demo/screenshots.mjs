@@ -114,6 +114,16 @@ const clickAny = async (page, candidates) => {
   throw new Error('no matching control');
 };
 const noteUrl = (account, note) => `/?account=${account.id}&note=${note.id}`;
+/** Switch a feature flag of the DEMO instance for one screen (the page reload in `run` reads it again). */
+const setFlag = (key, enabled) => fetch(`${API}/api/admin/features/${key}`, {
+  method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }),
+});
+const withoutRelatedGroups = (run) => async (p) => {
+  // the stack pictures show stacks made by hand; with "Related-note stacks" on they sit inside a related group.
+  // The page keeps the flags it loaded, so switching back on right after `run` does not change the picture.
+  await setFlag('related_note_stacks', false);
+  try { await run(p); } finally { await setFlag('related_note_stacks', true); }
+};
 const settingsUrl = (section) => `/settings?section=${section}`;
 
 console.log(`Photographing ${BASE} (API ${API}) -> ${OUT}`);
@@ -123,12 +133,24 @@ await shot('home', 'Home: today at a glance, capture tiles and the account bubbl
 await shot('home-notes', 'Notes workspace: accounts, notes, the open note and its context', 'docs/features/notes-editor.md', (p) => go(p, noteUrl(acme, workshop), 1800));
 await shot('notes-stack', 'Notes list with related notes stacked under their parent', 'docs/features/notes-editor.md',
   (p) => go(p, noteUrl(acme, workshop), 1500), { clip: { x: 344, y: 10, width: 340, height: 880 } });
-await shot('note-stack-frame', 'A stack of notes: notes put under a note, in a frame, opened', 'docs/features/note-lineage.md', async (p) => {
+await shot('note-stack-frame', 'A stack of notes: notes put under a note, in a frame, opened', 'docs/features/note-lineage.md', withoutRelatedGroups(async (p) => {
   await go(p, `/?account=${acme.id}`, 1500);
   const stack = p.locator('[data-testid="note-stack"]').first();
   if (!(await stack.locator('.nstack-list').count())) await stack.locator('.nstack-toggle').click();
-}, { clip: { x: 344, y: 10, width: 340, height: 880 } });
-await shot('note-stack-drop', 'A note card dropped onto another: stack it under that note or merge the two', 'docs/features/note-lineage.md', async (p) => {
+}), { clip: { x: 344, y: 10, width: 340, height: 880 } });
+await shot('notes-related-group', 'Linked notes grouped in the notes list: folded, with the kinds of links', 'docs/features/note-lineage.md', async (p) => {
+  await go(p, `/?account=${acme.id}`, 1500);
+  const group = p.locator('[data-related="true"]').first();
+  await group.waitFor();
+  if (await group.locator('.nstack-list').count()) await group.locator('.nstack-toggle').click();
+}, { clip: { x: 344, y: 10, width: 340, height: 400 } });
+await shot('note-related-suggestions', 'Suggested related notes next to an open note: why, score, Link and Hide', 'docs/features/note-lineage.md', async (p) => {
+  await go(p, noteUrl(acme, workshop), 1500);
+  await p.locator('[data-testid="related-suggestions"] .bx-sugg-row').first().waitFor({ timeout: 20000 });
+  await p.locator('.bento-tile.t-links').first().scrollIntoViewIfNeeded();
+  await p.locator('.bx-sugg-row').first().hover();
+}, { element: '.bento-tile.t-links' });
+await shot('note-stack-drop', 'A note card dropped onto another: stack it under that note or merge the two', 'docs/features/note-lineage.md', withoutRelatedGroups(async (p) => {
   await go(p, `/?account=${acme.id}`, 1500);
   await p.locator('.nstack.is-open .nstack-toggle').first().click().catch(() => {});
   await p.locator('.ndrop').filter({ hasText: /^Pricing Acme/ }).first().scrollIntoViewIfNeeded();
@@ -144,7 +166,7 @@ await shot('note-stack-drop', 'A note card dropped onto another: stack it under 
   await settle(p, 300);
   await p.mouse.up();
   await p.locator('.nsdlg').waitFor();
-});
+}));
 await shot('note-lineage', 'Lineage of a note: what it follows and what follows it', 'docs/features/notes-editor.md', async (p) => {
   await go(p, noteUrl(acme, workshop), 1500);
   await p.getByText('Follows').first().click();

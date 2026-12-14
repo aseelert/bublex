@@ -32,6 +32,7 @@
 @import './bubble/timeline.css';
 @import './bubble/archive.css';
 @import './bubble/note-stacks.css';
+@import './bubble/related-suggestions.css';
 @import './bubble/note-merge.css';
 @import './bubble/personal.css';
 @import './bubble/storage.css';

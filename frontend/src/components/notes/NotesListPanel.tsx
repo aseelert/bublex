@@ -42,7 +42,7 @@ import NoteStackFrame from './NoteStackFrame';
 import WindowedItem, { WindowRootContext } from './WindowedItem';
 import { shouldVirtualize } from '../../utils/layout/listWindow';
 import StackOrMergeDialog from './StackOrMergeDialog';
-import { STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
+import { STACKED, buildRelatedStackItems, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
 import { showUndoToast } from '../common/UndoToast';
 import AiBubbles from '../common/AiBubbles';
 import { useEscapeClose } from '../../hooks/useDialogClose';
@@ -56,6 +56,7 @@ import SinceLastVisitCard from './SinceLastVisitCard';
 import { neighboursOf } from '../../utils/noteNeighbours';
 import { groupByDate, parseCollapsed } from '../../utils/noteDateGroups';
 import { usePersonalSourcesEnabled } from '../personal-sources/usePersonalSourcesEnabled';
+import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import {
   NOTES_PAGE_SIZE,
   displayTotal,
@@ -69,7 +70,7 @@ import { getString, setString } from '../../utils/storage';
 
 type NoteListItem =
   | { type: 'single'; note: Note }
-  | { type: 'stack'; id: string; head: Note; entries: StackEntry<Note>[] };
+  | { type: 'stack'; id: string; head: Note; entries: StackEntry<Note>[]; related?: boolean };
 
 /** All notes of an item (a single note or a stack). */
 const itemNotes = (item: NoteListItem): Note[] =>
@@ -183,6 +184,7 @@ function NotesListPanel({
   maskAccountNames,
 }: NotesListPanelProps) {
   const { feed: todayFeed } = useNotifications(true);
+  const featureEnabled = useFeatureFlags();
   const staleDays = todayFeed?.thresholds.stale_opportunity_days ?? DEFAULT_STALE_DAYS;
   const [notes, setNotes] = useState<Note[]>([]);
   const personalSources = usePersonalSourcesEnabled();
@@ -481,7 +483,10 @@ function NotesListPanel({
   const activeNotes = notes.filter(note => !note.is_archived);
   const archivedNotes = notes.filter(note => note.is_archived);
   // Stacks (notes you put under another one); related notes show as a line under the card (RelatedLine).
-  const toItems = (list: Note[]): NoteListItem[] => buildStackItems(list, noteLinks);
+  // Feature flag "Related-note stacks" (Settings → Admin): notes joined by links also form one group that opens
+  // into its thread (utils/notes/noteStacks.ts buildRelatedStackItems); off = stacks only.
+  const relatedGroups = featureEnabled('related_note_stacks');
+  const toItems = (list: Note[]): NoteListItem[] => (relatedGroups ? buildRelatedStackItems(list, noteLinks) : buildStackItems(list, noteLinks));
   const activeNoteItems = toItems(activeNotes);
   const archivedNoteItems = toItems(archivedNotes);
   // Drag onto another card works in the date orders (in Custom order dragging sorts) and not while selecting
@@ -760,6 +765,7 @@ function NotesListPanel({
         renderCard={note => renderBubbleNote(note, draggable)}
         titleOf={noteTitle}
         onTakeOut={note => void takeOut(note)}
+        related={item.related}
       />
     );
   };

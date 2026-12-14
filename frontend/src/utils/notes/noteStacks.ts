@@ -6,7 +6,11 @@
  * The list shows a stack once, at the place of its top note, with the other notes below it in pile order:
  * depth first, and among the notes under the same note the one stacked last comes first (directly below).
  * Other link types (follows, related ...) are NOT stacks: they stay in the related-notes line and lineage.
+ * With the feature flag "Related-note stacks" on, buildRelatedStackItems() also groups notes joined by those
+ * links into one frame (a "related group"); see below.
  */
+import { kindOf, verbFor } from '../noteNeighbours';
+
 export const STACKED = 'stacked';
 
 export interface StackLinkLite {
@@ -21,11 +25,17 @@ export interface StackEntry<N> {
   /** 1 = directly under the top note, 2 = under one of those ... */
   depth: number;
   parentId: number;
+  /**
+   * Only in a related group: how this note hangs on `parentId` (link type and wording from this note's side,
+   * e.g. "follows", "related to", "under"). `under` = a stacked link puts this note under the parent, so it can
+   * be taken out of the stack. Missing = a plain stack entry (always under its parent).
+   */
+  relation?: { type: string; label: string; under: boolean };
 }
 
 export type StackListItem<N> =
   | { type: 'single'; note: N }
-  | { type: 'stack'; id: string; head: N; entries: StackEntry<N>[] };
+  | { type: 'stack'; id: string; head: N; entries: StackEntry<N>[]; related?: boolean };
 
 /** Child -> parent of the stacked links whose two notes are both in `ids` (newest link wins). */
 export function stackParents(links: StackLinkLite[], ids?: Set<number>): Map<number, { parent: number; linkId: number }> {
@@ -115,4 +125,111 @@ export function buildStackItems<N extends { id: number }>(notes: N[], links: Sta
 export type NotesSort = 'custom' | 'created' | 'updated';
 export function initialSort(saved: string | null): NotesSort {
   return saved === 'custom' || saved === 'updated' ? saved : 'created';
+}
+
+/** Link types that join notes into a related group (besides `stacked`). */
+export const RELATED_GROUP_TYPES = new Set(['related', 'follows', 'blocks', 'references', 'duplicate']);
+
+/** Wording of `link` seen from `noteId` (the note shown under its parent in the group). */
+export function relationLabel(link: StackLinkLite, noteId: number): string {
+  const isSource = link.source_note_id === noteId;
+  if (link.link_type === STACKED) return isSource ? 'above' : 'under';
+  const kind = kindOf(link.link_type);
+  if (kind === 'related') return 'related to';
+  if (kind === 'duplicate') return 'duplicate of';
+  return verbFor(kind, isSource).toLowerCase();
+}
+
+/**
+ * Feature flag "Related-note stacks": notes joined by links (related, follows, blocks, references, duplicate
+ * and stacked) show as ONE group in the list, at the place of the first of them in the list order; the group
+ * opens into its thread. Every note of the group hangs under the note it was reached from (breadth first from
+ * the top note; notes stacked under a note come first, newest stack first, then the others in list order), with
+ * the wording of the link from its own side. Groups joined only by `stacked` links stay plain stacks
+ * (exactly what buildStackItems() returns), so the flag only adds to what stacks already do.
+ */
+export function buildRelatedStackItems<N extends { id: number }>(notes: N[], links: StackLinkLite[]): StackListItem<N>[] {
+  const base = buildStackItems(notes, links);
+  const ids = new Set(notes.map(n => n.id));
+  const usable = links.filter(l =>
+    (l.link_type === STACKED || RELATED_GROUP_TYPES.has(l.link_type)) &&
+    l.source_note_id !== l.target_note_id && ids.has(l.source_note_id) && ids.has(l.target_note_id));
+  if (!usable.some(l => l.link_type !== STACKED)) return base;
+
+  // union-find over the usable links: one component = one group
+  const parent = new Map<number, number>();
+  const find = (id: number): number => {
+    let r = id;
+    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r)!;
+    parent.set(id, r);
+    return r;
+  };
+  usable.forEach(l => {
+    const a = find(l.source_note_id), b = find(l.target_note_id);
+    if (a !== b) parent.set(b, a);
+  });
+  const related = new Set(usable.filter(l => l.link_type !== STACKED).map(l => find(l.source_note_id)));
+
+  const order = new Map(notes.map((n, i) => [n.id, i] as const));
+  const byId = new Map(notes.map(n => [n.id, n] as const));
+  const adjacency = new Map<number, StackLinkLite[]>();
+  usable.forEach(l => [l.source_note_id, l.target_note_id].forEach(id => adjacency.set(id, [...(adjacency.get(id) ?? []), l])));
+
+  const out: StackListItem<N>[] = [];
+  const emitted = new Set<number>();
+  for (const item of base) {
+    const head = item.type === 'single' ? item.note : item.head;
+    const root = find(head.id);
+    if (!related.has(root)) { out.push(item); continue; }
+    if (emitted.has(root)) continue; // its notes are in the group already shown above
+    emitted.add(root);
+
+    const entries: StackEntry<N>[] = [];
+    const seen = new Set<number>([head.id]);
+    const queue: Array<{ id: number; depth: number }> = [{ id: head.id, depth: 0 }];
+    while (queue.length) {
+      const { id, depth } = queue.shift()!;
+      const next = (adjacency.get(id) ?? [])
+        .map(link => ({ link, other: link.source_note_id === id ? link.target_note_id : link.source_note_id }))
+        .filter(({ other }) => !seen.has(other))
+        .sort((a, b) => {
+          const aUnder = a.link.link_type === STACKED && a.link.source_note_id === id ? 0 : 1;
+          const bUnder = b.link.link_type === STACKED && b.link.source_note_id === id ? 0 : 1;
+          if (aUnder !== bUnder) return aUnder - bUnder;
+          if (!aUnder) return b.link.id - a.link.id;
+          return (order.get(a.other) ?? 0) - (order.get(b.other) ?? 0);
+        });
+      for (const { link, other } of next) {
+        if (seen.has(other)) continue;
+        seen.add(other);
+        entries.push({
+          note: byId.get(other)!,
+          depth: depth + 1,
+          parentId: id,
+          relation: {
+            type: link.link_type,
+            label: relationLabel(link, other),
+            under: link.link_type === STACKED && link.target_note_id === other,
+          },
+        });
+        queue.push({ id: other, depth: depth + 1 });
+      }
+    }
+    // depth-first display order: every note right after the note it hangs on
+    const children = new Map<number, StackEntry<N>[]>();
+    entries.forEach(e => children.set(e.parentId, [...(children.get(e.parentId) ?? []), e]));
+    const ordered: StackEntry<N>[] = [];
+    const walk = (id: number) => (children.get(id) ?? []).forEach(e => { ordered.push(e); walk(e.note.id); });
+    walk(head.id);
+    out.push({ type: 'stack', id: `related-${head.id}`, head, entries: ordered, related: true });
+  }
+  return out;
+}
+
+/** Number of notes per link type in a related group (the chips of a folded group), in a fixed order. */
+export function relationCounts<N>(entries: StackEntry<N>[]): Array<{ type: string; count: number }> {
+  const types = ['follows', 'blocks', 'references', 'related', 'duplicate', STACKED];
+  return types
+    .map(type => ({ type, count: entries.filter(e => e.relation?.type === type).length }))
+    .filter(t => t.count > 0);
 }

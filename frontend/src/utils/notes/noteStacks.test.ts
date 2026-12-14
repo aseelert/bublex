@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { buildStackItems, initialSort, wouldLoop } from './noteStacks';
+import { buildRelatedStackItems, buildStackItems, initialSort, relationCounts, relationLabel, wouldLoop } from './noteStacks';
 
 const n = (id: number) => ({ id });
 const s = (id: number, top: number, under: number, type = 'stacked') => ({ id, source_note_id: top, target_note_id: under, link_type: type });
@@ -47,5 +47,55 @@ describe('initialSort', () => {
     expect(initialSort('custom')).toBe('custom');
     expect(initialSort('updated')).toBe('updated');
     expect(initialSort('nonsense')).toBe('created');
+  });
+});
+
+describe('buildRelatedStackItems (flag "Related-note stacks")', () => {
+  const shape = (items: ReturnType<typeof buildRelatedStackItems<{ id: number }>>) =>
+    items.map(i => (i.type === 'single' ? i.note.id : `${i.related ? 'R' : 'S'}${i.head.id}`));
+
+  it('is exactly buildStackItems when there are only stacked links', () => {
+    const notes = [n(5), n(4), n(3), n(2), n(1)];
+    const links = [s(10, 3, 1), s(11, 3, 5)];
+    expect(buildRelatedStackItems(notes, links)).toEqual(buildStackItems(notes, links));
+  });
+
+  it('groups linked notes at the place of the first one and hangs each note on the note it was reached from', () => {
+    // list: 6, 5, 4, 3, 2, 1 ; 1 follows 4 (source 4 -> target 1), 4 related to 2, 3 is alone, 6 is alone
+    const items = buildRelatedStackItems([n(6), n(5), n(4), n(3), n(2), n(1)], [s(20, 4, 1, 'follows'), s(21, 4, 2, 'related'), s(22, 5, 4, 'blocks')]);
+    expect(shape(items)).toEqual([6, 'R5', 3]);
+    const group = items[1];
+    if (group.type !== 'stack') throw new Error('group expected');
+    expect(group.id).toBe('related-5');
+    expect(group.entries.map(e => [e.note.id, e.depth, e.parentId, e.relation?.label])).toEqual([
+      [4, 1, 5, 'blocked by'],
+      [2, 2, 4, 'related to'],
+      [1, 2, 4, 'follows'],
+    ]);
+  });
+
+  it('keeps a stack inside a related group: notes under a note come first and can be taken out', () => {
+    // 3 is the top of a stack with 1 under it; 3 is related to 2
+    const items = buildRelatedStackItems([n(3), n(2), n(1)], [s(30, 3, 1), s(31, 2, 3, 'related')]);
+    expect(shape(items)).toEqual(['R3']);
+    const group = items[0];
+    if (group.type !== 'stack') throw new Error('group expected');
+    expect(group.entries.map(e => [e.note.id, e.relation?.label, e.relation?.under])).toEqual([[1, 'under', true], [2, 'related to', false]]);
+    expect(relationCounts(group.entries)).toEqual([{ type: 'related', count: 1 }, { type: 'stacked', count: 1 }]);
+  });
+
+  it('ignores links to notes that are not in the list and survives loops', () => {
+    const items = buildRelatedStackItems([n(2), n(1)], [s(40, 2, 9, 'related'), s(41, 1, 2, 'follows'), s(42, 2, 1, 'related')]);
+    expect(shape(items)).toEqual(['R2']);
+    if (items[0].type !== 'stack') throw new Error('group expected');
+    expect(items[0].entries).toHaveLength(1);
+  });
+
+  it('words a link from the side of the note under its parent', () => {
+    expect(relationLabel(s(1, 4, 1, 'follows'), 1)).toBe('follows');
+    expect(relationLabel(s(1, 4, 1, 'follows'), 4)).toBe('followed by');
+    expect(relationLabel(s(1, 4, 1, 'duplicate'), 4)).toBe('duplicate of');
+    expect(relationLabel(s(1, 4, 1), 1)).toBe('under');
+    expect(relationLabel(s(1, 4, 1), 4)).toBe('above');
   });
 });
