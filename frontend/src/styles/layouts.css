@@ -729,6 +729,8 @@ html[data-layout="bento"]:not([data-side-collapsed]) [data-note-scroll] .bg-appl
   background:var(--color-bg-tertiary);border:1px solid var(--color-border-light)}
 .topnav-link{position:relative;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500;line-height:1.2;
   color:var(--color-text-secondary);white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+/* the Insights bar must fit at 1280 px, also in the Mac app (84 px for the window buttons): tighter links, Filters as an icon */
+@media (max-width:1535px){.topnav-link{padding:6px 10px}.topnav .filter-btn > span:not(.filter-btn-count){display:none}}
 .topnav-link:hover{color:var(--color-text-primary);background:color-mix(in srgb,var(--color-bg-primary) 70%,transparent)}
 .topnav-link.is-active{color:var(--color-primary);font-weight:600;background:var(--color-bg-primary);
   box-shadow:0 1px 2px rgba(16,24,40,.10),0 0 0 1px var(--color-border-light)}
