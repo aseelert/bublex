@@ -43,11 +43,12 @@ export default function RelatedSuggestions({ noteId, accountId, isSensitive, onL
     if (shownFor.current !== noteId) { setItems(null); setReason(null); }
     shownFor.current = noteId;
     // ask for a few more than shown, so hidden suggestions leave room for the next ones
-    getRelatedNotes(noteId, LIMIT * 2)
-      .then(d => { if (active) { setItems(d.suggestions); setReason(d.reason); } })
+    // only notes of the same account: a suggestion from another customer is noise here
+    getRelatedNotes(noteId, LIMIT * 2, true)
+      .then(d => { if (active) { setItems(d.suggestions.filter(s => s.account_id === accountId)); setReason(d.reason); } })
       .catch(() => { if (active) { setItems([]); setFailed(true); } });
     return () => { active = false; };
-  }, [noteId, isSensitive, reload, refreshKey]);
+  }, [noteId, accountId, isSensitive, reload, refreshKey]);
 
   const link = async (s: RelatedSuggestion) => {
     setBusy(s.note_id);

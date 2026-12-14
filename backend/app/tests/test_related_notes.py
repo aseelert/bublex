@@ -75,6 +75,27 @@ def test_suggests_only_unlinked_visible_close_notes_without_content(monkeypatch)
     assert "BODY" not in r.text and "content" not in data["suggestions"][0]
 
 
+def test_same_account_only_drops_other_accounts(monkeypatch):
+    """The note panel asks with same_account_only: a close note of another account must not appear."""
+    _patch(monkeypatch)
+    db = SessionLocal()
+    try:
+        other = Account(name="Other Customer Co")
+        db.add(other)
+        db.flush()
+        n = Note(account_id=other.id, title="Other customer match", content="BODY other")
+        db.add(n)
+        db.commit()
+        other_id = n.id
+    finally:
+        db.close()
+    FakeStore.SCORES[other_id] = 0.97
+    mixed = client.get(f"/api/notes/{IDS[0]}/related").json()["suggestions"]
+    assert other_id in [s["note_id"] for s in mixed]
+    only = client.get(f"/api/notes/{IDS[0]}/related", params={"same_account_only": True}).json()["suggestions"]
+    assert [s["note_id"] for s in only] == [IDS[1]]
+
+
 def test_sensitive_note_gets_no_suggestions(monkeypatch):
     _patch(monkeypatch)
     data = client.get(f"/api/notes/{IDS[7]}/related").json()

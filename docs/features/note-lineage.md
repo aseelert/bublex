@@ -33,7 +33,7 @@ Next to an open note, the **Related Notes** tile also shows **Suggested**: up to
 Each suggestion shows:
 
 - **The title.** Click it to open that note.
-- **Why** it is suggested: *Very close match*, *Close match* or *Similar match*, and the account's name first when the note belongs to another account. Then the date the note was written.
+- **Why** it is suggested: *Very close match*, *Close match* or *Similar match*, then the date the note was written. Only notes of the **same account** are suggested; another customer's notes never show up here.
 - **The score** in percent: how close the meaning is.
 
 What you can do:
