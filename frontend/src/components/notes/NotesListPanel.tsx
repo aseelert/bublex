@@ -7,20 +7,13 @@ import {
   Users,
   ChevronDown,
   ChevronRight,
-  CalendarPlus,
   ArrowDownUp,
-  CalendarClock,
-  GripVertical as GripIcon,
   Archive,
   Link2,
   Users2 as PeopleIcon,
   Target,
   ListChecks,
   Image as PicturesIcon,
-  ArrowRight,
-  Ban,
-  BookOpen,
-  Copy,
   CheckSquare,
   MoreHorizontal,
   Check,
@@ -62,9 +55,6 @@ import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import SinceLastVisitCard from './SinceLastVisitCard';
 import { neighboursOf } from '../../utils/noteNeighbours';
 import { groupByDate, parseCollapsed } from '../../utils/noteDateGroups';
-import { useLayoutContext } from '../../contexts/LayoutContext';
-import { AvatarStack } from '../activities/PersonAvatar';
-import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { usePersonalSourcesEnabled } from '../personal-sources/usePersonalSourcesEnabled';
 import {
   NOTES_PAGE_SIZE,
@@ -79,263 +69,13 @@ import { getString, setString } from '../../utils/storage';
 
 type NoteListItem =
   | { type: 'single'; note: Note }
-  | { type: 'group'; id: string; notes: Note[] }
   | { type: 'stack'; id: string; head: Note; entries: StackEntry<Note>[] };
 
-const STACK_LINK_TYPES = new Set(['related', 'follows', 'blocks', 'references', 'duplicate', 'stacked']);
-
-/** All notes of an item (a single note, a related-notes group or a stack). */
+/** All notes of an item (a single note or a stack). */
 const itemNotes = (item: NoteListItem): Note[] =>
-  item.type === 'single' ? [item.note] : item.type === 'group' ? item.notes : [item.head, ...item.entries.map(e => e.note)];
+  item.type === 'single' ? [item.note] : [item.head, ...item.entries.map(e => e.note)];
 /** The note that stands for the item (its date places it in the list). */
-const itemLead = (item: NoteListItem): Note => (item.type === 'single' ? item.note : item.type === 'group' ? item.notes[0] : item.head);
-
-// Creation date: editing a note never moves it in the list or in its group.
-const noteTimestamp = (note: Note) =>
-  new Date(note.created_at || note.updated_at || 0).getTime();
-
-/** Notes deeper than this are no longer indented further (the list column is narrow). From level 4 on the step is smaller. */
-const MAX_THREAD_DEPTH = 8;
-
-interface ThreadEntry {
-  note: Note;
-  depth: number;
-  linkType: string;
-  verb: string;
-  parent: Note;
-}
-
-const LINK_META: Record<string, { Icon: LucideIcon; label: string }> = {
-  related: { Icon: Link2, label: 'Related' },
-  follows: { Icon: ArrowRight, label: 'Follows' },
-  blocks: { Icon: Ban, label: 'Blocks' },
-  references: { Icon: BookOpen, label: 'References' },
-  duplicate: { Icon: Copy, label: 'Duplicate' },
-  stacked: { Icon: Layers, label: 'Stacked' },
-};
-
-// Wording from the viewpoint of `note`, the note being described next to its parent.
-function relationVerb(link: NoteLink, noteId: number): string {
-  const isSource = link.source_note_id === noteId;
-  switch (link.link_type) {
-    case 'follows': return isSource ? 'Followed by' : 'Follows';
-    case 'blocks': return isSource ? 'Blocked by' : 'Blocks';
-    case 'references': return isSource ? 'References' : 'Referenced by';
-    case 'duplicate': return 'Duplicate of';
-    case 'stacked': return isSource ? 'Has under it' : 'Stacked under';
-    default: return 'Related to';
-  }
-}
-
-// Latest note is the head; the rest hang off it as a lineage tree (BFS discovery edge = parent).
-function buildThread(notes: Note[], links: NoteLink[]): ThreadEntry[] {
-  const [head, ...rest] = notes;
-  const byId = new Map(notes.map(note => [note.id, note]));
-  const adjacency = new Map<number, NoteLink[]>();
-  links.filter(link => STACK_LINK_TYPES.has(link.link_type)).forEach(link => {
-    if (!byId.has(link.source_note_id) || !byId.has(link.target_note_id)) return;
-    [link.source_note_id, link.target_note_id].forEach(id =>
-      adjacency.set(id, [...(adjacency.get(id) ?? []), link])
-    );
-  });
-
-  const children = new Map<number, ThreadEntry[]>();
-  const seen = new Set<number>([head.id]);
-  const depthOf = new Map<number, number>([[head.id, 0]]);
-  const queue = [head.id];
-  while (queue.length) {
-    const currentId = queue.shift()!;
-    const current = byId.get(currentId)!;
-    const next = (adjacency.get(currentId) ?? [])
-      .map(link => ({ link, other: byId.get(link.source_note_id === currentId ? link.target_note_id : link.source_note_id)! }))
-      .filter(({ other }) => !seen.has(other.id))
-      .sort((a, b) => noteTimestamp(b.other) - noteTimestamp(a.other));
-    next.forEach(({ link, other }) => {
-      if (seen.has(other.id)) return;
-      seen.add(other.id);
-      const depth = Math.min((depthOf.get(currentId) ?? 0) + 1, MAX_THREAD_DEPTH);
-      depthOf.set(other.id, depth);
-      children.set(currentId, [
-        ...(children.get(currentId) ?? []),
-        { note: other, depth, linkType: link.link_type, verb: relationVerb(link, other.id), parent: current },
-      ]);
-      queue.push(other.id);
-    });
-  }
-
-  const ordered: ThreadEntry[] = [];
-  const walk = (id: number) => (children.get(id) ?? []).forEach(entry => {
-    ordered.push(entry);
-    walk(entry.note.id);
-  });
-  walk(head.id);
-  // Notes without a usable link path (should not happen) still show up.
-  rest.filter(note => !seen.has(note.id)).forEach(note =>
-    ordered.push({ note, depth: 1, linkType: 'related', verb: 'Related to', parent: head })
-  );
-  return ordered;
-}
-
-function buildGroupedNoteItems(notes: Note[], links: NoteLink[]): NoteListItem[] {
-  if (notes.length === 0) return [];
-
-  const noteIds = new Set(notes.map(note => note.id));
-  const parent = new Map<number, number>();
-
-  const find = (id: number): number => {
-    const current = parent.get(id);
-    if (current === undefined) {
-      parent.set(id, id);
-      return id;
-    }
-    if (current === id) return id;
-    const root = find(current);
-    parent.set(id, root);
-    return root;
-  };
-
-  const union = (a: number, b: number) => {
-    if (!noteIds.has(a) || !noteIds.has(b)) return;
-    const rootA = find(a);
-    const rootB = find(b);
-    if (rootA !== rootB) parent.set(rootB, rootA);
-  };
-
-  notes.forEach(note => find(note.id));
-
-  links
-    .filter(link => STACK_LINK_TYPES.has(link.link_type))
-    .forEach(link => union(link.source_note_id, link.target_note_id));
-
-  const grouped = new Map<number, Note[]>();
-  notes.forEach(note => {
-    const root = find(note.id);
-    grouped.set(root, [...(grouped.get(root) ?? []), note]);
-  });
-
-  const emitted = new Set<number>();
-  const items: NoteListItem[] = [];
-
-  notes.forEach(note => {
-    const root = find(note.id);
-    if (emitted.has(root)) return;
-
-    const groupNotes = [...(grouped.get(root) ?? [note])].sort((a, b) => {
-      const byTime = noteTimestamp(b) - noteTimestamp(a);
-      if (byTime !== 0) return byTime;
-      return b.id - a.id;
-    });
-    emitted.add(root);
-
-    if (groupNotes.length > 1) {
-      items.push({
-        type: 'group',
-        id: groupNotes.map(groupNote => groupNote.id).join('-'),
-        notes: groupNotes,
-      });
-    } else {
-      items.push({ type: 'single', note });
-    }
-  });
-
-  return items;
-}
-
-function RelatedNoteStack({
-  notes,
-  selectedNoteId,
-  expanded,
-  onToggle,
-  primary,
-  thread,
-  renderNote,
-  onSelectNote,
-}: {
-  notes: Note[];
-  selectedNoteId: number | null;
-  expanded: boolean;
-  onToggle: () => void;
-  primary: ReactNode;
-  thread: ThreadEntry[];
-  renderNote: (note: Note) => ReactNode;
-  onSelectNote: (note: Note) => void;
-}) {
-  const isSelected = notes.some(note => note.id === selectedNoteId);
-  const hiddenCount = Math.max(notes.length - 1, 0);
-  const typeCounts = Object.keys(LINK_META)
-    .map(type => ({ type, count: thread.filter(entry => entry.linkType === type).length }))
-    .filter(entry => entry.count > 0);
-
-  // The thread is a tree: every note sits inside the branch of the note it was reached from, so its
-  // line and dot start at that note's card instead of at one rail shared by all notes.
-  const childrenOf = new Map<number, ThreadEntry[]>();
-  thread.forEach(entry => childrenOf.set(entry.parent.id, [...(childrenOf.get(entry.parent.id) ?? []), entry]));
-  const renderBranch = (parentId: number, parentDepth: number): ReactNode => {
-    const entries = childrenOf.get(parentId);
-    if (!entries) return null;
-    return (
-      <div className={`note-thread-branch${parentDepth === 0 ? ' is-root' : ''}${parentDepth >= 4 ? ' is-deep' : ''}${parentDepth >= MAX_THREAD_DEPTH ? ' is-flat' : ''}`}>
-        {entries.map(({ note, depth, linkType, verb, parent }) => {
-          const { Icon } = LINK_META[linkType] ?? LINK_META.related;
-          return (
-            <div key={note.id} className="note-thread-item" data-link-type={linkType}>
-              <button
-                type="button"
-                className="note-thread-link"
-                onClick={() => onSelectNote(parent)}
-                title={`${verb}: ${parent.title}`}
-              >
-                <Icon className="w-2.5 h-2.5 flex-none" />
-                <b>{verb}</b>
-                <span>{parent.title}</span>
-              </button>
-              <div className="note-thread-card">{renderNote(note)}</div>
-              {renderBranch(note.id, depth)}
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
-
-  return (
-    <div className={`note-stack ${isSelected ? 'selected' : ''} ${expanded ? 'expanded' : ''}`}>
-      <div className="note-stack-primary">
-        {primary}
-      </div>
-      <button
-        type="button"
-        className="note-stack-toggle"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        title={expanded ? 'Collapse related notes' : `Show ${notes.length} related notes`}
-      >
-        <span className="note-stack-toggle-text">
-          {expanded ? 'Hide related notes' : `${hiddenCount} more related ${hiddenCount === 1 ? 'note' : 'notes'}`}
-        </span>
-        {!expanded && (
-          <span className="note-stack-types" aria-hidden="true">
-            {typeCounts.map(({ type, count }) => {
-              const { Icon } = LINK_META[type];
-              return (
-                <span key={type} className="note-stack-type" data-link-type={type}>
-                  <Icon className="w-2.5 h-2.5" />
-                  {count > 1 && count}
-                </span>
-              );
-            })}
-          </span>
-        )}
-        {expanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-      </button>
-      {expanded && (
-        <div className="note-stack-cards">
-          {renderBranch(notes[0]?.id, 0)}
-        </div>
-      )}
-    </div>
-  );
-}
+const itemLead = (item: NoteListItem): Note => (item.type === 'single' ? item.note : item.head);
 
 interface NotesListPanelProps {
   account: Account | null;
@@ -423,9 +163,9 @@ const SECTION_ICON: Record<AccountSection, LucideIcon> = {
 };
 
 const SORT_OPTIONS = [
-  { key: 'custom', label: 'Custom', hint: 'Your own order (drag to reorder)', Icon: GripIcon },
-  { key: 'created', label: 'Created', hint: 'Newest created first', Icon: CalendarPlus },
-  { key: 'updated', label: 'Updated', hint: 'Recently updated first', Icon: CalendarClock },
+  { key: 'custom', label: 'Custom', hint: 'Your own order (drag to reorder)' },
+  { key: 'created', label: 'Created', hint: 'Newest created first' },
+  { key: 'updated', label: 'Updated', hint: 'Recently updated first' },
 ] as const;
 
 function NotesListPanel({
@@ -442,14 +182,11 @@ function NotesListPanel({
   refreshTrigger,
   maskAccountNames,
 }: NotesListPanelProps) {
-  const featureEnabled = useFeatureFlags();
   const { feed: todayFeed } = useNotifications(true);
   const staleDays = todayFeed?.thresholds.stale_opportunity_days ?? DEFAULT_STALE_DAYS;
   const [notes, setNotes] = useState<Note[]>([]);
   const personalSources = usePersonalSourcesEnabled();
   const [noteLinks, setNoteLinks] = useState<NoteLink[]>([]);
-  const { layout } = useLayoutContext();
-  const bx = layout === 'bubble';
   const listRef = useRef<HTMLDivElement>(null);
   const notesById = useRef(new Map<number, Note>());
   notesById.current = new Map(notes.map(n => [n.id, n]));
@@ -530,10 +267,6 @@ function NotesListPanel({
     return next;
   });
   const [closedSelectedStacks, setClosedSelectedStacks] = useState<Map<string, number | null>>(new Map());
-  // Explicit user choice per stack; a stack with the selected note defaults to open. The choice is
-  // remembered with the note that was selected at the time, so selecting another note hidden in the
-  // stack (e.g. by clicking a Related Notes link) opens it again instead of keeping it collapsed.
-  const [noteStackOverrides, setNoteStackOverrides] = useState<Map<string, { expanded: boolean; at: number | null }>>(new Map());
   
   // Sort order state: 'custom' (drag-and-drop), 'created' (by created date), or 'updated' (by updated date)
   // Created is the default: editing a note never moves it. An old saved "updated" turns into "created" once.
@@ -714,10 +447,6 @@ function NotesListPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedNoteId, notes, hasMore, loading, loadingMore, account?.id]);
 
-  const toggleNoteStack = (stackId: string, currentlyExpanded: boolean) => {
-    setNoteStackOverrides(prev => new Map(prev).set(stackId, { expanded: !currentlyExpanded, at: selectedNoteId }));
-  };
-
   if (!account) {
     return (
       <div data-notes-list className="w-[400px] bg-surface border-r border-apple-gray-200 flex items-center justify-center">
@@ -751,10 +480,8 @@ function NotesListPanel({
   const remaining = remainingNotes(notes.length, total);
   const activeNotes = notes.filter(note => !note.is_archived);
   const archivedNotes = notes.filter(note => note.is_archived);
-  // 'Related-note stacks' feature switch (Settings → Admin): off = plain flat list.
-  // Stacks (notes you put under another one) everywhere; the Insights switch above also groups related notes.
-  const relatedGroups = featureEnabled('related_note_stacks') && !bx;
-  const toItems = (list: Note[]): NoteListItem[] => (relatedGroups ? buildGroupedNoteItems(list, noteLinks) : buildStackItems(list, noteLinks));
+  // Stacks (notes you put under another one); related notes show as a line under the card (RelatedLine).
+  const toItems = (list: Note[]): NoteListItem[] => buildStackItems(list, noteLinks);
   const activeNoteItems = toItems(activeNotes);
   const archivedNoteItems = toItems(archivedNotes);
   // Drag onto another card works in the date orders (in Custom order dragging sorts) and not while selecting
@@ -999,7 +726,7 @@ function NotesListPanel({
   const windowOn = shouldVirtualize(activeNoteItems.length) && !selectMode && !reordering;
   const windowed = (item: NoteListItem, node: ReactNode) => {
     const forced = itemNotes(item).some(n => n.id === selectedNoteId || n.id === dragId);
-    const key = item.type === 'single' ? item.note.id : item.type === 'group' ? `group-${item.id}` : item.id;
+    const key = item.type === 'single' ? item.note.id : item.id;
     return (
       <WindowedItem key={key} index={windowIndex.get(item) ?? 0} forced={forced} enabled={windowOn && windowIndex.has(item)}>
         {node}
@@ -1011,54 +738,28 @@ function NotesListPanel({
 
   const renderNoteItemInner = (item: NoteListItem, draggable: boolean) => {
     if (item.type === 'single') {
-      return bx ? renderBubbleNote(item.note, draggable) : renderCompactNote(item.note, draggable);
+      return renderBubbleNote(item.note, draggable);
     }
-    if (item.type === 'stack') {
-      const holdsSelected = item.entries.some(e => e.note.id === selectedNoteId);
-      const open = openStacks.has(item.id) || (holdsSelected && closedSelectedStacks.get(item.id) !== selectedNoteId);
-      return (
-        <NoteStackFrame
-          key={item.id}
-          head={item.head}
-          entries={item.entries}
-          open={open}
-          selected={item.head.id === selectedNoteId || holdsSelected}
-          onToggle={() => {
-            toggleStack(item.id, open);
-            setClosedSelectedStacks(prev => {
-              const next = new Map(prev);
-              if (open) next.set(item.id, selectedNoteId); else next.delete(item.id);
-              return next;
-            });
-          }}
-          renderCard={note => (bx ? renderBubbleNote(note, draggable) : renderCompactNote(note, draggable))}
-          titleOf={noteTitle}
-          onTakeOut={note => void takeOut(note)}
-        />
-      );
-    }
-
-    const [primaryNote, ...relatedNotes] = item.notes;
-    const selectedHiddenNote = relatedNotes.some(note => note.id === selectedNoteId);
-    const override = noteStackOverrides.get(item.id);
-    const overrideApplies = override !== undefined && !(selectedHiddenNote && override.at !== selectedNoteId);
-    const expanded = overrideApplies ? override.expanded : selectedHiddenNote;
-    const groupLinks = noteLinks.filter(link =>
-      item.notes.some(note => note.id === link.source_note_id) &&
-      item.notes.some(note => note.id === link.target_note_id)
-    );
-
+    const holdsSelected = item.entries.some(e => e.note.id === selectedNoteId);
+    const open = openStacks.has(item.id) || (holdsSelected && closedSelectedStacks.get(item.id) !== selectedNoteId);
     return (
-      <RelatedNoteStack
-        key={`group-${item.id}`}
-        notes={item.notes}
-        selectedNoteId={selectedNoteId}
-        expanded={expanded}
-        onToggle={() => toggleNoteStack(item.id, expanded)}
-        primary={renderCompactNote(primaryNote, draggable)}
-        thread={buildThread(item.notes, groupLinks)}
-        renderNote={note => renderCompactNote(note, draggable)}
-        onSelectNote={onNoteSelect}
+      <NoteStackFrame
+        key={item.id}
+        head={item.head}
+        entries={item.entries}
+        open={open}
+        selected={item.head.id === selectedNoteId || holdsSelected}
+        onToggle={() => {
+          toggleStack(item.id, open);
+          setClosedSelectedStacks(prev => {
+            const next = new Map(prev);
+            if (open) next.set(item.id, selectedNoteId); else next.delete(item.id);
+            return next;
+          });
+        }}
+        renderCard={note => renderBubbleNote(note, draggable)}
+        titleOf={noteTitle}
+        onTakeOut={note => void takeOut(note)}
       />
     );
   };
@@ -1066,7 +767,7 @@ function NotesListPanel({
   /** Select notes and Chat as one "more" button when the toolbar is too narrow for all controls. */
   const moreMenu = (
     <div className="relative flex-shrink-0">
-      <button type="button" className={bx ? 'bx-ic' : 'nm-selbtn is-icon'} aria-haspopup="menu" aria-expanded={moreOpen} aria-label="More note actions" title="More: select notes, chat"
+      <button type="button" className="bx-ic" aria-haspopup="menu" aria-expanded={moreOpen} aria-label="More note actions" title="More: select notes, chat"
         onClick={() => setMoreOpen((o) => !o)}>
         <MoreHorizontal className="w-4 h-4" />
       </button>
@@ -1126,168 +827,86 @@ function NotesListPanel({
               >
                 {account.name}{account.is_personal && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Personal account</span></>}
               </h2>
-              {bx ? (
-                <p className="text-[10px] text-apple-gray-500 mt-0.5 truncate">
-                  {[
-                    account.regional_zuordnung ? account.regional_zuordnung : null,
-                    `${team.length} ${team.length === 1 ? 'person' : 'people'}`,
-                    `${sectionCounts.opportunities} ${sectionCounts.opportunities === 1 ? 'opportunity' : 'opportunities'}`,
-                    `${sectionCounts.links} ${sectionCounts.links === 1 ? 'link' : 'links'}`,
-                  ].filter(Boolean).join(' · ')}
-                </p>
-              ) : account.regional_zuordnung && (
-                <p className="text-[10px] text-apple-gray-500 mt-0.5 truncate">
-                  {account.regional_zuordnung}
-                </p>
-              )}
+              <p className="text-[10px] text-apple-gray-500 mt-0.5 truncate">
+                {[
+                  account.regional_zuordnung ? account.regional_zuordnung : null,
+                  `${team.length} ${team.length === 1 ? 'person' : 'people'}`,
+                  `${sectionCounts.opportunities} ${sectionCounts.opportunities === 1 ? 'opportunity' : 'opportunities'}`,
+                  `${sectionCounts.links} ${sectionCounts.links === 1 ? 'link' : 'links'}`,
+                ].filter(Boolean).join(' · ')}
+              </p>
             </div>
           </button>
 
-          {bx && staleOpps > 0 && (
+          {staleOpps > 0 && (
             <span className="bx-stalechip" title={`${staleOpps} open ${staleOpps === 1 ? 'opportunity was' : 'opportunities were'} not checked in ${staleDays}+ days`}>
               <Target className="w-3 h-3" />{staleOpps}
             </span>
           )}
 
-          {!bx && (
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <button
-              type="button"
-              onClick={() => onOpenAccountPage?.('team')}
-              title={`Team (${team.length}) — open on the account page`}
-              className="inline-flex items-center gap-1.5 h-8 pl-1.5 pr-2.5 rounded-lg border border-apple-gray-200 bg-surface text-xs font-semibold text-apple-gray-700 hover:border-[var(--acct)] hover:text-[var(--acct)] transition-colors"
-            >
-              {team.length > 0 ? (
-                <AvatarStack names={team.map((person) => person.name)} size="xs" />
-              ) : (
-                <Users className="w-3.5 h-3.5 ml-1" />
-              )}
-              {team.length}
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenAccountPage?.('links')}
-              title={`Links & opportunities (${links.length}) — open on the account page`}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-apple-gray-200 bg-surface text-xs font-semibold text-apple-gray-700 hover:border-[var(--acct)] hover:text-[var(--acct)] transition-colors"
-            >
-              <Link2 className="w-3.5 h-3.5" />
-              {links.length}
-            </button>
-          </div>
-          )}
         </div>
 
         {/* Sort on the left, chat and new note on the right */}
-        {bx ? (
-          <div className="bx-toolrow" ref={toolRef}>
-            <div className="bx-sortwrap">
-              <button type="button" className="bx-sortbtn" aria-haspopup="menu" aria-expanded={sortMenuOpen}
-                title={`Sort: ${SORT_OPTIONS.find(o => o.key === sortOrder)?.label} (custom, created, updated)`} aria-label={`Sort: ${SORT_OPTIONS.find(o => o.key === sortOrder)?.label}`} onClick={() => setSortMenuOpen(o => !o)}>
-                <ArrowDownUp className="w-[15px] h-[15px]" />
-              </button>
-              {sortMenuOpen && (
-                <>
-                  <div role="presentation" className="fixed inset-0 z-10" onClick={() => setSortMenuOpen(false)} />
-                  <div className="bx-sortmenu" role="menu">
-                    {SORT_OPTIONS.map(({ key, label, hint }) => (
-                      <button key={key} type="button" role="menuitemradio" aria-checked={sortOrder === key} title={hint}
-                        className={sortOrder === key ? 'on' : ''}
-                        onClick={() => { setSortOrder(key); setSortMenuOpen(false); }}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-            {onOpenAccountSection && (
-            <div className="bx-acctseg" role="toolbar" aria-label="Show part of this account next to the note">
-              {ACCOUNT_SECTIONS.map(({ key, label }) => {
-                const Icon = SECTION_ICON[key];
-                const n = sectionCounts[key];
-                const stale = key === 'opportunities' ? staleOpps : 0;
-                const on = accountSection === key;
-                return (
-                  <button key={key} type="button" aria-pressed={on} className={on ? 'is-on' : ''}
-                    title={`Show ${label.toLowerCase()}${n !== null ? ` (${n})` : ''}${stale ? `, ${stale} not checked in ${staleDays}+ days` : ''}${on ? ': click to close' : ''}`}
-                    aria-label={`${label}${n !== null ? `, ${n}` : ''}${stale ? `, ${stale} not checked recently` : ''}`}
-                    onClick={() => onOpenAccountSection(key)}>
-                    <Icon className="w-[15px] h-[15px]" />
-                    {stale > 0 ? <i className="is-warn">{stale}</i> : n !== null && n > 0 && <i>{n > 99 ? '99+' : n}</i>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-            {!onOpenAccountSection && (
-              <>
-                <button type="button" className="bx-ic" title={`Team (${team.length}) — open on the account page`} onClick={() => onOpenAccountPage?.('team')}><Users className="w-[17px] h-[17px]" /></button>
-                <button type="button" className="bx-ic" title={`Links & opportunities (${links.length}) — open on the account page`} onClick={() => onOpenAccountPage?.('links')}><Link2 className="w-[17px] h-[17px]" /></button>
-              </>
-            )}
-            <span className="flex-1" />
-            {toolbarNarrow ? moreMenu : (
-              <>
-            <button type="button" className="nm-selbtn is-icon" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
-              title="Select notes: Shift-click for a range, x toggles, Esc clears"><CheckSquare className="w-[15px] h-[15px]" /></button>
-            <button type="button" className="bx-ic" onClick={onToggleAIChat} title="Ask the AI about this account's notes"><MessageSquare className="w-[17px] h-[17px]" /></button>
-              </>
-            )}
-            <button type="button" className="bx-new" onClick={onNewNote} title="New note"><Plus className="w-4 h-4" />New</button>
-          </div>
-        ) : (
-        <div className="flex items-center gap-2 min-w-0" ref={toolRef}>
-          <div role="group" aria-label="Sort notes" className="inline-flex items-center h-8 rounded-lg bg-apple-gray-100 p-0.5">
-            {SORT_OPTIONS.map(({ key, label, hint, Icon }) => (
-              <button
-                key={key}
-                onClick={() => setSortOrder(key)}
-                aria-pressed={sortOrder === key}
-                title={hint}
-                className={`inline-flex items-center gap-1 h-full px-2 rounded-md text-xs font-medium transition-colors ${
-                  sortOrder === key
-                    ? 'bg-surface text-apple-gray-900 shadow-sm'
-                    : 'text-apple-gray-500 hover:text-apple-gray-800'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {sortOrder === key && label}
-              </button>
-            ))}
-          </div>
-          <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
-            {toolbarNarrow ? moreMenu : (
-              <>
-                <button type="button" className="nm-selbtn is-icon" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
-                  title="Select notes: Shift-click for a range, x toggles, Esc clears"><CheckSquare className="w-3.5 h-3.5" /></button>
-                <button
-                  onClick={onToggleAIChat}
-                  title="Ask the AI about this account's notes"
-                  aria-label="Chat about this account's notes"
-                  className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-apple-gray-200 bg-surface text-apple-gray-800 shadow-sm hover:border-[var(--acct)] hover:text-[var(--acct)] hover:shadow transition-all active:scale-[0.97]"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )}
-            <button
-              onClick={onNewNote}
-              title="New note"
-              className="inline-flex items-center gap-1.5 h-8 pl-1.5 pr-3 rounded-lg bg-primary text-white text-[13px] font-semibold shadow-sm hover:bg-primary-hover hover:shadow transition-all active:scale-[0.97]"
-            >
-              <span className="w-5 h-5 rounded-md bg-white/20 flex items-center justify-center">
-                <Plus className="w-3.5 h-3.5" />
-              </span>
-              New
+        <div className="bx-toolrow" ref={toolRef}>
+          <div className="bx-sortwrap">
+            <button type="button" className="bx-sortbtn" aria-haspopup="menu" aria-expanded={sortMenuOpen}
+              title={`Sort: ${SORT_OPTIONS.find(o => o.key === sortOrder)?.label} (custom, created, updated)`} aria-label={`Sort: ${SORT_OPTIONS.find(o => o.key === sortOrder)?.label}`} onClick={() => setSortMenuOpen(o => !o)}>
+              <ArrowDownUp className="w-[15px] h-[15px]" />
             </button>
+            {sortMenuOpen && (
+              <>
+                <div role="presentation" className="fixed inset-0 z-10" onClick={() => setSortMenuOpen(false)} />
+                <div className="bx-sortmenu" role="menu">
+                  {SORT_OPTIONS.map(({ key, label, hint }) => (
+                    <button key={key} type="button" role="menuitemradio" aria-checked={sortOrder === key} title={hint}
+                      className={sortOrder === key ? 'on' : ''}
+                      onClick={() => { setSortOrder(key); setSortMenuOpen(false); }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
-        </div>
+          {onOpenAccountSection && (
+          <div className="bx-acctseg" role="toolbar" aria-label="Show part of this account next to the note">
+            {ACCOUNT_SECTIONS.map(({ key, label }) => {
+              const Icon = SECTION_ICON[key];
+              const n = sectionCounts[key];
+              const stale = key === 'opportunities' ? staleOpps : 0;
+              const on = accountSection === key;
+              return (
+                <button key={key} type="button" aria-pressed={on} className={on ? 'is-on' : ''}
+                  title={`Show ${label.toLowerCase()}${n !== null ? ` (${n})` : ''}${stale ? `, ${stale} not checked in ${staleDays}+ days` : ''}${on ? ': click to close' : ''}`}
+                  aria-label={`${label}${n !== null ? `, ${n}` : ''}${stale ? `, ${stale} not checked recently` : ''}`}
+                  onClick={() => onOpenAccountSection(key)}>
+                  <Icon className="w-[15px] h-[15px]" />
+                  {stale > 0 ? <i className="is-warn">{stale}</i> : n !== null && n > 0 && <i>{n > 99 ? '99+' : n}</i>}
+                </button>
+              );
+            })}
+          </div>
         )}
+
+          {!onOpenAccountSection && (
+            <>
+              <button type="button" className="bx-ic" title={`Team (${team.length}) — open on the account page`} onClick={() => onOpenAccountPage?.('team')}><Users className="w-[17px] h-[17px]" /></button>
+              <button type="button" className="bx-ic" title={`Links & opportunities (${links.length}) — open on the account page`} onClick={() => onOpenAccountPage?.('links')}><Link2 className="w-[17px] h-[17px]" /></button>
+            </>
+          )}
+          <span className="flex-1" />
+          {toolbarNarrow ? moreMenu : (
+            <>
+          <button type="button" className="nm-selbtn is-icon" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
+            title="Select notes: Shift-click for a range, x toggles, Esc clears"><CheckSquare className="w-[15px] h-[15px]" /></button>
+          <button type="button" className="bx-ic" onClick={onToggleAIChat} title="Ask the AI about this account's notes"><MessageSquare className="w-[17px] h-[17px]" /></button>
+            </>
+          )}
+          <button type="button" className="bx-new" onClick={onNewNote} title="New note"><Plus className="w-4 h-4" />New</button>
+        </div>
         {account && (
           <SinceLastVisitCard
             accountId={account.id}
-            bubble={bx}
             onOpenNote={noteId => { getNote(noteId).then(onNoteSelect).catch(() => undefined); }}
             onOpenSection={section => (onOpenAccountSection ? onOpenAccountSection(section) : onOpenAccountPage?.(section === 'opportunities' ? 'links' : 'activities'))}
           />
@@ -1300,10 +919,8 @@ function NotesListPanel({
             className="w-full flex items-center gap-2 h-9 px-3 rounded-lg bg-primary text-white text-[13px] font-semibold shadow-sm hover:bg-primary-hover hover:shadow transition-all active:scale-[0.99] group"
           >
             <Sparkles className="w-4 h-4" />
-            {bx ? (
-              <span className="bx-intel"><b>Account intelligence</b><small>What's going on · Ask · Playbooks</small></span>
-            ) : 'Open account intelligence'}
-            {bx ? <ChevronRight className="w-4 h-4 ml-auto" /> : <span className="ml-auto text-xs font-medium opacity-80 group-hover:opacity-100">Ask · Playbooks →</span>}
+            <span className="bx-intel"><b>Account intelligence</b><small>What's going on · Ask · Playbooks</small></span>
+            <ChevronRight className="w-4 h-4 ml-auto" />
           </button>
         )}
       </div>

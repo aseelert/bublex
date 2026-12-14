@@ -106,10 +106,9 @@ interface OverviewData {
 }
 
 /** Read-only numbers for the overview; nothing here changes data. */
-export function useSettingsOverview(enabled: boolean): OverviewData {
+export function useSettingsOverview(): OverviewData {
   const [data, setData] = useState<OverviewData>({ counts: {}, backup: null, featuresOff: null });
   useEffect(() => {
-    if (!enabled) return;
     let alive = true;
     const len = (r: PromiseSettledResult<unknown[]>) => (r.status === 'fulfilled' ? r.value.length : undefined);
     Promise.allSettled([
@@ -131,7 +130,7 @@ export function useSettingsOverview(enabled: boolean): OverviewData {
       });
     });
     return () => { alive = false; };
-  }, [enabled]);
+  }, []);
   return data;
 }
 

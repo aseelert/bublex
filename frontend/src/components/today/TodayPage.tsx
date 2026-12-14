@@ -5,14 +5,13 @@
  * One page for "what needs me now" (BL-009 / BL-033): overdue and due-this-week activities, stale
  * accounts and opportunities, and search-index problems, from GET /api/notifications. Every row opens
  * the item and has one-click Done (activities), Snooze (1 day / 1 week) and Dismiss; what you dismiss
- * or snooze is stored on the server. Works in every layout and in light and dark mode (page tokens).
+ * or snooze is stored on the server. Works in light and dark mode (page tokens).
  * Needs the `today_digest` feature (Settings → Admin → Features).
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, ChevronDown, ChevronRight, Clock, Eye, EyeOff, RefreshCw, RotateCcw, SunMedium, Trash2, Undo2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Clock, Eye, EyeOff, RefreshCw, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import TopNav from '../common/TopNav';
-import { useLayoutContext } from '../../contexts/LayoutContext';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { useNotifications } from '../../hooks/useNotifications';
 import { getNotifications, type AppNotification } from '../../services/api/notifications.api';
@@ -23,11 +22,10 @@ import { PersonalLock } from '../common/IncludePrivateChip';
 import { isMaskedRow, PRIVATE_ACTIVITY_TITLE, toggleUnhidden, useUnhiddenRows } from '../../utils/account/personalAccounts';
 import CleanupLink from '../cleanup/CleanupLink';
 
-const INITIAL_ROWS = 50;
-/** Bubble layout: a short list per section, the rest one click away. */
-const BUBBLE_ROWS = 6;
+/** A short list per section, the rest one click away. */
+const SECTION_ROWS = 6;
 
-/** "Good morning" etc. for the Bubble header. */
+/** "Good morning" etc. for a page header. */
 export function greeting(hour: number): string {
   if (hour < 5) return 'Good evening';
   if (hour < 12) return 'Good morning';
@@ -72,15 +70,13 @@ const Row = memo(function Row({
   actions,
   onOpen,
   muted = false,
-  bubble = false,
 }: {
   n: AppNotification;
   actions: Actions;
   onOpen: (n: AppNotification) => void;
   muted?: boolean;
-  bubble?: boolean;
 }) {
-  const canCheck = bubble && !muted && n.can_complete && n.entity_id !== null;
+  const canCheck = !muted && n.can_complete && n.entity_id !== null;
   const unhidden = useUnhiddenRows();
   const priv = !!n.is_personal;
   const masked = isMaskedRow(n, unhidden);
@@ -125,11 +121,6 @@ const Row = memo(function Row({
           </>
         ) : (
           <>
-            {!canCheck && n.can_complete && n.entity_id !== null && (
-              <button type="button" className="today-btn is-done" onClick={() => void actions.completeActivity(n.entity_id as number)} title="Mark the activity as done">
-                <Check className="w-3.5 h-3.5" /> Done
-              </button>
-            )}
             <SnoozeMenu onSnooze={(days) => void actions.snooze([n.key], days)} />
             <button type="button" className="today-icon" onClick={() => void actions.dismiss([n.key])} title="Dismiss" aria-label="Dismiss">
               <X className="w-4 h-4" />
@@ -148,7 +139,6 @@ function Section({
   items,
   actions,
   onOpen,
-  bubble = false,
 }: {
   id: string;
   title: string;
@@ -156,11 +146,10 @@ function Section({
   items: AppNotification[];
   actions: Actions;
   onOpen: (n: AppNotification) => void;
-  bubble?: boolean;
 }) {
   const [open, setOpen] = useState(true);
   const [all, setAll] = useState(false);
-  const rows = all ? items : items.slice(0, bubble ? BUBBLE_ROWS : INITIAL_ROWS);
+  const rows = all ? items : items.slice(0, SECTION_ROWS);
   return (
     <section id={`today-sec-${id}`} className={`today-card today-sec-${id}`} aria-labelledby={`today-${id}`}>
       <header className="today-card-head">
@@ -175,15 +164,15 @@ function Section({
         <>
           <ul className="today-list">
             {rows.map((n) => (
-              <Row key={n.key} n={n} actions={actions} onOpen={onOpen} bubble={bubble} />
+              <Row key={n.key} n={n} actions={actions} onOpen={onOpen} />
             ))}
           </ul>
           {items.length > rows.length && (
             <button type="button" className="today-more" onClick={() => setAll(true)}>
-              Show all {items.length}{bubble ? ` (${items.length - rows.length} more)` : ''}
+              Show all {items.length} ({items.length - rows.length} more)
             </button>
           )}
-          {bubble && all && items.length > BUBBLE_ROWS && (
+          {all && items.length > SECTION_ROWS && (
             <button type="button" className="today-more" onClick={() => setAll(false)}>
               Show fewer
             </button>
@@ -195,7 +184,6 @@ function Section({
 }
 
 export default function TodayPage() {
-  const bubble = useLayoutContext().layout === 'bubble';
   const isEnabled = useFeatureFlags();
   const enabled = isEnabled('today_digest');
   const { feed, loading, error, lastAction, actions } = useNotifications(enabled);
@@ -228,12 +216,11 @@ export default function TodayPage() {
       <div className="max-w-5xl mx-auto px-6 py-6 space-y-5 today-wrap">
         <div className="flex flex-wrap items-center justify-between gap-3 today-head">
           <div className="flex items-center gap-3">
-            {!bubble && <span className="today-logo"><SunMedium className="w-5 h-5" /></span>}
             <div>
-              {bubble && <p className="today-date">{today}</p>}
+              <p className="today-date">{today}</p>
               {/* "Today", not the greeting: the greeting belongs to Home, and two "Good morning" pages were confusing */}
               <h1 className="text-2xl font-semibold text-apple-gray-900">Today</h1>
-              <p className="text-sm text-apple-gray-500">{bubble ? (activeTotal === 0 ? 'Nothing waits for you.' : `${activeTotal} thing${activeTotal === 1 ? '' : 's'} want${activeTotal === 1 ? 's' : ''} your attention. Tick it off, snooze it for a day or a week, or dismiss it.`) : today}</p>
+              <p className="text-sm text-apple-gray-500">{activeTotal === 0 ? 'Nothing waits for you.' : `${activeTotal} thing${activeTotal === 1 ? '' : 's'} want${activeTotal === 1 ? 's' : ''} your attention. Tick it off, snooze it for a day or a week, or dismiss it.`}</p>
             </div>
           </div>
           {enabled && (
@@ -291,17 +278,15 @@ export default function TodayPage() {
               </div>
             ) : (
               <>
-                {bubble && (
-                  <nav className="today-stats" aria-label="Jump to a section">
-                    {sections.map((s) => (
-                      <a key={s.id} href={`#today-sec-${s.id}`} className={`today-stat today-stat-${s.id}`}
-                        onClick={(e) => { e.preventDefault(); document.getElementById(`today-sec-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
-                        <b>{s.items.length}</b><span>{s.title}</span>
-                      </a>
-                    ))}
-                  </nav>
-                )}
-                <div className="today-board">{sections.map((s) => <Section key={s.id} id={s.id} title={s.title} hint={s.hint} items={s.items} actions={actions} onOpen={open} bubble={bubble} />)}</div>
+                <nav className="today-stats" aria-label="Jump to a section">
+                  {sections.map((s) => (
+                    <a key={s.id} href={`#today-sec-${s.id}`} className={`today-stat today-stat-${s.id}`}
+                      onClick={(e) => { e.preventDefault(); document.getElementById(`today-sec-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                      <b>{s.items.length}</b><span>{s.title}</span>
+                    </a>
+                  ))}
+                </nav>
+                <div className="today-board">{sections.map((s) => <Section key={s.id} id={s.id} title={s.title} hint={s.hint} items={s.items} actions={actions} onOpen={open} />)}</div>
               </>
             )}
 

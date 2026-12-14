@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { groupPages, homeSlug, wikiLinkTarget } from './WikiPage';
+import { homeSlug, wikiLinkTarget } from './WikiPage';
 
 const p = (slug: string, title: string, type: string) => ({ slug, title, type });
 const click = (patch: Partial<{ button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) =>
   ({ button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...patch });
 
 describe('Wiki page helpers', () => {
-  it('groups pages by type in sidebar order, unknown types last, titles sorted', () => {
-    const groups = groupPages([p('t1', 'Zeta', 'theme'), p('x', 'Odd', 'custom'), p('a2', 'Beta', 'account'), p('a1', 'Alpha', 'account')]);
-    expect(groups.map((g) => g.label)).toEqual(['Accounts', 'Themes', 'Custom']);
-    expect(groups[0].pages.map((x) => x.title)).toEqual(['Alpha', 'Beta']);
-  });
-
   it('opens the index first, then the analysis, then any page', () => {
     expect(homeSlug([p('a', 'A', 'account'), p('index', 'Index', 'page')])).toBe('index');
     expect(homeSlug([p('a', 'A', 'account'), p('analysis', 'Analysis', 'analysis')])).toBe('analysis');

@@ -2,8 +2,7 @@
  * Remember open pages: the React side (logic in utils/tabs/pageTabs.ts).
  *
  * `RoutedPages` (App.tsx) keeps the pages you opened mounted and hidden while another page is
- * shown, so a page keeps its state (filters, a generated report, results). The dock (and the
- * Insights top bar) link to the last address of each page through `urlFor`, so clicking an icon
+ * shown, so a page keeps its state (filters, a generated report, results). The dock links to the last address of each page through `urlFor`, so clicking an icon
  * brings the page back as you left it. A hidden page renders with its own last address and knows
  * it is hidden through `useIsActiveTab()`: global keyboard shortcuts and the navigation check it.
  */

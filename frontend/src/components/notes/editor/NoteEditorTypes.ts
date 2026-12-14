@@ -89,14 +89,3 @@ export const getTodayDate = (): string => {
   const today = new Date();
   return today.toISOString().split('T')[0];
 };
-
-/**
- * Format auto-save timestamp for display
- */
-export const formatAutoSaveTime = (value: Date): string =>
-  new Intl.DateTimeFormat('de-DE', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    timeZone: 'Europe/Berlin', // CET/CEST (UTC+1/UTC+2)
-  }).format(value);

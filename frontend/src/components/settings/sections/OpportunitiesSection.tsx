@@ -11,10 +11,9 @@
  * - Debounced search
  */
 
-import { rowButtonProps } from '../../../utils/a11y';
 import { useState, useEffect, useMemo } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { SectionHeader, primaryActionClass, secondaryActionClass, useIsBubble } from './SectionHeader';
+import { SectionHeader, primaryActionClass, secondaryActionClass } from './SectionHeader';
 import {
   PipelineBoard,
   PipelineEmpty,
@@ -26,19 +25,15 @@ import {
   type ListSort,
   type RowCtx,
 } from './PipelineViews';
-import { PipelineSummaryBar } from '../../opportunities/PipelineSummaryBar';
-import { StatusPill } from '../../opportunities/StatusPill';
 import { opportunityBreakdown } from '../../../utils/counts/countLabels';
-import { DEFAULT_STALE_DAYS, formatMoney, isStale, newOpportunityDefaults, summarize, todayIso } from '../../../utils/opportunity/pipeline';
+import { DEFAULT_STALE_DAYS, isStale, newOpportunityDefaults, summarize, todayIso } from '../../../utils/opportunity/pipeline';
 import {
-  Link as LinkIcon,
   Search,
   Plus,
   // Edit,
   // Trash2,
   Archive,
   ArchiveRestore,
-  ExternalLink,
   FileText,
   X,
   Check,
@@ -46,15 +41,8 @@ import {
   Download,
   CheckSquare,
   Square,
-  ArrowUp,
-  ArrowDown,
   Filter,
   Trash,
-  ChevronDown,
-  ChevronRight,
-  Box,
-  Cloud,
-  SlidersHorizontal,
   Target,
 } from 'lucide-react';
 import {
@@ -71,7 +59,6 @@ import {
   type OpportunityUpdate,
 } from '../../../services/api';
 import type { Account, Note } from '../../../types';
-import { Globe, LayoutGrid, Calendar } from 'lucide-react';
 import UnsavedChangesDialog from '../../common/UnsavedChangesDialog';
 import { useDialogClose, useEscapeClose } from '../../../hooks/useDialogClose';
 import { detectLinkType } from '../../../utils/ui';
@@ -99,9 +86,8 @@ type SortField = ListSort;
 type SortDirection = 'asc' | 'desc';
 
 export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFAULT_STALE_DAYS, initialStaleOnly = false, includePrivate = false, reloadKey = 0 }: OpportunitiesSectionProps) {
-  const bubble = useIsBubble();
   const navigate = useNavigate();
-  // Bubble: board or list, extra filters (all client side; Insights keeps its own filter bar).
+  // Board or list view and extra filters (all client side).
   const [view, setView] = useState<'board' | 'list'>(() => (getString('pipeline-view') === 'list' ? 'list' : 'board'));
   const [kinds, setKinds] = useState<Set<LinkKind>>(new Set());
   const [stageFilter, setStageFilter] = useState('');
@@ -113,8 +99,6 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedAccountIds, setSelectedAccountIds] = useState<number[]>([]);
   const [showArchived, setShowArchived] = useState(false);
-  const [showSalesforce, setShowSalesforce] = useState(true);
-  const [showOtherLinks, setShowOtherLinks] = useState(true);
   const [editingOpportunity, setEditingOpportunity] = useState<Opportunity | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [formData, setFormData] = useState<OpportunityCreate>({
@@ -148,13 +132,6 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
   const [loadingNotes, setLoadingNotes] = useState(false);
   const [noteSearchQuery, setNoteSearchQuery] = useState('');
   const [showAccountPickerInForm, setShowAccountPickerInForm] = useState(false);
-  
-  // Update collapsed state when accounts change
-  useEffect(() => {
-    if (!bubble && accounts.length > 0 && collapsedAccounts.size === 0) {
-      setCollapsedAccounts(new Set(accounts.map(a => a.id)));
-    }
-  }, [accounts]);
   
   // Helper function to mask account names in text
   const maskAccountNameInText = (text: string): JSX.Element => {
@@ -192,22 +169,6 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
     return <>{parts}</>;
   };
 
-  // Link-type detection delegates to the shared helper (utils/ui/linkIcons)
-  // so the classification stays identical across the entire app; this only
-  // maps the shared type to the lucide icon + brand color used by this chip.
-  const getLinkType = (link: string): { type: string; icon: any; color: string } => {
-    switch (detectLinkType(link)) {
-      case 'salesforce': return { type: 'Salesforce', icon: Cloud, color: '#00A1E0' };
-      case 'box': return { type: 'Box', icon: Box, color: '#0061D5' };
-      case 'sharepoint': return { type: 'SharePoint', icon: Cloud, color: '#0078D4' };
-      case 'mural': return { type: 'Mural', icon: LayoutGrid, color: '#6366F1' };
-      case 'monday': return { type: 'monday.com', icon: Calendar, color: '#FF3D57' };
-      case 'sizing': return { type: 'Sizing', icon: SlidersHorizontal, color: '#009D9A' };
-      case 'internal': return { type: 'Internal', icon: Globe, color: '#0F62FE' };
-      default: return { type: 'Link', icon: ExternalLink, color: '#6B7280' };
-    }
-  };
-  
   const toggleAccountCollapse = (accountId: number) => {
     const newCollapsed = new Set(collapsedAccounts);
     if (newCollapsed.has(accountId)) {
@@ -262,7 +223,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
 
   useEffect(() => {
     loadData();
-  }, [debouncedSearch, selectedAccountIds, showArchived, showSalesforce, showOtherLinks, includePrivate, reloadKey]);
+  }, [debouncedSearch, selectedAccountIds, showArchived, includePrivate, reloadKey]);
 
   // Esc (shared stack, #156): the account popup first, then the create/edit panel (asks when it
   // holds unsaved input), and bulk mode.
@@ -308,15 +269,6 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
         filteredOpps = oppsData.filter(opp => selectedAccountIds.includes(opp.account_id));
       }
       
-      // Filter by type (Salesforce vs Other Links)
-      if (!showSalesforce || !showOtherLinks) {
-        filteredOpps = filteredOpps.filter(opp => {
-          if (showSalesforce && !showOtherLinks) return opp.is_salesforce;
-          if (!showSalesforce && showOtherLinks) return !opp.is_salesforce;
-          return true;
-        });
-      }
-      
       setOpportunities(filteredOpps);
       setAccounts(accountsData);
     } catch (error) {
@@ -327,9 +279,8 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
     }
   };
 
-  // Bubble filters: link kind, stage and stale. Stage and stale only concern opportunities, so links drop out.
+  // Filters: link kind, stage and stale. Stage and stale only concern opportunities, so links drop out.
   const filteredOpportunities = useMemo(() => {
-    if (!bubble && !page) return opportunities;
     return opportunities.filter(opp => {
       if (kinds.size > 0 && !kinds.has(kindOf(opp))) return false;
       if (stageFilter || staleOnly) {
@@ -339,7 +290,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
       }
       return true;
     });
-  }, [bubble, page, opportunities, kinds, stageFilter, staleOnly, staleDays]);
+  }, [opportunities, kinds, stageFilter, staleOnly, staleDays]);
 
   // Sorted and filtered opportunities
   const sortedOpportunities = useMemo(() => {
@@ -688,8 +639,8 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
         </div>
       )}
       {!page && <SectionHeader
-        title={`${bubble ? 'Opportunities & pipeline' : 'Opportunities & Links'} (${sortedOpportunities.length})`}
-        description={bubble ? 'Your open deals by stage, plus the links you keep per account.' : 'Salesforce opportunities and external links per account.'}
+        title={`Opportunities & pipeline (${sortedOpportunities.length})`}
+        description="Your open deals by stage, plus the links you keep per account."
         actions={
           <>
             <RouterLink to="/opportunities" className={secondaryActionClass}>
@@ -701,32 +652,26 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
         }
       />}
 
-      {bubble ? (
-        <>
-          {!page && !showArchived && summarize(filteredOpportunities).tracked > 0 && (
-            <PipelineTiles summary={summarize(filteredOpportunities, staleDays)} staleDays={staleDays} />
-          )}
-          <PipelineFilters
-            search={searchTerm}
-            onSearch={setSearchTerm}
-            accountCount={selectedAccountIds.length}
-            onPickAccounts={() => setShowAccountPopup(true)}
-            kinds={kinds}
-            onToggleKind={toggleKind}
-            stage={stageFilter}
-            onStage={setStageFilter}
-            staleOnly={staleOnly}
-            staleLabel={page ? `Not checked for ${staleDays}+ days` : undefined}
-            onStaleOnly={() => setStaleOnly(v => !v)}
-            showArchived={showArchived}
-            onArchived={() => setShowArchived(v => !v)}
-            view={view}
-            onView={changeView}
-          />
-        </>
-      ) : (
-        !page && !showArchived && <PipelineSummaryBar summary={summarize(opportunities, staleDays)} staleDays={staleDays} />
+      {!page && !showArchived && summarize(filteredOpportunities).tracked > 0 && (
+        <PipelineTiles summary={summarize(filteredOpportunities, staleDays)} staleDays={staleDays} />
       )}
+      <PipelineFilters
+        search={searchTerm}
+        onSearch={setSearchTerm}
+        accountCount={selectedAccountIds.length}
+        onPickAccounts={() => setShowAccountPopup(true)}
+        kinds={kinds}
+        onToggleKind={toggleKind}
+        stage={stageFilter}
+        onStage={setStageFilter}
+        staleOnly={staleOnly}
+        staleLabel={page ? `Not checked for ${staleDays}+ days` : undefined}
+        onStaleOnly={() => setStaleOnly(v => !v)}
+        showArchived={showArchived}
+        onArchived={() => setShowArchived(v => !v)}
+        view={view}
+        onView={changeView}
+      />
 
       {/* Bulk Actions Bar */}
       {bulkMode && (
@@ -782,121 +727,6 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
         </div>
       )}
 
-      {/* Filters Bar (Insights; Bubble uses PipelineFilters above) */}
-      {!bubble && <div className="bx-cs-filters bg-surface rounded-lg border border-gray-200 shadow-sm p-3">
-        <div className="grid grid-cols-1 md:grid-cols-[2fr_2fr_3fr_auto_auto] gap-2">
-          {/* Search */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Search</label>
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search title or link..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-2.5 py-2 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-primary transition-all text-sm bg-surface"
-              />
-            </div>
-          </div>
-
-          {/* Account Filter */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
-              Accounts
-            </label>
-            <button
-              onClick={() => setShowAccountPopup(true)}
-              className="w-full px-2.5 py-2 border border-gray-300 rounded hover:border-gray-400 hover:bg-gray-50 transition-all text-left flex items-center justify-between text-sm bg-surface"
-            >
-              <span className="text-gray-700 font-medium">
-                {selectedAccountIds.length === 0 ? 'All Accounts' : `${selectedAccountIds.length} selected`}
-              </span>
-              <Filter className="w-3.5 h-3.5 text-gray-400" />
-            </button>
-          </div>
-
-          {/* Type Filter */}
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Type</label>
-            <div className="bx-cs-seg bx-cs-seg-fill flex gap-1.5">
-              <button
-                onClick={() => setShowSalesforce(!showSalesforce)}
-                className={`flex-1 px-2.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1 ${showSalesforce ? 'is-active' : ''} ${
-                  showSalesforce
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-apple-gray-100 text-apple-gray-600 hover:bg-apple-gray-200'
-                }`}
-              >
-                <Cloud className="w-3.5 h-3.5" />
-                Salesforce
-              </button>
-              <button
-                onClick={() => setShowOtherLinks(!showOtherLinks)}
-                className={`flex-1 px-2.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-1 ${showOtherLinks ? 'is-active' : ''} ${
-                  showOtherLinks
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-apple-gray-100 text-apple-gray-600 hover:bg-apple-gray-200'
-                }`}
-              >
-                <LinkIcon className="w-3.5 h-3.5" />
-                Link
-              </button>
-            </div>
-          </div>
-
-          {/* Show Archived */}
-          <div className="flex items-end">
-            <button
-              onClick={() => setShowArchived(!showArchived)}
-              className={`px-2.5 py-2 rounded-lg transition-all flex items-center justify-center gap-1 text-sm font-semibold ${
-                showArchived
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-apple-gray-100 text-apple-gray-600 hover:bg-apple-gray-200'
-              }`}
-            >
-              <Archive className="w-3.5 h-3.5" />
-              Archived
-            </button>
-          </div>
-          {page && (
-            <div className="flex items-end">
-              <button
-                onClick={() => setStaleOnly(v => !v)}
-                aria-pressed={staleOnly}
-                className={`px-2.5 py-2 rounded-lg transition-all flex items-center justify-center gap-1 text-sm font-semibold ${
-                  staleOnly ? 'bg-primary text-white shadow-sm' : 'bg-apple-gray-100 text-apple-gray-600 hover:bg-apple-gray-200'
-                }`}
-              >
-                Not checked for {staleDays}+ days
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Sorting Controls */}
-        <div className="mt-3 pt-3 border-t border-gray-200">
-          <div className="bx-cs-sort flex items-center gap-1.5">
-            <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mr-1">Sort:</span>
-            {(['title', 'account', 'type', 'notes'] as SortField[]).map((field) => (
-              <button
-                key={field}
-                onClick={() => toggleSort(field)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${sortField === field ? 'is-active' : ''} ${
-                  sortField === field
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-apple-gray-100 text-apple-gray-700 hover:bg-apple-gray-200'
-                }`}
-              >
-                {field.charAt(0).toUpperCase() + field.slice(1)}
-                {sortField === field && (
-                  sortDirection === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>}
 
       {panelClose.confirming && (
         <UnsavedChangesDialog onSaveAndClose={panelClose.saveAndClose} onDiscard={panelClose.discard} onKeepEditing={panelClose.keepEditing} />
@@ -1270,33 +1100,12 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
           <div className="inline-block animate-spin rounded-full h-10 w-10 border-4 border-blue-600 border-t-transparent"></div>
           <p className="mt-4 text-base text-gray-600 font-medium">Loading opportunities...</p>
         </div>
-      ) : sortedOpportunities.length === 0 && bubble ? (
+      ) : sortedOpportunities.length === 0 ? (
         <PipelineEmpty
           filtered={!!(searchTerm || selectedAccountIds.length > 0 || kinds.size > 0 || stageFilter || staleOnly || showArchived)}
           onCreate={() => setIsCreating(true)}
         />
-      ) : sortedOpportunities.length === 0 ? (
-        <div className="bg-surface rounded-xl border-2 border-dashed border-gray-300 p-20 text-center">
-          <div className="inline-flex p-5 bg-gradient-to-br from-blue-50 to-purple-50 rounded-2xl shadow-sm mb-5">
-            <LinkIcon className="w-10 h-10 text-info" />
-          </div>
-          <h3 className="text-2xl font-bold text-gray-900 mb-2">No opportunities found</h3>
-          <p className="text-base text-gray-500 mb-8 max-w-md mx-auto">
-            {searchTerm || selectedAccountIds.length > 0 || (!showSalesforce || !showOtherLinks)
-              ? 'Try adjusting your filters to see more results'
-              : 'Create your first opportunity or link to get started'}
-          </p>
-          {!searchTerm && selectedAccountIds.length === 0 && (
-            <button
-              onClick={() => setIsCreating(true)}
-              className="px-6 py-3 bg-primary text-white rounded-xl hover:bg-primary-hover transition-all shadow-sm hover:shadow inline-flex items-center gap-2 font-semibold"
-            >
-              <Plus className="w-5 h-5" />
-              Create Opportunity
-            </button>
-          )}
-        </div>
-      ) : bubble ? (
+      ) : (
         <>
           {view === 'board' ? (
             <>
@@ -1319,237 +1128,6 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
             />
           )}
         </>
-      ) : (
-        <div className="bx-cs-oplist bg-surface rounded-xl border border-gray-200 shadow-sm">
-          <div className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent" style={{ maxHeight: '600px' }}>
-            {Object.entries(groupedByAccount).map(([accountId, { account, opportunities }]) => {
-              const brand = getAccountBrand(account);
-              const isCollapsed = collapsedAccounts.has(Number(accountId));
-              const accountOpps = opportunities;
-              
-              // Group by type within account
-              const salesforceLinks = accountOpps.filter(o => o.is_salesforce);
-              const otherLinks = accountOpps.filter(o => !o.is_salesforce);
-              
-              return (
-                <div key={accountId} className="border-b border-gray-100 last:border-b-0">
-                  {/* Account Header */}
-                  <button
-                    onClick={() => toggleAccountCollapse(Number(accountId))}
-                    className="bx-cs-acc w-full px-4 py-3 flex items-center gap-3 hover:bg-gray-50 transition-colors"
-                  >
-                    {isCollapsed ? (
-                      <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                    )}
-                    <div
-                      className="p-1.5 rounded-lg flex-shrink-0"
-                      style={{
-                        backgroundColor: brand.bgColor ? `${brand.bgColor}15` : '#f3f4f6'
-                      }}
-                    >
-                      <brand.Icon
-                        className="w-4 h-4"
-                        style={{
-                          color: brand.iconColor || brand.bgColor || '#6b7280'
-                        }}
-                      />
-                    </div>
-                    <div className="flex-1 text-left">
-                      <div className={`font-semibold text-base text-gray-900 ${getAccountNameClass(maskAccountNames)}`}>
-                        {account.name}
-                      </div>
-                      <div className="text-sm text-gray-500">{accountOpps.length} link{accountOpps.length !== 1 ? 's' : ''}</div>
-                    </div>
-                  </button>
-                  
-                  {/* Opportunities List */}
-                  {!isCollapsed && (
-                    <div className="bg-gray-50">
-                      {/* Salesforce Links */}
-                      {salesforceLinks.length > 0 && (
-                        <div className="px-4 py-2">
-                          <div className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2 pl-7">
-                            Salesforce ({salesforceLinks.length})
-                          </div>
-                          <div className="space-y-1">
-                            {salesforceLinks.map(opp => {
-                              const linkType = getLinkType(opp.link);
-                              const isSelected = selectedIds.has(opp.id);
-                              const LinkTypeIcon = linkType.icon;
-                              
-                              return (
-                                <div
-                                  key={opp.id}
-                                  {...rowButtonProps(() => { if (!bulkMode) startEdit(opp); })}
-                                  className={`bx-cs-oprow group flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${
-                                    isSelected ? 'bg-info-light border border-info' : 'bg-surface hover:bg-gray-50 border border-gray-200'
-                                  } ${!bulkMode ? 'cursor-pointer' : ''}`}
-                                >
-                                  {bulkMode && (
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleSelection(opp.id);
-                                      }}
-                                      className="flex-shrink-0"
-                                    >
-                                      {isSelected ? (
-                                        <CheckSquare className="w-3.5 h-3.5 text-info" />
-                                      ) : (
-                                        <Square className="w-3.5 h-3.5 text-gray-300" />
-                                      )}
-                                    </button>
-                                  )}
-                                  <div
-                                    className="p-1 rounded flex-shrink-0"
-                                    style={{ backgroundColor: `${linkType.color}15` }}
-                                  >
-                                    <LinkTypeIcon
-                                      className="w-3 h-3"
-                                      style={{ color: linkType.color }}
-                                    />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <RouterLink
-                                      to={`/opportunities/${opp.id}`}
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="flex items-center gap-2 hover:underline"
-                                    >
-                                      <span className="text-sm font-medium text-gray-900 truncate">
-                                        {maskAccountNameInText(opp.title)}
-                                      </span>
-                                      <StatusPill pipeline={opp} className="flex-shrink-0" />
-                                      {opp.amount != null && (
-                                        <span className="text-xs font-medium text-gray-700 flex-shrink-0">{formatMoney(opp.amount, opp.currency)}</span>
-                                      )}
-                                      {opp.archived && (
-                                        <span className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded font-medium">
-                                          Archived
-                                        </span>
-                                      )}
-                                    </RouterLink>
-                                    <div className="text-xs text-gray-500 truncate">
-                                      {opp.link}
-                                    </div>
-                                  </div>
-                                  <a
-                                    href={opp.link}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    title="Open in Salesforce"
-                                    className="p-1 rounded text-gray-400 hover:text-primary flex-shrink-0"
-                                  >
-                                    <ExternalLink className="w-3.5 h-3.5" />
-                                  </a>
-                                  {opp.notes_count > 0 && (
-                                    <div className="flex items-center gap-1 text-xs text-gray-500 flex-shrink-0" title={`${opp.notes_count} linked item${opp.notes_count !== 1 ? 's' : ''} (notes/activities)`}>
-                                      <FileText className="w-3.5 h-3.5" />
-                                      <span>{opp.notes_count}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                      
-                      {/* Other Links */}
-                      {otherLinks.length > 0 && (
-                        <div className="px-4 py-2">
-                          <div className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2 pl-7">
-                            Other Links ({otherLinks.length})
-                          </div>
-                          <div className="space-y-1">
-                            {otherLinks.map(opp => {
-                              const linkType = getLinkType(opp.link);
-                              const isSelected = selectedIds.has(opp.id);
-                              const LinkTypeIcon = linkType.icon;
-                              
-                              return (
-                                <div
-                                  key={opp.id}
-                                  {...rowButtonProps(() => { if (!bulkMode) startEdit(opp); })}
-                                  className={`bx-cs-oprow group flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${
-                                    isSelected ? 'bg-info-light border border-info' : 'bg-surface hover:bg-gray-50 border border-gray-200'
-                                  } ${!bulkMode ? 'cursor-pointer' : ''}`}
-                                >
-                                  {bulkMode && (
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleSelection(opp.id);
-                                      }}
-                                      className="flex-shrink-0"
-                                    >
-                                      {isSelected ? (
-                                        <CheckSquare className="w-3.5 h-3.5 text-info" />
-                                      ) : (
-                                        <Square className="w-3.5 h-3.5 text-gray-300" />
-                                      )}
-                                    </button>
-                                  )}
-                                  <div
-                                    className="p-1 rounded flex-shrink-0"
-                                    style={{ backgroundColor: `${linkType.color}15` }}
-                                  >
-                                    <LinkTypeIcon
-                                      className="w-3 h-3"
-                                      style={{ color: linkType.color }}
-                                    />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <a
-                                      href={opp.link}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="flex items-center gap-2 hover:underline"
-                                    >
-                                      <span className="text-sm font-medium text-gray-900 truncate">
-                                        {maskAccountNameInText(opp.title)}
-                                      </span>
-                                      <span
-                                        className="px-2 py-1 text-xs rounded font-medium flex-shrink-0"
-                                        style={{
-                                          backgroundColor: `${linkType.color}15`,
-                                          color: linkType.color
-                                        }}
-                                      >
-                                        {linkType.type}
-                                      </span>
-                                      {opp.archived && (
-                                        <span className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded font-medium flex-shrink-0">
-                                          Archived
-                                        </span>
-                                      )}
-                                    </a>
-                                    <div className="text-xs text-gray-500 truncate">
-                                      {opp.link}
-                                    </div>
-                                  </div>
-                                  {opp.notes_count > 0 && (
-                                    <div className="flex items-center gap-1 text-xs text-gray-500 flex-shrink-0" title={`${opp.notes_count} linked item${opp.notes_count !== 1 ? 's' : ''} (notes/activities)`}>
-                                      <FileText className="w-3.5 h-3.5" />
-                                      <span>{opp.notes_count}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
       )}
     </div>
   );

@@ -1,17 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { isDarkMode, pastelAvatar } from '../../../utils/bubbleAvatar';
-
-/** True while <html data-layout="bubble"> is set. Reads the attribute so it also works without a LayoutProvider (tests). */
-export function useIsBubble(): boolean {
-  const read = () => typeof document !== 'undefined' && document.documentElement.dataset.layout === 'bubble';
-  const [bubble, setBubble] = useState(read);
-  useEffect(() => {
-    const obs = new MutationObserver(() => setBubble(read()));
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-layout'] });
-    return () => obs.disconnect();
-  }, []);
-  return bubble;
-}
 
 // Primary call-to-action used in section headers ("New account", "Add prompt", ...).
 export const primaryActionClass =
@@ -32,54 +20,37 @@ interface SectionHeaderProps {
 
 /**
  * Shared title block for every Settings section, so they all read the same.
- * Bubble: 34px display title + subtitle on the left, status pill and actions on the right.
+ * 34px display title + subtitle on the left, status pill and actions on the right.
  * A trailing "(12)" or "(3 / 12)" in a text title becomes the pill.
  */
 export function SectionHeader({ title, description, badge, actions, className = '' }: SectionHeaderProps) {
-  const bubble = useIsBubble();
-  if (bubble) {
-    let heading = title;
-    let pill = badge;
-    if (!badge && typeof title === 'string') {
-      const m = title.match(/^(.*?)\s*\(([^()]+)\)$/);
-      if (m) {
-        heading = m[1];
-        pill = <span className="bx-count">{m[2]}</span>;
-      }
+  let heading = title;
+  let pill = badge;
+  if (!badge && typeof title === 'string') {
+    const m = title.match(/^(.*?)\s*\(([^()]+)\)$/);
+    if (m) {
+      heading = m[1];
+      pill = <span className="bx-count">{m[2]}</span>;
     }
-    return (
-      <div className={`bx-ph ${className}`}>
-        <div className="bx-ph-tx">
-          <h2 className="text-xl font-semibold text-apple-gray-900">{heading}</h2>
-          {description && <p>{description}</p>}
-        </div>
-        {(pill || actions) && (
-          <div className="bx-ph-act">
-            {pill}
-            {actions}
-          </div>
-        )}
-      </div>
-    );
   }
   return (
-    <div className={`flex flex-wrap items-start gap-x-4 gap-y-3 ${className}`}>
-      <div className="min-w-0 flex-1 basis-[20rem]">
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-xl font-semibold text-apple-gray-900">{title}</h2>
-          {badge}
-        </div>
-        {description && <p className="text-sm text-apple-gray-500 mt-1">{description}</p>}
+    <div className={`bx-ph ${className}`}>
+      <div className="bx-ph-tx">
+        <h2 className="text-xl font-semibold text-apple-gray-900">{heading}</h2>
+        {description && <p>{description}</p>}
       </div>
-      {actions && <div className="ml-auto flex items-center gap-2 flex-shrink-0">{actions}</div>}
+      {(pill || actions) && (
+        <div className="bx-ph-act">
+          {pill}
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
 
-/** Round initials avatar (Bubble only): the pastel colour of the name, as everywhere else (same name, same colour). */
+/** Round initials avatar: the pastel colour of the name, as everywhere else (same name, same colour). */
 export function InitialsAvatar({ name }: { name: string; color?: string | null }) {
-  const bubble = useIsBubble();
-  if (!bubble) return null;
   const words = name.trim().split(/\s+/).filter(Boolean);
   const text = ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
   const { background, color } = pastelAvatar(name, isDarkMode());
@@ -90,10 +61,8 @@ export function InitialsAvatar({ name }: { name: string; color?: string | null }
   );
 }
 
-/** Bubble: pastel count tiles above a list. Renders nothing in Insights. */
+/** Pastel count tiles above a list. */
 export function StatTiles({ items }: { items: Array<{ label: string; value: ReactNode; tone?: 'acc' | 'sun' | 'mint' | 'sky' | 'lilac' }> }) {
-  const bubble = useIsBubble();
-  if (!bubble) return null;
   return (
     <div className="bx-tiles">
       {items.map((it) => (
@@ -106,15 +75,14 @@ export function StatTiles({ items }: { items: Array<{ label: string; value: Reac
   );
 }
 
-/** Shows the first `limit` chips and a "+N" chip that expands the rest (Bubble); everything in Insights. */
+/** Shows the first `limit` chips and a "+N" chip that expands the rest. */
 export function ExpandableChips({ items, limit = 6 }: { items: ReactNode[]; limit?: number }) {
-  const bubble = useIsBubble();
   const [open, setOpen] = useState(false);
-  if (!bubble || open || items.length <= limit + 1) {
+  if (open || items.length <= limit + 1) {
     return (
       <>
         {items}
-        {bubble && open && items.length > limit + 1 && (
+        {open && items.length > limit + 1 && (
           <button type="button" className="bx-more" onClick={() => setOpen(false)}>Show less</button>
         )}
       </>
@@ -128,20 +96,16 @@ export function ExpandableChips({ items, limit = 6 }: { items: ReactNode[]; limi
   );
 }
 
-/** Bubble edit sheets: the title ("Edit BLUEFIELD ENERGY"). Renders nothing in Insights. */
+/** Edit sheets: the title ("Edit BLUEFIELD ENERGY"). */
 export function SheetTitle({ children }: { children: ReactNode }) {
-  const bubble = useIsBubble();
-  if (!bubble) return null;
   return <h3 className="bx-sheet-title">{children}</h3>;
 }
 
 /**
- * Bubble edit sheets: archive (reversible, primary) and delete permanently (red) at the bottom.
- * Without `onArchive` only the delete block shows. Renders nothing in Insights.
+ * Edit sheets: archive (reversible, primary) and delete permanently (red) at the bottom.
+ * Without `onArchive` only the delete block shows.
  */
 export function DangerZone({ what, onDelete, onArchive }: { what: string; onDelete: () => void; onArchive?: () => void }) {
-  const bubble = useIsBubble();
-  if (!bubble) return null;
   return (
     <>
       {onArchive && (

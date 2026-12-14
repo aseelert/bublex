@@ -9,7 +9,7 @@ This page lists the most common problems and how to fix them. Because everything
 
 ## A "Something went wrong" screen appears
 
-If a part of the screen fails to draw, Bublex shows an error screen instead of a blank page. Your saved notes are not affected. Use **Try again**, or **Reload**, or **Start page**. Moving to another page in the top bar also clears it. To report the problem, click **Copy details** and paste the text into an issue: it contains the error message, the page, the app version and a technical trace, but no note content.
+If a part of the screen fails to draw, Bublex shows an error screen instead of a blank page. Your saved notes are not affected. Use **Try again**, or **Reload**, or **Start page**. Moving to another page in the dock also clears it. To report the problem, click **Copy details** and paste the text into an issue: it contains the error message, the page, the app version and a technical trace, but no note content.
 
 ## The Mac app window stays grey
 

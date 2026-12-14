@@ -240,7 +240,6 @@ html[data-layout="bubble"] .bx-lx-edit{grid-template-columns:1fr}
 html[data-layout="bubble"] .bx-lx-tiles{grid-template-columns:repeat(3,1fr)}
 }
 
-
 /* Add contacts sheet: tabs, and a tick list of the account's customer contacts */
 html[data-layout="bubble"] .bx-lx-tabs{display:flex;gap:2px;padding:3px;border-radius:19px;background:var(--bx-soft)}
 html[data-layout="bubble"] .bx-lx-tabs button{flex:1;height:32px;border:0;border-radius:16px;background:transparent;font:600 13px var(--bx-text);color:var(--bx-ink2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}

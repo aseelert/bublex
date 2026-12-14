@@ -6,7 +6,6 @@ import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
 import { setFeatureFlag } from '../../../services/api';
 import { ImportPanel, useAccountExportEnabled } from '../../account-export';
 import { SectionHeader } from './SectionHeader';
-import { useLayoutContext } from '../../../contexts/LayoutContext';
 import BxSelect from '../../common/BxSelect';
 import { CsvImportWizardCard, ExportDataCard, MergeDuplicatesCard } from './DataToolsCards';
 
@@ -20,7 +19,6 @@ interface ImportExportSectionProps {
  * the export. Holds the hint while the feature flag account_export_import is off.
  */
 export function ImportExportSection({ accounts, onOpenAdmin }: ImportExportSectionProps) {
-  const bubble = useLayoutContext().layout === 'bubble';
   const enabled = useAccountExportEnabled();
   const [exportAccountId, setExportAccountId] = useState<number | ''>('');
   const linkedInEnabled = useFeatureFlags()('linkedin_outreach');
@@ -39,11 +37,11 @@ export function ImportExportSection({ accounts, onOpenAdmin }: ImportExportSecti
   };
 
   return (
-    <div className={`space-y-6 ${bubble ? 'bz-impexp' : ''}`}>
+    <div className="space-y-6 bz-impexp">
       <SectionHeader
         title="Import / Export"
         description="Hand over one account as a file, or bring such a file in. The file holds only that account."
-        badge={bubble && enabled !== null ? <span className={`bz-status ${enabled ? '' : 'bz-status-off'}`}>● Account export {enabled ? 'on' : 'off'}</span> : undefined}
+        badge={enabled !== null ? <span className={`bz-status ${enabled ? '' : 'bz-status-off'}`}>● Account export {enabled ? 'on' : 'off'}</span> : undefined}
       />
 
       <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5 bz-card">

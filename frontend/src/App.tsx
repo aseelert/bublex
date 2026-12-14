@@ -15,7 +15,7 @@
  *   /activity         - ActivityDashboard: Recent activity across accounts
  *   /today            - TodayPage: overdue, due soon, stale accounts and opportunities, index problems
  *   /cleanup          - CleanupPage: things to tidy, with a one-click fix per row
- *   /home             - BubbleHome: the day at a glance (Bubble layout's Home board; works in every layout)
+ *   /home             - BubbleHome: the day at a glance (the Home board)
  *   /search           - SearchView: Semantic and fulltext search
  *   /settings         - SettingsPage: AI settings, Ollama configuration
  * 

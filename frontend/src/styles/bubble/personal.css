@@ -10,7 +10,6 @@
 .personal-switch small{display:block;font-size:12px;color:var(--color-text-secondary);margin-top:2px}
 .today-title.private-row-title,.notif-item h4.private-row-title{display:flex;align-items:center;gap:6px}
 
-
 /* "Include private": one small toggle everywhere (lock, label, switch), no pill; sized like the toolbar text
    and the other switches (owner's rule 04.12.2026: it must not look bigger than its neighbours) */
 .incl-private{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 2px;border:0;border-radius:8px;background:transparent;

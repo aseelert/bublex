@@ -1,5 +1,5 @@
 /* Merge notes: selection mode in the notes list, floating action bar, merge sheet.
-   Base rules use --color-* tokens (Insights and Bubble, light and dark); Bubble rounds with --bx-*. */
+   Base rules use --color-* tokens (light and dark); Bubble rounds with --bx-*. */
 
 /* ---- Select mode in the list ---- */
 .nm-pick{position:relative;cursor:pointer;padding-left:30px}

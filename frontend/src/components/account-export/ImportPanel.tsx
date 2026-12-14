@@ -91,7 +91,7 @@ function MatchTable({
           </tbody>
         </table>
       </div>
-      <ShowMore paged={paged} noun="more" />
+      <ShowMore paged={paged} />
     </div>
   );
 }

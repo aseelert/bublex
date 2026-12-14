@@ -9,7 +9,7 @@ Settings is organised and where each section is explained.
 
 ## How Settings is organised
 
-Open **Settings** from the dock (or the top bar in the Insights layout). The navigation on the left groups the
+Open **Settings** from the dock. The navigation on the left groups the
 sections by what you do with them:
 
 - **Workspace** – appearance, statistics, products.
@@ -45,7 +45,7 @@ assistant create everything through [MCP](../features/mcp-service.md).
 
 | Group | Section | What you do there | Page |
 | --- | --- | --- | --- |
-| Workspace | Appearance | Layout (Bubble or Insights), light, dark or system per layout, privacy switches | [Home and workspace](../features/workspace-layouts.md) |
+| Workspace | Appearance | Light, dark or system | [Home and workspace](../features/workspace-layouts.md) |
 | Workspace | Statistics | Notes, activities and usage at a glance | [Statistics](../features/statistics.md) |
 | Your accounts | Clusters | Group accounts by region, industry or segment | [Accounts and clusters](accounts-clusters.md) |
 | Your accounts | Accounts | Create accounts, icon and colour, team, personal accounts | [Accounts and clusters](accounts-clusters.md) |

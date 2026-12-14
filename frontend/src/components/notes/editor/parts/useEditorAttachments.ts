@@ -11,7 +11,7 @@ type EditorLogic = ReturnType<typeof useNoteEditorLogic>;
 export function useEditorAttachments(note: Note | null | undefined, logic: EditorLogic) {
   // ---- Attachments (files) in the editor ----
   // Works once the note has an id (existing note, or after the first save sets
-  // autoSavedNoteId). Mirrors the Insights rail uploader.
+  // autoSavedNoteId).
   const attachNoteId = note?.id ?? logic.autoSavedNoteId;
   // latest note text for async callbacks (a recording can finish long after it started)
   const contentRef = useRef(logic.content);
@@ -71,7 +71,7 @@ export function useEditorAttachments(note: Note | null | undefined, logic: Edito
     }
   };
 
-  // Let the Insights rail (a separate component) refresh its attachments list
+  // Let the context tiles (a separate component) refresh its attachments list
   // immediately when the editor changes attachments — no manual refresh needed.
   const notifyAttachmentsChanged = () => {
     if (attachNoteId) {

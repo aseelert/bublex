@@ -45,7 +45,7 @@ interface Props {
   linkedInEnabled: boolean;
   goalsEnabled?: boolean;
   wikiEnabled: boolean;
-  /** The tools that open popups: AI activity chip, filters, layout + light/dark, notifications. */
+  /** The tools that open popups: AI activity chip, filters, notifications, light/dark. */
   tools: ReactNode;
   versionLabel?: string;
   versionTitle?: string;

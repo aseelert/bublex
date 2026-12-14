@@ -1,5 +1,5 @@
 /* Week in review card (components/week-review/WeekReviewCard.tsx), top of the Manager report.
-   Works in every layout (Insights falls back to the --color-* tokens); Bubble uses the --bx-* tokens.
+   Base rules use the --color-* tokens; Bubble uses the --bx-* tokens.
    Series colours are the colour-blind-safe Okabe-Ito set; every segment is also named with its value in the list. */
 .wr-card{--wr-c1:#0072B2;--wr-c2:#E69F00;--wr-c3:#009E73;--wr-c4:#CC79A7;--wr-c5:#56B4E9;--wr-c6:#D55E00;--wr-other:#8A8F98;
   --wr-bg:var(--bx-card,var(--color-bg-primary,#fff));--wr-soft:var(--bx-soft,var(--color-bg-secondary,#f3f4f6));

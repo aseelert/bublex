@@ -9,7 +9,7 @@ Activities are the things you or the customer still have to do: send a proposal,
 
 ### Find what needs you
 
-1. Open **Activities** in the dock (or the top bar in the Insights layout).
+1. Open **Activities** in the dock.
 2. The row of summary bubbles at the top shows **Overdue**, **Due this week**, **Open**, **In progress** and **Completed**. Click one to filter to it; click it again to clear the filter. The numbers follow your other filters.
 3. Click an activity to open it. It opens in **read mode** first (also right after you create or save one). The linked notes are listed there; click one to open it. Press **Edit** to change the title, text, contacts or linked notes.
 
@@ -33,7 +33,7 @@ Switch between the two views in the header.
 === "List"
     One row per activity: a status circle (click to move it to the next status), the title, a short description, the due date in plain words (*Today*, *Tomorrow*, *5 days overdue*), the account and the linked notes. The owners are always shown on the right, or an amber **Unassigned** marker.
 
-    **Group** the list by *Due date* (Overdue, Today, This week, Later, No due date, Done), *Status*, *Owner* or *Account*. With *Account* every account is its own stack, the one with the most open work first, open and in-progress activities on top and completed ones at the end of the stack. Each group can be folded; *Done* starts folded so open work is on top. In the Bubble layout every date group sits in its own coloured panel, and the AI, calendar, archive and delete buttons of a card appear when you point at it.
+    **Group** the list by *Due date* (Overdue, Today, This week, Later, No due date, Done), *Status*, *Owner* or *Account*. With *Account* every account is its own stack, the one with the most open work first, open and in-progress activities on top and completed ones at the end of the stack. Each group can be folded; *Done* starts folded so open work is on top. Every date group sits in its own coloured panel, and the AI, calendar, archive and delete buttons of a card appear when you point at it.
 
     With **Group = None** and **Sort = My order** you can drag rows into your own order. The order is saved.
 
@@ -119,7 +119,7 @@ Old completed activities can also be archived for you. That is set in [Settings 
 
 ### Let the AI draft a follow-up
 
-On a note, the **Activity** button on the AI summary (a list-plus icon in the Insights layout) asks the model for a follow-up activity and opens it as a **draft**. Nothing is saved until you press **Save**. The draft has:
+On a note, the **Activity** button on the AI summary asks the model for a follow-up activity and opens it as a **draft**. Nothing is saved until you press **Save**. The draft has:
 
 - a title and description in the language of the note,
 - a due date the note names or implies (otherwise the note date if it is in the future, otherwise the usual default),

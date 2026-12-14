@@ -132,7 +132,7 @@ html[data-layout="bubble"] .st-route-main{max-width:none;margin:0;padding:12px 2
 html[data-layout="bubble"] .st-route-main .st-page{padding:16px 0 30px}
 .st-page{min-width:0}
 
-/* ---- manager report: three columns (filters | document | chat). Not scoped to Bubble: Insights shows the same page ---- */
+/* ---- manager report: three columns (filters | document | chat). Not scoped to Bubble ---- */
 html:root .mr-right{flex:none;width:340px}
 html:root .mr-doc{flex:1;min-width:0;height:100%;overflow:auto;background:var(--bx-card);border-radius:var(--bx-r);box-shadow:var(--bx-sh);padding:24px 34px 30px}
 html:root .mr-doc-top{display:flex;align-items:center;gap:6px;margin-bottom:10px}

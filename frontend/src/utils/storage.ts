@@ -31,7 +31,7 @@ interface KeyDef {
   version: number;
   /** Per-device view preference (order, collapsed, filters): cleared by resetStaleView(). */
   view?: boolean;
-  /** The registered name is a prefix; the full key is prefix + suffix (per account, per layout). */
+  /** The registered name is a prefix; the full key is prefix + suffix (for example per account). */
   prefix?: boolean;
   /** Older versions had their own marker; returns the version it implies (null = none). */
   legacyVersion?: (ctx: MigrateContext) => number | null;
@@ -82,18 +82,21 @@ export const REGISTRY = {
   'bublex.dependencyViewer.view': view,
   // Layout and appearance
   'app-layout': {
-    version: 2,
+    version: 3,
     view: true,
-    // Bubble replaced Bento: a saved Bento choice (and its light/dark setting) moves over.
+    // Bubble is the only layout. v1/v2 stored the chosen layout ('insights', 'bubble', or the even older
+    // 'bento'); the appearance of the layout the user worked in moves to Bubble once, then the key is dropped.
     migrate: (old, _from, ctx) => {
-      if (old !== 'bento') return old;
-      const oldMode = ctx.read('app-mode-bento');
-      if (oldMode && !ctx.read('app-mode-bubble')) ctx.write('app-mode-bubble', oldMode);
-      return 'bubble';
+      if (old === 'insights' || old === 'bento') {
+        const oldMode = ctx.read(`app-mode-${old}`);
+        // Insights was the active layout, so its look wins; a Bento look only fills an empty Bubble setting.
+        if (oldMode && (old === 'insights' || !ctx.read('app-mode-bubble'))) ctx.write('app-mode-bubble', oldMode);
+      }
+      ['app-mode-insights', 'app-mode-bento', 'app-chrome-insights', 'app-chrome-bubble'].forEach((k) => ctx.write(k, null));
+      return null;
     },
   } as KeyDef,
   'app-mode-': { version: 1, view: true, prefix: true } as KeyDef,
-  'app-chrome-': { version: 1, view: true, prefix: true } as KeyDef,
   bentoSideCollapsed: view,
   bxAccountPanelSection: view,
   bentoClosedTiles: view,
@@ -345,7 +348,7 @@ export function runStorageMigrations(): void {
 }
 
 /**
- * Forget this device's view preferences (orders, collapsed state, filters, layout choice) so the app
+ * Forget this device's view preferences (orders, collapsed state, filters, appearance) so the app
  * opens with its defaults. Data kept on the device (assistant chats, drafts, visits) stays.
  * Returns the keys that were removed.
  */

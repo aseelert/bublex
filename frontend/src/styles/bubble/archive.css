@@ -1,5 +1,5 @@
 /* Archive and restore: undo toast, account lifecycle dialog, Settings -> Archive page, "archived" pills.
-   Base rules use the --color-* tokens (work in Insights and Bubble, light and dark); the Bubble block
+   Base rules use the --color-* tokens (light and dark); the Bubble block
    rounds things the Bubble way with the --bx-* pastel tokens. */
 
 /* ---- Undo toast ---- */

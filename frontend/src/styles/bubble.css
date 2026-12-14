@@ -102,10 +102,6 @@ html[data-layout="bubble"] [data-notes-list] .note-card.is-selected .note-card-h
 .bx-region h1,.bx-region h2,.bx-region h3,.bx-region h4{font-family:var(--bx-display)}
 .bx-accountpage{flex:1;min-height:0;overflow:auto;display:block}
 .bx-empty{flex:1;display:grid;place-content:center;justify-items:center;gap:14px;color:var(--bx-mute);font-weight:600;background:var(--bx-card);border-radius:var(--bx-r);box-shadow:var(--bx-sh)}
-html[data-layout="bubble"] .bento-stage-top{margin:0 0 10px;padding:0 4px}
-html[data-layout="bubble"] .bento-crumb{font-family:var(--bx-text);font-size:12.5px;font-weight:600;color:var(--bx-mute)}
-html[data-layout="bubble"] .bento-crumb b{color:var(--bx-ink)}
-html[data-layout="bubble"] .bento-side-arrow{width:34px;height:34px;border-radius:50%;border:0;background:var(--bx-card);box-shadow:var(--bx-sh);color:var(--bx-ink2)}
 
 /* note + tile column */
 html[data-layout="bubble"] .bento-cols{flex:1;min-height:0;height:auto;display:flex;gap:12px}
@@ -154,7 +150,7 @@ html[data-layout="bubble"] .bento-ai-item:hover,html[data-layout="bubble"] .bent
 html[data-layout="bubble"] .bento-link{color:inherit}
 html[data-layout="bubble"] .bento-link-t{font-size:13px;font-weight:600}
 html[data-layout="bubble"] .bento-ai-title{font-size:13px;font-weight:600;color:inherit}
-html[data-layout="bubble"] .bento-due,html[data-layout="bubble"] .bento-pmeta,html[data-layout="bubble"] .bento-att-nm{font-family:var(--bx-text)}
+html[data-layout="bubble"] .bento-due,html[data-layout="bubble"] .bento-att-nm{font-family:var(--bx-text)}
 html[data-layout="bubble"] .bento-ltype{font-family:var(--bx-text);background:rgba(255,255,255,.7);color:inherit;text-transform:none;letter-spacing:0;font-size:10.5px}
 html[data-layout="bubble"] .bento-stat{text-transform:none;letter-spacing:0;font-size:10.5px}
 html[data-layout="bubble"] .bento-ck{border-color:rgba(74,54,8,.35);border-radius:50%}
@@ -166,7 +162,6 @@ html[data-layout="bubble"] .bento-tag{background:rgba(255,255,255,.8);color:var(
 html[data-layout="bubble"] .bento-tag::before{font-family:var(--bx-text)}
 html[data-layout="bubble"] .bento-att{border:0;border-radius:12px;background:rgba(255,255,255,.75)}
 html[data-layout="bubble"] .bento-att-ph{background:rgba(255,255,255,.6);border-radius:12px 12px 0 0;color:var(--bx-mint-ink)}
-html[data-layout="bubble"] .bento-pfill{background:#2E9E6A}
 
 /* AI summary: a speech bubble */
 html[data-layout="bubble"] .bento-tile.t-ai{background:var(--bx-ink);border-radius:22px 22px 22px 6px;color:#EDEBFF;box-shadow:0 10px 26px -12px rgba(23,22,42,.5)}
@@ -262,7 +257,7 @@ html[data-layout="bubble"] svg.animate-spin > *{display:none}
 @media (prefers-reduced-motion:reduce){html[data-layout="bubble"] svg.animate-spin{animation:ai-dot-pulse 1.4s ease-in-out infinite !important}}
 
 /* ---------------------------------------------------------------- Home board (/home) */
-:root{ /* palette defaults so /home also reads well in the Insights layout */
+:root{ /* Bubble palette defaults (also outside the html[data-layout] scope, for portaled popups) */
   --bx-bg:#EFEEF4; --bx-card:#FFFFFF; --bx-soft:#F7F6FA; --bx-ink:#17162A; --bx-ink2:#4B4A63; --bx-mute:#8A89A0; --bx-faint:#BAB9CC; --bx-line:#E6E4EF;
   --bx-acc:#4F46E5; --bx-acc2:#EEEDFD; --bx-acc-ink:#3730A3; --bx-alert:#E5484D;
   --bx-mint:#DDF3E8; --bx-mint-ink:#1F7A4D; --bx-butter:#FBF0C9; --bx-butter-ink:#8A6512; --bx-sky:#DDEBFB; --bx-sky-ink:#245A9E;
@@ -270,15 +265,9 @@ html[data-layout="bubble"] svg.animate-spin > *{display:none}
   --bx-r:18px; --bx-sh:0 1px 2px rgba(23,22,42,.05),0 4px 14px rgba(23,22,42,.05);
   --bx-text:"Figtree",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; --bx-display:"Gabarito",var(--bx-text);
 }
-:root[data-mode="dark"]:not([data-layout="bubble"]){ /* the same palette in dark mode (Insights dark showed a light Home) */
-  --bx-bg:#121119; --bx-card:#1C1B27; --bx-soft:#242333; --bx-ink:#ECEBF7; --bx-ink2:#BDBBD3; --bx-mute:#8C8AA6; --bx-faint:#5C5A75; --bx-line:#2E2C40;
-  --bx-acc:#8C86FF; --bx-acc2:#2A2850; --bx-acc-ink:#C9C6FF;
-  --bx-mint:#183528; --bx-mint-ink:#7FD8AA; --bx-butter:#352C14; --bx-butter-ink:#F1CF73; --bx-sky:#172C45; --bx-sky-ink:#8CBEF5;
-  --bx-lilac:#2A2245; --bx-lilac-ink:#C3B0FA; --bx-peach:#3A2119; --bx-peach-ink:#F4A68C;
-  --bx-sh:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
-}
+
 .bx-home{background:var(--bx-bg);color:var(--bx-ink);font-family:var(--bx-text);padding:0 20px 40px 8px}
-html:not([data-layout="bubble"]) .bx-home{padding-left:20px}
+
 .bx-home-head{display:flex;align-items:flex-end;gap:12px;padding:26px 8px 18px;flex-wrap:wrap}
 .bx-home-head h1{font:600 34px/1.05 var(--bx-display);letter-spacing:-.03em;margin:0;color:var(--bx-ink)}
 .bx-home-date{margin:0 0 6px;color:var(--bx-mute);font-weight:600;font-size:14px}

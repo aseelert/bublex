@@ -13,7 +13,6 @@ import type { Account } from '../../types';
 import { flattenGroups, shouldVirtualize } from '../../utils/layout/listWindow';
 import VirtualAccountList from './VirtualAccountList';
 import { pastelAvatar, isDarkMode } from '../../utils/bubbleAvatar';
-import { useLayoutContext } from '../../contexts/LayoutContext';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { useNotifications } from '../../hooks/useNotifications';
 import { staleOpportunityCount } from '../../utils/opportunity/accountStale';
@@ -22,11 +21,11 @@ import { DEFAULT_STALE_DAYS } from '../../utils/opportunity/pipeline';
 import { getString, setString } from '../../utils/storage';
 
 // Fixed row heights (px) of the windowed variant; they match the plain markup.
-const HEADER_HEIGHT = 40;
-const ACCOUNT_ROW_HEIGHT = 56;
-// Bubble: a 10px gap + 34px header, rows of 50px (the last one of a cluster is 56px: it closes the card)
+// Expanded list: a 10px gap + 34px header, rows of 50px (the last one of a cluster is 56px: it closes the card)
 const BX_HEADER_HEIGHT = 44;
 const BX_ROW_HEIGHT = 50;
+// Collapsed icon rail
+const HEADER_HEIGHT = 40;
 const RAIL_ROW_HEIGHT = 46;
 
 interface AccountsSidebarProps {
@@ -85,7 +84,6 @@ function AccountsSidebar({
     setString('sidebarCollapsed', String(sidebarCollapsed));
   }, [sidebarCollapsed]);
 
-  const { layout } = useLayoutContext();
   // Stale threshold: same source as the dock badge (Today feed), else 14 days
   const todayEnabled = useFeatureFlags()('today_digest');
   const { feed: todayFeed } = useNotifications(todayEnabled);
@@ -342,86 +340,13 @@ function AccountsSidebar({
     );
   };
 
-  const renderAccountCard = (account: Account, fixedHeight: boolean) => {
-    if (layout === 'bubble') return renderBubbleRow(account, lastInGroup.has(account.id));
-    const brand = getAccountBrand(account);
-    const Icon = brand.Icon;
-    const isSelected = account.id === selectedAccountId;
-    const openCount = account.open_action_items_count ?? 0;
+  const renderAccountCard = (account: Account) => renderBubbleRow(account, lastInGroup.has(account.id));
 
-    return (
-      <div
-        key={account.id}
-        className={`px-3 py-1.5 mx-3 my-0.5 rounded-lg cursor-pointer transition-all ${
-          isSelected ? 'shadow-sm' : 'hover:bg-apple-gray-50'
-        } ${fixedHeight ? 'h-[52px] overflow-hidden' : ''}`}
-        style={isSelected ? { backgroundColor: getTransparentBg(account) } : undefined}
-        {...rowButtonProps(() => onAccountSelect(account))}
-      >
-        <div className="flex items-start gap-3">
-          <div
-            className="relative p-2 rounded-lg flex-shrink-0"
-            style={{ backgroundColor: brand.bgColor ? `${brand.bgColor}20` : undefined }}
-          >
-            <Icon
-              className={`w-5 h-5 ${brand.text}`}
-              style={{ color: brand.iconColor || brand.bgColor || undefined }}
-            />
-            {/* Open activities badge on the icon's top-right corner (only when there are some) */}
-            {openCount > 0 && (
-              <span title={`${openCount} open activities`} className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 text-[10px] font-bold bg-error text-white rounded-full flex items-center justify-center shadow-sm">
-                {openCount > 99 ? '99+' : openCount}
-              </span>
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div
-              className={`text-sm font-medium truncate ${
-                filters.maskNames ? 'blur-sm select-none' : ''
-              } text-apple-gray-900`}
-            >
-              {account.name}{account.is_personal && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Personal account</span></>}
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-
-              {(account.notes_count ?? 0) > 0 && (
-                <span className="text-xs text-apple-gray-600">
-                  {account.notes_count} notes
-                </span>
-              )}
-              {orderDateLabel(account) && (
-                <span className="text-xs text-apple-gray-500">
-                  {orderDateLabel(account)}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const renderRegionHeader = (region: string, count: number, collapsed: boolean, fixedHeight: boolean) => layout === 'bubble' ? (
+  const renderRegionHeader = (region: string, count: number, collapsed: boolean) => (
     <div className={`bx-chead${collapsed ? ' is-folded' : ''}`} {...rowButtonProps(() => toggleRegion(region))} aria-expanded={!collapsed} title={collapsed ? 'Expand' : 'Fold'}>
       <span>{region}{region === PERSONAL_GROUP && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Private space</span></>}</span>
       {collapsed ? <ChevronRight /> : <ChevronDown />}
       <span className="n">{count}</span>
-    </div>
-  ) : (
-    <div
-      className={`sticky top-0 bg-apple-gray-50 px-4 py-2.5 flex items-center justify-between cursor-pointer hover:bg-apple-gray-100 transition-colors z-10 ${fixedHeight ? 'h-10' : ''}`}
-      {...rowButtonProps(() => toggleRegion(region))}
-      aria-expanded={!collapsed}
-    >
-      <div className="flex items-center gap-2">
-        {collapsed ? (
-          <ChevronRight className="w-4 h-4 text-apple-gray-600" />
-        ) : (
-          <ChevronDown className="w-4 h-4 text-apple-gray-600" />
-        )}
-        <span className="text-sm font-semibold text-apple-gray-700">{region}{region === PERSONAL_GROUP && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Private space</span></>}</span>
-      </div>
-      <span className="text-sm text-apple-gray-500">{count}</span>
     </div>
   );
 
@@ -431,8 +356,8 @@ function AccountsSidebar({
   const lastInGroup = new Set<number>(sortedGroups.flatMap(([, accs]) => (accs.length ? [accs[accs.length - 1].id] : [])));
   const flatRows = virtualize ? flattenGroups(sortedGroups, collapsedRegions, (account: Account) => account.id) : [];
   const renderVirtualHeader = (row: { group: string; count: number; collapsed: boolean }) =>
-    renderRegionHeader(row.group, row.count, row.collapsed, true);
-  const renderVirtualCard = (account: Account) => renderAccountCard(account, true);
+    renderRegionHeader(row.group, row.count, row.collapsed);
+  const renderVirtualCard = (account: Account) => renderAccountCard(account);
 
   if (loading) {
     return (
@@ -501,7 +426,7 @@ function AccountsSidebar({
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-apple-gray-400" />
             <input
               type="text"
-              placeholder={layout === 'bubble' ? 'Accounts' : 'Search accounts...'}
+              placeholder="Accounts"
               className="w-full pl-8 pr-2 py-1.5 text-xs border border-apple-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
               value={filters.search}
               onChange={(e) => onFiltersChange({ ...filters, search: e.target.value })}
@@ -519,15 +444,15 @@ function AccountsSidebar({
 
         {/* Grouping (clusters or one flat list) + order menu */}
         <div className="bx-sortrow" onMouseDown={(e) => e.stopPropagation()}>
-          <div role="group" aria-label="Group accounts" className={layout === 'bubble' ? 'bx-seg' : 'flex flex-1 rounded border border-apple-gray-200 overflow-hidden text-[11px] font-medium'}>
+          <div role="group" aria-label="Group accounts" className="bx-seg">
             {([['clusters', 'Clusters'], ['none', 'Flat']] as [AccountGroupMode, string][]).map(([k, l]) => (
               <button key={k} type="button" aria-pressed={accountSort.group === k}
-                className={layout === 'bubble' ? (accountSort.group === k ? 'on' : '') : `flex-1 py-1.5 ${accountSort.group === k ? 'bg-apple-blue-50 text-apple-blue-700' : 'text-apple-gray-600 hover:bg-apple-gray-50'}`}
+                className={accountSort.group === k ? 'on' : ''}
                 title={k === 'clusters' ? 'Group accounts by cluster' : 'One flat list for all accounts, without clusters'} onClick={() => setGroupMode(k)}>{l}</button>
             ))}
           </div>
           <div className="bx-ordermenu">
-            <button type="button" className={layout === 'bubble' ? 'bx-ordbtn' : 'flex items-center gap-1 px-2 py-1.5 rounded border border-apple-gray-200 text-[11px] text-apple-gray-700 hover:bg-apple-gray-50'}
+            <button type="button" className="bx-ordbtn"
               aria-haspopup="menu" aria-expanded={orderMenuOpen} title={`Order: ${ACCOUNT_ORDER_LABELS[accountSort.order]}`}
               onClick={() => setOrderMenuOpen((o) => !o)}>
               <ArrowDownUp className="w-3.5 h-3.5" /><ChevronDown className="w-3 h-3" />
@@ -550,8 +475,8 @@ function AccountsSidebar({
         <div className="flex-1 min-h-0 flex flex-col">
           <VirtualAccountList
             rows={flatRows}
-            headerHeight={layout === 'bubble' ? BX_HEADER_HEIGHT : HEADER_HEIGHT}
-            itemHeight={layout === 'bubble' ? BX_ROW_HEIGHT : ACCOUNT_ROW_HEIGHT}
+            headerHeight={BX_HEADER_HEIGHT}
+            itemHeight={BX_ROW_HEIGHT}
             renderHeader={renderVirtualHeader}
             renderItem={renderVirtualCard}
           />
@@ -563,12 +488,12 @@ function AccountsSidebar({
             return (
               <div key={region}>
                 {/* Region Header */}
-                {renderRegionHeader(region, regionAccounts.length, isCollapsed, false)}
+                {renderRegionHeader(region, regionAccounts.length, isCollapsed)}
 
                 {/* Region Accounts */}
                 {!isCollapsed && (
                   <div className="pb-1">
-                    {regionAccounts.map((account) => renderAccountCard(account, false))}
+                    {regionAccounts.map((account) => renderAccountCard(account))}
                   </div>
                 )}
               </div>

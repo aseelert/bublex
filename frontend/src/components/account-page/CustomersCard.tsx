@@ -58,7 +58,7 @@ export default function CustomersCard({ account, allCustomers, onAccountChange, 
     const q = query.trim().toLowerCase();
     return q ? contacts.filter((c) => `${c.name} ${c.title ?? ''} ${c.email ?? ''} ${c.phone ?? ''}`.toLowerCase().includes(q)) : contacts;
   }, [contacts, query]);
-  const paged = usePaged(filtered, firstPage(10), 20, query);
+  const paged = usePaged(filtered, firstPage(), 20, query);
 
   const setContacts = async (ids: number[]) => {
     const updated = await updateAccount(account.id, { assigned_customer_ids: ids });
@@ -211,7 +211,7 @@ export default function CustomersCard({ account, allCustomers, onAccountChange, 
       {contacts.length > SEARCH_FROM && <SearchField value={query} onChange={setQuery} placeholder={`Search ${contacts.length} contacts…`} className="mb-3" />}
 
       {contacts.length === 0 ? (
-        <EmptyState icon={<Contact className="w-8 h-8" />} text="No customer contacts yet" hint="Add the people you work with on the customer side." />
+        <EmptyState text="No customer contacts yet" hint="Add the people you work with on the customer side." />
       ) : filtered.length === 0 ? (
         <p className="py-6 text-center text-sm text-apple-gray-500">No contact matches “{query}”.</p>
       ) : (
@@ -270,7 +270,7 @@ export default function CustomersCard({ account, allCustomers, onAccountChange, 
               )
             )}
           </ul>
-          <ShowMore paged={paged} noun="more contacts" />
+          <ShowMore paged={paged} />
         </>
       )}
 

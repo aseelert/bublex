@@ -1,4 +1,4 @@
-import { pastelAvatar, isBubbleLayout, isDarkMode } from '../../utils/bubbleAvatar';
+import { pastelAvatar, isDarkMode } from '../../utils/bubbleAvatar';
 import { rowButtonProps } from '../../utils/a11y';
 import { GripVertical, Users, FileText, Image, Handshake, StickyNote, MapPinned, ShieldAlert, Mail, type LucideIcon } from 'lucide-react';
 import { memo, useState, useEffect, useRef } from 'react';
@@ -137,15 +137,13 @@ function CompactNoteCard({
       content = wrapAccountNamesWithBlur(content, accounts, maskAccountNames);
     }
     
-    if (isBubbleLayout()) {
-      // plain prose in the Bubble list: drop table syntax and emphasis markers
-      content = content
-        .replace(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$/gm, ' ')
-        .replace(/\|/g, ' ')
-        .replace(/(\*\*|__)(.+?)\1/g, '$2')
-        .replace(/\*\*|__/g, '')
-        .replace(/(^|\s)[*_]([^*_\n]+)[*_](?=\s|[.,;:!?]|$)/g, '$1$2');
-    }
+    // plain prose in the Bubble list: drop table syntax and emphasis markers
+    content = content
+      .replace(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$/gm, ' ')
+      .replace(/\|/g, ' ')
+      .replace(/(\*\*|__)(.+?)\1/g, '$2')
+      .replace(/\*\*|__/g, '')
+      .replace(/(^|\s)[*_]([^*_\n]+)[*_](?=\s|[.,;:!?]|$)/g, '$1$2');
 
     // Process markdown to keep bold formatting but remove other markdown
     let processed = content
@@ -322,9 +320,9 @@ function CompactNoteCard({
                     className={`w-4 h-4 rounded-full border border-white text-[8px] font-bold flex items-center justify-center ${
                       a.kind === 'customer' ? 'bg-emerald-100 text-emerald-700' : 'bg-apple-blue-100 text-apple-blue-700'
                     }`}
-                    style={isBubbleLayout() ? pastelAvatar(a.name, isDarkMode()) : undefined}
+                    style={pastelAvatar(a.name, isDarkMode())}
                   >
-                    {isBubbleLayout() ? a.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : a.name.trim().charAt(0).toUpperCase()}
+                    {a.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
                   </span>
                 ))}
                 {assignees.length > 3 && (

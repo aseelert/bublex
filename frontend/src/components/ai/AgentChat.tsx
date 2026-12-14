@@ -13,8 +13,7 @@
  * edited in the settings view of this drawer.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowUp, ChevronsRight, Eraser, FileText, History, Loader2, Maximize2, Mic, Minimize2, Settings, Square, SquarePen, Trash2, X } from 'lucide-react';
-import { useLayoutContext } from '../../contexts/LayoutContext';
+import { AlertTriangle, ArrowUp, Eraser, FileText, History, Loader2, Maximize2, Mic, Minimize2, Settings, Square, SquarePen, Trash2, X } from 'lucide-react';
 import AiBubbles from '../common/AiBubbles';
 import {
   agentChat, getAgentStatus, setAgentSystemPrompt, stopAgentChat,
@@ -26,7 +25,7 @@ import { HISTORY_KEY, dateTimeLabel, groupByDay, loadHistory, newConversation, r
 import type { Conversation, Entry } from '../../utils/agent/agentHistory';
 import { useVoiceInput } from '../../hooks/useVoiceInput';
 import { formatDuration } from '../notes/voiceUtils';
-import { SIZE_WIDTH, appendDictation, buildNameIndex, modelHint, nextSize, parseResult, toolCountLabel } from '../../utils/agent/agentFormat';
+import { appendDictation, buildNameIndex, modelHint, nextSize, parseResult } from '../../utils/agent/agentFormat';
 import { DateRangePicker, formatDateRangeDisplay } from '../common/DateRangePicker';
 import { ALL_TIME, CHAT_RANGE_CHIPS, rangeFromPickerPreset, resolveChatRange } from '../../utils/ai/chatDateRange';
 import type { ChatDateRange } from '../../utils/ai/chatDateRange';
@@ -80,9 +79,9 @@ interface AgentChatProps {
 
 export default function AgentChat({ accountId, accountName, onClose }: AgentChatProps = {}) {
   const acct = accountId !== undefined;
-  const bx = useLayoutContext().layout === 'bubble';  // Bubble layout: the panel of the mockup (#bubbler), see styles/bubble/assistant.css
-  // Bubble layout: the round launcher can be dragged anywhere along the right edge (place is remembered)
-  const fab = useDraggableFab(bx && !acct);
+  // The panel of the mockup (#bubbler), see styles/bubble/assistant.css.
+  // The round launcher can be dragged anywhere along the right edge (place is remembered)
+  const fab = useDraggableFab(!acct);
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const sizeKey = acct ? 'bublex.agent.account.size' : SIZE_KEY;
   const historyKey = acct ? `${HISTORY_KEY}.account.${accountId}` : HISTORY_KEY;
@@ -361,7 +360,6 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
   const visibleHistory = filterText.trim()
     ? history.filter((c) => c.title.toLowerCase().includes(filterText.trim().toLowerCase()))
     : history;
-  const iconBtn = 'rounded-lg p-2 text-white/90 transition-colors hover:bg-white/20 hover:text-white';
 
   return (
     <>
@@ -370,7 +368,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
           {...fab.props}
           onClick={(e) => { if (fab.shouldClick(e)) setOpen(true); }}
           aria-label="Open My AI Bubbler"
-          title={bx ? 'My AI Bubbler · drag up or down to move it (Alt+↑/↓), double-click to put it back' : 'My AI Bubbler'}
+          title="My AI Bubbler · drag up or down to move it (Alt+↑/↓), double-click to put it back"
           className="bx-fab group fixed right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-center gap-2.5 rounded-l-2xl border border-r-0 border-orange-500 bg-gradient-to-b from-[#FF8A3D] to-[#FF5A4F] px-2 py-4 text-white shadow-lg transition-all hover:brightness-110 hover:px-3"
         >
           <span className="text-[11px] font-semibold tracking-[0.12em] [writing-mode:vertical-rl]">MY AI BUBBLER</span>
@@ -381,65 +379,39 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
         </button>
       )}
 
-      {bx && open && !acct && (
+      {open && !acct && (
         <button {...fab.props} onClick={(e) => { if (fab.shouldClick(e)) setOpen(false); }} aria-label="Close My AI Bubbler" title="Close My AI Bubbler · drag to move it" className="bx-fab is-open">
           <span className="relative flex h-2.5 w-2.5"><span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${connected ? 'bg-emerald-500' : 'bg-apple-gray-300'}`} /></span>
         </button>
       )}
 
       {open && (
-        <aside data-size={size} className={bx ? `bx-bubbler${acct ? ' bx-acct' : ''}${collapsed && bothOpen ? ' is-min' : ''}` : `fixed bottom-3 right-3 top-3 z-50 flex max-w-full flex-col overflow-hidden rounded-2xl border border-apple-gray-200 bg-surface shadow-2xl ring-1 ring-black/5 transition-[width] duration-200 ${SIZE_WIDTH[size]}`}>
-          {bx ? (
-            <header className="bx-bh">
-              <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true" className="bx-mark"><circle cx="17" cy="21" r="14" className="bx-mark-a" /><circle cx="29.5" cy="9.5" r="6.5" className="bx-mark-b" /><circle cx="12" cy="17" r="3.2" fill="#fff" /></svg>
-              <h3 className="bx-title" title={acct ? `Every question in this chat is about ${accountName || 'this account'} only` : undefined}>
-                {acct ? <><span className={`bx-acct-name ${ACCOUNT_NAME_CLASS}`}>{accountName || 'Account'}</span> Bubbler</> : 'My AI Bubbler'}
-              </h3>
-              <span
-                className={`bx-pill ${connected ? 'is-on' : ''}`}
-                title={connected ? (current?.external ? `The Bublex MCP server has ${status.mcp_tool_total} tools. ${current.label.split(' (')[0].split(' · ')[0]} uses ${toolsInUse} of them, with no limit; change the selection in the settings. Anything that changes data asks first.` : `The Bublex MCP server has ${status.mcp_tool_total} tools. The local model uses the ${toolsInUse} you selected (at most ${status.max_tools}); change them in the settings. Anything that changes data asks first.`) : 'Not connected: check Ollama or the provider'}
-              >
-                {connected ? (bothOpen ? `${toolsInUse}` : `${status.mcp_tool_total} tools`) : (bothOpen ? '!' : 'Not connected')}
-              </span>
-              <span className="bx-spacer" />
-              <button onClick={() => setView(view === 'history' ? 'chat' : 'history')} className={`bx-ic ${view === 'history' ? 'is-on' : ''}`} title="Chat history" aria-label="History"><History className="h-4 w-4" /></button>
-              <button onClick={reset} disabled={busy} className="bx-ic disabled:opacity-40" title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
-              <button onClick={() => setView(view === 'settings' ? 'chat' : 'settings')} className={`bx-ic ${view === 'settings' ? 'is-on' : ''}`} title="Models, tools and system prompt" aria-label="Settings"><Settings className="h-4 w-4" /></button>
-              <button onClick={() => setSize(nextSize(size))} className="bx-ic" title={`Size: ${size} (click to change)`} aria-label="Change size">
-                {size === 'full' ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-              </button>
-              {bothOpen && (
-                <button onClick={() => setCollapsed(!collapsed)} className="bx-ic" title={collapsed ? 'Expand' : 'Reduce to the top bar'} aria-label={collapsed ? 'Expand' : 'Reduce to the top bar'}>
-                  {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-                </button>
-              )}
-              <button onClick={() => (acct ? onClose?.() : setOpen(false))} className="bx-ic" title="Close" aria-label="Close"><X className="h-4 w-4" /></button>
-            </header>
-          ) : (
-          <header className="flex items-center gap-1 bg-gradient-to-r from-[#FF8A3D] to-[#FF5A4F] px-4 py-3 text-white">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2.5">
-                <img src="/favicon.png" alt="" className="h-5 w-5 rounded-md" />
-                <h3 className="text-[15px] font-semibold tracking-tight text-white">AI Bubbler</h3>
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${connected ? 'bg-white/90 text-emerald-700' : 'bg-white/80 text-apple-gray-600'}`}
-                  title={connected ? (current?.external ? `The Bublex MCP server has ${status.mcp_tool_total} tools. ${current.label.split(' (')[0].split(' · ')[0]} uses ${toolsInUse} of them, with no limit; change the selection in the settings. Anything that changes data asks first.` : `The Bublex MCP server has ${status.mcp_tool_total} tools. The local model uses the ${toolsInUse} you selected (at most ${status.max_tools}); change them in the settings. Anything that changes data asks first.`) : 'Not connected: check Ollama or the provider'}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${connected ? 'bg-emerald-500' : 'bg-apple-gray-400'}`} />
-                  {connected ? (size === 'compact' ? 'MCP connected' : `MCP connected · ${toolCountLabel(toolsInUse, status.mcp_tool_total)}`) : 'Not connected'}
-                </span>
-              </div>
-            </div>
-            <button onClick={reset} disabled={busy} className={`${iconBtn} disabled:opacity-40`} title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
-            <button onClick={clearCurrentContext} disabled={busy || (transcript.length === 0 && entries.length === 0)} className={`${iconBtn} disabled:opacity-40`} title="Clear the chat (it stays in the history)" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
-            <button onClick={() => setView(view === 'history' ? 'chat' : 'history')} className={`${iconBtn} ${view === 'history' ? 'bg-white/25 !text-white' : ''}`} title="Chat history" aria-label="History"><History className="h-4 w-4" /></button>
-            <button onClick={() => setView(view === 'settings' ? 'chat' : 'settings')} className={`${iconBtn} ${view === 'settings' ? 'bg-white/25 !text-white' : ''}`} title="Models, tools and system prompt" aria-label="Settings"><Settings className="h-4 w-4" /></button>
-            <button onClick={() => setSize(nextSize(size))} className={iconBtn} title={`Size: ${size} (click to change)`} aria-label="Change size">
+        <aside data-size={size} className={`bx-bubbler${acct ? ' bx-acct' : ''}${collapsed && bothOpen ? ' is-min' : ''}`}>
+          <header className="bx-bh">
+            <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true" className="bx-mark"><circle cx="17" cy="21" r="14" className="bx-mark-a" /><circle cx="29.5" cy="9.5" r="6.5" className="bx-mark-b" /><circle cx="12" cy="17" r="3.2" fill="#fff" /></svg>
+            <h3 className="bx-title" title={acct ? `Every question in this chat is about ${accountName || 'this account'} only` : undefined}>
+              {acct ? <><span className={`bx-acct-name ${ACCOUNT_NAME_CLASS}`}>{accountName || 'Account'}</span> Bubbler</> : 'My AI Bubbler'}
+            </h3>
+            <span
+              className={`bx-pill ${connected ? 'is-on' : ''}`}
+              title={connected ? (current?.external ? `The Bublex MCP server has ${status.mcp_tool_total} tools. ${current.label.split(' (')[0].split(' · ')[0]} uses ${toolsInUse} of them, with no limit; change the selection in the settings. Anything that changes data asks first.` : `The Bublex MCP server has ${status.mcp_tool_total} tools. The local model uses the ${toolsInUse} you selected (at most ${status.max_tools}); change them in the settings. Anything that changes data asks first.`) : 'Not connected: check Ollama or the provider'}
+            >
+              {connected ? (bothOpen ? `${toolsInUse}` : `${status.mcp_tool_total} tools`) : (bothOpen ? '!' : 'Not connected')}
+            </span>
+            <span className="bx-spacer" />
+            <button onClick={() => setView(view === 'history' ? 'chat' : 'history')} className={`bx-ic ${view === 'history' ? 'is-on' : ''}`} title="Chat history" aria-label="History"><History className="h-4 w-4" /></button>
+            <button onClick={reset} disabled={busy} className="bx-ic disabled:opacity-40" title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
+            <button onClick={() => setView(view === 'settings' ? 'chat' : 'settings')} className={`bx-ic ${view === 'settings' ? 'is-on' : ''}`} title="Models, tools and system prompt" aria-label="Settings"><Settings className="h-4 w-4" /></button>
+            <button onClick={() => setSize(nextSize(size))} className="bx-ic" title={`Size: ${size} (click to change)`} aria-label="Change size">
               {size === 'full' ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
-            <button onClick={() => setOpen(false)} className={iconBtn} title="Collapse to the edge" aria-label="Close"><ChevronsRight className="h-4 w-4" /></button>
+            {bothOpen && (
+              <button onClick={() => setCollapsed(!collapsed)} className="bx-ic" title={collapsed ? 'Expand' : 'Reduce to the top bar'} aria-label={collapsed ? 'Expand' : 'Reduce to the top bar'}>
+                {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+              </button>
+            )}
+            <button onClick={() => (acct ? onClose?.() : setOpen(false))} className="bx-ic" title="Close" aria-label="Close"><X className="h-4 w-4" /></button>
           </header>
-          )}
 
           {view === 'settings' ? (
             <SettingsView status={status} onChanged={refresh} onBack={() => setView('chat')} />
@@ -566,15 +538,9 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                 )}
 
                 {liveSteps.length > 0 && <StepGroup steps={liveSteps} live />}
-                {busy && bx && (
+                {busy && (
                   <div className="bx-busy" role="status">
                     <AiBubbles variant="field" label={`Working with ${current?.label.replace('Local · ', '') ?? 'the model'}…`} />
-                  </div>
-                )}
-                {busy && !bx && (
-                  <div className="flex items-center gap-2.5 text-[12px] text-apple-gray-500" role="status">
-                    <AiBubbles label="Working" />
-                    Working with {current?.label.replace('Local · ', '') ?? 'the model'}…
                   </div>
                 )}
                 <div ref={endRef} />
@@ -619,7 +585,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(input); } }}
                     rows={1}
-                    placeholder={pending ? 'Confirm or cancel the change above first' : noteCtx ? `Ask or tell me what to change in note #${noteCtx.id}…` : acct ? 'Ask about this account…' : bx ? 'Ask about your accounts…' : 'Ask, or tell me what to create…'}
+                    placeholder={pending ? 'Confirm or cancel the change above first' : noteCtx ? `Ask or tell me what to change in note #${noteCtx.id}…` : acct ? 'Ask about this account…' : 'Ask about your accounts…'}
                     disabled={busy || !!pending}
                     className="block max-h-40 w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-[13px] leading-relaxed text-apple-gray-900 placeholder:text-apple-gray-400 focus:outline-none disabled:opacity-60"
                   />
@@ -653,9 +619,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                         )}
                       </>
                     )}
-                    {bx && (
-                      <button type="button" onClick={clearCurrentContext} disabled={busy || (transcript.length === 0 && entries.length === 0)} className="bx-ic bx-clear disabled:opacity-40" title="Clear the chat (it stays in the history)" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
-                    )}
+                    <button type="button" onClick={clearCurrentContext} disabled={busy || (transcript.length === 0 && entries.length === 0)} className="bx-ic bx-clear disabled:opacity-40" title="Clear the chat (it stays in the history)" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
                     {busy ? (
                       <button type="button" disabled={stopping} onClick={() => {
                         const run = activeRun.current;

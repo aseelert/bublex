@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getLayout, getMode, LAYOUTS } from './layoutManager';
+import { applyAppearance, getMode } from './layoutManager';
 import { packBubbles } from '../../components/layouts/bubble/packBubbles';
 
 // An in-memory localStorage, so the test does not depend on the runtime's storage.
@@ -9,41 +9,6 @@ vi.stubGlobal('localStorage', {
   setItem: (k: string, v: string) => void store.set(k, String(v)),
   removeItem: (k: string) => void store.delete(k),
   clear: () => store.clear(),
-});
-
-describe('Bubble replaces Bento', () => {
-  beforeEach(() => store.clear());
-
-  it('offers Bubble (the default) and Insights only', () => {
-    expect(LAYOUTS.map((l) => l.id)).toEqual(['bubble', 'insights']);
-  });
-
-  it('opens in Bubble when nothing is saved, and keeps a saved Insights choice', () => {
-    expect(getLayout()).toBe('bubble');
-    localStorage.setItem('app-layout', 'insights');
-    expect(getLayout()).toBe('insights');
-  });
-
-  it('moves a saved Bento choice to Bubble and keeps its appearance', () => {
-    localStorage.setItem('app-layout', 'bento');
-    localStorage.setItem('app-mode-bento', 'dark');
-    expect(getLayout()).toBe('bubble');
-    expect(localStorage.getItem('app-layout')).toBe('bubble');
-    expect(getMode('bubble')).toBe('dark');
-  });
-
-  it('keeps an appearance already chosen for Bubble', () => {
-    localStorage.setItem('app-layout', 'bento');
-    localStorage.setItem('app-mode-bento', 'dark');
-    localStorage.setItem('app-mode-bubble', 'light');
-    getLayout();
-    expect(getMode('bubble')).toBe('light');
-  });
-
-  it('falls back to Bubble for unknown values', () => {
-    localStorage.setItem('app-layout', 'editorial');
-    expect(getLayout()).toBe('bubble');
-  });
 });
 
 describe('packBubbles', () => {
@@ -72,9 +37,17 @@ describe('appearance default', () => {
   beforeEach(() => store.clear());
 
   it('follows the OS until a choice is saved, then keeps the choice', () => {
-    expect(getMode('bubble')).toBe('system');
-    expect(getMode('insights')).toBe('system');
+    expect(getMode()).toBe('system');
     localStorage.setItem('app-mode-bubble', 'light');
-    expect(getMode('bubble')).toBe('light');
+    expect(getMode()).toBe('light');
+  });
+
+  it('always renders the Bubble layout and sets dark mode on <html>', () => {
+    applyAppearance('dark');
+    expect(document.documentElement.getAttribute('data-layout')).toBe('bubble');
+    expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
+    applyAppearance('light');
+    expect(document.documentElement.getAttribute('data-mode')).toBeNull();
+    expect(document.documentElement.getAttribute('data-chrome')).toBeNull();
   });
 });

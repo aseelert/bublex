@@ -1,5 +1,5 @@
 /* Opportunities page (/opportunities, components/opportunities/OpportunitiesPage.tsx).
-   Base rules work in every layout (Insights: top bar, white cards); the Bubble block below restyles
+   Base rules use the --color-* tokens; the Bubble block below restyles
    them like the mockup (.ph header, coloured KPI tiles, round buttons). Dark mode follows the --bx-* tokens. */
 
 /* ---------------------------------------------------------------- shared */
@@ -50,7 +50,7 @@ html[data-layout="bubble"] .opp-page-count{font:600 13px var(--bx-text);color:va
 html[data-layout="bubble"] .opp-back{text-decoration:none;height:34px;padding:0 14px;border-radius:17px;display:inline-flex;align-items:center;gap:7px;
   background:var(--bx-card);box-shadow:inset 0 0 0 1px var(--bx-line);font:600 13px var(--bx-text);color:var(--bx-ink)}
 html[data-layout="bubble"] .opp-back:hover{box-shadow:inset 0 0 0 1px var(--bx-faint)}
-html:not([data-layout="bubble"]) .opp-back{display:none}
+
 html[data-layout="bubble"] .opp-views.bx-set-main{padding:0}
 
 /* ---------------------------------------------------------------- accounts list: stale opportunities */
@@ -127,8 +127,7 @@ html[data-layout="bubble"] .bx-arow.on .bx-badgestack > span{box-shadow:0 0 0 2p
 .opp-btn.opp-btn-pri{background:var(--color-primary);color:#fff;border-color:transparent}
 html[data-layout="bubble"] .opp-btn.opp-btn-pri{background:var(--bx-acc);color:#fff;box-shadow:none}
 
-/* Account health (#health): pastel fill of the Home bubbles, filter chips, sidebar dot. Not scoped to the Bubble
-   layout: /home shows the same bubbles in Insights. */
+/* Account health (#health): pastel fill of the Home bubbles, filter chips, sidebar dot. */
 .bx-bub.bx-health.h-good{background:var(--bx-mint);color:var(--bx-mint-ink)}
 .bx-bub.bx-health.h-watch{background:var(--bx-butter);color:var(--bx-butter-ink)}
 .bx-bub.bx-health.h-risk{background:var(--bx-peach);color:var(--bx-peach-ink)}

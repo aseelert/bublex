@@ -11,6 +11,16 @@ vi.mock('../../../services/api/ai-settings.api', () => ({
 
 import { FeatureModelsCard } from './FeatureModelsCard';
 
+// These tests drive the component through a native <select>; BxSelect's own menu has its own tests (BxSelect.test.tsx).
+vi.mock('../../common/BxSelect', async (orig) => ({
+  ...(await orig<typeof import('../../common/BxSelect')>()),
+  default: (p: import('react').SelectHTMLAttributes<HTMLSelectElement> & { triggerIcon?: unknown }) => {
+    const { triggerIcon: _icon, ...rest } = p;
+    return <select {...rest} />;
+  },
+}));
+
+
 const data = (enabled: boolean) => ({
   enabled,
   features: [

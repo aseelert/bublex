@@ -1,4 +1,4 @@
-/* Activities: calendar tab, filter chips, saved views menu. Colours come from the Bubble variables, with fallbacks for Insights. */
+/* Activities: calendar tab, filter chips, saved views menu. Colours come from the Bubble variables, with fallbacks. */
 .act-cal{--c-card:var(--bx-card,var(--color-bg-primary,#fff));--c-line:var(--bx-line,#e5e7eb);--c-ink:var(--bx-ink,#111827);--c-mute:var(--bx-mute,#6b7280);--c-acc:var(--bx-acc,#2563eb);background:var(--c-card);border:1px solid var(--c-line);border-radius:18px;padding:14px}
 .act-cal-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}
 .act-cal-nav{display:flex;gap:6px}

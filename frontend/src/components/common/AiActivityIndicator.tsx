@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useAiActivity } from '../../hooks/useAiActivity';
 import { summarizeAiActivity } from '../../utils/health/aiActivity';
 import AiBubbles from './AiBubbles';
-import { useLayoutContext } from '../../contexts/LayoutContext';
 
 /**
  * Small header chip shown only while the AI side is busy: Ollama answering or embedding, or notes
@@ -10,9 +9,8 @@ import { useLayoutContext } from '../../contexts/LayoutContext';
  */
 export default function AiActivityIndicator() {
   const summary = summarizeAiActivity(useAiActivity());
-  const bubble = useLayoutContext().layout === 'bubble';
   if (!summary.busy) return null;
-  if (bubble && summary.dock) {
+  if (summary.dock) {
     // Bubble dock: a round button with bubbles rising inside it and two short lines of text under it.
     return (
       <Link to="/settings?section=ai" className="bx-aiact" data-testid="ai-activity" aria-label={summary.detail} title={summary.detail} role="status">

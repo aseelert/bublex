@@ -55,7 +55,7 @@ Open an account you have not opened for three days or more, and a small card on 
 
 ### The account panel next to a note
 
-In the Bubble layout, five round buttons next to the account name in the notes list open one part of the account in the right-hand column, without leaving the note:
+Five round buttons next to the account name in the notes list open one part of the account in the right-hand column, without leaving the note:
 
 | Button | Shows |
 | --- | --- |

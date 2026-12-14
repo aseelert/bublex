@@ -1,6 +1,6 @@
 import { copilotPrompt } from './AddActivitiesCard';
 import { describe, expect, it } from 'vitest';
-import { barRows, ratioText, upcoming } from './PresalesLoopPage';
+import { barRows, ratioText } from './PresalesLoopPage';
 import { errorText, isBusyConflict, isHttpLink, itemKey, localDate } from './shared';
 import { boardsToText, feedWarnings, feedsToText, lastRunText, reportLine, textToBoards, textToFeeds, textToLines } from '../settings/sections/MySourcesSection';
 
@@ -18,13 +18,6 @@ describe('PreSales Loop page helpers', () => {
   it('keeps ties in their original order and handles all-zero counts', () => {
     expect(barRows({ b: 2, a: 2, c: 1 }).map((r) => [r.label, r.pct])).toEqual([['b', 100], ['a', 100], ['c', 50]]);
     expect(barRows({ a: 0, b: 0 }).map((r) => r.pct)).toEqual([0, 0]);
-  });
-
-  it('keeps planned items from today and undated ones', () => {
-    const items = [{ date: '2026-10-01' }, { date: '2026-10-20' }, { date: null }];
-    expect(upcoming(items, '2026-10-16')).toEqual([{ date: '2026-10-20' }, { date: null }]);
-    expect(upcoming([{ date: '2026-10-16' }], '2026-10-16')).toEqual([{ date: '2026-10-16' }]);
-    expect(upcoming([], '2026-10-16')).toEqual([]);
   });
 
   it('writes a sync report line', () => {

@@ -2,6 +2,16 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AddActivitiesCard from './AddActivitiesCard';
 
+// These tests drive the component through a native <select>; BxSelect's own menu has its own tests (BxSelect.test.tsx).
+vi.mock('../common/BxSelect', async (orig) => ({
+  ...(await orig<typeof import('../common/BxSelect')>()),
+  default: (p: import('react').SelectHTMLAttributes<HTMLSelectElement> & { triggerIcon?: unknown }) => {
+    const { triggerIcon: _icon, ...rest } = p;
+    return <select {...rest} />;
+  },
+}));
+
+
 const api = vi.hoisted(() => ({ getAccounts: vi.fn(), importActivities: vi.fn() }));
 vi.mock('../../services/api', () => api);
 

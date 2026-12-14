@@ -10,7 +10,7 @@
  * layout, mode per file). File names are stable: a docs page links to them, so never rename one casually.
  *
  * Refuses :5173 / :8000 (your real instance). Needs Playwright with Chromium (npm install in frontend/).
- * Light mode is the default look; a few screens are also taken in dark mode and in the Insights layout.
+ * Light mode is the default look; a few screens are also taken in dark mode.
  */
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -48,18 +48,17 @@ const manifest = [];
 const failures = [];
 const browser = await chromium.launch();
 
-/** One browser context per layout + appearance, so every screenshot has a defined look. */
+/** One browser context per appearance, so every screenshot has a defined look (Bubble is the only layout). */
 const contexts = {};
-async function contextFor(layout, mode) {
-  const key = `${layout}-${mode}`;
+async function contextFor(mode) {
+  const key = mode;
   if (contexts[key]) return contexts[key];
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'en-GB', timezoneId: 'Europe/Berlin' });
-  await context.addInitScript(([l, m]) => {
+  await context.addInitScript((m) => {
     try {
-      localStorage.setItem('app-layout', l);
-      localStorage.setItem(`app-mode-${l}`, m);
+      localStorage.setItem('app-mode-bubble', m);
     } catch { /* ignore */ }
-  }, [layout, mode]);
+  }, mode);
   contexts[key] = { context, page: await context.newPage() };
   return contexts[key];
 }
@@ -84,18 +83,18 @@ async function mask(page) {
 
 /**
  * Define one screenshot. `run(page)` navigates and prepares the screen; the picture is taken afterwards.
- * `layout`/`mode` choose the look; `doc` is the docs page the picture belongs to.
+ * `mode` chooses the look (light or dark); `doc` is the docs page the picture belongs to.
  */
-async function shot(file, title, doc, run, { layout = 'bubble', mode = 'light', fullPage = false, clip, element } = {}) {
+async function shot(file, title, doc, run, { mode = 'light', fullPage = false, clip, element } = {}) {
   if (ONLY && !file.includes(ONLY)) return;
   try {
-    const { page } = await contextFor(layout, mode);
+    const { page } = await contextFor(mode);
     await run(page);
     await settle(page, 600);
     await mask(page);
     if (element) await page.locator(element).first().screenshot({ path: `${OUT}/${file}.png` });  // one part of the page
     else await page.screenshot({ path: `${OUT}/${file}.png`, fullPage, ...(clip ? { clip } : {}) });
-    manifest.push({ file: `${file}.png`, title, doc, layout, mode });
+    manifest.push({ file: `${file}.png`, title, doc, layout: 'bubble', mode });
     console.log('  ok  ', file);
   } catch (error) {
     failures.push(file);
@@ -310,7 +309,7 @@ await shot('linkedin', 'LinkedIn outreach: contacts and message drafts per accou
 // ---------------------------------------------------------------- Settings
 const SETTINGS = [
   ['overview', 'settings-overview', 'Settings overview', 'docs/settings/index.md'],
-  ['appearance', 'settings-appearance', 'Appearance: layout, light or dark mode, privacy options', 'docs/features/workspace-layouts.md'],
+  ['appearance', 'settings-appearance', 'Appearance: light, dark or system', 'docs/features/workspace-layouts.md'],
   ['clusters', 'settings-clusters', 'Clusters: groups of accounts', 'docs/settings/accounts-clusters.md'],
   ['accounts', 'settings-accounts', 'Accounts', 'docs/settings/accounts-clusters.md'],
   ['roles', 'settings-roles', 'Roles', 'docs/settings/people-roles.md'],
@@ -358,15 +357,6 @@ await shot('home-notes-dark', 'Notes workspace in dark mode', 'docs/features/wor
 await shot('account-page-dark', 'Account page in dark mode', 'docs/features/account-page.md', (p) => go(p, `/accounts/${acme.id}`, 1800), { mode: 'dark' });
 await shot('today-dark', 'Today in dark mode', 'docs/features/today-and-notifications.md', (p) => go(p, '/today', 1800), { mode: 'dark' });
 await shot('opportunities-dark', 'Opportunities in dark mode', 'docs/settings/opportunities-links.md', (p) => go(p, '/opportunities', 1800), { mode: 'dark' });
-
-// ---------------------------------------------------------------- Insights layout
-await shot('layout-insights', 'Insights layout: the classic workspace with a top bar', 'docs/features/workspace-layouts.md', (p) => go(p, `/?account=${acme.id}`, 1500).then(async () => {
-  const card = p.locator('[data-notes-list] .note-card').filter({ hasText: /workshop/i }).first();
-  if (await card.count()) await card.click();
-  await settle(p, 1200);
-}), { layout: 'insights' });
-await shot('layout-insights-account', 'Insights layout: account page', 'docs/features/workspace-layouts.md', (p) => go(p, `/accounts/${acme.id}`, 1800), { layout: 'insights' });
-await shot('layout-insights-dark', 'Insights layout in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, '/activity', 1800), { layout: 'insights', mode: 'dark' });
 
 if (WITH_AI) {
   await shot('ai-summary', 'AI summary of a note (local model)', 'docs/features/ai-services.md', async (p) => {

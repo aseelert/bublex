@@ -76,7 +76,6 @@ html[data-layout="bubble"] .bx-ophero a.bg-primary{border-radius:999px}
 :root[data-mode="dark"][data-layout="bubble"] .bx-hero span.rounded-full{background:var(--bx-acc2) !important;color:var(--bx-acc-ink) !important}
 
 /* ---- non-Bubble layouts keep the old look: hide the Bubble-only blocks */
-html:not([data-layout="bubble"]) :is(.bx-kpis,.bx-stagecard){display:none}
 
 /* ---- overview: "What's going on" as an ink speech bubble, topics as chips sized by count */
 html[data-layout="bubble"] .bx-going{align-self:start;background:var(--bx-ink);color:#EDEBFF;border-radius:20px 20px 20px 6px;padding:16px 18px 14px}
@@ -192,10 +191,6 @@ html[data-layout="bubble"] [role="dialog"] button.rounded-lg{border-radius:999px
 html[data-layout="bubble"] [role="dialog"] h2,html[data-layout="bubble"] [role="dialog"] h3{font-family:var(--bx-display)}
 
 /* ===== LinkedIn outreach: contacts on the left, composer on the right ===== */
-html:not([data-layout="bubble"]) .bx-li-pill{display:none}
-
-
-
 
 /* ===== LinkedIn landing: account bubbles as rows ===== */
 html[data-layout="bubble"] .bx-psrc ul.space-y-2 > li > a{background:var(--bx-card) !important;border:0 !important;border-radius:20px;box-shadow:var(--bx-sh);padding:12px 16px}

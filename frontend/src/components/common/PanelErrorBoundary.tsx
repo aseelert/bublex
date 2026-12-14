@@ -16,7 +16,7 @@ interface PanelErrorBoundaryState {
 }
 
 /**
- * Small error boundary for one panel (editor, insights rail, list, settings section, search).
+ * Small error boundary for one panel (editor, context tiles, list, settings section, search).
  * A render error stays inside that panel; the rest of the app keeps working and the user can
  * reload just this panel. The app-level AppErrorBoundary remains the last line of defence.
  */

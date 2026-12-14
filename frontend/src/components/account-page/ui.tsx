@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import { floatingLayerOpen, isOutside } from '../../utils/floatingLayer';
 
-/** True in the Bubble layout (compact blocks: 5 rows, "Show all (n)", empty blocks as one line). */
-export const isBubbleLayout = () => typeof document !== 'undefined' && document.documentElement.dataset.layout === 'bubble';
-/** First page size of a list: 5 rows in Bubble, `normal` elsewhere. */
-export const firstPage = (normal: number) => (isBubbleLayout() ? 5 : normal);
+/** First page size of an account-page list: compact blocks show 5 rows, then "Show all (n)". */
+export const firstPage = () => 5;
 
 /** Card used by every block on the account page: icon + title + count, optional action, body. */
 export function Card({
@@ -40,22 +38,13 @@ export function Card({
   );
 }
 
-export function EmptyState({ icon, text, hint }: { icon: ReactNode; text: string; hint?: string }) {
-  if (isBubbleLayout()) {
-    // One calm line; the "add" action stays in the card header next to it
-    return (
-      <p className="bx-empty-line">
-        {text}
-        {hint && <span className="bx-empty-hint"><span className="bx-empty-sep"> · </span>{hint}</span>}
-      </p>
-    );
-  }
+/** Empty block as one calm line; the "add" action stays in the card header next to it. */
+export function EmptyState({ text, hint }: { text: string; hint?: string }) {
   return (
-    <div className="flex flex-col items-center text-center py-8 text-apple-gray-400">
-      <div className="mb-2">{icon}</div>
-      <p className="text-sm font-medium text-apple-gray-600">{text}</p>
-      {hint && <p className="text-xs mt-0.5">{hint}</p>}
-    </div>
+    <p className="bx-empty-line">
+      {text}
+      {hint && <span className="bx-empty-hint"><span className="bx-empty-sep"> · </span>{hint}</span>}
+    </p>
   );
 }
 
@@ -255,26 +244,12 @@ export function usePaged<T>(items: T[], initial = 10, step = 20, resetKey?: unkn
   };
 }
 
-export function ShowMore({ paged, noun = 'more' }: { paged: Pick<ReturnType<typeof usePaged>, 'hasMore' | 'remaining' | 'more' | 'all' | 'step' | 'total'>; noun?: string }) {
+/** "Show all (n)" under a paged list. */
+export function ShowMore({ paged }: { paged: Pick<ReturnType<typeof usePaged>, 'hasMore' | 'all' | 'total'> }) {
   if (!paged.hasMore) return null;
-  if (isBubbleLayout()) {
-    return (
-      <div className="bx-showall">
-        <button onClick={paged.all} className="bx-showall-btn">Show all ({paged.total})</button>
-      </div>
-    );
-  }
   return (
-    <div className="flex items-center gap-4 pt-3">
-      <button onClick={paged.more} className="text-sm font-medium text-primary hover:underline">
-        Show {Math.min(paged.step, paged.remaining)} {noun}
-      </button>
-      {paged.remaining > paged.step && (
-        <button onClick={paged.all} className="text-sm text-apple-gray-500 hover:text-apple-gray-800">
-          Show all {paged.total}
-        </button>
-      )}
-      <span className="ml-auto text-xs text-apple-gray-400">{paged.remaining} hidden</span>
+    <div className="bx-showall">
+      <button onClick={paged.all} className="bx-showall-btn">Show all ({paged.total})</button>
     </div>
   );
 }

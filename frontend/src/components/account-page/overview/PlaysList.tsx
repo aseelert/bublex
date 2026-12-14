@@ -4,8 +4,6 @@ import { plural } from '../../personal-sources/shared';
 import { NewsLines } from './NewsList';
 
 /** The playbook a play is prepared with: discovery while the customer has not raised it, a demo once they have. */
-const isBubble = () => typeof document !== 'undefined' && document.documentElement.dataset.layout === 'bubble';
-
 export function prepareSkill(play: OverviewPlay, skills: string[]): string | null {
   const order = play.raised ? ['great-demo', 'case-for-change', 'doing-discovery'] : ['doing-discovery', 'case-for-change', 'great-demo'];
   return order.find((s) => skills.includes(s)) ?? null;
@@ -82,44 +80,27 @@ function PlayFit({ accountId, play }: { accountId: number; play: OverviewPlay })
       ) : (
         <div className="text-apple-gray-500">Not raised with this customer yet{play.trigger ? `. Fits when: ${play.trigger}` : ''}</div>
       )}
-      {isBubble() ? (roles.length > 0 || (play.in_notes?.length ?? 0) > 0) && (
+      {(roles.length > 0 || (play.in_notes?.length ?? 0) > 0) && (
         <details className="bx-play-more text-xs text-apple-gray-600">
           <summary>Buying group and notes</summary>
-      {roles.length > 0 && (
-        <div className="text-xs text-apple-gray-600">
-          {roles.map((r, i) => (
-            <span key={r.role}>
-              {i > 0 && ' · '}
-              {r.role}:{' '}
-              {r.people.length > 0
-                ? r.people.map((x) => x.name).join(', ')
-                : <span className="text-apple-gray-400">nobody known</span>}
-            </span>
-          ))}
-        </div>
-      )}
-      {(play.in_notes?.length ?? 0) > 0 && (
-        <div className="text-xs text-apple-gray-600">In these notes: {play.in_notes!.map((x) => x.name).join(', ')}</div>
-      )}
+          {roles.length > 0 && (
+            <div className="text-xs text-apple-gray-600">
+              {roles.map((r, i) => (
+                <span key={r.role}>
+                  {i > 0 && ' · '}
+                  {r.role}:{' '}
+                  {r.people.length > 0
+                    ? r.people.map((x) => x.name).join(', ')
+                    : <span className="text-apple-gray-400">nobody known</span>}
+                </span>
+              ))}
+            </div>
+          )}
+          {(play.in_notes?.length ?? 0) > 0 && (
+            <div className="text-xs text-apple-gray-600">In these notes: {play.in_notes!.map((x) => x.name).join(', ')}</div>
+          )}
         </details>
-      ) : (<>
-      {roles.length > 0 && (
-        <div className="text-xs text-apple-gray-600">
-          {roles.map((r, i) => (
-            <span key={r.role}>
-              {i > 0 && ' · '}
-              {r.role}:{' '}
-              {r.people.length > 0
-                ? r.people.map((x) => x.name).join(', ')
-                : <span className="text-apple-gray-400">nobody known</span>}
-            </span>
-          ))}
-        </div>
       )}
-      {(play.in_notes?.length ?? 0) > 0 && (
-        <div className="text-xs text-apple-gray-600">In these notes: {play.in_notes!.map((x) => x.name).join(', ')}</div>
-      )}
-      </>)}
       {play.next_step && <div className="text-apple-gray-700">→ {play.next_step}</div>}
       {(play.discovery?.length ?? 0) > 0 && (
         <details className="text-xs text-apple-gray-600">

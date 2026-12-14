@@ -1,7 +1,6 @@
 import { STAGES, formatTotals, type PipelineSummary } from '../../utils/opportunity/pipeline';
 
-const isBubble = () => typeof document !== 'undefined' && document.documentElement.dataset.layout === 'bubble';
-/** "€1.66M" for Bubble; the full value stays in the tooltip. */
+/** "€1.66M" in the tiles; the full value stays in the tooltip. */
 function compactTotals(amounts: Record<string, number>): string {
   const parts = Object.entries(amounts).map(([cur, value]) => {
     try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur.toUpperCase(), notation: 'compact', maximumFractionDigits: 2 }).format(value); }
@@ -9,7 +8,6 @@ function compactTotals(amounts: Record<string, number>): string {
   });
   return parts.length ? parts.join(' + ') : '—';
 }
-const totalsText = (amounts: Record<string, number>) => (isBubble() ? compactTotals(amounts) : formatTotals(amounts));
 
 function Tile({ label, count, total, full, tone }: { label: string; count: number; total: string; full?: string; tone?: string }) {
   return (
@@ -28,9 +26,9 @@ export function PipelineSummaryBar({ summary, staleDays }: { summary: PipelineSu
   return (
     <div className="space-y-3">
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        <Tile label="Open pipeline" count={summary.open.count} total={totalsText(summary.open.amount)} full={formatTotals(summary.open.amount)} />
-        <Tile label="Won" count={summary.won.count} total={totalsText(summary.won.amount)} full={formatTotals(summary.won.amount)} tone="text-green-700" />
-        <Tile label="Lost" count={summary.lost.count} total={totalsText(summary.lost.amount)} full={formatTotals(summary.lost.amount)} tone="text-red-700" />
+        <Tile label="Open pipeline" count={summary.open.count} total={compactTotals(summary.open.amount)} full={formatTotals(summary.open.amount)} />
+        <Tile label="Won" count={summary.won.count} total={compactTotals(summary.won.amount)} full={formatTotals(summary.won.amount)} tone="text-green-700" />
+        <Tile label="Lost" count={summary.lost.count} total={compactTotals(summary.lost.amount)} full={formatTotals(summary.lost.amount)} tone="text-red-700" />
         <Tile label={`Not checked in ${staleDays}+ days`} count={summary.stale} total={String(summary.stale)} tone={summary.stale ? 'text-amber-700' : undefined} />
       </div>
       {stages.length > 0 && (
