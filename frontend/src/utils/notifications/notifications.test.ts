@@ -157,3 +157,19 @@ describe('update notification', () => {
     expect(notificationPath({ entity_type: 'update', entity_id: null, account_id: null })).toBe('/settings?section=admin');
   });
 });
+
+describe('long and custom snoozes', () => {
+  it('daysUntil counts whole days to the end of a date, refuses the past', async () => {
+    const { daysUntil } = await import('./notifications');
+    const now = new Date('2026-12-14T10:00:00');
+    expect(daysUntil('2026-12-15', now)).toBe(2);
+    expect(daysUntil('2026-12-14', now)).toBe(1);
+    expect(daysUntil('2026-12-13', now)).toBeNull();
+    expect(daysUntil('nope', now)).toBeNull();
+  });
+  it('a snooze of years reads as "until you undo it"', async () => {
+    const { snoozeLabel, UNTIL_UNDO_DAYS } = await import('./notifications');
+    const now = new Date('2026-12-14T10:00:00Z');
+    expect(snoozeLabel(new Date(now.getTime() + UNTIL_UNDO_DAYS * 864e5), now)).toBe('when you undo it');
+  });
+});

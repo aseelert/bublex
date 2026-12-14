@@ -12,7 +12,7 @@ The **Today** page answers one question: *what needs me now?* It collects late a
 3. Each item is one line. Click the title to open the activity, account, opportunity or note.
 4. Work the list off:
     - The **round check** on the left marks an activity as done (hover text: *Mark done*).
-    - The **clock** opens a small menu: **1 day** or **1 week**. The line comes back by itself if it is still true.
+    - The **clock** opens a small menu: **1 day**, **1 week**, **1 month**, **Until I undo**, or a date of your choice (pick it and click **Until**). The line comes back by itself when the time is up and it is still true. *Until I undo* keeps it hidden until you restore it under **Dismissed & snoozed**; a stale account also comes back on its own as soon as it has new activity.
     - **X** dismisses the line.
     The buttons appear when you point at a line or move to it with the keyboard.
 5. Each section shows six items first. **Show all** lists the rest, **Show fewer** folds it again.
@@ -96,7 +96,7 @@ Good to know:
 | --- | --- |
 | `GET /api/notifications` | The feed. Filters: `status` (`active`, `snoozed`, `dismissed`, `all`), `kind`, `severity`, `account_id`, `include_new_notes`, `limit` |
 | `POST /api/notifications/dismiss` | `{"keys": [...]}` or `{"all": true, "kinds": [...], "account_id": 5}` |
-| `POST /api/notifications/snooze` | `{"keys": [...], "days": 1}` (1 to 30) |
+| `POST /api/notifications/snooze` | `{"keys": [...], "days": 1}` (1 to 3650; the UI sends 3650 for *Until I undo*) |
 | `POST /api/notifications/restore` | `{"keys": [...]}` |
 
 Kinds: `activity_overdue`, `activity_due_today`, `activity_due_soon`, `account_stale`, `opportunity_stale`, `index_failed`, `index_pending`, `backup_stale`, `update_available`, `auto_archived`, `new_notes`. `backup_stale` (warning, listed under *Needs attention*) covers an old or missing backup, a backup folder on the database's own disk and a failed backup before a database update; its keys are `backup:stale:<date of the newest backup>`, `backup:same_disk:v1` and `backup:premigration:<time>`, so a dismissed warning returns only when the situation changes. Each row has a stable `key` that contains the state that caused it (for example `activity:12:overdue:2026-10-01`), plus `kind`, `severity`, `title`, `entity_type`, `entity_id` and `account_id`. The thresholds are part of `GET`/`PUT /api/activity-settings`.

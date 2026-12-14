@@ -25,6 +25,8 @@ import { staleOpportunityCount } from '../../../utils/opportunity/accountStale';
 import { overdueRingWidth, staleOpportunitiesTooltip } from '../../../utils/opportunity/staleBadge';
 import { DEFAULT_STALE_DAYS } from '../../../utils/opportunity/pipeline';
 import { packBubbles, settleDrop, type PackedBubble } from './packBubbles';
+import AccountPeek from '../../home/AccountPeek';
+import { getProductHeatmap } from '../../../services/api/product-heatmap.api';
 import BubbleMark from './BubbleMark';
 import FirstRunChecklist from './FirstRunChecklist';
 import HomeActivityBoard from './HomeActivityBoard';
@@ -229,6 +231,21 @@ export default function BubbleHome() {
     setJSON('homeBubblePos', next);
   };
   const resetBubbles = () => { setBubblePos({}); setJSON('homeBubblePos', {}); };
+
+  // Hover summary: open after a short pause on a bubble, stay while the pointer is on the bubble or the panel
+  const [peekId, setPeekId] = useState<number | null>(null);
+  const peekTimer = useRef<number | undefined>(undefined);
+  const peekWant = (id: number | null, delay: number) => { window.clearTimeout(peekTimer.current); peekTimer.current = window.setTimeout(() => setPeekId(id), delay); };
+  useEffect(() => () => window.clearTimeout(peekTimer.current), []);
+  const [productsByAccount, setProductsByAccount] = useState<Map<number, string[]> | null>(null);
+  useEffect(() => {
+    if (peekId === null || productsByAccount) return;
+    getProductHeatmap(180, true).then((h) => {
+      const m = new Map<number, string[]>();
+      [...h.cells].sort((a, b) => b.notes - a.notes).forEach((c) => m.set(c.account_id, [...(m.get(c.account_id) ?? []), c.product]));
+      setProductsByAccount(m);
+    }).catch(() => setProductsByAccount(new Map()));
+  }, [peekId, productsByAccount]);
   const healthTotals = useMemo(() => healthCounts(health, shownAccounts.filter((a) => (a.notes_count ?? 0) > 0).map((a) => a.id)), [shownAccounts, health]);
   const accountById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a])), [accounts]);
 
@@ -423,6 +440,8 @@ export default function BubbleHome() {
                       if (!d?.moved) drag.current = null;
                     }}
                     onPointerCancel={() => { window.clearTimeout(longPress.current.timer); drag.current = null; setBubDrag(null); }}
+                    onMouseEnter={() => { if (!bubDrag) peekWant(a.id, 280); }}
+                    onMouseLeave={() => peekWant(null, 220)}
                   >
                     {healthBadge(h) && (
                       <i className="bx-hbadge" aria-hidden="true" title={healthBadge(h) === 'snoozed' ? 'Snoozed' : 'Level set by hand'}>
@@ -437,6 +456,27 @@ export default function BubbleHome() {
                   </button>
                 );
               })}
+              {(() => {
+                const pb = placed.find((x) => x.id === peekId);
+                const pa = pb ? accountById.get(pb.id) : undefined;
+                if (!pb || !pa || bubDrag) return null;
+                return (
+                  <AccountPeek
+                    account={pa}
+                    displayName={maskAccountText(pa.name, masked)}
+                    health={health[String(pa.id)]}
+                    items={(items ?? []).filter((i) => i.account_id === pa.id)}
+                    opps={(opps ?? []).filter((o) => o.account_id === pa.id)}
+                    products={productsByAccount?.get(pa.id) ?? []}
+                    side={pb.x > cloudW / 2 ? 'left' : 'right'}
+                    maxHeight={Math.max(220, Math.round((cloudH + 120) * 0.5))}
+                    onOpen={() => navigate(`/?account=${pa.id}`)}
+                    onNewNote={() => navigate(`/?account=${pa.id}&new=1`)}
+                    onEnter={() => window.clearTimeout(peekTimer.current)}
+                    onLeave={() => peekWant(null, 220)}
+                  />
+                );
+              })()}
             </div>
             )}
             {healthTarget && <HealthPopover target={healthTarget} onClose={() => setHealthTarget(null)} onChanged={(id, nh) => setHealth((prev) => ({ ...prev, [String(id)]: nh }))} />}

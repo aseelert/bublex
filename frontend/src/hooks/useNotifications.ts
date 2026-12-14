@@ -116,7 +116,7 @@ export const notificationActions = {
   refresh: refreshNotifications,
   dismiss: (keys: string[]) => runAction(keys, 'dismissed', keys.length === 1 ? 'Dismissed' : `Dismissed ${keys.length}`, () => dismissNotifications(keys)),
   snooze: (keys: string[], days: number) =>
-    runAction(keys, 'snoozed', `Snoozed for ${days === 1 ? '1 day' : days === 7 ? '1 week' : `${days} days`}`, () => snoozeNotifications(keys, days)),
+    runAction(keys, 'snoozed', days >= 3650 ? 'Hidden until you undo it' : `Snoozed for ${days === 1 ? '1 day' : days === 7 ? '1 week' : days === 30 ? '1 month' : `${days} days`}`, () => snoozeNotifications(keys, days)),
   /** Dismisses every active notification the server knows (not only the ones loaded), then offers Undo in a toast. */
   async dismissAll() {
     try {

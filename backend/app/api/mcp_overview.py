@@ -861,8 +861,8 @@ OVERVIEW_TOOLS.append(
 OVERVIEW_TOOLS.append(
     {
         "name": "bublex_snooze_notification",
-        "description": "Hide notifications (keys from bublex_get_notifications) for `days` days (1-30, default 1; the UI offers 1 day and 1 week = 7). They come back afterwards if still true. Undo with bublex_restore_notification.",
-        "inputSchema": _schema({"keys": _KEYS_SCHEMA, "days": {"type": "integer", "minimum": 1, "maximum": 30, "default": 1}}, ["keys"]),
+        "description": "Hide notifications (keys from bublex_get_notifications) for `days` days (1-3650, default 1; the UI offers 1 day, 1 week = 7, 1 month = 30, custom, and until undone = 3650). They come back afterwards if still true; a stale account also comes back as a new notification once it has new activity. Undo with bublex_restore_notification.",
+        "inputSchema": _schema({"keys": _KEYS_SCHEMA, "days": {"type": "integer", "minimum": 1, "maximum": 3650, "default": 1}}, ["keys"]),
     }
 )
 OVERVIEW_TOOLS.append(
