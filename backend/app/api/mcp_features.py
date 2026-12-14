@@ -27,7 +27,7 @@ def _build() -> Dict[str, Tuple[str, ...]]:
     out: Dict[str, Tuple[str, ...]] = {}
     for name in _names(GOAL_TOOLS):
         out[name] = ("goals",)
-    for name in ("bublex_check_note_goals", "bublex_scan_goals"):
+    for name in ("bublex_check_note_goals", "bublex_scan_goals", "bublex_draft_goal_achievement"):
         out[name] = ("goals", "goal_matching")
     for name in _names(LINKEDIN_TOOLS):
         out[name] = ("linkedin_outreach",)

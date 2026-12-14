@@ -151,6 +151,20 @@
    "mode": "light"
   },
   {
+   "file": "goals-review-list.png",
+   "title": "To review: source, goal and the proposed text",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-review.png",
+   "title": "The review window: source, goal, title and summary",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "manager-report.png",
    "title": "Manager report: accounts, activities and highlights for a period",
    "doc": "docs/features/manager-report.md",

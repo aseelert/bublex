@@ -17,6 +17,10 @@ export interface GoalAchievement {
   /** The completed activity it was found in (migration 0037). */
   activity_id?: number | null;
   activity_title?: string | null;
+  /** Where it comes from, for the review: the people on the note or activity, its date and the start of its text. */
+  people?: string[];
+  source_date?: string | null;
+  source_excerpt?: string | null;
   account_id: number | null;
   account_name: string | null;
   is_personal: boolean;
@@ -151,3 +155,18 @@ export interface GoalScan {
 }
 export const startGoalScan = async (year: number): Promise<GoalScan> => (await apiClient.post('/goal-scan', { year })).data;
 export const getGoalScan = async (): Promise<GoalScan> => (await apiClient.get('/goal-scan')).data;
+
+/** What the AI wrote for a goal from a note or activity (not saved yet). */
+export interface AchievementDraft {
+  goal_id: number;
+  fits: 'clear' | 'possible' | 'no';
+  /** Why it fits, or what is missing (for the reviewer, not part of the text). */
+  reason?: string | null;
+  title: string;
+  description: string | null;
+  achieved_on: string | null;
+}
+export const draftAchievement = async (goalId: number, source: { note_id?: number; action_item_id?: number }): Promise<AchievementDraft> =>
+  (await apiClient.post(`/goals/${goalId}/draft`, source, { timeout: 180000 })).data;
+export const redraftAchievement = async (achievementId: number, goalId?: number): Promise<AchievementDraft> =>
+  (await apiClient.post(`/goal-achievements/${achievementId}/draft`, goalId ? { goal_id: goalId } : {}, { timeout: 180000 })).data;

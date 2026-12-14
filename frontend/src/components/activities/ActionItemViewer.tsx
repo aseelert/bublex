@@ -139,6 +139,7 @@ function ActionItemViewer({ item: initial, accounts, onEdit, onClose, onUpdated 
         {/* Yearly goals this activity counts for; "Goal" adds it by hand */}
         <div className="aiv-goals">
           <NoteGoalChips kind="activity" noteId={item.id} version={item.updated_at ?? item.status}
+            sourceTitle={item.title} sourceAccount={account?.name ?? null}
             year={Number(String(item.completed_at || item.due_date || item.created_at || '').slice(0, 4)) || undefined} />
         </div>
 

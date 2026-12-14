@@ -24,7 +24,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { useRef } from 'react';
 import { copyText } from '../../utils/clipboard';
-import { AchievementDialog, GoalDialog, GoalToolDialog } from './GoalDialogs';
+import { AchievementDialog, AchievementReviewDialog, GoalDialog, GoalToolDialog, sourceOf, type AchievementSource } from './GoalDialogs';
 
 type Dlg =
   | { t: 'goal'; goal: Goal | null; groupId?: number | null }
@@ -32,7 +32,8 @@ type Dlg =
   | { t: 'achievement'; goal: Goal; achievement: GoalAchievement | null }
   | { t: 'delete-goal'; goal: Goal }
   | { t: 'delete-achievement'; achievement: GoalAchievement }
-  | { t: 'tool' };
+  | { t: 'tool' }
+  | { t: 'review'; achievement: GoalAchievement };
 
 /**
  * Goals: this year's goals and what counts for them. Achievements come from notes (found when a note is saved,
@@ -205,6 +206,27 @@ export default function GoalsPage() {
     await refresh(s.goal_id);
   };
 
+  // Review a suggestion (or edit an achievement from a note or activity): source, goal, AI-written text
+  const saveReview = async (a: GoalAchievement, body: { goal_id: number; title: string; description: string | null; achieved_on: string | null }) => {
+    const wasSuggestion = a.state === 'suggested';
+    await updateAchievement(a.id, { ...body, state: 'confirmed' });
+    setDlg(null);
+    setSuggestions((list) => list.filter((x) => x.id !== a.id));
+    if (wasSuggestion) {
+      const target = goals?.find((g) => g.id === body.goal_id)?.title ?? a.goal_title;
+      showUndoToast({ message: `Counts for "${target}" now.`, onUndo: async () => { await updateAchievement(a.id, { state: 'suggested', goal_id: a.goal_id }); await refresh(a.goal_id); } });
+    }
+    await refresh(body.goal_id);
+  };
+  const openSourceOf = (src: AchievementSource) => {
+    if (src.kind === 'note' && src.account_id) navigate(`/?account=${src.account_id}&note=${src.id}`);
+    else if (src.kind === 'activity') navigate(`/activity?activity=${src.id}`);
+  };
+  const editAchievement = (goal: Goal, a: GoalAchievement) => {
+    if (sourceOf(a)) setDlg({ t: 'review', achievement: a });
+    else setDlg({ t: 'achievement', goal, achievement: a });
+  };
+
   const exportYear = async () => {
     setExporting(true);
     try {
@@ -321,7 +343,7 @@ export default function GoalsPage() {
 
         <p className="gl-how">
           <Sparkles aria-hidden="true" />
-          <span>When you save a note or complete an activity, the AI checks it against all active goals of its year. Matches wait in <b>To review</b>; most notes count for no goal. Sensitive notes are never checked.</span>
+          <span>When you save a note or complete an activity, the AI checks it against the goals of its year (all but dropped ones). Matches wait in <b>To review</b>; most notes count for no goal. Sensitive notes are never checked.</span>
           <AiModelPill feature="goal_match" className="gl-model" />
           {scanning ? (
             <span className="gl-scan" role="status" data-testid="goal-scan-progress">
@@ -342,20 +364,29 @@ export default function GoalsPage() {
             <header><h2 id="gl-review-h">To review</h2><span className="gl-count">{suggestions.length}</span><small>Notes and activities that might count for a goal</small></header>
             <ul>
               {suggestions.map((s) => (
-                <li key={s.id} className="gl-sugg">
+                <li key={s.id} className="gl-sugg" data-testid="suggestion">
                   <span className="gl-sugg-ic"><Sparkles aria-hidden="true" /></span>
                   <div className="gl-sugg-tx">
-                    <b>{s.title}</b>
-                    <small>
-                      for <em>{s.goal_title}</em>
-                      {s.note_title && <> · <button type="button" className="gl-link" onClick={() => openNote(s)}><FileText aria-hidden="true" />{s.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{s.note_title}</button></>}
-                      {!s.note_title && s.activity_title && <> · <button type="button" className="gl-link" onClick={() => openNote(s)}><ListChecks aria-hidden="true" />{s.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{s.activity_title}</button></>}
-                      {s.achieved_on && <> · {germanDay(s.achieved_on)}</>}
+                    <small className="gl-sugg-src">
+                      {(s.note_title || s.activity_title) && (
+                        <button type="button" className="gl-link" onClick={() => openNote(s)} title={s.note_title ? 'Open the note' : 'Open the activity'}>
+                          {s.note_title ? <FileText aria-hidden="true" /> : <ListChecks aria-hidden="true" />}
+                          {s.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{s.note_title || s.activity_title}
+                        </button>
+                      )}
+                      {s.account_name && <span className={ACCOUNT_NAME_CLASS}>{s.account_name}</span>}
+                      {(s.people?.length ?? 0) > 0 && <span>with {s.people!.slice(0, 3).join(', ')}{s.people!.length > 3 ? ` +${s.people!.length - 3}` : ''}</span>}
+                      {(s.source_date || s.achieved_on) && <span>{germanDay(s.source_date || s.achieved_on)}</span>}
                     </small>
+                    <span className="gl-sugg-goal">for <em>{goals?.find((g) => g.id === s.goal_id)?.group ? `${goals!.find((g) => g.id === s.goal_id)!.group} · ` : ''}{s.goal_title}</em></span>
+                    {/* an old suggestion without AI text has the note's own title: do not show it twice */}
+                    {s.title !== (s.note_title || s.activity_title) ? <b>{s.title}</b> : !s.description && <span className="gl-sugg-sum">No achievement text yet: click Review to let the AI write it.</span>}
+                    {s.description && <span className="gl-sugg-sum">{s.description}</span>}
                   </div>
                   <div className="gl-sugg-act">
-                    <button type="button" className="gl-pri gl-sm" onClick={() => void accept(s)}><Check /> Add</button>
-                    <button type="button" className="gl-tool gl-sm" onClick={() => void dismiss(s)} aria-label={`Dismiss: ${s.title}`}><X /> Dismiss</button>
+                    <button type="button" className="gl-pri gl-sm" onClick={() => setDlg({ t: 'review', achievement: s })} data-testid="suggestion-review"><Pencil /> Review</button>
+                    <button type="button" className="gl-tool gl-sm" onClick={() => void accept(s)} title="Add it as written"><Check /> Add</button>
+                    <button type="button" className="gl-icon" onClick={() => void dismiss(s)} aria-label={`Dismiss: ${s.title}`} title="Not for this goal"><X /></button>
                   </div>
                 </li>
               ))}
@@ -502,7 +533,7 @@ export default function GoalsPage() {
           onAdd={() => setDlg({ t: 'achievement', goal: viewGoal, achievement: null })}
           onArchive={() => void (viewGoal.is_archived ? restore(viewGoal) : archive(viewGoal))}
           onDelete={() => setDlg({ t: 'delete-goal', goal: viewGoal })}
-          onEditAchievement={(a) => setDlg({ t: 'achievement', goal: viewGoal, achievement: a })}
+          onEditAchievement={(a) => editAchievement(viewGoal, a)}
           onArchiveAchievement={(a) => void (a.is_archived ? restoreAch(a) : archiveAch(a))}
           onDeleteAchievement={(a) => setDlg({ t: 'delete-achievement', achievement: a })}
           onOpenNote={openNote}
@@ -516,6 +547,19 @@ export default function GoalsPage() {
       {dlg?.t === 'achievement' && (
         <AchievementDialog achievement={dlg.achievement} goals={(goals ?? []).filter((g) => !g.is_archived || g.id === dlg.goal.id)} goalId={dlg.goal.id}
           onClose={() => setDlg(null)} onSave={(body) => saveAchievement(dlg.goal, dlg.achievement, body)} />
+      )}
+      {dlg?.t === 'review' && (
+        <AchievementReviewDialog
+          heading={dlg.achievement.state === 'suggested' ? 'Review: does it count for a goal?' : 'Edit achievement'}
+          source={sourceOf(dlg.achievement)}
+          goals={(goals ?? []).filter((g) => (!g.is_archived && g.year === (dlg.achievement.goal_year ?? year)) || g.id === dlg.achievement.goal_id)}
+          initial={{ goal_id: dlg.achievement.goal_id, title: dlg.achievement.title, description: dlg.achievement.description ?? null, achieved_on: dlg.achievement.achieved_on }}
+          achievementId={dlg.achievement.id}
+          saveLabel={dlg.achievement.state === 'suggested' ? 'Add to goal' : 'Save'}
+          onSave={(body) => saveReview(dlg.achievement, body)}
+          onDismiss={dlg.achievement.state === 'suggested' ? async () => { const a = dlg.achievement; setDlg(null); await dismiss(a); } : undefined}
+          onOpenSource={(src) => { setDlg(null); openSourceOf(src); }}
+          onClose={() => setDlg(null)} />
       )}
       {dlg?.t === 'tool' && (
         <GoalToolDialog url={tool.url} label={tool.label} onClose={() => setDlg(null)}

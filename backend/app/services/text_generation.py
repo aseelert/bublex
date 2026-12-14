@@ -51,7 +51,9 @@ FEATURES: Dict[str, Dict[str, str]] = {
     "account_brief": {"label": "Account brief", "description": "One-page brief before a meeting: situation, questions to ask and watch-outs."},
     "meeting_summary": {"label": "Meeting minutes", "description": "Minutes (summary, decisions, next steps) written from a recorded and transcribed meeting."},
     "prompt_critique": {"label": "Prompt critique", "description": "Reviews a prompt in the prompt editor."},
-    "goal_match": {"label": "Goal matching", "description": "Checks whether a saved note counts for one of your yearly goals and writes the achievement line."},
+    "goal_match": {"label": "Goals", "description": "Checks notes and completed activities against your yearly goals and writes the achievement title and summary for the review."},
+    "document_summary": {"label": "Attachment summary", "description": "Summarizes attached documents and transcripts for the AI Summary of a note."},
+    "chat_understanding": {"label": "Notes chat: understanding the question", "description": "Finds which account, person and period a chat question is about, and whether it asks about people."},
 }
 
 
@@ -171,3 +173,11 @@ def complete_stream(prompt: str, *, feature: str, context: Optional[str] = None,
         return
     yield complete(prompt, feature=feature, context=context, system=system, model=model,
                    query_classification=query_classification)
+
+
+def routed_elsewhere(feature: str) -> bool:
+    """True when ``feature`` runs on a chosen external provider (Claude, OpenAI-compatible, Bob) right now."""
+    try:
+        return resolve(feature).provider is not None
+    except Exception:  # a route to a provider that is gone: callers keep their local behaviour
+        return False

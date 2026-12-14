@@ -10,8 +10,14 @@ Endpoints:
     POST   /api/goals                          create (title, goal_text, year, status, group_id or group)
     GET    /api/goals/suggestions              possible matches waiting for a decision (``year``)
     GET    /api/goals/export                   Markdown of a year (``year``, ``include_archived``), for the year-end review
-    GET    /api/goals/settings                 the optional link to the company goal tool (``tool_url``, ``tool_label``);
-                                               ``PUT`` saves it (empty clears it; http(s) only, ``&amp;`` is unescaped)
+    GET    /api/goals/settings                 the optional link to the company goal tool (``tool_url``, ``tool_label``)
+                                               and the AI ``model`` ({provider_id, model}) that matches and writes;
+                                               ``PUT`` saves them (empty clears the link; http(s) only, ``&amp;`` unescaped)
+    POST   /api/goals/{goal_id}/draft          the AI writes (does not save) the achievement a note or activity would
+                                               add: ``{"note_id"}`` or ``{"action_item_id"}`` -> title, description
+                                               (summary, title + summary <= 1000 characters), achieved_on, fits
+    POST   /api/goal-achievements/{id}/draft   the same for an achievement from its note or activity (``goal_id`` to
+                                               write it for another goal); sensitive notes are never sent to the AI
     GET    /api/goals/{goal_id}                one goal with its achievements (``include_archived``) and suggestions
     PUT    /api/goals/{goal_id}                edit (title, goal_text, year, status, group_id or group, position, is_archived)
     DELETE /api/goals/{goal_id}                delete with its achievements
@@ -158,19 +164,71 @@ def delete_goal_group(group_id: int, db: Session = Depends(_flag)) -> Dict[str, 
     return _run(svc.delete_group, db, group_id)
 
 
+class ModelRoute(BaseModel):
+    provider_id: Optional[str] = None
+    model: Optional[str] = None
+
+
 class ToolLink(BaseModel):
     tool_url: Optional[str] = None
     tool_label: Optional[str] = None
+    # the AI model that checks notes against goals and writes the achievement text; left out = unchanged
+    model: Optional[ModelRoute] = None
 
 
 @router.get("/goals/settings")
 def get_goal_settings(db: Session = Depends(_flag)) -> Dict[str, Any]:
-    return svc.tool_link(db)
+    return {**svc.tool_link(db), "model": svc.model_route()}
 
 
 @router.put("/goals/settings")
 def put_goal_settings(body: ToolLink, db: Session = Depends(_flag)) -> Dict[str, Any]:
-    return _run(svc.set_tool_link, db, body.tool_url, body.tool_label)
+    fields = body.model_fields_set
+    if "tool_url" in fields or "tool_label" in fields:
+        _run(svc.set_tool_link, db, body.tool_url, body.tool_label)
+    if body.model is not None:
+        _run(svc.set_model_route, body.model.provider_id, body.model.model)
+    return {**svc.tool_link(db), "model": svc.model_route()}
+
+
+class DraftBody(BaseModel):
+    note_id: Optional[int] = None
+    action_item_id: Optional[int] = None
+
+
+def _draft(db: Session, goal_id: int, note_id: Optional[int], activity_id: Optional[int]) -> Dict[str, Any]:
+    if not note_id and not activity_id:
+        raise HTTPException(status_code=422, detail="Pass note_id or action_item_id.")
+    kind, item_id = ("note", note_id) if note_id else ("activity", activity_id)
+    try:
+        return goal_matching.draft(db, goal_id, kind, int(item_id))
+    except goal_matching.DraftError as exc:
+        raise HTTPException(status_code=404 if "not found" in str(exc) else 422, detail=str(exc))
+    except Exception as exc:  # the AI is not reachable or answered nothing usable
+        raise HTTPException(status_code=502, detail=f"The AI could not write the achievement: {exc}")
+
+
+@router.post("/goals/{goal_id}/draft")
+def draft_achievement(goal_id: int, body: DraftBody, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    """Let the AI write (not save) the achievement a note or activity would add to this goal: title, summary, date."""
+    return _draft(db, goal_id, body.note_id, body.action_item_id)
+
+
+class RedraftBody(BaseModel):
+    goal_id: Optional[int] = None  # another goal to write it for; default the achievement's own goal
+
+
+@router.post("/goal-achievements/{achievement_id}/draft")
+def redraft_achievement(achievement_id: int, body: RedraftBody, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    """Write the text of an achievement again from its note or activity (not saved; the review shows it to edit)."""
+    from app.models.goal import GoalAchievement
+
+    row = db.get(GoalAchievement, achievement_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Achievement not found")
+    if not row.note_id and not row.action_item_id:
+        raise HTTPException(status_code=422, detail="This achievement has no note or activity to write from.")
+    return _draft(db, body.goal_id or row.goal_id, row.note_id, row.action_item_id)
 
 
 @router.get("/goals/suggestions")

@@ -47,6 +47,21 @@ def _iso(value) -> Optional[str]:
 
 # ---------------------------------------------------------------- serialize
 
+def excerpt(text: Optional[str], limit: int = 280) -> Optional[str]:
+    """The start of a note or activity as plain text (markdown marks and links removed), for the review."""
+    import re
+
+    plain = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text or "")
+    # line breaks become a separator, so lines do not run into each other
+    plain = " · ".join(line.strip() for line in plain.splitlines() if line.strip())
+    plain = re.sub(r"(^|\s)[#>*_`|~-]+\s?", " ", plain)
+    plain = re.sub(r"[*_`]+", "", plain)
+    plain = " ".join(plain.split())
+    if not plain:
+        return None
+    return plain if len(plain) <= limit else plain[:limit].rsplit(" ", 1)[0] + " …"
+
+
 def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = None) -> Dict[str, Any]:
     note = db.get(Note, row.note_id) if row.note_id else None
     out: Dict[str, Any] = {
@@ -62,6 +77,10 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
         "account_id": None,
         "account_name": None,
         "is_personal": False,
+        # where it comes from, for the review: the people on the note or activity, its date and the start of its text
+        "people": [],
+        "source_date": None,
+        "source_excerpt": None,
         "state": row.state,
         "source": row.source,
         "score": round(row.score, 3) if row.score is not None else None,
@@ -76,12 +95,20 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
         account = note.account
         out["account_name"] = account.name if account else None
         out["is_personal"] = bool(getattr(account, "is_personal", False))
+        out["people"] = [a.person.name for a in (note.assignments or []) if getattr(a, "person", None) is not None][:6]
+        out["source_date"] = _iso(note.due_date or (note.created_at.date() if note.created_at else None))
+        if not note.is_sensitive:
+            out["source_excerpt"] = excerpt(note.content)
     if row.action_item_id:
         from app.models.action_item import ActionItem
 
         act = db.get(ActionItem, row.action_item_id)
         if act is not None:
             out["activity_title"] = act.title
+            out["people"] = [a.person.name for a in (act.person_assignments or []) if getattr(a, "person", None) is not None][:6]
+            done = act.completed_at.date() if act.completed_at else None
+            out["source_date"] = _iso(done or act.due_date)
+            out["source_excerpt"] = excerpt(act.description)
             if out["account_id"] is None:
                 out["account_id"] = act.account_id
                 account = act.account if hasattr(act, "account") else None
@@ -522,3 +549,33 @@ def set_tool_link(db: Session, url: Optional[str], label: Optional[str]) -> Dict
     row.goal_tool_label = ((label or "").strip()[:100] or None) if url else None
     db.commit()
     return tool_link(db)
+
+
+# ---------------------------------------------------------------- the model for goals
+
+def model_route() -> Dict[str, Optional[str]]:
+    """The provider and model that check notes against goals and write the achievement text (AI feature goal_match)."""
+    from app.services import agent_providers
+
+    route = agent_providers.get_feature_models().get("goal_match") or {}
+    return {"provider_id": route.get("provider_id"), "model": route.get("model")}
+
+
+def set_model_route(provider_id: Optional[str], model: Optional[str]) -> Dict[str, Optional[str]]:
+    """Choose the provider and model for goal matching and writing (empty = the default model). Unknown provider: error."""
+    from app.services import agent_providers
+
+    provider_id = (provider_id or "").strip() or None
+    model = (model or "").strip() or None
+    known = {p["id"] for p in agent_providers.list_providers()} | {agent_providers.OLLAMA_ID, agent_providers.LOCAL_ID}
+    if provider_id and provider_id not in known:
+        raise GoalError(f"Unknown AI provider: {provider_id}")
+    if provider_id == agent_providers.LOCAL_ID:
+        provider_id = agent_providers.OLLAMA_ID
+    routes = dict(agent_providers.get_feature_models())
+    if provider_id or model:
+        routes["goal_match"] = {"provider_id": provider_id, "model": model}
+    else:
+        routes.pop("goal_match", None)
+    agent_providers.set_feature_models(routes)
+    return model_route()

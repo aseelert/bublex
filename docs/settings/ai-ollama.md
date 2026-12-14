@@ -85,10 +85,23 @@ as in [My AI Bubbler](../features/agent-chat.md)'s settings.
 
 ## Models per feature
 
-Each AI feature (notes chat, title, summary, rewrite, activity summary, activity from note, manager report, week in
-review, account brief, ask about the account, LinkedIn, playbooks, prompt critique) can use its own provider and
-model. Set them in **Models per feature**, or click the model label next to an AI button where you use it. This needs
-the feature switch **External models for AI features** (off by default). See
+Every AI feature that writes text can use its own provider (local Ollama, Claude, an OpenAI-compatible service such
+as ChatGPT, or Bob Shell) and model:
+
+| Feature | What it does |
+|---|---|
+| Notes chat, Notes chat: understanding the question | Answers questions about your notes; finds which account, person and period a question is about |
+| Note title, Note summary, Attachment summary, Rewrite | Writing in the note editor; attachments and transcripts for AI Summary |
+| Activity summary, Activity from note | Activities |
+| Manager report, Week in review | Reports |
+| Account brief, Ask about the account, Playbooks | The account page |
+| LinkedIn, Meeting minutes, Prompt critique | Outreach drafts, recorded meetings, the prompt editor |
+| Goals | Checks notes and activities against your goals and writes the achievement title and summary |
+
+Set them in **Models per feature**, or click the model label next to an AI button where you use it. An external
+provider needs the feature switch **External models for AI features** (off by default); the text of that feature is
+then sent to the provider. Not in this list, on purpose: the **search index** (embeddings) always runs on the local
+Ollama, voice notes are transcribed on this computer, and the **AI Bubbler** chooses its own provider in its panel. See
 [AI features in notes](../features/ai-services.md#choose-the-model-per-feature).
 
 ## Search index
