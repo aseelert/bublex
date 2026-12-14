@@ -6,8 +6,13 @@ the note itself, notes already linked to it (any direction, including its parent
 archived notes, sensitive notes, notes of personal accounts (unless it is the same account).
 A sensitive open note gets no suggestions at all (its text is never used as a query).
 Returns titles and metadata only, never note content.
+
+Each suggestion also says what it shares with the open note (``shared``): product names from
+Settings → Products that both notes mention, people assigned to both, and common tags. These are
+names, never text from the notes; sensitive notes are never suggested, so nothing of theirs is used.
 """
 import logging
+import re
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import or_
@@ -15,7 +20,9 @@ from sqlalchemy.orm import Session
 
 from app.config import score_thresholds
 from app.models.account import Account
-from app.models.note import Note
+from app.models.note import Note, NoteAssignment, NoteTag
+from app.models.person import Person
+from app.models.product_highlight import ProductHighlight
 from app.models.note_link import NoteLink
 from app.services.embedding_queue import configured_embedding_model
 from app.services.milvus_service import MilvusService
@@ -26,6 +33,41 @@ logger = logging.getLogger(__name__)
 DEFAULT_LIMIT = 5
 MAX_LIMIT = 10
 MAX_QUERY_CHUNKS = 3
+
+
+MAX_SHARED = 4
+
+
+def _shared_facts(db: Session, note: Note, others: List[Note]) -> Dict[int, List[Dict[str, str]]]:
+    """What each of ``others`` has in common with ``note``: products, people, tags (names only)."""
+    ids = [note.id] + [o.id for o in others]
+    patterns = [(p.product_name, re.compile(rf"\b{re.escape(p.product_name)}\b", re.IGNORECASE))
+                for p in db.query(ProductHighlight).all() if (p.product_name or "").strip()]
+    tags: Dict[int, set] = {}
+    for t in db.query(NoteTag).filter(NoteTag.note_id.in_(ids)):
+        if (t.tag_name or "").strip():
+            tags.setdefault(t.note_id, set()).add(t.tag_name.strip())
+    people: Dict[int, set] = {}
+    for nid, name in db.query(NoteAssignment.note_id, Person.name).join(Person, Person.id == NoteAssignment.person_id).filter(NoteAssignment.note_id.in_(ids)):
+        people.setdefault(nid, set()).add(name)
+
+    def norm(v: str) -> str:  # "nimbus-data-platform" (a tag) is the product "Nimbus Data Platform"
+        return re.sub(r"[\s_-]+", " ", v).strip().lower()
+
+    def products(n: Note) -> List[str]:
+        text = f"{n.title or ''}\n{n.content or ''}"
+        tag_names = {norm(t) for t in tags.get(n.id, set())}
+        return [name for name, rx in patterns if rx.search(text) or norm(name) in tag_names]
+
+    mine_products = set(products(note))
+    out: Dict[int, List[Dict[str, str]]] = {}
+    for o in others:
+        facts = [{"kind": "product", "label": p} for p in products(o) if p in mine_products]
+        facts += [{"kind": "person", "label": p} for p in sorted(people.get(o.id, set()) & people.get(note.id, set()))]
+        product_names = {norm(f["label"]) for f in facts}
+        facts += [{"kind": "tag", "label": t} for t in sorted(tags.get(o.id, set()) & tags.get(note.id, set())) if norm(t) not in product_names]
+        out[o.id] = facts[:MAX_SHARED]
+    return out
 
 
 def _empty(note_id: int, reason: Optional[str]) -> Dict[str, Any]:
@@ -108,4 +150,9 @@ def find_related_notes(db: Session, note_id: int, limit: int = DEFAULT_LIMIT, sa
             "created_at": other.created_at.isoformat() if other.created_at else None,
         })
     suggestions.sort(key=lambda s: s["score"], reverse=True)
-    return {"note_id": note_id, "suggestions": suggestions[:limit], "reason": None}
+    suggestions = suggestions[:limit]
+    by_id = {other.id: other for other, _ in rows}
+    shared = _shared_facts(db, note, [by_id[s["note_id"]] for s in suggestions])
+    for s in suggestions:
+        s["shared"] = shared.get(s["note_id"], [])
+    return {"note_id": note_id, "suggestions": suggestions, "reason": None}

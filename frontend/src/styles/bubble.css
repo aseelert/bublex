@@ -319,7 +319,7 @@ html[data-layout="bubble"] .bx-board.bx-home-board{align-items:stretch}
 .bx-ask{display:block;width:100%;text-align:left;border:0;cursor:pointer;color:inherit;font-family:inherit;margin:0 0 8px;transition:filter .15s,transform .15s;background:var(--bx-soft);padding:10px 14px;border-radius:18px 18px 18px 6px;font-size:13.5px}
 .bx-ask:hover{filter:brightness(.96);transform:translateY(-1px)}
 .bx-ask.alt{background:var(--bx-acc2);color:var(--bx-acc-ink)}
-.bx-bubbles{position:relative;height:250px}
+.bx-bubbles{position:relative;height:300px}
 .bx-bub{position:absolute;border-radius:50%;border:0;display:grid;place-content:center;text-align:center;font-weight:700;line-height:1.15;padding:6px;cursor:pointer;transition:transform .18s}
 .bx-bub:hover{transform:scale(1.05)}
 .bx-bub span{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%}

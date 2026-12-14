@@ -203,3 +203,6 @@ html[data-layout="bubble"] .opp-btn.opp-btn-pri{background:var(--bx-acc);color:#
 .bx-hbadge{position:absolute;top:4%;right:6%;z-index:2;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--bx-card,#fff);color:var(--bx-ink2,#4B4A63);box-shadow:0 1px 3px rgba(20,18,40,.18);font-size:0}
 .bx-hbadge svg{width:11px;height:11px;stroke-width:2.2}
 @media (prefers-reduced-motion:reduce){.bx-bub{transition:none}}
+/* Clean cloud: a health chip fades the other bubbles instead of moving them */
+.bx-bub{transition:transform .18s,opacity .25s}
+.bx-bub.is-dim{opacity:.16;pointer-events:none;animation:none}

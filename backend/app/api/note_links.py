@@ -342,6 +342,11 @@ def get_note_lineage(
         raise HTTPException(status_code=404, detail="Note not found")
 
 
+class SharedFact(BaseModel):
+    kind: str  # product | person | tag
+    label: str
+
+
 class RelatedSuggestion(BaseModel):
     note_id: int
     title: str
@@ -350,6 +355,7 @@ class RelatedSuggestion(BaseModel):
     meeting_type: str
     score: float
     created_at: Optional[str] = None
+    shared: List[SharedFact] = []  # what it has in common with the open note: products, people, tags (names only)
 
 
 class RelatedNotes(BaseModel):
@@ -370,7 +376,8 @@ def get_related_notes(
 
     Not suggested: the note itself, notes already linked to it, archived and sensitive notes,
     notes of personal accounts of another account. A sensitive note gets no suggestions
-    (``reason: sensitive_note``). Titles and scores only, never content. Accepting a suggestion
+    (``reason: sensitive_note``). Titles and scores only, never content. ``shared`` lists what a
+    suggestion has in common with the note: products, people and tags (names only). Accepting a suggestion
     is a normal ``POST /notes/{id}/links``.
     """
     from app.services.related_notes import find_related_notes

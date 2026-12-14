@@ -83,7 +83,7 @@ export default function RelatedSuggestions({ noteId, accountId, isSensitive, onL
     <div className="bx-sugg" data-testid="related-suggestions" aria-label="Suggested related notes" role="region">
       <div className="bx-sugg-h">
         <Sparkles className="bx-sugg-ic" aria-hidden="true" />
-        <span>Suggested</span>
+        <span>Suggested{items && shown.length > 0 ? ` · ${shown.length}` : ''}</span>
         {hiddenHere > 0 && (
           <button type="button" className="bx-sugg-unhide" onClick={showHidden}
             title={`Show the ${hiddenHere} hidden ${hiddenHere === 1 ? 'suggestion' : 'suggestions'} again`}>
@@ -106,25 +106,33 @@ export default function RelatedSuggestions({ noteId, accountId, isSensitive, onL
             const pct = scorePercent(s.score);
             const why = suggestionReason(s, accountId);
             return (
-              <li key={s.note_id} className="bx-sugg-row">
-                <button type="button" className="bx-sugg-open" onClick={() => onOpen(s.note_id, s.account_id)}
-                  title={`Open: ${s.title}`}>
-                  {s.title}
-                </button>
-                <button type="button" className="bx-sugg-hide" onClick={() => hide(s)}
-                  title="Not related: hide this suggestion for this note" aria-label={`Hide suggestion ${s.title}`}>
-                  <EyeOff aria-hidden="true" />
-                </button>
-                <div className="bx-sugg-foot">
-                  <span className="bx-sugg-why" title={s.account_id === accountId ? why : `From another account: ${why}`}>
-                    {why}{s.created_at ? ` · ${germanDate(s.created_at)}` : ''}
+              <li key={s.note_id} className="bx-sugg-card" data-testid="related-suggestion">
+                <div className="bx-sugg-top">
+                  <span className="bx-sugg-tx">
+                    <button type="button" className="bx-sugg-open" onClick={() => onOpen(s.note_id, s.account_id)} title={`Open: ${s.title}`}>
+                      {s.title}
+                    </button>
+                    <small className="bx-sugg-why">{why}{s.created_at ? ` · ${germanDate(s.created_at)}` : ''}</small>
                   </span>
                   <span className="bx-sugg-score" title={`Similarity ${pct} % (how close the meaning is)`} aria-label={`Similarity ${pct} percent`}>
                     {pct}%
                   </span>
+                </div>
+                {s.shared && s.shared.length > 0 && (
+                  <div className="bx-sugg-shared" aria-label="Shared with this note">
+                    {s.shared.map(f => (
+                      <span key={`${f.kind}-${f.label}`} className={`bx-sugg-chip k-${f.kind}`} title={`${f.kind === 'person' ? 'Person' : f.kind === 'tag' ? 'Tag' : 'Product'} in both notes`}>{f.label}</span>
+                    ))}
+                  </div>
+                )}
+                <div className="bx-sugg-acts">
                   <button type="button" className="bx-sugg-link" onClick={() => void link(s)} disabled={busy === s.note_id}
                     title="Link this note to the open note (type: related)" aria-label={`Link ${s.title}`}>
                     {busy === s.note_id ? <AiBubbles /> : <><Plus aria-hidden="true" />Link</>}
+                  </button>
+                  <button type="button" className="bx-sugg-hide" onClick={() => hide(s)}
+                    title="Not related: hide this suggestion for this note" aria-label={`Hide suggestion ${s.title}`}>
+                    <EyeOff aria-hidden="true" />Hide
                   </button>
                 </div>
               </li>

@@ -177,6 +177,8 @@ export interface RelatedSuggestion {
   meeting_type: string;
   score: number;
   created_at: string | null;
+  /** What it has in common with the open note: products, people, tags (names only). */
+  shared?: { kind: 'product' | 'person' | 'tag' | string; label: string }[];
 }
 
 export interface RelatedNotes {

@@ -57,3 +57,43 @@ html[data-layout="bubble"] .bx-sugg-hide:hover, html[data-layout="bubble"] .bx-s
 :root[data-mode="dark"][data-layout="bubble"] .bx-sugg-row:is(:hover, :focus-within) { background: rgba(255, 255, 255, .1); }
 :root[data-mode="dark"][data-layout="bubble"] :is(.bx-sugg-hide:hover, .bx-sugg-hide:focus-visible, .bx-sugg-unhide:hover) { background: rgba(255, 255, 255, .14); }
 :root[data-mode="dark"][data-layout="bubble"] .bx-sugg-link { color: #121119; }
+
+/* "Reasons" design (mock C, chosen 14.12.2026): one card per suggestion with what it shares with the open note */
+html[data-layout="bubble"] .bx-sugg-list { gap: 8px; }
+html[data-layout="bubble"] .bx-sugg-card {
+  min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--bx-card);
+  border: 1px solid var(--bx-line); color: var(--bx-ink);
+}
+html[data-layout="bubble"] .bx-sugg-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+html[data-layout="bubble"] .bx-sugg-tx { display: flex; flex-direction: column; min-width: 0; }
+html[data-layout="bubble"] .bx-sugg-card .bx-sugg-open { padding: 0; font: 600 13.5px/1.35 var(--bx-text); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html[data-layout="bubble"] .bx-sugg-card .bx-sugg-why { font: 500 12px/1.4 var(--bx-text); color: var(--bx-mute); opacity: 1; margin-top: 2px; }
+html[data-layout="bubble"] .bx-sugg-card .bx-sugg-score { background: none; min-width: 0; height: auto; padding: 0; font: 800 13px var(--bx-text); color: var(--bx-acc-ink); }
+html[data-layout="bubble"] .bx-sugg-shared { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+html[data-layout="bubble"] .bx-sugg-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; font: 600 11.5px var(--bx-text); background: var(--bx-sky); color: var(--bx-sky-ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-layout="bubble"] .bx-sugg-chip.k-person { background: var(--bx-lilac); color: var(--bx-lilac-ink); }
+html[data-layout="bubble"] .bx-sugg-chip.k-tag { background: var(--bx-soft); color: var(--bx-ink2); }
+html[data-layout="bubble"] .bx-sugg-acts { display: flex; gap: 6px; margin-top: 10px; }
+html[data-layout="bubble"] .bx-sugg-card .bx-sugg-link { height: 28px; padding: 0 12px 0 9px; border-radius: 14px; background: var(--bx-acc2); color: var(--bx-acc-ink); font: 700 12.5px var(--bx-text); }
+html[data-layout="bubble"] .bx-sugg-card .bx-sugg-link:hover { background: color-mix(in srgb, var(--bx-acc2) 80%, var(--bx-acc)); }
+html[data-layout="bubble"] .bx-sugg-card .bx-sugg-hide { width: auto; height: 28px; padding: 0 10px; gap: 4px; display: inline-flex; align-items: center; opacity: 1; color: var(--bx-mute); font: 600 12.5px var(--bx-text); border-radius: 14px; }
+html[data-layout="bubble"] .bx-sugg-card .bx-sugg-hide:hover, html[data-layout="bubble"] .bx-sugg-card .bx-sugg-hide:focus-visible { background: var(--bx-soft); color: var(--bx-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-card { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); color: inherit; }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-card .bx-sugg-link { color: var(--bx-acc-ink); }
+
+/* Linked notes in the Related Notes tile (mock C): a kind switch and compact chips */
+html[data-layout="bubble"] .bx-lseg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, .55); margin: 0 0 8px; }
+html[data-layout="bubble"] .bx-lseg button { height: 24px; padding: 0 10px; border: 0; border-radius: 11px; background: none; color: inherit; opacity: .7; font: 600 12px var(--bx-text); cursor: pointer; }
+html[data-layout="bubble"] .bx-lseg button[aria-pressed="true"] { background: var(--bx-card); opacity: 1; box-shadow: var(--bx-sh); color: var(--bx-ink); }
+html[data-layout="bubble"] .bx-lchips { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-layout="bubble"] .bx-lchip { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; height: 26px; border-radius: 13px; background: var(--bx-card); color: var(--bx-lilac-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bx-lilac-ink) 22%, transparent); }
+html[data-layout="bubble"] .bx-lchip.is-rel { background: var(--bx-sky); color: var(--bx-sky-ink); }
+html[data-layout="bubble"] .bx-lchip > button:first-child { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 100%; padding: 0 10px; border: 0; background: none; color: inherit; font: 600 12px var(--bx-text); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 13px; }
+html[data-layout="bubble"] .bx-lchip > button:first-child svg { flex: none; }
+html[data-layout="bubble"] .bx-lchip em { font-style: normal; opacity: .75; }
+html[data-layout="bubble"] .bx-lchip > button:first-child:hover { text-decoration: underline; }
+html[data-layout="bubble"] .bx-lchip-x { display: none; place-items: center; width: 20px; height: 20px; margin-right: 3px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .6); color: inherit; cursor: pointer; flex: none; }
+html[data-layout="bubble"] .bx-lchip:hover .bx-lchip-x, html[data-layout="bubble"] .bx-lchip-x:focus-visible { display: inline-grid; }
+@media (hover: none) { html[data-layout="bubble"] .bx-lchip-x { display: inline-grid; } }
+:root[data-mode="dark"][data-layout="bubble"] .bx-lseg { background: rgba(255, 255, 255, .06); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-lseg button[aria-pressed="true"] { background: rgba(255, 255, 255, .14); color: inherit; }

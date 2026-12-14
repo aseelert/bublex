@@ -57,6 +57,8 @@ const shouldAutoVectorize = (file: File): boolean => {
 };
 
 const LINK_TYPE_OPTIONS = ['related', 'follows', 'blocks', 'references', 'duplicate'];
+/** Links that make a thread (the notes list groups by these); the others are plain "related" links. */
+const THREAD_TYPES = new Set(['follows', 'blocks', 'duplicate']);
 const LINK_TYPE_CLS: Record<string, string> = {
   related: 'lt-related', follows: 'lt-follows', blocks: 'lt-blocks', references: 'lt-ref', duplicate: 'lt-dup',
 };
@@ -195,6 +197,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
 
   // Links (related notes) add
   const [addingLink, setAddingLink] = useState(false);
+  const [linkSeg, setLinkSeg] = useState<'all' | 'thread' | 'related'>('all');
   const [pickTarget, setPickTarget] = useState<number | ''>('');
   const [pickType, setPickType] = useState('related');
   const [accountNotes, setAccountNotes] = useState<Note[]>([]);
@@ -763,30 +766,37 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
         <div className="bento-tbody">
           {links.length === 0 && !note.parent_note ? <p className="bento-empty-line">No linked notes</p> : (
             <>
-              {note.parent_note && (
-                <div className="bento-link-row">
-                  <button className="bento-link" onClick={() => goToNote(note.parent_note!.id)} title={note.parent_note.title}>
-                    <CornerLeftUp className="w-3.5 h-3.5 ar" />
-                    <span className="bento-link-t">{note.parent_note.title}</span>
-                    <span className="bento-ltype lt-ref">Parent</span>
+              {/* mock C "Reasons": a switch by link kind, then the linked notes as compact chips */}
+              <div className="bx-lseg" role="group" aria-label="Show linked notes">
+                {(['all', 'thread', 'related'] as const).map(k => (
+                  <button key={k} type="button" aria-pressed={linkSeg === k} onClick={() => setLinkSeg(k)}>
+                    {k === 'all' ? 'All' : k === 'thread' ? 'Follows' : 'Related'}
                   </button>
-                </div>
-              )}
-              {links.map(link => {
-                const outgoing = link.source_note_id === note.id;
-                const otherTitle = outgoing ? link.target_note_title : link.source_note_title;
-                const otherId = outgoing ? link.target_note_id : link.source_note_id;
-                return (
-                  <div key={link.id} className="bento-link-row">
-                    <button className="bento-link" onClick={() => goToNote(otherId)} title={otherTitle}>
-                      {outgoing ? <ArrowRight className="w-3.5 h-3.5 ar" /> : <ArrowLeft className="w-3.5 h-3.5 ar" />}
-                      <span className="bento-link-t">{otherTitle}</span>
-                      <span className={`bento-ltype ${LINK_TYPE_CLS[link.link_type] ?? 'lt-ref'}`}>{link.link_type}</span>
+                ))}
+              </div>
+              <div className="bx-lchips">
+                {note.parent_note && linkSeg !== 'related' && (
+                  <span className="bx-lchip is-thread">
+                    <button type="button" onClick={() => goToNote(note.parent_note!.id)} title={`Parent: ${note.parent_note.title}`}>
+                      <CornerLeftUp className="w-3 h-3" aria-hidden="true" /><em>parent</em> · {note.parent_note.title}
                     </button>
-                    <button className="bento-x" title="Remove link" onClick={() => removeLink(link.id)}><X className="w-3 h-3" /></button>
-                  </div>
-                );
-              })}
+                  </span>
+                )}
+                {links.filter(l => linkSeg === 'all' || (linkSeg === 'related') === !THREAD_TYPES.has(l.link_type)).map(link => {
+                  const outgoing = link.source_note_id === note.id;
+                  const otherTitle = outgoing ? link.target_note_title : link.source_note_title;
+                  const otherId = outgoing ? link.target_note_id : link.source_note_id;
+                  return (
+                    <span key={link.id} className={`bx-lchip ${THREAD_TYPES.has(link.link_type) ? 'is-thread' : 'is-rel'} ${LINK_TYPE_CLS[link.link_type] ?? 'lt-ref'}`}>
+                      <button type="button" onClick={() => goToNote(otherId)} title={`${link.link_type} (${outgoing ? 'from this note' : 'to this note'}): ${otherTitle}`}>
+                        {outgoing ? <ArrowRight className="w-3 h-3" aria-hidden="true" /> : <ArrowLeft className="w-3 h-3" aria-hidden="true" />}
+                        <em>{link.link_type}</em> · {otherTitle}
+                      </button>
+                      <button type="button" className="bx-lchip-x" title="Remove link" aria-label={`Remove link to ${otherTitle}`} onClick={() => removeLink(link.id)}><X className="w-3 h-3" /></button>
+                    </span>
+                  );
+                })}
+              </div>
             </>
           )}
           <RelatedSuggestions

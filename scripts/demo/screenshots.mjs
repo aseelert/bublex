@@ -145,11 +145,11 @@ await shot('notes-related-group', 'Linked notes grouped in the notes list: folde
   await group.waitFor();
   if (await group.locator('.nstack-list').count()) await group.locator('.nstack-toggle').click();
 }, { clip: { x: 344, y: 10, width: 340, height: 400 } });
-await shot('note-related-suggestions', 'Suggested related notes next to an open note: why, score, Link and Hide', 'docs/features/note-lineage.md', async (p) => {
+await shot('note-related-suggestions', 'Related notes next to an open note: linked notes as chips, suggestions with what they share, Link and Hide', 'docs/features/note-lineage.md', async (p) => {
   await go(p, noteUrl(acme, workshop), 1500);
-  await p.locator('[data-testid="related-suggestions"] .bx-sugg-row').first().waitFor({ timeout: 20000 });
+  await p.locator('[data-testid="related-suggestion"]').first().waitFor({ timeout: 20000 });
   await p.locator('.bento-tile.t-links').first().scrollIntoViewIfNeeded();
-  await p.locator('.bx-sugg-row').first().hover();
+  await p.locator('[data-testid="related-suggestion"]').first().hover();
 }, { element: '.bento-tile.t-links' });
 await shot('note-stack-drop', 'A note card dropped onto another: stack it under that note or merge the two', 'docs/features/note-lineage.md', withoutRelatedGroups(async (p) => {
   await go(p, `/?account=${acme.id}`, 1500);
