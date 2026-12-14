@@ -41,6 +41,7 @@ import { pickSaveTarget } from '../../utils/saveFile';
 import { clearActiveNote, setActiveNote } from '../../utils/agent/activeNote';
 import { pdfFileName } from '../../utils/notePdf/blocks';
 import { showToast } from '../common/Toast';
+import { showUndoToast } from '../common/UndoToast';
 import PanelErrorBoundary from '../common/PanelErrorBoundary';
 import NoteGoalChips from '../goals/NoteGoalChips';
 
@@ -333,18 +334,38 @@ function NoteContentPanel({
   const handleArchiveToggle = async () => {
     if (!note || isArchiving) return;
     setIsArchiving(true);
+    const wasArchived = note.is_archived ?? false;
+    const noteId = note.id;
     try {
-      const updatedNote = (note.is_archived ?? false)
-        ? await unarchiveNote(note.id)
-        : await archiveNote(note.id);
+      const updatedNote = wasArchived
+        ? await unarchiveNote(noteId)
+        : await archiveNote(noteId);
       
       // Notify parent of the update
       if (updatedNote) {
         onNoteUpdate(updatedNote);
       }
       setShowMoreMenu(false);
+      if (wasArchived) {
+        showToast('Note restored.', 'success');
+      } else {
+        // Archiving is reversible: say what happened and offer Undo (the note leaves the list at once).
+        showUndoToast({
+          message: 'Note archived. Find it under Archived at the end of the notes list.',
+          onUndo: async () => {
+            try {
+              const restored = await unarchiveNote(noteId);
+              if (restored) onNoteUpdate(restored);
+            } catch (error) {
+              console.error('Failed to restore note:', error);
+              showToast('Could not restore the note.', 'error');
+            }
+          },
+        });
+      }
     } catch (error) {
       console.error('Failed to toggle archive status:', error);
+      showToast(wasArchived ? 'Could not restore the note.' : 'Could not archive the note.', 'error');
     } finally {
       setIsArchiving(false);
     }
