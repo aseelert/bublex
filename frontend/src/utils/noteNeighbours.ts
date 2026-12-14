@@ -37,11 +37,11 @@ export interface Neighbours {
 
 const KINDS: RelationKind[] = ['follows', 'blocks', 'references', 'duplicate', 'related'];
 
-function kindOf(type: string): RelationKind {
+export function kindOf(type: string): RelationKind {
   return (KINDS as string[]).includes(type) ? (type as RelationKind) : 'related';
 }
 
-function verbFor(kind: RelationKind, centreIsSource: boolean): string {
+export function verbFor(kind: RelationKind, centreIsSource: boolean): string {
   switch (kind) {
     case 'follows': return centreIsSource ? 'Followed by' : 'Follows';
     case 'blocks': return centreIsSource ? 'Blocks' : 'Blocked by';

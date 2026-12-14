@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { buildStackItems, initialSort, wouldLoop } from './noteStacks';
+import { buildRelatedStackItems, buildStackItems, initialSort, lineRepeatsThread, relationCounts, relationLabel, threadPairs, wouldLoop } from './noteStacks';
 
 const n = (id: number) => ({ id });
 const s = (id: number, top: number, under: number, type = 'stacked') => ({ id, source_note_id: top, target_note_id: under, link_type: type });
@@ -47,5 +47,71 @@ describe('initialSort', () => {
     expect(initialSort('custom')).toBe('custom');
     expect(initialSort('updated')).toBe('updated');
     expect(initialSort('nonsense')).toBe('created');
+  });
+});
+
+describe('buildRelatedStackItems (flag "Related-note stacks")', () => {
+  const shape = (items: ReturnType<typeof buildRelatedStackItems<{ id: number }>>) =>
+    items.map(i => (i.type === 'single' ? i.note.id : `${i.related ? 'R' : 'S'}${i.head.id}`));
+
+  it('is exactly buildStackItems when there are only stacked links', () => {
+    const notes = [n(5), n(4), n(3), n(2), n(1)];
+    const links = [s(10, 3, 1), s(11, 3, 5)];
+    expect(buildRelatedStackItems(notes, links)).toEqual(buildStackItems(notes, links));
+  });
+
+  it('groups notes joined by strong links at the place of the first one, each under the note it was reached from', () => {
+    // list: 6, 5, 4, 3, 2, 1 ; 1 follows 4 (source 4 -> target 1), 5 blocks 4, 2 duplicate of 4, 3 is alone, 6 is alone
+    const items = buildRelatedStackItems([n(6), n(5), n(4), n(3), n(2), n(1)], [s(20, 4, 1, 'follows'), s(21, 4, 2, 'duplicate'), s(22, 5, 4, 'blocks')]);
+    expect(shape(items)).toEqual([6, 'R5', 3]);
+    const group = items[1];
+    if (group.type !== 'stack') throw new Error('group expected');
+    expect(group.id).toBe('related-5');
+    expect(group.entries.map(e => [e.note.id, e.depth, e.parentId, e.relation?.label])).toEqual([
+      [4, 1, 5, 'blocked by'],
+      [2, 2, 4, 'duplicate of'],
+      [1, 2, 4, 'follows'],
+    ]);
+  });
+
+  it('does not group by the loose links related and references', () => {
+    const notes = [n(3), n(2), n(1)];
+    const links = [s(50, 3, 2, 'related'), s(51, 2, 1, 'references')];
+    expect(buildRelatedStackItems(notes, links)).toEqual(buildStackItems(notes, links));
+  });
+
+  it('keeps a stack inside a related group: notes under a note come first and can be taken out', () => {
+    // 3 is the top of a stack with 1 under it; 2 follows 3
+    const items = buildRelatedStackItems([n(3), n(2), n(1)], [s(30, 3, 1), s(31, 3, 2, 'follows')]);
+    expect(shape(items)).toEqual(['R3']);
+    const group = items[0];
+    if (group.type !== 'stack') throw new Error('group expected');
+    expect(group.entries.map(e => [e.note.id, e.relation?.label, e.relation?.under])).toEqual([[1, 'under', true], [2, 'follows', false]]);
+    expect(relationCounts(group.entries)).toEqual([{ type: 'follows', count: 1 }, { type: 'stacked', count: 1 }]);
+  });
+
+  it('ignores links to notes that are not in the list and survives loops', () => {
+    const items = buildRelatedStackItems([n(2), n(1)], [s(40, 2, 9, 'follows'), s(41, 1, 2, 'follows'), s(42, 2, 1, 'blocks')]);
+    expect(shape(items)).toEqual(['R2']);
+    if (items[0].type !== 'stack') throw new Error('group expected');
+    expect(items[0].entries).toHaveLength(1);
+  });
+
+  it('knows when the line under a card only repeats the thread', () => {
+    const items = buildRelatedStackItems([n(3), n(2), n(1)], [s(60, 3, 2, 'follows'), s(61, 2, 1, 'follows')]);
+    if (items[0].type !== 'stack') throw new Error('group expected');
+    const pairs = threadPairs(items[0].entries);
+    expect(lineRepeatsThread(2, [3, 1], pairs)).toBe(true);   // parent and child: nothing new
+    expect(lineRepeatsThread(1, [2, 9], pairs)).toBe(false);  // 9 is linked another way (e.g. related)
+    expect(lineRepeatsThread(3, [1], pairs)).toBe(false);     // a link the thread does not show
+    expect(lineRepeatsThread(3, [], pairs)).toBe(false);
+  });
+
+  it('words a link from the side of the note under its parent', () => {
+    expect(relationLabel(s(1, 4, 1, 'follows'), 1)).toBe('follows');
+    expect(relationLabel(s(1, 4, 1, 'follows'), 4)).toBe('followed by');
+    expect(relationLabel(s(1, 4, 1, 'duplicate'), 4)).toBe('duplicate of');
+    expect(relationLabel(s(1, 4, 1), 1)).toBe('under');
+    expect(relationLabel(s(1, 4, 1), 4)).toBe('above');
   });
 });

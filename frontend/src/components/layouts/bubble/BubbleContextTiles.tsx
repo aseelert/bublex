@@ -40,6 +40,7 @@ import type { Note, ActionItem, ActionItemStatus, Person, Customer, Account, Rol
 import ModalDialog from '../../common/ModalDialog';
 import ContactDetailsModal, { type ContactEntity } from '../../notes/ContactDetailsModal';
 import ExistingLinksModal from '../../notes/ExistingLinksModal';
+import RelatedSuggestions from '../../notes/RelatedSuggestions';
 import { useDialogClose, useEscapeClose } from '../../../hooks/useDialogClose';
 import UnsavedChangesDialog from '../../common/UnsavedChangesDialog';
 import BubblePicker from './BubblePicker';
@@ -788,6 +789,14 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
               })}
             </>
           )}
+          <RelatedSuggestions
+            noteId={note.id}
+            accountId={accountId}
+            isSensitive={!!note.is_sensitive}
+            refreshKey={links.map(l => l.id).join(',')}
+            onLinked={() => { void loadLinks(); }}
+            onOpen={(id, acc) => navigate(`/?account=${acc}&note=${id}`)}
+          />
         </div>
       </section>
 

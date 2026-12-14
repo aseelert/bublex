@@ -3,7 +3,7 @@
 Customer work rarely fits in one note. A workshop leads to a follow-up, a security review blocks a contract, two colleagues write about the same call. Bublex lets you **link notes** to each other, see the whole chain at a glance with the deadlines that hang on it, and **merge** notes that really belong together.
 
 ![Notes list with related notes stacked under their parent](../assets/screenshots/notes-stack.png)
-*Related notes shown as a stack in the notes list.*
+*Related notes shown as one stack in the notes list, opened into their thread.*
 
 ## How to use it
 
@@ -25,16 +25,46 @@ Arrows show the direction. Click a linked note to open it; × removes the link. 
 
 ### Suggested related notes
 
-Under the linked notes, a **Suggested** panel shows up to five notes that are close in meaning to the open note and are not linked yet (Bublex uses the search index it already has; nothing leaves your computer). While it looks, the animated bubbles show. Each suggestion has two buttons:
+Next to an open note, the **Related Notes** tile also shows **Suggested**: up to five notes that are close in meaning to the open note and are not linked to it yet. Bublex finds them with the search index it already has; nothing leaves your computer. While it looks, the animated bubbles show.
 
-- **Check mark**: accept. Bublex creates a normal link of type *related* and the note moves up into the list.
-- **X**: dismiss. The suggestion is hidden for this note and stays hidden; the choice is remembered in this browser or app window only.
+![Suggested related notes in the Related Notes tile: title, why, score, Link](../assets/screenshots/note-related-suggestions.png)
+*Suggested notes under the linked notes, each with why it is suggested, its score and Link.*
 
-Archived and sensitive notes are never suggested, and a sensitive note gets no suggestions at all. If the search index is not ready (for example while it is rebuilt) the panel stays away.
+Each suggestion shows:
+
+- **The title.** Click it to open that note.
+- **Why** it is suggested: *Very close match*, *Close match* or *Similar match*, and the account's name first when the note belongs to another account. Then the date the note was written.
+- **The score** in percent: how close the meaning is.
+
+What you can do:
+
+1. **Link**: Bublex creates a normal link of type *related*. The note moves up into the linked notes; × there removes the link again.
+2. **Hide** (the crossed-out eye, shown when you point at a suggestion): the suggestion disappears for this note, and the next one moves up. A message offers **Undo**. Hidden suggestions are remembered in this browser or app window only. **n hidden** next to *Suggested* shows them all again.
+
+When there is nothing to suggest, the tile says why: no similar notes, the search index is not ready yet, or this note is not indexed yet (it is, a moment after you save it).
+
+Good to know:
+
+- Only titles, accounts, dates and scores are shown, never the text of another note.
+- Archived and sensitive notes are never suggested, and a sensitive note gets no suggestions at all (*No suggestions for a sensitive note*).
+- Notes of personal or archived accounts are only suggested inside the same account.
 
 ### Related notes in the notes list
 
 Under each card a quiet line names the closest linked note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain.
+
+**Related notes as one stack.** With the feature switch **Related-note stacks** on (the default, Settings → Admin → Features), notes joined by a strong link (**follows**, **blocks**, **duplicate**) also sit together in the list as **one stack**, in a dashed frame at the place of the first of them. Notes you stacked by hand stay in it. Notes that are only *related* or *referenced* do not form a stack: they stay cards of their own, with the line under the card and the suggestions next to the note.
+
+![Linked notes grouped in the notes list, folded, with the kinds of links](../assets/screenshots/notes-related-group.png)
+*Folded: the first note, how many related notes are under it and which kinds of links join them.*
+
+1. Folded, the line under the first card says how many related notes are in the stack, with a small chip for each kind of link (for example *follows 9*, *blocks*).
+2. Click the line to open the **thread**: every note hangs under the note it is linked to and says how, for example *follows Workshop Acme Retail* or *under Quarterly review*. Click it again to fold. Bublex remembers what you opened.
+    In the open thread, a card leaves out its own line when that line would only repeat the thread. **Linked** on the card's row (for the first note: next to *Fold related notes*) opens its neighbours instead.
+3. A stack that holds the note you open unfolds by itself.
+4. **Take out** appears only for notes that are stacked under another one by hand. To take a note out of a related stack, remove its link in the **Related Notes** tile.
+
+Switch **Related-note stacks** off to see every linked note as a card of its own again; stacks you made by hand stay.
 
 ### Stack notes by hand
 
@@ -128,4 +158,5 @@ The main note keeps its text on top. Every other note follows as its own section
 - Suggestions: `GET /api/notes/{id}/related?limit=` (titles, account, type and score, never content; `reason` says why a list is empty); MCP `bublex_get_related_notes`. Accepting is the normal `POST /api/notes/{id}/links`.
 - Note links: MCP `bublex_list_note_links`, `bublex_create_note_link`, `bublex_delete_note_link`; `bublex_get_note_lineage` returns the connected notes, links and dated activities (`depth` 0–6, titles and dates only).
 - Merge: `POST /api/notes/merge` (`note_ids`, `target_id`, `title`, `originals`, `dry_run`); MCP `bublex_merge_notes`.
-- Feature flag **Related-note stacks** (on by default).
+- Feature flag **Related-note stacks** (`related_note_stacks`, on by default): groups linked notes in the notes list and gates the MCP tools `bublex_stack_note` / `bublex_unstack_note`.
+- Hidden suggestions are a browser setting (`bublex.relatedDismissed.<note id>`), not stored on the server.

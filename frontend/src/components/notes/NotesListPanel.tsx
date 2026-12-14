@@ -42,7 +42,7 @@ import NoteStackFrame from './NoteStackFrame';
 import WindowedItem, { WindowRootContext } from './WindowedItem';
 import { shouldVirtualize } from '../../utils/layout/listWindow';
 import StackOrMergeDialog from './StackOrMergeDialog';
-import { STACKED, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
+import { STACKED, buildRelatedStackItems, buildStackItems, initialSort, lineRepeatsThread, threadPairs, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
 import { showUndoToast } from '../common/UndoToast';
 import AiBubbles from '../common/AiBubbles';
 import { useEscapeClose } from '../../hooks/useDialogClose';
@@ -56,6 +56,7 @@ import SinceLastVisitCard from './SinceLastVisitCard';
 import { neighboursOf } from '../../utils/noteNeighbours';
 import { groupByDate, parseCollapsed } from '../../utils/noteDateGroups';
 import { usePersonalSourcesEnabled } from '../personal-sources/usePersonalSourcesEnabled';
+import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import {
   NOTES_PAGE_SIZE,
   displayTotal,
@@ -69,7 +70,7 @@ import { getString, setString } from '../../utils/storage';
 
 type NoteListItem =
   | { type: 'single'; note: Note }
-  | { type: 'stack'; id: string; head: Note; entries: StackEntry<Note>[] };
+  | { type: 'stack'; id: string; head: Note; entries: StackEntry<Note>[]; related?: boolean };
 
 /** All notes of an item (a single note or a stack). */
 const itemNotes = (item: NoteListItem): Note[] =>
@@ -183,6 +184,7 @@ function NotesListPanel({
   maskAccountNames,
 }: NotesListPanelProps) {
   const { feed: todayFeed } = useNotifications(true);
+  const featureEnabled = useFeatureFlags();
   const staleDays = todayFeed?.thresholds.stale_opportunity_days ?? DEFAULT_STALE_DAYS;
   const [notes, setNotes] = useState<Note[]>([]);
   const personalSources = usePersonalSourcesEnabled();
@@ -481,7 +483,10 @@ function NotesListPanel({
   const activeNotes = notes.filter(note => !note.is_archived);
   const archivedNotes = notes.filter(note => note.is_archived);
   // Stacks (notes you put under another one); related notes show as a line under the card (RelatedLine).
-  const toItems = (list: Note[]): NoteListItem[] => buildStackItems(list, noteLinks);
+  // Feature flag "Related-note stacks" (Settings → Admin): notes joined by links also form one group that opens
+  // into its thread (utils/notes/noteStacks.ts buildRelatedStackItems); off = stacks only.
+  const relatedGroups = featureEnabled('related_note_stacks');
+  const toItems = (list: Note[]): NoteListItem[] => (relatedGroups ? buildRelatedStackItems(list, noteLinks) : buildStackItems(list, noteLinks));
   const activeNoteItems = toItems(activeNotes);
   const archivedNoteItems = toItems(archivedNotes);
   // Drag onto another card works in the date orders (in Custom order dragging sorts) and not while selecting
@@ -685,8 +690,16 @@ function NotesListPanel({
 
   // stacks are shown by the frame, not as "related" lines
   const relationLinks = noteLinks.filter(l => l.link_type !== STACKED);
-  const renderBubbleNote = (note: Note, draggable: boolean) => {
+  /** Notes named by the related-notes line under a card. */
+  const neighbourIds = (id: number) => {
+    const n = neighboursOf(id, relationLinks);
+    return [...n.up, ...n.down, ...n.also].map(x => x.noteId);
+  };
+  // `thread`: the card sits in an opened related group; its line is left out when it only repeats the thread
+  // (the group's "Linked notes" button on the card's row still opens the neighbours panel).
+  const renderBubbleNote = (note: Note, draggable: boolean, thread?: Set<string>) => {
     const own = neighboursOf(note.id, relationLinks);
+    const lineHidden = !!thread && lineRepeatsThread(note.id, neighbourIds(note.id), thread);
     const isAnchor = related?.anchor === note.id;
     const centre = isAnchor ? related!.trail[related!.trail.length - 1] : note.id;
     const titleOf = (id: number) =>
@@ -696,11 +709,13 @@ function NotesListPanel({
     return (
       <div key={note.id} className="bx-notewrap">
         {renderCompactNote(note, draggable)}
-        <RelatedLine
-          neighbours={own}
-          open={isAnchor}
-          onClick={() => setRelated(isAnchor ? null : { anchor: note.id, trail: [note.id] })}
-        />
+        {!lineHidden && (
+          <RelatedLine
+            neighbours={own}
+            open={isAnchor}
+            onClick={() => setRelated(isAnchor ? null : { anchor: note.id, trail: [note.id] })}
+          />
+        )}
         {isAnchor && (
           <RelatedNotesPanel
             centreTitle={titleOf(centre)}
@@ -742,6 +757,7 @@ function NotesListPanel({
     }
     const holdsSelected = item.entries.some(e => e.note.id === selectedNoteId);
     const open = openStacks.has(item.id) || (holdsSelected && closedSelectedStacks.get(item.id) !== selectedNoteId);
+    const thread = item.related && open ? threadPairs(item.entries) : undefined;
     return (
       <NoteStackFrame
         key={item.id}
@@ -757,9 +773,15 @@ function NotesListPanel({
             return next;
           });
         }}
-        renderCard={note => renderBubbleNote(note, draggable)}
+        renderCard={note => renderBubbleNote(note, draggable, thread)}
         titleOf={noteTitle}
         onTakeOut={note => void takeOut(note)}
+        related={item.related}
+        neighbours={thread ? {
+          hidden: (id) => lineRepeatsThread(id, neighbourIds(id), thread),
+          openFor: related?.anchor ?? null,
+          onToggle: (id) => setRelated(r => (r?.anchor === id ? null : { anchor: id, trail: [id] })),
+        } : undefined}
       />
     );
   };

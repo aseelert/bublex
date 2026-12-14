@@ -127,7 +127,7 @@ change; a running client keeps its old tool list. Your data is kept while a feat
 | Feature | Default | What it controls |
 | --- | --- | --- |
 | **AI activity from note** (`ai_activity_from_note`) | On | The button that drafts a follow-up activity from a note. |
-| **Related-note stacks** (`related_note_stacks`) | On | Lets assistants stack and unstack notes over MCP (`bublex_stack_note`, `bublex_unstack_note`). Stacks in the notes list work without it. |
+| **Related-note stacks** (`related_note_stacks`) | On | Notes joined by a strong link (follows, blocks, duplicate) show as one stack in the notes list that opens into their thread; *related* and *references* links do not group. Also lets assistants stack and unstack notes over MCP (`bublex_stack_note`, `bublex_unstack_note`). Off: only notes you stacked by hand are grouped, and the MCP stack tools are hidden. |
 | **Activities without an account** (`accountless_activities`) | On | Activities that belong to no customer (stored on *General Activities*). |
 | **Prompt management** (`prompt_management`) | On | Custom prompts, language variants and the prompt selectors. See [Prompts](prompts.md). |
 | **Duplicate warnings** (`duplicate_check`) | On | A warning before a new note, colleague, contact or opportunity link duplicates an existing one. |

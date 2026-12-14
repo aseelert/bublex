@@ -46,6 +46,40 @@
 .nstack-out:hover, .nstack-out:focus-visible { background: color-mix(in srgb, var(--acct, #4F46E5) 14%, transparent); color: var(--bx-ink, #17162A); outline: none; }
 @media (hover: none) { .nstack-out { opacity: 1; } }
 
+/* related group (feature flag "Related-note stacks"): notes joined by links, opened into a thread. A dashed frame in
+   the accent colour (a stack uses the account colour); the folded line names the kinds of links as small chips. */
+.nstack.is-related {
+  --nstack-line: color-mix(in srgb, var(--bx-acc, #4F46E5) 30%, transparent);
+  --nstack-bg: color-mix(in srgb, var(--bx-acc, #4F46E5) 5%, transparent);
+  border-style: dashed;
+}
+.nstack.is-related .nstack-ic { color: var(--bx-acc, #4F46E5); }
+.nstack.is-related .nstack-toggle { height: auto; min-height: 26px; flex-wrap: wrap; row-gap: 4px; padding: 4px 8px; }
+.nstack.is-related .nstack-chev { order: 2; }
+.nstack-toggle .nstack-kinds { order: 3; flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px; padding-left: 19px; overflow: visible; white-space: normal; }
+.nstack-kind {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; font: 600 10.5px var(--bx-text, system-ui); font-style: normal;
+  background: var(--bx-soft, #F7F6FA); color: var(--bx-ink2, #4b5563); box-shadow: inset 0 0 0 1px var(--bx-line, #e5e7eb); white-space: nowrap;
+}
+.nstack-kind.k-follows { background: var(--bx-mint, #DDF5EA); color: var(--bx-mint-ink, #1F7A55); box-shadow: none; }
+.nstack-kind.k-blocks { background: color-mix(in srgb, var(--bx-alert, #E5484D) 14%, transparent); color: var(--bx-alert, #E5484D); box-shadow: none; }
+.nstack-kind.k-related { background: var(--bx-acc2, #EEEDFD); color: var(--bx-acc-ink, #3730A3); box-shadow: none; }
+.nstack-kind.k-duplicate { box-shadow: inset 0 0 0 1px var(--bx-line, #e5e7eb); border: 1px dashed currentColor; }
+.nstack.is-related .nstack-entry[data-link-type="follows"] { border-left-color: color-mix(in srgb, var(--bx-mint-ink, #1F7A55) 55%, transparent); }
+.nstack.is-related .nstack-entry[data-link-type="blocks"] { border-left-color: color-mix(in srgb, var(--bx-alert, #E5484D) 55%, transparent); }
+.nstack.is-related .nstack-entry[data-link-type="duplicate"] { border-left-style: dashed; }
+
+.nstack-headrow { display: flex; align-items: flex-start; gap: 4px; margin-top: 2px; }
+.nstack-headrow .nstack-toggle { flex: 1; min-width: 0; width: auto; margin-top: 0; }
+/* "Linked": opens the neighbours panel of a card whose related-notes line is hidden in an open thread */
+.nstack-nb {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 22px; padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--bx-acc, #4F46E5); font: 600 11px var(--bx-text, system-ui); cursor: pointer;
+}
+.nstack-headrow .nstack-nb { height: 26px; }
+.nstack-nb svg { width: 12px; height: 12px; }
+.nstack-nb:hover, .nstack-nb:focus-visible, .nstack-nb.is-on { background: color-mix(in srgb, var(--bx-acc, #4F46E5) 12%, transparent); outline: none; }
+
 /* drag a card onto another one */
 .ndrop { position: relative; border-radius: 16px; touch-action: manipulation; }
 .ndrop.is-dragging { opacity: .35; }
@@ -91,3 +125,5 @@ html[data-mode="dark"] .nsdlg-head h3, html[data-mode="dark"] .nsdlg-choice { co
 html[data-mode="dark"] .nsdlg-choice { background: #1C1B27; border-color: rgba(255,255,255,.12); }
 html[data-mode="dark"] .nsdlg-choice.is-primary { background: color-mix(in srgb, #8C86FF 10%, #1C1B27); }
 html[data-mode="dark"] .nsdlg-pair b { background: rgba(140,134,255,.18); color: #d6d3ff; }
+html[data-mode="dark"] .nstack-kind { background: rgba(255,255,255,.06); color: #BDBBD3; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+html[data-mode="dark"] .nstack-kind.k-related { background: rgba(140,134,255,.18); color: #d6d3ff; box-shadow: none; }

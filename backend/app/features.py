@@ -44,7 +44,7 @@ FEATURES: List[Feature] = [
     Feature(
         key="related_note_stacks",
         label="Related-note stacks",
-        description="Note stacks over MCP (bublex_stack_note, bublex_unstack_note). Stacks in the notes list work without it.",
+        description="Group notes joined by follows, blocks or duplicate links in the notes list into one stack that opens into their thread; also lets assistants stack notes over MCP (bublex_stack_note, bublex_unstack_note). Off: only notes you stack by hand are grouped.",
         issue="#2",
     ),
     Feature(

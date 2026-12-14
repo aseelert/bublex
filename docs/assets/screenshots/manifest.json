@@ -221,6 +221,13 @@
    "mode": "light"
   },
   {
+   "file": "note-related-suggestions.png",
+   "title": "Suggested related notes next to an open note: why, score, Link and Hide",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "note-sensitive.png",
    "title": "A sensitive note: only the title shows in lists and search",
    "doc": "docs/features/sensitive-notes.md",
@@ -245,6 +252,13 @@
    "file": "notes-stack.png",
    "title": "Notes list with related notes stacked under their parent",
    "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "notes-related-group.png",
+   "title": "Linked notes grouped in the notes list: folded, with the kinds of links",
+   "doc": "docs/features/note-lineage.md",
    "layout": "bubble",
    "mode": "light"
   },
