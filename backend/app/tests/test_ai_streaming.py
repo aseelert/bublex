@@ -99,6 +99,18 @@ def test_summarize_note_stream_errors_become_events(monkeypatch):
     assert events[-1][0] == "error" and events[-1][1]["status"] == 500
 
 
+def test_missing_model_is_a_clear_502(monkeypatch):
+    """Ollama answers 404 "model not found" when the chosen chat model is not installed: say so instead of a bare 500."""
+    account, note = _note()
+    _fake_ollama(monkeypatch, json.dumps({"error": "model 'nomodel' not found"}).encode(), status=404)
+    events = _events(client.post("/api/ai/summarize-note/stream", json={"note_id": note, "account_id": account}).text)
+    name, data = events[-1]
+    assert name == "error" and data["status"] == 502
+    assert "not installed in Ollama" in data["detail"] and "ollama pull" in data["detail"]
+    r = client.post("/api/ai/summarize-note", json={"note_id": note, "account_id": account})
+    assert r.status_code == 502 and "not installed in Ollama" in r.json()["detail"]
+
+
 def test_plain_summarize_still_works(monkeypatch):
     account, note = _note()
     monkeypatch.setattr(svc.OllamaService, "chat", lambda self, *a, **k: "plain")
