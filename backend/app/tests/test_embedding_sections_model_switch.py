@@ -207,6 +207,9 @@ def _note(account_id, title, content=""):
 
 
 def _mark_indexed(note_id, model):
+    # let the background worker finish the note first: otherwise it can record the configured model on it after
+    # this line, and the "old model" state the test needs is gone (a timing flake on slow CI runners)
+    embedding_queue_module.embedding_queue.drain(include_delayed=True)
     with SessionLocal() as db:
         db.query(Note).filter(Note.id == note_id).update({"embedding_status": "indexed", "embedding_model": model})
         db.commit()
