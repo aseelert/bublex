@@ -183,3 +183,7 @@ html[data-layout="bubble"] .opp-btn.opp-btn-pri{background:var(--bx-acc);color:#
 .bx-pl-card.is-stale .bx-pl-acts{opacity:1}
 .bx-pl-acts .bx-pl-check{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none;width:auto !important;padding:0 9px !important;border-radius:12px;background:var(--bx-butter,#FFF3C4) !important;color:var(--bx-butter-ink,#7A5A00) !important;font:600 11.5px var(--bx-text,system-ui)}
 .bx-pl-acts .bx-pl-check:hover{background:var(--bx-mint,#DDF3E4) !important;color:var(--bx-mint-ink,#1E7A45) !important}
+/* "Show more" per stage column: long stages stay short */
+.bx-pl-more{width:100%;margin-top:4px;padding:8px 10px;border:1px dashed var(--bx-line,#E6E5EE);border-radius:12px;background:transparent;font:600 12px var(--bx-text,system-ui);color:var(--bx-ink2,#4B4A63);cursor:pointer}
+.bx-pl-more:hover,.bx-pl-more:focus-visible{border-style:solid;background:var(--bx-card,#fff);color:var(--bx-ink,inherit)}
+.bx-pl-more.is-less{border:0;padding:4px;color:var(--bx-mute,#8A89A0)}

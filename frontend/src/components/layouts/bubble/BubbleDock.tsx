@@ -89,10 +89,10 @@ export default function BubbleDock(p: Props) {
   const keptTip = 'the dot means this page stays open and returns as you left it';
 
   const items: DockItem[] = [
-    { to: '/home', label: 'Home', icon: <House /> },
+    { to: '/home', label: 'Home', icon: <House />, tip: 'Home: your dashboard with the cards you choose' },
     { to: '/', label: 'Notes', icon: <NotebookPen /> },
-    { to: '/today', label: 'Today', icon: <Sun />, badge: p.todayCount, badgeTone: 'alert', show: p.todayEnabled, tip: p.todayTip },
-    { to: '/activity', label: 'Activities', icon: <ListChecks />, badge: p.showActivitiesBadge ? p.activitiesCount : 0, badgeTone: p.activitiesTone, tip: p.showActivitiesBadge ? p.activitiesTip : undefined },
+    { to: '/today', label: 'Today', icon: <Sun />, badge: p.todayCount, badgeTone: 'alert', show: p.todayEnabled, tip: p.todayTip ?? 'Today: what needs you now (overdue, due this week, quiet accounts)' },
+    { to: '/activity', label: 'Activities', icon: <ListChecks />, badge: p.showActivitiesBadge ? p.activitiesCount : 0, badgeTone: p.activitiesTone, tip: p.showActivitiesBadge && p.activitiesTip ? `Activities: all your to-dos · ${p.activitiesTip}` : 'Activities: all your to-dos as a list, board or calendar' },
     {
       to: '/opportunities', label: 'Opportunities', icon: <Target />,
       badge: p.staleOpportunities ?? 0, badgeTone: 'warn',

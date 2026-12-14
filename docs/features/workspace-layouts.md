@@ -24,16 +24,31 @@ Home (`/home`) is a set of cards. Click any card to open its full page; buttons 
 
 **Make Home your own (Edit dashboard):**
 
-![Home in Edit dashboard mode: every card has a handle, arrows, a width and a hide button](../assets/screenshots/home-edit.png)
-*Edit dashboard: move, resize, hide and add cards.*
+Home is a free grid: you decide which cards there are, where they sit and how big they are.
 
-1. Click **Edit dashboard** next to the search box. Every card gets a toolbar, and the cards stop reacting to clicks.
-2. **Move** a card: drag it by the handle (⋮⋮), or use the up and down arrows. With the keyboard: Tab to the handle, Space, the arrow keys, Space.
-3. **Width**: pick *Compact*, *Small*, *Half*, *Wide* or *Full width*. Narrow windows still stack the cards.
-4. **Hide** a card with the eye button, for example **Pipeline** if you do not use opportunities. Hidden cards wait in the bar at the top under **Add a card**; click one to bring it back.
+![Home in Edit dashboard mode: cards with a grip, edges to pull and a gear](../assets/screenshots/home-edit.png)
+*Edit dashboard: drag a card by its grip, pull any edge or corner to resize it.*
+
+1. Click **Edit dashboard** next to the search box. The cards get a dashed frame and a grip (⋮⋮) in the top left corner; their content stops reacting to clicks.
+2. **Move** a card: drag it by the grip anywhere on the grid. The other cards make room.
+3. **Resize** a card: pull its top, bottom, left or right edge, or a corner. Each card has a smallest size so its content stays readable.
+4. **Add card** opens the gallery: Today, Capture, Ask, Accounts, Recently active, Activities board, Overdue activities, Due soon, Recent notes, Pipeline, Opportunities, Products, Notes and activities per week, Trending, Key numbers and Goals. You can add a type more than once, for example one *Overdue activities* card per account. A new card goes into the first free gap.
 5. Click **Done**. **Reset** brings back the standard cards.
 
-The layout is saved in this window (browser or Mac app) and kept across restarts. *Getting started* stays at the top until it is done.
+**Settings and filters of a card:** point at a card and click its **gear** (also in normal mode). Every card has a **Title** and a **Design** (*Card*, *Tinted*, *Plain*); the rest depends on the card:
+
+| Card | Settings |
+| --- | --- |
+| Today | Big numbers or a list; dark or light |
+| Capture | Which tiles show (for example only *Note* and *E-mail*), tiles, list or small buttons, the drop area on or off |
+| Ask | Suggested questions on or off |
+| Accounts | Bubbles, list or grid; health filter |
+| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities) |
+| Activities board | Account filter; board or list |
+| Products, Trending, Notes and activities per week | Period or weeks, how many, bars or list, competitors, which lines |
+| Key numbers | Which numbers: notes this week, open, overdue, due this week, open pipeline, accounts |
+
+A card with a filter shows it in a small label at its bottom right, so a filtered list is never mistaken for everything. **Duplicate** copies a card with its settings, **Remove** takes it off the board. The dashboard is saved in this window (browser or Mac app) and kept across restarts; the layout you had before this version is taken over.
 
 **Capture something in one click:**
 
@@ -49,6 +64,7 @@ In the Bubble layout a slim column of round buttons on the left replaces the top
 - Badges show counts: overdue activities, opportunities not checked for a while, notifications.
 - While notes are being indexed, a re-embed runs or the local model is busy, a round button with rising bubbles appears above Filters, with a short line such as *Indexing · 12 notes*. Point at it for details, click it for Settings → AI.
 - In the Bublex Mac app the dock also has a **Refresh** button.
+- **Home, Today, Activities and Notifications** are four different things: **Home** is your dashboard (the cards you choose, with the greeting); **Today** is the page of what needs you now (overdue, due this week, quiet accounts); **Activities** are all your to-dos as a list, board or calendar; the **bell** (Notifications) is the inbox of the same reminders, where you tick off, snooze or dismiss them. Point at a dock button to read this.
 - **Customize the dock**: the button with the list icon (above the labels toggle) opens **Your dock**. Move items up or down with the arrows, hide what you do not use with the eye, or **Reset to the standard dock**. Home always stays. The choice is saved in this window.
 
 ### The notes workspace

@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUp, CalendarPlus, Check, FileUp, LayoutGrid, Mail, Mic, NotebookPen, Plus, RotateCcw, Search, Trophy, Users } from 'lucide-react';
-import HomeBoard, { Slot } from './HomeBoard';
-import { DEFAULT_LAYOUT, normalizeLayout, type HomeLayout } from '../../../utils/home/homeLayout';
+import { ArrowRight, ArrowUp, CalendarPlus, Check, FileUp, LayoutGrid, Mail, Mic, NotebookPen, Plus, RotateCcw, Search, Users } from 'lucide-react';
+import DashboardGrid, { AddCardDialog } from '../../home/DashboardGrid';
+import { ActivityListCard, GoalsCard, KpisCard, NotesChartCard, OpportunitiesCard, ProductsCard, RecentNotesCard, TrendingCard, type WidgetCtx } from '../../home/widgets';
+import { addCard, defaultDashboard, metaOf, normalizeDashboard, type Card, type Dashboard } from '../../../utils/home/dashboard';
 import { getJSON, setJSON } from '../../../utils/storage';
-import { getGoals, type Goal } from '../../../services/api/goals.api';
 import TopNav from '../../common/TopNav';
 import { SLOGAN } from '../../common/CreditMarker';
 import AiBubbles from '../../common/AiBubbles';
@@ -28,7 +28,6 @@ import { packBubbles } from './packBubbles';
 import BubbleMark from './BubbleMark';
 import FirstRunChecklist from './FirstRunChecklist';
 import HomeActivityBoard from './HomeActivityBoard';
-import { homeBoardColumns } from './homeBoardColumns';
 import { hottestOpportunities } from '../../../utils/opportunity/hottest';
 import { AccountPickDialog, CaptureDialog, TeamsTranscriptDialog } from './BubbleCapture';
 import { stashNewNoteDraft } from '../../../utils/newNoteDraft';
@@ -95,17 +94,12 @@ export default function BubbleHome() {
   const [healthTarget, setHealthTarget] = useState<HealthTarget | null>(null);
   const longPress = useRef<{ timer?: number; fired: boolean }>({ fired: false });
   const [dlg, setDlg] = useState<Dlg | null>(null);
-  // Edit dashboard: which cards, order and width (per browser window, like the other view choices)
-  const [layout, setLayoutState] = useState<HomeLayout>(() => normalizeLayout(getJSON('homeLayout', null)));
+  // Edit dashboard: a free grid of cards (place, size, settings), saved per window; the older list layout is read once
+  const [dash, setDashState] = useState<Dashboard>(() => normalizeDashboard(getJSON('homeGrid', null) ?? getJSON('homeLayout', null)));
   const [editing, setEditing] = useState(false);
-  const setLayout = (next: HomeLayout) => { setLayoutState(next); setJSON('homeLayout', next); };
+  const [adding, setAdding] = useState(false);
+  const setDash = (next: Dashboard) => { setDashState(next); setJSON('homeGrid', next); };
   const goalsOn = flags('goals');
-  const goalsShown = goalsOn && layout.some((w) => w.id === 'goals' && !w.hidden);
-  const [goalYear, setGoalYear] = useState<{ goals: Goal[]; review: number } | null>(null);
-  useEffect(() => {
-    if (!goalsShown) return;
-    getGoals({ year: new Date().getFullYear() }).then((r) => setGoalYear({ goals: r.goals, review: r.suggestion_count })).catch(() => setGoalYear(null));
-  }, [goalsShown]);
   const [dragging, setDragging] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
@@ -197,10 +191,9 @@ export default function BubbleHome() {
   const healthTotals = useMemo(() => healthCounts(health, shownAccounts.filter((a) => (a.notes_count ?? 0) > 0).map((a) => a.id)), [shownAccounts, health]);
   const accountById = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a])), [accounts]);
 
-  const recent = useMemo(() => [...shownAccounts].filter((a) => a.last_note_activity)
-    .sort((a, b) => (b.last_note_activity ?? '').localeCompare(a.last_note_activity ?? '')).slice(0, 5), [shownAccounts]);
+  const recentAll = useMemo(() => [...shownAccounts].filter((a) => a.last_note_activity)
+    .sort((a, b) => (b.last_note_activity ?? '').localeCompare(a.last_note_activity ?? '')), [shownAccounts]);
 
-  const columns = useMemo(() => homeBoardColumns(items ?? []), [items]);
   const isPersonalAccount = useCallback((id: number) => !!accountById.get(id)?.is_personal, [accountById]);
 
   const pipeline = useMemo(() => {
@@ -231,42 +224,23 @@ export default function BubbleHome() {
   const accountName = (id: number) => maskAccountText(accountById.get(id)?.name ?? '', masked);
   const loading = accounts === null || items === null;
 
-  return (
-    <div className="min-h-screen bx-home">
-      <TopNav />
-      <header className="bx-home-head">
-        <div>
-          <p className="bx-home-date">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1>{greeting()}</h1>
-          <p className="bx-slogan">{SLOGAN}</p>
-        </div>
-        <div className="bx-home-actions">
-          {editing ? (
-            <>
-              <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setLayout(DEFAULT_LAYOUT.map((w) => ({ ...w })))} title="Back to the standard cards"><RotateCcw className="w-4 h-4" />Reset</button>
-              <button type="button" className="bx-pill bx-pill-pri" onClick={() => setEditing(false)} data-testid="home-edit-done"><Check className="w-4 h-4" />Done</button>
-            </>
-          ) : (
-            <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setEditing(true)} data-testid="home-edit" title="Add, remove, reorder and resize the cards"><LayoutGrid className="w-4 h-4" />Edit dashboard</button>
-          )}
-          <Link to="/search" className="bx-home-search"><Search className="w-4 h-4" />Search notes, people, accounts</Link>
-          <Link to="/?new=1" className="bx-pill bx-pill-pri"><Plus className="w-4 h-4" />New note</Link>
-        </div>
-      </header>
-
-      {loading ? (
-        <div className="bx-wait"><AiBubbles variant="field" label="Gathering your day…" /></div>
-      ) : (
-        <div className={`bx-board bx-home-board${editing ? ' is-editing' : ''}`}>
-          <div className="b12"><FirstRunChecklist accounts={accounts?.length ?? 0} notes={(accounts ?? []).reduce((n, a) => n + (a.notes_count ?? 0), 0)} /></div>
-          <HomeBoard layout={layout} editing={editing} onChange={setLayout}>
-          {/* TODAY */}
-          <Slot id="today">
-          <section className={`bx-card bx-today${todayEnabled ? ' is-link' : ''}`} {...(todayEnabled ? cardLink('/today', 'Open Today') : {})}>
-            <div className="bx-card-h"><h3>Today</h3>{todayEnabled && <Link to="/today" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link>}</div>
+  // one card of the dashboard: its content from its type and settings (view, design, tiles, filters)
+  const widgetCtx: WidgetCtx = {
+    items: items ?? [], opps: opps ?? [], accountsCount: shownAccounts.length, accountName, isPersonal: isPersonalAccount,
+    includePrivate, fmtDue: (d) => fmtDue(d ?? undefined), pipelineTotal: money(pipeline.total, pipeline.currency),
+  };
+  const renderCard = (card: Card): React.ReactNode => {
+    const set = card.settings as Record<string, unknown> & { design?: string; view?: string; health?: string; limit?: string; account?: string; drop?: boolean; suggestions?: boolean; hot?: boolean };
+    const title = (typeof set.title === 'string' && set.title) || metaOf(card.type).label;
+    const tiles = (Array.isArray(set.tiles) ? set.tiles : []) as string[];
+    const cardItems = (items ?? []).filter((i) => !set.account || String(i.account_id) === set.account);
+    switch (card.type) {
+      case 'today': return (
+          <section className={`bx-card${set.design === 'dark' || !set.design ? ' bx-today' : ''}${todayEnabled ? ' is-link' : ''}`} {...(todayEnabled ? cardLink('/today', 'Open Today') : {})}>
+            <div className="bx-card-h"><h3>{title}</h3>{todayEnabled && <Link to="/today" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link>}</div>
             {todayEnabled ? (
               <>
-                <div className="bx-today-nums">
+                <div className={`bx-today-nums${set.view === 'list' ? ' is-list' : ''}`}>
                   <Link to="/today" title="Open Today"><b className="bad">{overdue}</b><small>overdue</small></Link>
                   <Link to="/today" title="Open Today"><b>{dueSoon}</b><small>due this week</small></Link>
                   <Link to="/today" title="Open Today"><b className="calm">{quiet}</b><small>quiet accounts</small></Link>
@@ -279,32 +253,32 @@ export default function BubbleHome() {
             )}
           </section>
 
-          </Slot>
-          {/* CAPTURE */}
-          <Slot id="capture">
+          
+      );
+      case 'capture': return (
           <section className="bx-card">
-            <div className="bx-card-h"><h3>Capture</h3></div>
-            <div className="bx-capture">
-              <button className="c-sky" onClick={() => startNote('note')}><span><NotebookPen /></span>Note</button>
-              <button className="c-peach" onClick={() => startNote('voice')} title="Pick the account, then talk: the recording starts at once and the text goes into a new note"><span><Mic /></span>Voice</button>
-              <button className="c-butter" onClick={() => setDlg({ t: 'capture', kind: 'email' })} title="An e-mail (.eml or pasted text) as a new note"><span><Mail /></span>E-mail</button>
-              <button className="c-mint" onClick={() => setDlg({ t: 'capture', kind: 'ics' })} title="A meeting invitation (.ics) as a new note"><span><CalendarPlus /></span>Invitation</button>
-              <button className="c-lilac" onClick={() => setDlg({ t: 'teams' })} title="A Teams meeting transcript (.vtt or copied text) as a new note"><span><Users /></span>Transcript</button>
+            <div className="bx-card-h"><h3>{title}</h3></div>
+            <div className={`bx-capture${set.view === 'list' ? ' is-list' : set.view === 'compact' ? ' is-compact' : ''}`}>
+              {tiles.includes('note') && (<button className="c-sky" onClick={() => startNote('note')}><span><NotebookPen /></span>Note</button>)}
+              {tiles.includes('voice') && (<button className="c-peach" onClick={() => startNote('voice')} title="Pick the account, then talk: the recording starts at once and the text goes into a new note"><span><Mic /></span>Voice</button>)}
+              {tiles.includes('email') && (<button className="c-butter" onClick={() => setDlg({ t: 'capture', kind: 'email' })} title="An e-mail (.eml or pasted text) as a new note"><span><Mail /></span>E-mail</button>)}
+              {tiles.includes('ics') && (<button className="c-mint" onClick={() => setDlg({ t: 'capture', kind: 'ics' })} title="A meeting invitation (.ics) as a new note"><span><CalendarPlus /></span>Invitation</button>)}
+              {tiles.includes('teams') && (<button className="c-lilac" onClick={() => setDlg({ t: 'teams' })} title="A Teams meeting transcript (.vtt or copied text) as a new note"><span><Users /></span>Transcript</button>)}
             </div>
-            <button className="bx-drop" onClick={() => { fileKind.current = 'email'; fileRef.current?.click(); }}>
+            {set.drop !== false && <button className="bx-drop" onClick={() => { fileKind.current = 'email'; fileRef.current?.click(); }}>
               <FileUp className="w-4 h-4" />Drop an e-mail, an invitation, a Teams transcript (.vtt) or files anywhere
-            </button>
+            </button>}
             <input ref={fileRef} type="file" hidden accept=".eml,.ics,.vtt,message/rfc822,text/calendar,text/vtt"
               onChange={(e) => { void openFile(e.target.files?.[0], fileKind.current); e.target.value = ''; }} />
             {notice && <p className="bx-err" role="alert">{notice}</p>}
           </section>
 
-          </Slot>
-          {/* ASK */}
-          <Slot id="ask">
+          
+      );
+      case 'ask': return (
           <section className="bx-card bx-side bx-askcard">
             <div className="bx-card-h">
-              <h3>Ask</h3>
+              <h3>{title}</h3>
               {assistantOn && (
                 <button type="button" className="bx-bubbler-open" onClick={openBubbler} title="Open the Bubbler, the assistant chat">
                   <BubbleMark size={18} />Open Bubbler<ArrowRight className="w-3.5 h-3.5" />
@@ -317,23 +291,23 @@ export default function BubbleHome() {
                   <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything about your accounts…" aria-label="Ask the Bubbler" />
                   <button type="submit" disabled={!question.trim()} aria-label="Send"><ArrowUp className="w-4 h-4" /></button>
                 </form>
-                <div className="bx-ask-try">Try</div>
+                {set.suggestions !== false && <><div className="bx-ask-try">Try</div>
                 <div className="bx-ask-sugs">
                   {SUGGESTIONS.map((q) => (
                     <button key={q} type="button" className="bx-ask-sug" onClick={() => ask(q)}>{q}<ArrowRight className="w-3.5 h-3.5" /></button>
                   ))}
-                </div>
+                </div></>}
               </>
             ) : (
               <p className="bx-today-calm bx-off">The assistant is switched off. <Link to="/settings?section=admin">Turn it on in Settings, Admin, Features</Link>.</p>
             )}
           </section>
 
-          </Slot>
-          {/* ACCOUNTS AS BUBBLES */}
-          <Slot id="accounts">
+          
+      );
+      case 'accounts': return (
           <section className="bx-card is-link" {...cardLink('/', 'Open all accounts')}>
-            <div className="bx-card-h"><h3>Accounts</h3><span className="bx-count">{shownAccounts.length}</span>
+            <div className="bx-card-h"><h3>{title}</h3><span className="bx-count">{shownAccounts.length}</span>
               <span className="bx-legend">size = notes · colour = health · red ring = overdue · amber dot = opportunities to check</span>
               <span role="presentation" onClick={(e) => e.stopPropagation()}><IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} /></span>
               <Link to="/" className="bx-pill bx-pill-ghost">All accounts</Link></div>
@@ -343,7 +317,22 @@ export default function BubbleHome() {
                   onClick={() => setHealthFilter(f.id)}>{f.label} <b>{healthTotals[f.id]}</b></button>
               ))}
             </div>
-            <div className="bx-bubbles" ref={setCloud}>
+            {set.view === 'list' || set.view === 'grid' ? (
+              <ul className={`dash-acc ${set.view === 'grid' ? 'is-grid' : ''}`}>
+                {shownAccounts.filter((a) => set.health === 'all' || !set.health || matchesHealthFilter(health[String(a.id)], set.health as HealthFilter)).map((a) => {
+                  const od = overdueByAccount.get(a.id) ?? 0;
+                  const h = health[String(a.id)];
+                  return (
+                    <li key={a.id}>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/?account=${a.id}`); }} className={h ? `bx-health ${healthClass(h)}` : undefined}>
+                        <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>
+                        <span className="tx"><b><span className={ACCOUNT_NAME_CLASS}>{a.name}</span>{a.is_personal && <PersonalLock />}</b><small>{a.notes_count ?? 0} notes{od ? ` · ${od} overdue` : ''}</small></span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (<div className="bx-bubbles" ref={setCloud}>
               {bubbles.map((b) => {
                 const a = accountById.get(b.id);
                 if (!a) return null;
@@ -379,16 +368,17 @@ export default function BubbleHome() {
                 );
               })}
             </div>
+            )}
             {healthTarget && <HealthPopover target={healthTarget} onClose={() => setHealthTarget(null)} onChanged={(id, nh) => setHealth((prev) => ({ ...prev, [String(id)]: nh }))} />}
           </section>
 
-          </Slot>
-          {/* RECENT */}
-          <Slot id="recent">
+          
+      );
+      case 'recent': return (
           <section className="bx-card bx-side is-link" {...cardLink('/', 'Open accounts')}>
-            <div className="bx-card-h"><h3>Recently active</h3></div>
-            <ul className="bx-list">
-              {recent.map((a) => (
+            <div className="bx-card-h"><h3>{title}</h3></div>
+            <ul className={`bx-list${set.view === 'grid' ? ' is-grid' : ''}`}>
+              {recentAll.slice(0, Number(set.limit) || 5).map((a) => (
                 <li key={a.id}>
                   <button onClick={() => navigate(`/?account=${a.id}`)}>
                     <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>
@@ -400,33 +390,35 @@ export default function BubbleHome() {
             </ul>
           </section>
 
-          </Slot>
-          {/* ACTIVITIES */}
-          <Slot id="activities">
+          
+      );
+      case 'activities': return (
           <section className="bx-card is-link" {...cardLink('/activity', 'Open the activities board')}>
-            <div className="bx-card-h"><h3>Activities</h3><span className="bx-count">{columns[0].rows.length + columns[1].rows.length} open</span><Link to="/activity" className="bx-pill bx-pill-ghost">Board</Link></div>
-            <HomeActivityBoard
-              items={items ?? []}
+            <div className="bx-card-h"><h3>{title}</h3><span className="bx-count">{cardItems.filter((i) => i.status !== 'completed' && i.status !== 'cancelled').length} open</span><Link to="/activity" className="bx-pill bx-pill-ghost">Board</Link></div>
+            {set.view === 'list' ? (
+              <ActivityListCard card={{ ...card, settings: { ...set, limit: '20' } }} ctx={widgetCtx} mode="open" bare />
+            ) : (<HomeActivityBoard
+              items={cardItems}
               onItemsChange={(update) => setItems((prev) => update(prev ?? []))}
               isPersonalAccount={isPersonalAccount}
               accountName={accountName}
               fmtDue={fmtDue}
               isOverdue={isOverdue}
-            />
+            />)}
           </section>
 
-          </Slot>
-          {/* PIPELINE */}
-          <Slot id="pipeline">
+          
+      );
+      case 'pipeline': return (
           <section className="bx-card bx-side is-link" {...cardLink('/opportunities', 'Open Opportunities')}>
-            <div className="bx-card-h"><h3>Pipeline</h3><Link to="/opportunities" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link></div>
+            <div className="bx-card-h"><h3>{title}</h3><Link to="/opportunities" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link></div>
             {pipeline.count === 0 ? <p className="bx-none">No open opportunities with a stage yet.</p> : (
               <>
                 <div className="bx-big">{money(pipeline.total, pipeline.currency)}</div>
                 <small className="bx-sub">open in {pipeline.count} {pipeline.count === 1 ? 'opportunity' : 'opportunities'}</small>
                 <div className="bx-stagebar">{pipeline.parts.map((p) => <i key={p.id} style={{ flex: p.value, background: p.color }} title={`${p.label}: ${money(p.value, pipeline.currency)}`} />)}</div>
                 <div className="bx-stagekey">{pipeline.parts.map((p) => <span key={p.id}><i style={{ background: p.color }} />{p.label}</span>)}</div>
-                {pipeline.hot.length > 0 && (
+                {set.hot !== false && pipeline.hot.length > 0 && (
                   <div className="bx-hot">
                     <div className="bx-hot-h">Hottest</div>
                     {pipeline.hot.map((o) => {
@@ -447,32 +439,61 @@ export default function BubbleHome() {
               </>
             )}
           </section>
-          </Slot>
-          {/* GOALS */}
-          {goalsOn && (
-            <Slot id="goals">
-              <section className="bx-card bx-side is-link" {...cardLink('/goals', 'Open Goals')} data-testid="home-goals">
-                <div className="bx-card-h"><h3>Goals {new Date().getFullYear()}</h3><Link to="/goals" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link></div>
-                {!goalYear ? <AiBubbles variant="dots" label="Loading goals" /> : goalYear.goals.length === 0 ? (
-                  <p className="bx-none">No goals for this year yet.</p>
-                ) : (
-                  <>
-                    <div className="bx-big">{goalYear.goals.reduce((n, g) => n + g.achievement_count, 0)}</div>
-                    <small className="bx-sub">achievements in {goalYear.goals.length} {goalYear.goals.length === 1 ? 'goal' : 'goals'}{goalYear.review > 0 ? ` · ${goalYear.review} to review` : ''}</small>
-                    <ul className="bx-goal-list">
-                      {goalYear.goals.slice(0, 5).map((g) => (
-                        <li key={g.id}><Trophy aria-hidden="true" /><span>{g.title}</span><b>{g.achievement_count}</b></li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </section>
-            </Slot>
+          
+      );
+      case 'overdue': return <ActivityListCard card={card} ctx={widgetCtx} mode="overdue" />;
+      case 'upcoming': return <ActivityListCard card={card} ctx={widgetCtx} mode="upcoming" />;
+      case 'recentNotes': return <RecentNotesCard card={card} ctx={widgetCtx} />;
+      case 'opportunities': return <OpportunitiesCard card={card} ctx={widgetCtx} />;
+      case 'products': return <ProductsCard card={card} ctx={widgetCtx} />;
+      case 'notesChart': return <NotesChartCard card={card} ctx={widgetCtx} />;
+      case 'trending': return <TrendingCard card={card} ctx={widgetCtx} />;
+      case 'kpis': return <KpisCard card={card} ctx={widgetCtx} />;
+      case 'goals': return goalsOn ? <GoalsCard card={card} /> : <section className="bx-card"><p className="bx-none">Goals is switched off.</p></section>;
+      default: return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bx-home">
+      <TopNav />
+      <header className="bx-home-head">
+        <div>
+          <p className="bx-home-date">Home · {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1>{greeting()}</h1>
+          <p className="bx-slogan">{SLOGAN}</p>
+        </div>
+        <div className="bx-home-actions">
+          {editing ? (
+            <>
+              <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setAdding(true)} data-testid="home-add-card"><Plus className="w-4 h-4" />Add card</button>
+              <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setDash(defaultDashboard())} title="Back to the standard cards"><RotateCcw className="w-4 h-4" />Reset</button>
+              <button type="button" className="bx-pill bx-pill-pri" onClick={() => setEditing(false)} data-testid="home-edit-done"><Check className="w-4 h-4" />Done</button>
+            </>
+          ) : (
+            <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setEditing(true)} data-testid="home-edit" title="Move, resize, add and remove cards; the gear on a card sets its view and filters"><LayoutGrid className="w-4 h-4" />Edit dashboard</button>
           )}
-          </HomeBoard>
+          <Link to="/search" className="bx-home-search"><Search className="w-4 h-4" />Search notes, people, accounts</Link>
+          <Link to="/?new=1" className="bx-pill bx-pill-pri"><Plus className="w-4 h-4" />New note</Link>
+        </div>
+      </header>
+
+      {loading ? (
+        <div className="bx-wait"><AiBubbles variant="field" label="Gathering your day…" /></div>
+      ) : (
+        <div className={`bx-board bx-home-board${editing ? ' is-editing' : ''}`}>
+          <div className="b12"><FirstRunChecklist accounts={accounts?.length ?? 0} notes={(accounts ?? []).reduce((n, a) => n + (a.notes_count ?? 0), 0)} /></div>
+          <div className="b12">
+            <DashboardGrid dashboard={dash} editing={editing} onChange={setDash} render={renderCard}
+              accounts={shownAccounts.map((a) => ({ id: a.id, name: maskAccountText(a.name, masked) }))} accountName={accountName} />
+          </div>
         </div>
       )}
 
+      {adding && (
+        <AddCardDialog present={new Set(dash.cards.map((c) => c.type))} onClose={() => setAdding(false)}
+          onAdd={(t) => { setDash(addCard(dash, t)); setAdding(false); setEditing(true); }} />
+      )}
       {dragging && <div className="bx-dropveil"><FileUp className="w-6 h-6" />Drop the e-mail (.eml), invitation (.ics) or Teams transcript (.vtt)</div>}
       {dlg?.t === 'pick' && (
         <AccountPickDialog

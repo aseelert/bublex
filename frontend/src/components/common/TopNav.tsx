@@ -281,7 +281,7 @@ function TopNavInner({ currentFilters, filters, onFiltersChange }: TopNavProps) 
         todayCount={todayCount}
         activitiesCount={badgeCount}
         activitiesTip={activityCounts ? `Activities · ${activitiesBadgeTitle(activityCounts)}` : undefined}
-        todayTip={todayCount > 0 ? `Today · ${todayBadgeTitle(todayCount)}` : undefined}
+        todayTip={todayCount > 0 ? `Today: what needs you now · ${todayBadgeTitle(todayCount)}` : undefined}
         staleOpportunities={staleOpportunities}
         staleOpportunityDays={staleOppDays}
         activitiesTone={badgeColor === 'bg-error' ? 'alert' : badgeColor === 'bg-info' ? 'info' : badgeColor === 'bg-success' ? 'ok' : 'muted'}

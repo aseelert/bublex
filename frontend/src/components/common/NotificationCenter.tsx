@@ -79,7 +79,7 @@ function BellShell({
         ref={bellRef}
         onClick={() => setShowPanel((v) => !v)}
         className={`notif-bell${showPanel ? ' is-open' : ''}`}
-        title="Notifications"
+        title="Notifications: reminders to tick off, snooze or dismiss (the same items as Today, as an inbox)"
         aria-label={badge > 0 ? `Notifications, ${badge} need attention` : 'Notifications'}
         aria-haspopup="dialog"
         aria-expanded={showPanel}

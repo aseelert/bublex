@@ -301,7 +301,9 @@ await shot('statistics-accounts', 'Account Performance: activity per account', '
 await shot('home-edit', 'Home in Edit dashboard mode', 'docs/features/workspace-layouts.md', async (p) => {
   await go(p, '/home', 1800);
   await p.locator('[data-testid="home-edit"]').click();
-  await p.locator('[data-testid="home-edit-tray"]').waitFor();
+  await p.locator('.dash-grid.is-editing').waitFor();
+  await p.locator('[data-card="capture"] [data-testid="card-gear"]').click();
+  await p.locator('[data-testid="card-settings"]').waitFor();
 });
 await shot('linkedin', 'LinkedIn outreach: contacts and message drafts per account', 'docs/features/linkedin-outreach.md', (p) => go(p, '/linkedin', 1800));
 
