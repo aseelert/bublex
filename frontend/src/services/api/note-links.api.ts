@@ -187,7 +187,8 @@ export interface RelatedNotes {
 }
 
 /** Notes similar in meaning to this note and not yet linked to it (titles only). */
-export async function getRelatedNotes(noteId: number, limit: number = 5): Promise<RelatedNotes> {
-  const response = await apiClient.get(`/notes/${noteId}/related`, { params: { limit } });
+/** Similar notes. The note panel asks for the note's own account only (`sameAccountOnly`). */
+export async function getRelatedNotes(noteId: number, limit: number = 5, sameAccountOnly = false): Promise<RelatedNotes> {
+  const response = await apiClient.get(`/notes/${noteId}/related`, { params: { limit, same_account_only: sameAccountOnly } });
   return response.data;
 }

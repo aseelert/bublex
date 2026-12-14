@@ -94,6 +94,8 @@ def find_related_notes(db: Session, note_id: int, limit: int = DEFAULT_LIMIT, sa
     for other, account in rows:
         if other.id in excluded or other.parent_note_id == note_id:
             continue
+        if same_account_only and other.account_id != note.account_id:
+            continue  # the vector filter already does this; checked again so no other customer can slip in
         if other.account_id != note.account_id and (account.is_personal or account.archived_at is not None):
             continue
         suggestions.append({

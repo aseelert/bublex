@@ -60,6 +60,12 @@ describe('buildRelatedStackItems (flag "Related-note stacks")', () => {
     expect(buildRelatedStackItems(notes, links)).toEqual(buildStackItems(notes, links));
   });
 
+  it('never groups notes of two accounts, even when a strong link joins them', () => {
+    const a = (id: number, account_id: number) => ({ id, account_id });
+    const items = buildRelatedStackItems([a(3, 1), a(2, 2), a(1, 1)], [s(30, 3, 2, 'follows'), s(31, 3, 1, 'follows')]);
+    expect(shape(items)).toEqual(['R3', 2]);
+  });
+
   it('groups notes joined by strong links at the place of the first one, each under the note it was reached from', () => {
     // list: 6, 5, 4, 3, 2, 1 ; 1 follows 4 (source 4 -> target 1), 5 blocks 4, 2 duplicate of 4, 3 is alone, 6 is alone
     const items = buildRelatedStackItems([n(6), n(5), n(4), n(3), n(2), n(1)], [s(20, 4, 1, 'follows'), s(21, 4, 2, 'duplicate'), s(22, 5, 4, 'blocks')]);

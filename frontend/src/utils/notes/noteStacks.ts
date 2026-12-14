@@ -151,12 +151,16 @@ export function relationLabel(link: StackLinkLite, noteId: number): string {
  * the wording of the link from its own side. Groups joined only by `stacked` links stay plain stacks
  * (exactly what buildStackItems() returns), so the flag only adds to what stacks already do.
  */
-export function buildRelatedStackItems<N extends { id: number }>(notes: N[], links: StackLinkLite[]): StackListItem<N>[] {
+export function buildRelatedStackItems<N extends { id: number; account_id?: number }>(notes: N[], links: StackLinkLite[]): StackListItem<N>[] {
   const base = buildStackItems(notes, links);
   const ids = new Set(notes.map(n => n.id));
+  const accountOf = new Map(notes.map(n => [n.id, n.account_id] as const));
+  // a link between notes of two accounts never groups them: a group belongs to one account
+  const sameAccount = (a: number, b: number) => accountOf.get(a) === undefined || accountOf.get(a) === accountOf.get(b);
   const usable = links.filter(l =>
     (l.link_type === STACKED || RELATED_GROUP_TYPES.has(l.link_type)) &&
-    l.source_note_id !== l.target_note_id && ids.has(l.source_note_id) && ids.has(l.target_note_id));
+    l.source_note_id !== l.target_note_id && ids.has(l.source_note_id) && ids.has(l.target_note_id) &&
+    (l.link_type === STACKED || sameAccount(l.source_note_id, l.target_note_id)));
   if (!usable.some(l => l.link_type !== STACKED)) return base;
 
   // union-find over the usable links: one component = one group
