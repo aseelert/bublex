@@ -163,73 +163,81 @@ export function buildRelatedStackItems<N extends { id: number; account_id?: numb
     (l.link_type === STACKED || sameAccount(l.source_note_id, l.target_note_id)));
   if (!usable.some(l => l.link_type !== STACKED)) return base;
 
-  // union-find over the usable links: one component = one group
-  const parent = new Map<number, number>();
-  const find = (id: number): number => {
-    let r = id;
-    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r)!;
-    parent.set(id, r);
-    return r;
-  };
-  usable.forEach(l => {
-    const a = find(l.source_note_id), b = find(l.target_note_id);
-    if (a !== b) parent.set(b, a);
+  // One hop only: a group is one note and the notes linked to it directly (one step up or down), never a
+  // chain of chains. The note with the most direct links becomes the centre first (ties: higher in the list);
+  // a note further down a chain forms its own group with its own neighbours, or stays a single card.
+  // The group sits where its highest note is in the list.
+  // Stacks you made by hand stay exactly as they were (their own frame, Take out, drop onto): they never
+  // join a related group, and no related group pulls a note out of them.
+  const unitOf = new Map<number, number>(); // note id -> index of its base item
+  base.forEach((item, i) => {
+    if (item.type === 'single') unitOf.set(item.note.id, i);
+    else { unitOf.set(item.head.id, i); item.entries.forEach(e => unitOf.set(e.note.id, i)); }
   });
-  const related = new Set(usable.filter(l => l.link_type !== STACKED).map(l => find(l.source_note_id)));
+  const strong = usable.filter(l => l.link_type !== STACKED);
+  const neighbours = new Map<number, Map<number, StackLinkLite>>(); // unit -> neighbour unit -> the link
+  strong.forEach(l => {
+    const a = unitOf.get(l.source_note_id), b = unitOf.get(l.target_note_id);
+    if (a === undefined || b === undefined || a === b) return;
+    if (base[a].type !== 'single' || base[b].type !== 'single') return;
+    for (const [x, y] of [[a, b], [b, a]] as const) {
+      const m = neighbours.get(x) ?? new Map<number, StackLinkLite>();
+      if (!m.has(y)) m.set(y, l);
+      neighbours.set(x, m);
+    }
+  });
 
-  const order = new Map(notes.map((n, i) => [n.id, i] as const));
-  const byId = new Map(notes.map(n => [n.id, n] as const));
-  const adjacency = new Map<number, StackLinkLite[]>();
-  usable.forEach(l => [l.source_note_id, l.target_note_id].forEach(id => adjacency.set(id, [...(adjacency.get(id) ?? []), l])));
+  const headOf = (item: StackListItem<N>) => (item.type === 'single' ? item.note : item.head);
+  const claimed = new Set<number>();
+  const groups = new Map<number, number[]>(); // centre unit -> its direct neighbour units
+  const placeOf = new Map<number, number>(); // list position of a group -> its centre unit
+  for (;;) {
+    let best = -1, bestN = 0;
+    base.forEach((_, i) => {
+      if (claimed.has(i)) return;
+      const k = [...(neighbours.get(i)?.keys() ?? [])].filter(j => !claimed.has(j)).length;
+      if (k > bestN) { best = i; bestN = k; }
+    });
+    if (best < 0) break;
+    const near = [...neighbours.get(best)!.keys()].filter(j => !claimed.has(j)).sort((a, b) => a - b);
+    claimed.add(best);
+    near.forEach(j => claimed.add(j));
+    groups.set(best, near);
+    placeOf.set(Math.min(best, ...near), best);
+  }
 
   const out: StackListItem<N>[] = [];
-  const emitted = new Set<number>();
-  for (const item of base) {
-    const head = item.type === 'single' ? item.note : item.head;
-    const root = find(head.id);
-    if (!related.has(root)) { out.push(item); continue; }
-    if (emitted.has(root)) continue; // its notes are in the group already shown above
-    emitted.add(root);
-
+  base.forEach((item0, pos) => {
+    const i = placeOf.get(pos);
+    if (i === undefined) {
+      if (!claimed.has(pos)) out.push(item0); // a note in a group is shown in that group
+      return;
+    }
+    const item = base[i];
+    const near = groups.get(i)!;
+    const head = headOf(item);
     const entries: StackEntry<N>[] = [];
-    const seen = new Set<number>([head.id]);
-    const queue: Array<{ id: number; depth: number }> = [{ id: head.id, depth: 0 }];
-    while (queue.length) {
-      const { id, depth } = queue.shift()!;
-      const next = (adjacency.get(id) ?? [])
-        .map(link => ({ link, other: link.source_note_id === id ? link.target_note_id : link.source_note_id }))
-        .filter(({ other }) => !seen.has(other))
-        .sort((a, b) => {
-          const aUnder = a.link.link_type === STACKED && a.link.source_note_id === id ? 0 : 1;
-          const bUnder = b.link.link_type === STACKED && b.link.source_note_id === id ? 0 : 1;
-          if (aUnder !== bUnder) return aUnder - bUnder;
-          if (!aUnder) return b.link.id - a.link.id;
-          return (order.get(a.other) ?? 0) - (order.get(b.other) ?? 0);
-        });
-      for (const { link, other } of next) {
-        if (seen.has(other)) continue;
-        seen.add(other);
-        entries.push({
-          note: byId.get(other)!,
-          depth: depth + 1,
-          parentId: id,
-          relation: {
-            type: link.link_type,
-            label: relationLabel(link, other),
-            under: link.link_type === STACKED && link.target_note_id === other,
-          },
-        });
-        queue.push({ id: other, depth: depth + 1 });
+    // the notes stacked by hand under the top note first, as before ("under", can be taken out)
+    if (item.type === 'stack') {
+      item.entries.forEach(e => entries.push({ ...e, relation: { type: STACKED, label: 'under', under: true } }));
+    }
+    for (const j of near) {
+      const unit = base[j];
+      const other = headOf(unit);
+      const link = neighbours.get(i)!.get(j)!;
+      const otherId = unitOf.get(link.source_note_id) === j ? link.source_note_id : link.target_note_id;
+      entries.push({
+        note: other,
+        depth: 1,
+        parentId: head.id,
+        relation: { type: link.link_type, label: relationLabel(link, otherId), under: false },
+      });
+      if (unit.type === 'stack') {
+        unit.entries.forEach(e => entries.push({ ...e, depth: e.depth + 1, relation: { type: STACKED, label: 'under', under: true } }));
       }
     }
-    // depth-first display order: every note right after the note it hangs on
-    const children = new Map<number, StackEntry<N>[]>();
-    entries.forEach(e => children.set(e.parentId, [...(children.get(e.parentId) ?? []), e]));
-    const ordered: StackEntry<N>[] = [];
-    const walk = (id: number) => (children.get(id) ?? []).forEach(e => { ordered.push(e); walk(e.note.id); });
-    walk(head.id);
-    out.push({ type: 'stack', id: `related-${head.id}`, head, entries: ordered, related: true });
-  }
+    out.push({ type: 'stack', id: `related-${head.id}`, head, entries, related: true });
+  });
   return out;
 }
 

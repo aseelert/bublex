@@ -66,34 +66,35 @@ describe('buildRelatedStackItems (flag "Related-note stacks")', () => {
     expect(shape(items)).toEqual(['R3', 2]);
   });
 
-  it('groups notes joined by strong links at the place of the first one, each under the note it was reached from', () => {
-    // list: 6, 5, 4, 3, 2, 1 ; 1 follows 4 (source 4 -> target 1), 5 blocks 4, 2 duplicate of 4, 3 is alone, 6 is alone
+  it('groups only direct neighbours: one step up or down, never a chain of chains', () => {
+    // list: 6, 5, 4, 3, 2, 1 ; 4 -> 1 follows, 4 -> 2 duplicate, 5 blocks 4 ; 3 alone, 6 alone
     const items = buildRelatedStackItems([n(6), n(5), n(4), n(3), n(2), n(1)], [s(20, 4, 1, 'follows'), s(21, 4, 2, 'duplicate'), s(22, 5, 4, 'blocks')]);
-    expect(shape(items)).toEqual([6, 'R5', 3]);
+    // 4 has the most direct links: it is the centre, with 5, 2 and 1 one step away; the group sits where 5 is
+    expect(shape(items)).toEqual([6, 'R4', 3]);
     const group = items[1];
     if (group.type !== 'stack') throw new Error('group expected');
-    expect(group.id).toBe('related-5');
-    expect(group.entries.map(e => [e.note.id, e.depth, e.parentId, e.relation?.label])).toEqual([
-      [4, 1, 5, 'blocked by'],
-      [2, 2, 4, 'duplicate of'],
-      [1, 2, 4, 'follows'],
-    ]);
+    expect(group.entries.map(e => [e.note.id, e.depth, e.parentId])).toEqual([[5, 1, 4], [2, 1, 4], [1, 1, 4]]);
+    expect(relationCounts(group.entries)).toEqual([{ type: 'follows', count: 1 }, { type: 'blocks', count: 1 }, { type: 'duplicate', count: 1 }]);
+  });
+
+  it('a chain a -> b -> c -> d becomes pairs, not one long stack', () => {
+    const items = buildRelatedStackItems([n(4), n(3), n(2), n(1)], [s(1, 4, 3, 'follows'), s(2, 3, 2, 'follows'), s(3, 2, 1, 'follows')]);
+    // 3 is the first note with two neighbours: 4 and 2 sit with it; 1 is two steps away, so it stays a card
+    expect(shape(items)).toEqual(['R3', 1]);
+    items.forEach(i => { if (i.type === 'stack') expect(i.entries.every(e => e.depth === 1)).toBe(true); });
+  });
+
+  it('leaves stacks made by hand exactly as they are', () => {
+    const notes = [n(3), n(2), n(1)];
+    const links = [s(30, 3, 1), s(31, 3, 2, 'follows')];
+    const items = buildRelatedStackItems(notes, links);
+    expect(items).toEqual(buildStackItems(notes, links));
   });
 
   it('does not group by the loose links related and references', () => {
     const notes = [n(3), n(2), n(1)];
     const links = [s(50, 3, 2, 'related'), s(51, 2, 1, 'references')];
     expect(buildRelatedStackItems(notes, links)).toEqual(buildStackItems(notes, links));
-  });
-
-  it('keeps a stack inside a related group: notes under a note come first and can be taken out', () => {
-    // 3 is the top of a stack with 1 under it; 2 follows 3
-    const items = buildRelatedStackItems([n(3), n(2), n(1)], [s(30, 3, 1), s(31, 3, 2, 'follows')]);
-    expect(shape(items)).toEqual(['R3']);
-    const group = items[0];
-    if (group.type !== 'stack') throw new Error('group expected');
-    expect(group.entries.map(e => [e.note.id, e.relation?.label, e.relation?.under])).toEqual([[1, 'under', true], [2, 'follows', false]]);
-    expect(relationCounts(group.entries)).toEqual([{ type: 'follows', count: 1 }, { type: 'stacked', count: 1 }]);
   });
 
   it('ignores links to notes that are not in the list and survives loops', () => {
