@@ -53,13 +53,14 @@ Good to know:
 
 Under each card a quiet line names the closest linked note before it, how many come next and how many are linked. Click it to open the direct neighbours (comes from, leads to, also linked) and step along the chain.
 
-**Related notes as one stack.** With the feature switch **Related-note stacks** on (the default, Settings → Admin → Features), notes that are linked to each other (follows, blocks, references, related, duplicate) also sit together in the list as **one stack**, in a dashed frame at the place of the first of them. Notes you stacked by hand stay in it.
+**Related notes as one stack.** With the feature switch **Related-note stacks** on (the default, Settings → Admin → Features), notes joined by a strong link (**follows**, **blocks**, **duplicate**) also sit together in the list as **one stack**, in a dashed frame at the place of the first of them. Notes you stacked by hand stay in it. Notes that are only *related* or *referenced* do not form a stack: they stay cards of their own, with the line under the card and the suggestions next to the note.
 
 ![Linked notes grouped in the notes list, folded, with the kinds of links](../assets/screenshots/notes-related-group.png)
 *Folded: the first note, how many related notes are under it and which kinds of links join them.*
 
 1. Folded, the line under the first card says how many related notes are in the stack, with a small chip for each kind of link (for example *follows 9*, *blocks*).
 2. Click the line to open the **thread**: every note hangs under the note it is linked to and says how, for example *follows Workshop Acme Retail* or *under Quarterly review*. Click it again to fold. Bublex remembers what you opened.
+    In the open thread, a card leaves out its own line when that line would only repeat the thread. **Linked** on the card's row (for the first note: next to *Fold related notes*) opens its neighbours instead.
 3. A stack that holds the note you open unfolds by itself.
 4. **Take out** appears only for notes that are stacked under another one by hand. To take a note out of a related stack, remove its link in the **Related Notes** tile.
 

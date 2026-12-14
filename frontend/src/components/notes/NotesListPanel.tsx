@@ -42,7 +42,7 @@ import NoteStackFrame from './NoteStackFrame';
 import WindowedItem, { WindowRootContext } from './WindowedItem';
 import { shouldVirtualize } from '../../utils/layout/listWindow';
 import StackOrMergeDialog from './StackOrMergeDialog';
-import { STACKED, buildRelatedStackItems, buildStackItems, initialSort, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
+import { STACKED, buildRelatedStackItems, buildStackItems, initialSort, lineRepeatsThread, threadPairs, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
 import { showUndoToast } from '../common/UndoToast';
 import AiBubbles from '../common/AiBubbles';
 import { useEscapeClose } from '../../hooks/useDialogClose';
@@ -690,8 +690,16 @@ function NotesListPanel({
 
   // stacks are shown by the frame, not as "related" lines
   const relationLinks = noteLinks.filter(l => l.link_type !== STACKED);
-  const renderBubbleNote = (note: Note, draggable: boolean) => {
+  /** Notes named by the related-notes line under a card. */
+  const neighbourIds = (id: number) => {
+    const n = neighboursOf(id, relationLinks);
+    return [...n.up, ...n.down, ...n.also].map(x => x.noteId);
+  };
+  // `thread`: the card sits in an opened related group; its line is left out when it only repeats the thread
+  // (the group's "Linked notes" button on the card's row still opens the neighbours panel).
+  const renderBubbleNote = (note: Note, draggable: boolean, thread?: Set<string>) => {
     const own = neighboursOf(note.id, relationLinks);
+    const lineHidden = !!thread && lineRepeatsThread(note.id, neighbourIds(note.id), thread);
     const isAnchor = related?.anchor === note.id;
     const centre = isAnchor ? related!.trail[related!.trail.length - 1] : note.id;
     const titleOf = (id: number) =>
@@ -701,11 +709,13 @@ function NotesListPanel({
     return (
       <div key={note.id} className="bx-notewrap">
         {renderCompactNote(note, draggable)}
-        <RelatedLine
-          neighbours={own}
-          open={isAnchor}
-          onClick={() => setRelated(isAnchor ? null : { anchor: note.id, trail: [note.id] })}
-        />
+        {!lineHidden && (
+          <RelatedLine
+            neighbours={own}
+            open={isAnchor}
+            onClick={() => setRelated(isAnchor ? null : { anchor: note.id, trail: [note.id] })}
+          />
+        )}
         {isAnchor && (
           <RelatedNotesPanel
             centreTitle={titleOf(centre)}
@@ -747,6 +757,7 @@ function NotesListPanel({
     }
     const holdsSelected = item.entries.some(e => e.note.id === selectedNoteId);
     const open = openStacks.has(item.id) || (holdsSelected && closedSelectedStacks.get(item.id) !== selectedNoteId);
+    const thread = item.related && open ? threadPairs(item.entries) : undefined;
     return (
       <NoteStackFrame
         key={item.id}
@@ -762,10 +773,15 @@ function NotesListPanel({
             return next;
           });
         }}
-        renderCard={note => renderBubbleNote(note, draggable)}
+        renderCard={note => renderBubbleNote(note, draggable, thread)}
         titleOf={noteTitle}
         onTakeOut={note => void takeOut(note)}
         related={item.related}
+        neighbours={thread ? {
+          hidden: (id) => lineRepeatsThread(id, neighbourIds(id), thread),
+          openFor: related?.anchor ?? null,
+          onToggle: (id) => setRelated(r => (r?.anchor === id ? null : { anchor: id, trail: [id] })),
+        } : undefined}
       />
     );
   };

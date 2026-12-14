@@ -127,8 +127,12 @@ export function initialSort(saved: string | null): NotesSort {
   return saved === 'custom' || saved === 'updated' ? saved : 'created';
 }
 
-/** Link types that join notes into a related group (besides `stacked`). */
-export const RELATED_GROUP_TYPES = new Set(['related', 'follows', 'blocks', 'references', 'duplicate']);
+/**
+ * Link types that join notes into a related group (besides `stacked`): only the strong ones. `related` and
+ * `references` are loose (one workshop "relates to" half the account) and would fold most notes of an account
+ * into one group, so they stay links and suggestions; the related-notes line under a card still shows them.
+ */
+export const RELATED_GROUP_TYPES = new Set(['follows', 'blocks', 'duplicate']);
 
 /** Wording of `link` seen from `noteId` (the note shown under its parent in the group). */
 export function relationLabel(link: StackLinkLite, noteId: number): string {
@@ -141,8 +145,7 @@ export function relationLabel(link: StackLinkLite, noteId: number): string {
 }
 
 /**
- * Feature flag "Related-note stacks": notes joined by links (related, follows, blocks, references, duplicate
- * and stacked) show as ONE group in the list, at the place of the first of them in the list order; the group
+ * Feature flag "Related-note stacks": notes joined by strong links (follows, blocks, duplicate and stacked) show as ONE group in the list, at the place of the first of them in the list order; the group
  * opens into its thread. Every note of the group hangs under the note it was reached from (breadth first from
  * the top note; notes stacked under a note come first, newest stack first, then the others in list order), with
  * the wording of the link from its own side. Groups joined only by `stacked` links stay plain stacks
@@ -228,8 +231,26 @@ export function buildRelatedStackItems<N extends { id: number }>(notes: N[], lin
 
 /** Number of notes per link type in a related group (the chips of a folded group), in a fixed order. */
 export function relationCounts<N>(entries: StackEntry<N>[]): Array<{ type: string; count: number }> {
-  const types = ['follows', 'blocks', 'references', 'related', 'duplicate', STACKED];
+  const types = ['follows', 'blocks', 'duplicate', STACKED];
   return types
     .map(type => ({ type, count: entries.filter(e => e.relation?.type === type).length }))
     .filter(t => t.count > 0);
+}
+
+/** The parent-child pairs of a group's thread ("<small id>-<big id>"), the links the open thread already shows. */
+export function threadPairs<N extends { id: number }>(entries: StackEntry<N>[]): Set<string> {
+  const key = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+  const out = new Set<string>();
+  entries.forEach(e => out.add(key(e.note.id, e.parentId)));
+  return out;
+}
+
+/**
+ * In an opened related group, the related-notes line under a card only repeats the thread when every note it
+ * names is the card's parent or child in the thread (`pairs` from threadPairs). Then the card hides the line;
+ * a note linked any other way keeps it.
+ */
+export function lineRepeatsThread(noteId: number, neighbourIds: number[], pairs: Set<string>): boolean {
+  if (neighbourIds.length === 0) return false;
+  return neighbourIds.every(id => pairs.has(noteId < id ? `${noteId}-${id}` : `${id}-${noteId}`));
 }

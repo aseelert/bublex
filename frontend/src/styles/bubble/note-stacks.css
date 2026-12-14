@@ -69,6 +69,17 @@
 .nstack.is-related .nstack-entry[data-link-type="blocks"] { border-left-color: color-mix(in srgb, var(--bx-alert, #E5484D) 55%, transparent); }
 .nstack.is-related .nstack-entry[data-link-type="duplicate"] { border-left-style: dashed; }
 
+.nstack-headrow { display: flex; align-items: flex-start; gap: 4px; margin-top: 2px; }
+.nstack-headrow .nstack-toggle { flex: 1; min-width: 0; width: auto; margin-top: 0; }
+/* "Linked": opens the neighbours panel of a card whose related-notes line is hidden in an open thread */
+.nstack-nb {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 22px; padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--bx-acc, #4F46E5); font: 600 11px var(--bx-text, system-ui); cursor: pointer;
+}
+.nstack-headrow .nstack-nb { height: 26px; }
+.nstack-nb svg { width: 12px; height: 12px; }
+.nstack-nb:hover, .nstack-nb:focus-visible, .nstack-nb.is-on { background: color-mix(in srgb, var(--bx-acc, #4F46E5) 12%, transparent); outline: none; }
+
 /* drag a card onto another one */
 .ndrop { position: relative; border-radius: 16px; touch-action: manipulation; }
 .ndrop.is-dragging { opacity: .35; }
