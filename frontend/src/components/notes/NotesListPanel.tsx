@@ -209,7 +209,7 @@ function NotesListPanel({
   const toolRef = useRef<HTMLDivElement>(null);
   const toolWidth = useElementWidth(toolRef, account?.id);
   /** Under this width Select and Chat move into the "more" menu so New and the sort control never clip. */
-  const toolbarNarrow = toolWidth > 0 && toolWidth < 330;
+  const toolbarNarrow = toolWidth > 0 && toolWidth < 300;
   const [loading, setLoading] = useState(false);
   // Paging: the API sends at most 50 notes per call; `total` is what the account really holds.
   const [total, setTotal] = useState<number | null>(null);
@@ -795,15 +795,15 @@ function NotesListPanel({
       </button>
       {moreOpen && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setMoreOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 z-20 min-w-[180px] rounded-lg border border-apple-gray-200 bg-surface shadow-lg py-1" role="menu">
-            <button type="button" role="menuitem" className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-apple-gray-700 hover:bg-apple-gray-50"
+          <div className="fixed inset-0 z-40" onClick={() => setMoreOpen(false)} />
+          <div className="bx-moremenu" role="menu">
+            <button type="button" role="menuitem"
               onClick={() => { setMoreOpen(false); if (selectMode) exitSelect(); else setSelectMode(true); }}>
               <CheckSquare className="w-4 h-4" /> {selectMode ? 'Stop selecting' : 'Select notes'}
             </button>
-            <button type="button" role="menuitem" className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm text-apple-gray-700 hover:bg-apple-gray-50"
+            <button type="button" role="menuitem"
               onClick={() => { setMoreOpen(false); onToggleAIChat(); }}>
-              <MessageSquare className="w-4 h-4" /> Chat about this account
+              <MessageSquare className="w-4 h-4" /> Chat about the account
             </button>
           </div>
         </>
@@ -850,11 +850,11 @@ function NotesListPanel({
                 {account.name}{account.is_personal && <><Lock className="personal-lock" aria-hidden="true" /><span className="sr-only">Personal account</span></>}
               </h2>
               <p className="text-[10px] text-apple-gray-500 mt-0.5 truncate">
+                {/* people, opportunities and links have their own tabs below; here: region and notes */}
                 {[
                   account.regional_zuordnung ? account.regional_zuordnung : null,
-                  `${team.length} ${team.length === 1 ? 'person' : 'people'}`,
-                  `${sectionCounts.opportunities} ${sectionCounts.opportunities === 1 ? 'opportunity' : 'opportunities'}`,
-                  `${sectionCounts.links} ${sectionCounts.links === 1 ? 'link' : 'links'}`,
+                  `${shownTotal} ${shownTotal === 1 ? 'note' : 'notes'}`,
+                  ...(onOpenAccountSection ? [] : [`${team.length} ${team.length === 1 ? 'person' : 'people'}`]),
                 ].filter(Boolean).join(' · ')}
               </p>
             </div>
@@ -868,12 +868,33 @@ function NotesListPanel({
 
         </div>
 
+        {/* The parts of the account as one strip of labelled tabs: icon, count, name (opens it next to the note) */}
+        {onOpenAccountSection && (
+          <div className="bx-acctseg is-strip" role="toolbar" aria-label="Show part of this account next to the note">
+            {ACCOUNT_SECTIONS.map(({ key, label }) => {
+              const Icon = SECTION_ICON[key];
+              const n = sectionCounts[key];
+              const stale = key === 'opportunities' ? staleOpps : 0;
+              const on = accountSection === key;
+              return (
+                <button key={key} type="button" aria-pressed={on} className={on ? 'is-on' : ''}
+                  title={`Show ${label.toLowerCase()}${n !== null ? ` (${n})` : ''}${stale ? `, ${stale} not checked in ${staleDays}+ days` : ''}${on ? ': click to close' : ''}`}
+                  aria-label={`${label}${n !== null ? `, ${n}` : ''}${stale ? `, ${stale} not checked recently` : ''}`}
+                  onClick={() => onOpenAccountSection(key)}>
+                  <span className="seg-top"><Icon className="w-[15px] h-[15px]" />{n !== null && <b className={stale > 0 ? 'is-warn' : ''}>{n > 99 ? '99+' : n}</b>}</span>
+                  <span className="seg-l">{label === 'Opportunities' ? 'Opps' : label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Sort on the left, chat and new note on the right */}
         <div className="bx-toolrow" ref={toolRef}>
           <div className="bx-sortwrap">
             <button type="button" className="bx-sortbtn" aria-haspopup="menu" aria-expanded={sortMenuOpen}
               title={`Sort: ${SORT_OPTIONS.find(o => o.key === sortOrder)?.label} (custom, created, updated)`} aria-label={`Sort: ${SORT_OPTIONS.find(o => o.key === sortOrder)?.label}`} onClick={() => setSortMenuOpen(o => !o)}>
-              <ArrowDownUp className="w-[15px] h-[15px]" />
+              <ArrowDownUp className="w-[15px] h-[15px]" /><span className="bx-sortlbl">{SORT_OPTIONS.find(o => o.key === sortOrder)?.label}</span>
             </button>
             {sortMenuOpen && (
               <>
@@ -890,25 +911,6 @@ function NotesListPanel({
               </>
             )}
           </div>
-          {onOpenAccountSection && (
-          <div className="bx-acctseg" role="toolbar" aria-label="Show part of this account next to the note">
-            {ACCOUNT_SECTIONS.map(({ key, label }) => {
-              const Icon = SECTION_ICON[key];
-              const n = sectionCounts[key];
-              const stale = key === 'opportunities' ? staleOpps : 0;
-              const on = accountSection === key;
-              return (
-                <button key={key} type="button" aria-pressed={on} className={on ? 'is-on' : ''}
-                  title={`Show ${label.toLowerCase()}${n !== null ? ` (${n})` : ''}${stale ? `, ${stale} not checked in ${staleDays}+ days` : ''}${on ? ': click to close' : ''}`}
-                  aria-label={`${label}${n !== null ? `, ${n}` : ''}${stale ? `, ${stale} not checked recently` : ''}`}
-                  onClick={() => onOpenAccountSection(key)}>
-                  <Icon className="w-[15px] h-[15px]" />
-                  {stale > 0 ? <i className="is-warn">{stale}</i> : n !== null && n > 0 && <i>{n > 99 ? '99+' : n}</i>}
-                </button>
-              );
-            })}
-          </div>
-        )}
 
           {!onOpenAccountSection && (
             <>
@@ -919,9 +921,9 @@ function NotesListPanel({
           <span className="flex-1" />
           {toolbarNarrow ? moreMenu : (
             <>
-          <button type="button" className="nm-selbtn is-icon" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
-            title="Select notes: Shift-click for a range, x toggles, Esc clears"><CheckSquare className="w-[15px] h-[15px]" /></button>
-          <button type="button" className="bx-ic" onClick={onToggleAIChat} title="Ask the AI about this account's notes"><MessageSquare className="w-[17px] h-[17px]" /></button>
+          <button type="button" className="bx-tool" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
+            title="Select notes: Shift-click for a range, x toggles, Esc clears"><CheckSquare className="w-[15px] h-[15px]" />{selectMode ? 'Done' : 'Select'}</button>
+          <button type="button" className="bx-tool" onClick={onToggleAIChat} title="Ask the AI about this account's notes"><MessageSquare className="w-[15px] h-[15px]" />Chat</button>
             </>
           )}
           <button type="button" className="bx-new" onClick={onNewNote} title="New note"><Plus className="w-4 h-4" />New</button>
