@@ -7,7 +7,7 @@ The **products heatmap** shows which account talks about which product. Each row
 
 ## How to use it
 
-1. Open **Settings → Workspace → Products**, or the link on the [Statistics](statistics.md) page. The settings navigation stays visible.
+1. Open [Statistics](statistics.md) and click the **Products** tab. The period switches, the search and *White space* are on the tab; **Include private** and **Refresh** are the ones of the Statistics page.
 2. Pick the period: **All**, **12 months** or **90 days**.
 3. Read the grid:
     - the colour and the number of a cell are the number of notes,
@@ -22,7 +22,7 @@ The **products heatmap** shows which account talks about which product. Each row
 - Add or rename products in [Settings → Product highlights](../settings/product-highlights.md); the heatmap follows.
 - Sensitive notes show only their title in the side sheet.
 - Archived accounts are left out. [Personal accounts](sensitive-notes.md) are left out unless you switch on **Include private**.
-- The old address `/products` still works and forwards to the settings page.
+- The old addresses `/products` and *Settings → Products* forward to the tab (`/statistics?tab=products`).
 
 ## For API and MCP users
 

@@ -99,7 +99,7 @@ function PageRoutes({ location }: { location: Location }) {
       <Route path="/today" element={<TodayPage />} />
       <Route path="/cleanup" element={<CleanupPage />} />
       {/* Products lives in Settings now (settings navigation stays visible) */}
-      <Route path="/products" element={<Navigate replace to="/settings?section=products" />} />
+      <Route path="/products" element={<Navigate replace to="/statistics?tab=products" />} />
       <Route path="/search" element={<PanelErrorBoundary panel="search"><SearchView /></PanelErrorBoundary>} />
       <Route path="/statistics" element={<StatisticsPage />} />
       <Route path="/goals" element={<GoalsPage />} />

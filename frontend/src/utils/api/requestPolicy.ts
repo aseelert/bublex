@@ -12,6 +12,8 @@ const QUIET_PATHS = ['/admin/version', '/ai-settings/ollama-status', '/index/hea
 
 export function isQuietUrl(url: string | undefined): boolean {
   if (!url) return false;
+  // the Goals review writes with the AI and shows its own, clearer message when that fails
+  if (/\/goal(s|-achievements)\/\d+\/draft/.test(url)) return true;
   return QUIET_PATHS.some((p) => url.includes(p));
 }
 

@@ -20,6 +20,20 @@ Home (`/home`) is a set of cards. Click any card to open its full page; buttons 
 | **Recently active** | The accounts you worked on last. |
 | **Activities** | Your activities in three columns: **Open**, **In progress** and **Done**. Drag a card into another column to change its status, or use the small status button on the card (also with the keyboard). A message offers **Undo**. With **Include private** on, activities of personal accounts show as **Private activity** with a lock; the eye shows one for this session. |
 | **Pipeline** | The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open [Opportunities](opportunities.md). An opportunity of a personal account shows as **Private opportunity**. |
+| **Goals** (off at first) | This year's goals with their number of achievements and how many wait for review. Click it to open [Goals](goals.md). |
+
+**Make Home your own (Edit dashboard):**
+
+![Home in Edit dashboard mode: every card has a handle, arrows, a width and a hide button](../assets/screenshots/home-edit.png)
+*Edit dashboard: move, resize, hide and add cards.*
+
+1. Click **Edit dashboard** next to the search box. Every card gets a toolbar, and the cards stop reacting to clicks.
+2. **Move** a card: drag it by the handle (⋮⋮), or use the up and down arrows. With the keyboard: Tab to the handle, Space, the arrow keys, Space.
+3. **Width**: pick *Compact*, *Small*, *Half*, *Wide* or *Full width*. Narrow windows still stack the cards.
+4. **Hide** a card with the eye button, for example **Pipeline** if you do not use opportunities. Hidden cards wait in the bar at the top under **Add a card**; click one to bring it back.
+5. Click **Done**. **Reset** brings back the standard cards.
+
+The layout is saved in this window (browser or Mac app) and kept across restarts. *Getting started* stays at the top until it is done.
 
 **Capture something in one click:**
 
@@ -35,6 +49,7 @@ In the Bubble layout a slim column of round buttons on the left replaces the top
 - Badges show counts: overdue activities, opportunities not checked for a while, notifications.
 - While notes are being indexed, a re-embed runs or the local model is busy, a round button with rising bubbles appears above Filters, with a short line such as *Indexing · 12 notes*. Point at it for details, click it for Settings → AI.
 - In the Bublex Mac app the dock also has a **Refresh** button.
+- **Customize the dock**: the button with the list icon (above the labels toggle) opens **Your dock**. Move items up or down with the arrows, hide what you do not use with the eye, or **Reset to the standard dock**. Home always stays. The choice is saved in this window.
 
 ### The notes workspace
 

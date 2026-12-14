@@ -76,7 +76,7 @@ export function ExecutiveSummarySection({
     highlights.push(`${customerShare}% of meetings are customer-facing (${onsite} onsite, ${online} online).`);
   }
   if (topAccount && topAccounts.length > 1) {
-    highlights.push(`${topAccount.account_name} gets the most attention with ${topAccount.count} notes (${topShare}% of the total).`);
+    highlights.push(`${topAccount.account_name} gets the most attention with ${topAccount.count} ${topAccount.count === 1 ? "note" : "notes"} (${topShare}% of the total).`);
   }
   if (growth && growth.growth > 0) {
     highlights.push(`Fastest-growing account: ${growth.account_name} (${growthSentence(growth.previous_count, growth.recent_count)}).`);

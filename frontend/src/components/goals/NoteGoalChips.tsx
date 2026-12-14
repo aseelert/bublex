@@ -66,10 +66,17 @@ export default function NoteGoalChips({ noteId, version, kind = 'note', year, so
 
   // "Goal": pick a goal of the year by hand
   const pickRef = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [picking, setPicking] = useState(false);
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const pickYear = year ?? new Date().getFullYear();
   useEscapeClose(() => setPicking(false), picking);
+  // keyboard: the first goal gets the focus when the menu opens
+  useEffect(() => {
+    if (!picking || goals === null) return;
+    const t = window.setTimeout(() => menuRef.current?.querySelector<HTMLButtonElement>('button[role="menuitem"]:not([disabled])')?.focus(), 0);
+    return () => window.clearTimeout(t);
+  }, [picking, goals]);
   useEffect(() => {
     if (!picking) return undefined;
     const close = (e: MouseEvent) => { if (pickRef.current && !pickRef.current.contains(e.target as Node)) setPicking(false); };
@@ -182,10 +189,21 @@ export default function NoteGoalChips({ noteId, version, kind = 'note', year, so
           <Plus aria-hidden="true" /> Goal
         </button>
         {picking && (
-          <div className="ng-menu" role="menu" aria-label={`Goals of ${pickYear}`}
-            style={menuPos ? { position: 'fixed', top: menuPos.top, left: menuPos.left, width: menuPos.width } : undefined}>
+          <div className="ng-menu" role="menu" aria-label={`Goals of ${pickYear}`} ref={menuRef}
+            style={menuPos ? { position: 'fixed', top: menuPos.top, left: menuPos.left, width: menuPos.width } : undefined}
+            onKeyDown={(e) => {
+              // arrow keys move between the goals (and must not scroll the page, which would close the menu)
+              if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+              e.preventDefault();
+              const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not([disabled])') ?? []);
+              if (!items.length) return;
+              const at = items.indexOf(document.activeElement as HTMLButtonElement);
+              const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+                : e.key === 'ArrowDown' ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
+              items[next].focus();
+            }}>
             {goals === null && <span className="ng-menu-wait"><AiBubbles variant="dots" label="Loading goals" /></span>}
-            {goals?.length === 0 && <span className="ng-menu-empty">No active goals for {pickYear}.</span>}
+            {goals?.length === 0 && <span className="ng-menu-empty">No goals for {pickYear}.</span>}
             {goals?.map((g) => {
               const has = confirmed.some((a) => a.goal_id === g.id);
               return (

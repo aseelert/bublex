@@ -307,7 +307,7 @@
   {
    "file": "products-heatmap.png",
    "title": "Products: which account talks about which product",
-   "doc": "docs/settings/index.md",
+   "doc": "docs/features/products-heatmap.md",
    "layout": "bubble",
    "mode": "light"
   },
@@ -504,6 +504,20 @@
    "file": "today.png",
    "title": "Today: overdue, due this week, stale accounts and opportunities",
    "doc": "docs/features/today-and-notifications.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-accounts.png",
+   "title": "Account Performance: activity per account",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-edit.png",
+   "title": "Home in Edit dashboard mode",
+   "doc": "docs/features/workspace-layouts.md",
    "layout": "bubble",
    "mode": "light"
   }

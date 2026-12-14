@@ -37,6 +37,11 @@ interface Options {
   enabled?: boolean;
 }
 
+/** "activities" -> "activity", "notes" -> "note". */
+export function singular(label: string): string {
+  return /ies$/.test(label) ? label.replace(/ies$/, 'y') : label.replace(/s$/, '');
+}
+
 export function useListHotkeys(ref: RefObject<HTMLElement>, { label, onOpen, onEdit, enabled = true }: Options, deps: unknown[] = []): void {
   useEffect(() => {
     if (!enabled) return;
@@ -48,10 +53,10 @@ export function useListHotkeys(ref: RefObject<HTMLElement>, { label, onOpen, onE
     const idOf = (el: HTMLElement | null) => (el ? Number(el.getAttribute('data-item-id')) : NaN);
     const group = 'Lists';
     const offs = [
-      registerHotkey({ combo: 'j', description: `Next ${label.replace(/s$/, '')} in the list`, group, scope: 'page', handler: () => { const c = inList(); if (!c) return false; moveCurrent(c, 1); } }),
-      registerHotkey({ combo: 'k', description: `Previous ${label.replace(/s$/, '')} in the list`, group, scope: 'page', handler: () => { const c = inList(); if (!c) return false; moveCurrent(c, -1); } }),
+      registerHotkey({ combo: 'j', description: `Next ${singular(label)} in the list`, group, scope: 'page', handler: () => { const c = inList(); if (!c) return false; moveCurrent(c, 1); } }),
+      registerHotkey({ combo: 'k', description: `Previous ${singular(label)} in the list`, group, scope: 'page', handler: () => { const c = inList(); if (!c) return false; moveCurrent(c, -1); } }),
       registerHotkey({
-        combo: 'enter', description: `Open the ${label.replace(/s$/, '')} (list focused)`, group, scope: 'page',
+        combo: 'enter', description: `Open the ${singular(label)} (list focused)`, group, scope: 'page',
         handler: () => {
           const c = inList();
           const a = document.activeElement as HTMLElement | null;
@@ -63,7 +68,7 @@ export function useListHotkeys(ref: RefObject<HTMLElement>, { label, onOpen, onE
         },
       }),
       ...(onEdit ? [registerHotkey({
-        combo: 'e', description: `Edit the ${label.replace(/s$/, '')} (list focused)`, group, scope: 'page',
+        combo: 'e', description: `Edit the ${singular(label)} (list focused)`, group, scope: 'page',
         handler: () => { const c = inList(); if (!c) return false; const id = idOf(currentItem(c)); if (Number.isNaN(id)) return false; onEdit(id); },
       })] : []),
     ];

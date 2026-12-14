@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRovingTabindex } from '../../../hooks/useRovingTabindex';
 import { Link, useLocation } from 'react-router-dom';
-import {
-  BookOpen, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3, Trophy
-} from 'lucide-react';
+import {  BookOpen, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3, Trophy, ArrowDown, ArrowUp, Eye, EyeOff, ListOrdered, X } from 'lucide-react';
 import BubbleMark from './BubbleMark';
+import { getJSON, setJSON } from '../../../utils/storage';
+import { FIXED, normalizeDock, orderDock, stepDock, toggleDock, visibleDock, type DockLayout } from '../../../utils/home/dockLayout';
+import { useEscapeClose } from '../../../hooks/useDialogClose';
 import { appStorage } from '../../../utils/storage';
 import { DOCS_URL, GITHUB_URL } from '../../../utils/projectLinks';
 import { usePageTabs } from '../../../contexts/PageTabsContext';
@@ -106,6 +107,14 @@ export default function BubbleDock(p: Props) {
     { to: '/linkedin', label: 'LinkedIn outreach', icon: <Linkedin />, show: p.linkedInEnabled },
   ];
 
+  // the user's own order and hidden items ("Customize dock")
+  const [dock, setDockState] = useState<DockLayout>(() => normalizeDock(getJSON('dockLayout', null)));
+  const setDock = (next: DockLayout) => { setDockState(next); setJSON('dockLayout', next); };
+  const [customizing, setCustomizing] = useState(false);
+  useEscapeClose(() => setCustomizing(false), customizing);
+  const available = items.filter((i) => i.show !== false);
+  const ordered = orderDock(available, dock);
+
   return (
     <nav ref={navRef} className={`bx-dock${labelled ? ' is-labelled' : ''}`} data-bubble-dock aria-label="Main navigation">
       <Link to="/home" className="bx-dock-logo" title="Bublex · Where notes become answers" aria-label="Bublex home">
@@ -113,7 +122,7 @@ export default function BubbleDock(p: Props) {
         {labelled && <span className="bx-dock-word">Bublex</span>}
       </Link>
       <div className="bx-dock-items">
-        {items.filter((i) => i.show !== false).map((i) => {
+        {visibleDock(available, dock).map((i) => {
           // The workspace (/) also owns the account page opened from it
           const on = isActive(i.to) || (i.to === '/opportunities' && isOpportunitiesPath(pathname)) || (i.to === '/' && pathname.startsWith('/accounts/') && !pathname.endsWith('/linkedin'));
           return (
@@ -134,6 +143,12 @@ export default function BubbleDock(p: Props) {
       </div>
       <div className="bx-dock-tools">
         {p.tools}
+        <button type="button" className={`bx-dock-btn${customizing ? ' is-on' : ''}`} aria-label="Customize the dock" aria-expanded={customizing}
+          onClick={() => setCustomizing((v) => !v)} data-testid="dock-customize">
+          <ListOrdered />
+          {labelled && <span className="bx-dock-label">Customize</span>}
+          {!labelled && <span className="bx-tip">Customize the dock: order and hide items</span>}
+        </button>
         <button type="button" className="bx-dock-btn" aria-label={labelled ? 'Hide labels' : 'Show labels'} aria-pressed={labelled} onClick={toggleLabels}>
           {labelled ? <PanelLeftClose /> : <PanelLeftOpen />}
           {labelled && <span className="bx-dock-label">Hide labels</span>}
@@ -171,6 +186,34 @@ export default function BubbleDock(p: Props) {
           </span>
         </div>
       </div>
+      {customizing && (
+        <div className="bx-dock-panel" role="dialog" aria-label="Customize the dock" data-testid="dock-panel">
+          <div className="bx-dock-panel-h">
+            <b>Your dock</b>
+            <button type="button" onClick={() => setCustomizing(false)} aria-label="Close"><X /></button>
+          </div>
+          <p>Move items up or down and hide what you do not use. Home always stays.</p>
+          <ul>
+            {ordered.map((i, idx) => {
+              const hidden = !FIXED.has(i.to) && dock.hidden.includes(i.to);
+              const keys = ordered.map((x) => x.to);
+              return (
+                <li key={i.to} className={hidden ? 'is-hidden' : undefined}>
+                  <span className="bx-dock-panel-ic" aria-hidden="true">{i.icon}</span>
+                  <span className="bx-dock-panel-tx">{i.label}</span>
+                  <button type="button" onClick={() => setDock(stepDock(keys, dock, i.to, -1))} disabled={idx === 0} aria-label={`Move ${i.label} up`}><ArrowUp /></button>
+                  <button type="button" onClick={() => setDock(stepDock(keys, dock, i.to, 1))} disabled={idx === ordered.length - 1} aria-label={`Move ${i.label} down`}><ArrowDown /></button>
+                  <button type="button" onClick={() => setDock(toggleDock(dock, i.to))} disabled={FIXED.has(i.to)}
+                    aria-label={hidden ? `Show ${i.label}` : `Hide ${i.label}`} aria-pressed={!hidden} title={hidden ? 'Show in the dock' : 'Hide from the dock'}>
+                    {hidden ? <EyeOff /> : <Eye />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <button type="button" className="bx-dock-panel-reset" onClick={() => setDock({ order: [], hidden: [] })}>Reset to the standard dock</button>
+        </div>
+      )}
     </nav>
   );
 }

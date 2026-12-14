@@ -26,7 +26,7 @@
 
 ## The tabs
 
-Six tabs cover different questions. **Refresh** reloads all of them; the *Include private* switch and the account and period filters apply everywhere.
+Eight tabs cover different questions; the address remembers the open tab (for example `/statistics?tab=products`). **Refresh** reloads all of them and keeps the page as it is while it loads. The *Include private* switch applies everywhere; the account and period filters apply to Executive Summary, Activity Trends, Account Performance and Advanced Analytics.
 
 ### Weekly Analysis: how your weeks go
 
@@ -55,6 +55,17 @@ Compares the last **7, 30 or 90 days** with the same length before. Three lists 
 - **From open to done** groups completed activities by how long they took; **How old is the open work** does the same for what is still open.
 - **Timeline** is a gantt list: every bar runs from creation to completion (or to today while open). A diamond marks the due date and a red tail is time past it.
 - **Where work takes longest** ranks accounts by median days (at least two completed activities).
+
+### Account Performance: who gets your time
+
+![Account Performance: one row per account with a bar and the numbers](../assets/screenshots/statistics-accounts.png)
+*Activity per account: notes by meeting type and activities.*
+
+One row per account with a slim bar: its notes by meeting type (on-site, customer call, partner, internal, other) and its activities. The longest bar is the busiest account; the numbers on the right are notes, activities and the total. Sort by **Total**, **Notes** or **Activities**; the top 15 show first, **Show all** lists every account. Click a row to open the account.
+
+### Products: who talks about what
+
+The [products heatmap](products-heatmap.md) as a tab: accounts against your products, with the notes behind every cell.
 
 ### Advanced Analytics
 

@@ -31,3 +31,12 @@ describe('requestPolicy', () => {
     expect(shouldToast(15_000, 20_000)).toBe(false);
   });
 });
+
+describe('goal drafts are quiet', () => {
+  it('does not toast about the Goals review writing with the AI', async () => {
+    const { isQuietUrl } = await import('./requestPolicy');
+    expect(isQuietUrl('/goals/3/draft')).toBe(true);
+    expect(isQuietUrl('/goal-achievements/12/draft')).toBe(true);
+    expect(isQuietUrl('/goals/3')).toBe(false);
+  });
+});

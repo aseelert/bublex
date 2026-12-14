@@ -4,9 +4,11 @@
  * Main shell: header, filters, tab navigation, and tab content.
  * Data and logic live in useStatisticsDashboard and tab components.
  */
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { RefreshCw, AlertCircle, Filter, X, Search, Calendar, Plus, Building2, BarChart3, TrendingUp, Calendar as CalendarIcon, Users, LineChart, Grid3x3, Flame, Timer } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+
+const ProductHeatmapPage = lazy(() => import('../products/ProductHeatmapPage'));
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import { useStatisticsDashboard } from './useStatisticsDashboard';
@@ -16,10 +18,11 @@ import { OverviewTab, WeeklyAnalysisTab, TrendingTab, RuntimeTab, ActivityTrends
 import { useStatisticsInsights } from './insights/useStatisticsInsights';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 
-type TabType = 'overview' | 'weekly' | 'trending' | 'runtime' | 'trends' | 'accounts' | 'advanced';
+type TabType = 'overview' | 'weekly' | 'trending' | 'runtime' | 'trends' | 'accounts' | 'products' | 'advanced';
+const TAB_IDS: TabType[] = ['overview', 'weekly', 'trending', 'runtime', 'trends', 'accounts', 'products', 'advanced'];
 
-/** `onOpenProducts`: inside Settings, open the Products section there (keeps the settings navigation). */
-export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({ onOpenProducts }) => {
+/** The Statistics & Analytics dashboard (also in Settings). Products is one of its tabs (?tab=products). */
+export const StatisticsDashboard: React.FC = () => {
   const {
     overview,
     notesStats,
@@ -47,8 +50,17 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
     applyDateRange,
   } = useStatisticsDashboard();
 
-  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  // the tab is in the address (?tab=products), so links and Back work and Products is a tab, not another page
+  const [params, setParams] = useSearchParams();
+  const fromUrl = params.get('tab') as TabType | null;
+  const activeTab: TabType = fromUrl && TAB_IDS.includes(fromUrl) ? fromUrl : 'overview';
+  const setActiveTab = (tab: TabType) => {
+    const next = new URLSearchParams(params);
+    if (tab === 'overview') next.delete('tab'); else next.set('tab', tab);
+    setParams(next, { replace: true });
+  };
   const [windowDays, setWindowDays] = useState(30);
+  const [reloadKey, setReloadKey] = useState(0);
   const [weeks, setWeeks] = useState(26);
   const insights = useStatisticsInsights({ filterAccountIds, dateRangePreset, customDateRange, includePrivate, windowDays, weeks });
   const [showAccountPopup, setShowAccountPopup] = useState(false);
@@ -57,7 +69,8 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
 
   useEscapeClose(() => { setShowAccountPopup(false); setAccountSearchQuery(''); }, showAccountPopup);
 
-  if (loading) {
+  // only the first load replaces the page; Refresh keeps it and turns the button's icon
+  if (loading && !overview) {
     return (
       <div className="flex items-center justify-center h-64">
         <AiBubbles variant="field" label="Loading statistics" />
@@ -107,15 +120,6 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
         </div>
         <div className="flex items-center gap-2">
           <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} />
-          <Link
-            to="/settings?section=products"
-            onClick={(e) => { if (onOpenProducts) { e.preventDefault(); onOpenProducts(); } }}
-            className="flex items-center gap-2 px-3 py-2 bg-surface border border-apple-gray-300 text-apple-gray-700 hover:bg-apple-gray-50 rounded-lg transition-colors text-sm font-medium"
-            title="Which account talks about which product"
-          >
-            <Grid3x3 className="w-4 h-4" />
-            Products
-          </Link>
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors text-sm font-medium ${
@@ -128,11 +132,11 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
             Filters
           </button>
           <button
-            onClick={() => { void loadStatistics(); void insights.reload(); }}
+            onClick={() => { void loadStatistics(); void insights.reload(); setReloadKey((k) => k + 1); }}
             className="flex items-center gap-2 px-4 py-2 bg-apple-blue-600 text-white rounded-lg hover:bg-apple-blue-700 transition-colors text-sm font-medium"
           >
-            <RefreshCw className="w-4 h-4" />
-            Refresh
+            <RefreshCw className={`w-4 h-4${loading ? ' animate-spin' : ''}`} />
+            {loading ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>
       </div>
@@ -389,6 +393,18 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
             Account Performance
           </button>
           <button
+            onClick={() => setActiveTab('products')}
+            className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors relative ${
+              activeTab === 'products'
+                ? 'text-apple-blue-600 border-b-2 border-apple-blue-600'
+                : 'text-apple-gray-600 hover:text-apple-gray-900'
+            }`}
+            title="Which account talks about which product"
+          >
+            <Grid3x3 className="w-4 h-4" />
+            Products
+          </button>
+          <button
             onClick={() => setActiveTab('advanced')}
             className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors relative ${
               activeTab === 'advanced'
@@ -442,6 +458,12 @@ export const StatisticsDashboard: React.FC<{ onOpenProducts?: () => void }> = ({
             <AccountPerformanceTab
               accountStats={accountStats}
             />
+          )}
+
+          {activeTab === 'products' && (
+            <Suspense fallback={<div className="flex items-center justify-center h-64"><AiBubbles variant="field" label="Loading products" /></div>}>
+              <ProductHeatmapPage embedded includePrivate={includePrivate} reloadKey={reloadKey} />
+            </Suspense>
           )}
 
           {activeTab === 'advanced' && (

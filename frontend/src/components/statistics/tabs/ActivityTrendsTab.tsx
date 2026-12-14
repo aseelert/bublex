@@ -166,7 +166,7 @@ export const ActivityTrendsTab: React.FC<ActivityTrendsTabProps> = ({
             style={{ width: `${notesPercentage}%` }}
           />
           <div
-            className="absolute right-0 top-0 h-full bg-success-light0 transition-all duration-500"
+            className="absolute right-0 top-0 h-full bg-warning transition-all duration-500"
             style={{ width: `${actionItemsPercentage}%` }}
           />
           <div className="absolute inset-0 flex items-center justify-between px-4">
@@ -174,7 +174,7 @@ export const ActivityTrendsTab: React.FC<ActivityTrendsTabProps> = ({
               {notesPercentage.toFixed(1)}% Notes
             </span>
             <span className="text-sm font-semibold text-white drop-shadow">
-              {actionItemsPercentage.toFixed(1)}% Action Items
+              {actionItemsPercentage.toFixed(1)}% Activities
             </span>
           </div>
         </div>

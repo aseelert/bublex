@@ -75,6 +75,8 @@ export const REGISTRY = {
   notesStacksOpen: view,
   // Goals page: which goals are opened
   goalsOpen: view,
+  homeLayout: view,
+  dockLayout: view,
   noteInsightsRail: view,
   'bublex.dependencyViewer.view': view,
   // Layout and appearance

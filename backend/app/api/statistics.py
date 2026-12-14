@@ -62,7 +62,9 @@ def _get_week_start(date: datetime) -> datetime:
     days_since_monday = date.weekday()
     # If it's Sunday (6), we want to go back 6 days to get to Monday
     # If it's Monday (0), we want to stay on Monday (go back 0 days)
-    return date - timedelta(days=days_since_monday)
+    # midnight: without this the week started at the current time of day, so on a Monday the notes of that
+    # morning were not in "this week" yet
+    return (date - timedelta(days=days_since_monday)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def _get_date_range_from_period(period: str) -> tuple[datetime, datetime]:
