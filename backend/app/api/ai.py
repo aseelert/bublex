@@ -912,7 +912,10 @@ def _classify_query(ollama_service, message: str, model) -> str:
     from app.services import text_generation
 
     if not text_generation.routed_elsewhere("chat_understanding"):
-        return ollama_service.classify_query_type(message, model=model)
+        from app.services import ai_activity
+
+        with ai_activity.for_feature("chat_understanding"):
+            return ollama_service.classify_query_type(message, model=model)
     from app.models.ai_settings import DEFAULT_CLASSIFICATION_PROMPT
 
     try:
@@ -950,7 +953,10 @@ def _summarize_document(text: str, filename: str, ollama, template: str, max_win
 
         if text_generation.routed_elsewhere("document_summary"):
             return (text_generation.complete(prompt, feature="document_summary") or "").strip()
-        return (ollama.chat(prompt, context=None) or "").strip()
+        from app.services import ai_activity
+
+        with ai_activity.for_feature("document_summary"):
+            return (ollama.chat(prompt, context=None) or "").strip()
 
     if len(text) <= DOC_SUMMARY_WINDOW:
         return _one(text, filename), False

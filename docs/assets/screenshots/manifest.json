@@ -60,6 +60,13 @@
    "mode": "light"
   },
   {
+   "file": "ai-activity-dock.png",
+   "title": "The AI indicator in the dock: what runs, on which provider and model",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "cleanup.png",
    "title": "Clean-up: overdue activities and links without a note, fixed in one click",
    "doc": "docs/features/today-and-notifications.md",

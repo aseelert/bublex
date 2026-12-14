@@ -255,7 +255,7 @@ class OllamaService:
     def pull_model(self, model_name: str) -> dict:
         """Pull a model from Ollama registry."""
         payload = {"name": model_name, "stream": False}
-        with ai_activity.track("pull"), self._get_client() as client:
+        with ai_activity.track("pull", provider="Ollama", model=model_name), self._get_client() as client:
             response = client.post("/api/pull", json=payload)
             response.raise_for_status()
             return response.json()
@@ -364,7 +364,7 @@ class OllamaService:
         }
 
         try:
-            with ai_activity.track("generate"), self._get_client() as client:
+            with ai_activity.track("generate", provider="Ollama", model=chat_model), self._get_client() as client:
                 response = client.post("/api/generate", json=payload)
                 _raise_if_model_missing(response, chat_model)
                 response.raise_for_status()
@@ -392,7 +392,7 @@ class OllamaService:
             "options": {"num_ctx": context_window(prompt)},
         }
         try:
-            with ai_activity.track("generate"), self._get_client() as client:
+            with ai_activity.track("generate", provider="Ollama", model=chat_model), self._get_client() as client:
                 with client.stream("POST", "/api/generate", json=payload) as response:
                     if response.status_code >= 400:
                         response.read()
@@ -428,7 +428,7 @@ class OllamaService:
             "format": schema,
             "options": {"temperature": 0, "num_ctx": context_window(prompt)},
         }
-        with ai_activity.track("generate"), self._get_client() as client:
+        with ai_activity.track("generate", provider="Ollama", model=payload["model"]), self._get_client() as client:
             response = client.post("/api/generate", json=payload, timeout=min(self.timeout, 60))
             response.raise_for_status()
             return json.loads(response.json().get("response", ""))
@@ -469,7 +469,7 @@ class OllamaService:
         MIN_RETRY_LENGTH = 200
 
         try:
-            with ai_activity.track("embed"), self._get_client() as client:
+            with ai_activity.track("embed", provider="Ollama", model=self.embedding_model), self._get_client() as client:
                 while True:
                     payload = {
                         "model": self.embedding_model,
