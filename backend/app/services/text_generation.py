@@ -27,7 +27,7 @@ import logging
 from typing import Any, Dict, Iterator, List, NamedTuple, Optional
 
 from app.services import agent_providers, ai_activity
-from app.services.ollama_service import OllamaService
+from app.services.ollama_service import OllamaModelMissingError, OllamaService
 
 logger = logging.getLogger(__name__)
 
@@ -130,7 +130,10 @@ def complete(prompt: str, *, feature: str, context: Optional[str] = None, system
             extra["model"] = model or route.model
         if query_classification:
             extra["query_classification"] = query_classification
-        return OllamaService().chat(text, context=context, **extra)
+        try:
+            return OllamaService().chat(text, context=context, **extra)
+        except OllamaModelMissingError as exc:
+            raise TextGenerationError(str(exc)) from exc
 
     from app.services import agent_service
 
@@ -169,7 +172,10 @@ def complete_stream(prompt: str, *, feature: str, context: Optional[str] = None,
             extra["model"] = model or route.model
         if query_classification:
             extra["query_classification"] = query_classification
-        yield from OllamaService().chat_stream(text, context=context, **extra)
+        try:
+            yield from OllamaService().chat_stream(text, context=context, **extra)
+        except OllamaModelMissingError as exc:
+            raise TextGenerationError(str(exc)) from exc
         return
     yield complete(prompt, feature=feature, context=context, system=system, model=model,
                    query_classification=query_classification)

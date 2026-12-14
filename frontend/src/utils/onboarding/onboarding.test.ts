@@ -50,7 +50,7 @@ describe('fresh profile', () => {
     expect(isFreshProfile(mem())).toBe(true);
     expect(isFreshProfile(mem({ [VISITED_KEY]: '1' }))).toBe(false);
     expect(isFreshProfile(mem({ accountFilters: '{}' }))).toBe(false);
-    expect(isFreshProfile(mem({ bxPageTabs: '[]' }))).toBe(false);
+    expect(isFreshProfile(mem(), mem({ bxPageTabs: '[]' }))).toBe(false); // open pages live in sessionStorage
   });
 });
 

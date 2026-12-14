@@ -58,7 +58,7 @@ start_backend() {
     cd "${DEMO_DIR}"   # BACKUP_DIR=backups is relative, so the Backup screen shows a short generic path
     # FRONTEND_PORT/BACKEND_PORT: the backend accepts browser requests (Origin) from these local ports (BL-001)
     HOME="${DEMO_DIR}/home" DATABASE_URL="sqlite:///${DEMO_DIR}/notes.db" MILVUS_DATA_PATH="${DEMO_DIR}/milvus" \
-      BACKUP_DIR="backups" BACKUP_KEY_FILE="${DEMO_DIR}/backup.key" LOG_DIR="${DEMO_DIR}/logs" \
+      BACKUP_DIR="backups" BACKUP_KEY_FILE="${DEMO_DIR}/backup.key" BUBLEX_LOG_DIR="${DEMO_DIR}/logs" \
       PERSONAL_SOURCES_CONFIG="${DEMO_DIR}/personal_sources.json" \
       FRONTEND_PORT="${FRONTEND_PORT}" BACKEND_PORT="${BACKEND_PORT}" \
       nohup "${PY}" -m uvicorn app.main:app --app-dir "${ROOT}/backend" --host 127.0.0.1 --port "${BACKEND_PORT}" \
