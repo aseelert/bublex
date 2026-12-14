@@ -379,7 +379,8 @@ export default function GoalsPage() {
                       {(s.source_date || s.achieved_on) && <span>{germanDay(s.source_date || s.achieved_on)}</span>}
                     </small>
                     <span className="gl-sugg-goal">for <em>{goals?.find((g) => g.id === s.goal_id)?.group ? `${goals!.find((g) => g.id === s.goal_id)!.group} · ` : ''}{s.goal_title}</em></span>
-                    <b>{s.title}</b>
+                    {/* an old suggestion without AI text has the note's own title: do not show it twice */}
+                    {s.title !== (s.note_title || s.activity_title) ? <b>{s.title}</b> : !s.description && <span className="gl-sugg-sum">No achievement text yet: click Review to let the AI write it.</span>}
                     {s.description && <span className="gl-sugg-sum">{s.description}</span>}
                   </div>
                   <div className="gl-sugg-act">
