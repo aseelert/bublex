@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUp, CalendarPlus, Check, FileUp, LayoutGrid, Mail, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
+import { ArrowRight, ArrowUp, CalendarPlus, FileUp, LayoutGrid, Mail, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
 import DashboardGrid, { AddCardDialog } from '../../home/DashboardGrid';
+import DashboardEditBar from '../../home/DashboardEditBar';
 import { ActivityListCard, GoalsCard, KpisCard, NotesChartCard, OpportunitiesCard, ProductsCard, RecentNotesCard, TrendingCard, type WidgetCtx } from '../../home/widgets';
-import { addCard, defaultDashboard, metaOf, normalizeDashboard, type Card, type Dashboard } from '../../../utils/home/dashboard';
+import { addCard, metaOf, normalizeDashboard, type Card, type Dashboard } from '../../../utils/home/dashboard';
 import { getJSON, setJSON } from '../../../utils/storage';
 import TopNav from '../../common/TopNav';
 import { SLOGAN } from '../../common/CreditMarker';
@@ -24,13 +25,16 @@ import type { Account, ActionItem } from '../../../types';
 import { staleOpportunityCount } from '../../../utils/opportunity/accountStale';
 import { overdueRingWidth, staleOpportunitiesTooltip } from '../../../utils/opportunity/staleBadge';
 import { DEFAULT_STALE_DAYS } from '../../../utils/opportunity/pipeline';
+import { getAccountBrand } from '../../../utils/account';
 import { packBubbles, settleDrop, type PackedBubble } from './packBubbles';
 import AccountPeek from '../../home/AccountPeek';
 import { getProductHeatmap } from '../../../services/api/product-heatmap.api';
 import BubbleMark from './BubbleMark';
 import FirstRunChecklist from './FirstRunChecklist';
 import HomeActivityBoard from './HomeActivityBoard';
-import { hottestOpportunities } from '../../../utils/opportunity/hottest';
+import { AccountsChart, ActivityStatusChart, PipelineBody, RecentChart, TodayChart } from '../../home/builtinViews';
+import { shortMoney } from '../../../utils/home/cardViews';
+import { onTimeShare, parseTarget, shownCount, statusCounts } from '../../../utils/home/builtinCardViews';
 import { AccountPickDialog, CaptureDialog, TeamsTranscriptDialog } from './BubbleCapture';
 import { stashNewNoteDraft } from '../../../utils/newNoteDraft';
 import { detectCaptureKind, type CaptureKind } from './captureKind';
@@ -59,10 +63,7 @@ const greeting = () => {
 
 const fmtDue = (d?: string) => formatDueShort(d);
 const isOverdue = (a: ActionItem) => !!a.due_date && a.status !== 'completed' && a.status !== 'cancelled' && new Date(`${a.due_date}T23:59:59`) < new Date();
-const money = (v: number, cur: string) => {
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, notation: 'compact', maximumFractionDigits: 2 }).format(v); }
-  catch { return `${Math.round(v / 1000)}k ${cur}`; }
-};
+const money = (v: number, cur: string) => shortMoney(v, cur);
 
 /**
  * Home board of the Bubble layout (/home): the day at a glance. Today's counts
@@ -77,6 +78,16 @@ function driftOf(id: number): Record<string, string> {
     '--dx': `${((r(1) < 0.5 ? -1 : 1) * (3.5 + r(5) * 2.5)).toFixed(1)}px`, '--dy': `${((r(2) < 0.5 ? -1 : 1) * (3 + r(6) * 2)).toFixed(1)}px`,
     '--dur': `${(9 + r(3) * 6).toFixed(1)}s`, '--delay': `${(-r(4) * 15).toFixed(1)}s`,
   };
+}
+
+/** The account's own icon and colour when one is set (Settings, AI, MCP), else pastel initials. */
+function AccountAvatar({ a }: { a: Account }) {
+  if (a.icon_name || a.color) {
+    const b = getAccountBrand(a);
+    const Icon = b.Icon;
+    return <span className="bx-ini" style={{ background: `${b.bgColor}26`, color: b.iconColor }}><Icon className="w-4 h-4" aria-hidden="true" /></span>;
+  }
+  return <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>;
 }
 
 export default function BubbleHome() {
@@ -122,14 +133,20 @@ export default function BubbleHome() {
   const assistantOn = flags('agent_chat');
   const [cloud, setCloud] = useState<HTMLDivElement | null>(null);
   const [cloudW, setCloudW] = useState(0);
+  const [cloudFitH, setCloudFitH] = useState(0);
 
-  // the bubble cloud fills the width of its card
+  // the bubble cloud fills its card: the width, and the height left below the chips
   useEffect(() => {
     if (!cloud) return;
-    const measure = () => setCloudW(Math.floor(cloud.clientWidth));
+    const body = cloud.closest('.dash-body') as HTMLElement | null;
+    const measure = () => {
+      setCloudW(Math.floor(cloud.clientWidth));
+      if (body) setCloudFitH(Math.max(0, Math.floor(body.getBoundingClientRect().bottom - cloud.getBoundingClientRect().top - 18)));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(cloud);
+    if (body) ro.observe(body);
     return () => ro.disconnect();
   }, [cloud]);
 
@@ -206,15 +223,15 @@ export default function BubbleHome() {
     const all = [...top, ...flagged].slice(0, 28);
     // loosely sorted: at risk on the left, then watch, good, and snoozed or no data on the right
     const ANCHOR: Record<string, number> = { risk: 0.3, watch: 0.42, good: 0.56, snoozed: 0.72, no_data: 0.72 };
-    return cloudW > 0 ? packBubbles(all.map((a) => ({ id: a.id, value: a.notes_count ?? 1, anchor: ANCHOR[health[String(a.id)]?.level ?? 'no_data'] ?? 0.62 })), cloudW, all.length > 18 ? 400 : 300, 14) : [];
+    return cloudW > 0 ? packBubbles(all.map((a) => ({ id: a.id, value: a.notes_count ?? 1, anchor: ANCHOR[health[String(a.id)]?.level ?? 'no_data'] ?? 0.62 })), cloudW, Math.max(cloudFitH, all.length > 18 ? 320 : 220), 14) : [];
     // (the cloud's height follows: see cloudH)
-  }, [shownAccounts, cloudW, health]);
+  }, [shownAccounts, cloudW, cloudFitH, health]);
 
   // Bubbles you moved by hand stay where you put them (saved per window: x as a share of the width, y in px)
   const [bubblePos, setBubblePos] = useState<Record<string, [number, number]>>(() => getJSON('homeBubblePos', {}) ?? {});
   const [bubDrag, setBubDrag] = useState<{ id: number; x: number; y: number } | null>(null);
   const drag = useRef<{ id: number; sx: number; sy: number; bx: number; by: number; moved: boolean } | null>(null);
-  const packedH = Math.max(300, ...bubbles.map((b) => b.y + b.r + 4));
+  const packedH = Math.max(cloudFitH, 220, ...bubbles.map((b) => b.y + b.r + 4));
   const cloudH = Math.max(packedH, ...bubbles.map((b) => (bubblePos[String(b.id)] ? bubblePos[String(b.id)][1] + b.r + 4 : 0)));
   const placed: PackedBubble[] = useMemo(() => bubbles.map((b) => {
     if (bubDrag?.id === b.id) return { ...b, x: bubDrag.x, y: bubDrag.y };
@@ -234,6 +251,7 @@ export default function BubbleHome() {
 
   // Hover summary: open after a short pause on a bubble, stay while the pointer is on the bubble or the panel
   const [peekId, setPeekId] = useState<number | null>(null);
+  const peekH = Math.min(440, Math.max(280, cloudH));
   const peekTimer = useRef<number | undefined>(undefined);
   const peekWant = (id: number | null, delay: number) => { window.clearTimeout(peekTimer.current); peekTimer.current = window.setTimeout(() => setPeekId(id), delay); };
   useEffect(() => () => window.clearTimeout(peekTimer.current), []);
@@ -260,7 +278,7 @@ export default function BubbleHome() {
     const total = open.reduce((s, o) => s + (o.amount ?? 0), 0);
     const parts = STAGES.map((st) => ({ ...st, value: open.filter((o) => o.stage === st.id).reduce((s, o) => s + (o.amount ?? 0), 0) }))
       .filter((p) => p.value > 0);
-    return { count: open.length, currency, total, parts, hot: hottestOpportunities(open, 3) };
+    return { count: open.length, currency, total, parts, open };
   }, [opps]);
 
   const ask = (text: string) => {
@@ -292,19 +310,26 @@ export default function BubbleHome() {
     const title = (typeof set.title === 'string' && set.title) || metaOf(card.type).label;
     const tiles = (Array.isArray(set.tiles) ? set.tiles : []) as string[];
     const cardItems = (items ?? []).filter((i) => !set.account || String(i.account_id) === set.account);
+    // the non-bubble views of Accounts: the card's own Health setting and the chips above the cloud both narrow them
+    const viewAccounts = shownAccounts.filter((a) => (set.health === 'all' || !set.health || matchesHealthFilter(health[String(a.id)], (set.health === 'at_risk' ? 'risk' : set.health) as HealthFilter))
+      && matchesHealthFilter(health[String(a.id)], healthFilter));
     switch (card.type) {
       case 'today': return (
           <section className={`bx-card${set.design === 'dark' || !set.design ? ' bx-today' : ''}${todayEnabled ? ' is-link' : ''}`} {...(todayEnabled ? cardLink('/today', 'Open Today') : {})}>
             <div className="bx-card-h"><h3>{title}</h3>{todayEnabled && <Link to="/today" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link>}</div>
             {todayEnabled ? (
               <>
-                <div className={`bx-today-nums${set.view === 'list' ? ' is-list' : ''}`}>
-                  <Link to="/today" title="Open Today"><b className="bad">{overdue}</b><small>overdue</small></Link>
-                  <Link to="/today" title="Open Today"><b>{dueSoon}</b><small>due this week</small></Link>
-                  <Link to="/today" title="Open Today"><b className="calm">{quiet}</b><small>quiet accounts</small></Link>
-                </div>
+                {set.view === 'tiles' || set.view === 'gauge' || set.view === 'bars' ? (
+                  <TodayChart view={set.view} overdue={overdue} dueSoon={dueSoon} quiet={quiet} share={onTimeShare(cardItems)} go={() => navigate('/today')} />
+                ) : (
+                  <div className={`bx-today-nums${set.view === 'list' ? ' is-list' : ''}`}>
+                    <Link to="/today" title="Open Today"><b className="bad">{overdue}</b><small>overdue</small></Link>
+                    <Link to="/today" title="Open Today"><b>{dueSoon}</b><small>due this week</small></Link>
+                    <Link to="/today" title="Open Today"><b className="calm">{quiet}</b><small>quiet accounts</small></Link>
+                  </div>
+                )}
                 {/* Counts and Open only: the bell is where items are worked off (decision 2026-12-02) */}
-                {overdue + dueSoon === 0 && <p className="bx-today-calm">Nothing urgent. Enjoy the quiet.</p>}
+                {overdue + dueSoon === 0 && (!set.view || set.view === 'numbers' || set.view === 'list') && <p className="bx-today-calm">Nothing urgent. Enjoy the quiet.</p>}
               </>
             ) : (
               <p className="bx-today-calm">The Today digest is switched off. Turn it on in Settings, Admin, Features.</p>
@@ -316,12 +341,12 @@ export default function BubbleHome() {
       case 'capture': return (
           <section className="bx-card">
             <div className="bx-card-h"><h3>{title}</h3></div>
-            <div className={`bx-capture${set.view === 'list' ? ' is-list' : set.view === 'compact' ? ' is-compact' : ''}`}>
-              {tiles.includes('note') && (<button className="c-sky" onClick={() => startNote('note')}><span><NotebookPen /></span>Note</button>)}
-              {tiles.includes('voice') && (<button className="c-peach" onClick={() => startNote('voice')} title="Pick the account, then talk: the recording starts at once and the text goes into a new note"><span><Mic /></span>Voice</button>)}
-              {tiles.includes('email') && (<button className="c-butter" onClick={() => setDlg({ t: 'capture', kind: 'email' })} title="An e-mail (.eml or pasted text) as a new note"><span><Mail /></span>E-mail</button>)}
-              {tiles.includes('ics') && (<button className="c-mint" onClick={() => setDlg({ t: 'capture', kind: 'ics' })} title="A meeting invitation (.ics) as a new note"><span><CalendarPlus /></span>Invitation</button>)}
-              {tiles.includes('teams') && (<button className="c-lilac" onClick={() => setDlg({ t: 'teams' })} title="A Teams meeting transcript (.vtt or copied text) as a new note"><span><Users /></span>Transcript</button>)}
+            <div className={`bx-capture${set.view === 'list' ? ' is-list' : set.view === 'compact' ? ' is-compact' : set.view === 'round' ? ' is-round' : ''}`}>
+              {tiles.includes('note') && (<button className="c-sky" aria-label="Note" title="New note" onClick={() => startNote('note')}><span><NotebookPen /></span>Note</button>)}
+              {tiles.includes('voice') && (<button className="c-peach" aria-label="Voice" onClick={() => startNote('voice')} title="Pick the account, then talk: the recording starts at once and the text goes into a new note"><span><Mic /></span>Voice</button>)}
+              {tiles.includes('email') && (<button className="c-butter" aria-label="E-mail" onClick={() => setDlg({ t: 'capture', kind: 'email' })} title="An e-mail (.eml or pasted text) as a new note"><span><Mail /></span>E-mail</button>)}
+              {tiles.includes('ics') && (<button className="c-mint" aria-label="Invitation" onClick={() => setDlg({ t: 'capture', kind: 'ics' })} title="A meeting invitation (.ics) as a new note"><span><CalendarPlus /></span>Invitation</button>)}
+              {tiles.includes('teams') && (<button className="c-lilac" aria-label="Transcript" onClick={() => setDlg({ t: 'teams' })} title="A Teams meeting transcript (.vtt or copied text) as a new note"><span><Users /></span>Transcript</button>)}
             </div>
             {set.drop !== false && <button className="bx-drop" onClick={() => { fileKind.current = 'email'; fileRef.current?.click(); }}>
               <FileUp className="w-4 h-4" />Drop an e-mail, an invitation, a Teams transcript (.vtt) or files anywhere
@@ -333,62 +358,87 @@ export default function BubbleHome() {
 
           
       );
-      case 'ask': return (
+      case 'ask': {
+        const sugs = (typeof set.own === 'string' && set.own.trim()) ? set.own.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8) : SUGGESTIONS;
+        const bubblerBtn = assistantOn && (
+          <button type="button" className="bx-bubbler-open" onClick={openBubbler} title="Open the Bubbler, the assistant chat">
+            <BubbleMark size={18} />Open Bubbler<ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        );
+        const askForm = (
+          <form className="bx-askbox bx-askbox-lg" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
+            <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything about your accounts…" aria-label="Ask the Bubbler" />
+            <button type="submit" disabled={!question.trim()} aria-label="Send"><ArrowUp className="w-4 h-4" /></button>
+          </form>
+        );
+        const off = <p className="bx-today-calm bx-off">The assistant is switched off. <Link to="/settings?section=admin">Turn it on in Settings, Admin, Features</Link>.</p>;
+        // one line: the box and a round Bubbler button, no title
+        if (set.view === 'compact') return (
+          <section className="bx-card bx-side bx-askcard is-compact" aria-label={title}>
+            {assistantOn ? (
+              <div className="bx-ask-line">
+                <button type="button" className="bx-ask-mark" onClick={openBubbler} title="Open the Bubbler, the assistant chat" aria-label="Open the Bubbler"><BubbleMark size={22} /></button>
+                {askForm}
+              </div>
+            ) : off}
+          </section>
+        );
+        // only the suggested questions, as chips
+        if (set.view === 'chips') return (
+          <section className="bx-card bx-side bx-askcard is-chips">
+            <div className="bx-card-h"><h3>{title}</h3>{bubblerBtn}</div>
+            {assistantOn ? (
+              <div className="bx-ask-chips">
+                {sugs.map((q) => <button key={q} type="button" className="bx-ask-chip" onClick={() => ask(q)}>{q}</button>)}
+              </div>
+            ) : off}
+          </section>
+        );
+        return (
           <section className="bx-card bx-side bx-askcard">
-            <div className="bx-card-h">
-              <h3>{title}</h3>
-              {assistantOn && (
-                <button type="button" className="bx-bubbler-open" onClick={openBubbler} title="Open the Bubbler, the assistant chat">
-                  <BubbleMark size={18} />Open Bubbler<ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            <div className="bx-card-h"><h3>{title}</h3>{bubblerBtn}</div>
             {assistantOn ? (
               <>
-                <form className="bx-askbox bx-askbox-lg" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
-                  <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything about your accounts…" aria-label="Ask the Bubbler" />
-                  <button type="submit" disabled={!question.trim()} aria-label="Send"><ArrowUp className="w-4 h-4" /></button>
-                </form>
+                {askForm}
                 {set.suggestions !== false && <><div className="bx-ask-try">Try</div>
                 <div className="bx-ask-sugs">
-                  {((typeof set.own === 'string' && set.own.trim()) ? set.own.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8) : SUGGESTIONS).map((q) => (
+                  {sugs.map((q) => (
                     <button key={q} type="button" className="bx-ask-sug" onClick={() => ask(q)}>{q}<ArrowRight className="w-3.5 h-3.5" /></button>
                   ))}
                 </div></>}
               </>
-            ) : (
-              <p className="bx-today-calm bx-off">The assistant is switched off. <Link to="/settings?section=admin">Turn it on in Settings, Admin, Features</Link>.</p>
-            )}
+            ) : off}
           </section>
-
-          
-      );
+        );
+      }
       case 'accounts': return (
           <section className="bx-card is-link" {...cardLink('/', 'Open all accounts')}>
-            <div className="bx-card-h"><h3>{title}</h3><span className="bx-count">{shownAccounts.length}</span>
-              <span className="bx-legend">size = notes · colour = health · red ring = overdue · amber dot = opportunities to check</span>
+            <div className="bx-card-h bx-card-h-wrap"><h3>{title}</h3><span className="bx-count">{shownAccounts.length}</span>
+              {(!set.view || set.view === 'bubbles') && <span className="bx-legend">size = notes · colour = health · red ring = overdue · amber dot = opportunities to check</span>}
               <span role="presentation" onClick={(e) => e.stopPropagation()}><IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} /></span>
               <Link to="/" className="bx-pill bx-pill-ghost">All accounts</Link></div>
-            <div className="bx-hfilter" role="group" aria-label="Filter by health">
+            {set.view !== 'donut' && set.view !== 'tiles' && <div className="bx-hfilter" role="group" aria-label="Filter by health">
               {visibleHealthFilters(healthTotals, healthFilter).map((f) => (
                 <button key={f.id} type="button" className={`bx-hchip h-${f.id}${healthFilter === f.id ? ' on' : ''}`} aria-pressed={healthFilter === f.id}
                   onClick={() => setHealthFilter(f.id)}>{f.label} <b>{healthTotals[f.id]}</b></button>
               ))}
-              {set.view !== 'list' && set.view !== 'grid' && Object.keys(bubblePos).length > 0 && (
+              {(!set.view || set.view === 'bubbles') && Object.keys(bubblePos).length > 0 && (
                 <button type="button" className="bx-bub-reset" onClick={(e) => { e.stopPropagation(); resetBubbles(); }} title="Put the bubbles you moved back into the cloud">
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />Reset positions
                 </button>
               )}
-            </div>
-            {set.view === 'list' || set.view === 'grid' ? (
+            </div>}
+            {set.view === 'bars' || set.view === 'donut' || set.view === 'tiles' ? (
+              <AccountsChart view={set.view} accounts={viewAccounts} health={health} nameOf={(a) => maskAccountText(a.name, masked)} go={() => navigate('/')} />
+            ) : set.view === 'list' || set.view === 'grid' ? (
               <ul className={`dash-acc ${set.view === 'grid' ? 'is-grid' : ''}`}>
-                {shownAccounts.filter((a) => set.health === 'all' || !set.health || matchesHealthFilter(health[String(a.id)], (set.health === 'at_risk' ? 'risk' : set.health) as HealthFilter)).map((a) => {
+                {viewAccounts.map((a) => {
                   const od = overdueByAccount.get(a.id) ?? 0;
                   const h = health[String(a.id)];
                   return (
                     <li key={a.id}>
                       <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/?account=${a.id}`); }} className={h ? `bx-health ${healthClass(h)}` : undefined}>
-                        <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>
+                        <AccountAvatar a={a} />
                         <span className="tx"><b><span className={ACCOUNT_NAME_CLASS}>{a.name}</span>{a.is_personal && <PersonalLock />}</b><small>{a.notes_count ?? 0} notes{od ? ` · ${od} overdue` : ''}</small></span>
                       </button>
                     </li>
@@ -469,8 +519,17 @@ export default function BubbleHome() {
                     opps={(opps ?? []).filter((o) => o.account_id === pa.id)}
                     products={productsByAccount?.get(pa.id) ?? []}
                     side={pb.x > cloudW / 2 ? 'left' : 'right'}
-                    maxHeight={Math.max(220, Math.round((cloudH + 120) * 0.5))}
+                    maxHeight={peekH}
+                    pos={(() => {
+                      // right beside the bubble (the side with room), vertically centred on it, kept inside the cloud
+                      const w = Math.min(300, cloudW * 0.42);
+                      const right = pb.x + pb.r + 12, left = pb.x - pb.r - 12 - w;
+                      const x = right + w <= cloudW ? right : left >= 0 ? left : Math.max(0, Math.min(cloudW - w, right));
+                      const y = Math.max(0, Math.min(cloudH - peekH, pb.y - peekH / 2));
+                      return { left: Math.round(x), top: Math.round(y) };
+                    })()}
                     onOpen={() => navigate(`/?account=${pa.id}`)}
+                    go={(path) => navigate(path)}
                     onNewNote={() => navigate(`/?account=${pa.id}&new=1`)}
                     onEnter={() => window.clearTimeout(peekTimer.current)}
                     onLeave={() => peekWant(null, 220)}
@@ -484,29 +543,41 @@ export default function BubbleHome() {
 
           
       );
-      case 'recent': return (
+      case 'recent': {
+        const rows = recentAll.slice(0, set.limit === 'auto' ? 40 : Number(set.limit) || 5);
+        const open = (a: Account) => navigate(`/?account=${a.id}`);
+        return (
           <section className="bx-card bx-side is-link" {...cardLink('/', 'Open accounts')}>
             <div className="bx-card-h"><h3>{title}</h3></div>
-            <ul className={`bx-list${set.view === 'grid' ? ' is-grid' : ''}`}>
-              {recentAll.slice(0, Number(set.limit) || 5).map((a) => (
-                <li key={a.id}>
-                  <button onClick={() => navigate(`/?account=${a.id}`)}>
-                    <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>
-                    <span className="tx"><b><span className={ACCOUNT_NAME_CLASS}>{a.name}</span>{a.is_personal && <PersonalLock />}</b><small>{a.notes_count ?? 0} notes · last note {fmtDue(a.last_note_activity?.slice(0, 10))}</small></span>
-                    {(a.open_action_items_count ?? 0) > 0 && <span className="bx-count">{a.open_action_items_count} open</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {set.view === 'tiles' || set.view === 'bars' ? (
+              <RecentChart view={set.view} rows={rows} avatar={(a) => <AccountAvatar a={a} />} nameOf={(a) => maskAccountText(a.name, masked)} lastNote={(a) => fmtDue(a.last_note_activity?.slice(0, 10))} open={open} />
+            ) : (
+              <ul className={`bx-list${set.view === 'grid' ? ' is-grid' : ''}`}>
+                {rows.map((a) => (
+                  <li key={a.id}>
+                    <button onClick={() => open(a)}>
+                      <AccountAvatar a={a} />
+                      <span className="tx"><b><span className={ACCOUNT_NAME_CLASS}>{a.name}</span>{a.is_personal && <PersonalLock />}</b><small>{a.notes_count ?? 0} notes · last note {fmtDue(a.last_note_activity?.slice(0, 10))}</small></span>
+                      {(a.open_action_items_count ?? 0) > 0 && <span className="bx-count">{a.open_action_items_count} open</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
-
-          
-      );
+        );
+      }
       case 'activities': return (
           <section className="bx-card is-link" {...cardLink('/activity', 'Open the activities board')}>
             <div className="bx-card-h"><h3>{title}</h3><span className="bx-count">{cardItems.filter((i) => i.status !== 'completed' && i.status !== 'cancelled').length} open</span><Link to="/activity" className="bx-pill bx-pill-ghost">Board</Link></div>
             {set.view === 'list' ? (
               <ActivityListCard card={{ ...card, settings: { ...set, limit: '20' } }} ctx={widgetCtx} mode="open" bare />
+            ) : set.view === 'grouped' ? (
+              <ActivityListCard card={{ ...card, settings: { ...set, limit: '10' } }} ctx={widgetCtx} mode="open" bare />
+            ) : set.view === 'accounts' ? (
+              <ActivityListCard card={{ ...card, settings: { ...set, view: 'bars' } }} ctx={widgetCtx} mode="open" bare />
+            ) : set.view === 'bars' || set.view === 'donut' || set.view === 'tiles' ? (
+              <ActivityStatusChart view={set.view} counts={statusCounts(cardItems)} go={() => navigate('/activity')} />
             ) : (<HomeActivityBoard
               items={cardItems}
               onItemsChange={(update) => setItems((prev) => update(prev ?? []))}
@@ -522,32 +593,9 @@ export default function BubbleHome() {
       case 'pipeline': return (
           <section className="bx-card bx-side is-link" {...cardLink('/opportunities', 'Open Opportunities')}>
             <div className="bx-card-h"><h3>{title}</h3><Link to="/opportunities" className="bx-pill bx-pill-ghost">Open <ArrowRight className="w-3.5 h-3.5" /></Link></div>
-            {pipeline.count === 0 ? <p className="bx-none">No open opportunities with a stage yet.</p> : (
-              <>
-                <div className="bx-big">{money(pipeline.total, pipeline.currency)}</div>
-                <small className="bx-sub">open in {pipeline.count} {pipeline.count === 1 ? 'opportunity' : 'opportunities'}</small>
-                <div className="bx-stagebar">{pipeline.parts.map((p) => <i key={p.id} style={{ flex: p.value, background: p.color }} title={`${p.label}: ${money(p.value, pipeline.currency)}`} />)}</div>
-                <div className="bx-stagekey">{pipeline.parts.map((p) => <span key={p.id}><i style={{ background: p.color }} />{p.label}</span>)}</div>
-                {set.hot !== false && pipeline.hot.length > 0 && (
-                  <div className="bx-hot">
-                    <div className="bx-hot-h">Hottest</div>
-                    {pipeline.hot.map((o) => {
-                      const st = STAGES.find((x) => x.id === o.stage);
-                      return (
-                        <Link key={o.id} to={`/accounts/${o.account_id}`} className="bx-hot-row" title={isPersonalAccount(o.account_id) ? 'Private opportunity' : `${o.title} (${st?.label ?? o.stage})`} onClick={(e) => e.stopPropagation()}>
-                          <i style={{ background: st?.color }} aria-hidden="true" />
-                          {isPersonalAccount(o.account_id)
-                            ? <span className="tx"><b className="private-row-title"><PersonalLock className="!ml-0" />Private opportunity</b><small>Personal account · {st?.label ?? o.stage}</small></span>
-                            : <span className="tx"><b>{o.title}</b><small><span className={ACCOUNT_NAME_CLASS}>{o.account_name}</span> · {st?.label ?? o.stage}</small></span>}
-                          {o.amount ? <span className="amt">{money(o.amount, o.currency ?? pipeline.currency)}</span> : null}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-                {(byKind.opportunity_stale ?? 0) > 0 && <p className="bx-sub">{byKind.opportunity_stale} not checked for a while</p>}
-              </>
-            )}
+            <PipelineBody view={set.view ?? 'summary'} open={pipeline.open} count={shownCount(set.count, 3)} target={parseTarget(set.target)} hot={set.hot !== false}
+              currency={pipeline.currency} staleDays={staleDays} staleCount={byKind.opportunity_stale ?? 0} fmt={money} stages={STAGES}
+              isPersonal={isPersonalAccount} go={(to) => navigate(to)} />
           </section>
           
       );
@@ -574,19 +622,16 @@ export default function BubbleHome() {
           <p className="bx-slogan">{SLOGAN}</p>
         </div>
         <div className="bx-home-actions">
-          {editing ? (
-            <>
-              <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setAdding(true)} data-testid="home-add-card"><Plus className="w-4 h-4" />Add card</button>
-              <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setDash(defaultDashboard())} title="Back to the standard cards"><RotateCcw className="w-4 h-4" />Reset</button>
-              <button type="button" className="bx-pill bx-pill-pri" onClick={() => setEditing(false)} data-testid="home-edit-done"><Check className="w-4 h-4" />Done</button>
-            </>
-          ) : (
+          {!editing && (
             <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setEditing(true)} data-testid="home-edit" title="Move, resize, add and remove cards; the gear on a card sets its view and filters"><LayoutGrid className="w-4 h-4" />Edit dashboard</button>
           )}
           <Link to="/search" className="bx-home-search"><Search className="w-4 h-4" />Search notes, people, accounts</Link>
           <Link to="/?new=1" className="bx-pill bx-pill-pri"><Plus className="w-4 h-4" />New note</Link>
         </div>
       </header>
+      {editing && (
+        <DashboardEditBar dash={dash} onChange={setDash} onAdd={() => setAdding(true)} onDone={() => setEditing(false)} />
+      )}
 
       {loading ? (
         <div className="bx-wait"><AiBubbles variant="field" label="Gathering your day…" /></div>
@@ -601,7 +646,7 @@ export default function BubbleHome() {
       )}
 
       {adding && (
-        <AddCardDialog present={new Set(dash.cards.map((c) => c.type))} onClose={() => setAdding(false)}
+        <AddCardDialog present={new Set(dash.cards.map((c) => c.type))} counts={dash.cards.reduce((m, c) => m.set(c.type, (m.get(c.type) ?? 0) + 1), new Map<Card['type'], number>())} onClose={() => setAdding(false)}
           onAdd={(t) => { setDash(addCard(dash, t)); setAdding(false); setEditing(true); }} />
       )}
       {dragging && <div className="bx-dropveil"><FileUp className="w-6 h-6" />Drop the e-mail (.eml), invitation (.ics) or Teams transcript (.vtt)</div>}

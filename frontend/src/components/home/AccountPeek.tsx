@@ -6,7 +6,7 @@
  * Sensitive notes show their title only, like everywhere else; account names keep the masking class.
  */
 import { useEffect, useState } from 'react';
-import { ArrowRight, CalendarClock, FileText, Lock, NotebookPen } from 'lucide-react';
+import { ArrowRight, CalendarClock, FileText, Lock, NotebookPen, Target } from 'lucide-react';
 import AiBubbles from '../common/AiBubbles';
 import { getAccountNotes } from '../../services/api/notes.api';
 import type { Account, ActionItem, Note } from '../../types';
@@ -14,6 +14,7 @@ import type { Opportunity } from '../../services/api/opportunities.api';
 import { HEALTH_LABEL, type AccountHealth } from '../../utils/account/accountHealth';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { formatDueShort } from '../../utils/date';
+import { shortMoney } from '../../utils/home/cardViews';
 
 const notesCache = new Map<number, Note[]>();
 
@@ -26,7 +27,11 @@ export interface AccountPeekProps {
   products: string[];
   side: 'left' | 'right';
   maxHeight: number;
+  /** Where the panel sits inside the cloud (px): right beside the hovered bubble. */
+  pos?: { left: number; top: number };
   onOpen: () => void;
+  /** Go to an address inside Bublex (each item of the panel jumps to where it lives). */
+  go: (path: string) => void;
   onNewNote: () => void;
   onEnter: () => void;
   onLeave: () => void;
@@ -58,10 +63,15 @@ export default function AccountPeek(p: AccountPeekProps) {
   const currency = openOpps.find((o) => o.currency)?.currency ?? '';
   const level = health?.level ?? 'no_data';
 
+  const go = p.go;
+  const topOpps = [...openOpps].sort((x, y) => (Number(y.amount) || 0) - (Number(x.amount) || 0)).slice(0, 2);
+
+  // Order by what you act on first: who and how healthy, the numbers, what is due, the latest notes,
+  // the open deals, then products and the reasons. Everything jumps to where it lives.
   return (
     <aside
       className={`bx-peek is-${p.side} h-${level}`}
-      style={{ maxHeight: p.maxHeight }}
+      style={{ maxHeight: p.maxHeight, ...(p.pos ? { left: p.pos.left, top: p.pos.top, right: 'auto' } : {}) }}
       onMouseEnter={p.onEnter}
       onMouseLeave={p.onLeave}
       onClick={(e) => e.stopPropagation()}
@@ -69,38 +79,58 @@ export default function AccountPeek(p: AccountPeekProps) {
       data-testid="account-peek"
     >
       <header className="bx-peek-h">
-        <b className={ACCOUNT_NAME_CLASS}>{p.displayName}{account.is_personal && <Lock className="bx-peek-lock" aria-label="Personal account" />}</b>
-        <span className="bx-peek-health">{HEALTH_LABEL[level]}{health?.score != null ? ` · ${health.score}` : ''}</span>
+        <button type="button" className={`bx-peek-name ${ACCOUNT_NAME_CLASS}`} onClick={p.onOpen} title="Open the account">
+          {p.displayName}{account.is_personal && <Lock className="bx-peek-lock" aria-label="Personal account" />}
+        </button>
+        <span className="bx-peek-health" title={health?.reasons.join(' · ') || undefined}>{HEALTH_LABEL[level]}{health?.score != null ? ` · ${health.score}` : ''}</span>
       </header>
-      {health && health.reasons.length > 0 && <p className="bx-peek-why">{health.reasons.slice(0, 2).join(' · ')}</p>}
 
-      <dl className="bx-peek-nums">
-        <div><dt>Notes</dt><dd>{account.notes_count ?? 0}</dd></div>
-        <div><dt>Open</dt><dd>{open.length}</dd></div>
-        <div className={overdue.length ? 'is-bad' : ''}><dt>Overdue</dt><dd>{overdue.length}</dd></div>
-        <div><dt>Opps</dt><dd>{openOpps.length}</dd></div>
-      </dl>
-      {amount > 0 && <p className="bx-peek-line">Pipeline <b>{amount >= 1000 ? `${Math.round(amount / 1000).toLocaleString()}k` : amount.toLocaleString()} {currency}</b></p>}
-      {account.last_note_activity && <p className="bx-peek-line">Last note <b>{formatDueShort(account.last_note_activity.slice(0, 10))}</b></p>}
-
-      {p.products.length > 0 && (
-        <div className="bx-peek-chips" aria-label="Products mentioned">
-          {p.products.slice(0, 5).map((n) => <span key={n}>{n}</span>)}
-        </div>
-      )}
+      <div className="bx-peek-body">
+      <div className="bx-peek-nums">
+        <button type="button" onClick={p.onOpen} title="Open the notes"><span>Notes</span><b>{account.notes_count ?? 0}</b></button>
+        <button type="button" onClick={() => go(`/activity?account=${account.id}`)} title="Open activities of this account"><span>Open</span><b>{open.length}</b></button>
+        <button type="button" className={overdue.length ? 'is-bad' : ''} onClick={() => go(`/activity?account=${account.id}`)} title="Open activities of this account"><span>Overdue</span><b>{overdue.length}</b></button>
+        <button type="button" onClick={() => go(`/accounts/${account.id}`)} title="Opportunities on the account page"><span>Opps</span><b>{openOpps.length}</b></button>
+      </div>
 
       {next && (
-        <p className="bx-peek-next"><CalendarClock aria-hidden="true" /><span><b>{next.title}</b><small>due {formatDueShort(next.due_date ?? undefined)}</small></span></p>
+        <button type="button" className="bx-peek-next" onClick={() => go(`/activity?activity=${next.id}`)} title="Open this activity">
+          <CalendarClock aria-hidden="true" /><span><b>{next.title}</b><small>due {formatDueShort(next.due_date ?? undefined)}</small></span>
+        </button>
       )}
 
       <div className="bx-peek-notes">
+        <p className="bx-peek-lbl">Latest notes{account.last_note_activity ? ` · last ${formatDueShort(account.last_note_activity.slice(0, 10))}` : ''}</p>
         {notes === null ? <AiBubbles variant="field" label="Loading notes" /> : notes.length === 0 ? <p className="bx-peek-none">No notes yet.</p> : (
           <ul>
             {notes.map((n) => (
-              <li key={n.id}><FileText aria-hidden="true" /><span>{n.title}</span><small>{formatDueShort((n.due_date ?? n.created_at)?.slice(0, 10))}</small></li>
+              <li key={n.id}>
+                <button type="button" onClick={() => go(`/?account=${account.id}&note=${n.id}`)} title="Open this note">
+                  <FileText aria-hidden="true" /><span>{n.title}</span><small>{formatDueShort((n.due_date ?? n.created_at)?.slice(0, 10))}</small>
+                </button>
+              </li>
             ))}
           </ul>
         )}
+      </div>
+
+      {topOpps.length > 0 && (
+        <div className="bx-peek-opps">
+          <p className="bx-peek-lbl">Open opportunities{amount > 0 ? ` · ${shortMoney(amount, currency)}` : ''}</p>
+          {topOpps.map((o) => (
+            <button key={o.id} type="button" onClick={() => go(`/accounts/${account.id}`)} title="Open on the account page">
+              <Target aria-hidden="true" /><span>{o.title}</span>{Number(o.amount) > 0 && <small>{shortMoney(Number(o.amount), o.currency)}</small>}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {p.products.length > 0 && (
+        <div className="bx-peek-chips" aria-label="Products mentioned">
+          {p.products.slice(0, 5).map((n) => <button key={n} type="button" onClick={() => go('/statistics?tab=products')} title="Products in Statistics">{n}</button>)}
+        </div>
+      )}
+      {health && health.reasons.length > 0 && <p className="bx-peek-why">{health.reasons.slice(0, 2).join(' · ')}</p>}
       </div>
 
       <footer className="bx-peek-f">

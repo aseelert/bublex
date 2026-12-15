@@ -363,6 +363,8 @@ export default function GoalsPage() {
 
         {error && <div className="gl-card gl-error" role="alert">{error}</div>}
 
+        {/* two columns on wide windows: goals left, To review as a side column right (stacked when narrow) */}
+        <div className={`gl-body${suggestions.length > 0 ? ' has-side' : ''}`}>
         {suggestions.length > 0 && (
           <section className="gl-card gl-review" aria-labelledby="gl-review-h" data-testid="goal-suggestions">
             <header><h2 id="gl-review-h">To review</h2><span className="gl-count">{suggestions.length}</span><small>Notes and activities that might count for a goal</small></header>
@@ -531,6 +533,7 @@ export default function GoalsPage() {
               <button type="button" className="gl-icon" onClick={() => setRenaming(null)} aria-label="Cancel"><X /></button>
             </form>
           )}
+        </div>
         </div>
       </div>
 

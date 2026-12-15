@@ -83,6 +83,9 @@ def _visible_deal_ids():
 
 
 def _ids(path, **params):
+    # the test database is shared with other test files: ask for more than the default page of 100
+    if path == "/api/accounts":
+        params.setdefault("limit", 1000)
     r = client.get(path, params=params)
     assert r.status_code == 200, r.text
     return {row["id"] for row in r.json()}

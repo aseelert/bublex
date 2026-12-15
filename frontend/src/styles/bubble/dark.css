@@ -1,0 +1,317 @@
+/* ============================================================================
+   bubble/dark.css — the dark palette of the Bubble layout, imported LAST.
+
+   Goals: lifted surfaces (not near-black), every text colour at WCAG AA
+   (4.5:1 body, 3:1 large text and UI borders), pastel tints turned into muted
+   deep backgrounds with light, saturated text. Only dark rules live here; the
+   light layout is untouched.
+   ============================================================================ */
+
+:root[data-mode="dark"][data-layout="bubble"] {
+  color-scheme: dark;
+  --bx-bg:#17171F; --bx-card:#23222F; --bx-soft:#2B2A3B; --bx-line:#3A3952;
+  --bx-ink:#ECEBF7; --bx-ink2:#C4C3D8; --bx-mute:#A5A4BE; --bx-faint:#9D9CB8;
+  --bx-acc:#9C96FF; --bx-acc-hover:#B3AEFF; --bx-acc2:#2F2D58; --bx-acc-ink:#CFCCFF;
+  --bx-on-acc:#14122B;
+  --bx-mint:#17382A;   --bx-mint-ink:#7FD9AA;
+  --bx-butter:#3A3016; --bx-butter-ink:#F1CF73;
+  --bx-sky:#17304D;    --bx-sky-ink:#8CBEF5;
+  --bx-lilac:#2E2650;  --bx-lilac-ink:#C3B0FA;
+  --bx-peach:#42261C;  --bx-peach-ink:#F4A68C;
+  --bx-alert:#E5484D;  --bx-alert-ink:#FF8A8E; --bx-alert-fill:#C93A40;
+  --bx-sh:0 1px 2px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.28);
+
+  --color-primary:var(--bx-acc); --color-primary-hover:var(--bx-acc-hover); --color-primary-light:var(--bx-acc2); --color-primary-dark:var(--bx-acc-ink);
+  --color-text-link:#B3AEFF; --color-text-link-hover:#CFCCFF; --color-border-focus:var(--bx-acc);
+  --color-info:var(--bx-acc); --color-info-hover:var(--bx-acc-hover); --color-info-light:var(--bx-acc2); --color-info-dark:var(--bx-acc-ink);
+  --color-text-primary:var(--bx-ink); --color-text-secondary:var(--bx-ink2); --color-text-tertiary:var(--bx-mute); --color-text-quaternary:var(--bx-faint);
+  --color-bg-primary:var(--bx-card); --color-bg-secondary:var(--bx-bg); --color-bg-tertiary:var(--bx-soft);
+  --color-border-light:var(--bx-line); --color-border-medium:#46455F; --color-border-dark:#5E5D7A;
+  --color-text-inverse:#14122B; --color-on-accent:var(--bx-on-acc);
+
+  /* apple-gray / gray scale: text steps stay readable, fills/borders step up from the card */
+  --g-50:#23222F; --g-100:#2B2A3B; --g-200:#3A3952; --g-300:#46455F; --g-400:#9D9CB8;
+  --g-500:#A5A4BE; --g-600:#B0AFC6; --g-700:#C4C3D8; --g-800:#DAD8EC; --g-900:#ECEBF7;
+  --color-gray-50:#23222F; --color-gray-100:#2B2A3B; --color-gray-200:#3A3952; --color-gray-300:#46455F; --color-gray-400:#9D9CB8;
+  --color-gray-500:#A5A4BE; --color-gray-600:#B0AFC6; --color-gray-700:#C4C3D8; --color-gray-800:#DAD8EC; --color-gray-900:#ECEBF7;
+
+  /* status tokens: deep tint background + light saturated text */
+  --color-success:#5FD08F; --color-success-light:#17382A; --color-success-dark:#7FD9AA;
+  --color-warning:#F1C21B; --color-warning-light:#3A3016; --color-warning-dark:#F1CF73;
+  --color-error:#FF7A80; --color-error-light:#42212A; --color-error-dark:#FF8A8E;
+  --color-highlight-product:var(--bx-sky-ink); --color-highlight-product-bg:var(--bx-sky);
+  --color-highlight-competitor:#FF8A8E; --color-highlight-competitor-bg:#42212A;
+  --color-meeting-customer:var(--bx-sky-ink); --color-meeting-customer-light:var(--bx-sky);
+  --color-meeting-online:var(--bx-sky-ink); --color-meeting-online-light:var(--bx-sky);
+  --color-meeting-onsite:var(--bx-mint-ink); --color-meeting-onsite-light:var(--bx-mint);
+  --color-meeting-partner:var(--bx-lilac-ink); --color-meeting-partner-light:var(--bx-lilac);
+  --color-meeting-email:var(--bx-butter-ink); --color-meeting-email-light:var(--bx-butter);
+  --color-meeting-internal:#C4C3D8; --color-meeting-internal-light:#2B2A3B; --color-meeting-internal-dark:#C4C3D8;
+  --color-meeting-generic:#C4C3D8; --color-meeting-generic-light:#2B2A3B; --color-meeting-generic-dark:#C4C3D8;
+  --color-status-open-dark:#B3D0FF; --color-status-in-progress:#F1CF73; --color-status-in-progress-dark:#F1CF73;
+  --color-status-completed-dark:#7FD9AA; --color-status-cancelled-dark:#FF8A8E;
+}
+
+/* canvas and form controls */
+:root[data-mode="dark"][data-layout="bubble"] body { background: var(--bx-bg); color: var(--bx-ink); }
+:root[data-mode="dark"][data-layout="bubble"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+:root[data-mode="dark"][data-layout="bubble"] textarea,
+:root[data-mode="dark"][data-layout="bubble"] select {
+  background-color: var(--bx-soft); color: var(--bx-ink); border-color: #46455F;
+}
+:root[data-mode="dark"][data-layout="bubble"] input::placeholder,
+:root[data-mode="dark"][data-layout="bubble"] textarea::placeholder { color: #8F8EAA; opacity: 1; }
+:root[data-mode="dark"][data-layout="bubble"] :is(input,textarea,select):focus-visible,
+:root[data-mode="dark"][data-layout="bubble"] :is(button,a,[role="button"],[tabindex]):focus-visible { outline: 2px solid var(--bx-acc); outline-offset: 2px; }
+:root[data-mode="dark"][data-layout="bubble"] option { background: var(--bx-card); color: var(--bx-ink); }
+:root[data-mode="dark"][data-layout="bubble"] ::selection { background: rgba(156,150,255,.4); color: #fff; }
+:root[data-mode="dark"][data-layout="bubble"] * { scrollbar-color: #4A4963 transparent; }
+:root[data-mode="dark"][data-layout="bubble"] ::-webkit-scrollbar-thumb { background-color: #4A4963; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+:root[data-mode="dark"][data-layout="bubble"] ::-webkit-scrollbar-thumb:hover { background-color: #6A6985; background-clip: content-box; }
+:root[data-mode="dark"][data-layout="bubble"] ::-webkit-scrollbar-track { background: transparent; }
+
+/* filled accent controls: the accent is a light lilac in dark, so the label is dark */
+:where(:root[data-mode="dark"][data-layout="bubble"]) :is(
+  .bg-primary, .bg-apple-blue-500, .bg-apple-blue-600, .bg-indigo-600, .bg-blue-600, .bg-blue-500
+).text-white,
+:root[data-mode="dark"][data-layout="bubble"] :is(
+  .opp-btn-pri, .gl-pri, .gl-count, .wr-btn.is-primary, .mr-chip.on, .bx-psl-step, .cu-btn.is-primary,
+  .ph-chip.is-on, .bx-dark, .bx-dock-btn.is-on, .filter-btn-count
+) { color: var(--bx-on-acc); }
+:root[data-mode="dark"][data-layout="bubble"] :is(.opp-btn-pri, .gl-pri, .wr-btn.is-primary, .cu-btn.is-primary, .bx-dark) svg { color: var(--bx-on-acc); }
+
+/* red badges: white on a deeper red */
+:root[data-mode="dark"][data-layout="bubble"] :is(.bx-dock-badge, .notif-badge):not(.tone-warn):not(.tone-info):not(.tone-ok):not(.tone-muted) { background: var(--bx-alert-fill) !important; color: #fff; }
+:root[data-mode="dark"][data-layout="bubble"] span.od:not(.bx-arow .od):not(.bx-badgestack .od) { color: var(--bx-alert-ink); }
+
+/* text on filled accent surfaces (generated from the light rules that pair the accent with #fff) */
+:root[data-mode="dark"][data-layout="bubble"] .act-editor button[class*="bg-green"],
+:root[data-mode="dark"][data-layout="bubble"] .act-editor button[class*="bg-primary"],
+:root[data-mode="dark"][data-layout="bubble"] .act-editor button[class*="bg-success"],
+:root[data-mode="dark"][data-layout="bubble"] .act-new,
+:root[data-mode="dark"][data-layout="bubble"] .bento-btn.primary,
+:root[data-mode="dark"][data-layout="bubble"] .bento-side-badge,
+:root[data-mode="dark"][data-layout="bubble"] .bx-acard :is(button,a).bg-primary.rounded-lg,
+:root[data-mode="dark"][data-layout="bubble"] .bx-acchat .bx-ac-toggle.is-on .bx-ac-dot,
+:root[data-mode="dark"][data-layout="bubble"] .bx-acctseg button.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .bx-askbar-send,
+:root[data-mode="dark"][data-layout="bubble"] .bx-askbox button,
+:root[data-mode="dark"][data-layout="bubble"] .bx-btn.pri,
+:root[data-mode="dark"][data-layout="bubble"] .bx-bubbler .bx-me,
+:root[data-mode="dark"][data-layout="bubble"] .bx-composer button[type="submit"],
+:root[data-mode="dark"][data-layout="bubble"] .bx-danger--archive button:hover,
+:root[data-mode="dark"][data-layout="bubble"] .bx-daterange .rdp-day_range_end,
+:root[data-mode="dark"][data-layout="bubble"] .bx-daterange .rdp-day_range_start,
+:root[data-mode="dark"][data-layout="bubble"] .bx-daterange .rdp-day_selected:not(.rdp-day_range_middle),
+:root[data-mode="dark"][data-layout="bubble"] .bx-dock .filter-btn-count,
+:root[data-mode="dark"][data-layout="bubble"] .bx-editbar .bx-pill.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .bx-hchip.h-all.on,
+:root[data-mode="dark"][data-layout="bubble"] .bx-hero a.bg-primary.rounded-lg:not(.bx-stat),
+:root[data-mode="dark"][data-layout="bubble"] .bx-hpop button.pri,
+:root[data-mode="dark"][data-layout="bubble"] .bx-hub .bx-pb button.bg-primary,
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-bot,
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-btn.is-acc,
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-btn.is-acc:hover:not(:disabled),
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-bubble,
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-card:hover .bx-lx-open,
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-gen,
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-modal .btn-primary,
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-pill-link:hover,
+:root[data-mode="dark"][data-layout="bubble"] .bx-msg-me,
+:root[data-mode="dark"][data-layout="bubble"] .bx-new,
+:root[data-mode="dark"][data-layout="bubble"] .bx-peek-f .bx-peek-pri,
+:root[data-mode="dark"][data-layout="bubble"] .bx-pl-acts :is(button,a):hover,
+:root[data-mode="dark"][data-layout="bubble"] .bx-pl-scroll:hover,
+:root[data-mode="dark"][data-layout="bubble"] .bx-psl-pill.is-pri,
+:root[data-mode="dark"][data-layout="bubble"] .bx-psl-step,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-cs-seg button.is-active,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-cs-steps > p::before,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-pl-chip.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-pl-empty button,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-pl-seg button.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-pl-sort button.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bx-srow:has(.space-y-4) button.bg-success,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bz-brow button.bg-apple-blue-600,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bz-check-btn,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .bz-pill-pri,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main .space-y-6 > .rounded-xl.border.p-6 button.bg-success,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main button.bg-apple-blue-600,
+:root[data-mode="dark"][data-layout="bubble"] .bx-set-main button.bg-primary,
+:root[data-mode="dark"][data-layout="bubble"] .bx-settings :is(.bg-orange-600,.bg-apple-blue-600),
+:root[data-mode="dark"][data-layout="bubble"] .bx-sheet button.bg-primary,
+:root[data-mode="dark"][data-layout="bubble"] .bx-src-chip:hover,
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-link,
+:root[data-mode="dark"][data-layout="bubble"] .bx-wiki-acct:hover,
+:root[data-mode="dark"][data-layout="bubble"] .bx-wiki-btn.pri,
+:root[data-mode="dark"][data-layout="bubble"] .bx-wiki-chips button.on,
+:root[data-mode="dark"][data-layout="bubble"] .bxe-ed-scrim .bxe-btn.is-acc:hover:not(:disabled),
+:root[data-mode="dark"][data-layout="bubble"] .bxe-ed-scrim .bxe-btn.is-pri,
+:root[data-mode="dark"][data-layout="bubble"] .bxe-ed-scrim .bxe-btn.is-pri:hover:not(:disabled),
+:root[data-mode="dark"][data-layout="bubble"] .cu-btn.is-primary,
+:root[data-mode="dark"][data-layout="bubble"] .mr-bubble.bg-primary,
+:root[data-mode="dark"][data-layout="bubble"] .nm-selbtn[aria-pressed="true"],
+:root[data-mode="dark"][data-layout="bubble"] .opp-btn.opp-btn-pri,
+:root[data-mode="dark"][data-layout="bubble"] .ph-chip.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .sv-field > button:last-child,
+:root[data-mode="dark"][data-layout="bubble"] .today-check:focus-visible,
+:root[data-mode="dark"][data-layout="bubble"] .today-check:hover,
+:root[data-mode="dark"][data-layout="bubble"] :is(.modal-content,.bx-dialog) .btn-primary,
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child button.bg-black,
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child button[title="New note"],
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child button[title="New note"]:hover,
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child button[title^="New"],
+:root[data-mode="dark"][data-layout="bubble"] div.fixed.inset-0[class*="bg-black"] button:is([class*="bg-blue-"],[class*="bg-apple-blue-5"],[class*="bg-primary"]) { color: var(--bx-on-acc); }
+
+/* account chips: inline brand colour is shaded towards black for the light mode, shade towards white here */
+:root[data-mode="dark"] { --chip-shade: #ffffff; --chip-lift: #ffffff; }
+:root[data-mode="dark"][data-layout="bubble"] .gl-stat b { color: var(--bx-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .gl-stat.st-achieved b { color: var(--bx-mint-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .gl-stat.st-not_achieved b { color: var(--bx-peach-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .gl-stat.st-overachieved b { color: var(--bx-lilac-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .today-count { color: var(--bx-ink2); }
+
+:root[data-mode="dark"][data-layout="bubble"] .bx-home-head .bx-pill.bx-pill-pri { background: var(--bx-acc); color: var(--bx-on-acc); }
+:root[data-mode="dark"][data-layout="bubble"] :is(.sv-side, .mr-filters) button.rounded-full:is(.bg-apple-gray-900, .bg-primary, .bg-primary-light)[class] { color: var(--bx-on-acc) !important; }
+:root[data-mode="dark"][data-layout="bubble"] :is(.bx-hero a.bx-dark, .bx-hero button.bx-dark) { color: var(--bx-on-acc) !important; }
+:root[data-mode="dark"][data-layout="bubble"] .mr-filters section > .flex-wrap button[aria-pressed=true] { color: var(--bx-on-acc) !important; }
+:root[data-mode="dark"][data-layout="bubble"] .text-apple-gray-400, :root[data-mode="dark"][data-layout="bubble"] .text-gray-400 { color: #9A99B4; }
+
+/* selected chips/tabs: light ink or accent fill in dark mode, so the label is dark (generated from the light rules that pair bg ink with #fff) */
+:root[data-mode="dark"][data-layout="bubble"] .act-editor [class*="rounded-full"][class*="border-primary"],
+:root[data-mode="dark"][data-layout="bubble"] .act-editor [class*="rounded-full"][class*="ring"],
+:root[data-mode="dark"][data-layout="bubble"] .act-seg button[class*="bg-surface"],
+:root[data-mode="dark"][data-layout="bubble"] .act-status-seg button.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .bento-note [data-note-header] button[title="Edit note"],
+:root[data-mode="dark"][data-layout="bubble"] .bento-side-tooltip,
+:root[data-mode="dark"][data-layout="bubble"] .bx-bubbler-open,
+:root[data-mode="dark"][data-layout="bubble"] .bx-dock-btn.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .bx-dock-me-wrap .bx-me-card,
+:root[data-mode="dark"][data-layout="bubble"] .bx-hero a.bx-dark,
+:root[data-mode="dark"][data-layout="bubble"] .bx-hero a.bx-dark:hover,
+:root[data-mode="dark"][data-layout="bubble"] .bx-hero button.bx-dark,
+:root[data-mode="dark"][data-layout="bubble"] .bx-stagepill.is-done,
+:root[data-mode="dark"][data-layout="bubble"] .bx-tab.is-on,
+:root[data-mode="dark"][data-layout="bubble"] .bx-tip,
+:root[data-mode="dark"][data-layout="bubble"] .mr-filters button.rounded-full.bg-primary,
+:root[data-mode="dark"][data-layout="bubble"] .mr-filters button.rounded-full.bg-primary-light,
+:root[data-mode="dark"][data-layout="bubble"] .mr-filters section > .flex-wrap button[aria-pressed=true],
+:root[data-mode="dark"][data-layout="bubble"] .st-tabs button.text-apple-blue-600,
+:root[data-mode="dark"][data-layout="bubble"] .sv-side button.rounded-full.bg-apple-gray-900,
+:root[data-mode="dark"][data-layout="bubble"] .sv-side button.rounded-full.bg-primary,
+:root[data-mode="dark"][data-layout="bubble"] .sv-side button.rounded-full[aria-checked="true"],
+:root[data-mode="dark"][data-layout="bubble"] .today-btn.is-done,
+:root[data-mode="dark"][data-layout="bubble"] html:root .mr-chip.on { color: var(--bx-on-acc); }
+
+/* translucent white chips/rows (made for pastel tiles) become a faint light veil on the dark surfaces */
+:root[data-mode="dark"][data-layout="bubble"] .bento-tcount { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-add { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-tchev:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-addform { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-ai-item:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-link:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-ltype { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-tag { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-att { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-att-ph { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-capture a span { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-capture button span { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bxp-showall { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bxp-ic { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bxp-count { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bxp-close { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] #images .bxf-act { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-notechip button:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .cu-count { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .cu-icon:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .cu-pop { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bxe-ed-scrim .bxe-banner .bxe-seg { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-hmore { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .st-page .st-kpi > div:first-child > span { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .today-count { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .today-more { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .today-more:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .act-stat > div:first-child { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .kb-col > div > div:first-child span { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .kb-add:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .act-grp-head > span:nth-of-type(4) { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-unhide { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-unhide:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-unhide:focus-visible { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-row { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-row:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-row:focus-within { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-score { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-hide:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-sugg-hide:focus-visible { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-lseg { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-lchip-x { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-since-x { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-since li button:hover { background: rgba(255,255,255,0.16); }
+:root[data-mode="dark"][data-layout="bubble"] .si-tag b { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] aside.fixed:has(> header.bg-gradient-to-r) section[aria-label="Review before saving"] > header > span { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-btn { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-ai-text .bento-mini-av { background: rgba(255,255,255,0.1); }
+:root[data-mode="dark"][data-layout="bubble"] .pr-nudge button { background: rgba(255,255,255,0.1); }
+
+/* pale hard-coded status tints from the older tiles: deep tint + light text */
+:root[data-mode="dark"] :is(.pr-btn.lost, .bx-pill.k-blocks, .bento-ltype.lt-blocks, .bento-add.on, .bento-x:hover, .bento-tag.comp, .bento-stat.st-cancel-red) { background: rgba(239,68,68,.18); color: #FF9A9E; }
+:root[data-mode="dark"] :is(.bento-ltype.lt-dup, .ic-violet) { background: var(--bx-lilac); color: var(--bx-lilac-ink); }
+:root[data-mode="dark"] :is(.ic-amber, .bento-stat.st-prog, #images .bxf-chip.tone-warn) { background: var(--bx-butter); color: var(--bx-butter-ink); }
+:root[data-mode="dark"] .bento-stat.st-cancel { background: var(--bx-soft); color: var(--bx-ink2); }
+:root[data-mode="dark"] #images .bxf-row:hover { background: var(--bx-soft); }
+:root[data-mode="dark"] #images .bxf-view button.is-on { background: var(--bx-acc); color: var(--bx-on-acc); }
+
+/* log and code panels built dark for the light mode (bg-apple-gray-900) stay dark */
+:root[data-mode="dark"][data-layout="bubble"] :is(pre.bg-apple-gray-900, .bz-logs) { background: #101018; color: #DAD8EC; box-shadow: inset 0 0 0 1px var(--bx-line); }
+/* decorative gray text steps (empty stars, dashes) */
+:root[data-mode="dark"][data-layout="bubble"] :is(.text-apple-gray-200, .text-apple-gray-300, .text-gray-300) { color: #9D9CB8; }
+/* solid status fills: light saturated fill, dark label */
+:where(:root[data-mode="dark"][data-layout="bubble"]) :is(.bg-success, .bg-secondary, .bg-error, .bg-warning, .bg-green-500, .bg-green-600, .bg-emerald-500, .bg-emerald-600, .bg-red-500, .bg-red-600, .bg-orange-500, .bg-amber-500).text-white { color: #0F1A14; }
+/* primary-looking buttons by class name */
+:where(:root[data-mode="dark"][data-layout="bubble"]) :is([class*="btn-pri"], [class*="-pri "], [class$="-pri"], .bx-new, .alc-btn-pri, .stg-btn-pri):not(.bx-pill-pri):not(:disabled) { color: var(--bx-on-acc); }
+:root[data-mode="dark"][data-layout="bubble"] :is(.bx-badgestack, .bx-arow) span.od { background-color: #C93A3A; color: #fff; }
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] .bx-acctseg.is-strip .seg-top b.is-warn { color: var(--bx-butter-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bx-ophero a.bg-primary.text-white { color: var(--bx-ink); }
+
+/* debug log rows: built as dark bars for the light mode, keep them dark */
+:root[data-mode="dark"][data-layout="bubble"] .bz-logs .bg-apple-gray-800 { background: #1B1B26; }
+:root[data-mode="dark"][data-layout="bubble"] .bz-logs .bg-error-dark { background: #3A1A22; }
+:root[data-mode="dark"][data-layout="bubble"] .bz-logs .bg-warning-dark { background: #3A3016; }
+
+/* dark ink on pastel tiles (made for the light tints): deep tint + light saturated ink, generated per tint family */
+:root[data-mode="dark"][data-layout="bubble"] #images .bxf-chip { background: var(--bx-sky); color: var(--bx-sky-ink); }
+:root[data-mode="dark"][data-layout="bubble"] #images .bxf-chip.tone-ok { background: var(--bx-mint); color: var(--bx-mint-ink); }
+:root[data-mode="dark"][data-layout="bubble"] #images .bxf-chip.tone-info { background: var(--bx-sky); color: var(--bx-sky-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-tile.bento-tile-sm { color: var(--bx-sky-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-ltype.lt-related { background: var(--bx-sky); color: var(--bx-sky-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-ltype.lt-follows { background: var(--bx-mint); color: var(--bx-mint-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .ic-blue { background: var(--bx-sky); color: var(--bx-sky-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .ic-emerald { background: var(--bx-mint); color: var(--bx-mint-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .ic-cyan { background: var(--bx-sky); color: var(--bx-sky-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-stat.st-open { background: var(--bx-sky); color: var(--bx-sky-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-stat.st-done { background: var(--bx-mint); color: var(--bx-mint-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-att-tag { background: var(--bx-lilac); color: var(--bx-lilac-ink); }
+
+:root[data-mode="dark"][data-layout="bubble"] :is(.bx-new, .sv-savebtn, .notif-unread:not(.is-muted), .nw-btn-pri, [data-notes-list] > div:first-child button[title^="New"]) { color: var(--bx-on-acc); }
+
+/* notification / today rows: the accent stripe and link colour follow the type, lifted for dark */
+:root[data-mode="dark"] :is(.notif-item, .today-row) { --n: #9FC4FF; }
+:root[data-mode="dark"] :is(.notif-item, .today-row).t-error { --n: #FF8A8E; }
+:root[data-mode="dark"] :is(.notif-item, .today-row).t-warning { --n: #F1CF73; }
+:root[data-mode="dark"] :is(.notif-item, .today-row).t-success { --n: #7FD9AA; }
+:root[data-mode="dark"] :is(.notif-item, .today-row).t-info { --n: #9FC4FF; }
+:root[data-mode="dark"][data-layout="bubble"] .kb-col > div > div:first-child span { color: var(--bx-ink); }
+:root[data-mode="dark"][data-layout="bubble"] [data-notes-list] > div:first-child :is(button.bg-black, button[title^="New"]) { color: var(--bx-on-acc) !important; }
+
+/* heat scale: white labels need a deeper step 3, the light steps keep dark labels */
+:root[data-mode="dark"] .st-page { --si-3: #6650B8; --si-4: #B2A0F3; }
+
+/* light hover and open states that stayed pale */
+:root[data-mode="dark"][data-layout="bubble"] .bx-dock .is-open { background: #34334A; color: var(--bx-ink); }
+:root[data-mode="dark"][data-layout="bubble"] :is(.today-btn:hover, .bx-arow:hover, .bento-pickrow:hover, .bento-add:hover) { background: rgba(255,255,255,.08); }
+:root[data-mode="dark"][data-layout="bubble"] :is(.bx-set-main button.bx-cs-soft:hover:not(:disabled), [data-notes-list] > div:first-child button[title^="What's going on"]:hover) { background: var(--bx-acc2); color: var(--bx-acc-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-mini-av { background: var(--bx-sky); color: var(--bx-sky-ink); }
+:root[data-mode="dark"][data-layout="bubble"] .bento-ltype.lt-ref { background: var(--bx-soft); color: var(--bx-ink2); }
+
+:root[data-mode="dark"][data-layout="bubble"] .text-error, :root[data-mode="dark"][data-layout="bubble"] .hover\:text-error:hover { color: var(--bx-alert-ink); }
+:where(:root[data-mode="dark"][data-layout="bubble"]) :is(.bg-apple-gray-300, .bg-apple-gray-400, .bg-apple-gray-500, .bg-gray-400, .bg-gray-500).text-white { color: var(--bx-on-acc); }

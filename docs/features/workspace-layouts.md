@@ -20,7 +20,7 @@ Home (`/home`) is a set of cards. Click any card to open its full page; buttons 
 | **Recently active** | The accounts you worked on last. |
 | **Activities** | Your activities in three columns: **Open**, **In progress** and **Done**. Drag a card into another column to change its status, or use the small status button on the card (also with the keyboard). A message offers **Undo**. With **Include private** on, activities of personal accounts show as **Private activity** with a lock; the eye shows one for this session. |
 | **Pipeline** | The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open [Opportunities](opportunities.md). An opportunity of a personal account shows as **Private opportunity**. |
-| **Goals** (off at first) | This year's goals with their number of achievements and how many wait for review. Click it to open [Goals](goals.md). |
+| **Goals** (off at first) | This year's goals with their number of achievements and how many wait for review. Click it to open [Goals](goals.md). **View:** list, a gauge with the share of goals reached, a donut by status, tiles or bars per goal. |
 
 **Make Home your own (Edit dashboard):**
 
@@ -32,10 +32,25 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 1. Click **Edit dashboard** next to the search box. The cards get a dashed frame and a grip (⋮⋮) in the top left corner; their content stops reacting to clicks.
 2. **Move** a card: drag it by the grip anywhere on the grid. The other cards make room.
 3. **Resize** a card: pull its top, bottom, left or right edge, or a corner. Each card has a smallest size so its content stays readable.
-4. **Add card** opens the gallery: Today, Capture, Ask, Accounts, Recently active, Activities board, Overdue activities, Due soon, Recent notes, Pipeline, Opportunities, Products, Notes and activities per week, Trending, Key numbers and Goals. You can add a type more than once, for example one *Overdue activities* card per account. A new card goes into the first free gap.
-5. Click **Done**. **Reset** brings back the standard cards.
+4. **Add card** opens the gallery. Type in the search box (for example *overdue* or *chart*) or pick a category chip (Day, Accounts, Activities, Notes, Sales, Analytics, Goals); a card that is already on the board is marked *On the board*. The cards: Today, Capture, Ask, Accounts, Recently active, Activities board, Overdue activities, Due soon, Recent notes, Pipeline, Opportunities, Products, Notes and activities per week, Trending, Key numbers and Goals. You can add a type more than once, for example one *Overdue activities* card per account. A new card goes into the first free gap.
+5. Click **Done** (or press **Esc**). The bar at the top also shows how many cards the board has.
 
-**Settings and filters of a card:** point at a card and click its **gear** (also in normal mode). Every card has a **Title** and a **Design** (*Card*, *Tinted*, *Plain*); the rest depends on the card:
+**More in the edit bar:**
+
+- **Layouts** replaces the board with a ready-made one: *Standard*, *Daily focus*, *Sales*, *Analytics* or *Minimal*. A message with **Undo** appears for a few seconds, so you can go back.
+- **Packed / Free placement** switches how cards sit. *Packed* (the default) pulls cards upwards so there are no gaps. *Free placement* leaves a card exactly where you drop it, gaps included; a card that would land on another pushes it down.
+- **Reset** brings back the standard cards (with Undo).
+- While you edit, the grid shows dots where cards snap, and a blue frame shows where the card you drag will land.
+
+**On every card in edit mode:** point at it (or tab to it) to show **Duplicate**, **Remove** and the **gear** at the top right, next to the grip. **Remove** shows a message with **Undo**. With the keyboard: focus the grip, then the arrow keys move the card by one cell and **Shift** + arrow keys resize it.
+
+**Settings and filters of a card:** point at a card and click its **gear** (also in normal mode). The settings open in a panel with three sections, and every change shows on the card at once:
+
+- **Display:** the **Title**, the **View** or **Chart** as tiles with a small picture, the **Design** (*Card*, *Tinted*, *Plain*) and what the card shows (tiles, lines, numbers).
+- **Data:** the filters, such as account, period, how many items.
+- **Size & style:** a size (*Small 3×6*, *Medium 4×8*, *Wide 8×8*, *Full 12×8*, *Tall 4×12*), an **accent colour** (a coloured top edge and title), **Padding** *Normal* or *Compact*, and **Hide the card header**.
+
+**Reset** in the panel puts this card back to the settings it started with (with Undo). What the sections hold depends on the card:
 
 | Card | Settings |
 | --- | --- |
@@ -43,8 +58,20 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 | Capture | Which tiles show (for example only *Note* and *E-mail*), tiles, list or small buttons, the drop area on or off |
 | Ask | A question that is already in the box when Home opens (for example *What is open at Acme Retail?*), suggested questions on or off, and your own suggested questions, one per line |
 | Accounts | Bubbles, list or grid; health filter |
-| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View:** a clean list; *grouped* by account (or by stage for opportunities) with a small header and count per group; *bars* per account (Overdue, Due soon) or the amount per stage (Opportunities); a *donut* by stage (Opportunities) or by account (Recent notes) |
+| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View** for *Overdue* and *Due soon*: list, grouped by account, bars per account, donut by account, tiles (how late, or how far away) and a timeline with one column per day. *Recent notes*: list, grouped, donut or bars by account, columns per week, tiles by meeting type. *Opportunities*: list, grouped by stage, donut by stage, amount per stage, funnel by stage, tiles per stage, and a gauge that shows how many open opportunities were checked in the last 30 days. A click on an item opens it. |
 | Activities board | Account filter; board or list |
+| Products | Period, how many, competitors; bars, donut, list, tiles or columns |
+| Trending | Accounts, products or tags, period; the trend list with small curves and *Rising/Falling* chips as on **Statistics → Trending**, bars, tiles with curves, a plain list or a donut |
+| Notes and activities per week | Weeks, which lines; smooth lines with a soft area, plain lines, bars, stacked columns, or tiles with the totals and a small curve per line |
+| Key numbers | Which numbers: notes this week, open, overdue, due this week, open pipeline, accounts. **View:** numbers in a row, tiles, a compact list, bars, or a gauge for one number against a target you type (empty = automatic scale) |
+| Today | **View:** big numbers, a list, tiles, a **gauge** (the share of your open activities that are on time, with how many are late) or bars; dark or light |
+| Capture | Which tiles show (for example only *Note* and *E-mail*); **View:** tiles, a list, small buttons or **round icons only** (the name shows when you point at one); the drop area on or off |
+| Ask | **View:** the card with suggestions, **one line** (just the question box and a round Bubbler button) or **suggested questions only** as chips. A question that is already in the box when Home opens (for example *What is open at Acme Retail?*), suggested questions on or off, and your own suggested questions, one per line |
+| Accounts | **View:** bubbles, list, grid, **bars** (notes per account, coloured by health), a **donut** by health or **tiles** by health; health filter. The chips above the cloud also narrow the list, grid and bars |
+| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View:** a clean list; *grouped* by account (or by stage for opportunities) with a small header and count per group; *bars* per account (Overdue, Due soon) or the amount per stage (Opportunities); a *donut* by stage (Opportunities) or by account (Recent notes) |
+| Recently active (views) | **View:** list, grid, tiles (notes, last note and open activities per account) or bars of notes per account |
+| Activities board | Account filter. **View:** the board, a list, grouped by account, bars, a donut or tiles by status (Open, In progress, Done, with how many open ones are late), or bars per account |
+| Pipeline | **View:** the summary with the hottest, a **gauge**, a funnel, bars or a donut by stage, tiles per stage, or a top list of the biggest opportunities. **Opportunities shown:** 3, 5, 10, 20 or all open ones (for the hottest and the top list). **Target amount:** type an amount and the gauge shows your open pipeline against it; without a target it shows how many open opportunities were checked recently |
 | Products | Period, how many, competitors; bars, donut or list |
 | Trending | Accounts, products or tags, period; the trend list with small curves and *Rising/Falling* chips as on **Statistics → Trending**, or bars |
 | Notes and activities per week | Weeks, which lines; smooth lines with a soft area, plain lines, or bars |
@@ -56,7 +83,7 @@ Charts draw themselves in when the card appears or its data changes (bars grow, 
 
 ![The Add card gallery with a small picture of every card type](../assets/screenshots/home-gallery.png)
 
-A card with a filter shows it in a small label at its bottom right, so a filtered list is never mistaken for everything. **Duplicate** copies a card with its settings, **Remove** takes it off the board. The dashboard is saved in this window (browser or Mac app) and kept across restarts; the layout you had before this version is taken over.
+A card with a filter shows it in a small label at its bottom right, so a filtered list is never mistaken for everything. **Duplicate** copies a card with its settings, **Remove** takes it off the board (**Undo** brings it back). The dashboard, including *Free placement*, is saved in this window (browser or Mac app) and kept across restarts; the layout you had before this version is taken over.
 
 **Capture something in one click:**
 
@@ -119,6 +146,8 @@ The list keys only work while the list has the focus (click a card or `Tab` into
 | **Light** | The classic light look. |
 | **Dark** | A dark palette across the whole app. |
 | **System** | The default on first start: follows your operating system and switches when it does. Once you flip the button or pick Light or Dark, that choice is remembered. |
+
+Dark mode is built for reading: pages sit on a soft charcoal, cards and panels are a step lighter with visible borders, and the colour tints of tiles, chips and badges turn into muted deep colours with light text. Text meets the usual contrast guidelines (4.5 to 1 for body text), so it stays readable in a dim room and on a bright screen alike.
 
 Change it with the sun/moon button in the dock (flips between light and dark) or in **Settings → Appearance**, which shows a preview and also offers **System**.
 

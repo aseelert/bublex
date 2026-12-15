@@ -3,6 +3,15 @@ import {
   ShoppingBag, Truck, Leaf, LucideIcon
 } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
+import { resolveIcon } from './iconName';
+
+/** Relative luminance 0 (black) .. 1 (white) of a #rrggbb colour; 0 for anything else. */
+function luminance(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 0;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
 export interface AccountBrandStyle {
   bg: string;  // Tailwind class for background (e.g., "bg-[#00634B]/20")
@@ -36,26 +45,25 @@ const brandMappings = [
 ];
 
 export function getAccountBrand(account: Account): AccountBrandStyle {
-  // First, check if account has custom icon_name and color from database
-  if (account.icon_name && account.color) {
-    const IconComponent = LucideIcons[account.icon_name as keyof typeof LucideIcons] as LucideIcon;
-    if (IconComponent) {
-      // Use custom icon and colors from database
-      const bgHexColor = account.color.startsWith('#') ? account.color : `#${account.color}`;
-      // Use icon_color if available, otherwise use background color for icon
-      const iconHexColor = account.icon_color 
-        ? (account.icon_color.startsWith('#') ? account.icon_color : `#${account.icon_color}`)
-        : bgHexColor;
-      return {
-        bg: `bg-[${bgHexColor}]/20`,
-        text: `text-[${iconHexColor}]`,
-        Icon: IconComponent,
-        bgColor: bgHexColor,
-        iconColor: iconHexColor,
-      };
-    }
+  // The icon and colours set for the account (Settings, account page, AI or MCP) win. Icon names come in many
+  // forms ("shopping-cart", "zap"); resolveIcon finds the lucide icon for each. Colour alone or icon alone works too.
+  if (account.icon_name || account.color) {
+    const IconComponent = resolveIcon<LucideIcon>(LucideIcons as unknown as Record<string, unknown>, account.icon_name) ?? Building2;
+    const hex = (c?: string | null) => (c ? (c.startsWith('#') ? c : `#${c}`) : undefined);
+    const bgHexColor = hex(account.color) ?? '#4F46E5';
+    // Avatars draw the icon on a light tint of the background colour: an almost white icon colour would vanish
+    // there, so the icon then takes the company colour itself.
+    const wanted = hex(account.icon_color);
+    const iconHexColor = wanted && luminance(wanted) < 0.8 ? wanted : bgHexColor;
+    return {
+      bg: `bg-[${bgHexColor}]/20`,
+      text: `text-[${iconHexColor}]`,
+      Icon: IconComponent,
+      bgColor: bgHexColor,
+      iconColor: iconHexColor,
+    };
   }
-  
+
   // Fall back to hardcoded logic based on account name
   const name = account.name.toUpperCase();
   const found = brandMappings.find((entry) => entry.match.test(name));

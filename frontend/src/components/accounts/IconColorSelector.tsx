@@ -2,14 +2,22 @@ import { useState, useMemo, useEffect } from 'react';
 import { Search, X } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { toIconName } from '../../utils/account/iconName';
 
 // Common icons used in the app (from accountBrand.ts)
+// Industries first: the icons a customer account most likely needs (shown before all others)
 const COMMON_ICONS = [
-  'Building2', 'Rocket', 'Shield', 'Target', 'Plane', 'Cpu', 'Cog', 'Ship', 
-  'Zap', 'Signal', 'ShoppingBag', 'Truck', 'Leaf', 'Car', 'Tv', 'TestTube', 
-  'Wrench', 'Glasses', 'Briefcase', 'Users', 'UserCog', 'Star', 'Database',
-  'FileText', 'Monitor', 'Image', 'MessageSquare', 'Plus', 'Edit', 'Trash2'
-];
+  'Building2', 'Building', 'Factory', 'Warehouse', 'Landmark', 'Banknote', 'PiggyBank', 'CreditCard', 'Coins', 'Wallet',
+  'Shield', 'ShieldCheck', 'Umbrella', 'Scale', 'Gavel', 'Briefcase', 'Store', 'ShoppingCart', 'ShoppingBag', 'ShoppingBasket',
+  'Shirt', 'Gem', 'Utensils', 'Coffee', 'Wine', 'Beer', 'Pizza', 'Apple', 'Wheat', 'Tractor',
+  'Car', 'Truck', 'Bus', 'TrainFront', 'Plane', 'Ship', 'Anchor', 'Bike', 'Fuel', 'Package',
+  'Zap', 'Battery', 'Sun', 'Wind', 'Flame', 'Droplets', 'Leaf', 'Trees', 'Recycle', 'Mountain',
+  'Cpu', 'Server', 'Database', 'Cloud', 'Monitor', 'Smartphone', 'Wifi', 'Signal', 'RadioTower', 'Satellite',
+  'Tv', 'Radio', 'Film', 'Music', 'Newspaper', 'BookOpen', 'GraduationCap', 'School', 'Library', 'Microscope',
+  'Hospital', 'Stethoscope', 'HeartPulse', 'Pill', 'Syringe', 'TestTube', 'Dna', 'FlaskConical', 'Cross', 'Activity',
+  'Wrench', 'Hammer', 'Cog', 'HardHat', 'Construction', 'Drill', 'Rocket', 'Target', 'Globe', 'MapPin',
+  'Hotel', 'Plane', 'Gamepad2', 'Trophy', 'Dumbbell', 'Glasses', 'Camera', 'Palette', 'Users', 'Star',
+].filter((v, i, a) => a.indexOf(v) === i);
 
 // All icon names of lucide-react (base names, "ZapIcon" -> "Zap"); non-icon exports are skipped.
 // This module is lazy-loaded (see IconColorSelectorLazy), so the whole icon set stays out of the main bundle.
@@ -55,12 +63,12 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
   const [colorInput, setColorInput] = useState(color || '#00634B');
   const [iconColorInput, setIconColorInput] = useState(iconColor || '#FFFFFF');
   // Local state for immediate preview update
-  const [localIconName, setLocalIconName] = useState(iconName || '');
+  const [localIconName, setLocalIconName] = useState(toIconName(iconName));
 
   // Sync localIconName with iconName prop when it changes (from parent)
   useEffect(() => {
-    if (iconName !== undefined && iconName !== localIconName) {
-      setLocalIconName(iconName);
+    if (iconName !== undefined && toIconName(iconName) !== localIconName) {
+      setLocalIconName(toIconName(iconName));
     }
   }, [iconName, localIconName]);
 
@@ -417,7 +425,7 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
           </button>
 
           {showIconPicker && (
-            <div className="absolute z-50 w-full mt-1 bg-surface border border-apple-gray-200 rounded-lg shadow-lg max-h-64 overflow-hidden flex flex-col">
+            <div className="absolute z-50 mt-1 bg-surface border border-apple-gray-200 rounded-xl shadow-lg overflow-hidden flex flex-col" style={{ width: 'min(560px, calc(100vw - 48px))', maxHeight: 'min(460px, 70vh)' }}>
               {/* Search */}
               <div className="p-2 border-b border-apple-gray-200">
                 <div className="relative">
@@ -451,8 +459,8 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-6 gap-2">
-                      {filteredIcons.slice(0, 150).map((iconNameItem) => {
+                    <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))' }}>
+                      {filteredIcons.slice(0, 400).map((iconNameItem) => {
                         // Try to get the icon - try base name first, then with "Icon" suffix
                         let Icon: any = null;
                         
@@ -488,14 +496,14 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
                             }`}
                             title={iconNameItem}
                           >
-                            <Icon className={`w-5 h-5 ${isSelected ? 'text-apple-blue-600' : 'text-apple-gray-700'}`} />
+                            <Icon className={`w-6 h-6 ${isSelected ? 'text-apple-blue-600' : 'text-apple-gray-700'}`} />
                           </button>
                         );
                       })}
                     </div>
-                    {filteredIcons.length > 150 && (
+                    {filteredIcons.length > 400 && (
                       <div className="text-xs text-apple-gray-500 text-center py-2">
-                        Showing first 150 of {filteredIcons.length} results. {iconSearch.trim() && 'Refine your search to see more.'}
+                        Showing the first 400 of {filteredIcons.length}. {iconSearch.trim() && 'Refine your search to see more.'}
                       </div>
                     )}
                     {iconSearch.trim() && (

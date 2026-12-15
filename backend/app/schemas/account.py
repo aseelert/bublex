@@ -2,7 +2,9 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.services.account_look import normalize_hex, normalize_icon_name
 
 from app.schemas.person import Person
 from app.schemas.customer import Customer
@@ -21,6 +23,16 @@ class AccountBase(BaseModel):
     icon_name: Optional[str] = Field(None, max_length=50)  # Icon name from lucide-react
     color: Optional[str] = Field(None, max_length=7)  # Background hex color code
     icon_color: Optional[str] = Field(None, max_length=7)  # Icon hex color code
+
+    @field_validator("icon_name", mode="before", check_fields=False)
+    @classmethod
+    def _icon(cls, v):
+        return normalize_icon_name(v)
+
+    @field_validator("color", "icon_color", mode="before", check_fields=False)
+    @classmethod
+    def _hex(cls, v, info):
+        return normalize_hex(v, info.field_name)
     is_personal: bool = False  # private space: left out of cross-account views unless include_private
 
 
@@ -47,6 +59,16 @@ class AccountUpdate(BaseModel):
     icon_name: Optional[str] = Field(None, max_length=50)  # Icon name from lucide-react
     color: Optional[str] = Field(None, max_length=7)  # Background hex color code
     icon_color: Optional[str] = Field(None, max_length=7)  # Icon hex color code
+
+    @field_validator("icon_name", mode="before", check_fields=False)
+    @classmethod
+    def _icon(cls, v):
+        return normalize_icon_name(v)
+
+    @field_validator("color", "icon_color", mode="before", check_fields=False)
+    @classmethod
+    def _hex(cls, v, info):
+        return normalize_hex(v, info.field_name)
     is_personal: Optional[bool] = None
     assigned_person_ids: Optional[List[int]] = None
     assigned_customer_ids: Optional[List[int]] = None
