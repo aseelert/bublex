@@ -9,7 +9,7 @@ import { STAGE_ORDER } from '../opportunity/hottest';
 
 /** "Opportunities shown": a number as text, or "all". Anything else falls back to `fallback`. */
 export function shownCount(v: unknown, fallback: number): number {
-  if (v === 'all') return Number.POSITIVE_INFINITY;
+  if (v === 'all' || v === 'auto') return Number.POSITIVE_INFINITY;
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
 }

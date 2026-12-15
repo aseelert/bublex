@@ -30,7 +30,8 @@ export interface WidgetCtx {
 }
 
 const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
-const num = (v: unknown, d: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
+// "auto" (Fit the card): render enough rows to fill any card; the list scrolls inside if there are more
+const num = (v: unknown, d: number) => { if (v === 'auto') return 60; const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
 const titleOf = (card: Card) => str(card.settings.title) || metaOf(card.type).label;
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const isOpen = (i: ActionItem) => i.status !== 'completed' && i.status !== 'cancelled' && !i.is_archived;

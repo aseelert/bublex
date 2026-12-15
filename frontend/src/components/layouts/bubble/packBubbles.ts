@@ -14,8 +14,9 @@ export function packBubbles(items: Array<{ id: number; value: number; anchor?: n
   if (items.length === 0) return [];
   const sorted = [...items].sort((a, b) => b.value - a.value);
   const maxV = sorted[0].value || 1;
-  const rMax = Math.min(height / 2 - 4, 80);
-  const rMin = 20;
+  // bubbles grow with the box: a bigger card gets bigger bubbles (not just more empty space)
+  const rMax = Math.min(height / 2 - 4, Math.max(80, Math.sqrt(width * height) / 6.5));
+  const rMin = Math.max(20, rMax / 4.5);
   const placed: PackedBubble[] = [];
   const cx = width / 2, cy = height / 2;
   const step = 4;

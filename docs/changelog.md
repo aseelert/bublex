@@ -28,6 +28,8 @@ Changes since release **v2.3.0** (2026-12-11, the commit tagged `v2.3.0`).
 
 ### Changed
 
+- **Home cards fill their size.** Card content now stretches to the card: lists show as many rows as fit (new item count **Fit the card**, the default; boards saved before use it once), numbers, capture tiles, the donut, gauge and funnel grow with the card, the activities board columns take the full height, and the account bubbles use the card's height and get bigger in bigger cards. Frontend only.
+
 - **Goals page uses the full width.** On wide windows *To review* is a side column on the right (it stays in view while you scroll), the status strip spans the page in even parts, goal cards form a wider responsive grid and show more of the goal text (up to nine lines) and their sources on two lines, so you can read a goal without opening it. Frontend only.
 
 - **Bigger icon palette.** The icon picker for accounts is wider and taller, shows 400 icons at a time with industry icons first (banking, insurance, retail, energy, transport, health, telecom, media, industry).

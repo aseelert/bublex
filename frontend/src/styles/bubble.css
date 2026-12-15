@@ -1114,3 +1114,30 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
 .bx-home-board .bx-today .bx-today-nums.is-list small{font-size:14px;margin:0;text-align:left}
 /* cards without the standard header (Trending as in Statistics): keep the title clear of the grip in edit mode */
 .dash-grid.is-editing .dash-si .si-card-h{padding-left:30px}
+
+/* Content fills the card (15.12.2026): every card body stretches, lists take the free height and scroll
+   inside, charts, bubbles and numbers grow with the card. */
+.dash-body > .bx-card > :last-child:not(.bx-card-h),
+.dash-body > section > :last-child:not(.bx-card-h){flex:1 1 auto;min-height:0}
+.dash-body .dl-list,.dash-body .dl-groups,.dash-body .bx-list,.dash-body .bx-hot,.dash-body .dc-bars{flex:1 1 auto;min-height:0;overflow:auto}
+.dash-body .bx-today-nums{flex:1 1 auto;align-items:center;align-content:center}
+.dash-body .bx-today-nums b,.dash-body .bx-today .bx-num{font-size:clamp(34px,min(14cqh,9cqw),88px)}
+.dash-body .bx-capture{flex:1 1 auto;grid-auto-rows:minmax(84px,1fr);align-content:stretch}
+.dash-body .bx-capture > button{height:100%}
+.dash-body .bx-cols{flex:1 1 auto;min-height:0;align-items:stretch}
+.dash-body .bx-cols > *{min-height:0;overflow:auto}
+.dash-body .bx-askcard{justify-content:space-between}
+.dash-body .bx-askcard > :not(.bx-card-h){flex:0 0 auto}
+.dash-body .dc-donut{flex:1 1 auto;align-content:center}
+.dash-body .dc-donut svg{max-height:max(120px,calc(100cqh - 80px))}
+.dash-body .dc-gauge{flex:1 1 auto;justify-content:center}
+.dash-body .dc-tiles{flex:1 1 auto;grid-auto-rows:minmax(84px,1fr)}
+.dash-body .dc-funnel{flex:1 1 auto;justify-content:center}
+.dash-body .dc-funnel button{height:clamp(26px,calc((100cqh - 120px) / 7),48px)}
+.dash-body .dc-cols{flex:1 1 auto}
+/* one container for both rule sets (dcard and dbody were defined by two changes) */
+.dash-cell > .dash-body{container-type:size;container-name:dcard dbody}
+.dash-body .bx-capture > button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.5cqh,14px)}
+.dash-body .bx-capture > button > span{width:clamp(40px,min(12cqh,9cqw),72px);height:clamp(40px,min(12cqh,9cqw),72px)}
+.dash-body .bx-capture > button > span svg{width:45%;height:45%}
+.dash-body .dc-donut{grid-template-columns:minmax(120px,min(48cqw,calc(100cqh - 80px))) minmax(0,1fr)}

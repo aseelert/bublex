@@ -34,7 +34,7 @@ const PERIOD = { key: 'period', label: 'Period', kind: 'select' as const, option
 ] };
 const ACCOUNT = { key: 'account', label: 'Account', kind: 'account' as const };
 const LIMIT = { key: 'limit', label: 'Show', kind: 'select' as const, options: [
-  { value: '5', label: '5 items' }, { value: '10', label: '10 items' }, { value: '20', label: '20 items' },
+  { value: 'auto', label: 'Fit the card' }, { value: '5', label: '5 items' }, { value: '10', label: '10 items' }, { value: '20', label: '20 items' },
 ] };
 const VIEW = (opts: [string, string][]) => ({ key: 'view', label: 'View', kind: 'select' as const, options: opts.map(([value, label]) => ({ value, label })) });
 const DESIGN = { key: 'design', label: 'Design', kind: 'select' as const, options: [
@@ -64,36 +64,36 @@ export const CARDS: CardMeta[] = [
     fields: [VIEW([['bubbles', 'Bubbles'], ['list', 'List'], ['grid', 'Grid'], ['bars', 'Bars: notes per account'], ['donut', 'Donut by health'], ['tiles', 'Tiles by health']]), { key: 'health', label: 'Health', kind: 'select', options: [
       { value: 'all', label: 'All' }, { value: 'risk', label: 'At risk' }, { value: 'watch', label: 'Watch' }, { value: 'good', label: 'Good' }, { value: 'snoozed', label: 'Snoozed' }] }, DESIGN] },
   { type: 'recent', label: 'Recently active', hint: 'Accounts with the newest notes', group: 'Accounts', size: { w: 4, h: 9 }, min: { w: 2, h: 3 },
-    defaults: { limit: '5', view: 'list', design: 'card' }, fields: [LIMIT, VIEW([['list', 'List'], ['grid', 'Grid'], ['tiles', 'Tiles'], ['bars', 'Bars: notes per account']]), DESIGN] },
+    defaults: { limit: 'auto', view: 'list', design: 'card' }, fields: [LIMIT, VIEW([['list', 'List'], ['grid', 'Grid'], ['tiles', 'Tiles'], ['bars', 'Bars: notes per account']]), DESIGN] },
   { type: 'activities', label: 'Activities board', hint: 'Open, in progress and done; drag to change the status', group: 'Activities', size: { w: 8, h: 8 }, min: { w: 3, h: 4 },
     defaults: { account: '', view: 'board', design: 'card' }, fields: [ACCOUNT, VIEW([['board', 'Board'], ['list', 'List'], ['grouped', 'Grouped by account'], ['bars', 'Bars by status'], ['donut', 'Donut by status'], ['tiles', 'Tiles by status'], ['accounts', 'Bars per account']]), DESIGN] },
   { type: 'overdue', label: 'Overdue activities', hint: 'What is late, oldest first', group: 'Activities', size: { w: 4, h: 6 }, min: { w: 2, h: 3 },
-    defaults: { account: '', limit: '10', view: 'list', design: 'card' }, fields: [ACCOUNT, LIMIT, VIEW([['list', 'List'], ['grouped', 'Grouped by account'], ['bars', 'Bars per account'], ['donut', 'Donut by account'], ['tiles', 'Tiles by how late'], ['timeline', 'Timeline (day strip)']]), DESIGN] },
+    defaults: { account: '', limit: 'auto', view: 'list', design: 'card' }, fields: [ACCOUNT, LIMIT, VIEW([['list', 'List'], ['grouped', 'Grouped by account'], ['bars', 'Bars per account'], ['donut', 'Donut by account'], ['tiles', 'Tiles by how late'], ['timeline', 'Timeline (day strip)']]), DESIGN] },
   { type: 'upcoming', label: 'Due soon', hint: 'Activities due in the next days', group: 'Activities', size: { w: 4, h: 6 }, min: { w: 2, h: 3 },
-    defaults: { account: '', days: '7', limit: '10', view: 'list', design: 'card' },
+    defaults: { account: '', days: '7', limit: 'auto', view: 'list', design: 'card' },
     fields: [ACCOUNT, { key: 'days', label: 'Due within', kind: 'select', options: [{ value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '30', label: '30 days' }] }, LIMIT,
       VIEW([['list', 'List'], ['grouped', 'Grouped by account'], ['bars', 'Bars per account'], ['donut', 'Donut by account'], ['tiles', 'Tiles by due date'], ['timeline', 'Timeline (day strip)']]), DESIGN] },
   { type: 'recentNotes', label: 'Recent notes', hint: 'The newest notes, filtered by account and meeting type', group: 'Notes', size: { w: 4, h: 7 }, min: { w: 2, h: 3 },
-    defaults: { account: '', meeting: 'all', limit: '10', view: 'list', design: 'card' },
+    defaults: { account: '', meeting: 'all', limit: 'auto', view: 'list', design: 'card' },
     fields: [ACCOUNT, { key: 'meeting', label: 'Meeting type', kind: 'select', options: [
       { value: 'all', label: 'All' }, { value: 'onsite', label: 'On-site' }, { value: 'customer', label: 'Customer call' },
       { value: 'partner', label: 'Partner' }, { value: 'internal', label: 'Internal' }] }, LIMIT,
       VIEW([['list', 'List'], ['grouped', 'Grouped by account'], ['donut', 'Donut by account'], ['bars', 'Bars per account'], ['columns', 'Columns per week'], ['tiles', 'Tiles by meeting type']]), DESIGN] },
   { type: 'pipeline', label: 'Pipeline', hint: 'Open opportunities by stage and the hottest ones', group: 'Sales', size: { w: 4, h: 8 }, min: { w: 2, h: 4 },
-    defaults: { view: 'summary', count: '3', target: '', hot: true, design: 'card' },
+    defaults: { view: 'summary', count: 'auto', target: '', hot: true, design: 'card' },
     fields: [VIEW([['summary', 'Summary with the hottest'], ['gauge', 'Gauge: against target or checked'], ['funnel', 'Funnel by stage'], ['bars', 'Bars: amount per stage'],
         ['donut', 'Donut by stage'], ['top', 'Top list: biggest opportunities'], ['tiles', 'Tiles per stage']]),
       { key: 'count', label: 'Opportunities shown', kind: 'select', options: [
-        { value: '3', label: '3 opportunities' }, { value: '5', label: '5 opportunities' }, { value: '10', label: '10 opportunities' },
+        { value: 'auto', label: 'Fit the card' }, { value: '3', label: '3 opportunities' }, { value: '5', label: '5 opportunities' }, { value: '10', label: '10 opportunities' },
         { value: '20', label: '20 opportunities' }, { value: 'all', label: 'All open opportunities' }] },
       { key: 'target', label: 'Target amount for the gauge (optional)', kind: 'text', placeholder: 'e.g. 500000' },
       { key: 'hot', label: 'Show the hottest (summary)', kind: 'toggle' }, DESIGN] },
   { type: 'opportunities', label: 'Opportunities', hint: 'Open opportunities as a list, by amount or by last check', group: 'Sales', size: { w: 4, h: 7 }, min: { w: 2, h: 3 },
-    defaults: { account: '', sort: 'amount', limit: '10', view: 'list', design: 'card' },
+    defaults: { account: '', sort: 'amount', limit: 'auto', view: 'list', design: 'card' },
     fields: [ACCOUNT, VIEW([['list', 'List'], ['grouped', 'Grouped by stage'], ['donut', 'Donut by stage'], ['bars', 'Amount per stage'], ['funnel', 'Funnel by stage'], ['tiles', 'Tiles per stage'], ['gauge', 'Gauge: checked lately']]),
       { key: 'sort', label: 'Sort by', kind: 'select', options: [{ value: 'amount', label: 'Amount' }, { value: 'stale', label: 'Not checked longest' }, { value: 'stage', label: 'Stage' }] }, LIMIT, DESIGN] },
   { type: 'products', label: 'Products', hint: 'Which products your notes mention most', group: 'Analytics', size: { w: 4, h: 7 }, min: { w: 2, h: 3 },
-    defaults: { period: '90', limit: '10', view: 'bars', competitors: true, design: 'card' },
+    defaults: { period: '90', limit: 'auto', view: 'bars', competitors: true, design: 'card' },
     fields: [PERIOD, LIMIT, VIEW([['bars', 'Bars'], ['donut', 'Donut'], ['list', 'List'], ['tiles', 'Tiles'], ['columns', 'Columns']]), { key: 'competitors', label: 'Include competitors', kind: 'toggle' }, DESIGN] },
   { type: 'notesChart', label: 'Notes and activities per week', hint: 'A small chart of the last weeks', group: 'Analytics', size: { w: 6, h: 6 }, min: { w: 3, h: 4 },
     defaults: { weeks: '12', series: ['notes', 'created', 'completed'], chart: 'area', design: 'card' },
@@ -128,7 +128,7 @@ export interface Card {
   settings: Record<string, unknown>;
 }
 /** `free`: cards stay where you drop them (gaps allowed); otherwise the grid packs them upwards. */
-export interface Dashboard { version: 2; cards: Card[]; free?: boolean }
+export interface Dashboard { version: 2; cards: Card[]; free?: boolean; /** set once old item counts were turned into "Fit the card" */ fit?: boolean }
 
 export const COLS = 12;
 
@@ -154,7 +154,7 @@ const int = (v: unknown, lo: number, hi: number, fallback: number) => {
  */
 export function normalizeDashboard(saved: unknown): Dashboard {
   if (Array.isArray(saved)) return fromV1(saved);
-  const raw = saved as { version?: unknown; cards?: unknown; free?: unknown } | null;
+  const raw = saved as { version?: unknown; cards?: unknown; free?: unknown; fit?: unknown } | null;
   if (!raw || !Array.isArray(raw.cards)) return defaultDashboard();
   const seen = new Set<string>();
   const cards: Card[] = [];
@@ -168,10 +168,16 @@ export function normalizeDashboard(saved: unknown): Dashboard {
     cards.push({
       i, type: meta.type,
       x: int(c.x, 0, COLS - w, 0), y: int(c.y, 0, 10_000, 0), w, h: int(c.h, meta.min.h, 60, meta.size.h),
-      settings: { ...meta.defaults, ...((c.settings && typeof c.settings === 'object') ? c.settings as Record<string, unknown> : {}) },
+      settings: fitLimit({ ...meta.defaults, ...((c.settings && typeof c.settings === 'object') ? c.settings as Record<string, unknown> : {}) }, raw.fit !== true),
     });
   }
-  return raw.free === true ? { version: 2, cards, free: true } : { version: 2, cards };
+  return raw.free === true ? { version: 2, cards, free: true, fit: true } : { version: 2, cards, fit: true };
+}
+
+/** Boards saved before "Fit the card" existed: the old default counts (5 / 10) become "auto" once. */
+function fitLimit(settings: Record<string, unknown>, migrate: boolean): Record<string, unknown> {
+  if (migrate && (settings.limit === '5' || settings.limit === '10')) return { ...settings, limit: 'auto' };
+  return settings;
 }
 
 const V1_COLS: Record<string, number> = { compact: 3, small: 4, medium: 6, wide: 8, full: 12 };

@@ -135,14 +135,20 @@ export default function BubbleHome() {
   const assistantOn = flags('agent_chat');
   const [cloud, setCloud] = useState<HTMLDivElement | null>(null);
   const [cloudW, setCloudW] = useState(0);
+  const [cloudFitH, setCloudFitH] = useState(0);
 
-  // the bubble cloud fills the width of its card
+  // the bubble cloud fills its card: the width, and the height left below the chips
   useEffect(() => {
     if (!cloud) return;
-    const measure = () => setCloudW(Math.floor(cloud.clientWidth));
+    const body = cloud.closest('.dash-body') as HTMLElement | null;
+    const measure = () => {
+      setCloudW(Math.floor(cloud.clientWidth));
+      if (body) setCloudFitH(Math.max(0, Math.floor(body.getBoundingClientRect().bottom - cloud.getBoundingClientRect().top - 18)));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(cloud);
+    if (body) ro.observe(body);
     return () => ro.disconnect();
   }, [cloud]);
 
@@ -219,15 +225,15 @@ export default function BubbleHome() {
     const all = [...top, ...flagged].slice(0, 28);
     // loosely sorted: at risk on the left, then watch, good, and snoozed or no data on the right
     const ANCHOR: Record<string, number> = { risk: 0.3, watch: 0.42, good: 0.56, snoozed: 0.72, no_data: 0.72 };
-    return cloudW > 0 ? packBubbles(all.map((a) => ({ id: a.id, value: a.notes_count ?? 1, anchor: ANCHOR[health[String(a.id)]?.level ?? 'no_data'] ?? 0.62 })), cloudW, all.length > 18 ? 400 : 300, 14) : [];
+    return cloudW > 0 ? packBubbles(all.map((a) => ({ id: a.id, value: a.notes_count ?? 1, anchor: ANCHOR[health[String(a.id)]?.level ?? 'no_data'] ?? 0.62 })), cloudW, Math.max(cloudFitH, all.length > 18 ? 320 : 220), 14) : [];
     // (the cloud's height follows: see cloudH)
-  }, [shownAccounts, cloudW, health]);
+  }, [shownAccounts, cloudW, cloudFitH, health]);
 
   // Bubbles you moved by hand stay where you put them (saved per window: x as a share of the width, y in px)
   const [bubblePos, setBubblePos] = useState<Record<string, [number, number]>>(() => getJSON('homeBubblePos', {}) ?? {});
   const [bubDrag, setBubDrag] = useState<{ id: number; x: number; y: number } | null>(null);
   const drag = useRef<{ id: number; sx: number; sy: number; bx: number; by: number; moved: boolean } | null>(null);
-  const packedH = Math.max(300, ...bubbles.map((b) => b.y + b.r + 4));
+  const packedH = Math.max(cloudFitH, 220, ...bubbles.map((b) => b.y + b.r + 4));
   const cloudH = Math.max(packedH, ...bubbles.map((b) => (bubblePos[String(b.id)] ? bubblePos[String(b.id)][1] + b.r + 4 : 0)));
   const placed: PackedBubble[] = useMemo(() => bubbles.map((b) => {
     if (bubDrag?.id === b.id) return { ...b, x: bubDrag.x, y: bubDrag.y };
@@ -540,7 +546,7 @@ export default function BubbleHome() {
           
       );
       case 'recent': {
-        const rows = recentAll.slice(0, Number(set.limit) || 5);
+        const rows = recentAll.slice(0, set.limit === 'auto' ? 40 : Number(set.limit) || 5);
         const open = (a: Account) => navigate(`/?account=${a.id}`);
         return (
           <section className="bx-card bx-side is-link" {...cardLink('/', 'Open accounts')}>
