@@ -33,6 +33,7 @@ import BubbleMark from './BubbleMark';
 import FirstRunChecklist from './FirstRunChecklist';
 import HomeActivityBoard from './HomeActivityBoard';
 import { AccountsChart, ActivityStatusChart, PipelineBody, RecentChart, TodayChart } from '../../home/builtinViews';
+import { shortMoney } from '../../../utils/home/cardViews';
 import { onTimeShare, parseTarget, shownCount, statusCounts } from '../../../utils/home/builtinCardViews';
 import { AccountPickDialog, CaptureDialog, TeamsTranscriptDialog } from './BubbleCapture';
 import { stashNewNoteDraft } from '../../../utils/newNoteDraft';
@@ -62,10 +63,7 @@ const greeting = () => {
 
 const fmtDue = (d?: string) => formatDueShort(d);
 const isOverdue = (a: ActionItem) => !!a.due_date && a.status !== 'completed' && a.status !== 'cancelled' && new Date(`${a.due_date}T23:59:59`) < new Date();
-const money = (v: number, cur: string) => {
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, notation: 'compact', maximumFractionDigits: 2 }).format(v); }
-  catch { return `${Math.round(v / 1000)}k ${cur}`; }
-};
+const money = (v: number, cur: string) => shortMoney(v, cur);
 
 /**
  * Home board of the Bubble layout (/home): the day at a glance. Today's counts

@@ -14,6 +14,7 @@ import type { Opportunity } from '../../services/api/opportunities.api';
 import { HEALTH_LABEL, type AccountHealth } from '../../utils/account/accountHealth';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { formatDueShort } from '../../utils/date';
+import { shortMoney } from '../../utils/home/cardViews';
 
 const notesCache = new Map<number, Note[]>();
 
@@ -63,7 +64,6 @@ export default function AccountPeek(p: AccountPeekProps) {
   const level = health?.level ?? 'no_data';
 
   const go = p.go;
-  const money = (v: number) => (v >= 1000 ? `${Math.round(v / 1000).toLocaleString()}k` : v.toLocaleString());
   const topOpps = [...openOpps].sort((x, y) => (Number(y.amount) || 0) - (Number(x.amount) || 0)).slice(0, 2);
 
   // Order by what you act on first: who and how healthy, the numbers, what is due, the latest notes,
@@ -85,6 +85,7 @@ export default function AccountPeek(p: AccountPeekProps) {
         <span className="bx-peek-health" title={health?.reasons.join(' · ') || undefined}>{HEALTH_LABEL[level]}{health?.score != null ? ` · ${health.score}` : ''}</span>
       </header>
 
+      <div className="bx-peek-body">
       <div className="bx-peek-nums">
         <button type="button" onClick={p.onOpen} title="Open the notes"><span>Notes</span><b>{account.notes_count ?? 0}</b></button>
         <button type="button" onClick={() => go(`/activity?account=${account.id}`)} title="Open activities of this account"><span>Open</span><b>{open.length}</b></button>
@@ -115,10 +116,10 @@ export default function AccountPeek(p: AccountPeekProps) {
 
       {topOpps.length > 0 && (
         <div className="bx-peek-opps">
-          <p className="bx-peek-lbl">Open opportunities{amount > 0 ? ` · ${money(amount)} ${currency}` : ''}</p>
+          <p className="bx-peek-lbl">Open opportunities{amount > 0 ? ` · ${shortMoney(amount, currency)}` : ''}</p>
           {topOpps.map((o) => (
             <button key={o.id} type="button" onClick={() => go(`/accounts/${account.id}`)} title="Open on the account page">
-              <Target aria-hidden="true" /><span>{o.title}</span>{Number(o.amount) > 0 && <small>{money(Number(o.amount))} {o.currency ?? ''}</small>}
+              <Target aria-hidden="true" /><span>{o.title}</span>{Number(o.amount) > 0 && <small>{shortMoney(Number(o.amount), o.currency)}</small>}
             </button>
           ))}
         </div>
@@ -130,6 +131,7 @@ export default function AccountPeek(p: AccountPeekProps) {
         </div>
       )}
       {health && health.reasons.length > 0 && <p className="bx-peek-why">{health.reasons.slice(0, 2).join(' · ')}</p>}
+      </div>
 
       <footer className="bx-peek-f">
         <button type="button" className="bx-peek-pri" onClick={p.onOpen}>Open account<ArrowRight aria-hidden="true" /></button>

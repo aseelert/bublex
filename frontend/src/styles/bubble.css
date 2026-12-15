@@ -1144,3 +1144,126 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
 /* Capture: square tiles spread evenly over the card's width (no empty tracks), centred in the free height */
 .dash-body .bx-capture{grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));grid-auto-rows:auto;align-content:center;align-items:center}
 .dash-body .bx-capture > button,.dash-body .bx-capture > a{height:auto;aspect-ratio:1;width:min(100%,max(84px,calc(100cqh - 130px)));justify-self:center}
+
+/* ===== Home cards: design pass over every view and size (16.12.2026) =====
+   One block so it is easy to find: scroll hints, capture views, donut / tile / gauge sizing, narrow cards. */
+.dash-cell{--dc-sh:rgba(20,18,40,.09)}
+:root[data-mode="dark"] .dash-cell{--dc-sh:rgba(0,0,0,.4)}
+/* the card's own background colour, read where the card sets it (the dark Today card has its own --bx-card) */
+.dash-body > .bx-card,.dash-body > section{--dc-bg:var(--bx-card,#fff)}
+.dash-cell.design-tinted > .dash-body > .bx-card,.dash-cell.design-tinted > .dash-body > section{--dc-bg:color-mix(in srgb,var(--bx-acc,#4F46E5) 7%,var(--bx-card,#fff))}
+.dash-cell.design-tinted.has-accent > .dash-body > .bx-card,.dash-cell.design-tinted.has-accent > .dash-body > section{--dc-bg:color-mix(in srgb,var(--dash-acc) 9%,var(--bx-card,#fff))}
+.dash-cell.design-plain > .dash-body > .bx-card,.dash-cell.design-plain > .dash-body > section{--dc-bg:var(--bx-bg,#F7F6FB)}
+/* lists reach into the card padding without a sideways scroll bar */
+.dash-body .dl-list,.dash-body .dl-groups{margin-inline:-10px;padding-inline:10px;overflow-x:hidden}
+.dash-body .dl-groups .dl-list{margin-inline:0;padding-inline:0}
+/* a soft shadow on the edge where more rows wait (and none at the end), so a cut-off row never looks like a bug */
+.dash-body .dl-list,.dash-body .dl-groups,.dash-body .dc-bars,.dash-body .dash-acc,.dash-body .bx-hot,.dash-body .bh-atiles{
+  background:
+    linear-gradient(var(--dc-bg,var(--bx-card,#fff)) 30%,transparent) 0 0/100% 22px no-repeat local,
+    linear-gradient(transparent,var(--dc-bg,var(--bx-card,#fff)) 70%) 0 100%/100% 22px no-repeat local,
+    linear-gradient(var(--dc-sh),transparent) 0 0/100% 8px no-repeat scroll,
+    linear-gradient(transparent,var(--dc-sh)) 0 100%/100% 8px no-repeat scroll}
+.dash-body .bh-atiles,.dash-body .dash-acc,.dash-body .bx-hot{overflow:auto;min-height:0}
+/* header: a long title gets an ellipsis instead of pushing the pill down */
+.dash-cell .bx-card-h:not(.bx-card-h-wrap) h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-cell .bx-card-h .bx-count,.dash-cell .bx-card-h .bx-pill{flex:none}
+/* the stage bar of the Pipeline summary never collapses to a hairline */
+.bx-stagebar{flex:0 0 12px;min-height:12px}
+.bx-stagekey{flex:none}
+/* captions below a chart stay under it instead of growing */
+.dash-body > .bx-card > .dc-note:last-child,.dash-body > .bx-card > .dash-legend:last-child{flex:0 0 auto;margin-top:8px}
+.dash-body .dc-stack{flex:1 1 auto;height:auto;min-height:130px}
+.dash-body .dc-stack.is-tall{min-height:150px}
+.dc-stack.is-rot em{max-height:clamp(64px,22cqh,120px)}
+
+/* Capture: tiles, list, small buttons and round icons each look like their name, in every card size */
+.dash-body .bx-capture{grid-template-columns:repeat(auto-fit,minmax(min(60px,100%),1fr));grid-auto-rows:minmax(68px,150px);align-content:center;align-items:stretch;gap:10px;flex:1 1 auto;min-height:0;overflow:auto}
+.dash-body .bx-capture > button,.dash-body .bx-capture > a{height:auto;aspect-ratio:auto;width:auto;justify-self:stretch;padding:8px 6px;gap:clamp(4px,1.2cqh,10px)}
+.dash-body .bx-capture > button > span{width:clamp(34px,min(10cqh,9cqw),64px);height:clamp(34px,min(10cqh,9cqw),64px)}
+.dash-body .bx-capture.is-list{display:flex;flex-direction:column;gap:8px}
+.dash-body .bx-capture.is-list > :first-child{margin-top:auto}
+.dash-body .bx-capture.is-list > :last-child{margin-bottom:auto}
+.dash-body .bx-capture.is-list > button,.dash-body .bx-capture.is-list > a{flex:0 0 auto;height:48px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;font-size:14px}
+.dash-body .bx-capture.is-list > button > span{width:32px;height:32px;flex:none}
+.dash-body .bx-capture.is-compact{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));grid-auto-rows:40px;align-content:center;gap:8px}
+.dash-body .bx-capture.is-compact > button,.dash-body .bx-capture.is-compact > a{flex-direction:row;justify-content:flex-start;gap:8px;padding:0 10px;font-size:12.5px}
+.dash-body .bx-capture.is-compact > button > span{width:24px;height:24px;flex:none}
+.dash-body .bx-capture.is-round{--rd:clamp(48px,min(16cqh,11cqw),84px);display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;gap:clamp(10px,2cqmin,18px)}
+.dash-body .bx-capture.is-round > button,.dash-body .bx-capture.is-round > a{width:var(--rd);height:var(--rd);padding:0;aspect-ratio:1;flex:none;justify-self:auto}
+.dash-body .bx-capture.is-round > button > span{width:100%;height:100%}
+
+/* Donut: the ring stays a sensible size in a big card, the legend keeps to a readable width, both centred */
+.dash-body .dc-donut{grid-template-columns:minmax(110px,min(40cqw,calc(100cqh - 90px),240px)) minmax(0,420px);justify-content:center;column-gap:clamp(14px,3cqw,32px)}
+.dash-body .dc-donut svg{max-height:none}
+.dc-donut-num.is-long{font-size:17px}
+@container dcard (max-width:420px){
+  .dash-body .dc-donut{grid-template-columns:104px minmax(0,1fr);column-gap:12px}
+  .dc-legend small{display:none}
+  .dc-legend button,.dc-legend-fmt button{grid-template-columns:10px minmax(0,1fr) auto}
+}
+
+/* Tiles: each tile centres its content and sizes it by its own size (a tall narrow tile is not a tall narrow empty box) */
+.dash-body .dc-tiles{grid-template-columns:repeat(auto-fit,minmax(clamp(88px,20cqw,190px),1fr));grid-auto-rows:minmax(84px,1fr)}
+.dash-body .dc-tiles button{container-type:size;justify-content:center;gap:clamp(2px,2cqmin,8px);padding:clamp(8px,6cqmin,18px)}
+.dash-body .dc-tiles button > b{font-size:clamp(20px,24cqmin,64px)}
+.dash-body .dc-tiles button > span{font-size:clamp(12px,8cqmin,18px)}
+.dash-body .dc-tiles button > small{font-size:clamp(11px,6.5cqmin,14px)}
+.dash-body .dc-sparktiles{grid-auto-rows:minmax(112px,1fr)}
+.dash-body .dc-sparktiles .dc-spark{flex:1 1 auto;width:100%;height:auto;min-height:18px;max-height:72px}
+.dash-body .bh-atiles{flex:1 1 auto}
+
+/* Gauge: the value keeps its size inside the picture (it scales with the dial, not with the card) */
+.dash-body .dc-gauge-num{font-size:20px}
+.dash-body .dc-gauge{flex:0 1 auto}
+.bh-gauge .dc-gauge,.dc-kpis-gauge .dc-gauge{width:100%}
+.dash-kpis.is-view > .dc-kpis-gauge{flex:1 1 auto;justify-content:center}
+
+/* Activities board in a narrow card: the columns scroll sideways instead of being squeezed to a few letters */
+@container dcard (max-width:520px){
+  .dash-body .bx-cols{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(200px,82%);overflow-x:auto;scroll-snap-type:x proximity}
+  .dash-body .bx-cols > .bx-col{scroll-snap-align:start}
+  .dash-body .incl-private > span{display:none}
+  .dash-body .dc-stack em{writing-mode:vertical-rl;transform:rotate(180deg);max-height:clamp(40px,16cqh,84px);text-align:left;justify-self:center}
+}
+/* Today: three numbers fit side by side in a narrow card; the list view spreads over the height */
+@container dcard (max-width:420px){
+  .bx-home-board .bx-today .bx-today-nums b{font-size:clamp(38px,min(14cqh,13cqw),58px)}
+}
+.bx-home-board .bx-today .bx-today-nums.is-list{flex:1 1 auto;justify-content:space-around}
+@container dcard (min-height:420px){.dash-body .dc-bars{justify-content:space-evenly}}
+
+/* Key numbers: numbers and labels grow with the card */
+.dash-body .dash-kpis:not(.is-view){align-content:center;gap:clamp(8px,2cqw,28px)}
+.dash-body .dash-kpi{flex:1 1 clamp(96px,16cqw,220px);justify-content:center;padding:clamp(6px,2cqh,16px) 10px}
+.dash-body .dash-kpi b{font-size:clamp(26px,min(13cqh,6cqw),76px)}
+.dash-body .dash-kpi small{font-size:clamp(12px,min(3.4cqh,1.7cqw),16px)}
+.dash-body .dc-kpis-list{flex:1 1 auto;justify-content:space-evenly}
+.dash-body .dc-kpis-list a{font-size:clamp(13px,min(3.4cqh,2cqw),18px)}
+.dash-body .dc-kpis-list b{font-size:clamp(14px,min(4.6cqh,2.6cqw),24px)}
+
+/* settings panel: the small preview of the card reads as a picture, and the view tiles never cut a long label */
+.dash-prev-sm.dash-prev-wrap{width:60px;padding:6px;background:var(--bx-soft,#F2F1F7)}
+.dash-tile > span{overflow-wrap:anywhere}
+/* tile labels in cards: two lines at most, then an ellipsis */
+.dash-body .dc-tiles button > span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
+/* spark tiles: only the curve gives way when the tile is short; label, number and note keep their height */
+.dash-body .dc-tiles button > :not(.dc-spark){flex:none}
+/* hover summary: header and buttons stay in view while the numbers, notes and opportunities scroll between them */
+.bx-peek{overflow:hidden}
+.bx-peek-body{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:0 -16px;padding:0 16px}
+.bx-peek-f{flex:none}
+/* empty states sit in the middle of the card, not stuck under the header */
+.dash-body .bx-card > .bx-none{flex:1 1 auto;display:grid;place-items:center;margin:0;min-height:60px;text-align:center}
+/* Trending (Statistics style) card: a long title never runs under the gear */
+.dash-cell .si-card-h{padding-right:40px}
+/* dark: the icon discs of Capture are no longer pale grey with a faint icon */
+:root[data-mode="dark"] .bx-capture a > span,:root[data-mode="dark"] .bx-capture button > span{background:rgba(255,255,255,.12)}
+/* Capture tiles: three across in a narrow card (3 + 2), all five in one row from a medium card on */
+@container dcard (max-width:360px){.dash-body .bx-capture:not(.is-list):not(.is-compact):not(.is-round){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container dcard (min-width:361px) and (max-width:470px){.dash-body .bx-capture:not(.is-list):not(.is-compact):not(.is-round) > button{font-size:11.5px;padding-inline:2px}}
+/* Donut in the narrowest card: a small ring with a short legend beside it instead of the ring alone */
+@container dcard (max-width:300px){
+  .dash-body .dc-donut{grid-template-columns:88px minmax(0,1fr);column-gap:10px}
+  .dash-body .dc-donut .dc-legend{display:flex}
+}

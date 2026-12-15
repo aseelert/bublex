@@ -12,6 +12,7 @@ import type { Account } from '../../types';
 import { HEALTH_LABEL, type AccountHealth, type HealthLevel } from '../../utils/account/accountHealth';
 import { checkedShare, stageParts, topByAmount, topN } from '../../utils/home/builtinCardViews';
 import { hottestOpportunities } from '../../utils/opportunity/hottest';
+import { shortMoney } from '../../utils/home/cardViews';
 
 const RED = '#E5536B'; const AMBER = '#F59E0B'; const GREEN = '#22A06B'; const BLUE = '#2B9BD8'; const VIOLET = '#6D5DF6'; const GREY = '#7A8699';
 export const HEALTH_COLOR: Record<HealthLevel, string> = { good: GREEN, watch: AMBER, risk: RED, snoozed: GREY, no_data: '#A9B4C4' };
@@ -31,7 +32,7 @@ export function TodayChart({ view, overdue, dueSoon, quiet, share, go }: {
   if (view === 'bars') return <Bars data={data} />;
   return (
     <div className="bh-gauge">
-      <Gauge value={Math.round(share.onTime * 100)} max={100} format={(v) => `${v}%`} label="of open activities are on time" />
+      <Gauge value={Math.round(share.onTime * 100)} max={100} format={(v) => `${v}%`} label="of open activities are on time" showShare={false} />
       <button type="button" className="bh-gauge-sub" onClick={go}>{share.open === 0 ? 'No open activities' : `${share.late} of ${share.open} open activities are late`}</button>
     </div>
   );
@@ -147,7 +148,7 @@ export function PipelineBody({ view, open, count, target, hot, currency, staleDa
   }
   if (view === 'funnel') return <Funnel data={stageData.map((d) => ({ ...d, sub: undefined }))} format={money} minShare={46} />;
   if (view === 'bars') return <Bars data={stageData.map((d) => ({ ...d, sub: `${d.sub} ${d.sub === '1' ? 'opportunity' : 'opportunities'}` }))} format={money} />;
-  if (view === 'donut') return <DonutFmt data={stageData} centerSub={`${open.length} open`} format={money} />;
+  if (view === 'donut') return <DonutFmt data={stageData} center={shortMoney(total)} centerSub={`${open.length} open`} format={money} />;
   if (view === 'tiles') return <Tiles data={stageData.map((d) => ({ ...d, sub: `${d.sub} ${d.sub === '1' ? 'opportunity' : 'opportunities'}` }))} format={money} />;
   if (view === 'top') {
     const rows = topByAmount(open, count);

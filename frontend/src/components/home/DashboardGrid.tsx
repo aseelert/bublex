@@ -10,8 +10,8 @@ import GridLayout, { WidthProvider, type Layout } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import {
-  AreaChart, BarChart3, Check, CircleDot, Columns3, Copy, GripVertical, Hash, Layers, LayoutGrid, LineChart, List, Plus, PieChart,
-  RotateCcw, Rows3, Search, Settings2, Trash2, TrendingUp, X,
+  AreaChart, BarChart3, CalendarRange, Check, ChartColumn, Circle, CircleDot, Columns3, Copy, Filter, Gauge, GripVertical, Hash, Layers, LayoutDashboard,
+  LayoutGrid, LineChart, List, ListOrdered, MessageSquare, PanelTop, Plus, PieChart, RotateCcw, Rows3, Search, Settings2, Trash2, TrendingUp, Users, X,
 } from 'lucide-react';
 import { showUndoToast } from '../common/UndoToast';
 import { useEscapeClose } from '../../hooks/useDialogClose';
@@ -34,6 +34,8 @@ export interface AccountOption { id: number; name: string }
 const TILE_ICONS: Record<string, typeof List> = {
   bubbles: CircleDot, list: List, grid: LayoutGrid, board: Columns3, tiles: LayoutGrid, compact: Rows3, grouped: Layers, bars: BarChart3,
   donut: PieChart, trend: TrendingUp, numbers: Hash, area: AreaChart, line: LineChart,
+  gauge: Gauge, funnel: Filter, top: ListOrdered, timeline: CalendarRange, columns: ChartColumn, stacked: ChartColumn, accounts: Users,
+  summary: LayoutDashboard, card: PanelTop, chips: MessageSquare, round: Circle, row: Rows3,
 };
 /** Settings that change how a card looks (tab "Display"); everything else filters the data (tab "Data"). */
 const DISPLAY_KEYS = new Set(['view', 'chart', 'design', 'tiles', 'series', 'metrics', 'drop', 'suggestions', 'hot', 'competitors']);
@@ -93,7 +95,7 @@ function Field({ f, value, onChange, accounts }: { f: SettingField; value: unkno
       </fieldset>
     );
   }
-  if (f.kind === 'select' && (f.key === 'view' || f.key === 'chart') && (f.options?.length ?? 0) <= 6) return <ViewTiles f={f} value={value} onChange={onChange} />;
+  if (f.kind === 'select' && (f.key === 'view' || f.key === 'chart') && (f.options?.length ?? 0) <= 8) return <ViewTiles f={f} value={value} onChange={onChange} />;
   const options = f.kind === 'account'
     ? [{ value: '', label: 'All accounts' }, ...accounts.map((a) => ({ value: String(a.id), label: a.name }))]
     : f.options ?? [];
