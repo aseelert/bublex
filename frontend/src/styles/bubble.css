@@ -1112,3 +1112,5 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
 .bx-home-board .bx-today .bx-today-nums.is-list > a{display:flex;align-items:baseline;gap:12px;padding:8px 6px;text-align:left;border-radius:12px}
 .bx-home-board .bx-today .bx-today-nums.is-list b{font-size:34px;line-height:1;min-width:54px;text-align:right}
 .bx-home-board .bx-today .bx-today-nums.is-list small{font-size:14px;margin:0;text-align:left}
+/* cards without the standard header (Trending as in Statistics): keep the title clear of the grip in edit mode */
+.dash-grid.is-editing .dash-si .si-card-h{padding-left:30px}
