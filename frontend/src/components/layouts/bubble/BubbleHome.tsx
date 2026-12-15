@@ -491,6 +491,7 @@ export default function BubbleHome() {
                       return { left: Math.round(x), top: Math.round(y) };
                     })()}
                     onOpen={() => navigate(`/?account=${pa.id}`)}
+                    go={(path) => navigate(path)}
                     onNewNote={() => navigate(`/?account=${pa.id}&new=1`)}
                     onEnter={() => window.clearTimeout(peekTimer.current)}
                     onLeave={() => peekWant(null, 220)}
