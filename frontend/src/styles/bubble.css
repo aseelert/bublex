@@ -1141,3 +1141,6 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
 .dash-body .bx-capture > button > span{width:clamp(40px,min(12cqh,9cqw),72px);height:clamp(40px,min(12cqh,9cqw),72px)}
 .dash-body .bx-capture > button > span svg{width:45%;height:45%}
 .dash-body .dc-donut{grid-template-columns:minmax(120px,min(48cqw,calc(100cqh - 80px))) minmax(0,1fr)}
+/* Capture: square tiles spread evenly over the card's width (no empty tracks), centred in the free height */
+.dash-body .bx-capture{grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));grid-auto-rows:auto;align-content:center;align-items:center}
+.dash-body .bx-capture > button,.dash-body .bx-capture > a{height:auto;aspect-ratio:1;width:min(100%,max(84px,calc(100cqh - 130px)));justify-self:center}
