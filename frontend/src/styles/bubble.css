@@ -1014,3 +1014,29 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
 @media (prefers-reduced-motion:reduce){.dc-stack-bar i{transition:none}}
 .dl-val{gap:8px}
 .dc-kpis-gauge{display:flex;flex-direction:column;align-items:center;min-width:0}
+
+/* Content scales with the card (15.12.2026): each card body is a size container, so charts, numbers
+   and text follow the card when you resize it instead of staying fixed (gaps) or being cut off. */
+.dash-cell > .dash-body{container-type:size;container-name:dcard}
+@container dcard (min-width:0px){
+  .dc-lines{height:max(120px,calc(100cqh - 120px));min-height:0}
+  .dc-cols{height:max(110px,calc(100cqh - 130px))}
+  .dc-donut{grid-template-columns:minmax(100px,min(42cqw,calc(100cqh - 90px))) minmax(0,1fr)}
+  .dc-gauge svg{max-width:min(100%,calc((100cqh - 110px) * 1.75))}
+  .dc-gauge-num{font-size:clamp(16px,3.4cqw,26px)}
+  .dc-tiles{grid-template-columns:repeat(auto-fill,minmax(clamp(96px,22cqw,180px),1fr))}
+  .dc-tiles b{font-size:clamp(18px,4.6cqw,34px)}
+  .dc-bars{gap:clamp(6px,1.6cqh,14px)}
+  .dc-bars-t{height:clamp(6px,1.4cqh,12px)}
+  .dl-tx b{font-size:clamp(12.5px,1.9cqw,15px)}
+  .dl-row{padding-block:clamp(6px,1.2cqh,11px)}
+}
+/* very small cards: drop the second line and legends that do not fit */
+@container dcard (max-width:300px){
+  .dl-tx small{display:none}
+  .dc-donut{grid-template-columns:1fr}
+  .dc-donut .dc-legend{display:none}
+}
+@container dcard (max-height:220px){
+  .dash-legend{display:none}
+}
