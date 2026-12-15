@@ -147,6 +147,8 @@ The list keys only work while the list has the focus (click a card or `Tab` into
 | **Dark** | A dark palette across the whole app. |
 | **System** | The default on first start: follows your operating system and switches when it does. Once you flip the button or pick Light or Dark, that choice is remembered. |
 
+Dark mode is built for reading: pages sit on a soft charcoal, cards and panels are a step lighter with visible borders, and the colour tints of tiles, chips and badges turn into muted deep colours with light text. Text meets the usual contrast guidelines (4.5 to 1 for body text), so it stays readable in a dim room and on a bright screen alike.
+
 Change it with the sun/moon button in the dock (flips between light and dark) or in **Settings → Appearance**, which shows a preview and also offers **System**.
 
 ![Appearance: light, dark or system](../assets/screenshots/settings-appearance.png)

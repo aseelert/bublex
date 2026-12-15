@@ -39,6 +39,7 @@
 @import './promises.css';
 @import './goals.css';
 @import './a11y.css';
+@import './bubble/dark.css';
 
 @tailwind base;
 @tailwind components;

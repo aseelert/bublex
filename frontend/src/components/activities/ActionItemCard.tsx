@@ -229,7 +229,7 @@ function ActionItemCard({
                   style={{
                     backgroundColor: brand.bgColor ? `${brand.bgColor}20` : undefined,
                     // the icon colour is often white (made for the filled avatar): use a darker shade of the brand colour for text
-                    color: brand.bgColor ? `color-mix(in srgb, ${brand.bgColor} 62%, #1d1d2b)` : undefined,
+                    color: brand.bgColor ? `color-mix(in srgb, ${brand.bgColor} 62%, var(--chip-shade, #1d1d2b))` : undefined,
                   }}
                 >
                   <Building2 className="w-3 h-3" />
