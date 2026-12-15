@@ -307,3 +307,6 @@ button.bx-peek-next:hover{filter:brightness(.97)}
 .bx-peek-chips button:hover{filter:brightness(.96)}
 /* the note rows hold one button: the row itself is no grid (else the title fell into the icon column) */
 .bx-peek-notes li{display:block;padding:0}
+/* hover summary: compact footer buttons in the panel's small type */
+.bx-peek .bx-peek-f button{height:28px;padding:0 11px;font:600 12px var(--bx-text);border-radius:14px}
+.bx-peek .bx-peek-f button svg{width:13px;height:13px}
