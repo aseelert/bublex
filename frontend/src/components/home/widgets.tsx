@@ -11,7 +11,7 @@ import { ACCOUNT_NAME_CLASS, maskAccountText, useAccountMask } from '../../utils
 import type { ActionItem, Note } from '../../types';
 import type { Opportunity } from '../../services/api/opportunities.api';
 import { Bars, Columns, Donut, Funnel, Gauge, Lines, PALETTE, SparkTiles, Sparkline, StackedColumns, Tiles, type Datum } from './charts';
-import { checkedShare, dayStrip, dueBuckets, niceMax, parseTarget, weekBuckets } from '../../utils/home/cardViews';
+import { checkedShare, dayStrip, dueBuckets, niceMax, parseTarget, shortMoney, weekBuckets } from '../../utils/home/cardViews';
 import { TrendList } from '../statistics/insights/TrendList';
 import { getRecentActivity, getStatisticsInsights, getStatisticsOverview, type InsightTrendRow, type StatisticsInsights } from '../../services/api/statistics.api';
 import { getProductHeatmap, type ProductHeatmap } from '../../services/api/product-heatmap.api';
@@ -220,7 +220,7 @@ export function OpportunitiesCard({ card, ctx }: { card: Card; ctx: WidgetCtx })
         : stageIdx(b.stage) - stageIdx(a.stage));
   const view = str(card.settings.view, 'list');
   const stageName = (st: unknown) => stageLabel(String(st ?? '')) || 'No stage';
-  const money = (v: number, cur?: string | null) => `${v >= 1000 ? `${Math.round(v / 1000).toLocaleString()}k` : v.toLocaleString()} ${cur ?? ''}`.trim();
+  const money = shortMoney;
   const oppRow = (o: Opportunity) => (
     <Row key={o.id} tone="butter" icon={<span className="dl-stage">{stageName(o.stage).slice(0, 1)}</span>}
       title={ctx.isPersonal(o.account_id) ? <><PersonalLock className="!ml-0" />Private opportunity</> : o.title}
@@ -243,10 +243,10 @@ export function OpportunitiesCard({ card, ctx }: { card: Card; ctx: WidgetCtx })
         : view === 'funnel' ? <Funnel data={byStage.map(([g, list], i) => ({ label: g, value: list.length, color: PALETTE[i % PALETTE.length], onClick: toBoard }))} />
         : view === 'tiles' ? <Tiles data={byStage.map(([g, list], i) => ({ label: g, value: list.length, sub: sum(list) ? money(sum(list), cur) : undefined, color: PALETTE[i % PALETTE.length], onClick: toBoard }))} />
         : view === 'gauge' ? (
-          <>
+          <div className="bh-gauge">
             <Gauge value={share.checked} max={Math.max(1, share.total)} label={`checked in the last ${CHECK_DAYS} days`} />
             <p className="dc-note">{share.checked} of {share.total} open {share.total === 1 ? 'opportunity' : 'opportunities'} had a check lately{rows.length - share.checked > 0 ? `, ${rows.length - share.checked} did not` : ''}</p>
-          </>
+          </div>
         )
         : view === 'grouped' ? (
           <div className="dl-groups">
@@ -429,7 +429,7 @@ export function KpisCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
       const max = target ?? niceMax(g.n);
       body = (
         <div className="dc-kpis-gauge">
-          <Gauge value={g.n} max={max} lowIsGood={g.tone === 'bad' || gaugeKey === 'overdue'} label={`${g.label} of ${target ? 'your target' : 'the scale'}`} />
+          <Gauge value={g.n} max={max} lowIsGood={g.tone === 'bad' || gaugeKey === 'overdue'} label={`${g.label} against ${target ? 'your target' : 'the scale'}`} />
           <p className="dc-note">{g.n} {g.label}{target ? `, target ${target}` : ', no target set (see the gear)'}</p>
         </div>
       );
@@ -481,10 +481,10 @@ export function GoalsCard({ card }: { card: Card }) {
       <Head card={card} to="/goals" />
       {!data ? <AiBubbles variant="field" label="Loading goals" /> : goals.length === 0 ? <Empty>No goals for this year yet.</Empty>
         : view === 'gauge' ? (
-          <>
+          <div className="bh-gauge">
             <Gauge value={reached} max={Math.max(1, counted.length)} label="of this year's goals reached" />
             <p className="dc-note">{reached} of {counted.length} {counted.length === 1 ? 'goal' : 'goals'} achieved{data.review > 0 ? ` · ${data.review} to review` : ''}</p>
-          </>
+          </div>
         )
         : view === 'donut' ? <Donut data={byStatus} centerSub="goals" />
         : view === 'tiles' ? (

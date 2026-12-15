@@ -88,3 +88,15 @@ export function parseTarget(v: unknown): number | null {
   const n = Number(String(v ?? '').trim().replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? n : null;
 }
+
+/**
+ * A short amount for a card: "10.5M EUR", "1.2M EUR", "980k EUR", "7.5k EUR", "640 EUR". One style for every card
+ * (Pipeline, Opportunities, Key numbers), so the same amount never reads two ways on one board.
+ */
+export function shortMoney(value: number, currency?: string | null): string {
+  const a = Math.abs(value);
+  const one = (n: number) => n.toFixed(1).replace(/\.0$/, '');
+  const num = a >= 1e6 ? `${one(value / 1e6)}M` : a >= 1e4 ? `${Math.round(value / 1e3)}k` : a >= 1e3 ? `${one(value / 1e3)}k` : String(Math.round(value));
+  const code = (currency ?? '').trim().toUpperCase();
+  return code ? `${num} ${code}` : num;
+}

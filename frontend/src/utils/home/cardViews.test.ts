@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkedShare, dayStrip, daysBetween, dueBuckets, niceMax, parseTarget, weekBuckets } from './cardViews';
+import { checkedShare, dayStrip, daysBetween, dueBuckets, niceMax, parseTarget, shortMoney, weekBuckets } from './cardViews';
 
 const TODAY = '2026-12-16'; // a Wednesday
 
@@ -46,5 +46,14 @@ describe('cardViews', () => {
     expect(parseTarget('12,5')).toBe(12.5);
     expect(parseTarget('')).toBeNull();
     expect(parseTarget('-3')).toBeNull();
+  });
+
+  it('writes short amounts in one style', () => {
+    expect(shortMoney(10_540_000, 'eur')).toBe('10.5M EUR');
+    expect(shortMoney(1_200_000, 'EUR')).toBe('1.2M EUR');
+    expect(shortMoney(980_000, 'EUR')).toBe('980k EUR');
+    expect(shortMoney(7_500, 'EUR')).toBe('7.5k EUR');
+    expect(shortMoney(640, 'EUR')).toBe('640 EUR');
+    expect(shortMoney(2_000_000, null)).toBe('2M');
   });
 });

@@ -149,8 +149,10 @@ export function smoothPath(pts: [number, number][]): string {
  * A half-circle gauge like Salesforce's: the arc fills from left to `value` of `max`, coloured bands behind it
  * (red / amber / green by default), a needle, the value in the middle and min / max at the ends.
  */
-export function Gauge({ value, max, label, format = (v) => String(v), bands = [0.5, 0.8], lowIsGood = false }: {
+export function Gauge({ value, max, label, format = (v) => String(v), bands = [0.5, 0.8], lowIsGood = false, showShare = true }: {
   value: number; max: number; label?: string; format?: (v: number) => string; bands?: [number, number] | number[];
+  /** Adds the share in percent after the label; off when the value itself is a percentage. */
+  showShare?: boolean;
   /** For numbers where less is better (overdue): the bands run green, amber, red. */
   lowIsGood?: boolean;
 }) {
@@ -165,10 +167,10 @@ export function Gauge({ value, max, label, format = (v) => String(v), bands = [0
   return (
     <div className="dc-gauge">
       <svg viewBox="0 0 180 104" role="img" aria-label={`${label ?? 'Value'}: ${format(value)} of ${format(max)}`}>
+        <path d={arc(0, 1)} className="dc-gauge-track" />
         <path d={arc(0, b1)} className="dc-gauge-band" stroke={lowIsGood ? '#22A06B' : '#E5536B'} />
         <path d={arc(b1, b2)} className="dc-gauge-band" stroke="#E3A21A" />
         <path d={arc(b2, 1)} className="dc-gauge-band" stroke={lowIsGood ? '#E5536B' : '#22A06B'} />
-        <path d={arc(0, 1)} className="dc-gauge-track" />
         <path d={arc(0, Math.max(0.001, f))} className="dc-gauge-fill" />
         <line x1={cx} y1={cy} x2={nx} y2={ny} className="dc-gauge-needle" />
         <circle cx={cx} cy={cy} r="5" className="dc-gauge-hub" />
@@ -176,7 +178,7 @@ export function Gauge({ value, max, label, format = (v) => String(v), bands = [0
         <text x={cx - R} y={cy + 14} className="dc-gauge-end">0</text>
         <text x={cx + R} y={cy + 14} className="dc-gauge-end">{format(max)}</text>
       </svg>
-      {label && <p className="dc-gauge-l">{label} <b>{Math.round(share * 100)}%</b></p>}
+      {label && <p className="dc-gauge-l">{label}{showShare && <> <b>{Math.round(share * 100)}%</b></>}</p>}
     </div>
   );
 }
@@ -216,7 +218,7 @@ export function Sparkline({ values, color = PALETTE[0] }: { values: number[]; co
   if (values.length < 2) return null;
   const W = 64; const H = 20; const max = Math.max(1, ...values);
   const pts: [number, number][] = values.map((v, i) => [(i / (values.length - 1)) * W, H - 2 - (v / max) * (H - 4)]);
-  return <svg className="dc-spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={smoothPath(pts)} stroke={color} fill="none" strokeWidth="2" strokeLinecap="round" /></svg>;
+  return <svg className="dc-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"><path d={smoothPath(pts)} stroke={color} fill="none" strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>;
 }
 
 /* ---- cards-a: columns with labels and tiles with a sparkline ---- */
@@ -294,7 +296,7 @@ export function DonutFmt({ data, center, centerSub, format = (v) => String(v) }:
           acc += len;
           return seg;
         })}
-        <text x="55" y="53" className={`dc-donut-num${String(center ?? format(total)).length > 5 ? ' is-long' : ''}`}>{center ?? format(total)}</text>
+        <text x="55" y="53" className={`dc-donut-num${String(center ?? format(total)).length > 4 ? ' is-long' : ''}`}>{center ?? format(total)}</text>
         {centerSub && <text x="55" y="68" className="dc-donut-sub">{centerSub}</text>}
       </svg>
       <ul className="dc-legend dc-legend-fmt">
