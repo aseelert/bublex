@@ -6,7 +6,7 @@
  * Sensitive notes show their title only, like everywhere else; account names keep the masking class.
  */
 import { useEffect, useState } from 'react';
-import { ArrowRight, CalendarClock, FileText, Lock, NotebookPen, Target } from 'lucide-react';
+import { ArrowRight, CalendarClock, FileText, Lock, MoonStar, NotebookPen, Target } from 'lucide-react';
 import AiBubbles from '../common/AiBubbles';
 import { getAccountNotes } from '../../services/api/notes.api';
 import type { Account, ActionItem, Note } from '../../types';
@@ -33,6 +33,8 @@ export interface AccountPeekProps {
   /** Go to an address inside Bublex (each item of the panel jumps to where it lives). */
   go: (path: string) => void;
   onNewNote: () => void;
+  /** Open the health menu (level, snooze, rhythm) at this screen position. */
+  onHealth: (x: number, y: number) => void;
   onEnter: () => void;
   onLeave: () => void;
 }
@@ -82,7 +84,10 @@ export default function AccountPeek(p: AccountPeekProps) {
         <button type="button" className={`bx-peek-name ${ACCOUNT_NAME_CLASS}`} onClick={p.onOpen} title="Open the account">
           {p.displayName}{account.is_personal && <Lock className="bx-peek-lock" aria-label="Personal account" />}
         </button>
-        <span className="bx-peek-health" title={health?.reasons.join(' · ') || undefined}>{HEALTH_LABEL[level]}{health?.score != null ? ` · ${health.score}` : ''}</span>
+        <button type="button" className="bx-peek-health" title={`${health?.reasons.join(' · ') || 'Health'}: click to set the level or snooze`}
+          onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); p.onHealth(r.left, r.bottom + 6); }}>
+          {HEALTH_LABEL[level]}{health?.score != null ? ` · ${health.score}` : ''}
+        </button>
       </header>
 
       <div className="bx-peek-body">
@@ -136,6 +141,7 @@ export default function AccountPeek(p: AccountPeekProps) {
       <footer className="bx-peek-f">
         <button type="button" className="bx-peek-pri" onClick={p.onOpen}>Open account<ArrowRight aria-hidden="true" /></button>
         <button type="button" onClick={p.onNewNote}><NotebookPen aria-hidden="true" />New note</button>
+        <button type="button" onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); p.onHealth(r.left, r.top - 8); }} title="Set the health level or snooze this account"><MoonStar aria-hidden="true" />Snooze</button>
       </footer>
     </aside>
   );
