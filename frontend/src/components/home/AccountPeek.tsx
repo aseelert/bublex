@@ -26,6 +26,8 @@ export interface AccountPeekProps {
   products: string[];
   side: 'left' | 'right';
   maxHeight: number;
+  /** Where the panel sits inside the cloud (px): right beside the hovered bubble. */
+  pos?: { left: number; top: number };
   onOpen: () => void;
   onNewNote: () => void;
   onEnter: () => void;
@@ -61,7 +63,7 @@ export default function AccountPeek(p: AccountPeekProps) {
   return (
     <aside
       className={`bx-peek is-${p.side} h-${level}`}
-      style={{ maxHeight: p.maxHeight }}
+      style={{ maxHeight: p.maxHeight, ...(p.pos ? { left: p.pos.left, top: p.pos.top, right: 'auto' } : {}) }}
       onMouseEnter={p.onEnter}
       onMouseLeave={p.onLeave}
       onClick={(e) => e.stopPropagation()}

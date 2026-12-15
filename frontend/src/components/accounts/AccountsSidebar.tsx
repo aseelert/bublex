@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { rowButtonProps } from '../../utils/a11y';
 import AiBubbles from '../common/AiBubbles';
-import { Lock, Search, ChevronDown, ChevronRight, Check, ArrowDownUp, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Lock, Search, ChevronDown, ChevronRight, Check, ArrowDownUp, PanelLeftClose, PanelLeftOpen, MoonStar, Pin } from 'lucide-react';
 import { getAccounts, getUserPreferences } from '../../services/api';
 import { getAccountsHealth } from '../../services/api/accounts.api';
 import { healthBadge, healthClass, healthTooltip, type AccountHealth } from '../../utils/account/accountHealth';
@@ -325,7 +325,7 @@ function AccountsSidebar({
               onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setHealthTarget({ id: account.id, name: filters.maskNames ? 'Account' : account.name, health: health[String(account.id)], x: r.right + 6, y: r.top }); }}
               onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setHealthTarget({ id: account.id, name: filters.maskNames ? 'Account' : account.name, health: health[String(account.id)], x: e.clientX, y: e.clientY }); }}>
               <i className={`bx-hdot ${healthClass(health[String(account.id)])}`} />
-              {healthBadge(health[String(account.id)]) && <span className="bx-hmini" aria-hidden="true">{healthBadge(health[String(account.id)]) === 'snoozed' ? '\u{1F319}' : '\u{1F4CC}'}</span>}
+              {healthBadge(health[String(account.id)]) && <span className="bx-hmini" aria-hidden="true">{healthBadge(health[String(account.id)]) === 'snoozed' ? <MoonStar className="w-3 h-3" /> : <Pin className="w-3 h-3" />}</span>}
             </button>
           )}
           {(stale > 0 || open > 0) && (

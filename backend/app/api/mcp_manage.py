@@ -26,6 +26,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.services.account_look import normalize_hex, normalize_icon_name
 from app.api.mcp_overview import _fold
 from app.services import archive_service
 from app.services.note_redaction import visible_text
@@ -291,7 +292,7 @@ def _create_role(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     existing = _duplicates(db.query(RoleModel).all(), name)
     if existing:
         return {"created": False, "reason": "A role with this name already exists", "role": _role(existing[0])}
-    role = RoleModel(name=name, description=args.get("description"), color=args.get("color"), icon_name=args.get("icon_name"))
+    role = RoleModel(name=name, description=args.get("description"), color=normalize_hex(args.get("color")), icon_name=normalize_icon_name(args.get("icon_name")))
     db.add(role)
     db.commit()
     return {"created": True, "role": _role(role)}
@@ -306,7 +307,9 @@ def _update_role(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         role.name = name
     for field in ("description", "color", "icon_name"):
         if field in args:
-            setattr(role, field, args[field])
+            value = args[field]
+            value = normalize_icon_name(value) if field == "icon_name" else normalize_hex(value) if field == "color" else value
+            setattr(role, field, value)
     db.commit()
     return {"role": _role(role)}
 
@@ -436,7 +439,12 @@ def _update_account(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         account.name = _name(args)
     for field in ("regional_zuordnung", "location_city", "location_address", "icon_name", "color", "icon_color"):
         if field in args:
-            setattr(account, field, args[field])
+            value = args[field]
+            if field == "icon_name":
+                value = normalize_icon_name(value)
+            elif field in ("color", "icon_color"):
+                value = normalize_hex(value, field)
+            setattr(account, field, value)
     if "is_personal" in args:
         account.is_personal = bool(args["is_personal"])
     persons = _membership(db, PersonModel, account.assigned_persons, args, "person", "person")
@@ -1676,9 +1684,9 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
                 "regional_zuordnung": {"type": ["string", "null"]},
                 "location_city": {"type": ["string", "null"]},
                 "location_address": {"type": ["string", "null"]},
-                "icon_name": {"type": ["string", "null"]},
-                "color": {"type": ["string", "null"]},
-                "icon_color": {"type": ["string", "null"]},
+                "icon_name": {"type": ["string", "null"], "description": "Lucide icon, e.g. Factory, ShoppingCart"},
+                "color": {"type": ["string", "null"], "description": "Hex, e.g. #00634B"},
+                "icon_color": {"type": ["string", "null"], "description": "Hex"},
                 "is_personal": {"type": "boolean", "description": "Make the account personal (private): left out of cross-account views unless include_private is set. false makes it a normal account again."},
                 **_membership_props("person", "team members (people)"),
                 **_membership_props("customer", "customer contacts"),

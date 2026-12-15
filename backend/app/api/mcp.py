@@ -16,6 +16,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
 from app import branding
+from app.services.account_look import normalize_hex, normalize_icon_name
 from app.services import entity_history
 from app.database import SessionLocal
 from app.models.account import Account as AccountModel
@@ -280,6 +281,9 @@ TOOLS: List[Dict[str, Any]] = [
                 "assigned_person_ids": {"type": "array", "items": {"type": "integer"}},
                 "assigned_customer_ids": {"type": "array", "items": {"type": "integer"}},
                 "is_personal": {"type": "boolean", "default": False, "description": "A personal (private) account is left out of cross-account views unless include_private is set."},
+                "icon_name": {"type": "string", "description": "Lucide icon, e.g. Factory, ShoppingCart"},
+                "color": {"type": "string", "description": "Hex, e.g. #00634B"},
+                "icon_color": {"type": "string", "description": "Hex"},
             },
             ["name"],
         ),
@@ -574,6 +578,9 @@ def _account(account: AccountModel, counts: Optional[Dict[str, int]] = None, hea
         "regional_zuordnung": account.regional_zuordnung,
         "location_city": account.location_city,
         "location_address": account.location_address,
+        "icon_name": account.icon_name,
+        "color": account.color,
+        "icon_color": account.icon_color,
         "salesforce_opportunities": account.salesforce_opportunities or [],
         "assigned_persons": [_person(person) for person in account.assigned_persons],
         "assigned_customers": [_customer(customer) for customer in account.assigned_customers],
@@ -1022,6 +1029,9 @@ def _create_account(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         location_city=args.get("location_city"),
         location_address=args.get("location_address"),
         is_personal=bool(args.get("is_personal", False)),
+        icon_name=normalize_icon_name(args.get("icon_name")),
+        color=normalize_hex(args.get("color")),
+        icon_color=normalize_hex(args.get("icon_color"), "icon_color"),
     )
     if "assigned_person_ids" in args:
         account.assigned_persons = _people(db, args.get("assigned_person_ids"))

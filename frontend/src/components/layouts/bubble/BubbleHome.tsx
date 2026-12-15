@@ -24,6 +24,7 @@ import type { Account, ActionItem } from '../../../types';
 import { staleOpportunityCount } from '../../../utils/opportunity/accountStale';
 import { overdueRingWidth, staleOpportunitiesTooltip } from '../../../utils/opportunity/staleBadge';
 import { DEFAULT_STALE_DAYS } from '../../../utils/opportunity/pipeline';
+import { getAccountBrand } from '../../../utils/account';
 import { packBubbles, settleDrop, type PackedBubble } from './packBubbles';
 import AccountPeek from '../../home/AccountPeek';
 import { getProductHeatmap } from '../../../services/api/product-heatmap.api';
@@ -77,6 +78,16 @@ function driftOf(id: number): Record<string, string> {
     '--dx': `${((r(1) < 0.5 ? -1 : 1) * (3.5 + r(5) * 2.5)).toFixed(1)}px`, '--dy': `${((r(2) < 0.5 ? -1 : 1) * (3 + r(6) * 2)).toFixed(1)}px`,
     '--dur': `${(9 + r(3) * 6).toFixed(1)}s`, '--delay': `${(-r(4) * 15).toFixed(1)}s`,
   };
+}
+
+/** The account's own icon and colour when one is set (Settings, AI, MCP), else pastel initials. */
+function AccountAvatar({ a }: { a: Account }) {
+  if (a.icon_name || a.color) {
+    const b = getAccountBrand(a);
+    const Icon = b.Icon;
+    return <span className="bx-ini" style={{ background: `${b.bgColor}26`, color: b.iconColor }}><Icon className="w-4 h-4" aria-hidden="true" /></span>;
+  }
+  return <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>;
 }
 
 export default function BubbleHome() {
@@ -234,6 +245,7 @@ export default function BubbleHome() {
 
   // Hover summary: open after a short pause on a bubble, stay while the pointer is on the bubble or the panel
   const [peekId, setPeekId] = useState<number | null>(null);
+  const peekH = Math.min(440, Math.max(280, cloudH));
   const peekTimer = useRef<number | undefined>(undefined);
   const peekWant = (id: number | null, delay: number) => { window.clearTimeout(peekTimer.current); peekTimer.current = window.setTimeout(() => setPeekId(id), delay); };
   useEffect(() => () => window.clearTimeout(peekTimer.current), []);
@@ -388,7 +400,7 @@ export default function BubbleHome() {
                   return (
                     <li key={a.id}>
                       <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/?account=${a.id}`); }} className={h ? `bx-health ${healthClass(h)}` : undefined}>
-                        <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>
+                        <AccountAvatar a={a} />
                         <span className="tx"><b><span className={ACCOUNT_NAME_CLASS}>{a.name}</span>{a.is_personal && <PersonalLock />}</b><small>{a.notes_count ?? 0} notes{od ? ` · ${od} overdue` : ''}</small></span>
                       </button>
                     </li>
@@ -469,7 +481,15 @@ export default function BubbleHome() {
                     opps={(opps ?? []).filter((o) => o.account_id === pa.id)}
                     products={productsByAccount?.get(pa.id) ?? []}
                     side={pb.x > cloudW / 2 ? 'left' : 'right'}
-                    maxHeight={Math.max(220, Math.round((cloudH + 120) * 0.5))}
+                    maxHeight={peekH}
+                    pos={(() => {
+                      // right beside the bubble (the side with room), vertically centred on it, kept inside the cloud
+                      const w = Math.min(300, cloudW * 0.42);
+                      const right = pb.x + pb.r + 12, left = pb.x - pb.r - 12 - w;
+                      const x = right + w <= cloudW ? right : left >= 0 ? left : Math.max(0, Math.min(cloudW - w, right));
+                      const y = Math.max(0, Math.min(cloudH - peekH, pb.y - peekH / 2));
+                      return { left: Math.round(x), top: Math.round(y) };
+                    })()}
                     onOpen={() => navigate(`/?account=${pa.id}`)}
                     onNewNote={() => navigate(`/?account=${pa.id}&new=1`)}
                     onEnter={() => window.clearTimeout(peekTimer.current)}
@@ -491,7 +511,7 @@ export default function BubbleHome() {
               {recentAll.slice(0, Number(set.limit) || 5).map((a) => (
                 <li key={a.id}>
                   <button onClick={() => navigate(`/?account=${a.id}`)}>
-                    <span className="bx-ini" style={{ background: `hsl(${hueOf(a)} 70% 91%)`, color: `hsl(${hueOf(a)} 45% 28%)` }}>{initials(a.name)}</span>
+                    <AccountAvatar a={a} />
                     <span className="tx"><b><span className={ACCOUNT_NAME_CLASS}>{a.name}</span>{a.is_personal && <PersonalLock />}</b><small>{a.notes_count ?? 0} notes · last note {fmtDue(a.last_note_activity?.slice(0, 10))}</small></span>
                     {(a.open_action_items_count ?? 0) > 0 && <span className="bx-count">{a.open_action_items_count} open</span>}
                   </button>
@@ -574,19 +594,24 @@ export default function BubbleHome() {
           <p className="bx-slogan">{SLOGAN}</p>
         </div>
         <div className="bx-home-actions">
-          {editing ? (
-            <>
-              <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setAdding(true)} data-testid="home-add-card"><Plus className="w-4 h-4" />Add card</button>
-              <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setDash(defaultDashboard())} title="Back to the standard cards"><RotateCcw className="w-4 h-4" />Reset</button>
-              <button type="button" className="bx-pill bx-pill-pri" onClick={() => setEditing(false)} data-testid="home-edit-done"><Check className="w-4 h-4" />Done</button>
-            </>
-          ) : (
+          {!editing && (
             <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setEditing(true)} data-testid="home-edit" title="Move, resize, add and remove cards; the gear on a card sets its view and filters"><LayoutGrid className="w-4 h-4" />Edit dashboard</button>
           )}
           <Link to="/search" className="bx-home-search"><Search className="w-4 h-4" />Search notes, people, accounts</Link>
           <Link to="/?new=1" className="bx-pill bx-pill-pri"><Plus className="w-4 h-4" />New note</Link>
         </div>
       </header>
+      {editing && (
+        // Edit mode gets its own bar under the header: what you can do on the left, the edit actions on the right
+        <div className="bx-editbar" role="toolbar" aria-label="Edit dashboard">
+          <span className="bx-editbar-t"><LayoutGrid className="w-4 h-4" aria-hidden="true" /><b>Editing the dashboard</b><small>Drag a card by its grip, pull an edge to resize, the gear sets view and filters.</small></span>
+          <span className="bx-editbar-a">
+            <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setAdding(true)} data-testid="home-add-card"><Plus className="w-4 h-4" />Add card</button>
+            <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setDash(defaultDashboard())} title="Back to the standard cards"><RotateCcw className="w-4 h-4" />Reset</button>
+            <button type="button" className="bx-pill bx-pill-pri" onClick={() => setEditing(false)} data-testid="home-edit-done"><Check className="w-4 h-4" />Done</button>
+          </span>
+        </div>
+      )}
 
       {loading ? (
         <div className="bx-wait"><AiBubbles variant="field" label="Gathering your day…" /></div>

@@ -17,7 +17,7 @@ report on them together.
     | Field | Required | What it does |
     | --- | --- | --- |
     | **Name** | Yes | The account's display name, for example *Acme Retail*. |
-    | **Icon and colour** | No | An icon, a background colour and an icon colour. They are used everywhere the account appears. Without them a neutral building icon is used. |
+    | **Icon and colour** | No | An icon, a background colour and an icon colour. They are used everywhere the account appears. Without them a neutral building icon is used. The icon picker opens a large palette with industry icons first and a search over all icons. A white icon colour is drawn in the company colour so it stays visible. The AI and MCP clients can set them too (`bublex_update_account` with `icon_name`, `color`, `icon_color`; names like `shopping-cart` are accepted). |
     | **Clusters** | No | Tick the clusters the account belongs to (shown when clusters exist). |
     | **People** | No | Tick the colleagues who work on it. Each chip shows the person's role colour. |
     | **Personal account** | No | Makes it a private space (see below). |

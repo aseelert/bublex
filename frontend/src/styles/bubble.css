@@ -860,3 +860,11 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
 .dash-gallery-bd .modal-content.dash-gallery{width:min(920px,calc(100vw - 32px));max-width:none;margin:0}
 .dash-si .si-t-row{grid-template-columns:minmax(0,1.6fr) minmax(0,.5fr) 64px 44px 84px;gap:8px}
 @container (max-width:460px){.dash-si .si-t-row{grid-template-columns:minmax(0,1fr) 64px 44px 84px}}
+/* Home in edit mode: its own bar under the header (title and hint left, Add card / Reset / Done right) */
+.bx-editbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--bx-acc2);color:var(--bx-acc-ink)}
+.bx-editbar-t{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 320px}
+.bx-editbar-t b{font:700 14px var(--bx-text);white-space:nowrap}
+.bx-editbar-t small{font:500 12.5px var(--bx-text);opacity:.8;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bx-editbar-a{display:flex;gap:8px;flex:none}
+.bx-editbar .bx-pill-ghost{background:var(--bx-card)}
+:root[data-mode="dark"] .bx-editbar{background:rgba(124,114,255,.14);color:#CFCBFF}

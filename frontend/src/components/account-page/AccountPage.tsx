@@ -58,7 +58,7 @@ import { usePersonalSourcesEnabled } from '../personal-sources/usePersonalSource
 import { DEFAULT_STALE_DAYS, formatCompactTotals, summarize } from '../../utils/opportunity/pipeline';
 import { staleOpportunityCount } from '../../utils/opportunity/accountStale';
 import { splitAccountLinks } from '../../utils/account/accountPanel';
-import { Download, Upload } from 'lucide-react';
+import { Download, MoonStar, Pin, Upload } from 'lucide-react';
 import { getAccountsHealth } from '../../services/api/accounts.api';
 import HealthPopover, { type HealthTarget } from '../accounts/HealthPopover';
 import HistoryPopover from '../common/HistoryPopover';
@@ -500,13 +500,13 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
               <div className="mt-4">
                 <button type="button" className={`bx-hpill ${healthClass(health)}`} title={`${healthTooltip(health)} (click to adjust)`} aria-label="Health settings"
                   onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setHealthTarget({ id: accountId, name: maskNames ? 'Account' : account.name, health, x: r.left, y: r.bottom + 6 }); }}>
-                  Health: {HEALTH_LABEL[health.level]}{healthBadge(health) === 'snoozed' ? ' \u{1F319}' : healthBadge(health) === 'pinned' ? ' \u{1F4CC}' : ''} · adjust
+                  Health: {HEALTH_LABEL[health.level]}{healthBadge(health) === 'snoozed' ? <MoonStar className="inline w-3.5 h-3.5 ml-1 -mt-0.5" aria-label="snoozed" /> : healthBadge(health) === 'pinned' ? <Pin className="inline w-3.5 h-3.5 ml-1 -mt-0.5" aria-label="set by hand" /> : null} · adjust
                 </button>
                 {healthTarget && <HealthPopover target={healthTarget} onClose={() => setHealthTarget(null)} onChanged={(_id, nh) => setHealth(nh)} />}
               </div>
             )}
 
-            // At a glance: key facts of the customer in one strip (each one jumps to its card)
+            {/* At a glance: key facts of the customer in one strip (each one jumps to its card) */}
             <div className="bx-stats bx-strip mt-5 grid gap-3" style={{ gridTemplateColumns: `${personal ? 'repeat(auto-fit, minmax(150px, 1fr))' : `repeat(${bubbleColumns ? 6 : 3}, minmax(0, 1fr))`}` }}>
               <StatTile onClick={() => scrollToSection('notes')} icon={<FileText className="w-5 h-5" />} value={stats.notes} label="Notes"
                 sub={account.last_note_activity ? `Last ${new Date(account.last_note_activity).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : 'No note yet'} bx="bx-sky" />
