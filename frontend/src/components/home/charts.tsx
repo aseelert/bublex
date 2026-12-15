@@ -149,8 +149,10 @@ export function smoothPath(pts: [number, number][]): string {
  * A half-circle gauge like Salesforce's: the arc fills from left to `value` of `max`, coloured bands behind it
  * (red / amber / green by default), a needle, the value in the middle and min / max at the ends.
  */
-export function Gauge({ value, max, label, format = (v) => String(v), bands = [0.5, 0.8] }: {
+export function Gauge({ value, max, label, format = (v) => String(v), bands = [0.5, 0.8], lowIsGood = false }: {
   value: number; max: number; label?: string; format?: (v: number) => string; bands?: [number, number] | number[];
+  /** For numbers where less is better (overdue): the bands run green, amber, red. */
+  lowIsGood?: boolean;
 }) {
   const on = useMounted();
   const share = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
@@ -163,9 +165,9 @@ export function Gauge({ value, max, label, format = (v) => String(v), bands = [0
   return (
     <div className="dc-gauge">
       <svg viewBox="0 0 180 104" role="img" aria-label={`${label ?? 'Value'}: ${format(value)} of ${format(max)}`}>
-        <path d={arc(0, b1)} className="dc-gauge-band" stroke="#E5536B" />
+        <path d={arc(0, b1)} className="dc-gauge-band" stroke={lowIsGood ? '#22A06B' : '#E5536B'} />
         <path d={arc(b1, b2)} className="dc-gauge-band" stroke="#E3A21A" />
-        <path d={arc(b2, 1)} className="dc-gauge-band" stroke="#22A06B" />
+        <path d={arc(b2, 1)} className="dc-gauge-band" stroke={lowIsGood ? '#E5536B' : '#22A06B'} />
         <path d={arc(0, 1)} className="dc-gauge-track" />
         <path d={arc(0, Math.max(0.001, f))} className="dc-gauge-fill" />
         <line x1={cx} y1={cy} x2={nx} y2={ny} className="dc-gauge-needle" />
@@ -187,7 +189,7 @@ export function Funnel({ data, format = (v) => String(v) }: { data: Datum[]; for
     <ol className="dc-funnel">
       {data.map((d, i) => (
         <li key={d.label}>
-          <button type="button" onClick={d.onClick} disabled={!d.onClick} style={{ width: on ? `${Math.max(18, (d.value / max) * 100)}%` : '18%', background: d.color ?? PALETTE[i % PALETTE.length] }}>
+          <button type="button" onClick={d.onClick} disabled={!d.onClick} style={{ width: on ? `${Math.max(38, (d.value / max) * 100)}%` : '38%', background: d.color ?? PALETTE[i % PALETTE.length] }}>
             <span>{d.label}</span><b>{format(d.value)}</b>
           </button>
         </li>

@@ -428,7 +428,7 @@ export function KpisCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
       const max = target ?? niceMax(g.n);
       body = (
         <div className="dc-kpis-gauge">
-          <Gauge value={g.n} max={max} label={`${g.label} of ${target ? 'your target' : 'the scale'}`} />
+          <Gauge value={g.n} max={max} lowIsGood={g.tone === 'bad' || gaugeKey === 'overdue'} label={`${g.label} of ${target ? 'your target' : 'the scale'}`} />
           <p className="dc-note">{g.n} {g.label}{target ? `, target ${target}` : ', no target set (see the gear)'}</p>
         </div>
       );
