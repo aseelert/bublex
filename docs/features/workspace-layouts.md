@@ -20,7 +20,7 @@ Home (`/home`) is a set of cards. Click any card to open its full page; buttons 
 | **Recently active** | The accounts you worked on last. |
 | **Activities** | Your activities in three columns: **Open**, **In progress** and **Done**. Drag a card into another column to change its status, or use the small status button on the card (also with the keyboard). A message offers **Undo**. With **Include private** on, activities of personal accounts show as **Private activity** with a lock; the eye shows one for this session. |
 | **Pipeline** | The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open [Opportunities](opportunities.md). An opportunity of a personal account shows as **Private opportunity**. |
-| **Goals** (off at first) | This year's goals with their number of achievements and how many wait for review. Click it to open [Goals](goals.md). |
+| **Goals** (off at first) | This year's goals with their number of achievements and how many wait for review. Click it to open [Goals](goals.md). **View:** list, a gauge with the share of goals reached, a donut by status, tiles or bars per goal. |
 
 **Make Home your own (Edit dashboard):**
 
@@ -58,12 +58,12 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 | Capture | Which tiles show (for example only *Note* and *E-mail*), tiles, list or small buttons, the drop area on or off |
 | Ask | A question that is already in the box when Home opens (for example *What is open at Acme Retail?*), suggested questions on or off, and your own suggested questions, one per line |
 | Accounts | Bubbles, list or grid; health filter |
-| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View:** a clean list; *grouped* by account (or by stage for opportunities) with a small header and count per group; *bars* per account (Overdue, Due soon) or the amount per stage (Opportunities); a *donut* by stage (Opportunities) or by account (Recent notes) |
+| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View** for *Overdue* and *Due soon*: list, grouped by account, bars per account, donut by account, tiles (how late, or how far away) and a timeline with one column per day. *Recent notes*: list, grouped, donut or bars by account, columns per week, tiles by meeting type. *Opportunities*: list, grouped by stage, donut by stage, amount per stage, funnel by stage, tiles per stage, and a gauge that shows how many open opportunities were checked in the last 30 days. A click on an item opens it. |
 | Activities board | Account filter; board or list |
-| Products | Period, how many, competitors; bars, donut or list |
-| Trending | Accounts, products or tags, period; the trend list with small curves and *Rising/Falling* chips as on **Statistics → Trending**, or bars |
-| Notes and activities per week | Weeks, which lines; smooth lines with a soft area, plain lines, or bars |
-| Key numbers | Which numbers: notes this week, open, overdue, due this week, open pipeline, accounts |
+| Products | Period, how many, competitors; bars, donut, list, tiles or columns |
+| Trending | Accounts, products or tags, period; the trend list with small curves and *Rising/Falling* chips as on **Statistics → Trending**, bars, tiles with curves, a plain list or a donut |
+| Notes and activities per week | Weeks, which lines; smooth lines with a soft area, plain lines, bars, stacked columns, or tiles with the totals and a small curve per line |
+| Key numbers | Which numbers: notes this week, open, overdue, due this week, open pipeline, accounts. **View:** numbers in a row, tiles, a compact list, bars, or a gauge for one number against a target you type (empty = automatic scale) |
 
 Charts draw themselves in when the card appears or its data changes (bars grow, the donut fills, the lines reveal from left to right); with *Reduce motion* switched on in the system they appear at once. Click a donut slice, legend row or bar to open what it counts. The **Add card** gallery shows a small picture of every card type.
 
