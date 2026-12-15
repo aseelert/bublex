@@ -17,6 +17,18 @@ Bublex is a notes app for people who look after customer accounts. Write down wh
 
 <div class="grid cards" markdown>
 
+- :material-view-dashboard: **A Home you build yourself**
+
+    Drag and resize cards on a free grid, pick from 16 card types (Today, Capture, Ask, accounts as bubbles, pipeline, goals, charts) and show each one as a list, tiles, donut, gauge, funnel or chart.
+
+    [:octicons-arrow-right-24: Home and workspace](features/workspace-layouts.md)
+
+- :material-trophy-outline: **Goals and achievements**
+
+    Write down your yearly goals. Notes and completed activities are matched to them, you review every match, and the year ends with one export.
+
+    [:octicons-arrow-right-24: Goals](features/goals.md)
+
 - :material-note-edit: **Notes that stay connected**
 
     Meeting notes with types, tags, people, customer contacts, files and links. Related notes form a lineage you can follow.

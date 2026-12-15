@@ -343,6 +343,47 @@ await shot('home-charts', 'Home with chart cards: lines, donut, trend list, bars
   await go(p, '/home', 2600);
   await p.evaluate((d) => localStorage.removeItem('homeGrid'), null);
 });
+// a board with the other views: gauge, funnel, donut and tiles
+const VIEWS_DASH = { version: 2, cards: [
+  { i: 'v1', type: 'pipeline', x: 0, y: 0, w: 4, h: 8, settings: { view: 'gauge' } },
+  { i: 'v2', type: 'opportunities', x: 4, y: 0, w: 4, h: 8, settings: { view: 'funnel' } },
+  { i: 'v3', type: 'activities', x: 8, y: 0, w: 4, h: 8, settings: { view: 'donut' } },
+  { i: 'v4', type: 'accounts', x: 0, y: 8, w: 6, h: 8, settings: { view: 'tiles' } },
+  { i: 'v5', type: 'keyNumbers', x: 6, y: 8, w: 6, h: 8, settings: { view: 'tiles' } },
+] };
+await shot('home-card-views', 'Home cards in different views: gauge, funnel, donut and tiles', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 600);
+  await p.evaluate((d) => localStorage.setItem('homeGrid', JSON.stringify(d)), VIEWS_DASH);
+  await go(p, '/home', 2600);
+  await p.evaluate(() => localStorage.removeItem('homeGrid'));
+});
+await shot('home-layouts', 'Edit dashboard: the Layouts menu', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 1500);
+  await p.locator('[data-testid="home-edit"]').click();
+  await p.locator('[data-testid="home-templates"]').click();
+  await p.locator('.bx-editbar-pop').waitFor();
+});
+await shot('home-edit-panel', 'The gear panel of a card: view tiles, data, size and style', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 1500);
+  await p.locator('[data-testid="home-edit"]').click();
+  await p.locator('.dash-grid.is-editing').waitFor();
+  await p.locator('[data-card="pipeline"] [data-testid="card-gear"]').click();
+  await p.locator('[data-testid="card-settings"]').waitFor();
+}, { element: '[data-testid="card-settings"]' });
+await shot('home-bubble-summary', 'Home: the summary that opens when you point at an account bubble', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 2200);
+  const b = p.locator('.bx-bubbles button.bx-bub:not(.is-dim)').nth(2);   // bubbles float, so skip the stability wait
+  await b.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  await b.hover({ force: true });
+  await p.locator('[data-testid="account-peek"]').waitFor();
+});
+await shot('today-snooze', 'Today: the snooze menu on a line', 'docs/features/today-and-notifications.md', async (p) => {
+  await go(p, '/today', 1800);
+  const row = p.locator('.today-icon[aria-label="Snooze"]').first();
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await p.locator('.today-snoozepop').waitFor();
+});
 await shot('home-gallery', 'Add card: a picture of every card type', 'docs/features/workspace-layouts.md', async (p) => {
   await go(p, '/home', 1500);
   await p.locator('[data-testid="home-edit"]').click();

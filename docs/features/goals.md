@@ -13,7 +13,7 @@ Write down what you want to reach this year, and let your notes collect the proo
 2. Pick the year at the top. This year and the next one are always there.
 3. Click **New goal**. Give it a short **Goal** ("Win two reference customers") and describe **What counts as done**; long texts and links are fine. Name the topics that count: notes are compared with this text.
 4. Pick a **Group** of that year, or **New group…** to create one right there. Goals without a group show under *Other goals*.
-5. Leave the status on **In progress**. Only goals in progress are checked against your notes. At the end set **Overachieved**, **Achieved** or **Not achieved** (or **Dropped**).
+5. Leave the status on **In progress**. All goals of the year except **Dropped** ones are checked against your notes, so a goal you reached early still collects proof. At the end set **Overachieved**, **Achieved** or **Not achieved** (or **Dropped**).
 
 ### Groups
 
@@ -27,7 +27,8 @@ Groups sort your goals like the groups of your company goal plan, for example **
 
 ### The page
 
-- Goals are grouped (Business Outcomes, Skills, Behaviors, then your own groups) as cards. Click a group header to fold it.
+- On a wide window, **To review** is a column on the right that stays in view while you scroll; on a narrow one it sits above the goals. The status strip spans the page, and the goal cards form a responsive grid.
+- Goals are grouped (Business Outcomes, Skills, Behaviors, then your own groups) as cards. Click a group header to fold it. A card shows up to nine lines of the goal text and its sources on two lines, so you can read a goal without opening it.
 - The row of numbers on top counts the goals per status; click one to show only those goals.
 - Each card shows the status (click it to change it, with **Undo**), the number of achievements, the last one and the due date (end of the year).
 - Under the goal's text, small links show the notes and activities it counts from (the newest three, then *+2* and so on). Click one to open the note or activity; click *+2* to open the goal with all of them. Achievements you typed in by hand have no such link.
@@ -129,7 +130,8 @@ Click **Export 2026** (the year you look at). You get a Markdown file with every
 - Sensitive notes are never sent to the AI, also not by **Write with AI**; write their achievement yourself.
 - Without a reachable AI model, close notes still show up as suggestions, never as added achievements.
 - Deleting a goal deletes its achievements. Deleting a note keeps the achievement, only the link to the note goes.
-- Admins can switch off **Goals** or only **Goals from notes** under Settings → Admin → Features.
+- Admins can switch off **Goals** or only **Goals from notes** under Settings → Admin → Features. With **Goals** off the dock icon, the **+ Goal** buttons and the matching are gone and the Goals page says it is switched off and how to switch it on; your goals and achievements are kept, and the Goals MCP tools are hidden.
+- **To review** shows the first three suggestions; **Show all** lists the rest. An empty year offers **Show archived goals**.
 
 ## For developers and MCP
 
