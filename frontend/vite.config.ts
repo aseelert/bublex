@@ -32,6 +32,10 @@ const backendUrl = process.env.BACKEND_URL || 'http://127.0.0.1:8000'
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), updateStatusFallback()],
+  // The dependency cache lives next to this config, not in node_modules: worktrees and the demo instance link
+  // node_modules from the main checkout, and a second dev server re-optimising the shared node_modules/.vite
+  // swapped the running app's React chunks under an open window ("dispatcher.useMemo" errors in lazy pages).
+  cacheDir: '.vite-cache',
   // Escape non-ASCII characters in the bundle (\uXXXX): libraries such as KaTeX contain right-to-left
   // control characters, which secret and "Trojan Source" scanners refuse in raw form.
   esbuild: { charset: 'ascii' },
