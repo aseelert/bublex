@@ -216,3 +216,57 @@ export function Sparkline({ values, color = PALETTE[0] }: { values: number[]; co
   const pts: [number, number][] = values.map((v, i) => [(i / (values.length - 1)) * W, H - 2 - (v / max) * (H - 4)]);
   return <svg className="dc-spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={smoothPath(pts)} stroke={color} fill="none" strokeWidth="2" strokeLinecap="round" /></svg>;
 }
+
+/* ---- cards-a: columns with labels and tiles with a sparkline ---- */
+
+export interface ColumnDatum {
+  label: string;
+  /** One segment per part, stacked bottom to top; one part is a plain column. */
+  parts: Array<{ value: number; color: string; name?: string }>;
+  onClick?: () => void;
+  /** Dimmed (an "everything beyond" edge column). */
+  muted?: boolean;
+}
+
+/** Vertical (stacked) columns with the value on top and a label below; grows in; every column can be clicked. */
+export function StackedColumns({ data, tall = false, rotate = false }: { data: ColumnDatum[]; tall?: boolean; rotate?: boolean }) {
+  const on = useMounted();
+  const totals = data.map((d) => d.parts.reduce((s, p) => s + p.value, 0));
+  const max = Math.max(1, ...totals);
+  return (
+    <div className={`dc-stack${tall ? ' is-tall' : ''}${rotate ? ' is-rot' : ''}`} role="img"
+      aria-label={data.map((d, i) => `${d.label} ${totals[i]}`).join(', ')}>
+      {data.map((d, i) => (
+        <button key={d.label + i} type="button" className={d.muted ? 'is-muted' : undefined} onClick={d.onClick} disabled={!d.onClick}
+          title={`${d.label}: ${d.parts.map((p) => `${p.name ? `${p.name} ` : ''}${p.value}`).join(', ')}`}>
+          <b>{totals[i] || ''}</b>
+          <span className="dc-stack-bar">
+            {d.parts.map((p, k) => <i key={k} style={{ height: on ? `${(p.value / max) * 100}%` : 0, background: p.color }} />)}
+          </span>
+          <em>{d.label}</em>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export interface SparkTile { label: string; value: number | string; sub?: string; color?: string; spark?: number[]; onClick?: () => void }
+
+/** Big number tiles that carry a small curve of the last values (trend, per week). */
+export function SparkTiles({ data }: { data: SparkTile[] }) {
+  return (
+    <div className="dc-tiles dc-sparktiles">
+      {data.map((d, i) => {
+        const color = d.color ?? PALETTE[i % PALETTE.length];
+        return (
+          <button key={d.label} type="button" onClick={d.onClick} disabled={!d.onClick} style={{ ['--t' as string]: color }}>
+            <span>{d.label}</span>
+            <b>{d.value}</b>
+            {d.sub && <small>{d.sub}</small>}
+            {d.spark && d.spark.length > 1 && <Sparkline values={d.spark} color={color} />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
