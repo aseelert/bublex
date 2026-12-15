@@ -114,7 +114,8 @@ export interface Card {
   x: number; y: number; w: number; h: number;
   settings: Record<string, unknown>;
 }
-export interface Dashboard { version: 2; cards: Card[] }
+/** `free`: cards stay where you drop them (gaps allowed); otherwise the grid packs them upwards. */
+export interface Dashboard { version: 2; cards: Card[]; free?: boolean }
 
 export const COLS = 12;
 
@@ -140,7 +141,7 @@ const int = (v: unknown, lo: number, hi: number, fallback: number) => {
  */
 export function normalizeDashboard(saved: unknown): Dashboard {
   if (Array.isArray(saved)) return fromV1(saved);
-  const raw = saved as { version?: unknown; cards?: unknown } | null;
+  const raw = saved as { version?: unknown; cards?: unknown; free?: unknown } | null;
   if (!raw || !Array.isArray(raw.cards)) return defaultDashboard();
   const seen = new Set<string>();
   const cards: Card[] = [];
@@ -157,7 +158,7 @@ export function normalizeDashboard(saved: unknown): Dashboard {
       settings: { ...meta.defaults, ...((c.settings && typeof c.settings === 'object') ? c.settings as Record<string, unknown> : {}) },
     });
   }
-  return { version: 2, cards };
+  return raw.free === true ? { version: 2, cards, free: true } : { version: 2, cards };
 }
 
 const V1_COLS: Record<string, number> = { compact: 3, small: 4, medium: 6, wide: 8, full: 12 };
@@ -233,4 +234,110 @@ export function filterSummary(card: Card, accountName: (id: number) => string): 
     if (label) parts.push(label);
   }
   return parts.join(' · ');
+}
+
+// ---- Edit dashboard helpers: sizes, accents, templates, undo, gallery search ----
+
+export const SIZE_PRESETS: { id: string; label: string; w: number; h: number }[] = [
+  { id: 'small', label: 'Small', w: 3, h: 6 },
+  { id: 'medium', label: 'Medium', w: 4, h: 8 },
+  { id: 'wide', label: 'Wide', w: 8, h: 8 },
+  { id: 'full', label: 'Full', w: 12, h: 8 },
+  { id: 'tall', label: 'Tall', w: 4, h: 12 },
+];
+
+/** The accent colours a card can get (stored as the id in settings.accent; empty = none). */
+export const ACCENTS: { id: string; label: string; color: string }[] = [
+  { id: 'indigo', label: 'Indigo', color: '#6D5DF6' },
+  { id: 'sky', label: 'Sky', color: '#2B9BD8' },
+  { id: 'green', label: 'Green', color: '#22A06B' },
+  { id: 'amber', label: 'Amber', color: '#F59E0B' },
+  { id: 'rose', label: 'Rose', color: '#E5536B' },
+  { id: 'slate', label: 'Slate', color: '#64748B' },
+];
+export const accentColor = (card: Card): string | null => ACCENTS.find((a) => a.id === card.settings.accent)?.color ?? null;
+
+/** Cards pushed down until none covers another (used when the grid does not pack by itself). */
+export function resolveOverlaps(cards: Card[]): Card[] {
+  const placed: Card[] = [];
+  const out = new Map<string, Card>();
+  const hit = (a: Card, b: Card) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (const c of [...cards].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    let next = c;
+    for (let guard = 0; guard < 200; guard += 1) {
+      const blocker = placed.find((p) => hit(p, next));
+      if (!blocker) break;
+      next = { ...next, y: blocker.y + blocker.h };
+    }
+    placed.push(next);
+    out.set(c.i, next);
+  }
+  return cards.map((c) => out.get(c.i)!);
+}
+
+/** A card set to w x h (never below its minimum, never past the right edge). */
+export function setSize(d: Dashboard, i: string, w: number, h: number): Dashboard {
+  const cards = d.cards.map((c) => {
+    if (c.i !== i) return c;
+    const m = metaOf(c.type);
+    const nw = Math.max(m.min.w, Math.min(COLS, Math.round(w)));
+    const nh = Math.max(m.min.h, Math.min(60, Math.round(h)));
+    return { ...c, w: nw, h: nh, x: Math.min(c.x, COLS - nw) };
+  });
+  return { ...d, cards: d.free ? resolveOverlaps(cards) : cards };
+}
+
+/** One card back to the settings it had when it was added. */
+export function resetCard(d: Dashboard, i: string): Dashboard {
+  return { ...d, cards: d.cards.map((c) => (c.i === i ? { ...c, settings: { ...metaOf(c.type).defaults } } : c)) };
+}
+
+/** Puts a removed card back (Undo): at its old index, in its old place when that is free, else in the first free place. */
+export function restoreCard(d: Dashboard, card: Card, index: number): Dashboard {
+  if (d.cards.some((c) => c.i === card.i)) return d;
+  const free = d.cards.every((c) => card.x + card.w <= c.x || c.x + c.w <= card.x || card.y + card.h <= c.y || c.y + c.h <= card.y);
+  const spot = free ? { x: card.x, y: card.y } : freeSpot(d.cards, card.w, card.h);
+  const cards = [...d.cards];
+  cards.splice(Math.max(0, Math.min(index, cards.length)), 0, { ...card, ...spot });
+  return { ...d, cards };
+}
+
+export function setFree(d: Dashboard, free: boolean): Dashboard {
+  const { free: _old, ...rest } = d;
+  return free ? { ...rest, free: true } : rest;
+}
+
+export interface DashboardTemplate { id: string; label: string; hint: string; cards: [CardType, number, number, number, number][] }
+export const TEMPLATES: DashboardTemplate[] = [
+  { id: 'standard', label: 'Standard', hint: 'The cards Home starts with', cards: [] },
+  { id: 'daily', label: 'Daily focus', hint: 'Today, what is late, what is due, your notes',
+    cards: [['today', 0, 0, 3, 6], ['capture', 3, 0, 6, 6], ['ask', 9, 0, 3, 6], ['overdue', 0, 6, 4, 7], ['upcoming', 4, 6, 4, 7], ['recentNotes', 8, 6, 4, 7], ['activities', 0, 13, 8, 8], ['goals', 8, 13, 4, 8]] },
+  { id: 'sales', label: 'Sales', hint: 'Numbers, pipeline, opportunities and accounts',
+    cards: [['kpis', 0, 0, 12, 3], ['pipeline', 0, 3, 4, 8], ['opportunities', 4, 3, 4, 8], ['accounts', 8, 3, 4, 8], ['trending', 0, 11, 4, 7], ['notesChart', 4, 11, 8, 7]] },
+  { id: 'analytics', label: 'Analytics', hint: 'Charts and trends first',
+    cards: [['kpis', 0, 0, 12, 3], ['notesChart', 0, 3, 8, 7], ['trending', 8, 3, 4, 7], ['products', 0, 10, 4, 7], ['recentNotes', 4, 10, 4, 7], ['pipeline', 8, 10, 4, 7]] },
+  { id: 'minimal', label: 'Minimal', hint: 'Today, capture and the activities board',
+    cards: [['today', 0, 0, 4, 6], ['capture', 4, 0, 8, 6], ['activities', 0, 6, 12, 8]] },
+];
+
+/** A whole new board from a template; the free/packed choice is kept. */
+export function applyTemplate(d: Dashboard, id: string): Dashboard {
+  const t = TEMPLATES.find((x) => x.id === id);
+  if (!t) return d;
+  const base = t.cards.length
+    ? { version: 2 as const, cards: t.cards.map(([type, x, y, w, h]) => ({ i: type, type, x, y, w, h, settings: { ...metaOf(type).defaults } })) }
+    : defaultDashboard();
+  return setFree(base, d.free === true);
+}
+
+export const cardGroups = (): CardMeta['group'][] => [...new Set(CARDS.map((c) => c.group))];
+
+/** Gallery search: by words in the name, hint or group, optionally inside one group. */
+export function filterCards(query: string, group: string | null): CardMeta[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return CARDS.filter((c) => {
+    if (group && c.group !== group) return false;
+    const hay = `${c.label} ${c.hint} ${c.group}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
 }

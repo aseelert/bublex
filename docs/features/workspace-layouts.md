@@ -32,10 +32,25 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 1. Click **Edit dashboard** next to the search box. The cards get a dashed frame and a grip (⋮⋮) in the top left corner; their content stops reacting to clicks.
 2. **Move** a card: drag it by the grip anywhere on the grid. The other cards make room.
 3. **Resize** a card: pull its top, bottom, left or right edge, or a corner. Each card has a smallest size so its content stays readable.
-4. **Add card** opens the gallery: Today, Capture, Ask, Accounts, Recently active, Activities board, Overdue activities, Due soon, Recent notes, Pipeline, Opportunities, Products, Notes and activities per week, Trending, Key numbers and Goals. You can add a type more than once, for example one *Overdue activities* card per account. A new card goes into the first free gap.
-5. Click **Done**. **Reset** brings back the standard cards.
+4. **Add card** opens the gallery. Type in the search box (for example *overdue* or *chart*) or pick a category chip (Day, Accounts, Activities, Notes, Sales, Analytics, Goals); a card that is already on the board is marked *On the board*. The cards: Today, Capture, Ask, Accounts, Recently active, Activities board, Overdue activities, Due soon, Recent notes, Pipeline, Opportunities, Products, Notes and activities per week, Trending, Key numbers and Goals. You can add a type more than once, for example one *Overdue activities* card per account. A new card goes into the first free gap.
+5. Click **Done** (or press **Esc**). The bar at the top also shows how many cards the board has.
 
-**Settings and filters of a card:** point at a card and click its **gear** (also in normal mode). Every card has a **Title** and a **Design** (*Card*, *Tinted*, *Plain*); the rest depends on the card:
+**More in the edit bar:**
+
+- **Layouts** replaces the board with a ready-made one: *Standard*, *Daily focus*, *Sales*, *Analytics* or *Minimal*. A message with **Undo** appears for a few seconds, so you can go back.
+- **Packed / Free placement** switches how cards sit. *Packed* (the default) pulls cards upwards so there are no gaps. *Free placement* leaves a card exactly where you drop it, gaps included; a card that would land on another pushes it down.
+- **Reset** brings back the standard cards (with Undo).
+- While you edit, the grid shows dots where cards snap, and a blue frame shows where the card you drag will land.
+
+**On every card in edit mode:** point at it (or tab to it) to show **Duplicate**, **Remove** and the **gear** at the top right, next to the grip. **Remove** shows a message with **Undo**. With the keyboard: focus the grip, then the arrow keys move the card by one cell and **Shift** + arrow keys resize it.
+
+**Settings and filters of a card:** point at a card and click its **gear** (also in normal mode). The settings open in a panel with three sections, and every change shows on the card at once:
+
+- **Display:** the **Title**, the **View** or **Chart** as tiles with a small picture, the **Design** (*Card*, *Tinted*, *Plain*) and what the card shows (tiles, lines, numbers).
+- **Data:** the filters, such as account, period, how many items.
+- **Size & style:** a size (*Small 3×6*, *Medium 4×8*, *Wide 8×8*, *Full 12×8*, *Tall 4×12*), an **accent colour** (a coloured top edge and title), **Padding** *Normal* or *Compact*, and **Hide the card header**.
+
+**Reset** in the panel puts this card back to the settings it started with (with Undo). What the sections hold depends on the card:
 
 | Card | Settings |
 | --- | --- |
@@ -56,7 +71,7 @@ Charts draw themselves in when the card appears or its data changes (bars grow, 
 
 ![The Add card gallery with a small picture of every card type](../assets/screenshots/home-gallery.png)
 
-A card with a filter shows it in a small label at its bottom right, so a filtered list is never mistaken for everything. **Duplicate** copies a card with its settings, **Remove** takes it off the board. The dashboard is saved in this window (browser or Mac app) and kept across restarts; the layout you had before this version is taken over.
+A card with a filter shows it in a small label at its bottom right, so a filtered list is never mistaken for everything. **Duplicate** copies a card with its settings, **Remove** takes it off the board (**Undo** brings it back). The dashboard, including *Free placement*, is saved in this window (browser or Mac app) and kept across restarts; the layout you had before this version is taken over.
 
 **Capture something in one click:**
 

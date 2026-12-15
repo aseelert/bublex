@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUp, CalendarPlus, Check, FileUp, LayoutGrid, Mail, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
+import { ArrowRight, ArrowUp, CalendarPlus, FileUp, LayoutGrid, Mail, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
 import DashboardGrid, { AddCardDialog } from '../../home/DashboardGrid';
+import DashboardEditBar from '../../home/DashboardEditBar';
 import { ActivityListCard, GoalsCard, KpisCard, NotesChartCard, OpportunitiesCard, ProductsCard, RecentNotesCard, TrendingCard, type WidgetCtx } from '../../home/widgets';
-import { addCard, defaultDashboard, metaOf, normalizeDashboard, type Card, type Dashboard } from '../../../utils/home/dashboard';
+import { addCard, metaOf, normalizeDashboard, type Card, type Dashboard } from '../../../utils/home/dashboard';
 import { getJSON, setJSON } from '../../../utils/storage';
 import TopNav from '../../common/TopNav';
 import { SLOGAN } from '../../common/CreditMarker';
@@ -602,15 +603,7 @@ export default function BubbleHome() {
         </div>
       </header>
       {editing && (
-        // Edit mode gets its own bar under the header: what you can do on the left, the edit actions on the right
-        <div className="bx-editbar" role="toolbar" aria-label="Edit dashboard">
-          <span className="bx-editbar-t"><LayoutGrid className="w-4 h-4" aria-hidden="true" /><b>Editing the dashboard</b><small>Drag a card by its grip, pull an edge to resize, the gear sets view and filters.</small></span>
-          <span className="bx-editbar-a">
-            <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setAdding(true)} data-testid="home-add-card"><Plus className="w-4 h-4" />Add card</button>
-            <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setDash(defaultDashboard())} title="Back to the standard cards"><RotateCcw className="w-4 h-4" />Reset</button>
-            <button type="button" className="bx-pill bx-pill-pri" onClick={() => setEditing(false)} data-testid="home-edit-done"><Check className="w-4 h-4" />Done</button>
-          </span>
-        </div>
+        <DashboardEditBar dash={dash} onChange={setDash} onAdd={() => setAdding(true)} onDone={() => setEditing(false)} />
       )}
 
       {loading ? (
@@ -626,7 +619,7 @@ export default function BubbleHome() {
       )}
 
       {adding && (
-        <AddCardDialog present={new Set(dash.cards.map((c) => c.type))} onClose={() => setAdding(false)}
+        <AddCardDialog present={new Set(dash.cards.map((c) => c.type))} counts={dash.cards.reduce((m, c) => m.set(c.type, (m.get(c.type) ?? 0) + 1), new Map<Card['type'], number>())} onClose={() => setAdding(false)}
           onAdd={(t) => { setDash(addCard(dash, t)); setAdding(false); setEditing(true); }} />
       )}
       {dragging && <div className="bx-dropveil"><FileUp className="w-6 h-6" />Drop the e-mail (.eml), invitation (.ics) or Teams transcript (.vtt)</div>}
