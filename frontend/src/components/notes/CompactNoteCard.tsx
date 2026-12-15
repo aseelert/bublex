@@ -295,7 +295,8 @@ function CompactNoteCard({
                         
                         return {
                           backgroundColor: bgColor,
-                          color: accountBrandColor
+                          // lifted towards white in dark mode (--chip-lift), unchanged in light mode
+                          color: `color-mix(in srgb, ${accountBrandColor} 55%, var(--chip-lift, ${accountBrandColor}))`
                         };
                       })()
                     : {

@@ -27,6 +27,7 @@ Changes since release **v2.3.0** (2026-12-11, the commit tagged `v2.3.0`).
 
 ### Changed
 
+- **Dark mode: readable everywhere.** The dark palette is rebuilt with lifted surfaces instead of near-black: page #17171F, cards #23222F, soft panels #2B2A3B, visible borders #3A3952, text #ECEBF7 / #C4C3D8 / #A5A4BE (body text at least 4.5:1, large text and borders at least 3:1). The pastel tints (mint, butter, sky, lilac, peach) become deep, muted backgrounds with light, saturated text. Buttons and chips with an accent fill get a dark label, hover and open states no longer turn pale, the old gray and status colour classes map to dark values, and the debug log, heat scale and notification colours are adjusted. A contrast check over every page found no remaining text below 4.5:1. Light mode is unchanged. Frontend only (new `styles/bubble/dark.css`, two small colour tweaks in the note count badge and the activity account chip). No API or MCP change. No database change, no feature flag.
 - **Goals page uses the full width.** On wide windows *To review* is a side column on the right (it stays in view while you scroll), the status strip spans the page in even parts, goal cards form a wider responsive grid and show more of the goal text (up to nine lines) and their sources on two lines, so you can read a goal without opening it. Frontend only.
 
 - **Bigger icon palette.** The icon picker for accounts is wider and taller, shows 400 icons at a time with industry icons first (banking, insurance, retail, energy, transport, health, telecom, media, industry).
