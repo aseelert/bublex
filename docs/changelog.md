@@ -25,6 +25,8 @@ Changes since release **v2.3.0** (2026-12-11, the commit tagged `v2.3.0`).
 
 ### Changed
 
+- **Goals page uses the full width.** On wide windows *To review* is a side column on the right (it stays in view while you scroll), the status strip spans the page in even parts, goal cards form a wider responsive grid and show more of the goal text (up to nine lines) and their sources on two lines, so you can read a goal without opening it. Frontend only.
+
 - **Bigger icon palette.** The icon picker for accounts is wider and taller, shows 400 icons at a time with industry icons first (banking, insurance, retail, energy, transport, health, telecom, media, industry).
 - **Home: hover summary beside the bubble.** The account summary opens right next to the bubble you point at (on the side with room) and is a bit taller.
 - **Home: edit bar.** In *Edit dashboard* the edit actions (Add card, Reset, Done) sit in their own bar under the header with a short hint; search and New note stay in the header.
