@@ -462,10 +462,12 @@ export default function BubbleHome() {
                     tabIndex={matchesHealthFilter(h, healthFilter) ? undefined : -1}
                     style={{ '--ring': `${ring}px`, ...driftOf(a.id), left: b.x - b.r, top: b.y - b.r, width: b.r * 2, height: b.r * 2, ...(h ? {} : { '--tint': `hsl(${hue} 60% 55%)` }) } as React.CSSProperties}
                     title={`${maskAccountText(a.name, masked)}${h ? ` · ${healthTooltip(h)}` : ''} · ${a.notes_count ?? 0} notes${od ? `, ${od} overdue ${od === 1 ? 'activity' : 'activities'}` : ''}${stale ? `, ${staleOpportunitiesTooltip(stale, staleDays)}` : ''}`}
-                    onClick={(e) => { e.stopPropagation(); if (longPress.current.fired || drag.current?.moved) { longPress.current.fired = false; drag.current = null; return; } navigate(`/?account=${a.id}`); }}
+                    onClick={(e) => { e.stopPropagation(); if ((e.target as HTMLElement).closest('.bx-hmore')) return; if (longPress.current.fired || drag.current?.moved) { longPress.current.fired = false; drag.current = null; return; } navigate(`/?account=${a.id}`); }}
                     onContextMenu={(e) => { e.preventDefault(); setHealthTarget({ id: a.id, name: maskAccountText(a.name, masked), health: h, x: e.clientX, y: e.clientY }); }}
                     onPointerDown={(e) => {
                       if (e.button !== 0) return;
+                      // the "…" health button is its own control: no drag, no pointer capture (capture sent its click to the bubble)
+                      if ((e.target as HTMLElement).closest('.bx-hmore')) return;
                       // grab to move: the bubble follows the pointer once it moved a few px; a plain click still opens the account
                       drag.current = { id: a.id, sx: e.clientX, sy: e.clientY, bx: b.x, by: b.y, moved: false };
                       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -509,7 +511,7 @@ export default function BubbleHome() {
               {(() => {
                 const pb = placed.find((x) => x.id === peekId);
                 const pa = pb ? accountById.get(pb.id) : undefined;
-                if (!pb || !pa || bubDrag) return null;
+                if (!pb || !pa || bubDrag || healthTarget) return null; // the health menu wins over the summary
                 return (
                   <AccountPeek
                     account={pa}
@@ -530,6 +532,7 @@ export default function BubbleHome() {
                     })()}
                     onOpen={() => navigate(`/?account=${pa.id}`)}
                     go={(path) => navigate(path)}
+                    onHealth={(x, y) => { setPeekId(null); setHealthTarget({ id: pa.id, name: maskAccountText(pa.name, masked), health: health[String(pa.id)], x, y }); }}
                     onNewNote={() => navigate(`/?account=${pa.id}&new=1`)}
                     onEnter={() => window.clearTimeout(peekTimer.current)}
                     onLeave={() => peekWant(null, 220)}
