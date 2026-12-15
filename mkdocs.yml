@@ -5,7 +5,6 @@ site_author: Alexander Seelert
 site_url: https://aseelert.github.io/bublex/
 repo_name: bublex
 repo_url: https://github.com/aseelert/bublex
-edit_uri: edit/main/docs/
 docs_dir: docs
 
 # Files that live under docs/ but are not part of the rendered site
@@ -16,37 +15,35 @@ exclude_docs: |
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
-  logo: assets/logo.png
-  favicon: assets/favicon.png
-  icon:
-    repo: fontawesome/brands/github
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: indigo
-      accent: blue
-      toggle:
-        icon: material/weather-night
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: indigo
-      accent: blue
-      toggle:
-        icon: material/weather-sunny
-        name: Switch to light mode
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
   features:
-    - navigation.tabs
-    - navigation.sections
+    - navigation.path
     - navigation.top
+    - navigation.footer
     - navigation.indexes
-    - navigation.tracking
     - toc.follow
     - search.suggest
     - search.highlight
     - content.code.copy
-    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: {icon: material/weather-sunny, name: Light mode}
+  font: {text: Inter, code: JetBrains Mono}
+  icon: {repo: fontawesome/brands/github}
+
+extra_css:
+  - stylesheets/extra.css
 
 markdown_extensions:
   - admonition
@@ -56,6 +53,7 @@ markdown_extensions:
   - footnotes
   - toc:
       permalink: true
+      title: "On this page:"
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences:
@@ -74,16 +72,44 @@ markdown_extensions:
 plugins:
   - search
 
+# Sets the version label of the sidebar from frontend/package.json (extra.version: auto).
+hooks:
+  - scripts/docs_version.py
+
 # Self-hosted Mermaid, so diagrams render without fetching from a CDN.
 extra_javascript:
   - assets/javascripts/mermaid.min.js
   - assets/javascripts/mermaid-init.js
 
 extra:
+  brand: Bublex
+  product: bublex
+  version: "auto"
   generator: false
-  social:
-    - icon: fontawesome/brands/github
-      link: https://github.com/aseelert/bublex
+  products:
+    - name: Bublex
+      sub: notes for account teams
+      id: bublex
+      url: https://aseelert.github.io/bublex/
+    - spacer: true
+    - name: Streaming via OpenShift
+      sub: Confluent for Kubernetes
+      id: openshift
+      url: https://aseelert.github.io/ibmas-confluent-openshift/
+    - name: Streaming Local
+      sub: Confluent all-in-one
+      id: docker
+      url: https://aseelert.github.io/ibmas-confluent-docker-all-in-one/
+    - name: Insurance Bublex
+      sub: data generator
+      id: datagen
+      url: https://aseelert.github.io/ibmas-datagen-insurance/
+  header_links:
+    - name: GitHub
+      url: https://github.com/aseelert/bublex
+      icon: github
+    - name: Releases
+      url: https://github.com/aseelert/bublex/releases
 
 nav:
   - Home: index.md
