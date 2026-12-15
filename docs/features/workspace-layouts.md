@@ -39,12 +39,14 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 
 | Card | Settings |
 | --- | --- |
-| Today | Big numbers or a list; dark or light |
-| Capture | Which tiles show (for example only *Note* and *E-mail*), tiles, list or small buttons, the drop area on or off |
-| Ask | A question that is already in the box when Home opens (for example *What is open at Acme Retail?*), suggested questions on or off, and your own suggested questions, one per line |
-| Accounts | Bubbles, list or grid; health filter |
+| Today | **View:** big numbers, a list, tiles, a **gauge** (the share of your open activities that are on time, with how many are late) or bars; dark or light |
+| Capture | Which tiles show (for example only *Note* and *E-mail*); **View:** tiles, a list, small buttons or **round icons only** (the name shows when you point at one); the drop area on or off |
+| Ask | **View:** the card with suggestions, **one line** (just the question box and a round Bubbler button) or **suggested questions only** as chips. A question that is already in the box when Home opens (for example *What is open at Acme Retail?*), suggested questions on or off, and your own suggested questions, one per line |
+| Accounts | **View:** bubbles, list, grid, **bars** (notes per account, coloured by health), a **donut** by health or **tiles** by health; health filter. The chips above the cloud also narrow the list, grid and bars |
 | Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View:** a clean list; *grouped* by account (or by stage for opportunities) with a small header and count per group; *bars* per account (Overdue, Due soon) or the amount per stage (Opportunities); a *donut* by stage (Opportunities) or by account (Recent notes) |
-| Activities board | Account filter; board or list |
+| Recently active (views) | **View:** list, grid, tiles (notes, last note and open activities per account) or bars of notes per account |
+| Activities board | Account filter. **View:** the board, a list, grouped by account, bars, a donut or tiles by status (Open, In progress, Done, with how many open ones are late), or bars per account |
+| Pipeline | **View:** the summary with the hottest, a **gauge**, a funnel, bars or a donut by stage, tiles per stage, or a top list of the biggest opportunities. **Opportunities shown:** 3, 5, 10, 20 or all open ones (for the hottest and the top list). **Target amount:** type an amount and the gauge shows your open pipeline against it; without a target it shows how many open opportunities were checked recently |
 | Products | Period, how many, competitors; bars, donut or list |
 | Trending | Accounts, products or tags, period; the trend list with small curves and *Rising/Falling* chips as on **Statistics → Trending**, or bars |
 | Notes and activities per week | Weeks, which lines; smooth lines with a soft area, plain lines, or bars |

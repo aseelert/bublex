@@ -180,14 +180,14 @@ export function Gauge({ value, max, label, format = (v) => String(v), bands = [0
 }
 
 /** A funnel: one centred bar per step, width by value, label and value inside. */
-export function Funnel({ data, format = (v) => String(v) }: { data: Datum[]; format?: (v: number) => string }) {
+export function Funnel({ data, format = (v) => String(v), minShare = 18 }: { data: Datum[]; format?: (v: number) => string; minShare?: number }) {
   const on = useMounted();
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <ol className="dc-funnel">
       {data.map((d, i) => (
         <li key={d.label}>
-          <button type="button" onClick={d.onClick} disabled={!d.onClick} style={{ width: on ? `${Math.max(18, (d.value / max) * 100)}%` : '18%', background: d.color ?? PALETTE[i % PALETTE.length] }}>
+          <button type="button" onClick={d.onClick} disabled={!d.onClick} style={{ width: on ? `${Math.max(minShare, (d.value / max) * 100)}%` : `${minShare}%`, background: d.color ?? PALETTE[i % PALETTE.length] }}>
             <span>{d.label}</span><b>{format(d.value)}</b>
           </button>
         </li>
@@ -215,4 +215,44 @@ export function Sparkline({ values, color = PALETTE[0] }: { values: number[]; co
   const W = 64; const H = 20; const max = Math.max(1, ...values);
   const pts: [number, number][] = values.map((v, i) => [(i / (values.length - 1)) * W, H - 2 - (v / max) * (H - 4)]);
   return <svg className="dc-spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={smoothPath(pts)} stroke={color} fill="none" strokeWidth="2" strokeLinecap="round" /></svg>;
+}
+
+/** A donut like `Donut`, but the legend shows each value through `format` (amounts as money) and a count line. */
+export function DonutFmt({ data, center, centerSub, format = (v) => String(v) }: { data: Datum[]; center?: string | number; centerSub?: string; format?: (v: number) => string }) {
+  const on = useMounted();
+  const total = data.reduce((s, d) => s + d.value, 0);
+  const r = 42; const c = 2 * Math.PI * r;
+  let acc = 0;
+  return (
+    <div className="dc-donut dc-donut-fmt">
+      <svg viewBox="0 0 110 110" role="img" aria-label={data.map((d) => `${d.label} ${format(d.value)}`).join(', ')}>
+        <circle cx="55" cy="55" r={r} className="dc-donut-track" />
+        {total > 0 && data.map((d, i) => {
+          const len = (d.value / total) * c;
+          const seg = (
+            <circle key={d.label} cx="55" cy="55" r={r} className="dc-donut-seg" stroke={d.color ?? PALETTE[i % PALETTE.length]}
+              strokeDasharray={`${on ? Math.max(0, len - 1.5) : 0} ${c}`} strokeDashoffset={-acc} transform="rotate(-90 55 55)" onClick={d.onClick}>
+              <title>{`${d.label}: ${format(d.value)}`}</title>
+            </circle>
+          );
+          acc += len;
+          return seg;
+        })}
+        <text x="55" y="53" className={`dc-donut-num${String(center ?? format(total)).length > 5 ? ' is-long' : ''}`}>{center ?? format(total)}</text>
+        {centerSub && <text x="55" y="68" className="dc-donut-sub">{centerSub}</text>}
+      </svg>
+      <ul className="dc-legend dc-legend-fmt">
+        {data.map((d, i) => (
+          <li key={d.label}>
+            <button type="button" onClick={d.onClick} disabled={!d.onClick}>
+              <i style={{ background: d.color ?? PALETTE[i % PALETTE.length] }} />
+              <span>{d.label}</span>
+              <b>{format(d.value)}</b>
+              <small>{total ? `${Math.round((d.value / total) * 100)}%` : ''}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
