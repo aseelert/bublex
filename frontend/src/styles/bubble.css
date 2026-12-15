@@ -868,3 +868,27 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
 .bx-editbar-a{display:flex;gap:8px;flex:none}
 .bx-editbar .bx-pill-ghost{background:var(--bx-card)}
 :root[data-mode="dark"] .bx-editbar{background:rgba(124,114,255,.14);color:#CFCBFF}
+/* gauge, funnel, tiles, sparkline (components/home/charts.tsx) */
+.dc-gauge{display:flex;flex-direction:column;align-items:center}
+.dc-gauge svg{width:100%;max-width:300px;height:auto;overflow:visible}
+.dc-gauge-band{fill:none;stroke-width:6;opacity:.35}
+.dc-gauge-track{fill:none;stroke:var(--bx-soft);stroke-width:14;opacity:.9}
+.dc-gauge-fill{fill:none;stroke:var(--bx-acc,#4F46E5);stroke-width:14;stroke-linecap:round;transition:d .9s cubic-bezier(.2,.7,.2,1)}
+.dc-gauge-needle{stroke:var(--bx-ink);stroke-width:2.5;stroke-linecap:round;transition:x2 .9s cubic-bezier(.2,.7,.2,1),y2 .9s cubic-bezier(.2,.7,.2,1)}
+.dc-gauge-hub{fill:var(--bx-ink)}
+.dc-gauge-num{text-anchor:middle;font:800 20px var(--bx-text);fill:var(--bx-ink)}
+.dc-gauge-end{text-anchor:middle;font:600 9px var(--bx-text);fill:var(--bx-mute)}
+.dc-gauge-l{margin:2px 0 0;font:600 12.5px var(--bx-text);color:var(--bx-ink2)}
+.dc-funnel{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.dc-funnel li{width:100%;display:flex;justify-content:center}
+.dc-funnel button{display:flex;justify-content:space-between;align-items:center;gap:8px;height:28px;padding:0 12px;border:0;border-radius:8px;color:#fff;font:600 12.5px var(--bx-text);cursor:pointer;transition:width .8s cubic-bezier(.2,.7,.2,1);min-width:0}
+.dc-funnel button:disabled{cursor:default}
+.dc-funnel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.dc-tiles button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border:0;border-radius:14px;background:color-mix(in srgb,var(--t) 14%,var(--bx-card));color:var(--bx-ink);text-align:left;cursor:pointer}
+.dc-tiles button:disabled{cursor:default}
+.dc-tiles b{font:800 22px var(--bx-text);color:color-mix(in srgb,var(--t) 70%,var(--bx-ink))}
+.dc-tiles span{font:600 12px var(--bx-text);color:var(--bx-ink2)}
+.dc-tiles small{font:500 11px var(--bx-text);color:var(--bx-mute)}
+.dc-spark{width:64px;height:20px;flex:none}
+@media (prefers-reduced-motion:reduce){.dc-gauge-fill,.dc-gauge-needle,.dc-funnel button{transition:none}}

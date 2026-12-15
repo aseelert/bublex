@@ -144,3 +144,75 @@ export function smoothPath(pts: [number, number][]): string {
   }
   return d;
 }
+
+/**
+ * A half-circle gauge like Salesforce's: the arc fills from left to `value` of `max`, coloured bands behind it
+ * (red / amber / green by default), a needle, the value in the middle and min / max at the ends.
+ */
+export function Gauge({ value, max, label, format = (v) => String(v), bands = [0.5, 0.8] }: {
+  value: number; max: number; label?: string; format?: (v: number) => string; bands?: [number, number] | number[];
+}) {
+  const on = useMounted();
+  const share = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  const R = 70; const cx = 90; const cy = 86;
+  const pt = (f: number, r = R) => [cx - r * Math.cos(Math.PI * f), cy - r * Math.sin(Math.PI * f)] as const;
+  const arc = (a: number, b: number) => { const [x1, y1] = pt(a); const [x2, y2] = pt(b); return `M ${x1} ${y1} A ${R} ${R} 0 0 1 ${x2} ${y2}`; };
+  const [b1, b2] = [bands[0] ?? 0.5, bands[1] ?? 0.8];
+  const f = on ? share : 0;
+  const [nx, ny] = pt(f, R - 16);
+  return (
+    <div className="dc-gauge">
+      <svg viewBox="0 0 180 104" role="img" aria-label={`${label ?? 'Value'}: ${format(value)} of ${format(max)}`}>
+        <path d={arc(0, b1)} className="dc-gauge-band" stroke="#E5536B" />
+        <path d={arc(b1, b2)} className="dc-gauge-band" stroke="#E3A21A" />
+        <path d={arc(b2, 1)} className="dc-gauge-band" stroke="#22A06B" />
+        <path d={arc(0, 1)} className="dc-gauge-track" />
+        <path d={arc(0, Math.max(0.001, f))} className="dc-gauge-fill" />
+        <line x1={cx} y1={cy} x2={nx} y2={ny} className="dc-gauge-needle" />
+        <circle cx={cx} cy={cy} r="5" className="dc-gauge-hub" />
+        <text x={cx} y={cy - 22} className="dc-gauge-num">{format(value)}</text>
+        <text x={cx - R} y={cy + 14} className="dc-gauge-end">0</text>
+        <text x={cx + R} y={cy + 14} className="dc-gauge-end">{format(max)}</text>
+      </svg>
+      {label && <p className="dc-gauge-l">{label} <b>{Math.round(share * 100)}%</b></p>}
+    </div>
+  );
+}
+
+/** A funnel: one centred bar per step, width by value, label and value inside. */
+export function Funnel({ data, format = (v) => String(v) }: { data: Datum[]; format?: (v: number) => string }) {
+  const on = useMounted();
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <ol className="dc-funnel">
+      {data.map((d, i) => (
+        <li key={d.label}>
+          <button type="button" onClick={d.onClick} disabled={!d.onClick} style={{ width: on ? `${Math.max(18, (d.value / max) * 100)}%` : '18%', background: d.color ?? PALETTE[i % PALETTE.length] }}>
+            <span>{d.label}</span><b>{format(d.value)}</b>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Big number tiles in a responsive grid (a tinted block per value). */
+export function Tiles({ data, format = (v) => String(v) }: { data: Datum[]; format?: (v: number) => string }) {
+  return (
+    <div className="dc-tiles">
+      {data.map((d, i) => (
+        <button key={d.label} type="button" onClick={d.onClick} disabled={!d.onClick} style={{ ['--t' as string]: d.color ?? PALETTE[i % PALETTE.length] }}>
+          <b>{format(d.value)}</b><span>{d.label}</span>{d.sub && <small>{d.sub}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A tiny line for a row: the trend of a few values. */
+export function Sparkline({ values, color = PALETTE[0] }: { values: number[]; color?: string }) {
+  if (values.length < 2) return null;
+  const W = 64; const H = 20; const max = Math.max(1, ...values);
+  const pts: [number, number][] = values.map((v, i) => [(i / (values.length - 1)) * W, H - 2 - (v / max) * (H - 4)]);
+  return <svg className="dc-spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={smoothPath(pts)} stroke={color} fill="none" strokeWidth="2" strokeLinecap="round" /></svg>;
+}
