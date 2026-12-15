@@ -1267,3 +1267,5 @@ html[data-layout="bubble"] .bx-dock.is-labelled .filter-btn .filter-btn-count,ht
   .dash-body .dc-donut{grid-template-columns:88px minmax(0,1fr);column-gap:10px}
   .dash-body .dc-donut .dc-legend{display:flex}
 }
+/* Trending card on Home: the small curves take the accent colour (they inherited near-black text colour) */
+.dash-si .si-t-row svg{color:var(--bx-acc)}
