@@ -161,6 +161,7 @@ change; a running client keeps its old tool list. Your data is kept while a feat
 | **Built-in playbooks** (`personal_sources_builtin_playbooks`) | On | Five built-in sales methods as playbooks. Needs Personal sources. |
 | **Check people in playbook answers** (`personal_sources_verify_people`) | On | Corrects wrong units or titles of people in playbook answers. Needs Personal sources. |
 | **Play status on the account** (`personal_sources_play_status`) | On | Shows per play whether there is an opportunity, only talk, or nothing yet. Needs Personal sources. |
+| **Knowledge pages for every account** (`personal_sources_knowledge_pages`) | On | Wiki pages of a folder without account pages (products, features, answers) are used for questions on every account, unless they name another customer. See [The wiki folder](../features/wiki-folder.md). Needs Personal sources. |
 | **monday.com boards for accounts** (`personal_sources_monday`) | Off | Reads monday.com boards with your own token (read-only). |
 | **News feeds for accounts** (`personal_sources_news`) | Off | Downloads public RSS/Atom feeds and matches them to accounts on your computer. |
 

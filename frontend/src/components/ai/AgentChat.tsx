@@ -13,7 +13,7 @@
  * edited in the settings view of this drawer.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowUp, Eraser, FileText, History, Loader2, Maximize2, Mic, Minimize2, Settings, Square, SquarePen, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Eraser, FileText, History, Loader2, Maximize2, Mic, Minimize2, Settings, Square, SquarePen, Trash2, X } from 'lucide-react';
 import AiBubbles from '../common/AiBubbles';
 import {
   agentChat, getAgentStatus, setAgentSystemPrompt, stopAgentChat,
@@ -35,6 +35,7 @@ import { filterNotesByRange } from '../../utils/ai/chatDateRange';
 import { CopyButton, Markdown, Sources, StepGroup } from './AgentParts';
 import AgentConfirm from './AgentConfirm';
 import ModelMenu from './ModelMenu';
+import AiSendButton from '../common/AiSendButton';
 import AgentTools from './AgentTools';
 import AgentProvidersPanel, { AGENT_PROVIDERS_CHANGED } from './AgentProvidersPanel';
 import type { AgentSize } from '../../utils/agent/agentFormat';
@@ -620,17 +621,20 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                       </>
                     )}
                     <button type="button" onClick={clearCurrentContext} disabled={busy || (transcript.length === 0 && entries.length === 0)} className="bx-ic bx-clear disabled:opacity-40" title="Clear the chat (it stays in the history)" aria-label="Clear chat context"><Eraser className="h-4 w-4" /></button>
-                    {busy ? (
-                      <button type="button" disabled={stopping} onClick={() => {
+                    <AiSendButton
+                      busy={busy}
+                      stopping={stopping}
+                      onStop={() => {
                         const run = activeRun.current;
                         if (!run || run.stopping) return;
                         run.stopping = true;
                         setStopping(true);
                         void stop(run);
-                      }} className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-40" aria-label="Stop response" title="Stop response"><Square className="h-3 w-3 fill-current" /></button>
-                    ) : (
-                    <button type="submit" disabled={!!pending || !input.trim() || voice.phase !== 'idle'} className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-600 text-white transition-opacity hover:bg-orange-700 disabled:opacity-30" aria-label="Send"><ArrowUp className="h-4 w-4" /></button>
-                    )}
+                      }}
+                      disabled={!!pending || !input.trim() || voice.phase !== 'idle'}
+                      stopLabel="Stop response"
+                      stopTitle="Stop response"
+                    />
                   </div>
                 </form>
                 {voice.error && (

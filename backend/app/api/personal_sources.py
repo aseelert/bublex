@@ -34,6 +34,8 @@ Endpoints:
 * ``GET  /api/personal-sources/account-matches``         every account named in the sources and the Bublex account it
                                                          goes to (set in account_map, by name, never, or none)
 * ``GET  /api/personal-sources/wiki/pages?q=``           every wiki page (slug, title, type), or the pages matching ``q``
+* ``GET  /api/personal-sources/wiki/search?q=&account_id=&account_ids=&include_private=&limit=``  pages by words and by
+  meaning with a passage each (Search page, My AI Bubbler); ``account_id`` = only pages usable for that account
 * ``GET  /api/personal-sources/wiki/pages/{slug}``       one page: markdown whose wiki links point to ``/wiki/<slug>``,
                                                          the pages that link to it, and the matching account id
 
@@ -50,7 +52,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
@@ -148,15 +150,15 @@ WIKI_CACHE_SECONDS = 60
 _wiki_cache: Dict[Any, Any] = {}
 
 
-def _wiki(cfg: Dict[str, Any]) -> Wiki:
+def _wiki(cfg: Dict[str, Any], fresh: bool = False) -> Wiki:
     """The configured wiki. Scanning and reading a large wiki takes time, so one instance is reused for a minute
-    (an edited page shows up after at most that long)."""
+    (an edited page shows up after at most that long). ``fresh`` reads the folders again now (the folder check)."""
     import time
 
     w = cfg.get("wiki") or {}
     defaults = w.get("default_plays", True) is not False and _flag(DEFAULT_PLAYS_FLAG)
     key = (w.get("path"), w.get("plays_file"), w.get("org_chart_file"), tuple(w.get("extra_paths") or []), defaults)
-    hit = _wiki_cache.get(key)
+    hit = None if fresh else _wiki_cache.get(key)
     if hit and time.monotonic() - hit[0] < WIKI_CACHE_SECONDS:
         return hit[1]
     wiki = Wiki(expand(w.get("path")) or Path("/nonexistent"), expand(w.get("plays_file")), expand(w.get("org_chart_file")),
@@ -245,7 +247,7 @@ def status(cfg: Dict[str, Any], db: Optional[Session] = None) -> Dict[str, Any]:
     # Bob is opt-in: while it is off its database is not even opened
     tasks = bob_tasks(expand(bob.get("db_file")) or Path("/nonexistent")) if bob.get("enabled") else []
     return {
-        "wiki": {"found": wiki.ok, "account_pages": len(wiki.account_pages()), "people_pages": len(wiki.person_slugs()),
+        "wiki": {"found": wiki.ok, "pages": len(wiki.slugs("")), "account_pages": len(wiki.account_pages()), "people_pages": len(wiki.person_slugs()),
                  "next_actions": len(wiki.next_actions()), "plays": len(wiki.plays())},
         "presales_loop": {"found": loop.ok, "entries": len(loop.entries()), "todos": len(loop.todos()),
                           "planned": len(loop.planned()), "review_pages": len(loop.review_pages())},
@@ -500,13 +502,101 @@ def wiki_pages(query: str = "") -> Dict[str, Any]:
     return {"found": True, "pages": wiki.search(query) if query.strip() else wiki.pages()}
 
 
-def wiki_page(db: Session, slug: str) -> Dict[str, Any]:
+def _check_notes(rep: Dict[str, Any]) -> List[str]:
+    """What the folder check means, in plain sentences (shown in the settings and returned to MCP clients)."""
+    def n(count: int, one: str, many: str) -> str:
+        return f"{count} {one if count == 1 else many}"
+
+    notes = []
+    if rep["account_pages"]:
+        notes.append(f"{n(rep['account_pages'], 'account page is', 'account pages are')} matched to your accounts by name; a sync adds "
+                     "one note per account page, its people as contacts and the next actions as activities.")
+    else:
+        notes.append("No account pages: a sync adds no notes, contacts or activities. That is right for a knowledge wiki.")
+    for folder in rep["folders"]:
+        if folder["kind"] == "knowledge":
+            notes.append(f"\"{folder['name']}\" is a knowledge folder (no account or people pages): its {n(folder['pages'], 'page', 'pages')} "
+                         "can be used for questions on every account, unless a page names another customer.")
+        elif rep["for_every_account"]:
+            notes.append(f"\"{folder['name']}\" has account pages: its pages about no single account are used for another account "
+                         "only when they are topic pages (type theme, topic, session, series, product, initiative) or name that account.")
+    links = rep["links"]
+    if links["missing"]:
+        notes.append(f"{n(links['missing'], 'link points', 'links point')} to a page that is not in the folder; such a link is shown as plain text.")
+    if rep["same_name"]["names"]:
+        notes.append(f"{n(rep['same_name']['names'], 'file name is', 'file names are')} used more than once. Every page is read; "
+                     "the one nearest to the top of the folder keeps the short name, the others are known by folder and name.")
+    if rep["unread_count"]:
+        notes.append(f"{n(rep['unread_count'], 'file was', 'files were')} left out: another wiki folder has a page with the same name and path.")
+    if rep["meta_pages"]:
+        notes.append(f"{n(rep['meta_pages'], 'index, log, home or source page is', 'index, log, home or source pages are')} shown in the Wiki but not used in answers.")
+    return notes
+
+
+def wiki_check() -> Dict[str, Any]:
+    """The folder check: what Bublex reads in the configured wiki folders right now. Reads the folders again
+    (not the copy kept for a minute) and writes nothing."""
+    cfg = load_config()
+    w = cfg.get("wiki") or {}
+    if not (w.get("path") or "").strip() and not [x for x in w.get("extra_paths") or [] if x]:
+        return {"found": False, "reason": "No wiki folder is chosen yet."}
+    wiki = _wiki(cfg, fresh=True)
+    if not wiki.ok:
+        return {"found": False, "reason": "No markdown pages (.md files) were found in the wiki folder."}
+    rep = wiki.check([split_extra(x)[1] for x in w.get("extra_paths") or [] if x], w.get("org_chart_account") or w.get("plays_account"))
+    rep["notes"] = _check_notes(rep)
+    return rep
+
+
+def wiki_search(db: Session, query: str = "", account_id: Optional[int] = None, account_ids: Optional[List[int]] = None,
+                include_private: bool = False, limit: int = 10) -> Dict[str, Any]:
+    """Wiki pages by words and by meaning, each with a passage (see ``services/wiki_search``). With ``account_id``
+    only the pages that may be used for that account; without a query the pages that may be listed."""
+    from app.services import wiki_search as service
+
+    cfg = load_config()
+    return service.search(db, cfg, _wiki(cfg), query, account_id=account_id, account_ids=account_ids,
+                          include_private=include_private, limit=limit, loop=_loop_for(cfg, db) if account_id is not None else None)
+
+
+def obsidian_url(path: Any) -> Optional[str]:
+    """``obsidian://open?path=...`` for a file inside an Obsidian vault (a folder with ``.obsidian`` at or above
+    the file), else None. Opening the link starts Obsidian on that note; Bublex itself writes nothing."""
+    from pathlib import Path
+
+    try:
+        file = Path(path).resolve()
+        for folder in file.parents:
+            if (folder / ".obsidian").is_dir():
+                return "obsidian://open?path=" + quote(str(file), safe="")
+    except OSError:
+        pass
+    return None
+
+
+def wiki_page(db: Session, slug: str, for_account: Optional[int] = None) -> Dict[str, Any]:
     """One wiki page with links that open other wiki pages (``/wiki/<slug>``), its backlinks and,
-    for an account page, the matching Bublex account."""
+    for an account page, the matching Bublex account. A page that shares its file name with another one is
+    known by its path below the wiki folder (``topics/Kafka``). With ``for_account`` (the Account Bubbler, MCP)
+    the page must be one that may be used for that account, a page about no single account comes without its
+    lines about other customers, and only such pages are listed as backlinks."""
     cfg = load_config()
     wiki = _wiki(cfg)
     if not wiki.page(slug):
         raise ValueError("Wiki page not found")
+    if for_account is not None:
+        from app.services.account_brief import AccountContext
+
+        account = db.query(AccountModel).filter(AccountModel.id == int(for_account)).first()
+        if account is None:
+            raise ValueError("Account not found")
+        ctx = AccountContext(db, account, cfg, wiki, _loop_for(cfg, db))
+        if not ctx.relevant(slug, ""):
+            raise ValueError("This wiki page is not available for this account: it is about another customer or names one.")
+        return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
+                "markdown": ctx.page_text(slug), "url": f"/wiki/{quote(slug, safe='')}",
+                "backlinks": [b for b in wiki.backlinks(slug) if ctx.relevant(b["slug"], "")],
+                "account_id": account.id if wiki.is_account(slug) else None}
     account_id = None
     if wiki.is_account(slug):
         mapped = (cfg.get("account_map") or {}).get(slug)
@@ -517,10 +607,11 @@ def wiki_page(db: Session, slug: str) -> Dict[str, Any]:
         else:
             hit = match_account(wiki.title(slug), db.query(AccountModel).all(), cfg.get("account_aliases"))
             account_id = hit.id if hit else None
-    return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug),
+    return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
             # page names often have spaces ("Kim Lee"): an encoded link stays a markdown link
-            "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}"),
-            "backlinks": wiki.backlinks(slug), "account_id": account_id}
+            "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug),
+            "backlinks": wiki.backlinks(slug), "account_id": account_id, "url": f"/wiki/{quote(slug, safe='')}",
+            "obsidian_url": obsidian_url(wiki.page(slug))}
 
 
 def source_accounts(cfg: Dict[str, Any], wiki: Wiki, loop: PresalesLoop) -> List[Tuple[str, str, str]]:
@@ -578,11 +669,39 @@ def get_wiki_pages(q: str = "", db: Session = Depends(get_db)) -> Dict[str, Any]
     return wiki_pages(q)
 
 
-@router.get("/personal-sources/wiki/pages/{slug}")
-def get_wiki_page(slug: str, db: Session = Depends(get_db)) -> Dict[str, Any]:
+@router.get("/personal-sources/wiki/check")
+def get_wiki_check(db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """What Bublex reads in the wiki folders: pages by type, links found and missing, files with the same name."""
+    _require_enabled(db)
+    return wiki_check()
+
+
+@router.get("/personal-sources/wiki/search")
+def get_wiki_search(q: str = Query("", max_length=200), account_id: Optional[int] = None, account_ids: Optional[str] = None,
+                    include_private: bool = False, limit: int = Query(10, ge=1, le=50),
+                    db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """Wiki pages by words and by meaning, each with a passage and why it matched (``match``: title, words,
+    some_words, meaning). ``account_ids`` (comma-separated): pages of these accounts and pages about no single
+    account. ``account_id``: only pages that may be used for that account's answers. Pages about a personal
+    account are left out unless ``include_private`` (or the account is named)."""
     _require_enabled(db)
     try:
-        return wiki_page(db, slug)
+        ids = [int(part) for part in (account_ids or "").split(",") if part.strip()]
+    except ValueError:
+        raise HTTPException(status_code=422, detail="account_ids must be numbers separated by commas")
+    try:
+        return wiki_search(db, q, account_id=account_id, account_ids=ids, include_private=include_private, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/personal-sources/wiki/pages/{slug:path}")
+def get_wiki_page(slug: str, account_id: Optional[int] = None, db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """One wiki page. ``account_id``: only when the page may be used for that account (else 404), without the
+    lines about other customers."""
+    _require_enabled(db)
+    try:
+        return wiki_page(db, slug, for_account=account_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 

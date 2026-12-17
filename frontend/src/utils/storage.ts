@@ -73,6 +73,8 @@ export const REGISTRY = {
   } as KeyDef,
   notesDateCollapsed: view,
   notesStacksOpen: view,
+  // Search: the wiki pages above the notes are folded ('1') or open
+  searchWikiFolded: view,
   // Goals page: which goals are opened
   goalsOpen: view,
   goalReviewStrictness: view,

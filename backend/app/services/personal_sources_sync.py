@@ -48,7 +48,7 @@ from app.models.account import Account as AccountModel
 from app.models.action_item import ActionItem as ActionItemModel
 from app.models.customer import Customer as CustomerModel
 from app.models.note import Note as NoteModel
-from app.services.personal_sources import (BOB_STATUS, LINK, PresalesLoop, Wiki, bob_tasks, due_date, expand, match_account,
+from app.services.personal_sources import (BOB_STATUS, PresalesLoop, Wiki, bob_tasks, due_date, expand, match_account,
                                           split_extra)
 
 logger = logging.getLogger(__name__)

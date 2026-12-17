@@ -74,7 +74,7 @@ Bob cannot write to Bublex. When it wants to change something it proposes it, an
 
 ### Tools
 
-The local model gets a day-to-day set of up to 25 tools, because small models choose worse when they see many tools. The starting set covers finding and reading accounts, people, notes and activities, creating and updating notes, activities, contacts and opportunities, and linking notes. It has no delete tools. External models (Claude, OpenAI-compatible, Bob Shell) get every offered tool by default. Under the gear, **Tools** has one tab for each, with its own selection. Tools that move whole files are never offered.
+The local model gets a day-to-day set of 25 tools, because small models choose worse when they see many tools; you can choose up to 27. While [My sources](personal-sources.md) is on, the two wiki tools (search the wiki, read a wiki page) are part of the starting set, so the assistant can answer from [your wiki](wiki-folder.md#ask-my-ai-bubbler). The starting set covers finding and reading accounts, people, notes and activities, creating and updating notes, activities, contacts and opportunities, and linking notes. It has no delete tools. External models (Claude, OpenAI-compatible, Bob Shell) get every offered tool by default. Under the gear, **Tools** has one tab for each, with its own selection. Tools that move whole files are never offered.
 
 ## Good to know
 

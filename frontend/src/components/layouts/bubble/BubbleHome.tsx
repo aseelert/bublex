@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUp, CalendarPlus, FileUp, LayoutGrid, Mail, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
+import { ArrowRight, CalendarPlus, FileUp, LayoutGrid, Mail, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
 import DashboardGrid, { AddCardDialog } from '../../home/DashboardGrid';
 import DashboardEditBar from '../../home/DashboardEditBar';
 import { ActivityListCard, GoalsCard, KpisCard, NotesChartCard, OpportunitiesCard, ProductsCard, RecentNotesCard, TrendingCard, type WidgetCtx } from '../../home/widgets';
@@ -11,6 +11,7 @@ import { getJSON, setJSON } from '../../../utils/storage';
 import TopNav from '../../common/TopNav';
 import { SLOGAN } from '../../common/CreditMarker';
 import AiBubbles from '../../common/AiBubbles';
+import AiSendButton from '../../common/AiSendButton';
 import IncludePrivateChip, { PersonalLock } from '../../common/IncludePrivateChip';
 import { useIncludePrivate } from '../../../hooks/useIncludePrivate';
 import { useHidePersonalAccounts } from '../../../utils/account/personalAccounts';
@@ -368,7 +369,7 @@ export default function BubbleHome() {
         const askForm = (
           <form className="bx-askbox bx-askbox-lg" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
             <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything about your accounts…" aria-label="Ask the Bubbler" />
-            <button type="submit" disabled={!question.trim()} aria-label="Send"><ArrowUp className="w-4 h-4" /></button>
+            <AiSendButton disabled={!question.trim()} />
           </form>
         );
         const off = <p className="bx-today-calm bx-off">The assistant is switched off. <Link to="/settings?section=admin">Turn it on in Settings, Admin, Features</Link>.</p>;

@@ -372,21 +372,59 @@
 }
 
 /* ── Stop an AI action that runs in place (components/common/AiStopButton.tsx) ───────────── */
-.ai-stop {
-  display: inline-flex; align-items: center; gap: 5px; flex: none; vertical-align: middle;
-  width: max-content; align-self: center; justify-self: center; /* never stretched by a column or grid parent */
-  height: 24px; padding: 0 9px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-  font-family: inherit; font-size: 11.5px; font-weight: 600; line-height: 1;
-  color: #B42318; background: #FEF3F2; border: 1px solid #FDA29B;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+/* AI controls: the model selector, Send and Stop are one family in the lilac of "Overachieved" in Goals */
+:root {
+  --ai-tint: #EFE7FF; --ai-tint-hover: #E2D5FF; --ai-ink: #5B34B8; --ai-line: rgba(91, 52, 184, 0.22);
+  --ai-solid: #7A4FD6; --ai-solid-hover: #6841C4; --ai-on-solid: #fff; --ai-ring: rgba(122, 79, 214, 0.32);
 }
-.ai-stop svg { width: 9px; height: 9px; fill: currentColor; stroke: currentColor; }
-.ai-stop:hover, .ai-stop:focus-visible { background: #D92D20; border-color: #D92D20; color: #fff; outline: none; }
-.ai-stop:focus-visible { box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.28); }
+:root[data-mode="dark"], .dark {
+  --ai-tint: #2E2350; --ai-tint-hover: #3B2E68; --ai-ink: #CDB8FF; --ai-line: rgba(205, 184, 255, 0.3);
+  --ai-solid: #A98BFA; --ai-solid-hover: #BDA5FF; --ai-on-solid: #1A1333; --ai-ring: rgba(169, 139, 250, 0.42);
+}
+/* model selector (AiModelPill) */
+.ai-model-pill {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; vertical-align: middle; box-sizing: border-box;
+  max-width: 210px; height: 24px; padding: 0 7px 0 8px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font-family: inherit; font-size: 11.5px; font-weight: 600; line-height: 1; letter-spacing: 0; text-transform: none;
+  color: var(--ai-ink); background: var(--ai-tint); border: 1px solid var(--ai-line);
+  transition: background 0.12s, box-shadow 0.12s;
+}
+.ai-model-pill .ai-model-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ai-model-pill svg { flex: none; width: 12px; height: 12px; }
+.ai-model-pill .ai-model-chev { opacity: 0.75; transition: transform 0.15s; }
+.ai-model-pill[aria-expanded="true"] .ai-model-chev { transform: rotate(180deg); }
+.ai-model-pill .ai-model-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ai-solid); }
+.ai-model-pill:hover, .ai-model-pill[aria-expanded="true"] { background: var(--ai-tint-hover); }
+.ai-model-pill:focus-visible { outline: none !important; box-shadow: 0 0 0 3px var(--ai-ring); }
+/* Send (AiSendButton): round, an arrow up; while the answer is written the same button is Stop (a square) */
+.ai-send {
+  display: inline-grid; place-items: center; flex: none; box-sizing: border-box; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer; color: var(--ai-on-solid); background: var(--ai-solid);
+  transition: background 0.12s, opacity 0.12s, box-shadow 0.12s, transform 0.08s;
+}
+.ai-send-lg { width: 36px; height: 36px; }
+.ai-send svg { width: 16px; height: 16px; stroke-width: 2.4; }
+.ai-send.is-stop svg { width: 11px; height: 11px; fill: currentColor; stroke: currentColor; }
+.ai-send:hover:not(:disabled) { background: var(--ai-solid-hover); }
+.ai-send:active:not(:disabled) { transform: scale(0.94); }
+.ai-send:focus-visible { outline: none !important; box-shadow: 0 0 0 3px var(--ai-ring); }
+.ai-send:disabled { opacity: 0.35; cursor: default; }
+.ai-send.is-busy:disabled { opacity: 0.75; cursor: progress; }
+/* Stop (AiStopButton) next to the bubbles */
+.ai-stop {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; vertical-align: middle; box-sizing: border-box;
+  width: max-content; align-self: center; justify-self: center; /* never stretched by a column or grid parent */
+  height: 24px; padding: 0 10px 0 9px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font-family: inherit; font-size: 11.5px; font-weight: 600; line-height: 1;
+  color: var(--ai-on-solid); background: var(--ai-solid); border: 0;
+  transition: background 0.12s, box-shadow 0.12s, transform 0.08s;
+}
+.ai-stop > svg { flex: none; width: 9px !important; height: 9px !important; fill: currentColor; stroke: currentColor; }
+.ai-stop:hover { background: var(--ai-solid-hover); }
+.ai-stop:active { transform: scale(0.96); }
+.ai-stop:focus-visible { outline: none !important; box-shadow: 0 0 0 3px var(--ai-ring); }
 .ai-stop-compact { width: 24px; padding: 0; justify-content: center; }
 .bx-msg-wait .ai-stop { align-self: flex-start; justify-self: start; }
-:root[data-mode="dark"] .ai-stop, .dark .ai-stop { color: #FDA29B; background: rgba(217, 45, 32, 0.16); border-color: rgba(253, 162, 155, 0.5); }
-:root[data-mode="dark"] .ai-stop:hover, :root[data-mode="dark"] .ai-stop:focus-visible, .dark .ai-stop:hover, .dark .ai-stop:focus-visible { background: #D92D20; border-color: #D92D20; color: #fff; }
 /* the bubbles with their Stop control, side by side or stacked under a bubble field */
 .ai-wait-row { display: inline-flex; align-items: center; gap: 8px; }
 .ai-wait-stack { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }

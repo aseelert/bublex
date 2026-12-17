@@ -90,6 +90,7 @@ FLAGS_WITHOUT_TOOLS = {
     "personal_sources_builtin_playbooks": "changes which playbooks bublex_list_playbooks returns",
     "personal_sources_verify_people": "a check after a playbook answer",
     "personal_sources_play_status": "a field in the account overview",
+    "personal_sources_knowledge_pages": "decides which wiki pages an answer may use; no tool of its own",
     "personal_sources_monday": "a sync source; its items arrive through the personal-sources tools",
     "ai_external_features": "chooses the AI provider, no tool",
     "page_tabs": "a browser layout option",
