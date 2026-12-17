@@ -27,7 +27,7 @@ Bublex is a **local-first notes tool for customer work**. You write down what ha
 | Team sharing and permissions | No | Yes | Via sync tools | Yes |
 | Reporting and forecasting | Light: manager report, week in review | Whatever you build | Whatever you build | Strong |
 | Connects to AI assistants | Built-in MCP server | Depends | Depends on plugins | Depends |
-| Cost | Free, open source | Per seat | Free core, paid sync | Free tier, then per seat |
+| Cost | Free with every feature up to 150 notes, then from 3 USD a month ([Sponsorship](settings/sponsorship.md)); the source is public | Per seat | Free core, paid sync | Free tier, then per seat |
 
 Where Bublex wins: customer work works **out of the box** (accounts, activities, promises, a one-page brief before a meeting) and it stays **private** by design. Where it loses: **no teamwork**, a smaller ecosystem, and you look after backups and updates yourself.
 
