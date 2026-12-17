@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown, Sparkles } from 'lucide-react';
 import { useFeatureModel } from '../../hooks/useFeatureModel';
 import { getFeatureModels, saveFeatureModels } from '../../services/api/ai-settings.api';
 import type { FeatureModelRoutes, FeatureModelsResponse } from '../../services/api/ai-settings.api';
@@ -11,7 +11,8 @@ const FLAG = 'ai_external_features';
 const POP_WIDTH = 320;
 
 /**
- * Which provider and model an AI feature uses, e.g. "Claude · sonnet", as a button. A click opens a small popover
+ * Which provider and model an AI feature uses, e.g. "Claude · sonnet", as a lilac button (the colour of *Overachieved*
+ * in Goals; `.ai-model-pill` in `globals.css`, one look with `AiSendButton` and `AiStopButton`). A click opens a small popover
  * (Bubble style) to choose another provider and model for this feature, or, while external models are switched off,
  * to switch them on. The choice is the same as Settings → AI → Models per feature.
  */
@@ -33,17 +34,11 @@ export default function AiModelPill({ feature, className = '' }: { feature: stri
         aria-expanded={open}
         title={(external ? `Text is sent to ${provider}` : 'Runs on the local model') + '. Click to choose the model.'}
         onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
-        style={{
-          // `font` first: the shorthand would otherwise reset the size below to the parent's size
-          font: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, lineHeight: 1.2, padding: '3px 8px',
-          borderRadius: 999, whiteSpace: 'nowrap', fontWeight: 500, border: 0, cursor: 'pointer',
-          maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', flex: 'none',
-          background: external ? 'color-mix(in srgb, var(--bx-acc, #6c5ce7) 14%, transparent)' : 'color-mix(in srgb, currentColor 8%, transparent)',
-          color: 'inherit', opacity: 0.85,
-        }}
       >
-        {external && <span aria-hidden="true" data-testid="ai-model-dot" style={{ width: 6, height: 6, borderRadius: 999, background: 'var(--bx-acc, #6c5ce7)' }} />}
-        {text}
+        <Sparkles className="ai-model-ico" aria-hidden="true" />
+        {external && <span aria-hidden="true" data-testid="ai-model-dot" className="ai-model-dot" />}
+        <span className="ai-model-text">{text}</span>
+        <ChevronDown className="ai-model-chev" aria-hidden="true" />
       </button>
       {open && <ModelPopover feature={feature} anchor={btnRef} onClose={close} />}
     </>

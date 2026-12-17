@@ -3,7 +3,8 @@ import { Square } from 'lucide-react';
 /**
  * The Stop control that sits next to the AI bubbles while an AI action runs in place (summary, rewrite, chat
  * answer, brief, playbook, goal review). One look everywhere; the caller's `onStop` aborts the request (see
- * `useCancelableRequest().stop`), which also stops the model on the server.
+ * `useCancelableRequest().stop`), which also stops the model on the server. In a composer the Send button itself
+ * turns into Stop: see `AiSendButton`.
  */
 export default function AiStopButton({ onStop, label = 'Stop', title = 'Stop the AI. Nothing is saved.', className = '', compact = false }: {
   onStop: () => void;

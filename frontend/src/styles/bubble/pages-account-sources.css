@@ -285,14 +285,11 @@ html[data-layout="bubble"] .bx-ask-panel button.rounded-full:hover:not(:disabled
 
 /* composer: one round field, model pill and send button inside */
 html[data-layout="bubble"] .bx-askbar{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;padding:3px 4px 3px 16px;border-radius:22px;background:var(--bx-card);box-shadow:inset 0 0 0 1px var(--bx-line);transition:box-shadow .15s}
-html[data-layout="bubble"] .bx-askbar:focus-within{box-shadow:inset 0 0 0 1.5px var(--bx-acc)}
+html[data-layout="bubble"] .bx-askbar:focus-within{box-shadow:inset 0 0 0 1.5px var(--ai-solid)}
 html[data-layout="bubble"] .bx-askbar textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:none;box-shadow:none;padding:8px 0;max-height:120px;font:500 14px/1.4 var(--bx-text);color:var(--bx-ink);field-sizing:content}
 html[data-layout="bubble"] .bx-askbar textarea::placeholder{color:var(--bx-mute)}
 html[data-layout="bubble"] .bx-askbar textarea:disabled{opacity:.6;cursor:progress}
-html[data-layout="bubble"] .bx-askbar .ai-model-pill{flex:none;margin:0;max-width:170px}
-html[data-layout="bubble"] .bx-askbar-send{flex:none;width:36px;height:36px;border-radius:50%;border:0;padding:0;background:var(--bx-acc);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s,opacity .15s}
-html[data-layout="bubble"] .bx-askbar-send:hover:not(:disabled){background:var(--bx-acc-hover)}
-html[data-layout="bubble"] .bx-askbar-send:disabled{opacity:.35;cursor:default}
+html[data-layout="bubble"] .bx-askbar .ai-model-pill{flex:none;margin:0;max-width:200px}
 
 /* conversation: user bubble right (indigo), answer bubble left (soft) */
 html[data-layout="bubble"] .bx-turn{display:flex;flex-direction:column;gap:8px;margin:0}

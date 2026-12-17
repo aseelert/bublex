@@ -225,7 +225,9 @@ html[data-layout="bubble"] .ai-bubbles-field{border-radius:16px}
 html[data-layout="bubble"] .t-ai .bento-thead{flex-wrap:wrap;row-gap:8px}
 html[data-layout="bubble"] .t-ai .bento-tlabel{flex:1 1 auto;overflow:visible}
 /* a long model name must not run under the collapse chevron */
-html[data-layout="bubble"] .t-ai .bento-ai-model{display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+html[data-layout="bubble"] .t-ai .bento-ai-model{display:inline-flex;max-width:170px}
+/* the summary tile is dark in both modes: the AI controls on it use the dark lilac */
+html[data-layout="bubble"] .bento-tile.t-ai{--ai-tint:rgba(205,184,255,.16);--ai-tint-hover:rgba(205,184,255,.26);--ai-ink:#DDD0FF;--ai-line:rgba(205,184,255,.34);--ai-solid:#A98BFA;--ai-solid-hover:#BDA5FF;--ai-on-solid:#1A1333;--ai-ring:rgba(169,139,250,.42)}
 html[data-layout="bubble"] .t-ai .bento-prompt-select{order:5;margin-left:0}
 html[data-layout="bubble"] .t-ai .bento-genbtn,html[data-layout="bubble"] .t-ai .bento-expandbtn{order:6}
 html[data-layout="bubble"] .t-ai .bento-prompt-select + .bento-genbtn{margin-left:auto}
@@ -359,8 +361,6 @@ html[data-layout="bubble"] .bx-board.bx-home-board{align-items:stretch}
 .bx-dropveil{position:fixed;inset:12px 12px 12px calc(var(--bx-dock) + 12px);z-index:80;border:3px dashed var(--bx-acc);border-radius:24px;background:color-mix(in srgb,var(--bx-card) 82%,transparent);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;gap:10px;font:600 18px var(--bx-display);color:var(--bx-acc);pointer-events:none}
 .bx-askbox{display:flex;gap:6px;align-items:center;background:var(--bx-soft);border-radius:20px;padding:4px 4px 4px 14px;margin:4px 0 10px}
 .bx-askbox input{flex:1;min-width:0;background:none;border:0;outline:0;font:500 13px var(--bx-text);color:var(--bx-ink)}
-.bx-askbox button{width:28px;height:28px;border-radius:50%;border:0;background:var(--bx-acc);color:#fff;display:grid;place-items:center;cursor:pointer}
-.bx-askbox button:disabled{opacity:.35;cursor:default}
 .bx-off a{color:var(--bx-acc);font-weight:700;text-decoration:underline}
 .bx-home .bx-err,.bx-modal .bx-err{color:#D7443C;font-size:12.5px;font-weight:600;margin:10px 0 0}
 .bx-modal-bg{position:fixed;inset:0;z-index:100;background:rgba(23,22,42,.42);backdrop-filter:blur(2px);display:grid;place-items:center;padding:20px}
@@ -538,7 +538,7 @@ html[data-layout="bubble"] .bx-board.bx-home-board{align-items:stretch}
 .bx-bubbler-open:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(23,22,42,.2)}
 :root[data-mode="dark"] .bx-bubbler-open{background:var(--bx-acc)}
 .bx-askbox.bx-askbox-lg{padding:6px 6px 6px 16px;margin:2px 0 12px;border-radius:24px;box-shadow:inset 0 0 0 1.5px var(--bx-line)}
-.bx-askbox.bx-askbox-lg:focus-within{box-shadow:inset 0 0 0 2px var(--bx-acc)}
+.bx-askbox.bx-askbox-lg:focus-within{box-shadow:inset 0 0 0 2px var(--ai-solid)}
 .bx-askbox.bx-askbox-lg input{font-size:14px;height:32px}
 .bx-askbox.bx-askbox-lg button{width:34px;height:34px}
 .bx-ask-try{font:700 11px var(--bx-text);color:var(--bx-mute);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px 4px}

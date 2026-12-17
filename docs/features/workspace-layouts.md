@@ -110,7 +110,7 @@ Everything the AI button in the dock shows can be stopped:
 
 1. Click the small **X** on the top right corner of the button. When one task runs, it stops at once.
 2. When several run, the card stays open: click the **X** behind the task you want to stop, or **Stop all**.
-3. Or stop it where it runs: while the AI writes a summary, a rewrite, a title, a chat answer, a brief, a playbook, minutes or an answer in the year review of the goals, a red **Stop** button sits next to the bubbles.
+3. Or stop it where it runs: while the AI writes a summary, a rewrite, a title, a chat answer, a brief, a playbook, minutes or an answer in the year review of the goals, a lilac **Stop** button sits next to the bubbles. In a chat field (notes chat, Ask about the account, Manager report, Bubbler) the round **Send** button itself turns into **Stop** (a square) while the answer is written.
 
 Good to know:
 

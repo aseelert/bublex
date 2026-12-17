@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import AiBubbles from '../../common/AiBubbles';
-import AiStopButton from '../../common/AiStopButton';
+import AiSendButton from '../../common/AiSendButton';
 import AiModelPill from '../../common/AiModelPill';
-import { ArrowUp, BookMarked, Check, Copy, CornerDownRight, Loader2, MessageCircleQuestion, RotateCcw, Save, SquarePen, TriangleAlert } from 'lucide-react';
+import { BookMarked, Check, Copy, CornerDownRight, Loader2, MessageCircleQuestion, RotateCcw, Save, SquarePen, TriangleAlert } from 'lucide-react';
 import type { AccountAnswer } from '../../../services/api';
 import EnhancedMarkdown from '../../common/EnhancedMarkdown';
 import { WikiUsed } from './Block';
@@ -43,7 +43,7 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function TurnView({ turn, latest, busy, onRetry, onStop, onFollowUp }: { turn: Turn; latest: boolean; busy: boolean; onRetry: () => void; onStop: () => void; onFollowUp: () => void }) {
+function TurnView({ turn, latest, busy, onRetry, onFollowUp }: { turn: Turn; latest: boolean; busy: boolean; onRetry: () => void; onFollowUp: () => void }) {
   if (turn.playbook && turn.answer) return <PlaybookTurnView playbook={turn.playbook} answer={turn.answer} />;
   return (
     <li className="bx-turn">
@@ -54,7 +54,6 @@ function TurnView({ turn, latest, busy, onRetry, onStop, onFollowUp }: { turn: T
         <div className="bx-msg-ai bx-msg-wait">
           <AiBubbles variant="field" />
           <p className="bx-ans-note">Answering “{turn.question}” with the local model… usually under a minute.</p>
-          <AiStopButton onStop={onStop} />
         </div>
       )}
       {turn.error && !turn.pending && (
@@ -150,7 +149,7 @@ export default function AskAccountPanel({ accountName, topic, q }: { accountName
 
       <ol role="log" aria-live="polite" aria-label={`Conversation about ${accountName}`} className={turns.length ? 'mt-3 space-y-5' : ''}>
         {turns.map((t, i) => (
-          <TurnView key={t.id} turn={t} latest={i === turns.length - 1} busy={busy} onRetry={() => void q.retry(t.id)} onStop={q.stop} onFollowUp={() => inputRef.current?.focus()} />
+          <TurnView key={t.id} turn={t} latest={i === turns.length - 1} busy={busy} onRetry={() => void q.retry(t.id)} onFollowUp={() => inputRef.current?.focus()} />
         ))}
       </ol>
 
@@ -159,9 +158,7 @@ export default function AskAccountPanel({ accountName, topic, q }: { accountName
           placeholder={turns.length ? 'Follow up: focus on…, make it a 5-slide outline, who must be in the room?' : 'Ask about the account: who is responsible for …'}
           aria-label={turns.length ? 'Follow-up question' : 'Ask about this account'} aria-describedby="ask-account-hint" />
         <AiModelPill feature="account_ask" />
-        <button type="submit" disabled={!canSend} aria-label="Send question" className="bx-askbar-send">
-          {busy ? <AiBubbles variant="dots" /> : <ArrowUp className="w-4 h-4" aria-hidden="true" />}
-        </button>
+        <AiSendButton large busy={busy} onStop={q.stop} disabled={!canSend} label="Send question" stopTitle="Stop the answer. The question goes back into the field." />
       </form>
       <p id="ask-account-hint" className="mt-1 text-[11px] text-apple-gray-400">Enter sends, Shift+Enter adds a line. Follow-ups build on the answers above.</p>
       {turns.length === 0 && (

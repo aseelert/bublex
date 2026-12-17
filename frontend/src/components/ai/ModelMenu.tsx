@@ -4,7 +4,7 @@
  * menu. Embedding models are listed but cannot be picked (they cannot chat).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronUp, Cpu } from 'lucide-react';
+import { Check, ChevronUp, Sparkles } from 'lucide-react';
 
 export interface ModelOption {
   value: string;
@@ -69,7 +69,7 @@ export default function ModelMenu({ options, value, onChange }: { options: Model
   return (
     <span role="presentation" className={`bx-model-pick bx-mm${open ? ' is-open' : ''}`} ref={rootRef} onKeyDown={onKey}>
       <button type="button" className="bx-mm-btn" onClick={() => setOpen(o => !o)} aria-haspopup="listbox" aria-expanded={open} aria-label={`Model: ${current?.label ?? 'none'}`}>
-        <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{current?.label ?? 'Choose a model'}</span>
         <ChevronUp className="bx-mm-chev h-3 w-3" aria-hidden="true" />
       </button>

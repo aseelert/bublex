@@ -52,8 +52,8 @@ html[data-layout="bubble"] .bx-acchat .bx-chip{text-decoration:none}
 html[data-layout="bubble"] .bx-acchat .bx-chip .bx-ac-meta{color:var(--bx-mute);font-weight:500;font-size:11px;white-space:nowrap}
 html[data-layout="bubble"] .bx-acchat .bx-sources > div:first-child{display:flex}
 
-/* the model pill in the composer: the same soft pill as the Bubbler's model picker */
-html[data-layout="bubble"] .bx-acchat .bx-composer .ai-model-pill{background:var(--bx-card) !important;color:var(--bx-ink) !important;opacity:1 !important;height:28px;padding:0 12px !important;border-radius:14px !important;font:600 12.5px var(--bx-text) !important;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+/* the model pill in the composer: the size of the Bubbler's model picker, the shared lilac colour */
+html[data-layout="bubble"] .bx-acchat .bx-composer .ai-model-pill{height:28px;padding:0 10px;border-radius:14px;font-size:12.5px;max-width:60%}
 
 /* Options as toggle chips (instead of square checkboxes), like the rest of the Bubble layout */
 html[data-layout="bubble"] .bx-acchat .bx-ac-opts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}

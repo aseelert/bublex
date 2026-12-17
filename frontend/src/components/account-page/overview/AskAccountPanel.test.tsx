@@ -67,15 +67,20 @@ describe('AskAccountPanel', () => {
     expect(askAccount).not.toHaveBeenCalled();
   });
 
-  it('disables sending and shows the loading state on the pending turn', async () => {
+  it('turns Send into Stop and shows the loading state on the pending turn', async () => {
     let resolve!: (a: AccountAnswer) => void;
     askAccount.mockReturnValueOnce(new Promise<AccountAnswer>((r) => { resolve = r; }));
     render(<Harness />);
     await ask('Prepare me to present CDC');
     expect(screen.getByText(/Answering “Prepare me to present CDC” with the local model/)).toBeTruthy();
     fireEvent.change(box(), { target: { value: 'Focus on the PoC' } });
-    expect((screen.getByRole('button', { name: 'Send question' }) as HTMLButtonElement).disabled).toBe(true);
+    // while the answer is written there is nothing to send with: the same button is the Stop button
+    expect(screen.queryByRole('button', { name: 'Send question' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
+    fireEvent.submit(box().closest('form') as HTMLFormElement);
+    expect(askAccount).toHaveBeenCalledTimes(1);
     await act(async () => { resolve(answer('Prepare me to present CDC')); });
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
     expect((screen.getByRole('button', { name: 'Send question' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
