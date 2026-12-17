@@ -8,6 +8,9 @@ Endpoints:
     GET    /api/goals                          goals of a year (``year``, ``include_archived``, ``status``), with ``years``
                                                that have goals and the open ``suggestion_count``
     POST   /api/goals                          create (title, goal_text, year, status, group_id or group)
+    POST   /api/goals/copy                     copy goals of ``from_year`` (default: the year before) into ``to_year``
+                                               (default: this year): title, text and group, status active, no achievements;
+                                               ``goal_ids`` picks some; a goal already there (same title and text) is skipped
     GET    /api/goals/suggestions              possible matches waiting for a decision (``year``)
     GET    /api/goals/export                   Markdown of a year (``year``, ``include_archived``), for the year-end review
     GET    /api/goals/settings                 the optional link to the company goal tool (``tool_url``, ``tool_label``)
@@ -30,15 +33,22 @@ Endpoints:
     GET    /api/notes/{note_id}/goals          the goals a note counts for (``checking`` while the background check runs)
     GET    /api/action-items/{id}/goals        the same for a completed activity; ``POST .../goals/check`` checks it now
     POST   /api/goal-scan                      check every note (archived too) and completed activity of ``year`` in the
-                                               background; ``GET /api/goal-scan`` reports progress (done, total, added)
+                                               background; ``GET /api/goal-scan`` reports progress (done, total, added);
+                                               ``POST /api/goal-scan/stop`` stops it before its next note
     POST   /api/notes/{note_id}/goals/check    check the note now and return what was added
 
 Year review (feature flag ``goal_review``, service ``app/services/goal_review.py``):
-    GET    /api/goal-reviews                   runs, newest first (``year``); ``latest`` = the newest run of the year in full
+    GET    /api/goal-reviews                   runs, newest first (``year``); ``latest`` = the newest run of the year in full;
+                                               ``ready`` = the newest finished run when the newest was stopped or failed
     POST   /api/goal-reviews                   start the analysis (``year``, ``scan``: look through every note and completed
-                                               activity first); it runs in the background, one at a time
-    GET    /api/goal-reviews/{id}              progress (status running | ready | failed, stage, progress_done / _total),
+                                               activity of that year first, ``account_ids``: only those accounts, default
+                                               all, ``include_private``: also personal accounts, default true; sensitive
+                                               notes are never read, the run counts them in ``sensitive_skipped``;
+                                               ``mode`` full | review = only questions and status again; ``strictness``
+                                               low | medium | high); it runs in the background, one at a time
+    GET    /api/goal-reviews/{id}              progress (status running | ready | failed | stopped, stage, progress_done / _total),
                                                ``summary_md``, ``proposals``, ``questions`` and ``statuses``
+    POST   /api/goal-reviews/{id}/stop         stop the running analysis before its next AI call (status ``stopped``)
     DELETE /api/goal-reviews/{id}              delete a run (its changes to entries stay)
     POST   /api/goal-reviews/{id}/proposals/{pid}/apply     do it (optional ``title`` / ``description``: the edited text);
                                                ``/dismiss`` leaves it; ``/revert`` takes either back
@@ -149,6 +159,19 @@ def create_goal(body: GoalCreate, db: Session = Depends(_flag)) -> Dict[str, Any
     goal = _run(svc.create_goal, db, title=body.title, goal_text=body.goal_text, year=body.year, status=body.status,
                 group_id=body.group_id, group=body.group)
     return svc.goal_dict(db, goal, with_achievements=True)
+
+
+class GoalCopy(BaseModel):
+    from_year: Optional[int] = None  # default: the year before to_year
+    to_year: Optional[int] = None  # default: this year
+    goal_ids: Optional[list[int]] = None  # default: every goal of from_year that is not archived or dropped
+
+
+@router.post("/goals/copy", status_code=201)
+def copy_goals(body: GoalCopy, db: Session = Depends(_flag)) -> Dict[str, Any]:
+    """Copy goals of one year into another (title, text, group; in progress, no achievements). Known ones are skipped."""
+    to_year = body.to_year or date.today().year
+    return _run(svc.copy_goals, db, body.from_year or to_year - 1, to_year, body.goal_ids)
 
 
 class GroupBody(BaseModel):
@@ -367,6 +390,13 @@ def start_goal_scan(body: ScanBody, db: Session = Depends(_flag)) -> Dict[str, A
     return goal_matching.start_scan(body.year or date.today().year)
 
 
+@router.post("/goal-scan/stop")
+def stop_goal_scan(db: Session = Depends(_flag)) -> Dict[str, Any]:
+    """Stop the year check before its next note; what it found until then is kept."""
+    goal_matching.stop_scan()
+    return goal_matching.scan_status()
+
+
 @router.get("/goal-scan")
 def goal_scan_status(db: Session = Depends(_flag)) -> Dict[str, Any]:
     return goal_matching.scan_status()
@@ -388,6 +418,10 @@ from app.services import goal_review  # noqa: E402
 class ReviewStart(BaseModel):
     year: Optional[int] = None
     scan: bool = False  # look through every note and completed activity of the year first (takes longer)
+    account_ids: Optional[list[int]] = None  # with scan: only the notes and activities of these accounts (default: all)
+    include_private: bool = True  # with scan: also the notes of personal (private) accounts
+    mode: str = "full"  # full: merge, questions, status | review: only the critical questions and the status again
+    strictness: str = "medium"  # low | medium | high: how hard the reviewer reads the goals
 
 
 class ProposalApply(BaseModel):
@@ -419,18 +453,29 @@ def list_goal_reviews(year: Optional[int] = None, db: Session = Depends(_review_
     """The review runs, newest first (without their plans). ``latest`` is the newest run of ``year`` in full."""
     runs = goal_review.list_runs(db, year)
     latest = goal_review.latest_run(db, year) if year is not None else None
+    # ``ready``: the newest finished run, when the newest one was stopped or failed (its proposals and answers stay usable)
+    done = next((r for r in runs if r.status == "ready"), None) if latest is not None and latest.status in ("failed", "stopped") else None
     return {"reviews": [goal_review.run_dict(db, r, full=False) for r in runs],
-            "latest": goal_review.run_dict(db, latest) if latest is not None else None, "model": goal_review.model_label()}
+            "latest": goal_review.run_dict(db, latest) if latest is not None else None,
+            "ready": goal_review.run_dict(db, done) if done is not None else None, "model": goal_review.model_label()}
 
 
 @router.post("/goal-reviews", status_code=201)
 def start_goal_review(body: ReviewStart, db: Session = Depends(_review_flag)) -> Dict[str, Any]:
-    run = _run(goal_review.start, db, body.year or date.today().year, scan=body.scan)
+    run = _run(goal_review.start, db, body.year or date.today().year, scan=body.scan, account_ids=body.account_ids,
+               include_private=body.include_private, mode=body.mode, strictness=body.strictness)
     return goal_review.run_dict(db, run)
 
 
 @router.get("/goal-reviews/{review_id}")
 def get_goal_review(review_id: int, db: Session = Depends(_review_flag)) -> Dict[str, Any]:
+    return goal_review.run_dict(db, _run(goal_review.get_run, db, review_id))
+
+
+@router.post("/goal-reviews/{review_id}/stop")
+def stop_goal_review(review_id: int, db: Session = Depends(_review_flag)) -> Dict[str, Any]:
+    """Stop the running analysis before its next AI call (status becomes ``stopped``; ``stopping`` until then)."""
+    _run(goal_review.stop, db, review_id)
     return goal_review.run_dict(db, _run(goal_review.get_run, db, review_id))
 
 

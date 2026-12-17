@@ -454,3 +454,29 @@ def test_a_match_needs_a_real_quote_and_known_achievements_are_examples():
         db.close()
     mine = next(g for g in seen[0] if g["title"] == "Quote goal")
     assert mine["examples"] == ["Earlier talk at the user group"]
+
+
+def test_copy_goals_from_another_year_keeps_groups_and_skips_known_ones():
+    client.post("/api/goal-groups", json={"year": 2040, "name": "Skills"})
+    keep = client.post("/api/goals", json={"title": "Learning hours", "goal_text": "120 hours", "year": 2040, "group": "Skills", "status": "achieved"}).json()
+    same_title = client.post("/api/goals", json={"title": "Learning hours", "goal_text": "One badge", "year": 2040, "group": "Skills"}).json()
+    dropped = client.post("/api/goals", json={"title": "Dropped one", "year": 2040, "status": "dropped"}).json()
+    client.post(f"/api/goals/{keep['id']}/achievements", json={"title": "Did it"})
+    out = client.post("/api/goals/copy", json={"from_year": 2040, "to_year": 2041})
+    assert out.status_code == 201, out.text
+    made = out.json()["created"]
+    assert [(g["title"], g["goal_text"], g["group"], g["status"], g["achievement_count"]) for g in made] == [
+        ("Learning hours", "120 hours", "Skills", "active", 0), ("Learning hours", "One badge", "Skills", "active", 0)]
+    assert [g["name"] for g in client.get("/api/goal-groups", params={"year": 2041}).json()["groups"]] == ["Skills"]
+    again = client.post("/api/goals/copy", json={"from_year": 2040, "to_year": 2041}).json()
+    assert again["created"] == [] and again["skipped"] == 2  # copying twice adds nothing
+    picked = client.post("/api/goals/copy", json={"from_year": 2040, "to_year": 2041, "goal_ids": [dropped["id"]]}).json()
+    assert [g["title"] for g in picked["created"]] == ["Dropped one"]  # named on purpose: copied although dropped
+    assert client.post("/api/goals/copy", json={"from_year": 2041, "to_year": 2041}).status_code == 400
+    assert client.post("/api/goals/copy", json={"from_year": 1990, "to_year": 2041}).status_code == 404
+    db = SessionLocal()
+    try:
+        tool = mcp_api.TOOL_HANDLERS["bublex_copy_goals"](db, {"from_year": 2040, "to_year": 2042, "goal_ids": [same_title["id"]]})
+        assert [g["goal_text"] for g in tool["created"]] == ["One badge"] and mcp_api._tool_kind("bublex_copy_goals") == "write"
+    finally:
+        db.close()

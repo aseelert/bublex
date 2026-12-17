@@ -133,6 +133,8 @@ class AiReachability(BaseModel):
 
 class AiActivity(BaseModel):
     busy: bool
+    # background AI jobs that can be stopped right now ("Goals: year review", "Goals: year check"); see POST /index/activity/stop
+    stoppable: List[str] = []
     ai: AiReachability
     ollama: OllamaActivity
     index: IndexBacklog
@@ -199,6 +201,34 @@ def get_index_health(db: Session = Depends(get_db)):
     }
 
 
+def _stoppable() -> List[str]:
+    """The background AI jobs that run right now and can be stopped by the user."""
+    from app.services import goal_matching, goal_review
+
+    out = []
+    if goal_review.is_running():
+        out.append("Goals: year review")
+    if goal_matching.scan_status().get("running"):
+        out.append("Goals: year check")
+    return out
+
+
+@router.post("/index/activity/stop")
+def stop_ai_jobs(db: Session = Depends(get_db)):
+    """Stop the background AI jobs that run right now (the X on the AI indicator): the year review of the goals and
+    the year check. Each stops before its next model call; the call that is on its way cannot be taken back, and what
+    was found until then is kept. A single answer that a page is waiting for (a summary, a chat answer) is not a
+    background job: it ends with its own request."""
+    from app.services import goal_matching, goal_review
+
+    stopped = []
+    if goal_review.stop(db) is not None:
+        stopped.append("Goals: year review")
+    if goal_matching.stop_scan():
+        stopped.append("Goals: year check")
+    return {"stopped": stopped}
+
+
 @router.get("/index/activity", response_model=AiActivity)
 def get_ai_activity():
     """What the AI side is doing right now: Ollama requests running, notes waiting to be indexed, re-embed job.
@@ -213,6 +243,7 @@ def get_ai_activity():
     job = reindex_job.get_status()
     job_running = job.get("status") == "running"
     return {
+        "stoppable": _stoppable(),
         "busy": ollama["busy"] or backlog > 0 or job_running,
         "ai": ai_status.get_status(),
         "ollama": ollama,

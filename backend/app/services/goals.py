@@ -316,6 +316,35 @@ def create_goal(db: Session, *, title: str, goal_text: Optional[str] = None, yea
     return goal
 
 
+def copy_goals(db: Session, from_year: int, to_year: int, goal_ids: Optional[List[int]] = None) -> Dict[str, Any]:
+    """Copy the goals of ``from_year`` into ``to_year``: title, text and group (by name, created if missing), in the
+    same order, with the status "in progress" and without achievements. Archived and dropped goals are left out unless
+    named in ``goal_ids``. A goal with the same title and text that is already in ``to_year`` is skipped, so copying
+    twice adds nothing."""
+    from_year, to_year = int(from_year), int(to_year)
+    if from_year == to_year:
+        raise GoalError("Pick two different years.")
+    q = db.query(Goal).filter(Goal.year == from_year)
+    if goal_ids:
+        q = q.filter(Goal.id.in_([int(i) for i in goal_ids]))
+    else:
+        q = q.filter(Goal.is_archived.is_(False), Goal.status != "dropped")
+    sources = sorted(q.all(), key=lambda g: (g.group is None, g.group.position if g.group is not None else 0, g.position, g.id))
+    if not sources:
+        raise GoalError(f"There are no goals to copy from {from_year}.", 404)
+    have = {(g.title, g.goal_text or "") for g in db.query(Goal).filter(Goal.year == to_year).all()}
+    created: List[Goal] = []
+    skipped = 0
+    for source in sources:
+        if (source.title, source.goal_text or "") in have:
+            skipped += 1
+            continue
+        created.append(create_goal(db, title=source.title, goal_text=source.goal_text, year=to_year,
+                                   group=source.group.name if source.group is not None else None))
+        have.add((source.title, source.goal_text or ""))
+    return {"from_year": from_year, "to_year": to_year, "created": [goal_dict(db, g) for g in created], "skipped": skipped}
+
+
 def update_goal(db: Session, goal_id: int, changes: Dict[str, Any]) -> Goal:
     goal = get_goal(db, goal_id)
     if "title" in changes:

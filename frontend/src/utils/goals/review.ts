@@ -3,12 +3,12 @@ import type { GoalReview, ReviewProposal, ReviewQuestion, ReviewStatus } from '.
 /** The four steps of the year review, in the order the user walks through them. */
 export const REVIEW_STEPS = ['analyse', 'merge', 'questions', 'status'] as const;
 export type ReviewStep = typeof REVIEW_STEPS[number];
-export const STEP_LABEL: Record<ReviewStep, string> = { analyse: 'Analyse', merge: 'Merge', questions: 'Questions', status: 'Status' };
+export const STEP_LABEL: Record<ReviewStep, string> = { analyse: 'Analyse', merge: 'Combine', questions: 'Questions', status: 'Status' };
 
 /** What the analysis is doing right now (shown next to the bubbles). */
 export function stageLabel(stage: GoalReview['stage']): string {
   if (stage === 'evidence') return 'Looking through notes and activities';
-  if (stage === 'merge') return 'Merging entries';
+  if (stage === 'merge') return 'Putting entries that belong together into one';
   if (stage === 'questions') return 'Asking the critical questions';
   return 'Finishing';
 }
@@ -67,22 +67,27 @@ export function groupProposals(proposals: ReviewProposal[]): ProposalGroup[] {
 /** "Merge 3 entries" / "Add" / "Clean up 4 entries". */
 export function proposalKindLabel(p: Pick<ReviewProposal, 'kind' | 'member_ids'>): string {
   const n = p.member_ids.length;
-  if (p.kind === 'merge') return `Merge ${n} entries`;
-  if (p.kind === 'clean') return `Clean up ${n} ${n === 1 ? 'entry' : 'entries'}`;
-  return 'Add';
+  if (p.kind === 'merge') return `${n} entries become one`;
+  if (p.kind === 'clean') return `Note references in ${n} ${n === 1 ? 'entry' : 'entries'}`;
+  if (p.kind === 'split') return 'Too long for one entry';
+  return 'Suggestion';
 }
 
-/** The word on the button that does what the proposal says. */
-export function applyLabel(kind: ReviewProposal['kind']): string {
-  return kind === 'merge' ? 'Merge' : kind === 'clean' ? 'Clean up' : 'Add';
+/** The words on the button that does what the proposal says: they say what happens, not a technical term. */
+export function applyLabel(p: Pick<ReviewProposal, 'kind' | 'member_ids'> & { parts?: unknown[] }): string {
+  if (p.kind === 'merge') return `Replace ${p.member_ids.length} entries with this one`;
+  if (p.kind === 'clean') return 'Remove the note references';
+  if (p.kind === 'split') return `Split into ${p.parts?.length ?? 2} entries`;
+  return 'Count this for the goal';
 }
 
 /** One line for a proposal that is done or left: what happened to it. */
 export function proposalDoneLabel(p: Pick<ReviewProposal, 'kind' | 'state' | 'member_ids'>): string {
-  if (p.state === 'dismissed') return 'Left as it is';
-  if (p.kind === 'merge') return `Merged ${p.member_ids.length} entries`;
-  if (p.kind === 'clean') return 'Cleaned up';
-  return 'Added';
+  if (p.state === 'dismissed') return 'Kept as it was';
+  if (p.kind === 'merge') return `${p.member_ids.length} entries combined into one`;
+  if (p.kind === 'clean') return 'Note references removed';
+  if (p.kind === 'split') return 'Split into several entries';
+  return 'Counts for the goal';
 }
 
 /**
@@ -129,3 +134,11 @@ export function answerKey(e: { key: string; ctrlKey?: boolean; metaKey?: boolean
   const n = Number(e.key);
   return Number.isInteger(n) && n >= 1 && n <= optionCount ? n - 1 : null;
 }
+
+
+/** The three levels of the reviewer, mildest first: value, name on the button and what it means. */
+export const STRICTNESS_LEVELS: { value: 'low' | 'medium' | 'high'; label: string; hint: string }[] = [
+  { value: 'low', label: 'Gentle', hint: 'Gives the benefit of the doubt; asks only about what plainly contradicts the goal.' },
+  { value: 'medium', label: 'Balanced', hint: 'Reads the goals the way your manager would.' },
+  { value: 'high', label: 'Strict', hint: 'Reads every requirement literally; what an entry does not show does not count.' },
+];

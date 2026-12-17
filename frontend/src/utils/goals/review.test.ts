@@ -15,7 +15,7 @@ const run = (over: Partial<GoalReview>) => ({ status: 'ready', stage: 'done', pr
 describe('year review utils', () => {
   it('names the stage of the analysis and its progress', () => {
     expect(stageLabel('evidence')).toBe('Looking through notes and activities');
-    expect(stageLabel('merge')).toBe('Merging entries');
+    expect(stageLabel('merge')).toBe('Putting entries that belong together into one');
     expect(stageLabel('questions')).toBe('Asking the critical questions');
     expect(progressText({ progress_done: 3, progress_total: 12 })).toBe('3 of 12');
     expect(progressText({ progress_done: 14, progress_total: 12 })).toBe('12 of 12');
@@ -49,13 +49,13 @@ describe('year review utils', () => {
   });
 
   it('labels a proposal, its button and what became of it', () => {
-    expect(proposalKindLabel(p('p1', 1, 'merge', 'open', [1, 2, 3]))).toBe('Merge 3 entries');
-    expect(proposalKindLabel(p('p1', 1, 'add', 'open', [1]))).toBe('Add');
-    expect(proposalKindLabel(p('p1', null, 'clean', 'open', [1]))).toBe('Clean up 1 entry');
-    expect([applyLabel('merge'), applyLabel('add'), applyLabel('clean')]).toEqual(['Merge', 'Add', 'Clean up']);
-    expect(proposalDoneLabel(p('p1', 1, 'merge', 'applied', [1, 2, 3]))).toBe('Merged 3 entries');
-    expect(proposalDoneLabel(p('p1', 1, 'add', 'applied'))).toBe('Added');
-    expect(proposalDoneLabel(p('p1', 1, 'merge', 'dismissed'))).toBe('Left as it is');
+    expect(proposalKindLabel(p('p1', 1, 'merge', 'open', [1, 2, 3]))).toBe('3 entries become one');
+    expect(proposalKindLabel(p('p1', 1, 'add', 'open', [1]))).toBe('Suggestion');
+    expect(proposalKindLabel(p('p1', null, 'clean', 'open', [1]))).toBe('Note references in 1 entry');
+    expect([applyLabel(p('p1', 1, 'merge', 'open', [1, 2, 3])), applyLabel(p('p2', 1, 'add', 'open', [4])), applyLabel(p('p3', null, 'clean', 'open', [5]))]).toEqual(['Replace 3 entries with this one', 'Count this for the goal', 'Remove the note references']);
+    expect(proposalDoneLabel(p('p1', 1, 'merge', 'applied', [1, 2, 3]))).toBe('3 entries combined into one');
+    expect(proposalDoneLabel(p('p1', 1, 'add', 'applied'))).toBe('Counts for the goal');
+    expect(proposalDoneLabel(p('p1', 1, 'merge', 'dismissed'))).toBe('Kept as it was');
   });
 
   it('finds the next open question, wrapping around', () => {
@@ -91,5 +91,16 @@ describe('year review utils', () => {
     expect(answerKey({ key: '4' }, 3)).toBeNull();
     expect(answerKey({ key: '1', metaKey: true }, 3)).toBeNull();
     expect(answerKey({ key: 'a' }, 3)).toBeNull();
+  });
+});
+
+
+describe('split proposals and reviewer levels', () => {
+  it('names a split', async () => {
+    const { applyLabel, proposalDoneLabel, proposalKindLabel, STRICTNESS_LEVELS } = await import('./review');
+    expect(proposalKindLabel({ kind: 'split', member_ids: [1] })).toBe('Too long for one entry');
+    expect(applyLabel({ kind: 'split', member_ids: [1], parts: [1, 2, 3] })).toBe('Split into 3 entries');
+    expect(proposalDoneLabel({ kind: 'split', state: 'applied', member_ids: [1] })).toBe('Split into several entries');
+    expect(STRICTNESS_LEVELS.map((l) => l.value)).toEqual(['low', 'medium', 'high']);
   });
 });

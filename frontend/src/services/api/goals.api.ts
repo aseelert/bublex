@@ -120,6 +120,9 @@ export const getGoal = async (id: number, includeArchived = false): Promise<Goal
   (await apiClient.get(`/goals/${id}`, { params: includeArchived ? { include_archived: true } : {} })).data;
 export const createGoal = async (body: GoalInput): Promise<Goal> => (await apiClient.post('/goals', body)).data;
 export const updateGoal = async (id: number, body: GoalInput): Promise<Goal> => (await apiClient.put(`/goals/${id}`, body)).data;
+/** Copy goals of one year into another (title, text, group; in progress, no achievements). Known ones are skipped. */
+export const copyGoals = async (fromYear: number, toYear: number, goalIds?: number[]): Promise<{ created: Goal[]; skipped: number }> =>
+  (await apiClient.post('/goals/copy', { from_year: fromYear, to_year: toYear, goal_ids: goalIds })).data;
 export const deleteGoal = async (id: number): Promise<void> => { await apiClient.delete(`/goals/${id}`); };
 export const archiveGoal = async (id: number): Promise<Goal> => (await apiClient.post(`/goals/${id}/archive`)).data;
 export const restoreGoal = async (id: number): Promise<Goal> => (await apiClient.post(`/goals/${id}/restore`)).data;
@@ -158,6 +161,7 @@ export interface GoalScan {
   finished_at: string | null;
 }
 export const startGoalScan = async (year: number): Promise<GoalScan> => (await apiClient.post('/goal-scan', { year })).data;
+export const stopGoalScan = async (): Promise<GoalScan> => (await apiClient.post('/goal-scan/stop')).data;
 export const getGoalScan = async (): Promise<GoalScan> => (await apiClient.get('/goal-scan')).data;
 
 /** What the AI wrote for a goal from a note or activity (not saved yet). */
@@ -184,7 +188,9 @@ export interface ReviewProposal {
   id: string;
   goal_id: number | null;
   goal_title?: string | null;
-  kind: 'merge' | 'add' | 'clean';
+  /** split: an entry longer than an achievement may be becomes two or more (`parts`). */
+  kind: 'merge' | 'add' | 'clean' | 'split';
+  parts?: { title: string; description: string | null }[];
   state: 'open' | 'applied' | 'dismissed';
   title: string;
   description: string | null;
@@ -196,6 +202,8 @@ export interface ReviewProposal {
   people: string[];
   customers: string[];
   accounts: string[];
+  /** One of its notes belongs to a personal (private) account. */
+  private?: boolean;
   /** The entry it became, once applied. */
   achievement_id?: number | null;
 }
@@ -203,6 +211,8 @@ export interface ReviewProposal {
 export interface ReviewOption {
   label: string;
   description: string | null;
+  /** The sentence the entry would then contain: shown on the answer and used as the draft to adjust. */
+  preview?: string | null;
   /** How the entry's text changes with this answer; empty = the text stays. */
   change: string | null;
   /** True on the first answer only: the recommendation. */
@@ -246,7 +256,9 @@ export interface ReviewStatus {
 export interface GoalReview {
   id: number;
   year: number;
-  status: 'running' | 'ready' | 'failed';
+  status: 'running' | 'ready' | 'failed' | 'stopped';
+  /** Stop was asked for; the analysis ends before its next AI call. */
+  stopping?: boolean;
   stage: 'evidence' | 'merge' | 'questions' | 'done';
   progress_done: number;
   progress_total: number;
@@ -255,6 +267,15 @@ export interface GoalReview {
   error: string | null;
   created_at: string | null;
   finished_at: string | null;
+  /** With scan: the accounts that were looked through (empty = all), whether personal accounts were included, and how
+   *  many sensitive notes were in scope (they are never read). */
+  /** full = merge, questions and status; review = the reviewer alone (questions and status again). */
+  mode?: 'full' | 'review';
+  /** How hard the reviewer reads the goals. */
+  strictness?: 'low' | 'medium' | 'high';
+  account_ids?: number[];
+  include_private?: boolean;
+  sensitive_skipped?: number;
   open_proposals: number;
   open_questions: number;
   open_statuses: number;
@@ -267,10 +288,19 @@ export interface GoalReview {
   statuses?: ReviewStatus[];
 }
 
-export const getGoalReviews = async (year: number): Promise<{ reviews: GoalReview[]; latest: GoalReview | null; model: string | null }> =>
+/** latest: the newest run. ready: the newest finished run, only when the newest one was stopped or failed. */
+export const getGoalReviews = async (year: number): Promise<{ reviews: GoalReview[]; latest: GoalReview | null; ready?: GoalReview | null; model: string | null }> =>
   (await apiClient.get('/goal-reviews', { params: { year } })).data;
-export const startGoalReview = async (year: number, scan: boolean): Promise<GoalReview> => (await apiClient.post('/goal-reviews', { year, scan })).data;
+/** scan: look through the notes and completed activities of that year first; account_ids limits it (empty = all),
+ *  include_private false leaves personal accounts out. Sensitive notes are never read. */
+export type ReviewMode = 'full' | 'review';
+export type ReviewStrictness = 'low' | 'medium' | 'high';
+export const startGoalReview = async (year: number, scan: boolean,
+  scope: { account_ids?: number[]; include_private?: boolean; mode?: ReviewMode; strictness?: ReviewStrictness } = {}): Promise<GoalReview> =>
+  (await apiClient.post('/goal-reviews', { year, scan, ...scope })).data;
 export const getGoalReview = async (id: number): Promise<GoalReview> => (await apiClient.get(`/goal-reviews/${id}`)).data;
+/** Stop the running analysis before its next AI call; the run then has the status "stopped". */
+export const stopGoalReview = async (id: number): Promise<GoalReview> => (await apiClient.post(`/goal-reviews/${id}/stop`)).data;
 export const deleteGoalReview = async (id: number): Promise<void> => { await apiClient.delete(`/goal-reviews/${id}`); };
 export const applyReviewProposal = async (id: number, proposalId: string, body: { title?: string; description?: string | null } = {}): Promise<GoalReview> =>
   (await apiClient.post(`/goal-reviews/${id}/proposals/${proposalId}/apply`, body)).data;

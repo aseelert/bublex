@@ -310,8 +310,9 @@ html[data-layout="bubble"] .gl-stats{box-shadow:var(--bx-sh)}
 .gl-gcard-main small{-webkit-line-clamp:9;color:var(--color-text-secondary)}
 .gl-src span{max-width:min(320px,100%)}
 .gl-srcs{gap:4px}
-.gl-src{height:auto;min-height:22px;padding:2px 9px}
-.gl-src span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* a source chip stays on one line: a long note title is cut with … (the full title is the tooltip) */
+.gl-src{height:22px;padding:0 9px}
+.gl-src span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 
 /* Customer contacts next to the people of an entry; the sources of a merged entry */
 .gl-cust{display:inline-flex;align-items:center;gap:3px}
@@ -470,3 +471,32 @@ html[data-layout="bubble"] .gl-yr-steps{box-shadow:var(--bx-sh)}
   .gl-yr-q-text{font-size:19px}
 }
 @media (prefers-reduced-motion:reduce){.gl-yr-opt{transition:none}}
+
+/* year review, analyse step: which accounts the scan looks through */
+.gl-yr-scope{display:flex;flex-direction:column;gap:8px;margin:2px 0 4px 26px;padding:10px 12px;border-radius:12px;background:var(--color-bg-secondary)}
+.gl-yr-scope-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.gl-yr-scope-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-tertiary);margin-right:2px}
+.gl-yr-pick{height:26px;padding:0 11px;border-radius:999px;border:1px solid var(--color-border);background:var(--color-bg-primary);font-size:12.5px;color:var(--color-text-secondary);cursor:pointer;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.gl-yr-pick:hover,.gl-yr-pick:focus-visible{color:var(--color-text-primary);border-color:var(--color-primary)}
+.gl-yr-pick.is-on{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+.gl-yr-scope .gl-yr-check{margin:0}
+.gl-yr-scope .gl-hint{margin:0}
+.gl-yr-private{display:inline-flex;align-items:center;gap:2px;font-size:11.5px;color:var(--color-text-secondary)}
+/* copy goals from another year */
+.gl-copy-list{display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow-y:auto;margin:6px 0 2px}
+.gl-copy-row{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;border-radius:10px;cursor:pointer}
+.gl-copy-row:hover{background:var(--color-bg-secondary)}
+.gl-copy-row input{margin-top:3px;flex:none}
+.gl-copy-row b{display:block;font-size:13px;font-weight:600;color:var(--color-text-primary)}
+.gl-copy-row small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;color:var(--color-text-secondary)}
+.gl-copy-row em{font-style:normal;font-size:11px;color:var(--color-text-tertiary)}
+.gl-yr-level{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px}
+.gl-yr-level .gl-hint{margin:0 0 0 4px}
+.gl-yr-part{margin:8px 0 0;padding:9px 11px;border-radius:10px;background:var(--color-bg-secondary)}
+.gl-yr-part b{display:block;font-size:13px;color:var(--color-text-primary)}
+.gl-yr-part p{margin:3px 0 2px;font-size:13px;line-height:1.5;color:var(--color-text-secondary)}
+.gl-yr-failed.is-stopped{border-color:var(--color-border);background:var(--color-bg-secondary)}
+.gl-yr-wait .gl-tool{margin-top:8px}
+.gl-yr-opt-prev{display:block;margin-top:6px;padding:6px 8px;border-left:2px solid var(--color-primary);border-radius:0 8px 8px 0;background:var(--color-bg-secondary);font-size:12px;line-height:1.45;color:var(--color-text-secondary);font-style:italic}
+.gl-yr-drafts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--color-text-tertiary)}
+.gl-yr-own textarea{width:100%;resize:vertical;min-height:38px}

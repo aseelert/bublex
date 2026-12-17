@@ -1865,7 +1865,7 @@ def _tool_kind(name: str) -> str:
         "bublex_merge_notes", "bublex_merge_records", "bublex_set_account_health", "bublex_reindex_notes",
         "bublex_run_auto_archive", "bublex_restore_auto_archived", "bublex_dismiss_notification",
         "bublex_restore_notification", "bublex_snooze_notification",
-        "bublex_start_goal_review", "bublex_goal_review_proposal", "bublex_goal_review_answer", "bublex_goal_review_status",
+        "bublex_copy_goals", "bublex_start_goal_review", "bublex_goal_review_proposal", "bublex_goal_review_answer", "bublex_goal_review_status",
     ):
         return "write"
     if name == "bublex_export_account":

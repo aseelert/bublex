@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, Building2, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Eraser, GitMerge, Plus, RefreshCw, Send, Sparkles, Undo2, UserRound,
+  ArrowLeft, ArrowRight, Building2, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Eraser, GitMerge, Plus, RefreshCw, Scissors, Send, Sparkles, Undo2, UserRound, X,
 } from 'lucide-react';
 import AiBubbles from '../common/AiBubbles';
 import AiModelPill from '../common/AiModelPill';
@@ -8,15 +8,20 @@ import MarkdownView from '../common/MarkdownView';
 import { showToast } from '../common/Toast';
 import { showUndoToast } from '../common/UndoToast';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
+import { getJSON, setJSON } from '../../utils/storage';
+import AccountPickerModal from '../common/AccountPickerModal';
+import { PersonalLock } from '../common/IncludePrivateChip';
+import { getAccounts, getClusters } from '../../services/api/accounts.api';
+import type { Account, Cluster } from '../../types';
 import {
   answerReviewQuestion, applyReviewProposal, dismissReviewProposal, getGoalReview, getGoalReviews, rejudgeReview, revertReviewProposal,
-  revertReviewQuestion, revertReviewStatus, setReviewStatus, skipReviewQuestion, startGoalReview,
-  type GoalReview as Review, type GoalStatus, type ReviewProposal, type ReviewQuestion, type ReviewStatus,
+  revertReviewQuestion, revertReviewStatus, setReviewStatus, skipReviewQuestion, startGoalReview, stopGoalReview,
+  type GoalReview as Review, type GoalStatus, type ReviewMode, type ReviewProposal, type ReviewQuestion, type ReviewStatus, type ReviewStrictness,
 } from '../../services/api/goals.api';
 import { ACHIEVEMENT_LIMIT, achievementLength, lengthTone, STATUS_LABEL } from '../../utils/goals/goals';
 import {
   allDecided, answerKey, answerText, apiDetail, applyLabel, firstQuestion, firstStep, groupProposals, nextOpenQuestion, progressText,
-  proposalDoneLabel, proposalKindLabel, REVIEW_STEPS, stageLabel, STEP_LABEL, stepAfterAnalysis, stepCounts, type ReviewStep,
+  proposalDoneLabel, proposalKindLabel, REVIEW_STEPS, stageLabel, STEP_LABEL, stepAfterAnalysis, stepCounts, STRICTNESS_LEVELS, type ReviewStep,
 } from '../../utils/goals/review';
 
 interface Props {
@@ -36,10 +41,17 @@ interface Props {
  */
 export default function GoalReview({ year, years, onYear, onBack, onExport, exporting }: Props) {
   const [run, setRun] = useState<Review | null>(null);
+  // the newest run when it was stopped or failed while an older finished one is shown
+  const [notice, setNotice] = useState<Review | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<ReviewStep>('analyse');
   const [scan, setScan] = useState(false);
+  // what the scan looks through: some accounts (empty = all) and whether personal (private) accounts count
+  const [accountIds, setAccountIds] = useState<number[]>([]);
+  const [includePrivate, setIncludePrivate] = useState(true);
+  // how hard the reviewer reads the goals (remembered per window)
+  const [strictness, setStrictness] = useState<ReviewStrictness>(() => getJSON<ReviewStrictness>('goalReviewStrictness', 'medium'));
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
@@ -48,7 +60,14 @@ export default function GoalReview({ year, years, onYear, onBack, onExport, expo
     setRun(null);
     setError(null);
     getGoalReviews(year)
-      .then((out) => { if (alive) { setRun(out.latest); setStep(firstStep(out.latest)); } })
+      .then((out) => {
+        if (!alive) return;
+        // a stopped or failed run does not hide the last finished one: its proposals and answers stay usable
+        const shown = out.ready ?? out.latest;
+        setRun(shown);
+        setNotice(out.ready ? out.latest : null);
+        setStep(firstStep(shown));
+      })
       .catch((err) => { if (alive) setError(apiDetail(err, 'The year review could not be loaded.')); })
       .finally(() => { if (alive) setLoaded(true); });
     return () => { alive = false; };
@@ -64,14 +83,21 @@ export default function GoalReview({ year, years, onYear, onBack, onExport, expo
       if (!next) return;
       setRun(next);
       if (next.status === 'failed') showToast('The analysis stopped with an error.', 'error');
+      if (next.status === 'stopped') showToast('The analysis was stopped. Nothing was changed.', 'info');
+      if (next.status === 'failed' || next.status === 'stopped') { // back to the last finished review, if there is one
+        const out = await getGoalReviews(year).catch(() => null);
+        if (out?.ready) { setRun(out.ready); setNotice(out.latest); }
+      }
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [running, runId]);
+  }, [running, runId, year]);
 
-  const start = async () => {
+  const start = async (mode: ReviewMode = 'full') => {
     setStarting(true);
     try {
-      setRun(await startGoalReview(year, scan));
+      const looks = scan && mode === 'full';
+      setNotice(null);
+      setRun(await startGoalReview(year, looks, { mode, strictness, ...(looks ? { account_ids: accountIds, include_private: includePrivate } : {}) }));
       setStep('analyse');
     } catch (err) {
       showToast(apiDetail(err, 'The analysis could not start.'), 'error');
@@ -117,10 +143,19 @@ export default function GoalReview({ year, years, onYear, onBack, onExport, expo
       </nav>
 
       {error && <div className="gl-card gl-error" role="alert">{error}</div>}
+      {notice && step === 'analyse' && (
+        <div className={`gl-yr-failed${notice.status === 'stopped' ? ' is-stopped' : ''}`} role="status" data-testid="goal-review-notice">
+          <b>{notice.status === 'stopped' ? 'The last analysis was stopped.' : 'The last analysis did not finish.'}</b>
+          <span>{notice.error} Below is the review before it.</span>
+        </div>
+      )}
       {!loaded && <div className="gl-card"><AiBubbles variant="field" label="Gathering the year review…" /></div>}
 
       {loaded && !error && step === 'analyse' && (
         <AnalyseStep run={run} year={year} scan={scan} onScan={setScan} starting={starting} onStart={() => void start()}
+          accountIds={accountIds} onAccountIds={setAccountIds} includePrivate={includePrivate} onIncludePrivate={setIncludePrivate}
+          strictness={strictness} onStrictness={(v) => { setStrictness(v); setJSON('goalReviewStrictness', v); }} onReviewOnly={() => void start('review')}
+          onStop={() => { if (run) void stopGoalReview(run.id).then(setRun).catch((err) => showToast(apiDetail(err, 'It could not be stopped.'), 'error')); }}
           onNext={() => run && setStep(stepAfterAnalysis(run))} />
       )}
       {loaded && ready && run && step === 'merge' && <MergeStep run={run} onRun={setRun} onNext={() => setStep('questions')} />}
@@ -130,12 +165,46 @@ export default function GoalReview({ year, years, onYear, onBack, onExport, expo
   );
 }
 
+/** One sentence on which accounts the analysis looks through. */
+function scopeText(ids: number[], offered: Account[], clusters: Cluster[]): string {
+  if (ids.length === 0) return 'All accounts.';
+  const cluster = clusters.find((c) => {
+    const own = (c.accounts ?? []).map((a) => a.id).filter((id) => offered.some((o) => o.id === id));
+    return own.length === ids.length && own.every((id) => ids.includes(id));
+  });
+  if (cluster) return `${cluster.name}: ${ids.length} accounts.`;
+  const names = offered.filter((a) => ids.includes(a.id)).map((a) => a.name);
+  return `${ids.length} account${ids.length === 1 ? '' : 's'}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`;
+}
+
 // ---------------------------------------------------------------- step 1: analyse
 
-function AnalyseStep({ run, year, scan, onScan, starting, onStart, onNext }: {
+function AnalyseStep({ run, year, scan, onScan, starting, onStart, onNext, accountIds, onAccountIds, includePrivate, onIncludePrivate, strictness, onStrictness, onReviewOnly, onStop }: {
+  strictness: ReviewStrictness; onStrictness: (v: ReviewStrictness) => void; onReviewOnly: () => void; onStop: () => void;
   run: Review | null; year: number; scan: boolean; onScan: (v: boolean) => void; starting: boolean; onStart: () => void; onNext: () => void;
+  accountIds: number[]; onAccountIds: (ids: number[]) => void; includePrivate: boolean; onIncludePrivate: (v: boolean) => void;
 }) {
   const running = run?.status === 'running';
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [clusters, setClusters] = useState<Cluster[]>([]);
+  const [picker, setPicker] = useState(false);
+  // the accounts and clusters are only needed once "look through my notes" is ticked
+  useEffect(() => {
+    if (!scan || accounts) return;
+    let alive = true;
+    Promise.all([getAccounts({ exclude_personal: false }), getClusters().catch(() => [] as Cluster[])])
+      .then(([list, groups]) => { if (alive) { setAccounts(list); setClusters(groups.filter((c) => !c.archived_at && (c.accounts?.length ?? 0) > 0)); } })
+      .catch(() => { if (alive) setAccounts([]); });
+    return () => { alive = false; };
+  }, [scan, accounts]);
+  const offered = useMemo(() => (accounts ?? []).filter((a) => includePrivate || !a.is_personal), [accounts, includePrivate]);
+  // personal accounts drop out of the choice when they are switched off
+  useEffect(() => {
+    if (includePrivate || !accounts) return;
+    const allowed = new Set(accounts.filter((a) => !a.is_personal).map((a) => a.id));
+    if (accountIds.some((id) => !allowed.has(id))) onAccountIds(accountIds.filter((id) => allowed.has(id)));
+  }, [includePrivate, accounts, accountIds, onAccountIds]);
+  const scopeLabel = scopeText(accountIds, offered, clusters);
   return (
     <section className="gl-card gl-yr-panel" aria-labelledby="gl-yr-analyse-h">
       <h2 id="gl-yr-analyse-h">Analyse {year}</h2>
@@ -146,8 +215,14 @@ function AnalyseStep({ run, year, scan, onScan, starting, onStart, onNext }: {
 
       {running && run && (
         <div className="gl-yr-wait" data-testid="goal-review-running">
-          <AiBubbles variant="field" label={`${stageLabel(run.stage)}${progressText(run) ? ` · ${progressText(run)}` : ''}`} />
-          <p className="gl-hint">You can leave this page; the analysis keeps running{run.model ? ` (${run.model})` : ''}.</p>
+          <AiBubbles variant="field" label={run.stopping ? 'Stopping after the current step…' : `${stageLabel(run.stage)}${progressText(run) ? ` · ${progressText(run)}` : ''}`} />
+          <p className="gl-hint">
+            It runs in the background: you can leave this page or work on, and come back any time{run.model ? ` (${run.model})` : ''}.
+          </p>
+          <button type="button" className="gl-tool gl-sm" onClick={onStop} disabled={!!run.stopping} data-testid="goal-review-stop"
+            title="Stop the analysis. Nothing has been changed yet; the AI call that is on its way still finishes.">
+            <X /> {run.stopping ? 'Stopping…' : 'Stop the analysis'}
+          </button>
         </div>
       )}
 
@@ -155,15 +230,70 @@ function AnalyseStep({ run, year, scan, onScan, starting, onStart, onNext }: {
         <div className="gl-yr-start">
           <label className="gl-yr-check">
             <input type="checkbox" checked={scan} onChange={(e) => onScan(e.target.checked)} data-testid="goal-review-scan" />
-            <span>Look through my notes and activities first (takes longer, for example over lunch)</span>
+            <span>Look through my notes and activities of {year} first (takes longer, for example over lunch)</span>
           </label>
+          {scan && (
+            <div className="gl-yr-scope" data-testid="goal-review-scope">
+              <div className="gl-yr-scope-row">
+                <span className="gl-yr-scope-h">Accounts</span>
+                <button type="button" className={`gl-yr-pick${accountIds.length === 0 ? ' is-on' : ''}`} onClick={() => onAccountIds([])} data-testid="goal-review-all-accounts">All accounts</button>
+                {clusters.map((c) => {
+                  const ids = (c.accounts ?? []).map((a) => a.id).filter((id) => offered.some((o) => o.id === id));
+                  const on = ids.length > 0 && ids.length === accountIds.length && ids.every((id) => accountIds.includes(id));
+                  return ids.length > 0 && (
+                    <button key={c.id} type="button" className={`gl-yr-pick${on ? ' is-on' : ''}`} onClick={() => onAccountIds(on ? [] : ids)}
+                      title={`Only the ${ids.length} accounts of ${c.name}`}>{c.name}</button>
+                  );
+                })}
+                <button type="button" className="gl-tool gl-sm" onClick={() => setPicker(true)} disabled={!accounts} data-testid="goal-review-pick-accounts">
+                  <Building2 /> {accounts ? 'Choose accounts…' : 'Gathering accounts…'}
+                </button>
+              </div>
+              <label className="gl-yr-check">
+                <input type="checkbox" checked={includePrivate} onChange={(e) => onIncludePrivate(e.target.checked)} data-testid="goal-review-private" />
+                <span><PersonalLock className="!ml-0" /> Also my private accounts (for example learning in my own time)</span>
+              </label>
+              <p className="gl-hint" data-testid="goal-review-scope-text">
+                {scopeLabel} Only notes and completed activities of {year}. Sensitive notes are never read: add what counts from them by hand.
+                The name of a private account is never sent to the AI or written into a text.
+              </p>
+            </div>
+          )}
+          <div className="gl-yr-level" role="radiogroup" aria-label="How strict the reviewer is">
+            <span className="gl-yr-scope-h">Reviewer</span>
+            {STRICTNESS_LEVELS.map((l) => (
+              <button key={l.value} type="button" role="radio" aria-checked={strictness === l.value} className={`gl-yr-pick${strictness === l.value ? ' is-on' : ''}`}
+                onClick={() => onStrictness(l.value)} title={l.hint} data-testid={`goal-review-level-${l.value}`}>{l.label}</button>
+            ))}
+            <span className="gl-hint">{STRICTNESS_LEVELS.find((l) => l.value === strictness)?.hint}</span>
+          </div>
           <div className="gl-yr-start-row">
             <button type="button" className="gl-pri" onClick={onStart} disabled={starting} data-testid="goal-review-start">
               {starting ? <AiBubbles variant="dots" label="Starting" /> : run ? <RefreshCw /> : <Sparkles />}
               {run ? 'Analyse again' : 'Start analysis'}
             </button>
+            <button type="button" className="gl-tool" onClick={onReviewOnly} disabled={starting} data-testid="goal-review-only"
+              title="The reviewer alone: asks the critical questions and judges each goal again. Your entries stay as they are, and what you answered before is not asked again.">
+              <ClipboardCheck /> Reviewer only
+            </button>
             <AiModelPill feature="goal_review" className="gl-model" />
           </div>
+          <p className="gl-hint">
+            <b>Reviewer only</b> skips the merging: use it as often as you like once your entries are in place. It compares its verdict with the last review.
+          </p>
+        </div>
+      )}
+
+      {picker && accounts && (
+        <AccountPickerModal accounts={offered} selectedIds={accountIds} title={`Accounts to look through (${year})`}
+          onToggle={(id) => onAccountIds(accountIds.includes(id) ? accountIds.filter((x) => x !== id) : [...accountIds, id])}
+          onClear={() => onAccountIds([])} onClose={() => setPicker(false)} />
+      )}
+
+      {run?.status === 'stopped' && (
+        <div className="gl-yr-failed is-stopped" role="status" data-testid="goal-review-stopped">
+          <b>The analysis was stopped.</b>
+          <span>{run.error || 'No entry was changed.'}</span>
         </div>
       )}
 
@@ -234,6 +364,7 @@ function MergeStep({ run, onRun, onNext }: { run: Review; onRun: (r: Review) => 
 function KindIcon({ kind }: { kind: ReviewProposal['kind'] }) {
   if (kind === 'merge') return <GitMerge aria-hidden="true" />;
   if (kind === 'clean') return <Eraser aria-hidden="true" />;
+  if (kind === 'split') return <Scissors aria-hidden="true" />;
   return <Plus aria-hidden="true" />;
 }
 
@@ -272,11 +403,12 @@ function ProposalCard({ runId, proposal: p, onRun }: { runId: number; proposal: 
 
   const length = achievementLength({ title, description: text || null });
   const tone = lengthTone(length);
-  const editable = p.kind !== 'clean';
+  const editable = p.kind === 'merge' || p.kind === 'add';
   return (
     <article className={`gl-card gl-yr-prop is-${p.kind}`} data-testid="review-proposal" data-state="open">
       <header className="gl-yr-prop-h">
         <span className={`gl-yr-kind is-${p.kind}`}><KindIcon kind={p.kind} />{proposalKindLabel(p)}</span>
+        {p.private && <span className="gl-yr-private" title="Rests on a note of a private account; its name is not part of the text"><PersonalLock className="!ml-0 !mr-0.5" /> Private</span>}
         {p.accounts.length > 0 && (
           <span className="gl-yr-accounts">{p.accounts.slice(0, 3).map((a) => <span key={a} className={ACCOUNT_NAME_CLASS}>{a}</span>)}{p.accounts.length > 3 && <span>+{p.accounts.length - 3}</span>}</span>
         )}
@@ -298,6 +430,13 @@ function ProposalCard({ runId, proposal: p, onRun }: { runId: number; proposal: 
         <>
           <b className="gl-yr-prop-title">{p.title}</b>
           {p.description && <p className="gl-yr-prop-text">{p.description}</p>}
+          {p.kind === 'split' && (p.parts ?? []).map((part, i) => (
+            <div key={i} className="gl-yr-part" data-testid="review-split-part">
+              <b>{i + 1}. {part.title}</b>
+              {part.description && <p>{part.description}</p>}
+              <span className="gl-count-chars is-ok">{achievementLength({ title: part.title, description: part.description })} / {ACHIEVEMENT_LIMIT}</span>
+            </div>
+          ))}
         </>
       )}
 
@@ -325,9 +464,9 @@ function ProposalCard({ runId, proposal: p, onRun }: { runId: number; proposal: 
       <footer className="gl-yr-prop-foot">
         <button type="button" className="gl-pri gl-sm" onClick={() => void act('apply')} disabled={busy !== null || (editable && (!title.trim() || tone === 'over'))}
           title={editable && tone === 'over' ? `Shorten it to ${ACHIEVEMENT_LIMIT} characters first` : undefined} data-testid="review-proposal-apply">
-          {busy === 'apply' ? <AiBubbles variant="dots" label="Saving" /> : <KindIcon kind={p.kind} />} {applyLabel(p.kind)}
+          {busy === 'apply' ? <AiBubbles variant="dots" label="Saving" /> : <KindIcon kind={p.kind} />} {applyLabel(p)}
         </button>
-        <button type="button" className="gl-tool gl-sm" onClick={() => void act('dismiss')} disabled={busy !== null} data-testid="review-proposal-dismiss">Leave as it is</button>
+        <button type="button" className="gl-tool gl-sm" onClick={() => void act('dismiss')} disabled={busy !== null} data-testid="review-proposal-dismiss">Keep as it is</button>
       </footer>
     </article>
   );
@@ -451,6 +590,7 @@ function QuestionStep({ run, onRun, onNext }: { run: Review; onRun: (r: Review) 
                     {busy === i && <AiBubbles variant="dots" label="Saving the answer" />}
                   </span>
                   {o.description && <span className="gl-yr-opt-desc">{o.description}</span>}
+                  {o.preview && <span className="gl-yr-opt-prev" title="How the entry would read with this answer">“{o.preview}”</span>}
                   {o.change && <span className="gl-yr-opt-change" title="The entry's text is rewritten with this answer"><Sparkles aria-hidden="true" />Rewrites the entry</span>}
                 </button>
               ))}
@@ -458,7 +598,18 @@ function QuestionStep({ run, onRun, onNext }: { run: Review; onRun: (r: Review) 
             <form className="gl-yr-own" onSubmit={(e) => { e.preventDefault(); void answer(null); }}>
               <label className="gl-field">
                 <span>Or in your own words</span>
-                <input value={own} onChange={(e) => setOwn(e.target.value)} maxLength={1000} disabled={busy !== null} placeholder="What really happened, in a sentence" data-testid="review-answer-own" />
+                <textarea value={own} rows={own.length > 90 ? 3 : 1} onChange={(e) => setOwn(e.target.value)} maxLength={1000} disabled={busy !== null}
+                  placeholder="What really happened, in a sentence" data-testid="review-answer-own"
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void answer(null); } }} />
+                {q.options.some((o) => o.preview || o.change) && (
+                  <span className="gl-yr-drafts">
+                    Start from an answer and adjust it:
+                    {q.options.map((o, i) => (o.preview || o.change) && (
+                      <button key={i} type="button" className="gl-yr-pick" disabled={busy !== null} onClick={() => setOwn(o.preview || o.change || '')}
+                        title="Puts this wording into the field so you can change it before sending" data-testid={`review-draft-${i}`}>{i + 1} · {o.label}</button>
+                    ))}
+                  </span>
+                )}
               </label>
               <button type="submit" className="gl-tool" disabled={busy !== null || !own.trim()}>
                 {busy === 'own' ? <AiBubbles variant="dots" label="Saving the answer" /> : <Send />} Send

@@ -410,6 +410,12 @@ html[data-layout="bubble"] .bx-board.bx-home-board{align-items:stretch}
 :root[data-mode="dark"] .bx-aiact{--aiact-ink:#B9AEFF}
 :root[data-mode="dark"] .bx-aiact.tone-index{--aiact-a:#6FB0EE;--aiact-b:#7FD4E0;--aiact-ink:var(--bx-sky-ink)}
 :root[data-mode="dark"] .bx-aiact.tone-mixed{--aiact-b:#6FB0EE}
+/* the X on the AI button: stops the background AI job that runs (year review, year check) */
+.bx-aiact-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+.bx-aiact-stop{position:absolute;top:-3px;right:2px;z-index:3;width:18px;height:18px;border-radius:50%;border:1px solid var(--bx-line,rgba(0,0,0,.12));background:var(--bx-card,#fff);color:var(--bx-ink2,#555);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.bx-aiact-stop svg{width:11px;height:11px}
+.bx-aiact-stop:hover,.bx-aiact-stop:focus-visible{background:#E5484D;border-color:#E5484D;color:#fff}
+.bx-aiact-stop:disabled{opacity:.5;cursor:default}
 .bx-dock .bx-aiact{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;margin:2px 0 4px;max-width:calc(var(--bx-dock) - 6px)}
 .bx-aiact-orb{position:relative;flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;
   background:radial-gradient(circle at 50% 115%,color-mix(in srgb,var(--aiact-a) 30%,transparent) 0,transparent 62%),

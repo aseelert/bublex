@@ -13,8 +13,8 @@ import { PersonalLock } from '../common/IncludePrivateChip';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { getJSON, setJSON } from '../../utils/storage';
 import {
-  acceptAchievement, archiveAchievement, archiveGoal, createAchievement, createGoal, deleteAchievement, deleteGoal, dismissAchievement,
-  exportGoalsMarkdown, getGoal, getGoals, getGoalScan, getGoalSuggestions, startGoalScan, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
+  acceptAchievement, archiveAchievement, archiveGoal, copyGoals, createAchievement, createGoal, deleteAchievement, deleteGoal, dismissAchievement,
+  exportGoalsMarkdown, getGoal, getGoals, getGoalScan, getGoalSuggestions, startGoalScan, stopGoalScan, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
   addDefaultGoalGroups, createGoalGroup, deleteGoalGroup, updateGoalGroup,
   type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalScan, type GoalSource,
 } from '../../services/api/goals.api';
@@ -24,7 +24,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { useRef } from 'react';
 import { copyText } from '../../utils/clipboard';
-import { AchievementDialog, AchievementReviewDialog, GoalDialog, GoalToolDialog, sourceOf, type AchievementSource } from './GoalDialogs';
+import { AchievementDialog, AchievementReviewDialog, CopyGoalsDialog, GoalDialog, GoalToolDialog, sourceOf, type AchievementSource } from './GoalDialogs';
 import GoalReview from './GoalReview';
 
 type Dlg =
@@ -34,6 +34,7 @@ type Dlg =
   | { t: 'delete-goal'; goal: Goal }
   | { t: 'delete-achievement'; achievement: GoalAchievement }
   | { t: 'tool' }
+  | { t: 'copy' }
   | { t: 'review'; achievement: GoalAchievement };
 
 /**
@@ -83,6 +84,8 @@ export default function GoalsPage() {
     }
   }, [year, includeArchived]);
   useEffect(() => { setGoals(null); void load(); }, [load]);
+
+  const loadLastYear = useCallback(async () => sortGoals((await getGoals({ year: year - 1 })).goals), [year]);
 
   const loadDetail = useCallback(async (id: number) => {
     try {
@@ -351,6 +354,12 @@ export default function GoalsPage() {
                 <ClipboardCheck /> Year review
               </button>
             )}
+            {years.includes(year - 1) && (
+              <button type="button" className="gl-tool" onClick={() => setDlg({ t: 'copy' })} data-testid="goals-copy-open"
+                title={`Copy goals of ${year - 1} into ${year}: title, text and group, without achievements`}>
+                <Copy /> Copy from {year - 1}
+              </button>
+            )}
             <button type="button" className="gl-pri" onClick={() => setDlg({ t: 'goal', goal: null })}><Plus /> New goal</button>
           </div>
         </header>
@@ -378,6 +387,8 @@ export default function GoalsPage() {
           {scanning ? (
             <span className="gl-scan" role="status" data-testid="goal-scan-progress">
               <AiBubbles label="Checking notes and activities" /> Checking {scan?.done ?? 0} of {scan?.total || '…'}
+              <button type="button" className="gl-ghost" onClick={() => void stopGoalScan().catch(() => showToast('It could not be stopped.', 'error'))}
+                title="Stop the check before its next note. What it found so far stays in To review." data-testid="goal-scan-stop"><X /> Stop</button>
             </span>
           ) : (
             <button type="button" className="gl-tool gl-sm" onClick={() => void runScan()} data-testid="goal-scan"
@@ -441,8 +452,11 @@ export default function GoalsPage() {
             {!includeArchived && (
               <button type="button" className="gl-link" onClick={() => setIncludeArchived(true)}>Show archived goals of {year}</button>
             )}
-            <p>Write down what you want to reach this year. Notes you save are then checked against it, so your achievements collect themselves.</p>
+            <p>Write down what you want to reach this year. The year review then collects from your notes what counts for it.</p>
             <button type="button" className="gl-pri" onClick={() => setDlg({ t: 'goal', goal: null })}><Plus /> Add your first goal</button>
+            {years.includes(year - 1) && (
+              <button type="button" className="gl-tool" onClick={() => setDlg({ t: 'copy' })}><Copy /> Copy the goals of {year - 1}</button>
+            )}
           </div>
         )}
 
@@ -613,6 +627,21 @@ export default function GoalsPage() {
       {dlg?.t === 'delete-group' && (
         <ModalDialog title="Delete this group?" message={`The group "${dlg.group.name}" is deleted. Its goals stay and show under Other goals.`}
           confirmLabel="Delete group" cancelLabel="Cancel" onCancel={() => setDlg(null)} onConfirm={() => void removeGroup(dlg.group)} />
+      )}
+      {dlg?.t === 'copy' && (
+        <CopyGoalsDialog fromYear={year - 1} toYear={year} onClose={() => setDlg(null)}
+          load={loadLastYear}
+          onCopy={async (ids) => {
+            const out = await copyGoals(year - 1, year, ids);
+            setDlg(null);
+            await load();
+            const made = out.created;
+            if (made.length === 0) { showToast(`Nothing to copy: these goals are already in ${year}.`, 'info'); return; }
+            showUndoToast({
+              message: `${made.length} goal${made.length === 1 ? '' : 's'} copied to ${year}${out.skipped ? `, ${out.skipped} already there` : ''}.`,
+              onUndo: async () => { await Promise.all(made.map((g) => deleteGoal(g.id))); await load(); },
+            });
+          }} />
       )}
       {dlg?.t === 'delete-goal' && (
         <ModalDialog title="Delete this goal?" message={`"${dlg.goal.title}" and its ${achievementCount(dlg.goal.achievement_count).toLowerCase()} are deleted for good. Archive it instead to keep them.`}

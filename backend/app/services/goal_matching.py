@@ -248,7 +248,10 @@ class _Item:
         # the AI needs the account, the people and the date to write a correct summary (not only the text)
         account = getattr(getattr(row, "account", None), "name", None)
         head = [f"Title: {self.title}", f"Date: {self.day.strftime('%d.%m.%Y')}"]
-        if account:
+        if account and getattr(row.account, "is_personal", False):
+            # a personal account is not a customer, and its name stays out of the prompt
+            head.append("Account: private (the person's own time, not a customer)")
+        elif account:
             head.append(f"Account (customer): {account}")
         # the people linked to a note are not necessarily the ones who took part: they are left out on purpose,
         # so the AI only names people the text itself names
@@ -433,6 +436,17 @@ def scan_items(db: Session, year: int) -> List[Tuple[str, int]]:
     return notes + acts
 
 
+def stop_scan() -> bool:
+    """Stop the year check before its next note (True when one was running). Notes waiting to be checked after a
+    save are dropped from the queue too."""
+    with _lock:
+        _due.clear()
+        if not _scan["running"]:
+            return False
+        _scan["stop"] = True
+        return True
+
+
 def scan_status() -> Dict[str, Any]:
     with _lock:
         return dict(_scan)
@@ -443,7 +457,7 @@ def start_scan(year: int, *, classifier: Optional[Classifier] = None, background
     with _lock:
         if _scan["running"]:
             return dict(_scan)
-        _scan.update(running=True, year=year, done=0, total=0, added=0, confirmed=0, suggested=0, error=None, finished_at=None)
+        _scan.update(running=True, year=year, done=0, total=0, added=0, confirmed=0, suggested=0, error=None, finished_at=None, stop=False, stopped=False)
 
     def work() -> None:
         from app.database import SessionLocal
@@ -454,6 +468,8 @@ def start_scan(year: int, *, classifier: Optional[Classifier] = None, background
             with _lock:
                 _scan["total"] = len(items)
             for kind, item_id in items:
+                if _scan.get("stop"):  # the user stopped the check: what was found until here is kept
+                    break
                 try:
                     out = check_item(db, kind, item_id, classifier=classifier)
                 except Exception:  # one item must not stop the check
@@ -473,6 +489,7 @@ def start_scan(year: int, *, classifier: Optional[Classifier] = None, background
             db.close()
             with _lock:
                 _scan["running"] = False
+                _scan["stopped"] = bool(_scan.pop("stop", False))
                 _scan["finished_at"] = __import__("datetime").datetime.utcnow().isoformat()
 
     if background:

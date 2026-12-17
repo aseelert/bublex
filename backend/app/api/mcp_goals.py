@@ -7,6 +7,7 @@ MCP tools for yearly goals and their achievements (feature flag ``goals``)
 * ``bublex_create_goal``           create; returns the existing goal of the same title and year (``allow_duplicate``)
 * ``bublex_update_goal``           title, goal_text, year, status, position, is_archived (archive / restore)
 * ``bublex_delete_goal``           delete with its achievements
+* ``bublex_copy_goals``            copy the goals of one year into another (title, text, group; no achievements)
 * ``bublex_list_goal_suggestions`` possible matches from notes waiting for a decision
 * ``bublex_create_goal_achievement``  add an achievement by hand (optionally from a note or an activity)
 * ``bublex_update_goal_achievement``  title, description, achieved_on, goal_id, state (confirmed / suggested /
@@ -37,6 +38,7 @@ from app.services import goals as svc
 ENDPOINT_TOOLS: Dict[str, str] = {
     "GET /goals": "bublex_list_goals",
     "POST /goals": "bublex_create_goal",
+    "POST /goals/copy": "bublex_copy_goals",
     "GET /goals/suggestions": "bublex_list_goal_suggestions",
     "GET /goals/export": "bublex_export_goals",
     "GET /goals/settings": "bublex_list_goals",
@@ -60,11 +62,13 @@ ENDPOINT_TOOLS: Dict[str, str] = {
     "POST /action-items/{activity_id}/goals/check": "bublex_check_note_goals",
     "POST /goal-scan": "bublex_scan_goals",
     "GET /goal-scan": "bublex_scan_goals",
+    "POST /goal-scan/stop": "bublex_scan_goals",
     "POST /notes/{note_id}/goals/check": "bublex_check_note_goals",
     "GET /goal-reviews": "bublex_get_goal_review",
     "POST /goal-reviews": "bublex_start_goal_review",
     "GET /goal-reviews/{review_id}": "bublex_get_goal_review",
     "DELETE /goal-reviews/{review_id}": "bublex_delete_goal_review",
+    "POST /goal-reviews/{review_id}/stop": "bublex_start_goal_review",
     "POST /goal-reviews/{review_id}/proposals/{proposal_id}/apply": "bublex_goal_review_proposal",
     "POST /goal-reviews/{review_id}/proposals/{proposal_id}/dismiss": "bublex_goal_review_proposal",
     "POST /goal-reviews/{review_id}/proposals/{proposal_id}/revert": "bublex_goal_review_proposal",
@@ -143,11 +147,25 @@ def _delete(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return svc.delete_goal(db, int(args["goal_id"]))
 
 
+def _copy(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    year = int(args.get("to_year") or __import__("datetime").date.today().year)
+    return svc.copy_goals(db, int(args.get("from_year") or year - 1), year, args.get("goal_ids"))
+
+
 def _suggestions(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"suggestions": svc.suggestions(db, args.get("year"))}
 
 
+def _check_length(title: Any, description: Any) -> None:
+    """An achievement holds at most 1000 characters (title and text, as copied into the goal tool)."""
+    size = len(str(title or "").strip()) + (1 + len(str(description).strip()) if description and str(description).strip() else 0)
+    if size > goal_matching.LIMIT:
+        raise ValueError(f"An achievement holds at most {goal_matching.LIMIT} characters (title + description); this one has {size}. "
+                         "Shorten it, or split it into several achievements.")
+
+
 def _create_achievement(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    _check_length(args.get("title"), args.get("description"))
     row = svc.create_achievement(db, int(args["goal_id"]), title=args.get("title") or "", description=args.get("description"),
                                  achieved_on=args.get("achieved_on"), note_id=args.get("note_id"),
                                  action_item_id=args.get("activity_id"), source="mcp")
@@ -156,6 +174,9 @@ def _create_achievement(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _update_achievement(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     changes = {k: args[k] for k in ("title", "description", "achieved_on", "goal_id", "state", "is_archived") if k in args}
+    if "title" in changes or "description" in changes:  # a longer text is refused; other changes of a long entry still work
+        current = svc.get_achievement(db, int(args["achievement_id"]))
+        _check_length(changes.get("title", current.title), changes.get("description", current.description))
     row = svc.update_achievement(db, int(args["achievement_id"]), changes)
     return {"achievement": svc.achievement_dict(db, row)}
 
@@ -186,6 +207,9 @@ def _check(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _scan(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    if args.get("stop"):
+        goal_matching.stop_scan()
+        return goal_matching.scan_status()
     if args.get("start"):
         if not is_enabled(db, "goal_matching"):
             raise ValueError("Goals from notes is switched off.")
@@ -245,8 +269,13 @@ def _review(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _review_start(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     _review_guard(db)
+    if args.get("stop"):
+        run = goal_review.stop(db)
+        return {"stopped": run is not None, "review": goal_review.run_dict(db, run, full=False) if run is not None else None}
     year = int(args.get("year") or __import__("datetime").date.today().year)
-    return {"review": goal_review.run_dict(db, goal_review.start(db, year, scan=bool(args.get("scan"))), full=False)}
+    return {"review": goal_review.run_dict(db, goal_review.start(db, year, scan=bool(args.get("scan")), account_ids=args.get("account_ids"),
+                                                                    include_private=args.get("include_private", True),
+                                                                    mode=args.get("mode") or "full", strictness=args.get("strictness") or "medium"), full=False)}
 
 
 def _review_delete(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -303,13 +332,15 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
                              "status": _STATUS, "group_id": _GROUP_ID, "group": _GROUP, "position": {"type": "integer"}, "is_archived": {"type": "boolean"}}, ["goal_id"])},
     {"name": "bublex_delete_goal", "description": "Delete a goal and its achievements. Prefer archiving.",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
+    {"name": "bublex_copy_goals", "description": "Copy goals of from_year (default: the year before) into to_year (default: this year): title, text, group; no achievements. goal_ids picks some; known ones are skipped.",
+     "inputSchema": _schema({"from_year": _YEAR, "to_year": _YEAR, "goal_ids": {"type": "array", "items": {"type": "integer"}}})},
     {"name": "bublex_list_goal_suggestions", "description": "Notes that might count for a goal (accept/dismiss via bublex_update_goal_achievement state).",
      "inputSchema": _schema({"year": _YEAR})},
-    {"name": "bublex_create_goal_achievement", "description": "Add an achievement to a goal; note_id or activity_id links its source (title and date default from it).",
+    {"name": "bublex_create_goal_achievement", "description": "Add an achievement to a goal (title + description at most 1000 characters); note_id or activity_id links its source.",
      "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "title": {"type": "string"}, "description": {"type": "string"},
                              "achieved_on": {"type": "string", "description": "YYYY-MM-DD"}, "note_id": {"type": "integer", "minimum": 1},
                              "activity_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
-    {"name": "bublex_update_goal_achievement", "description": "Edit an achievement; goal_id moves it, state confirmed/dismissed accepts or drops a suggestion, is_archived archives/restores.",
+    {"name": "bublex_update_goal_achievement", "description": "Edit an achievement (title + description at most 1000 characters); goal_id moves it, state confirmed/dismissed accepts or drops a suggestion, is_archived archives/restores.",
      "inputSchema": _schema({"achievement_id": {"type": "integer", "minimum": 1}, "title": {"type": "string"}, "description": {"type": "string"},
                              "achieved_on": {"type": "string"}, "goal_id": {"type": "integer", "minimum": 1},
                              "state": {"type": "string", "enum": list(svc.STATES)}, "is_archived": {"type": "boolean"}}, ["achievement_id"])},
@@ -320,7 +351,7 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_check_note_goals", "description": "Check a note or completed activity against its year's active goals now (local AI); clear matches added, unclear ones suggested.",
      "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}, "activity_id": {"type": "integer", "minimum": 1}})},
     {"name": "bublex_scan_goals", "description": "Year check: start=true checks every note (archived too) and completed activity of year in the background; without start, the progress.",
-     "inputSchema": _schema({"year": _YEAR, "start": {"type": "boolean", "default": False}})},
+     "inputSchema": _schema({"year": _YEAR, "start": {"type": "boolean", "default": False}, "stop": {"type": "boolean"}})},
     {"name": "bublex_update_goal_settings", "description": "Set the goal tool link and/or the AI provider_id + model for goal matching (empty = default).",
      "inputSchema": _schema({"tool_url": {"type": "string"}, "tool_label": {"type": "string"},
                              "provider_id": {"type": "string"}, "model": {"type": "string"}})},
@@ -331,8 +362,11 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
      "inputSchema": _schema({"year": _YEAR, "include_archived": {"type": "boolean", "default": False}}, ["year"])},
     {"name": "bublex_get_goal_review", "description": "Year review of the goals: newest run of year (or review_id) with summary, proposals (merge, add, clean), questions (three answers, the first is recommended) and suggested status per goal. Put each question to the user; never answer for them.",
      "inputSchema": _schema({"year": _YEAR, "review_id": _REVIEW_ID})},
-    {"name": "bublex_start_goal_review", "description": "Start the analysis of the year review in the background; scan=true reads every note and completed activity first (slow). Poll bublex_get_goal_review until status is ready.",
-     "inputSchema": _schema({"year": _YEAR, "scan": {"type": "boolean", "default": False}})},
+    {"name": "bublex_start_goal_review", "description": "Start the year review's analysis in the background; scan=true first reads the year's notes and completed activities (slow; account_ids limits it). Poll bublex_get_goal_review until ready.",
+     "inputSchema": _schema({"year": _YEAR, "scan": {"type": "boolean", "default": False}, "account_ids": {"type": "array", "items": {"type": "integer"}}, "include_private": {"type": "boolean", "default": True},
+                             "mode": {"type": "string", "enum": list(goal_review.MODES), "description": "review = questions and status only"},
+                             "strictness": {"type": "string", "enum": list(goal_review.STRICTNESS)},
+                             "stop": {"type": "boolean", "description": "stop the running one"}})},
     {"name": "bublex_delete_goal_review", "description": "Delete a run of the year review (its changes to entries stay).",
      "inputSchema": _schema({"review_id": {"type": "integer", "minimum": 1}}, ["review_id"])},
     {"name": "bublex_goal_review_proposal", "description": "Apply (default), dismiss or revert a proposal of the year review. A merge writes one entry, archives the others and keeps their notes linked; title/description replace the proposed text.",
@@ -352,6 +386,7 @@ GOAL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = 
     "bublex_create_goal": _wrap(_create),
     "bublex_update_goal": _wrap(_update),
     "bublex_delete_goal": _wrap(_delete),
+    "bublex_copy_goals": _wrap(_copy),
     "bublex_list_goal_suggestions": _wrap(_suggestions),
     "bublex_create_goal_achievement": _wrap(_create_achievement),
     "bublex_update_goal_achievement": _wrap(_update_achievement),

@@ -75,6 +75,7 @@ export const REGISTRY = {
   notesStacksOpen: view,
   // Goals page: which goals are opened
   goalsOpen: view,
+  goalReviewStrictness: view,
   homeLayout: view,
   homeGrid: view,
   // Home account cloud: bubbles moved by hand, {account id: [x as a share of the width, y in px]}
