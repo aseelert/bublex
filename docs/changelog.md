@@ -24,8 +24,8 @@ Changes since release **v2.4.0** (2026-12-17, the commit tagged `v2.4.0`).
 
 ### Fixed
 
+- **Mac app: building from source works again.** `./macos-menu-app/quick-build.sh --install` failed with *cannot find 'NotificationLogic' in scope*: two source files shared one id in the Xcode project since 8.12.2026, so one of them was not compiled. The ready-made app in `macos-menu-app/prebuilt/` (`quick-build.sh --prebuilt`) is rebuilt from this source; before it was the build of 7.12.2026, without the desktop notifications and the capture (clipboard hotkey, next calendar event). No change to the server, the API or the database.
 - **Mac app: notifications and quick capture with Require login on.** With the login switched on for this computer the menu bar got `401`. The app now sends the token of `~/.bublex/local-api.token`, like the scripts.
-- **Mac app: the Xcode project did not build.** `CaptureService.swift` and `NotificationLogic.swift` had the same ids in the project file, so the build stopped with "cannot find 'NotificationLogic' in scope". `CaptureService.swift` has its own ids now.
 
 ## [2.4.0] - 2026-12-17 (the commit tagged v2.4.0)
 
