@@ -160,3 +160,30 @@ def test_page_loads_during_a_restore_but_the_api_waits(client, dist, monkeypatch
     assert client.get("/accounts/12").status_code == 200
     assert client.get("/assets/index-abc123.js").status_code == 200
     assert client.get("/api/accounts").status_code == 503
+
+
+def test_large_text_files_are_compressed_when_the_browser_accepts_it(client, dist):
+    import gzip
+
+    script = "console.log('a rather repetitive line of the web interface');\n" * 400
+    (dist / "assets" / "big-def456.js").write_text(script, encoding="utf-8")
+    (dist / "assets" / "photo-1.png").write_bytes(b"\x89PNG" + b"\x00" * 5000)
+    frontend_static.install(app)
+
+    packed = client.get("/assets/big-def456.js", headers={"Accept-Encoding": "gzip, br"})
+    assert packed.status_code == 200 and packed.headers["content-encoding"] == "gzip"
+    assert packed.headers["vary"] == "Accept-Encoding" and "immutable" in packed.headers["cache-control"]
+    assert "javascript" in packed.headers["content-type"]
+    assert packed.text == script                                   # the client unpacks it
+    raw = client.get("/assets/big-def456.js", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in raw.headers and raw.text == script and raw.headers["vary"] == "Accept-Encoding"
+    assert len(gzip.compress(script.encode())) < len(script) / 4
+
+    assert "content-encoding" not in client.get("/assets/index-abc123.js", headers={"Accept-Encoding": "gzip"}).headers   # tiny
+    assert "content-encoding" not in client.get("/assets/photo-1.png", headers={"Accept-Encoding": "gzip"}).headers       # a picture
+    assert "content-encoding" not in client.get("/assets/big-def456.js", headers={"Accept-Encoding": "gzip;q=0"}).headers
+    assert "content-encoding" not in client.head("/assets/big-def456.js", headers={"Accept-Encoding": "gzip"}).headers
+
+    (dist / "assets" / "big-def456.js").write_text(script + "// rebuilt\n", encoding="utf-8")   # a new build is picked up
+    assert client.get("/assets/big-def456.js", headers={"Accept-Encoding": "gzip"}).text.endswith("// rebuilt\n")
+

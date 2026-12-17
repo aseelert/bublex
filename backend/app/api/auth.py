@@ -64,8 +64,13 @@ class TokenBody(PasswordBody):
     name: str = Field(..., max_length=80)
 
 
-def _ip(request: Request) -> Optional[str]:
+def _peer(request: Request) -> Optional[str]:
     return request.client.host if request.client else None
+
+
+def _ip(request: Request) -> Optional[str]:
+    """The browser's address (through a trusted proxy: the one the proxy reports)."""
+    return auth.client_address(_peer(request), request.headers)
 
 
 def _token(request: Request) -> Optional[str]:
@@ -103,7 +108,7 @@ def _start_session(request: Request, response: Response) -> None:
 
 
 def _status(request: Request, authenticated: Optional[bool] = None) -> Dict[str, Any]:
-    required, reason = auth.required_for(_ip(request), request.headers)
+    required, reason = auth.required_for(_peer(request), request.headers)
     if required:
         auth.apply_reset_file()
     has_password = auth.password_set()

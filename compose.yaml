@@ -29,6 +29,10 @@ services:
       PGID: ${PGID:-1000}
       TZ: ${TZ:-UTC}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # HTTPS without a proxy: "selfsigned" makes a certificate for the names in BUBLEX_TLS_NAMES.
+      # For your own certificate add docker/compose.tls.yaml; for a proxy docker/compose.caddy.yaml.
+      BUBLEX_TLS: ${BUBLEX_TLS:-}
+      BUBLEX_TLS_NAMES: ${BUBLEX_TLS_NAMES:-}
       # Shown in Settings as the way to update. This file builds the image from the checkout.
       BUBLEX_UPGRADE_COMMAND: ${BUBLEX_UPGRADE_COMMAND:-git pull && docker compose up -d --build}
     volumes:

@@ -1,0 +1,16 @@
+# HTTPS with your own certificate, served by Bublex itself (no proxy).
+#
+#   docker compose -f compose.yaml -f docker/compose.tls.yaml up -d --build
+#
+# In .env name the folder that holds the two files:
+#   BUBLEX_CERTS=/path/to/the/folder
+#   BUBLEX_TLS_CERT_FILE=fullchain.pem   (the certificate with its chain; this is the default name)
+#   BUBLEX_TLS_KEY_FILE=privkey.pem      (the private key, without a password; this is the default name)
+# Then open https://<name in the certificate>:8000. After you renew the certificate: docker compose restart bublex
+services:
+  bublex:
+    environment:
+      BUBLEX_TLS_CERT: /certs/${BUBLEX_TLS_CERT_FILE:-fullchain.pem}
+      BUBLEX_TLS_KEY: /certs/${BUBLEX_TLS_KEY_FILE:-privkey.pem}
+    volumes:
+      - ${BUBLEX_CERTS:?Set BUBLEX_CERTS in .env to the folder with your certificate and key}:/certs:ro
