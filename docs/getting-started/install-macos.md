@@ -175,7 +175,7 @@ The Mac app puts Bublex in your menu bar and opens it in its own window instead 
 
 ### Do I have to build it myself?
 
-No. The repository contains a ready-made app for Apple Silicon Macs: `macos-menu-app/prebuilt/Bublex-macos-arm64.zip` (about 340 KB). One command installs it, and you do not need Xcode:
+No. The repository contains a ready-made app for Apple Silicon Macs: `macos-menu-app/prebuilt/Bublex-macos-arm64.zip` (about 500 KB). One command installs it, and you do not need Xcode:
 
 ```bash
 ./macos-menu-app/quick-build.sh --prebuilt
