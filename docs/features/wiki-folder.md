@@ -27,6 +27,7 @@ an account.
 5. Click **Sync now** at the bottom of the page. This builds the search index for the wiki; for a wiki with account
    pages it also adds notes, contacts and activities (see [My sources](personal-sources.md#sync-and-schedule)).
 6. Open **Wiki** in the dock to read the pages, with search, links and *Mentioned in*.
+7. From now on the wiki is also found in **Search** and by **My AI Bubbler** (see below).
 
 ## What the folder check shows
 
@@ -97,6 +98,48 @@ Also good to know about links:
 - A link inside code (`` `[[Page]]` `` or a code block) is an example, not a link.
 - Pictures and other files in the folder cannot be shown in Bublex; you see their name instead. Pictures from the web show.
 
+## Find wiki pages in Search
+
+![Search: wiki pages above the notes, each with a passage and why it matched](../assets/screenshots/search-wiki-pages.png)
+*Search on the example data: two wiki pages above the notes.*
+
+1. Open **Search** and type a word or a question, as you do for notes.
+2. **From your wiki** above the notes lists the pages that match, the best three first; **Show all** lists the rest.
+   Click the heading to fold the list; Bublex remembers that.
+3. Each page shows its type, its account (or *General* for a page about no single account), its file, a passage, and
+   why it matched:
+
+    | Badge | Meaning |
+    |---|---|
+    | **Title** | Your words are in the title of the page. |
+    | **Words** | The page contains all your words. The start of a word is enough: *replic* finds *replication*. |
+    | **Meaning** | The page is close in meaning, without your exact words. Needs a **Sync** (it builds the index) and the local AI. |
+    | **Some words** | No page contains all your words; this one contains at least half of them. |
+
+4. Click a page to read it in the Wiki.
+
+The account filter of the search applies: with accounts chosen you see the pages of these accounts and the general
+pages. Pages about a [personal account](sensitive-notes.md) are left out unless **Include private** is on. The note
+filters (tags, note type, time) do not apply to wiki pages, and a search by filters alone shows no wiki pages.
+
+## Ask My AI Bubbler
+
+[My AI Bubbler](agent-chat.md) can use the wiki while Personal sources is on. Ask what something is or how it works,
+for example *How is Stream Hub priced?* It searches the wiki, reads the best page and names the page it used, with a
+link that opens it in the Wiki.
+
+- The local model gets two more tools for this in its starting set: **Searching the wiki** and **Reading a wiki
+  page**. If you chose your own tools under the gear → **Tools**, tick these two there.
+- **On an account page** the Bubbler only finds and reads pages that may be used for that account: its own pages,
+  topic pages and knowledge pages that name no other customer. A page about another customer is refused.
+- The wiki is background knowledge. What happened with a customer stays in the notes and activities.
+
+## Open in Obsidian
+
+When the wiki folder is inside an Obsidian vault, a page in the Wiki has the button **Open in Obsidian**. It opens
+the same note in Obsidian, where you edit it. Bublex itself still writes nothing. Folders that are not a vault do not
+show the button.
+
 ## Knowledge folder or customer folder
 
 Bublex decides per wiki folder, by what is in it:
@@ -123,8 +166,10 @@ then only topic pages and pages that name the account are used, also from a know
 - **A knowledge wiki adds no notes.** A sync of a folder without account pages only builds the search index. Notes,
   contacts and activities come from account pages, people pages and a *Next actions* page.
 - **Changes show up after a minute.** The Wiki keeps what it read for up to a minute. **Check folder** reads at once.
-- **Where the wiki is used:** in the **Wiki** reader, on the **account page** (Wiki card, *Ask about the account*,
-  playbooks) and through MCP. The general search and My AI Bubbler do not use it yet.
+- **Where the wiki is used:** in the **Wiki** reader, in **Search**, by **My AI Bubbler**, on the **account page**
+  (Wiki card, *Ask about the account*, playbooks) and through MCP.
+- **Search by meaning needs a sync.** New and changed pages are found by their words at once, and by meaning after
+  the next **Sync now** (or the scheduled sync).
 - **Folders must be inside your home folder** (another drive needs `BUBLEX_SOURCE_ROOTS`).
 - **Opening a page that shares its name:** its address is `/wiki/guide%2Findex`; links inside Bublex do this for you.
 
@@ -132,8 +177,15 @@ then only topic pages and pages that name the account are used, also from a know
 
 - REST: `GET /api/personal-sources/wiki/check` (the folder check), `GET /api/personal-sources/wiki/pages?q=`,
   `GET /api/personal-sources/wiki/pages/{slug}` (a slug is the file name, or `folder/name` when the name is used twice;
-  the answer carries `path`, the file below the wiki folder). All answer `403` while Personal sources is off.
+  the answer carries `path`, the file below the wiki folder, and `obsidian_url` inside a vault). All answer `403`
+  while Personal sources is off.
+- `GET /api/personal-sources/wiki/search?q=&account_ids=&account_id=&include_private=&limit=`: pages by words and by
+  meaning, each with `match` (`title`, `words`, `meaning`, `some_words`), `snippet`, `score`, `account_id`, `account`,
+  `every_account`, `path` and `url`. `account_ids` narrows to these accounts and the general pages; `account_id`
+  returns only pages that may be used for that account (and `pages/{slug}?account_id=` answers `404` for any other
+  page and leaves out the lines about other customers).
 - `GET /api/personal-sources` has `status.wiki.pages`.
-- MCP: `bublex_check_wiki`, `bublex_search_wiki`, `bublex_get_wiki_page`, `bublex_get_account_wiki`.
+- MCP: `bublex_check_wiki`, `bublex_search_wiki` (`query`, `account_id`, `include_private`, `limit`),
+  `bublex_get_wiki_page` (`slug`, `account_id`), `bublex_get_account_wiki`.
 - Feature flag: `personal_sources_knowledge_pages` (on).
 - No database change.

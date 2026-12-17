@@ -170,7 +170,8 @@ a ledger: everything else keeps working.
 - MCP: `bublex_get_personal_sources`, `bublex_import_personal_sources` (`dry_run` default true),
   `bublex_get_account_matches`, `bublex_get_presales_loop`, `bublex_get_account_wiki`, `bublex_get_account_brief`,
   `bublex_ask_account` (with `history`), `bublex_get_account_news`, `bublex_list_playbooks`, `bublex_run_playbook`,
-  `bublex_search_wiki`, `bublex_get_wiki_page`, `bublex_check_wiki`, `bublex_import_activities`.
+  `bublex_search_wiki` (by words and meaning; `account_id` = only pages usable for that account),
+  `bublex_get_wiki_page`, `bublex_check_wiki`, `bublex_import_activities`.
 - Feature flags (Settings → Admin → Features): `personal_sources` (off), `personal_sources_presales_loop` (on),
   `personal_sources_default_plays` (on), `personal_sources_builtin_playbooks` (on),
   `personal_sources_verify_people` (on), `personal_sources_play_status` (on),

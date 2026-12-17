@@ -1,6 +1,6 @@
 import { useRef, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Building2, FileText, ListChecks, Target, User } from 'lucide-react';
+import { ArrowUpRight, Building2, FileText, ListChecks, PenLine, Target, User } from 'lucide-react';
 import EnhancedMarkdown from '../common/EnhancedMarkdown';
 import type { WikiPage } from '../../services/api';
 import { plural, wikiHref } from './shared';
@@ -39,6 +39,11 @@ export default function WikiReader({ page, onContentClick }: { page: WikiPage; o
           <Link to={`/accounts/${page.account_id}`} className="bx-wiki-acct">
             <Building2 className="w-4 h-4" /> Open account <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
+        )}
+        {page.obsidian_url && (
+          <a href={page.obsidian_url} className="bx-wiki-acct bx-wiki-open" title="Open this page in Obsidian to edit it. Bublex itself only reads the file.">
+            <PenLine className="w-4 h-4" /> Open in Obsidian <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
         )}
       </header>
 

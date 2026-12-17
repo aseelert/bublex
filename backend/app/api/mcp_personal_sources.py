@@ -11,7 +11,7 @@ feature flag ``personal_sources`` is off.
 * ``bublex_get_presales_loop``        PreSales Loop summary (counts, recent entries, to-dos, planned, review pages)
 * ``bublex_get_account_wiki``         the wiki page, people and plays for one account
 * ``bublex_check_wiki``               what Bublex reads in the wiki folders: pages, links found and missing, notes
-* ``bublex_search_wiki``              list or search the wiki pages
+* ``bublex_search_wiki``              search the wiki by words and meaning (a passage per page), or list its pages
 * ``bublex_get_wiki_page``            one wiki page with links, backlinks and the matching account
 * ``bublex_get_account_brief``        the account overview (what's going on, topics, plays, organisation)
 * ``bublex_ask_account``              a question about an account, answered by the local model
@@ -38,6 +38,7 @@ ENDPOINT_TOOLS = {
     "POST /personal-sources/sync": "import_personal_sources",
     "GET /personal-sources/presales-loop": "get_presales_loop",
     "GET /personal-sources/wiki/pages": "search_wiki",
+    "GET /personal-sources/wiki/search": "search_wiki",
     "GET /personal-sources/wiki/pages/{slug:path}": "get_wiki_page",
     "GET /personal-sources/wiki/check": "check_wiki",
     "GET /personal-sources/accounts/{account_id}/overview": "get_account_brief",
@@ -115,10 +116,12 @@ def _get_account_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _search_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    from app.api.personal_sources import wiki_pages
+    from app.api.personal_sources import wiki_search
 
     _require(db)
-    return wiki_pages(str(args.get("query") or ""))
+    account_id = args.get("account_id")
+    return wiki_search(db, str(args.get("query") or ""), account_id=int(account_id) if account_id else None,
+                       include_private=bool(args.get("include_private")), limit=int(args.get("limit") or 8))
 
 
 def _check_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -132,7 +135,10 @@ def _get_wiki_page(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.api.personal_sources import wiki_page
 
     _require(db)
-    return wiki_page(db, str(args["slug"]))
+    account_id = args.get("account_id")
+    page = wiki_page(db, str(args["slug"]), for_account=int(account_id) if account_id else None)
+    page.pop("obsidian_url", None)  # a link for the person at the screen, of no use to a model
+    return page
 
 
 PERSONAL_SOURCES_TOOLS: List[Dict[str, Any]] = [
@@ -280,13 +286,14 @@ PERSONAL_SOURCES_TOOLS += [
     },
     {
         "name": "bublex_search_wiki",
-        "description": "List the pages of the personal wiki (slug, title, type), or the pages whose title or text match a query.",
-        "inputSchema": _schema({"query": {"type": "string"}}),
+        "description": "Search the user's wiki (general knowledge: products, features, methods) by words and meaning: pages with a passage each. No query: list the pages. account_id: only pages usable for that account.",
+        "inputSchema": _schema({"query": {"type": "string"}, "account_id": {"type": "integer"}, "include_private": {"type": "boolean"},
+                                "limit": {"type": "integer", "minimum": 1, "maximum": 50}}),
     },
     {
         "name": "bublex_get_wiki_page",
         "description": "One page of the personal wiki as markdown (links to other pages as /wiki/<slug>), its file path, the pages linking to it, and the matching account id.",
-        "inputSchema": _schema({"slug": {"type": "string", "minLength": 1}}, ["slug"]),
+        "inputSchema": _schema({"slug": {"type": "string", "minLength": 1}, "account_id": {"type": "integer"}}, ["slug"]),
     },
     {
         "name": "bublex_check_wiki",
