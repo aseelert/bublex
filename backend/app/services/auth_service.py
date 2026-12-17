@@ -542,6 +542,36 @@ def _setup_file() -> Path:
     return db_path().parent / "setup-code.txt"
 
 
+def setup_code_path() -> str:
+    """Where the setup code file is, as the setup page shows it (in a container: the path inside the container).
+    The home folder is written as ``~``: a stranger who opens the page must not read the user name."""
+    path = _setup_file()
+    from app import container
+
+    if container.in_container():
+        return str(path)    # inside a container the home folder is the data folder: the full path says more
+    try:
+        return "~/" + str(path.relative_to(Path.home()))
+    except ValueError:
+        return str(path)
+
+
+def setup_code_command() -> str:
+    """The command that prints the setup code on the machine where Bublex runs. Never the code itself: the code
+    proves that somebody can reach that machine, so the page that asks for it only says where to look."""
+    import shlex
+
+    path = _setup_file()
+    from app import container
+
+    if container.in_container():
+        return f"docker compose exec bublex cat {shlex.quote(str(path))}"
+    try:
+        return "cat ~/" + shlex.quote(str(path.relative_to(Path.home())))   # no user name in what a stranger may read
+    except ValueError:
+        return "cat " + shlex.quote(str(path))
+
+
 def ensure_setup_code(announce: bool = True) -> Optional[str]:
     """The code that allows setting the first password from another computer; None when a password exists.
 

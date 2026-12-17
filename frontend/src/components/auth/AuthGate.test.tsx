@@ -81,6 +81,25 @@ describe('AuthGate', () => {
     expect(screen.getByTestId('login-form')).toBeTruthy();
   });
 
+  it('says where the setup code is after a click, with path and command to copy', async () => {
+    api.getAuthStatus.mockResolvedValue(status({
+      login_required: true, reason: 'env', setup_needed: true, setup_code_in_container: true,
+      setup_code_path: '/data/config/setup-code.txt', setup_code_command: 'docker compose exec bublex cat /data/config/setup-code.txt',
+    }));
+    render(<AuthGate><App /></AuthGate>);
+    const where = await screen.findByRole('button', { name: 'Click here to see where the setup code is' });
+    expect(where.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('setup-code-where')).toBeNull();
+    fireEvent.click(where);
+    expect(where.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('setup-code-path').textContent).toBe('/data/config/setup-code.txt');
+    expect(screen.getByText('The code is in this file inside the Bublex container:')).toBeTruthy();
+    expect(screen.getByTestId('setup-code-command').textContent).toBe('docker compose exec bublex cat /data/config/setup-code.txt');
+    expect(screen.getByRole('button', { name: 'Copy the path' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy the command' })).toBeTruthy();
+    expect(screen.getByLabelText('Setup code')).toBeTruthy();
+  });
+
   it('shows the first setup when no password exists yet, then the recovery codes', async () => {
     api.getAuthStatus.mockResolvedValue(status({ login_required: true, reason: 'remote', setup_needed: true }));
     api.setupFirstPassword.mockResolvedValue({ ...status({ login_required: true, password_set: true, authenticated: true }), recovery_codes: ['AAAAA-BBBBB', 'CCCCC-DDDDD'] });

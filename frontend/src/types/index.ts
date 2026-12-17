@@ -902,6 +902,11 @@ export interface AuthStatus {
   password_set: boolean;
   /** A login is required but no password exists yet: show the first setup. */
   setup_needed: boolean;
+  /** While the first setup is open: the command that prints the setup code on the machine where Bublex runs. */
+  setup_code_command?: string | null;
+  /** Where the setup code file is (home folder as ~; in a container the path inside it). Never the code. */
+  setup_code_path?: string | null;
+  setup_code_in_container?: boolean | null;
   authenticated: boolean;
   /** The switch "Require login"; null while the caller may not see it. */
   switch_on: boolean | null;

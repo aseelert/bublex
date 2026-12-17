@@ -17,6 +17,17 @@ The Mac app waits until Bublex is ready before it shows the page, and reloads by
 
 If you still see a grey window, you probably run an older build of the app. Rebuild and install it: `./macos-menu-app/quick-build.sh --install`.
 
+## The Mac app says "Bublex is not reachable"
+
+This is the Mac app connected to a Bublex on another machine (**Settings… → Server → On another machine**). The text under the title says why:
+
+- **does not answer:** the machine is off, the container is stopped, or you are not in the same network or VPN. The app tries again by itself.
+- **This Mac does not know the certificate:** open **Settings…**, compare the fingerprint with the one in the server's log (`docker compose logs bublex | grep fingerprint`) and click **Trust This Certificate**.
+- **not the one you trusted before:** the server shows another certificate than last time. Trust it only if you set the server up again yourself (a new container with a new data folder makes a new certificate).
+- **answers, but not as Bublex:** the address or the port is wrong.
+
+After an update of the Mac app, macOS may ask once whether Bublex may use its item in the Keychain. The app you build yourself has no developer signature, so macOS sees a changed program. Choose **Always Allow**, or sign in again under **Settings… → Server**.
+
 ## Ollama not connected / model not found
 
 Bublex's AI features need a running **Ollama** instance with both a chat model and an embedding model pulled.

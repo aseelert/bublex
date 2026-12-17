@@ -89,6 +89,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     private var openBrowserItem = NSMenuItem()
     private var copyMCPItem = NSMenuItem()
     private var copyClaudeItem = NSMenuItem()
+    private var troubleshootingItem = NSMenuItem()
+    private var actionsSeparator = NSMenuItem.separator()
+
+    // Bublex on another machine (Settings > Server): the app only connects.
+    private var remoteState: RemoteLogic.State = .unknown
+    private var lastRemoteCheck = Date.distantPast
+    private var serverSignature = ServerSettings.signature
+    static let remoteCheckInterval: TimeInterval = 30
 
     // MARK: - Lifecycle
 
@@ -107,13 +115,28 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         let controller = BublexWindowController()
         controller.onVisibilityChange = { [weak self] in self?.applyDockPreference() }
         controller.model.onRetry = { [weak self] in self?.startFlow() }
-        controller.model.probe = { [weak self] in
+        controller.model.probe = { [weak self, weak controller] in
+            if ServerSettings.isRemote {
+                // Another machine: one question tells whether it answers, and why not (the text follows the reason).
+                guard let base = ServerSettings.remoteBase else { return (false, false) }
+                let state = await RemoteClient.check(base)
+                await MainActor.run {
+                    self?.remoteState = state
+                    self?.updateMenu()
+                    if !state.answers, let model = controller?.model, case .failed(let shown) = model.phase {
+                        let text = RemoteLogic.explain(state, base: base)
+                        if !text.isEmpty && text != shown { model.fail(text) }
+                    }
+                }
+                return (state.answers, state.answers)
+            }
             guard let self = self, let appURL = self.appURL(), let healthURL = self.backendHealthURL() else { return (false, false) }
             async let backend = Self.isUp(healthURL)
             async let app = Self.isUp(appURL)
             return await (backend, app)
         }
         controller.model.onShowLog = { [weak self] in self?.openLogs() }
+        controller.model.onShowSettings = { [weak self] in self?.openPreferences(tab: "server") }
         windowController = controller
 
         setupMenu()
@@ -125,6 +148,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
 
         UNUserNotificationCenter.current().delegate = self
         notificationPoller.onOpen = { [weak self] route in self?.openRoute(route) }
+        CaptureService.shared.onOpenRoute = { [weak self] route in self?.openRoute(route) }
         if notificationPoller.enabled { notificationPoller.requestAuthorization() }
         notificationPoller.start()
 
@@ -132,6 +156,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.scheduleTimer()
             self?.applyDockPreference()
+            self?.serverSettingsMayHaveChanged()
+        }
+        NotificationCenter.default.addObserver(forName: .bublexServerChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.reconnect()
+        }
+        NotificationCenter.default.addObserver(forName: .bublexTokenLoaded, object: nil, queue: .main) { [weak self] _ in
+            self?.refresh(force: true)
         }
 
         refresh()
@@ -165,7 +196,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
 
     /// Quit can also stop the services (Preferences → Startup); by default they keep running.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard UserDefaults.standard.bool(forKey: "stopServicesOnQuit"),
+        guard !ServerSettings.isRemote, UserDefaults.standard.bool(forKey: "stopServicesOnQuit"),
               let manager = processManager, manager.scriptExists else { return .terminateNow }
         manager.perform(.stop, .all) { _ in NSApp.reply(toApplicationShouldTerminate: true) }
         return .terminateLater
@@ -226,7 +257,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         startAllItem = item("Start Bublex", #selector(startAll), "s")
         stopAllItem = item("Stop Bublex", #selector(stopAll), "x")
         [restartAllItem, startAllItem, stopAllItem].forEach { menu.addItem($0) }
-        menu.addItem(.separator())
+        menu.addItem(actionsSeparator)
 
         backendRow = StatusRow(headlineAction: #selector(openBackendDocs), detailAction: #selector(openBackendURL), target: self)
         frontendRow = StatusRow(headlineAction: #selector(openFrontendURL), detailAction: #selector(openFrontendURL), target: self)
@@ -262,7 +293,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         // Only the two single-service restarts are offered; start/stop always act on both (main menu).
         restartBackendItem.title = "Restart Backend Only"
         restartFrontendItem.title = "Restart Frontend Only"
-        menu.addItem(submenuItem("Troubleshooting", [logsItem, .separator(), restartBackendItem, restartFrontendItem]))
+        troubleshootingItem = submenuItem("Troubleshooting", [logsItem, .separator(), restartBackendItem, restartFrontendItem])
+        menu.addItem(troubleshootingItem)
         menu.addItem(.separator())
 
         menu.addItem(item("Settings…", #selector(openPreferencesFromMenu), ","))
@@ -312,6 +344,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     }
 
     func updateMenu() {
+        // Starting, stopping, logs and the local services only exist when Bublex runs on this Mac.
+        let remote = ServerSettings.isRemote
+        [restartAllItem, startAllItem, stopAllItem, actionsSeparator, troubleshootingItem, pythonItem,
+         frontendRow.headline, frontendRow.detail, ollamaRow.headline, ollamaRow.detail].forEach { $0.isHidden = remote }
+        if remote {
+            updateRemoteMenu()
+            return
+        }
+
         let busy = busyLabel != nil
         let hasScript = processManager?.scriptExists ?? false
 
@@ -392,6 +433,34 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         updateIcon()
     }
 
+    /// The menu for a Bublex on another machine: is it there, and may the menu bar talk to it.
+    private func updateRemoteMenu() {
+        let base = ServerSettings.remoteBase
+        let host = base.map(RemoteLogic.hostLabel) ?? "Bublex"
+        let state: RemoteLogic.State = base == nil ? .noAddress : remoteState
+        headerItem.title = RemoteLogic.headline(state, host: host)
+        switch state {
+        case .connected(.signedOut), .setupNeeded, .certificateNotTrusted, .unknown: headerItem.image = dot(.systemOrange)
+        case .connected: headerItem.image = dot(.systemGreen)
+        default: headerItem.image = dot(.systemRed)
+        }
+
+        let address = base.map(RemoteLogic.origin) ?? "Set the address in Settings > Server"
+        set(backendRow, up: state.answers, warn: state == .unknown || state == .certificateNotTrusted,
+            headline: "Server  \(state.answers ? "Reachable" : "Not reachable")", detail: address)
+        if let base = base {
+            set(mcpRow, up: state.answers, headline: "MCP", detail: "\(RemoteLogic.mcpAddress(base))  ·  click to copy")
+        } else {
+            set(mcpRow, up: false, warn: true, headline: "MCP  —", detail: "needs the server address")
+        }
+
+        openUIItem.isEnabled = true
+        openBrowserItem.isEnabled = base != nil
+        copyMCPItem.isEnabled = base != nil
+        copyClaudeItem.isEnabled = base != nil
+        updateIcon()
+    }
+
     // MARK: - Menu bar icon
 
     private enum IconState { case running, partial, stopped, busy }
@@ -439,7 +508,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     }
 
     private func updateIcon() {
-        if busyLabel != nil {
+        if ServerSettings.isRemote {
+            switch remoteState {
+            case .connected(.signedOut), .setupNeeded: setIcon(.partial)
+            case .connected: setIcon(.running)
+            case .unknown: setIcon(.busy)
+            default: setIcon(.stopped)
+            }
+            statusItem?.button?.toolTip = headerItem.title
+        } else if busyLabel != nil {
             setIcon(.busy)
         } else if let status = status {
             setIcon(status.allRunning ? .running : (status.anyRunning ? .partial : .stopped))
@@ -452,10 +529,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     // MARK: - Status polling
 
     func menuWillOpen(_ menu: NSMenu) {
-        refresh()
+        refresh(force: true)
     }
 
-    func refresh() {
+    func refresh(force: Bool = false) {
+        if ServerSettings.isRemote {
+            refreshRemote(force: force)
+            return
+        }
         guard !fetching, let manager = processManager else { return }
         fetching = true
         manager.fetchStatus { [weak self] status, error in
@@ -467,7 +548,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
             if status == nil { self.updateIcon() }
 
             // Optional: bring everything up when the app launches.
-            if !self.didAutoStart {
+            if !self.didAutoStart, !ServerSettings.isRemote {
                 self.didAutoStart = true
                 if let status = status, !status.allRunning, UserDefaults.standard.bool(forKey: "autoStartServices") {
                     self.run(.start, .all, label: "Starting services…", done: "Services started")
@@ -476,10 +557,55 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         }
     }
 
+    /// Asks the server on the other machine how it is: at most every 30 seconds, and whenever the menu opens.
+    private func refreshRemote(force: Bool) {
+        guard let base = ServerSettings.remoteBase else {
+            remoteState = .noAddress
+            updateMenu()
+            return
+        }
+        guard !fetching, force || Date().timeIntervalSince(lastRemoteCheck) >= Self.remoteCheckInterval else { return }
+        fetching = true
+        lastRemoteCheck = Date()
+        Task { @MainActor [weak self] in
+            let state = await RemoteClient.check(base)
+            guard let self = self else { return }
+            self.fetching = false
+            guard ServerSettings.remoteBase == base else { return }
+            self.remoteState = state
+            self.updateMenu()
+        }
+    }
+
+    /// Settings > Server changed (this Mac or another machine, the address, a trusted certificate): the
+    /// menu and the window follow.
+    private func serverSettingsMayHaveChanged() {
+        let now = ServerSettings.signature
+        guard now != serverSignature else { return }
+        serverSignature = now
+        reconnect()
+    }
+
+    /// Forget what was known about the server and load the window again.
+    private func reconnect() {
+        status = nil
+        statusError = nil
+        remoteState = .unknown
+        fetching = false
+        lastRemoteCheck = .distantPast
+        updateMenu()
+        refresh(force: true)
+        guard let controller = windowController, !flowRunning else { return }
+        if controller.isVisible || controller.model.phase == .ready {
+            controller.model.setStarting(ServerSettings.isRemote ? "Connecting…" : "Checking Bublex…")
+            startFlow()
+        }
+    }
+
     // MARK: - Actions
 
     private func run(_ action: ProcessManager.Action, _ service: ProcessManager.Service, label: String, done: String) {
-        guard busyLabel == nil, let manager = processManager else { return }
+        guard !ServerSettings.isRemote, busyLabel == nil, let manager = processManager else { return }
         busyLabel = label
         updateMenu()
         manager.perform(action, service) { [weak self] outcome in
@@ -510,6 +636,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
 
     /// Where the app is served: the address from Preferences, else the frontend port (dev server or built copy).
     func appURL() -> URL? {
+        if ServerSettings.isRemote { return ServerSettings.remoteBase }
         let defaults = UserDefaults.standard
         if let custom = defaults.string(forKey: "appURL")?.trimmingCharacters(in: .whitespaces), !custom.isEmpty,
            let url = URL(string: custom), url.scheme != nil, url.host != nil {
@@ -520,6 +647,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     }
 
     private func backendHealthURL() -> URL? {
+        if ServerSettings.isRemote { return ServerSettings.remoteBase.flatMap { RemoteLogic.url($0, "/health") } }
         let port = ProcessManager.validPort(UserDefaults.standard.string(forKey: "backendPort")) ?? "8000"
         return URL(string: "http://localhost:\(port)/api/admin/version")
     }
@@ -534,13 +662,50 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     private static func isUp(_ url: URL) async -> Bool {
         var request = URLRequest(url: url, timeoutInterval: 2)
         request.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (_, response) = try? await URLSession.shared.data(for: request),
+        // The app's own session: it also accepts the certificate the user trusted for the server.
+        guard let (_, response) = try? await BublexServer.session.data(for: request),
               let http = response as? HTTPURLResponse else { return false }
         return http.statusCode < 500
     }
 
+    /// Bublex on another machine: nothing to start, only look whether it answers, then load it.
+    private func startRemoteFlow() {
+        guard !flowRunning, let controller = windowController else { return }
+        let model = controller.model
+        model.remoteName = ServerSettings.remoteBase.map(RemoteLogic.hostLabel) ?? "the server"
+        guard let base = ServerSettings.remoteBase else {
+            if case .failure(let why) = RemoteLogic.parseAddress(ServerSettings.address), why != .empty {
+                model.fail(why.text)
+            } else {
+                model.fail(RemoteLogic.explain(.noAddress, base: URL(string: "https://bublex.invalid/")!))
+            }
+            return
+        }
+        flowRunning = true
+        model.setStarting("Connecting to \(RemoteLogic.hostLabel(base))…")
+        Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            defer { self.flowRunning = false }
+            let state = await RemoteClient.check(base)
+            guard ServerSettings.remoteBase == base else { return }
+            self.remoteState = state
+            self.lastRemoteCheck = Date()
+            self.updateMenu()
+            if state.answers {
+                model.load(base)
+            } else {
+                model.fail(RemoteLogic.explain(state, base: base))
+            }
+        }
+    }
+
     /// Starts the services if they are not running, waits until the backend answers, then loads the app.
     func startFlow() {
+        if ServerSettings.isRemote {
+            startRemoteFlow()
+            return
+        }
+        windowController?.model.remoteName = nil
         guard !flowRunning, let controller = windowController, let manager = processManager else { return }
         let model = controller.model
         guard manager.scriptExists else {
@@ -648,13 +813,38 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     }
 
     @objc func openFrontendURL() { open(appURL()?.absoluteString ?? status?.frontend.url ?? "http://localhost:5173") }
-    @objc func openBackendURL() { open(status?.backend.url ?? "http://localhost:8000") }
-    @objc func openBackendDocs() { open(status?.backend.docsUrl ?? "http://localhost:8000/docs") }
+    @objc func openBackendURL() {
+        if ServerSettings.isRemote { openFrontendURL(); return }
+        open(status?.backend.url ?? "http://localhost:8000")
+    }
+    @objc func openBackendDocs() {
+        if ServerSettings.isRemote { openFrontendURL(); return }
+        open(status?.backend.docsUrl ?? "http://localhost:8000/docs")
+    }
     @objc func openOllamaURL() { open(status?.ollama.url ?? "http://localhost:11434") }
 
-    @objc func copyMCPURL() { copy(status?.mcp.url ?? "http://localhost:8000/mcp", what: "MCP URL") }
+    @objc func copyMCPURL() {
+        if ServerSettings.isRemote {
+            if let base = ServerSettings.remoteBase { copy(RemoteLogic.mcpAddress(base), what: "MCP URL") }
+            return
+        }
+        copy(status?.mcp.url ?? "http://localhost:8000/mcp", what: "MCP URL")
+    }
 
     @objc func copyClaudeCommand() {
+        if ServerSettings.isRemote {
+            guard let base = ServerSettings.remoteBase else { return }
+            Task { @MainActor [weak self] in
+                // The MCP token is read from the server; that needs the menu bar to be signed in.
+                let token = await RemoteClient.mcpToken(base)
+                let command = RemoteLogic.claudeCommand(mcpAddress: RemoteLogic.mcpAddress(base), token: token)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(command, forType: .string)
+                self?.notify(title: "Claude command copied",
+                             body: token == nil ? "Without the MCP token: sign in under Settings > Server, or add the token from Bublex > Settings > MCP." : "")
+            }
+            return
+        }
         let url = status?.mcp.url ?? "http://localhost:8000/mcp"
         // Includes the Authorization header with the MCP token (BL-001) while the backend runs.
         copy(status?.claudeCommand ?? "claude mcp add --transport http --scope user bublex \(url)", what: "Claude command", showText: false)  // the command contains the MCP token
@@ -666,12 +856,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     @objc func openLogsFromMenu() { openLogs() }
 
     func openLogs() {
+        if ServerSettings.isRemote {
+            // The logs are on the other machine; the settings say where Bublex runs.
+            openPreferences(tab: "server")
+            return
+        }
         guard let path = processManager?.logsPath else { return }
         try? FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
         NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: path)
     }
 
-    func openPreferences() {
+    func openPreferences(tab: String? = nil) {
+        if let tab = tab { UserDefaults.standard.set(tab, forKey: "preferencesTab") }
         if preferencesWindow == nil {
             let hostingController = NSHostingController(rootView: PreferencesView())
             preferencesWindow = NSWindow(contentViewController: hostingController)
@@ -689,7 +885,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "Bublex",
-            .credits: NSAttributedString(string: "Where notes become answers.\nBublex runs on your Mac: the window shows the local app.",
+            .credits: NSAttributedString(string: ServerSettings.isRemote
+                                         ? "Where notes become answers.\nThe window shows your Bublex at \(ServerSettings.remoteBase.map(RemoteLogic.hostLabel) ?? "another machine")."
+                                         : "Where notes become answers.\nBublex runs on your Mac: the window shows the local app.",
                                          attributes: [.font: NSFont.systemFont(ofSize: 11)]),
         ])
     }
