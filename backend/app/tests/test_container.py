@@ -1,4 +1,5 @@
 """Container mode (BUBLEX_INSTALL=docker): storage check, backup folder, update texts, host names, image files."""
+import gc
 import os
 import subprocess
 import sys
@@ -28,6 +29,9 @@ ROOT = Path(__file__).resolve().parents[3]
 @pytest.fixture
 def docker(monkeypatch, tmp_path):
     """The settings of the image, with the backup folder in a temp folder."""
+    # All test modules share one SQLite file. A session an earlier module never closed keeps the write lock
+    # until Python collects it; the writes of these tests then fail with "database is locked" (503).
+    gc.collect()
     monkeypatch.setenv("BUBLEX_INSTALL", "docker")
     monkeypatch.delenv("BUBLEX_UPGRADE_COMMAND", raising=False)
     backups = tmp_path / "backups"
