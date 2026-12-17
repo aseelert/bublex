@@ -55,6 +55,17 @@ Then open **Settings → AI & prompts** and click **Test**. It checks the Ollama
 
 ---
 
+## The container does not start or is not reachable
+
+Read the log first: `docker compose logs bublex`.
+
+- **"The folder ... does not honour file locks" or "SQLite cannot work in ...".** The data folder is on a network share or a file system the database cannot use. Put the data on a local disk of the machine or use the Docker volume. The backup folder may stay on the share.
+- **"The folder ... is not writable for user ...".** Set `PUID` and `PGID` in `.env` to the owner of your two folders (`id your-user` shows the numbers).
+- **The page does not open from another computer.** By default the port is open only on the machine itself. Set `BUBLEX_BIND=0.0.0.0` in `.env` and run `docker compose up -d`.
+- **It asks for a setup code.** `docker compose logs bublex | grep "Setup code"`.
+- **"Ollama is not reachable".** See [AI (Ollama)](getting-started/install-docker.md#ai-ollama): on Linux and on a NAS Ollama must listen on more than `127.0.0.1`.
+- **Backups appear at the wrong time.** Set `TZ` in `.env` to your time zone.
+
 ## Bublex asks for a login, or a script gets 401 "Login required"
 
 - **I forgot the password.** Use a recovery code on the login page, or run `./scripts/bublex.sh reset-password` on the computer where Bublex runs. All ways are in [Security and login](settings/security.md#if-you-forget-the-password).

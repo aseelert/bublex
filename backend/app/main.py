@@ -219,6 +219,10 @@ async def lifespan(app: FastAPI):
     # Login: the reset file, the helper token for scripts on this computer, the setup code in the log
     from app.services import auth_service
     auth_service.startup()
+    # Container: backups must go to the mounted backup folder (a database from another computer may name a folder of that computer)
+    from app import container
+    container.pin_backup_dir()
+    container.pin_ollama_url()
 
     # Start backup scheduler
     start_backup_scheduler()

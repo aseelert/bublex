@@ -218,9 +218,11 @@ def _build_response(settings: AISettingsModel) -> "AISettingsResponse":
 
 def _create_default_settings() -> AISettingsModel:
     """Construct a new singleton settings row populated with defaults."""
+    from app import config  # OLLAMA_BASE_URL: a container reaches Ollama on the host under another name
+
     return AISettingsModel(
         id=1,
-        ollama_base_url="http://localhost:11434",
+        ollama_base_url=config.OLLAMA_BASE_URL,
         chat_model="llama3.2",
         embedding_model="mxbai-embed-large",
         linkedin_outreach_prompts=DEFAULT_LINKEDIN_OUTREACH_PROMPTS,

@@ -384,6 +384,8 @@ def build_plan() -> Dict[str, Any]:
 
     if method["method"] == "homebrew":
         blockers.append(f"This is a Homebrew install. Update with: {method['upgrade_command']}")
+    elif method["method"] == "docker":
+        blockers.append(f"This Bublex runs in a container. Update it on the machine that runs the container with: {method['upgrade_command']}")
     elif method["method"] != "git":
         blockers.append("This copy is not a git checkout with an 'origin' remote, so it cannot update itself. Follow the manual steps.")
 

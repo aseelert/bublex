@@ -119,6 +119,7 @@ nav:
       - Install on macOS: getting-started/install-macos.md
       - Install on Windows: getting-started/install-windows.md
       - Install with Homebrew: getting-started/install-homebrew.md
+      - Run in a container (Docker): getting-started/install-docker.md
       - Quick start: getting-started/quickstart.md
       - Example data: getting-started/starter-databases.md
       - Update Bublex: getting-started/update.md

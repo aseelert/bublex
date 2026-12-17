@@ -88,6 +88,7 @@ Your notes are never touched by a reset.
 - **Where it is stored.** In its own small file, `~/.bublex/auth.db`, not in your notes database. Restoring a backup does not change your password, and the password never travels in a notes backup. Only a scrambled form of the password is kept (scrypt); tokens and codes are kept as fingerprints (SHA-256).
 - **The Mac app** logs in inside its window like a browser. With **Require login** on, its notifications and quick capture do not work yet.
 - **Scripts on this computer.** `./scripts/bublex.sh status`, `doctor` and `update` keep working with the login on: they use a token from a file only you can read (`~/.bublex/local-api.token`).
+- **In a container** the login is always on and cannot be switched off in Settings. See [Run in a container](../getting-started/install-docker.md).
 - **You had your own access control in front of Bublex.** Requests through a proxy now get the Bublex login as well. Start Bublex with `BUBLEX_LOGIN=off` if you want none; it then never asks, also from other computers.
 
 ## For developers
@@ -95,5 +96,5 @@ Your notes are never touched by a reset.
 - Rules and storage: `backend/app/services/auth_service.py`. Enforcement: `backend/app/middleware/request_guard.py`. API: `backend/app/api/auth.py` (`/api/auth/...`).
 - An unauthenticated request gets `401` with `{"detail": "Login required.", "code": "login_required"}`. Still reachable: `/health`, `GET /api/auth/status`, `POST /api/auth/login`, `/setup`, `/recover`, `/logout`, and the files of the web interface.
 - The session is the cookie `bublex_session` (HttpOnly, SameSite=Lax, Secure over HTTPS).
-- Settings: `BUBLEX_LOGIN=required|off` (default: automatic), `BUBLEX_AUTH_DB` for another place of the login file.
+- Settings: `BUBLEX_LOGIN=required|off` (default: automatic), `BUBLEX_AUTH_DB` for another place of the login file, `BUBLEX_STATE_DIR` for another folder than `~/.bublex` (login file, tokens, backup key). `BUBLEX_ALLOWED_HOSTS=*` accepts every host name, only together with `BUBLEX_LOGIN=required`.
 - **MCP:** there are no MCP tools for the login, on purpose. An assistant must not read or change who can log in.

@@ -104,6 +104,8 @@ never deletes or overwrites your files.
 
 ## Good to know
 
+- **In a container** backups go to `/backups`, the backup folder you mounted, or a folder inside it. Another path is
+  refused because it would be lost with the container. See [Run in a container](../getting-started/install-docker.md).
 - **The list is empty but backups exist?** If the backup folder is in cloud storage, macOS may block access. The page
   then says *The backup folder cannot be read*. Start Bublex from the menu bar app or your own Terminal and allow
   access, or grant it in *System Settings → Privacy & Security → Files and Folders*.

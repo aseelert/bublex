@@ -126,6 +126,7 @@ Good to know:
 - The pages are the **built** copy in `frontend/dist`. In a git checkout that copy can be older than the source code, so build it again after an update. Settings → Admin shows the build the pages come from.
 - Bublex still answers only on this computer (`127.0.0.1`). From another computer it always asks for a login; see [Security and login](settings/security.md).
 - The Mac app still starts Bublex the normal way, with two ports. Single-port mode is for the terminal and for packaged installs.
+- The [container](getting-started/install-docker.md) always runs this way.
 - To go back, start without the variable: `./scripts/bublex.sh restart`.
 
 For developers: `BUBLEX_SERVE_FRONTEND=1` switches it on for the backend alone (`uvicorn app.main:app`), and `BUBLEX_FRONTEND_DIST` names another folder with the built pages. The rules are in `backend/app/frontend_static.py`.

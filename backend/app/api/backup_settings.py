@@ -190,6 +190,11 @@ def update_backup_settings(
     db: Session = Depends(get_db),
 ):
     """Update backup settings."""
+    from app import container
+
+    problem = container.backup_dir_problem(update.backup_directory)
+    if problem:  # in a container only the mounted backup folder survives
+        raise HTTPException(status_code=400, detail=problem)
     # Use singleton pattern (id=1)
     settings = db.query(BackupSettingsModel).filter(BackupSettingsModel.id == 1).first()
     

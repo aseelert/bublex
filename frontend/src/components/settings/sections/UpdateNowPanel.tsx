@@ -100,6 +100,18 @@ export function UpdateNowPanel({ visible }: { visible: boolean }) {
     );
   }
 
+  if (mode === 'docker') {
+    const cmd = plan.upgrade_command ?? 'docker compose pull && docker compose up -d';
+    return (
+      <div className="rounded-lg border border-apple-gray-200 bg-surface p-3 text-xs space-y-1" data-testid="update-docker">
+        <div className="font-semibold text-apple-gray-700">Runs in a container: update on the machine that runs it</div>
+        <div className="flex items-center gap-2"><code className="font-mono bg-apple-gray-100 px-2 py-1 rounded">{cmd}</code>
+          <button type="button" onClick={() => copy(cmd)} className="inline-flex items-center gap-1 text-primary hover:underline"><Copy className="w-3 h-3" /> {copied ? 'Copied' : 'Copy'}</button></div>
+        <p className="text-apple-gray-500">Run it in the folder with the compose file, not inside the container. Back up first (Settings &gt; Backup &amp; Scheduler &gt; Run now). Your data stays in the mounted folders; migrations run when the container starts.</p>
+      </div>
+    );
+  }
+
   if (mode === 'manual') {
     return (
       <div className="rounded-lg border border-apple-gray-200 bg-surface p-3 text-xs space-y-1">

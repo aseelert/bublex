@@ -1,0 +1,23 @@
+# Optional: run Ollama in a container next to Bublex instead of on the host.
+#
+#   docker compose -f compose.yaml -f docker/compose.ollama.yaml up -d --build
+#   docker compose -f compose.yaml -f docker/compose.ollama.yaml exec ollama ollama pull llama3.2
+#   docker compose -f compose.yaml -f docker/compose.ollama.yaml exec ollama ollama pull mxbai-embed-large
+#
+# Without a graphics card in the container this is slow; Ollama on the host is usually the better choice.
+services:
+  bublex:
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+    depends_on:
+      - ollama
+  ollama:
+    image: ollama/ollama:latest
+    container_name: bublex-ollama
+    restart: unless-stopped
+    volumes:
+      - bublex-ollama:/root/.ollama
+
+volumes:
+  bublex-ollama:
+    name: bublex-ollama

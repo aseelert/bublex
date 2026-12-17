@@ -1,0 +1,54 @@
+# Bublex in a container. Start it in this folder with:
+#
+#   docker compose up -d --build
+#
+# then open http://localhost:8000 and read the setup code with:  docker compose logs bublex
+#
+# Settings go into a file named .env next to this one (docker/env.example lists them all).
+# The two folders: without a setting they are the Docker volumes bublex-data and bublex-backups.
+# BUBLEX_DATA and BUBLEX_BACKUPS replace them with folders on this machine (a path that starts with / or ./). Full guide: docs/getting-started/install-docker.md
+name: bublex
+
+services:
+  bublex:
+    image: ${BUBLEX_IMAGE:-bublex:local}
+    build:
+      context: .
+      args:
+        APP_GIT_COMMIT: ${APP_GIT_COMMIT:-}
+        APP_GIT_BRANCH: ${APP_GIT_BRANCH:-}
+    container_name: bublex
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      # 127.0.0.1 = only this machine. BUBLEX_BIND=0.0.0.0 opens it to your network (plain HTTP: see the guide).
+      - "${BUBLEX_BIND:-127.0.0.1}:${BUBLEX_PORT:-8000}:8000"
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # Shown in Settings as the way to update. This file builds the image from the checkout.
+      BUBLEX_UPGRADE_COMMAND: ${BUBLEX_UPGRADE_COMMAND:-git pull && docker compose up -d --build}
+    volumes:
+      - ${BUBLEX_DATA:-bublex-data}:/data
+      - ${BUBLEX_BACKUPS:-bublex-backups}:/backups
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:   # only for the start: own the two folders, then switch to PUID:PGID
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+
+volumes:
+  bublex-data:
+    name: bublex-data
+  bublex-backups:
+    name: bublex-backups
