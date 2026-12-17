@@ -3,6 +3,9 @@ import {
   ArrowLeft, ArrowRight, Building2, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Download, Eraser, GitMerge, Plus, RefreshCw, Scissors, Send, Sparkles, Undo2, UserRound, X,
 } from 'lucide-react';
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import AiModelPill from '../common/AiModelPill';
 import MarkdownView from '../common/MarkdownView';
 import { showToast } from '../common/Toast';
@@ -478,6 +481,7 @@ function QuestionStep({ run, onRun, onNext }: { run: Review; onRun: (r: Review) 
   const questions = run.questions ?? [];
   const [index, setIndex] = useState(() => firstQuestion(questions));
   const [busy, setBusy] = useState<number | 'own' | 'skip' | 'revert' | null>(null);
+  const request = useCancelableRequest(); // the Stop button while an answer is saved and the AI rewrites the entry
   const [own, setOwn] = useState('');
   const at = Math.min(index, Math.max(0, questions.length - 1));
   const q: ReviewQuestion | undefined = questions[at];
@@ -494,19 +498,22 @@ function QuestionStep({ run, onRun, onNext }: { run: Review; onRun: (r: Review) 
     const text = own.trim() || null;
     if (option === null && !text) return;
     setBusy(option === null ? 'own' : option);
+    const signal = request.start();
     try {
-      const next = await answerReviewQuestion(run.id, q.id, { option, text });
+      const next = await answerReviewQuestion(run.id, q.id, { option, text }, signal);
       onRun(next);
       setOwn('');
       const saved = (next.questions ?? []).find((x) => x.id === q.id);
       showToast(saved?.result || 'Answer saved.', 'success');
       moveOn(next, at);
     } catch (err) {
-      showToast(apiDetail(err, 'The answer could not be saved.'), 'error');
+      // stopped: the question is still open, the entry is unchanged and your own text stays in the field
+      if (!isAiStopped(err)) showToast(apiDetail(err, 'The answer could not be saved.'), 'error');
     } finally {
-      setBusy(null);
+      if (!signal.aborted) setBusy(null);
     }
   };
+  const stopAnswer = () => { request.stop(); setBusy(null); };
   const skip = async () => {
     if (!q || busy !== null) return;
     setBusy('skip');
@@ -618,7 +625,11 @@ function QuestionStep({ run, onRun, onNext }: { run: Review; onRun: (r: Review) 
                 {busy === 'skip' ? <AiBubbles variant="dots" label="Skipping" /> : null} Skip
               </button>
             </form>
-            {busy !== null && busy !== 'skip' && <p className="gl-hint" role="status">Saving your answer. When it changes the text, the AI rewrites the entry; that can take a moment.</p>}
+            {busy !== null && busy !== 'skip' && busy !== 'revert' && (
+              <p className="gl-hint" role="status">Saving your answer. When it changes the text, the AI rewrites the entry; that can take a moment.{' '}
+                <AiStopButton onStop={stopAnswer} title="Stop. The answer is not saved and the entry stays as it is." />
+              </p>
+            )}
           </>
         )}
 
@@ -651,19 +662,22 @@ function StatusStep({ run, onRun, onBack, onExport, exporting, year }: {
 }) {
   const statuses = run.statuses ?? [];
   const [busy, setBusy] = useState<number | 'all' | null>(null);
+  const request = useCancelableRequest(); // the Stop button while the AI judges again
   const [saving, setSaving] = useState<string | null>(null);
   const undecided = statuses.filter((s) => !s.chosen).length;
 
   const judge = async (goalId?: number) => {
     setBusy(goalId ?? 'all');
+    const signal = request.start();
     try {
-      onRun(await rejudgeReview(run.id, goalId));
+      onRun(await rejudgeReview(run.id, goalId, signal));
     } catch (err) {
-      showToast(apiDetail(err, 'The AI could not judge it again.'), 'error');
+      if (!isAiStopped(err)) showToast(apiDetail(err, 'The AI could not judge it again.'), 'error'); // stopped: the statuses stay as they were
     } finally {
-      setBusy(null);
+      if (!signal.aborted) setBusy(null);
     }
   };
+  const stopJudge = () => { request.stop(); setBusy(null); };
   const pick = async (s: ReviewStatus, status: GoalStatus) => {
     const before = (s.current ?? s.previous) as GoalStatus;
     setSaving(`${s.goal_id}:${status}`);
@@ -708,7 +722,7 @@ function StatusStep({ run, onRun, onBack, onExport, exporting, year }: {
                   ? <span className={`gl-status st-${s.recommended}`} title="The reviewer's recommendation">{STATUS_LABEL[s.recommended]}</span>
                   : <span className="gl-status" title="The AI could not judge this goal">No recommendation</span>}
               </header>
-              {judging ? <AiBubbles variant="field" label="Judging the goal again…" /> : (
+              {judging ? <div className="ai-wait-stack"><AiBubbles variant="field" label="Judging the goal again…" /><AiStopButton onStop={stopJudge} title="Stop. The statuses stay as they are." /></div> : (
                 <>
                   {s.reason && <p className="gl-yr-st-reason">{s.reason}</p>}
                   {s.missing && <p className="gl-yr-st-missing"><b>What would still turn it:</b> {s.missing}</p>}

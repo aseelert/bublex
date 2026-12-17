@@ -18,25 +18,11 @@ def test_context_window_default_and_long_prompts():
 def test_chat_sends_num_ctx(monkeypatch):
     sent = {}
 
-    class Resp:
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            return {"response": "ok"}
-
-    class Client:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-        def post(self, path, json):
-            sent.update(path=path, payload=json)
-            return Resp()
+    def lines(path, payload, stop=None):
+        sent.update(path=path, payload=payload)
+        yield '{"response": "ok", "done": true}'
 
     s = svc.OllamaService(use_db_settings=False)
-    monkeypatch.setattr(s, "_get_client", lambda: Client())
+    monkeypatch.setattr(s, "_lines", lines)
     assert s.chat("hello", context=None) == "ok"
     assert sent["path"] == "/api/generate" and sent["payload"]["options"]["num_ctx"] == 16384

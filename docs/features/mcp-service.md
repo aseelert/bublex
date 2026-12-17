@@ -193,7 +193,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 
 **Read:** `bublex_list_accounts`, `bublex_get_account`, `bublex_list_notes`, `bublex_get_note`, `bublex_search_notes`, `bublex_list_tags` (tags most used first, with note counts),
 `bublex_list_action_items`, `bublex_list_people`, `bublex_list_customers`, `bublex_get_notifications`,
-`bublex_get_update_status`, `bublex_get_ai_activity` (which feature runs on which provider and model, and whether Ollama is reachable: `ai.reachable`), `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_get_doctor` (versions, Ollama and models, disk, integrity, migrations, index, backups), `bublex_list_backups`,
+`bublex_get_update_status`, `bublex_get_ai_activity` (which feature runs on which provider and model, whether Ollama is reachable: `ai.reachable`, and `tasks`: what can be stopped, each with the `id` for `bublex_stop_ai_task`), `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_get_doctor` (versions, Ollama and models, disk, integrity, migrations, index, backups), `bublex_list_backups`,
 `bublex_get_auto_archive_status`.
 
 `bublex_search_notes` runs the same search as the Search page (`search_type` hybrid by default, fulltext or semantic; `sort` relevance or newest) and says for each note why it matched (`match`, `score`, `matched_terms`) with a `snippet` around the hit. Sensitive notes are listed without any text. `query` is at most 200 characters. When no note contains the words and nothing is clearly similar by meaning, the answer is empty with `closest_available: true` and a `hint`; call again with `relaxed: true` to list the closest notes anyway (the answer carries `relaxed`).
@@ -213,6 +213,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 | Today and notifications | `bublex_get_notifications`, `bublex_dismiss_notification`, `bublex_snooze_notification`, `bublex_restore_notification` |
 | Activity settings | `bublex_update_auto_archive_settings`, `bublex_run_auto_archive`, `bublex_restore_auto_archived` |
 | Search index | `bublex_get_index_health`, `bublex_reindex_notes` |
+| AI activity | `bublex_get_ai_activity`, `bublex_stop_ai_task` (stop one task by `id`, for example `call:12` or `job:goal_review`, or everything with `all: true`; the model call ends and nothing half-written is saved) |
 | Calendar | `bublex_export_ics`, `bublex_import_ics` ([Calendar](calendar.md)) |
 | E-mail | `bublex_import_email`, `bublex_get_email_capture_status`, `bublex_run_email_watcher` ([E-mail capture](email-capture.md)) |
 | Voice | `bublex_get_voice_status`, `bublex_transcribe_audio`, `bublex_summarize_meeting` ([Voice notes](voice-notes.md)) |

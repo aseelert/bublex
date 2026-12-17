@@ -63,13 +63,33 @@ export interface AiActivityTask {
   started_at?: number | null;
   /** One line for people: "Goals · Claude". */
   title?: string | null;
+  /** Id of the request while it runs. */
+  id?: number;
+  /** Can be stopped on its own (writing, model download); an embedding only with its job. */
+  stoppable?: boolean;
+  /** A stop was asked for and the call is ending. */
+  stopping?: boolean;
+  /** Background job it belongs to: goal_review | goal_check | reindex. */
+  job?: string | null;
+  /** What the stop call takes to stop it: "call:<id>" or "job:<name>". */
+  stop_id?: string | null;
+}
+
+/** One thing that can be stopped right now. */
+export interface AiStoppableTask {
+  /** call:<n> | job:goal_review | job:goal_check | job:reindex | job:index_queue */
+  id: string;
+  title: string;
+  kind: 'call' | 'job' | string;
 }
 
 /** What the AI side is doing right now (cheap, in-memory on the backend). */
 export interface AiActivity {
   busy: boolean;
-  /** Background AI jobs that can be stopped right now ("Goals: year review"); absent on an older backend. */
+  /** Titles of everything that can be stopped right now; absent on an older backend. */
   stoppable?: string[];
+  /** Everything that can be stopped right now, each once, with the id to stop it; absent on an older backend. */
+  tasks?: AiStoppableTask[];
   /** Is Ollama reachable? Probed by the backend at most every few seconds. Absent on an older backend. */
   ai?: { reachable: boolean; reason: string | null; message: string | null; checked_at: number | null };
   /** Every model request in flight (the name is historic: Claude, OpenAI-compatible and Bob are in it too). */
@@ -96,5 +116,3 @@ export const getAiActivity = async (timeoutMs?: number): Promise<AiActivity> => 
   return response.data;
 };
 
-/** Stop the background AI jobs that run right now (year review, year check); returns what was stopped. */
-export const stopAiJobs = async (): Promise<{ stopped: string[] }> => (await apiClient.post('/index/activity/stop')).data;

@@ -546,6 +546,17 @@ def test_bob_stream_is_read_into_steps_text_and_cost():
     assert parsed["text"].startswith("Account 2.")  # what Bob said before the tool call is dropped
 
 
+def _fake_bob(monkeypatch, fake_run):
+    """Stand in for the bob process: the one-shot runner and the runner a stop can kill (used for every chat turn)."""
+    monkeypatch.setattr(bob_shell, "_run", fake_run)
+
+    def live(api_key, args, write_kind, on_step, stop):
+        rc, out, err = fake_run(args, api_key=api_key)
+        return rc, bob_shell.parse_stream(out, write_kind, on_step), err
+
+    monkeypatch.setattr(bob_shell, "_live_turn", live)
+
+
 def test_bob_proposals_are_parsed_and_unknown_tools_dropped():
     text = "Done.\n```bublex-change\n{\"tool\": \"bublex_create_note\", \"arguments\": {\"title\": \"x\"}}\n```\n```bublex-change\n{\"tool\": \"bublex_delete_note\", \"arguments\": {}}\n```\n```bublex-change\nnot json\n```"
     clean, calls, problems = bob_shell.parse_proposals(text, ["bublex_create_note"])
@@ -561,7 +572,7 @@ def test_bob_chat_turn_asks_for_confirmation_and_never_writes_by_itself(cfg, mon
         seen["args"], seen["key"] = args, kw.get("api_key")
         return 0, STREAM, ""
 
-    monkeypatch.setattr(bob_shell, "_run", fake_run)
+    _fake_bob(monkeypatch, fake_run)
     ran = []
     monkeypatch.setattr(agent_service, "run_tool", lambda db, n, a, internal=False, scope='local': (ran.append(n) or "{}", True))
     r = client.post("/api/agent/chat", json={"provider_id": "bob", "transcript": [{"role": "user", "content": "note on HARBOR INSURANCE"}]}).json()
@@ -581,10 +592,10 @@ def test_bob_chat_turn_asks_for_confirmation_and_never_writes_by_itself(cfg, mon
 def test_bob_failures_are_explained(cfg, monkeypatch):
     client.post("/api/agent/providers", json={"kind": "bob", "api_key": KEY})
     monkeypatch.setenv("BUBLEX_BOB_WORKSPACE", str(cfg / "bobws"))
-    monkeypatch.setattr(bob_shell, "_run", lambda args, **kw: (1, "", "Error: Request Failed. Invalid or expired API key."))
+    _fake_bob(monkeypatch, lambda args, **kw: (1, "", "Error: Request Failed. Invalid or expired API key."))
     r = client.post("/api/agent/chat", json={"provider_id": "bob", "transcript": [{"role": "user", "content": "x"}]})
     assert r.status_code == 502 and "rejected the API key" in r.json()["detail"]
-    monkeypatch.setattr(bob_shell, "_run", lambda args, **kw: (1, "", "Error: A license agreement is required."))
+    _fake_bob(monkeypatch, lambda args, **kw: (1, "", "Error: A license agreement is required."))
     assert "license" in client.post("/api/agent/chat", json={"provider_id": "bob", "transcript": [{"role": "user", "content": "x"}]}).json()["detail"].lower()
     assert "api key" in bob_shell.friendly_error("Error: Bob API key is required.").lower()
 
@@ -608,14 +619,14 @@ def test_bob_status_and_check_report_each_step(cfg, monkeypatch):
             return 0, "2.1.0\n", ""
         return 0, STREAM, ""
 
-    monkeypatch.setattr(bob_shell, "_run", fake_run)
+    _fake_bob(monkeypatch, fake_run)
     done = client.post("/api/agent/bob/check").json()
     by = {i["id"]: i for i in done["items"]}
     assert done["ok"] is True and by["installed"]["ok"] and by["key_works"]["ok"] and by["mcp_live"]["ok"] and by["mcp_installed"]["ok"]
     assert "data (on)" in by["other_mcps"]["detail"]
     assert KEY not in json.dumps(done)
 
-    monkeypatch.setattr(bob_shell, "_run", lambda args, **kw: (1, "", "Error: Request Failed. Invalid or expired API key.") if args[0] == "run" else fake_run(args, **kw))
+    _fake_bob(monkeypatch, lambda args, **kw: (1, "", "Error: Request Failed. Invalid or expired API key.") if args[0] == "run" else fake_run(args, **kw))
     bad = {i["id"]: i for i in client.post("/api/agent/bob/check").json()["items"]}
     assert bad["key_works"]["ok"] is False and "rejected" in bad["key_works"]["detail"]
 
@@ -625,7 +636,7 @@ def test_an_expired_bob_key_is_reported_without_calling_bob(cfg, monkeypatch):
     client.post("/api/agent/providers", json={"kind": "bob", "api_key": KEY, "expires_at": "2020-01-01T00:00:00Z"})
     monkeypatch.setattr(bob_shell, "find_bob", lambda: "/usr/local/bin/bob")
     calls = []
-    monkeypatch.setattr(bob_shell, "_run", lambda args, **kw: calls.append(args) or (0, "", ""))
+    _fake_bob(monkeypatch, lambda args, **kw: calls.append(args) or (0, "", ""))
     st = client.get("/api/agent/bob/status").json()
     assert st["key_expired"] is True and st["days_left"] < 0
     items = {i["id"]: i for i in client.post("/api/agent/bob/check").json()["items"]}

@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.services.manager_report_service import ManagerReportService
+from app.services.ai_activity import AiStopped
 from app.services.conversation_context import conversation_manager
 from app.services.ollama_service import OllamaService
 from app.services.text_generation import TextGenerationError, complete
@@ -98,7 +99,7 @@ async def generate_report(
 
 
 @router.post("/chat")
-async def chat_with_report(
+def chat_with_report(
     request: ChatRequest,
     db: Session = Depends(get_db)
 ):
@@ -149,7 +150,11 @@ async def chat_with_report(
 
         full_prompt = f"{system_prompt}\n\n{ai_context}\n\nUser Question: {request.message}\n\nResponse:"
         
-        response = complete(full_prompt, feature="manager_report")
+        try:
+            response = complete(full_prompt, feature="manager_report")
+        except AiStopped:
+            context.messages.pop()  # the question that was stopped is not part of the conversation
+            raise
         
         # Add assistant response to context
         context.add_message('assistant', response)
@@ -163,6 +168,8 @@ async def chat_with_report(
         
     except TextGenerationError as e:
         raise HTTPException(status_code=502, detail=str(e))
+    except AiStopped:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 

@@ -48,7 +48,7 @@ describe('VoiceRecorder meeting minutes', () => {
     fireEvent.click(record);
     fireEvent.click(await screen.findByRole('button', { name: /stop/i }));
     expect(await screen.findByTestId('voice-minutes')).toBeTruthy();
-    expect(summarizeMeeting).toHaveBeenCalledWith('We agree on Friday', undefined);
+    expect(summarizeMeeting).toHaveBeenCalledWith('We agree on Friday', undefined, expect.any(AbortSignal));
     fireEvent.click(screen.getByRole('button', { name: /add to the note/i }));
     expect(onInsertText).toHaveBeenLastCalledWith('## Meeting minutes\n\n## Summary\nFriday it is.');
   });

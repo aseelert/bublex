@@ -4,6 +4,7 @@
  */
 import { apiClient } from './client';
 import { postEventStream, type StreamHandlers, type StreamResult } from './stream';
+import { stoppable } from './ai-stop.api';
 
 /** An attachment considered for the AI summary and what became of it. */
 export interface ContextAttachment {
@@ -34,7 +35,7 @@ export const summarizeNote = async (noteId: number, accountId: number, signal?: 
   const response = await apiClient.post('/ai/summarize-note', {
     note_id: noteId,
     account_id: accountId,
-  }, { signal });
+  }, stoppable(signal));
   return response.data;
 };
 
@@ -42,8 +43,8 @@ export const summarizeNote = async (noteId: number, accountId: number, signal?: 
 export const summarizeNoteStream = (noteId: number, accountId: number, handlers: StreamHandlers = {}): Promise<StreamResult<SummarizeNoteResponse>> =>
   postEventStream<SummarizeNoteResponse>('/ai/summarize-note/stream', { note_id: noteId, account_id: accountId }, handlers);
 
-export const summarizeActionItem = async (actionItemId: number): Promise<SummarizeNoteResponse> => {
-  const response = await apiClient.post(`/action-items/${actionItemId}/summarize`);
+export const summarizeActionItem = async (actionItemId: number, signal?: AbortSignal): Promise<SummarizeNoteResponse> => {
+  const response = await apiClient.post(`/action-items/${actionItemId}/summarize`, undefined, stoppable(signal));
   return response.data;
 };
 
@@ -54,7 +55,8 @@ export const rewriteNote = async (
   noteTitle?: string,
   tags?: string[],
   assignedPersonIds?: number[],
-  targetLanguage?: 'auto' | 'de' | 'en'
+  targetLanguage?: 'auto' | 'de' | 'en',
+  signal?: AbortSignal
 ): Promise<RewriteNoteResponse> => {
   const response = await apiClient.post('/ai/rewrite-note', {
     content,
@@ -64,20 +66,21 @@ export const rewriteNote = async (
     tags: tags,
     assigned_person_ids: assignedPersonIds,
     target_language: targetLanguage || 'auto',
-  });
+  }, stoppable(signal));
   return response.data;
 };
 
 export const generateTitle = async (
   content: string,
   maxLength: number = 60,
-  targetLanguage?: 'auto' | 'de' | 'en'
+  targetLanguage?: 'auto' | 'de' | 'en',
+  signal?: AbortSignal
 ): Promise<GenerateTitleResponse> => {
   const response = await apiClient.post('/ai/generate-title', {
     content,
     max_length: maxLength,
     target_language: targetLanguage || 'auto',
-  });
+  }, stoppable(signal));
   return response.data;
 };
 
@@ -94,8 +97,8 @@ export interface ActivityDraft {
   llm_model_used?: string | null;
 }
 
-export const suggestActivityFromNote = async (noteId: number): Promise<ActivityDraft> => {
-  const response = await apiClient.post('/ai/suggest-activity', { note_id: noteId });
+export const suggestActivityFromNote = async (noteId: number, signal?: AbortSignal): Promise<ActivityDraft> => {
+  const response = await apiClient.post('/ai/suggest-activity', { note_id: noteId }, stoppable(signal));
   return response.data;
 };
 
@@ -111,7 +114,7 @@ export interface NotePromises {
   customers: { id: number; name: string }[];
 }
 
-export const findNotePromises = async (noteId: number, useModel = true): Promise<NotePromises> => {
-  const response = await apiClient.post(`/ai/notes/${noteId}/promises`, { use_model: useModel });
+export const findNotePromises = async (noteId: number, useModel = true, signal?: AbortSignal): Promise<NotePromises> => {
+  const response = await apiClient.post(`/ai/notes/${noteId}/promises`, { use_model: useModel }, stoppable(signal));
   return response.data;
 };

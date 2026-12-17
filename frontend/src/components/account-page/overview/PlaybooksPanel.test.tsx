@@ -72,7 +72,7 @@ describe('PlaybooksPanel · Continue in chat', () => {
     await runGreatDemo();
     await continueWith('Make it against NATS');
 
-    expect(askAccount).toHaveBeenCalledWith(1, 'Make it against NATS', [seed]);
+    expect(askAccount).toHaveBeenCalledWith(1, 'Make it against NATS', [seed], expect.any(AbortSignal));
     expect(scrollIntoView).toHaveBeenCalledTimes(2); // once to the playbook answer, once to Ask
     const log = screen.getByRole('log');
     expect(log.querySelectorAll('li')).toHaveLength(2);
@@ -85,7 +85,7 @@ describe('PlaybooksPanel · Continue in chat', () => {
     render(<MemoryRouter><AccountOverviewCard account={account} /></MemoryRouter>);
     await screen.findByText(/in 90 days/);
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Suggest next actions/ })); });
-    expect(askAccount).toHaveBeenCalledWith(1, expect.stringMatching(/next best actions for Acme/), []);
+    expect(askAccount).toHaveBeenCalledWith(1, expect.stringMatching(/next best actions for Acme/), [], expect.any(AbortSignal));
     expect(scrollIntoView).toHaveBeenCalled();
   });
 
@@ -95,7 +95,7 @@ describe('PlaybooksPanel · Continue in chat', () => {
     expect(screen.queryByText(/Who will be there/)).toBeNull();
     fireEvent.change(screen.getByRole('textbox', { name: 'Offering' }), { target: { value: 'Fleet demo: real-time + agentic' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Run/ })); });
-    expect(runPlaybook).toHaveBeenCalledWith(1, 'who-to-propose', expect.stringContaining('Offering: Fleet demo: real-time + agentic'));
+    expect(runPlaybook).toHaveBeenCalledWith(1, 'who-to-propose', expect.stringContaining('Offering: Fleet demo: real-time + agentic'), expect.any(AbortSignal));
     expect(runPlaybook.mock.calls[0][2]).not.toMatch(/Attendees|Meeting \/ goal/);
   });
 
@@ -113,7 +113,7 @@ describe('PlaybooksPanel · Continue in chat', () => {
 
     expect(askAccount).toHaveBeenLastCalledWith(1, 'Shorten to 5 points for the CIO', [
       seed, { question: 'Make it against NATS', answer: 'answer to Make it against NATS' },
-    ]);
+    ], expect.any(AbortSignal));
     expect(screen.getAllByText('Playbook · Great demo')).toHaveLength(1);
     expect(screen.getByRole('log').querySelectorAll('li')).toHaveLength(3);
   });

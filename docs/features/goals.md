@@ -103,7 +103,7 @@ Achievements are often past events. To look through everything you already wrote
 2. The bubbles show how far it is (**Checking 40 of 180**). You can keep working; the check runs in the background.
 3. At the end a message says how many achievements were added and how many wait in **To review**.
 
-Matches you already have, and matches you dismissed, are skipped, so you can run the check again at any time. With a local model it takes some seconds per note. **Stop** next to the progress ends the check before its next note; what it found so far stays in *To review*.
+Matches you already have, and matches you dismissed, are skipped, so you can run the check again at any time. With a local model it takes some seconds per note. **Stop** next to the progress ends the check at once, also in the middle of a note; what it found so far stays in *To review*.
 
 ### Add, edit and tidy up
 
@@ -141,8 +141,9 @@ At the end of the year your manager reads what you wrote. Many small entries are
     - **Sensitive notes are never read.** The summary says how many there were, so you know to add by hand what counts from them.
 2. Choose the **Reviewer**: **Gentle** gives the benefit of the doubt, **Balanced** reads the goals the way your manager would, **Strict** reads every requirement literally. Bublex remembers your choice.
 3. Pick the model in the model chip and click **Start analysis**. As long as the review has no model of its own, it uses the model you chose for **Goals**. The analysis runs in the background: leave the page, keep working, come back any time; the bubbles show how far it is.
-    - **Stop the analysis** ends it after the current step. Nothing has been changed by then; what a reading of your notes found until then waits in *To review*.
+    - **Stop the analysis** ends it at once, also while the model is writing. Nothing has been changed by then; what a reading of your notes found until then waits in *To review*.
     - The same works from anywhere: while the year review or the year check runs, the AI button in the dock carries a small **X** on its top right corner. Click it to stop.
+    - Answering a question or **Judge again** can take a moment, because the AI rewrites the entry or judges the goal. A **Stop** button next to the bubbles ends it: the answer is not saved, the entry and the status stay as they were, and your own text stays in the field.
 4. When it is done you see a short summary: one line per goal with the number of entries, how many can be merged, how many questions there are and the suggested status, and below it the verdict per goal with its reason and what is still missing.
 
 **Reviewer only** next to *Start analysis* runs the reviewer alone: no reading of notes and no merging, only the critical questions and the status again. Use it as often as you like once your entries are in place, for example with a stricter reviewer. What you answered in the last review is not asked again, and the summary shows what the last review said per goal (*achieved (gentle) → changed*).

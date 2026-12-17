@@ -41,7 +41,8 @@ def _patch(monkeypatch, bodies):
     seen = []
     from app.services import ollama_service
 
-    monkeypatch.setattr(ollama_service.OllamaService, "_get_client", lambda self: _Client(bodies, seen))
+    fake = _Client(bodies, seen)
+    monkeypatch.setattr(ollama_service.OllamaService, "_post", lambda self, path, payload, **k: fake.post(path, json=payload))
     return seen
 
 

@@ -148,7 +148,16 @@ embedding model the stored vectors came from, and a warning when that differs fr
 - REST: `GET /api/index/activity` lists every model request in flight in `ollama.active` (also Claude,
   OpenAI-compatible and Bob) with `kind`, `feature`, `feature_label`, `provider`, `model`, `started_at`, `seconds`
   and `title` (for example "Goals · Claude"); `index.embedding_model` is the model of the last indexing request.
-  It also carries `ai: {reachable, reason, message, checked_at}`; AI endpoints answer `503` with `{"error": "ai_unavailable", "detail": "Ollama is not reachable"}` when Ollama cannot be reached.
-- MCP: `bublex_get_ai_activity` (the same fields: which feature runs on which provider and model, and whether Ollama is reachable), `bublex_get_index_health`, `bublex_reindex_notes`. Provider settings and routing are
+  Every entry also has `id`, `stoppable`, `stopping`, `job` and `stop_id`; `tasks` lists what can be stopped right now
+  (`{id, title, kind}`: `call:<n>` for one model request, `job:goal_review`, `job:goal_check`, `job:reindex`,
+  `job:index_queue`).
+- REST: `POST /api/index/activity/stop` stops AI work: `{"id": "call:12"}` one task, `{"request_id": "..."}` the model
+  calls of the request that was sent with the header `X-AI-Request-Id`, no body everything. The answer lists what was
+  stopped (`stopped`). The request that waited for the model answers `499` with
+  `{"error": "ai_stopped", "detail": "Stopped by you. Nothing was saved."}` (a streamed answer ends with the same as an
+  `error` event), and nothing it had prepared is saved. A request whose connection is closed by the client stops its
+  model call in the same way.
+- REST: `GET /api/index/activity` also carries `ai: {reachable, reason, message, checked_at}`; AI endpoints answer `503` with `{"error": "ai_unavailable", "detail": "Ollama is not reachable"}` when Ollama cannot be reached.
+- MCP: `bublex_get_ai_activity` (the same fields: which feature runs on which provider and model, whether Ollama is reachable, and `tasks`), `bublex_stop_ai_task` (`id` from `tasks`, or `all: true`), `bublex_get_index_health`, `bublex_reindex_notes`. Provider settings and routing are
   not available through MCP.
 - Environment defaults: `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`, `OLLAMA_TIMEOUT`, `OLLAMA_NUM_CTX`.

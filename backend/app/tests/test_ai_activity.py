@@ -109,28 +109,11 @@ def test_ollama_chat_reports_feature_provider_and_model(monkeypatch):
 
     seen = {}
 
-    class _Resp:
-        status_code = 200
-        text = ""
+    def _lines(self, path, payload, stop=None):
+        seen.update(ai_activity.snapshot()["active"][0])
+        yield '{"response": "ok", "done": true}'
 
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            return {"response": "ok"}
-
-    class _Client:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *a):
-            return False
-
-        def post(self, *a, **k):
-            seen.update(ai_activity.snapshot()["active"][0])
-            return _Resp()
-
-    monkeypatch.setattr(OllamaService, "_get_client", lambda self: _Client())
+    monkeypatch.setattr(OllamaService, "_lines", _lines)
     monkeypatch.setattr(text_generation, "external_enabled", lambda: False)
     text_generation.complete("hello", feature="goal_match", model="gemma4:latest")
     assert seen["feature"] == "goal_match" and seen["provider"] == "Ollama" and seen["model"] == "gemma4:latest"

@@ -2,6 +2,7 @@
  * Goals API: yearly goals and the achievements that count for them (backend app/api/goals.py).
  */
 import { apiClient } from './client';
+import { stoppable } from './ai-stop.api';
 
 export type GoalStatus = 'active' | 'overachieved' | 'achieved' | 'not_achieved' | 'dropped';
 export type AchievementState = 'confirmed' | 'suggested' | 'dismissed';
@@ -174,10 +175,10 @@ export interface AchievementDraft {
   description: string | null;
   achieved_on: string | null;
 }
-export const draftAchievement = async (goalId: number, source: { note_id?: number; action_item_id?: number }): Promise<AchievementDraft> =>
-  (await apiClient.post(`/goals/${goalId}/draft`, source, { timeout: 180000 })).data;
-export const redraftAchievement = async (achievementId: number, goalId?: number): Promise<AchievementDraft> =>
-  (await apiClient.post(`/goal-achievements/${achievementId}/draft`, goalId ? { goal_id: goalId } : {}, { timeout: 180000 })).data;
+export const draftAchievement = async (goalId: number, source: { note_id?: number; action_item_id?: number }, signal?: AbortSignal): Promise<AchievementDraft> =>
+  (await apiClient.post(`/goals/${goalId}/draft`, source, stoppable(signal, { timeout: 180000 }))).data;
+export const redraftAchievement = async (achievementId: number, goalId?: number, signal?: AbortSignal): Promise<AchievementDraft> =>
+  (await apiClient.post(`/goal-achievements/${achievementId}/draft`, goalId ? { goal_id: goalId } : {}, stoppable(signal, { timeout: 180000 }))).data;
 
 // ---------------------------------------------------------------- year review (feature flag goal_review)
 
@@ -309,8 +310,8 @@ export const dismissReviewProposal = async (id: number, proposalId: string): Pro
 export const revertReviewProposal = async (id: number, proposalId: string): Promise<GoalReview> =>
   (await apiClient.post(`/goal-reviews/${id}/proposals/${proposalId}/revert`)).data;
 /** An answer can rewrite the entry with the AI, so it may take a while. */
-export const answerReviewQuestion = async (id: number, questionId: string, body: { option?: number | null; text?: string | null }): Promise<GoalReview> =>
-  (await apiClient.post(`/goal-reviews/${id}/questions/${questionId}/answer`, body, { timeout: 180000 })).data;
+export const answerReviewQuestion = async (id: number, questionId: string, body: { option?: number | null; text?: string | null }, signal?: AbortSignal): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/questions/${questionId}/answer`, body, stoppable(signal, { timeout: 180000 }))).data;
 export const skipReviewQuestion = async (id: number, questionId: string): Promise<GoalReview> =>
   (await apiClient.post(`/goal-reviews/${id}/questions/${questionId}/skip`)).data;
 export const revertReviewQuestion = async (id: number, questionId: string): Promise<GoalReview> =>
@@ -319,5 +320,5 @@ export const setReviewStatus = async (id: number, goalId: number, status: GoalSt
   (await apiClient.post(`/goal-reviews/${id}/statuses/${goalId}`, { status })).data;
 export const revertReviewStatus = async (id: number, goalId: number): Promise<GoalReview> =>
   (await apiClient.post(`/goal-reviews/${id}/statuses/${goalId}/revert`)).data;
-export const rejudgeReview = async (id: number, goalId?: number): Promise<GoalReview> =>
-  (await apiClient.post(`/goal-reviews/${id}/rejudge`, goalId ? { goal_id: goalId } : {}, { timeout: 300000 })).data;
+export const rejudgeReview = async (id: number, goalId?: number, signal?: AbortSignal): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/rejudge`, goalId ? { goal_id: goalId } : {}, stoppable(signal, { timeout: 300000 }))).data;

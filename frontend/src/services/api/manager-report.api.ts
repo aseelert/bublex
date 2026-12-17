@@ -3,6 +3,7 @@
  * API client for manager report generation and chat functionality
  */
 import { apiClient } from './client';
+import { stoppable } from './ai-stop.api';
 import type {
   ManagerReportData,
   ManagerReportFilters,
@@ -28,14 +29,15 @@ export const generateManagerReport = async (
 export const chatManagerReport = async (
   message: string,
   conversationId: string,
-  filters: ManagerReportFilters
+  filters: ManagerReportFilters,
+  signal?: AbortSignal
 ): Promise<ManagerReportChatResponse> => {
   const request: ManagerReportChatRequest = {
     message,
     conversation_id: conversationId,
     filters,
   };
-  const response = await apiClient.post('/manager-report/chat', request);
+  const response = await apiClient.post('/manager-report/chat', request, stoppable(signal));
   return response.data;
 };
 

@@ -16,6 +16,7 @@ import type { LinkedInContact, LinkedInContactStatus } from '../../services/api/
 import type { OutreachPrompt, LinkedInOutreachTemplate } from '../../services/api/ai-settings.api';
 import type { Note } from '../../types';
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
 import { isDarkMode, pastelAvatar } from '../../utils/bubbleAvatar';
 import { CONNECTION_NOTE_LIMIT, fmtDate, initials, type CharInfo } from './linkedinLogic';
 import { STATUS_ORDER, STATUS_TONE } from './linkedinStatus';
@@ -52,6 +53,7 @@ interface Props {
   onAdditionalContext: (v: string) => void;
 
   generating: boolean;
+  onStopGenerate: () => void;
   onGenerate: () => void;
   modelPill?: React.ReactNode;
   message: string;
@@ -334,7 +336,7 @@ function Draft(p: Props) {
       <span className="bx-lx-bot" aria-hidden><Sparkles className="w-4 h-4" /></span>
       <div className="bx-lx-draft-b">
         {p.generating ? (
-          <AiBubbles variant="field" label="Writing your message…" className="bx-lx-flow" />
+          <div className="ai-wait-stack"><AiBubbles variant="field" label="Writing your message…" className="bx-lx-flow" /><AiStopButton onStop={p.onStopGenerate} title="Stop. The message shown before stays." /></div>
         ) : (
           <textarea
             className="bx-lx-bubble-ta"

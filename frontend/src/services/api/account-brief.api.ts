@@ -1,5 +1,6 @@
 /** Account brief ("before I meet them"): POST /accounts/{id}/brief. Facts come from the data, text from the model. */
 import { apiClient } from './client';
+import { stoppable } from './ai-stop.api';
 
 export interface BriefNote { id: number; title: string; date: string | null; meeting_type: string | null; excerpt: string }
 export interface BriefActivity { id: number; title: string; due: string | null; overdue: boolean; who: string[] }
@@ -27,7 +28,7 @@ export interface AccountBrief {
 }
 
 /** The model call can take a while on the local model: no short timeout. */
-export const getAccountBrief = async (accountId: number, refresh = false): Promise<AccountBrief> => {
-  const response = await apiClient.post(`/accounts/${accountId}/brief`, null, { params: refresh ? { refresh: 1 } : undefined, timeout: 600000 });
+export const getAccountBrief = async (accountId: number, refresh = false, signal?: AbortSignal): Promise<AccountBrief> => {
+  const response = await apiClient.post(`/accounts/${accountId}/brief`, null, stoppable(signal, { params: refresh ? { refresh: 1 } : undefined, timeout: 600000 }));
   return response.data;
 };

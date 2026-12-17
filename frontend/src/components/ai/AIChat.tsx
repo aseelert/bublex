@@ -37,9 +37,10 @@
  *   - backend/app/services/ollama_service.py: Ollama API client
  *   - src/services/api.ts: chat(), getOllamaStatus(), getUserPreferences()
  */
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { chatStream, getOllamaStatus, listAccountNotes } from '../../services/api';
-import { isRequestCanceled, useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import {
   ALL_TIME,
   filterNotesByRange,
@@ -84,6 +85,7 @@ function AIChat({ accountId, onClose }: AIChatProps) {
   const [useAllAccounts, setUseAllAccounts] = useState(false);
   const [includeArchived, setIncludeArchived] = useState(false);
   const chatRequest = useCancelableRequest(); // closing the chat or asking again stops the running answer
+  const undoQuestion = useRef<(() => void) | null>(null);
   
   // Note filtering state
   const [availableNotes, setAvailableNotes] = useState<Array<{
@@ -166,6 +168,18 @@ function AIChat({ accountId, onClose }: AIChatProps) {
 
     const signal = chatRequest.start();
     let streamed = false;
+    // A stop puts the chat back to before the question: the question returns to the input field.
+    undoQuestion.current = () => {
+      undoQuestion.current = null;
+      setMessages((prev) => {
+        const next = prev.slice();
+        if (next[next.length - 1]?.role === 'assistant' && next[next.length - 1]?.streaming) next.pop();
+        if (next[next.length - 1]?.role === 'user' && next[next.length - 1]?.content === userMessage) next.pop();
+        return next;
+      });
+      setInput((current) => current || userMessage);
+      setLoading(false);
+    };
     try {
       const { done: response, firstTokenMs } = await chatStream(
         userMessage,
@@ -202,9 +216,9 @@ function AIChat({ accountId, onClose }: AIChatProps) {
         setSelectedNoteIds(availableNotes.map(note => note.id)); // Reset to all notes
       }
     } catch (error) {
-      if (isRequestCanceled(error)) {
-        // stopped on purpose: drop the half-written answer
-        if (streamed) setMessages((prev) => prev.slice(0, -1));
+      if (isAiStopped(error)) {
+        // stopped from the AI indicator: same as the Stop button here; an aborted request was already put back
+        if (!signal.aborted) undoQuestion.current?.();
         return;
       }
       console.error('Failed to get AI response:', error);
@@ -212,8 +226,13 @@ function AIChat({ accountId, onClose }: AIChatProps) {
       const failed: Message = { role: 'assistant', content: `Sorry, I encountered an error${detail}. Please try again.` };
       setMessages((prev) => (streamed ? [...prev.slice(0, -1), failed] : [...prev, failed]));
     } finally {
-      if (!signal.aborted) setLoading(false);
+      if (!signal.aborted) { undoQuestion.current = null; setLoading(false); }
     }
+  };
+  const handleStop = () => {
+    if (!loading) return;
+    chatRequest.stop();
+    undoQuestion.current?.();
   };
 
   const refreshOllamaStatus = async () => {
@@ -270,7 +289,8 @@ function AIChat({ accountId, onClose }: AIChatProps) {
       input={input}
       setInput={setInput}
       onSend={() => void handleSend()}
-      onClear={() => { chatRequest.cancel(); setLoading(false); setMessages([]); }}
+      onStop={handleStop}
+      onClear={() => { undoQuestion.current = null; chatRequest.cancel(); setLoading(false); setMessages([]); }}
       availableCount={availableNotes.length}
       rangeCount={notesInRange.length}
       filteredNotes={filteredNotes}

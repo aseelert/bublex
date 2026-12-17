@@ -39,8 +39,9 @@ def _fake_ollama(monkeypatch, body, status=200, seen=None):
             seen.append(json.loads(request.content))
         return httpx.Response(status, content=body)
 
-    monkeypatch.setattr(svc.OllamaService, "_get_client",
-                        lambda self: httpx.Client(base_url="http://ollama.test", transport=httpx.MockTransport(handler)))
+    from app.services import ai_http
+
+    monkeypatch.setattr(ai_http, "_transport", httpx.MockTransport(handler))
 
 
 def _events(text):

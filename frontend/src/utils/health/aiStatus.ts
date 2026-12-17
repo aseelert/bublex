@@ -3,6 +3,7 @@
  * the user when an AI request failed. No React, no network.
  */
 import type { AiActivity } from '../../services/api/index-health.api';
+import { AI_STOPPED_TEXT, isStoppedAnswer } from '../ai/aiStop';
 
 export type AiState = 'ok' | 'down' | 'unknown';
 
@@ -24,7 +25,8 @@ export function summarizeAiStatus(activity: AiActivity | null | undefined): AiSt
 }
 
 export interface AiErrorInfo {
-  kind: 'unavailable' | 'failed';
+  /** `stopped`: the user stopped it (from the AI indicator); it is said plainly and is not a failure. */
+  kind: 'unavailable' | 'failed' | 'stopped';
   message: string;
 }
 
@@ -35,6 +37,7 @@ interface ApiErrorShape {
 /** Turn a failed AI request into text for an inline error. Never shows raw exception text. */
 export function describeAiError(error: unknown, action: string): AiErrorInfo {
   const resp = (error as ApiErrorShape | null)?.response;
+  if (isStoppedAnswer(error)) return { kind: 'stopped', message: AI_STOPPED_TEXT };
   if (resp?.status === 503 && resp.data?.error === 'ai_unavailable') {
     return { kind: 'unavailable', message: `Ollama is not reachable, so this is not possible right now: ${action}.` };
   }

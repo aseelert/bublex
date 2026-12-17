@@ -42,6 +42,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.services import ai_status
+from app.services import ai_activity
+from app.services.ai_activity import AiStopped
 from app.services.ai_status import AiUnavailableError
 from app.services.text_generation import TextGenerationError
 import schedule
@@ -281,6 +283,15 @@ def _tidy_openapi():
 
 app.openapi = _tidy_openapi
 
+
+@app.exception_handler(AiStopped)
+async def ai_stopped_handler(request, exc: AiStopped):
+    """The user stopped the AI call this request was waiting for: 499 with a stable code, nothing was saved."""
+    from app.middleware.ai_scope import stopped_body
+
+    return JSONResponse(status_code=ai_activity.STOPPED_STATUS, content=stopped_body())
+
+
 @app.exception_handler(TextGenerationError)
 async def text_generation_error_handler(request, exc: TextGenerationError):
     """A provider chosen for an AI feature failed: a readable 502, never a silent fallback to another provider."""
@@ -310,6 +321,11 @@ async def database_busy_handler(request: Request, exc: OperationalError):
         headers={"Retry-After": "2"},
         content={"detail": "Database busy, retry in a moment."},
     )
+
+
+# AI scope: added first, so it is the innermost middleware, directly around the routes (see middleware/ai_scope.py)
+from app.middleware.ai_scope import AiScopeMiddleware
+app.add_middleware(AiScopeMiddleware)
 
 
 @app.middleware("http")
