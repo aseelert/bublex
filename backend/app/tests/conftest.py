@@ -33,6 +33,7 @@ def _sponsor_the_test_run():
     sign_token = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sign_token)
     key = Ed25519PrivateKey.generate()
+    sponsor.DEFAULT_SPONSOR_URL = ""  # no test ever calls the real token page; tests that need one set BUBLEX_SPONSOR_URL
     sponsor.PUBLIC_KEYS["test-suite"] = sign_token.public_key_text(key)
     os.environ["BUBLEX_SPONSOR_TOKEN"] = sign_token.sign(key, "test-suite", "test-suite", "lifetime")
 

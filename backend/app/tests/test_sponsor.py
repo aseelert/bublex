@@ -240,8 +240,16 @@ def test_a_fresh_token_for_someone_else_is_not_accepted(monkeypatch):
     assert sponsor._read_file()["token"] == old
 
 
-def test_the_default_build_makes_no_outside_call():
-    assert sponsor.DEFAULT_SPONSOR_URL == "" and sponsor.sponsor_url() == ""
+def test_the_token_page_is_one_fixed_https_address_and_the_test_suite_never_calls_it(monkeypatch):
+    source = (Path(sponsor.__file__)).read_text(encoding="utf-8")
+    assert re.findall(r'^DEFAULT_SPONSOR_URL = "([^"]*)"', source, re.M) == ["https://sponsor.bublex.workers.dev"]
+    assert sponsor.DEFAULT_SPONSOR_URL == "" and sponsor.sponsor_url() == ""  # conftest.py switches it off for the suite
+    # without a stored renewable token nothing is asked, whatever the address
+    monkeypatch.setattr(sponsor, "DEFAULT_SPONSOR_URL", "https://sponsor.bublex.workers.dev")
+    monkeypatch.setattr(sponsor, "_fetch_fresh_token", lambda url, tok: (_ for _ in ()).throw(AssertionError("must not be called")))
+    assert sponsor.refresh_if_due()["attempted"] is False
+    sponsor.save_token(token("lifetime"))
+    assert sponsor.refresh_if_due(force=True)["attempted"] is False  # a lifetime token is never renewed
 
 
 # ---- the limit ----
@@ -424,6 +432,31 @@ def test_a_token_from_the_environment_cannot_be_changed_in_the_app(monkeypatch):
     monkeypatch.setenv("BUBLEX_SPONSOR_TOKEN", token("lifetime"))
     assert client.get("/api/sponsor").json()["token_source"] == "env"
     assert client.put("/api/sponsor/token", json={"token": token("yearly")}).status_code == 409
+
+
+def test_the_token_file_lives_in_the_settings_folder_and_survives_a_restart(monkeypatch, tmp_path):
+    """Docker: the image points the settings folder at the data volume (BUBLEX_STATE_DIR=/data/config), so the token
+    must be stored there and nowhere else, and it must still be there when the process starts again."""
+    from app import branding
+    settings = tmp_path / "data" / "config"
+    monkeypatch.delenv("BUBLEX_SPONSOR_FILE", raising=False)   # the test suite's own redirect
+    monkeypatch.delenv("SYNAPTIK_SPONSOR_FILE", raising=False)
+    monkeypatch.setattr(branding, "config_dir", lambda: settings)
+    assert sponsor.state_path() == settings / "sponsor.json"
+    assert client.put("/api/sponsor/token", json={"token": token("lifetime")}).status_code == 200
+    assert sorted(p.name for p in settings.iterdir()) == ["sponsor.json"]          # no temp file left behind
+    assert (settings / "sponsor.json").stat().st_mode & 0o777 == 0o600
+    # a new process has nothing in memory: it reads the file again
+    fresh = importlib.util.spec_from_file_location("sponsor_fresh", Path(sponsor.__file__))
+    again = importlib.util.module_from_spec(fresh)
+    fresh.loader.exec_module(again)
+    again.PUBLIC_KEYS = sponsor.PUBLIC_KEYS
+    found = again.entitlement()
+    assert found.state == "active" and found.grant.plan == "lifetime" and found.source == "file"
+    # the automatic refresh switch is kept in the same file
+    client.put("/api/sponsor/settings", json={"auto_refresh": False})
+    assert again.auto_refresh_enabled() is False
+    assert not list(tmp_path.rglob(".sponsor-*"))
 
 
 def test_refresh_now_needs_a_token_page():

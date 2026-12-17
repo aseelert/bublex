@@ -45,8 +45,11 @@ a token for free (see [Contributing](../contributing.md)).
 
 1. Open **Settings → Sponsorship**.
 2. Click **Become a sponsor** and choose a plan on GitHub Sponsors.
-3. Paste the token you received into **Paste your token** and click **Save token**.
-4. **Your plan** now shows the plan, who the token is licensed to and until when it is valid.
+3. Click **Get your token**. The token page, [sponsor.bublex.workers.dev](https://sponsor.bublex.workers.dev), opens.
+   Sign in there with the same GitHub account. Signing in tells the page your GitHub user name and nothing else.
+   For sponsors the page keeps that name and what they sponsor, which GitHub Sponsors reports to it.
+4. Copy the token, paste it into **Paste your token** and click **Save token**.
+5. **Your plan** now shows the plan, who the token is licensed to and until when it is valid.
 
 A token that is not valid or has ended is refused with the reason, and nothing changes. **Remove token** takes
 the installation back to the free plan; your notes stay.
@@ -57,16 +60,23 @@ the installation back to the free plan; your notes stay.
   no connection for that.
 - **Where the token is kept.** In `~/.config/bublex/sponsor.json`, outside the database. A backup, an export or a
   database you hand to someone never contains it. On a new computer, paste the token again.
+- **In a container (Docker).** The token is in the data folder, in `/data/config/sponsor.json`. It stays when you
+  update the image or create the container again, as long as the data folder or volume is the same. With a new,
+  empty data folder, paste the token again; the token page gives it to you as often as you need.
 - **Fetch a fresh token automatically.** A monthly token ends after about 40 days. With the switch on, Bublex asks
   the token page for a fresh one every few weeks and sends **only the token**, never notes or other data. This
   is the only connection Bublex makes to the outside for sponsorship. Switch it off to paste new tokens yourself.
-  As long as no token page is set up (the section says *Not set up*), Bublex contacts nothing.
+  The token page is `sponsor.bublex.workers.dev`. Bublex only asks it when a stored token is renewable and ends
+  within three weeks; on the free plan and with a lifetime or yearly token it contacts nothing.
 - **If the token page cannot be reached,** the old token keeps working for up to 14 days after its end. If the
   page answers that the sponsorship has ended, the free limit applies again at once.
 - **When a token ends,** the free limit applies again. Nothing is removed; you can add notes again after
   entering a new token or when the database is below its limit.
-- **Managed installations** can set the token with the environment variable `BUBLEX_SPONSOR_TOKEN`; it then
-  cannot be changed in the app.
+- **Managed installations** can set the token with the environment variable `BUBLEX_SPONSOR_TOKEN` (in a
+  container: one line in the `.env` file next to `compose.yaml`); it then cannot be changed in the app, and a
+  monthly token set this way is not renewed automatically, so use it for yearly and lifetime tokens.
+- **Sponsoring as an organisation.** The token page only knows personal GitHub accounts. Open an issue in the
+  Bublex repository and name the GitHub accounts that should get a token.
 - There is no feature switch for the limit under *Admin & features*.
 
 ## For developers / MCP

@@ -167,6 +167,15 @@ export function SponsorshipSection({ onMessage }: SponsorshipSectionProps) {
                   </button>
                 )}
               </div>
+              {status.token_page && (
+                <p className="mt-3 text-sm text-apple-gray-700">
+                  No token yet?{' '}
+                  <a href={status.token_page} target="_blank" rel="noreferrer" className="text-apple-blue-600 hover:underline inline-flex items-center gap-1" data-testid="sponsor-get-token">
+                    Get your token <ExternalLink className="w-3 h-3" />
+                  </a>{' '}
+                  Sign in there with the GitHub account you sponsor with.
+                </p>
+              )}
               <p className="mt-3 text-xs text-apple-gray-500">The token is checked on this computer and kept outside the database, so a backup or an export never contains it. It is not shown again after saving.</p>
             </>
           )}

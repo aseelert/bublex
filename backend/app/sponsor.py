@@ -15,8 +15,10 @@ How it works
   The payload names the sponsor (``sub``, a GitHub user name), the ``plan``, ``iat``, an optional ``exp``
   and ``renew``. The signature is checked offline against ``PUBLIC_KEYS``; the private key is not in this
   repository, so nobody else can make a token.
-* **Where the token lives.** ``~/.config/bublex/sponsor.json`` (not in the database, so a backup or an
-  export never carries it), or the environment variable ``BUBLEX_SPONSOR_TOKEN``.
+* **Where the token lives.** ``sponsor.json`` in the settings folder (``branding.config_dir()``:
+  ``~/.config/bublex``; in a container the image sets ``BUBLEX_STATE_DIR=/data/config``, so the file is on the
+  data volume and survives a new container). Not in the database, so a backup or an export never carries it.
+  Or the environment variable ``BUBLEX_SPONSOR_TOKEN``.
 * **Limit.** ``check_new_notes`` runs before every flush that inserts notes (``models/note.py``), so the
   REST API, MCP, e-mail capture, calendar import, account import and every future path share one check.
   Reading, editing, archiving, search and export are never blocked.
@@ -70,8 +72,9 @@ PUBLIC_KEYS: Dict[str, str] = {
     "2026-12": "cr0EVYfS373WYB_01AXbtS1HVYYRmKN-9QFGu5kGZI0",
 }
 SPONSOR_PAGE = "https://github.com/sponsors/aseelert"
-# The token page (GitHub login, hands out and renews tokens). Empty until that page exists: no outside call is made.
-DEFAULT_SPONSOR_URL = ""
+# The token page (GitHub login, hands out and renews tokens). The only outside address Bublex contacts for
+# sponsorship, and only to renew a stored renewable token (refresh_if_due). BUBLEX_SPONSOR_URL overrides it.
+DEFAULT_SPONSOR_URL = "https://sponsor.bublex.workers.dev"
 
 GRANDFATHERED = "grandfathered_notes"
 STARTER = "starter_notes"

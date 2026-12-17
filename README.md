@@ -141,8 +141,8 @@ count); reading, editing, search and export always work. A sponsor token lifts t
 | Yearly | 29 USD, one payment | valid 12 months |
 | Lifetime | 99 USD, one payment | no end date |
 
-Sponsor on [GitHub Sponsors](https://github.com/sponsors/aseelert), then paste the token under
-**Settings → Sponsorship**. The token is checked on your computer. A database that already had more than 150
+Sponsor on [GitHub Sponsors](https://github.com/sponsors/aseelert), get your token on
+[sponsor.bublex.workers.dev](https://sponsor.bublex.workers.dev) and paste it under **Settings → Sponsorship**. The token is checked on your computer. A database that already had more than 150
 notes when the limit arrived keeps its count as its limit. Details: [Sponsorship](docs/settings/sponsorship.md).
 
 ## Licence
