@@ -300,7 +300,8 @@ curl -s http://localhost:8000/mcp -H "Authorization: Bearer $TOKEN" \
 ```
 
 **Local access.** The backend listens on `127.0.0.1`. If you put it behind a proxy, add the host name to
-`BUBLEX_ALLOWED_HOSTS` and put your own access control in front of it.
+`BUBLEX_ALLOWED_HOSTS`. Requests that do not come from this computer always need a login or token (see
+[Security and login](../settings/security.md)); the MCP token keeps working for `/mcp`.
 
 | What you see | What it means |
 |---|---|

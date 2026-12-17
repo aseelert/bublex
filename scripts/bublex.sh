@@ -11,6 +11,7 @@
 #   ./scripts/bublex.sh open                   open the web UI
 #   ./scripts/bublex.sh doctor [--json]        health check: Python/Node, ports, Ollama and models, then versions, disk, database integrity, migrations, index, backups
 #   ./scripts/bublex.sh update [--check] [--yes] [--no-restart]   back up, pull and restart (docs/getting-started/update.md)
+#   ./scripts/bublex.sh reset-password [--yes] forgot the login password: remove it and print a new setup code
 #
 # One Python environment: backend/venv on Python 3.11, created on demand. The macOS menu
 # app calls this same script (including `status --json`), so CLI and app always agree.
@@ -165,6 +166,18 @@ release_lock() { rm -rf "${LOCK_DIR}" 2>/dev/null || true; }
 
 # Bypass proxy settings: these are all local addresses.
 http_ok() { curl -fsS --noproxy '*' -o /dev/null --max-time "${2:-2}" "$1" >/dev/null 2>&1; }
+
+# With a login required, helpers on this computer use the local helper token the backend keeps in a file only this
+# user can read (backend/app/services/auth_service.py). It is passed to curl through a file descriptor, never as an
+# argument, so it does not show up in the process list.
+if [[ -n "${BUBLEX_AUTH_DB:-}" ]]; then LOCAL_TOKEN_FILE="$(dirname "${BUBLEX_AUTH_DB}")/local-api.token"; else LOCAL_TOKEN_FILE="${HOME}/.bublex/local-api.token"; fi
+api_curl() {
+  if [[ -r "${LOCAL_TOKEN_FILE}" ]]; then
+    curl --noproxy '*' -K <(printf 'header = "Authorization: Bearer %s"\n' "$(cat "${LOCAL_TOKEN_FILE}")") "$@"
+  else
+    curl --noproxy '*' "$@"
+  fi
+}
 
 backend_healthy()  { http_ok "http://127.0.0.1:${BACKEND_PORT}/health"; }
 # Single-port mode: the backend answers "/" with JSON when it does not serve the web UI, so look for the page itself.
@@ -494,7 +507,7 @@ status_report() {
   frontend_pid="$(listener_pids "${UI_PORT}" | head -n 1)"
 
   FORMAT="${format}" ROOT_DIR="${ROOT_DIR}" LOG_DIR="${LOG_DIR}" VENV_DIR="${VENV_DIR}" PYTHON_WANT="${PYTHON_VERSION}" \
-  BACKEND_PORT="${BACKEND_PORT}" FRONTEND_PORT="${UI_PORT}" BACKEND_PID="${backend_pid}" FRONTEND_PID="${frontend_pid}" SINGLE_PORT="${SINGLE_PORT}" \
+  BACKEND_PORT="${BACKEND_PORT}" FRONTEND_PORT="${UI_PORT}" BACKEND_PID="${backend_pid}" FRONTEND_PID="${frontend_pid}" SINGLE_PORT="${SINGLE_PORT}" LOCAL_TOKEN_FILE="${LOCAL_TOKEN_FILE}" \
   LEGACY_VENV="$([[ -d "${BACKEND_DIR}/.venv" ]] && echo 1 || echo 0)" NO_COLOR="${NO_COLOR:-}" IS_TTY="$([[ -t 1 ]] && echo 1 || echo 0)" \
   "${py}" - <<'PYEOF'
 import json, os, subprocess, sys, urllib.request
@@ -503,9 +516,22 @@ E = os.environ
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # local addresses: no proxies
 
 
+def local_token():
+    """The helper token for this computer (login required); None when there is none."""
+    try:
+        with open(E.get("LOCAL_TOKEN_FILE", ""), encoding="utf-8") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
 def fetch(url, timeout=2.0):
     try:
-        with opener.open(url, timeout=timeout) as r:
+        request = urllib.request.Request(url)
+        token = local_token()
+        if token and url.startswith("http://127.0.0.1:%s/" % E["BACKEND_PORT"]):   # only to our own backend
+            request.add_header("Authorization", "Bearer " + token)
+        with opener.open(request, timeout=timeout) as r:
             return r.status, r.read()
     except Exception as exc:  # noqa: BLE001
         return None, str(exc).encode()
@@ -771,9 +797,9 @@ cmd_doctor_backend() {
   local url="http://127.0.0.1:${BACKEND_PORT}/api/admin/doctor"
   if backend_healthy; then
     if [[ ${json} -eq 1 ]]; then
-      curl -fsS --max-time 60 "${url}"; local rc=$?; echo; return ${rc}
+      api_curl -fsS --max-time 60 "${url}"; local rc=$?; echo; return ${rc}
     fi
-    curl -fsS --max-time 60 "${url}" | "${VENV_PY}" -c 'import json,sys; sys.path.insert(0, sys.argv[1]); from app.services.doctor import format_text; r=json.load(sys.stdin); print(format_text(r)); sys.exit(1 if r["overall"]=="error" else 0)' "${BACKEND_DIR}"
+    api_curl -fsS --max-time 60 "${url}" | "${VENV_PY}" -c 'import json,sys; sys.path.insert(0, sys.argv[1]); from app.services.doctor import format_text; r=json.load(sys.stdin); print(format_text(r)); sys.exit(1 if r["overall"]=="error" else 0)' "${BACKEND_DIR}"
     return $?
   fi
   [[ -x "${VENV_PY}" ]] || { err "No Python environment yet. Run: ./scripts/bublex.sh setup"; return 1; }
@@ -890,6 +916,7 @@ Commands:
   logs    [backend|frontend] [-f]
   open                        Open the web UI in the browser
   doctor  [--json]            Health check: Python/Node, ports, Ollama and models, then the backend checks (exit 1 when a check fails)
+  reset-password [--yes]      Forgot the login password: remove it, end every session, print a new setup code
   update  [--check] [--yes] [--no-restart]
                               Back up SQLite and Milvus, pull the new version, restart.
                               --check only shows the plan (exit 2 when blocked)
@@ -975,6 +1002,11 @@ main() {
       ;;
     open)
       open "http://localhost:${UI_PORT}"
+      ;;
+    reset-password)
+      [[ -x "${VENV_PY}" ]] || { err "No Python environment yet. Run: ./scripts/bublex.sh setup"; exit 1; }
+      ( cd "${BACKEND_DIR}" && "${VENV_PY}" -m app.auth_cli reset-password "$@" )
+      exit $?
       ;;
     doctor)
       cmd_doctor "$@"

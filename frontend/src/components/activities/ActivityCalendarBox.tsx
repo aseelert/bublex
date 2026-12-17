@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarPlus, Copy, Info } from 'lucide-react';
 import { getCalendarInfo } from '../../services/api';
-import { activityIcsUrl, isLocalUrl, toWebcal } from '../../utils/calendar/calendarUrls';
+import { activityIcsUrl, feedUrl, isLocalUrl, toWebcal } from '../../utils/calendar/calendarUrls';
 import type { CalendarInfo } from '../../types';
 
 interface ActivityCalendarBoxProps {
@@ -29,10 +29,14 @@ function ActivityCalendarBox({ activityId, hasDueDate, inCalendar = true, feedOn
 
   if (info && !info.enabled) return null;
 
+  // With a login the subscription address carries the feed token: a calendar app cannot log in
+  const feedLink = info ? feedUrl(info.feed_url, { token: info.feed_token }) : '';
+  const webcalLink = info ? toWebcal(feedUrl(info.webcal_url, { token: info.feed_token })) : '';
+
   const copy = async () => {
     if (!info) return;
     try {
-      await navigator.clipboard.writeText(info.feed_url);
+      await navigator.clipboard.writeText(feedLink);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -66,7 +70,7 @@ function ActivityCalendarBox({ activityId, hasDueDate, inCalendar = true, feedOn
           <p>One subscription shows every open activity with a due date and keeps it up to date.</p>
           {info && (
             <div className="flex items-center gap-1">
-              <code className="flex-1 min-w-0 truncate bg-apple-gray-100 rounded px-1.5 py-1 font-mono select-all">{info.feed_url}</code>
+              <code className="flex-1 min-w-0 truncate bg-apple-gray-100 rounded px-1.5 py-1 font-mono select-all">{feedLink}</code>
               <button type="button" onClick={copy} className="p-1 rounded hover:bg-apple-gray-100" aria-label="Copy feed link" title="Copy feed link">
                 <Copy className="w-3.5 h-3.5" />
               </button>
@@ -77,7 +81,7 @@ function ActivityCalendarBox({ activityId, hasDueDate, inCalendar = true, feedOn
             <li>
               <strong>Apple Calendar / Mail (this Mac):</strong>{' '}
               File → New Calendar Subscription, paste the <code>http://</code> link above.{' '}
-              {info && !local && <a className="text-primary underline" href={toWebcal(info.webcal_url)}>Subscribe</a>}
+              {info && !local && <a className="text-primary underline" href={webcalLink}>Subscribe</a>}
             </li>
             <li>
               <strong>Outlook (desktop):</strong> Add calendar → Subscribe from web, paste the link.

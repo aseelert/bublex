@@ -55,6 +55,14 @@ Then open **Settings → AI & prompts** and click **Test**. It checks the Ollama
 
 ---
 
+## Bublex asks for a login, or a script gets 401 "Login required"
+
+- **I forgot the password.** Use a recovery code on the login page, or run `./scripts/bublex.sh reset-password` on the computer where Bublex runs. All ways are in [Security and login](settings/security.md#if-you-forget-the-password).
+- **It asks for a setup code.** Bublex was opened from another computer and has no password yet. The code is in the Bublex log (`Setup code: ...`) and in `~/.bublex/setup-code.txt`.
+- **A script or `curl` gets `401` with `"code": "login_required"`.** Create a script token in Settings → Security and send it as `Authorization: Bearer <token>`.
+- **It asks although I am on the same computer.** The switch **Require login** is on, or the request goes through a proxy or uses another host name than `localhost`.
+- **"Too many wrong tries".** Wait the time shown; it grows with every wrong try and ends by itself.
+
 ## MCP client gets 401 Unauthorized (or 403 / 415)
 
 **Symptoms:** Claude Code, Claude Desktop, Bob Shell or another client shows Bublex as *failed* or *needs authentication*; `curl http://localhost:8000/mcp` answers `401`.

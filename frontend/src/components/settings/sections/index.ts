@@ -11,6 +11,7 @@ export { RolesSection } from './RolesSection';
 export { ProductHighlightsSection } from './ProductHighlightsSection';
 export { ImagesSection } from './ImagesSection';
 export { BackupSettingsSection } from './BackupSettingsSection';
+export { SecuritySection } from './SecuritySection';
 export { DebugSection } from './DebugSection';
 export { OpportunitiesSection } from './OpportunitiesSection';
 export { ActivitiesSection } from './ActivitiesSection';

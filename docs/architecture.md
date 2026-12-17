@@ -124,7 +124,7 @@ Good to know:
 - It is off unless you set the variable. Without it nothing changes.
 - The API keeps its addresses (`/api`, `/mcp`, `/docs`); only the pages come from the same port.
 - The pages are the **built** copy in `frontend/dist`. In a git checkout that copy can be older than the source code, so build it again after an update. Settings → Admin shows the build the pages come from.
-- Bublex still answers only on this computer (`127.0.0.1`). Reaching it from another computer needs a login, which Bublex does not have yet.
+- Bublex still answers only on this computer (`127.0.0.1`). From another computer it always asks for a login; see [Security and login](settings/security.md).
 - The Mac app still starts Bublex the normal way, with two ports. Single-port mode is for the terminal and for packaged installs.
 - To go back, start without the variable: `./scripts/bublex.sh restart`.
 

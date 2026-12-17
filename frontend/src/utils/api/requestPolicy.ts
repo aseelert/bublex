@@ -8,7 +8,8 @@ const BACKOFF_BASE_MS = 400;
 
 /** Health probes poll on their own schedule: never retry them and never toast about them. */
 // The update progress polls through the restart, when failures are expected (Update now).
-const QUIET_PATHS = ['/admin/version', '/ai-settings/ollama-status', '/index/health', '/admin/update/status'];
+// The login check runs before the app renders: when the backend is down it must fail at once, so the app can show its own state.
+const QUIET_PATHS = ['/admin/version', '/ai-settings/ollama-status', '/index/health', '/admin/update/status', '/auth/status'];
 
 export function isQuietUrl(url: string | undefined): boolean {
   if (!url) return false;

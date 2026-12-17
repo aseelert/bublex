@@ -44,6 +44,7 @@ curl -s http://localhost:8000/openapi.json -o bublex-openapi.json
 ## Good to know
 
 - The API is local. It only answers requests addressed to `localhost`, `127.0.0.1` or `[::1]` (or hosts you list in `BUBLEX_ALLOWED_HOSTS`). Scripts need no token; web pages from other origins are refused.
+- With a login ([Security and login](../settings/security.md)) a script sends a script token as `Authorization: Bearer <token>`; without it the answer is `401` with `"code": "login_required"`. From another computer a login is always required.
 - Writing is real: the API changes your actual data. Try new calls on the demo instance.
 - The MCP endpoint `/mcp` is a separate interface for AI assistants and needs its own token. See [MCP service](mcp-service.md).
 - To be told when something changes instead of asking, use [Webhooks](webhooks.md).

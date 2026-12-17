@@ -77,6 +77,8 @@ choose **Date only** (the busy block), **Date with time** (30 minutes from the t
   iCloud) cannot read it; Settings → Calendar warns about this. Use a calendar app on this computer, or download
   single entries. To subscribe from another computer, open Bublex through its network name and add that name to
   `BUBLEX_ALLOWED_HOSTS`.
+- **With a login** the feed link carries its own token, because a calendar app cannot log in. Renew it in
+  Settings → Security; see [Security and login](../settings/security.md#calendar-subscription).
 - **Apple Calendar says "There was an error subscribing":** do not use the `webcal://` link for `localhost`; macOS
   then tries `https`, which Bublex does not speak. Paste the `http://` link via *File → New Calendar Subscription…*.
 - **Time zone and hours.** Bublex uses the `tz` part of the link (for example `?tz=Europe/Berlin`), else

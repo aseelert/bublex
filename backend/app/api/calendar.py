@@ -195,6 +195,10 @@ def calendar_info(request: Request, db: Session = Depends(get_db)):
     start, end = calendar_ics.day_window()
     base = str(request.base_url).rstrip("/").replace("127.0.0.1", "localhost")
     feed = f"{base}/api/calendar/feed.ics"
+    # With a login a calendar app cannot log in: the address then carries its own token (Settings -> Security renews it).
+    from app.services import auth_service
+
+    login_feed = auth_service.env_mode() != "off" and (auth_service.password_set() or auth_service.required_for(request.client.host if request.client else None, request.headers)[0])
     return {
         "enabled": is_enabled(db, "calendar_ics"),
         "timezone": name,
@@ -202,6 +206,8 @@ def calendar_info(request: Request, db: Session = Depends(get_db)):
         "day_start": start.strftime("%H:%M"),
         "day_end": end.strftime("%H:%M"),
         "feed_url": feed,
+        # Append it as ``token=...`` to the subscription address (the web interface does); None without a login.
+        "feed_token": auth_service.feed_token() if login_feed else None,
         "webcal_url": feed.replace("https://", "webcal://", 1).replace("http://", "webcal://", 1),
         "public_url": calendar_ics.public_url(),
         "feed_limit": FEED_LIMIT,

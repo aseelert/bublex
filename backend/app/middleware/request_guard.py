@@ -19,7 +19,15 @@ preflight), so the backend checks every request itself. Rules, in this order:
 3. **/mcp only**: ``Authorization: Bearer <token>`` (``401`` + ``WWW-Authenticate: Bearer`` + a JSON-RPC
    style error body) unless the feature flag ``mcp_token_required`` is off, then ``POST`` must have
    ``Content-Type: application/json`` (``415``). CORS preflights (``OPTIONS``) are left to the CORS layer.
-4. Every response gets ``X-Content-Type-Options: nosniff`` unless a route already set it.
+4. **Login** (``401`` + ``{"code": "login_required"}``), only when one is required for this request
+   (``services/auth_service.required_for``: the switch in Settings, ``BUBLEX_LOGIN=required``, or a request that
+   does not come from this computer). Then every route needs a browser session (cookie), a script token or
+   the local helper token (``Authorization: Bearer``), except the health check, the few ``/api/auth`` calls the
+   login page needs, the files of the web interface (they are the login page) and the calendar feed, which
+   takes its own ``?token=``. ``/mcp`` keeps its MCP token; with ``mcp_token_required`` switched off it needs a
+   script token instead, so it is never open while a login is required. If the login storage cannot be read
+   the answer is ``503``: fail closed.
+5. Every response gets ``X-Content-Type-Options: nosniff`` unless a route already set it.
 
 The token is never logged. This is a pure ASGI middleware (no body is read here).
 """
@@ -29,7 +37,7 @@ import json
 import logging
 import os
 from typing import Optional, Set
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
@@ -184,9 +192,39 @@ class RequestGuardMiddleware:
                 await self._reject(scope, receive, send, 403, {"detail": "Cross-site request blocked: this Origin is not allowed."})
                 return
 
+        # Login. A CORS preflight carries no credentials and is answered by the CORS layer.
+        login_required = False
+        if method != "OPTIONS":
+            from app import frontend_static
+            from app.services import auth_service
+
+            client = scope.get("client")
+            try:
+                login_required, _why = auth_service.required_for(client[0] if client else None, headers)
+                if login_required and not is_mcp and not auth_service.is_public(path) and not frontend_static.serves(path):
+                    allowed = False
+                    if path == auth_service.FEED_PATH:
+                        presented = parse_qs(scope.get("query_string", b"").decode("latin-1")).get("token", [None])[0]
+                        allowed = await run_in_threadpool(auth_service.check_feed_token, presented)
+                    if not allowed:
+                        allowed = await run_in_threadpool(auth_service.request_authenticated, headers.get("cookie"), headers.get("authorization"))
+                    if not allowed:
+                        await self._reject(scope, receive, send, 401, {"detail": "Login required.", "code": "login_required"}, {"Cache-Control": "no-store"})
+                        return
+            except Exception:  # noqa: BLE001 - the login storage is not readable: fail closed
+                logger.exception("Could not check the login")
+                await self._reject(scope, receive, send, 503, {"detail": "Could not check the login right now. Try again in a few seconds."}, {"Retry-After": "5"})
+                return
+
         if is_mcp and method != "OPTIONS":
             try:
                 state = await run_in_threadpool(_token_state, headers.get("authorization"))
+                if state == "off" and login_required:
+                    # The MCP token is switched off, but a login is required: a script token (or session) instead.
+                    from app.services import auth_service
+
+                    ok = await run_in_threadpool(auth_service.request_authenticated, headers.get("cookie"), headers.get("authorization"))
+                    state = "ok" if ok else "missing"
             except Exception:  # noqa: BLE001 - for example while a database restore swaps the file: fail closed
                 logger.exception("Could not verify the MCP token")
                 body = {"jsonrpc": "2.0", "id": None, "error": {"code": -32000, "message": "Could not verify the MCP token right now. Try again in a few seconds."}}
