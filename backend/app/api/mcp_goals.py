@@ -15,6 +15,12 @@ MCP tools for yearly goals and their achievements (feature flag ``goals``)
 * ``bublex_get_note_goals``        the goals a note counts for
 * ``bublex_check_note_goals``      check a note against this year's goals now
 * ``bublex_export_goals``          Markdown of a year with every goal and achievement
+* ``bublex_get_goal_review``       the year review: the newest run (summary, proposals, questions with three answers
+                                   each, suggested status per goal); ``bublex_start_goal_review`` starts an analysis
+                                   run, ``bublex_delete_goal_review`` removes one
+* ``bublex_goal_review_proposal``  apply, dismiss or revert a proposal (merge entries, add a suggestion, clean texts)
+* ``bublex_goal_review_answer``    answer a question (option 0..2, 0 = recommended, and/or own text), skip or revert it
+* ``bublex_goal_review_status``    set a goal's status from the review, or judge the status again after the answers
 
 Sensitive notes are never matched and their titles never shown.
 """
@@ -25,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from app.features import is_enabled
 from app.models.goal import Goal
-from app.services import goal_matching
+from app.services import goal_matching, goal_review
 from app.services import goals as svc
 
 ENDPOINT_TOOLS: Dict[str, str] = {
@@ -55,6 +61,19 @@ ENDPOINT_TOOLS: Dict[str, str] = {
     "POST /goal-scan": "bublex_scan_goals",
     "GET /goal-scan": "bublex_scan_goals",
     "POST /notes/{note_id}/goals/check": "bublex_check_note_goals",
+    "GET /goal-reviews": "bublex_get_goal_review",
+    "POST /goal-reviews": "bublex_start_goal_review",
+    "GET /goal-reviews/{review_id}": "bublex_get_goal_review",
+    "DELETE /goal-reviews/{review_id}": "bublex_delete_goal_review",
+    "POST /goal-reviews/{review_id}/proposals/{proposal_id}/apply": "bublex_goal_review_proposal",
+    "POST /goal-reviews/{review_id}/proposals/{proposal_id}/dismiss": "bublex_goal_review_proposal",
+    "POST /goal-reviews/{review_id}/proposals/{proposal_id}/revert": "bublex_goal_review_proposal",
+    "POST /goal-reviews/{review_id}/questions/{question_id}/answer": "bublex_goal_review_answer",
+    "POST /goal-reviews/{review_id}/questions/{question_id}/skip": "bublex_goal_review_answer",
+    "POST /goal-reviews/{review_id}/questions/{question_id}/revert": "bublex_goal_review_answer",
+    "POST /goal-reviews/{review_id}/statuses/{goal_id}": "bublex_goal_review_status",
+    "POST /goal-reviews/{review_id}/statuses/{goal_id}/revert": "bublex_goal_review_status",
+    "POST /goal-reviews/{review_id}/rejudge": "bublex_goal_review_status",
 }
 
 
@@ -200,10 +219,76 @@ def _export(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"year": year, "markdown": svc.export_markdown(db, year, include_archived=bool(args.get("include_archived")))}
 
 
+def _review_guard(db: Session) -> None:
+    if not is_enabled(db, "goal_review"):
+        raise ValueError("The year review is switched off (Settings → Admin → Features → Goals: year review).")
+
+
+def _review_id(db: Session, args: Dict[str, Any]) -> int:
+    if args.get("review_id"):
+        return int(args["review_id"])
+    run = goal_review.latest_run(db, int(args.get("year") or __import__("datetime").date.today().year))
+    if run is None:
+        raise ValueError("There is no review for this year yet; start one with bublex_goal_review (start=true).")
+    return run.id
+
+
+def _review(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    _review_guard(db)
+    year = int(args.get("year") or __import__("datetime").date.today().year)
+    if args.get("review_id"):
+        return {"review": goal_review.run_dict(db, goal_review.get_run(db, int(args["review_id"])))}
+    latest = goal_review.latest_run(db, year)
+    return {"review": goal_review.run_dict(db, latest) if latest is not None else None,
+            "reviews": [goal_review.run_dict(db, r, full=False) for r in goal_review.list_runs(db, year)]}
+
+
+def _review_start(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    _review_guard(db)
+    year = int(args.get("year") or __import__("datetime").date.today().year)
+    return {"review": goal_review.run_dict(db, goal_review.start(db, year, scan=bool(args.get("scan"))), full=False)}
+
+
+def _review_delete(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    _review_guard(db)
+    return goal_review.delete_run(db, int(args["review_id"]))
+
+
+def _review_proposal(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    _review_guard(db)
+    run_id, pid, action = _review_id(db, args), str(args["proposal_id"]), args.get("action") or "apply"
+    if action == "apply":
+        return {"review": goal_review.apply_proposal(db, run_id, pid, title=args.get("title"), description=args.get("description"))}
+    if action == "dismiss":
+        return {"review": goal_review.dismiss_proposal(db, run_id, pid)}
+    return {"review": goal_review.revert_proposal(db, run_id, pid)}
+
+
+def _review_answer(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    _review_guard(db)
+    run_id, qid, action = _review_id(db, args), str(args["question_id"]), args.get("action") or "answer"
+    if action == "skip":
+        return {"review": goal_review.skip_question(db, run_id, qid)}
+    if action == "revert":
+        return {"review": goal_review.revert_question(db, run_id, qid)}
+    return {"review": goal_review.answer_question(db, run_id, qid, option=args.get("option"), text=args.get("text"))}
+
+
+def _review_status(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    _review_guard(db)
+    run_id = _review_id(db, args)
+    if args.get("revert"):
+        return {"review": goal_review.revert_status(db, run_id, int(args["goal_id"]))}
+    if args.get("status"):
+        return {"review": goal_review.set_status(db, run_id, int(args["goal_id"]), args["status"])}
+    return {"review": goal_review.rejudge(db, run_id, int(args["goal_id"]) if args.get("goal_id") else None)}
+
+
 _YEAR = {"type": "integer", "minimum": 2000, "maximum": 2100, "description": "e.g. 2026"}
 _STATUS = {"type": "string", "enum": list(svc.GOAL_STATUSES), "description": "active = in progress, matched against notes"}
 _GROUP_ID = {"type": "integer", "minimum": 1, "description": "A group of the goal's year (see group_id in bublex_list_goals)"}
 _GROUP = {"type": "string", "description": "Group name of the goal's year, created if missing (e.g. Skills)"}
+_REVIEW_ID = {"type": "integer", "minimum": 1, "description": "Default: newest run of year"}
 
 GOAL_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_list_goals", "description": "Yearly goals (one year or all) with achievement and suggestion counts.",
@@ -244,6 +329,21 @@ GOAL_TOOLS: List[Dict[str, Any]] = [
                              "activity_id": {"type": "integer", "minimum": 1}}, ["goal_id"])},
     {"name": "bublex_export_goals", "description": "Markdown of a year: every goal with its achievements.",
      "inputSchema": _schema({"year": _YEAR, "include_archived": {"type": "boolean", "default": False}}, ["year"])},
+    {"name": "bublex_get_goal_review", "description": "Year review of the goals: newest run of year (or review_id) with summary, proposals (merge, add, clean), questions (three answers, the first is recommended) and suggested status per goal. Put each question to the user; never answer for them.",
+     "inputSchema": _schema({"year": _YEAR, "review_id": _REVIEW_ID})},
+    {"name": "bublex_start_goal_review", "description": "Start the analysis of the year review in the background; scan=true reads every note and completed activity first (slow). Poll bublex_get_goal_review until status is ready.",
+     "inputSchema": _schema({"year": _YEAR, "scan": {"type": "boolean", "default": False}})},
+    {"name": "bublex_delete_goal_review", "description": "Delete a run of the year review (its changes to entries stay).",
+     "inputSchema": _schema({"review_id": {"type": "integer", "minimum": 1}}, ["review_id"])},
+    {"name": "bublex_goal_review_proposal", "description": "Apply (default), dismiss or revert a proposal of the year review. A merge writes one entry, archives the others and keeps their notes linked; title/description replace the proposed text.",
+     "inputSchema": _schema({"proposal_id": {"type": "string"}, "action": {"type": "string", "enum": ["apply", "dismiss", "revert"]},
+                             "title": {"type": "string"}, "description": {"type": "string"}, "review_id": _REVIEW_ID, "year": _YEAR}, ["proposal_id"])},
+    {"name": "bublex_goal_review_answer", "description": "Answer a year-review question with the user's choice: option 0..2 (0 = recommended) and/or text (own words); it may rewrite the entry. action skip or revert.",
+     "inputSchema": _schema({"question_id": {"type": "string"}, "option": {"type": "integer", "minimum": 0, "maximum": 2},
+                             "text": {"type": "string"}, "action": {"type": "string", "enum": ["answer", "skip", "revert"]},
+                             "review_id": _REVIEW_ID, "year": _YEAR}, ["question_id"])},
+    {"name": "bublex_goal_review_status", "description": "Year review: set a goal's status (status), take that back (revert), or with neither judge the status again (goal_id or all undecided).",
+     "inputSchema": _schema({"goal_id": {"type": "integer", "minimum": 1}, "status": _STATUS, "revert": {"type": "boolean"}, "review_id": _REVIEW_ID, "year": _YEAR})},
 ]
 
 GOAL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = {
@@ -262,4 +362,10 @@ GOAL_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Dict[str, Any]]] = 
     "bublex_draft_goal_achievement": _wrap(_draft),
     "bublex_update_goal_settings": _wrap(_settings),
     "bublex_export_goals": _wrap(_export),
+    "bublex_get_goal_review": _wrap(_review),
+    "bublex_start_goal_review": _wrap(_review_start),
+    "bublex_delete_goal_review": _wrap(_review_delete),
+    "bublex_goal_review_proposal": _wrap(_review_proposal),
+    "bublex_goal_review_answer": _wrap(_review_answer),
+    "bublex_goal_review_status": _wrap(_review_status),
 }

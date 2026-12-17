@@ -272,6 +272,21 @@ FEATURES: List[Feature] = [
         issue="goals",
     ),
     Feature(
+        key="goal_match_on_save",
+        label="Goals: check every note when it is saved",
+        description="Check a note right after it is saved (and an activity when it is completed) against the goals of its year. Off by default: with a local model and many goals this keeps the AI busy all day. The year review on the Goals page looks through everything in one run instead. Needs \"Goals from notes\".",
+        default=False,
+        issue="goal-review",
+    ),
+    Feature(
+        key="goal_review",
+        label="Goals: year review",
+        description="The guided year review on the Goals page: one analysis run (it can take a while, for example over lunch), then proposals that merge entries, critical questions with three answers each, and a suggested status per goal. Everything it changes can be taken back. Needs \"Goals\".",
+        default=True,
+        requires_db=True,
+        issue="goal-review",
+    ),
+    Feature(
         key="webhooks",
         label="Outgoing webhooks",
         description="Call a URL when a note is created, an activity is completed or the stage of an opportunity changes (Settings → Webhooks). The call carries ids and titles only, never note text, and is signed with a secret (HMAC-SHA256). Local addresses are normal; a webhook to an address on the internet is marked and sends event data off this computer. While off, nothing is sent; the saved webhooks are kept.",

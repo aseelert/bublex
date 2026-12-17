@@ -29,6 +29,9 @@ def _build() -> Dict[str, Tuple[str, ...]]:
         out[name] = ("goals",)
     for name in ("bublex_check_note_goals", "bublex_scan_goals", "bublex_draft_goal_achievement"):
         out[name] = ("goals", "goal_matching")
+    for name in ("bublex_get_goal_review", "bublex_start_goal_review", "bublex_delete_goal_review", "bublex_goal_review_proposal",
+                 "bublex_goal_review_answer", "bublex_goal_review_status"):
+        out[name] = ("goals", "goal_review")
     for name in _names(LINKEDIN_TOOLS):
         out[name] = ("linkedin_outreach",)
     for name in _names(WEBHOOK_TOOLS):
@@ -91,6 +94,7 @@ FLAGS_WITHOUT_TOOLS = {
     "ai_external_features": "chooses the AI provider, no tool",
     "page_tabs": "a browser layout option",
     "goal_auto_add": "changes whether a match is added or suggested, not which tools exist",
+    "goal_match_on_save": "changes when a note is checked (on save or only in the year check and review), not which tools exist",
 }
 
 

@@ -53,6 +53,7 @@ FEATURES: Dict[str, Dict[str, str]] = {
     "meeting_summary": {"label": "Meeting minutes", "description": "Minutes (summary, decisions, next steps) written from a recorded and transcribed meeting."},
     "prompt_critique": {"label": "Prompt critique", "description": "Reviews a prompt in the prompt editor."},
     "goal_match": {"label": "Goals", "description": "Checks notes and completed activities against your yearly goals and writes the achievement title and summary for the review."},
+    "goal_review": {"label": "Goals: year review", "description": "Merges the entries of a goal into a few dense ones, asks the critical questions a manager would ask, rewrites an entry from your answer and suggests each goal's status."},
     "document_summary": {"label": "Attachment summary", "description": "Summarizes attached documents and transcripts for the AI Summary of a note."},
     "chat_understanding": {"label": "Notes chat: understanding the question", "description": "Finds which account, person and period a chat question is about, and whether it asks about people."},
 }
