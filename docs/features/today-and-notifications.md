@@ -25,7 +25,7 @@ The **Today** page answers one question: *what needs me now?* It collects late a
 | --- | --- | --- |
 | **Overdue** | Open or in-progress activities past their due date | Always |
 | **Due this week** | Open activities due soon | Due within **7 days** |
-| **Quiet accounts** | Accounts where nothing happened for a while | No activity for more than **30 days** |
+| **Quiet accounts** (the hint reads *No activity for a while*) | Accounts where nothing happened for a while | No activity for more than **30 days** |
 | **Stale opportunities** | Open opportunities nobody checked | Not checked for more than **14 days**, or never |
 | **Needs attention** | Notes whose search indexing failed, or notes waiting while nothing is being indexed | Always |
 | **For your information** | For example "N completed activities were archived automatically today" | Always |
@@ -42,6 +42,9 @@ The bell shows only errors and warnings: overdue, due today, stale and index pro
 The number on the **Today** icon counts these errors and warnings, not your open activities (hover it for the wording). The Activities icon counts open activities; the two numbers are different on purpose.
 
 The **Today** card on the Home board shows only the counts and an **Open** link.
+
+![The clock menu: 1 day, 1 week, 1 month, Until I undo or a date](../assets/screenshots/today-snooze.png)
+*The snooze menu on a line of Today.*
 
 ![Today in dark mode](../assets/screenshots/today-dark.png)
 *Today in dark mode.*

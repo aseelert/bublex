@@ -31,7 +31,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 
 | You want to… | Where in Bublex | Docs |
 |---|---|---|
-| See what needs you today and capture something quickly | **Home**: today's counts, quick capture (note, voice, e-mail, invitation, Teams transcript), accounts as bubbles | [Home and workspace](docs/features/workspace-layouts.md) |
+| See what needs you today and capture something quickly | **Home**: a dashboard you arrange yourself (16 card types, each as list, tiles, donut, gauge, funnel or chart), quick capture (note, voice, e-mail, invitation, Teams transcript), accounts as a bubble cloud with a hover summary | [Home and workspace](docs/features/workspace-layouts.md) |
 | Write down a meeting and find it again | **Notes**: pick an account, write a note with type, tags, people and files | [Writing notes](docs/features/notes-editor.md) |
 | Keep follow-up notes together | **Related notes**: stacks, a lineage graph with deadlines, merge several notes into one | [Related notes](docs/features/note-lineage.md) |
 | See everything about one account | **Account page**: team, contacts, activities, opportunities, links, files, brief | [Account page](docs/features/account-page.md) |
@@ -43,7 +43,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Find something you wrote | **Search**: by keyword or by meaning, filtered by account and tag | [Search](docs/features/search.md) |
 | Ask the assistant to look something up or prepare a note | **My AI Bubbler**: confirm every change before it is saved | [My AI Bubbler](docs/features/agent-chat.md) |
 | Prepare a status for your manager | **Manager report** and **Week in review** | [Manager report](docs/features/manager-report.md) |
-| Keep your yearly goals documented | **Goals**: notes you save are matched to your goals, achievements collect themselves | [Goals](docs/features/goals.md) |
+| Keep your yearly goals documented | **Goals**: notes and completed activities are matched to your yearly goals; you review each match, then export the year | [Goals](docs/features/goals.md) |
 | See trends and which account needs care | **Statistics**, **Products heatmap**, **Account health** | [Account health](docs/features/account-health.md) |
 | Keep something private on screen | **Sensitive notes**, personal accounts, mask account names | [Privacy on screen](docs/features/sensitive-notes.md) |
 | Hand over an account | **Export and import** one account as a file, optionally encrypted | [Account export and import](docs/features/account-export-import.md) |

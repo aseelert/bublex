@@ -55,12 +55,12 @@ Open an account you have not opened for three days or more, and a small card on 
 
 ### The account panel next to a note
 
-Five round buttons next to the account name in the notes list open one part of the account in the right-hand column, without leaving the note:
+Above the notes list, under the account name, one strip of labelled tabs shows the parts of the account with their counts: **People**, **Opps**, **Activities**, **Pictures** and **Links**. A tab opens that part in the right-hand column, without leaving the note. The line under the name shows the region and the number of notes. The row below holds the sort order, **Select**, **Chat** and **+ New** as labelled buttons; in a very narrow column the less used ones move into the **…** menu.
 
-| Button | Shows |
+| Tab | Shows |
 | --- | --- |
 | **People** | Team and customer contacts with roles |
-| **Opportunities** | Salesforce opportunities with stage, amount and *Mark checked today* |
+| **Opps** | Salesforce opportunities with stage, amount and *Mark checked today* |
 | **Activities** | The account's activities, open first, with the activity editor |
 | **Pictures** | The account's pictures and files, with preview, download and upload |
 | **Links** | Every other link (Box, SharePoint, Mural …) |
