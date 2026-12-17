@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.4.0** (2026-12-17, the commit tagged `v2.4.0`).
 
+### Fixed
+
+- **Mac app: building from source works again.** `./macos-menu-app/quick-build.sh --install` failed with *cannot find 'NotificationLogic' in scope*: two source files shared one id in the Xcode project since 8.12.2026, so one of them was not compiled. The ready-made app in `macos-menu-app/prebuilt/` is still the build of 7.12.2026, without the desktop notifications and the capture hotkey. No change to the server, the API or the database.
+
 ## [2.4.0] - 2026-12-17 (the commit tagged v2.4.0)
 
 ### Release summary
