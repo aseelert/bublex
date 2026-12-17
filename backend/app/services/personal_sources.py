@@ -4,9 +4,11 @@ Personal sources: read-only readers for files a user keeps next to Bublex
 
 Three local sources, all optional, all read-only (nothing is ever written back):
 
-* **Markdown wiki** — an LLM-maintained wiki folder (``accounts/``, ``people/``, ``analyses/``
-  with wiki links ``[[page-slug]]``). Optional ``plays.json`` (hand-picked groups of people
-  with a reason) and an org chart YAML (``name`` / ``unit`` / ``title`` per person).
+* **Markdown wiki** — any folder of markdown pages, whatever wrote it: an Obsidian vault, a MkDocs ``docs``
+  folder, a wiki kept by a language model or plain files. Links are read in every common form
+  (``[[page]]``, ``[[folder/page]]``, ``[[page#part|label]]``, ``[label](folder/page.md)``), and two files
+  with the same name in different folders are both read. Optional ``plays.json`` (hand-picked groups of
+  people with a reason) and an org chart YAML (``name`` / ``unit`` / ``title`` per person).
 * **PreSales Loop** — the PreSales Loop folder: ``data/ledger.json`` (activity entries,
   to-dos, planned items) and ``wiki/pages/{goals,signals,lessons,analyses}``.
 * **Bob Shell** — Bob's local task database (``~/.bob/db/bob.db``, table ``tasks``), opened read-only.
@@ -18,14 +20,29 @@ customer data live in this module: everything comes from the user's own configur
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import sqlite3
 import unicodedata
 from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from urllib.parse import unquote
 
+# the PreSales Loop's review pages: [[page]] and [[page|label]] become their label or name
 LINK = re.compile(r"\[\[([^\]|#]+)(?:[|#]([^\]]*))?\]\]")
+# [[page]], [[folder/page]], [[page#part]], [[page|label]], [[page#part|label]] and the embed form ![[page]]
+WIKILINK = re.compile(r"(!?)\[\[([^\]|#\n]*)(?:#([^\]|\n]*))?(?:\|([^\]\n]*))?\]\]")
+# [label](target) and the picture form ![alt](target); the target may be written <like this> and carry a "title"
+MDLINK = re.compile(r"(!?)\[([^\]\n]*)\]\(\s*(<[^>\n]+>|[^)\s]+)(?:\s+\"[^\"\n]*\")?\s*\)")
+# code: a fenced block or `inline code`; what looks like a link in there is an example, not a link
+CODE = re.compile(r"^(```|~~~).*?^\1[^\n]*$|`[^`\n]+`", re.S | re.M)
+# what a link to a file that is no page ends with (pictures, documents, Obsidian's own files)
+FILE_ENDINGS = re.compile(r"\.(png|jpe?g|gif|svg|webp|bmp|pdf|base|canvas|xlsx?|pptx?|docx?|csv|json|ya?ml|txt|html?|mp[34]|mov|wav|zip)$", re.I)
+# pages that list or log the others; they are shown in the reader but are no knowledge of their own
+META_PAGES = {"index", "log", "home", "readme", "welcome"}
+# the properties (frontmatter keys) Bublex reads; everything else is left alone
+USED_PROPERTIES = {"type", "account", "title"}
 HEADING_PREFIX = re.compile(r"^(Account|Person|Theme|Session|Source|Org unit|Org|Series|Analysis|Initiative|Deck|Topic)\s*:\s*", re.I)
 
 
@@ -53,7 +70,9 @@ MAX_PAGE_BYTES = 1_000_000
 
 # ── markdown wiki ────────────────────────────────────────────────────────────
 class Wiki:
-    """A folder of markdown pages with [[wiki links]]. Pages are found by slug anywhere below the folder."""
+    """A folder of markdown pages that link to each other. A page is known by its file name ("Kafka"); when two
+    files share a name, the one nearest to the top of the folder keeps it and the others are known by their path
+    below the folder ("topics/Kafka"), so both are read."""
 
     def __init__(self, folder: Path, plays_file: Optional[Path] = None, org_file: Optional[Path] = None,
                  extra_folders: Optional[List[Path]] = None, default_plays: bool = False):
@@ -68,17 +87,32 @@ class Wiki:
         self._pages: Dict[str, Path] = {}
         self._extra: set = set()
         self._origin: Dict[str, int] = {}  # 0 = main folder, n = the n-th extra folder
+        self._rel: Dict[str, str] = {}  # page -> its path below its folder, without ".md", with "/"
+        self._at: Dict[Tuple[int, str], str] = {}  # (folder number, that path in lower case) -> page
+        self._tails: Dict[str, List[str]] = {}  # the end of a path in lower case ("topics/kafka", "kafka") -> pages
+        self.unread: List[str] = []  # files left out: an extra folder has a page of the same name and path
         for i, f in enumerate([folder] + list(extra_folders or [])):
             if f and f.is_dir():
-                for p in sorted(f.rglob("*.md")):
-                    if any(part.startswith(".") for part in p.relative_to(f).parts):
-                        continue  # hidden folders such as Obsidian's .trash or .obsidian, and .git
-                    if p.stem not in self._pages:
-                        self._pages[p.stem] = p
-                        self._origin[p.stem] = i
-                        if i:
-                            self._extra.add(p.stem)
+                # hidden folders such as Obsidian's .trash or .obsidian, and .git, are left out
+                files = [p for p in f.rglob("*.md") if not any(part.startswith(".") for part in p.relative_to(f).parts)]
+                for p in sorted(files, key=lambda p: (len(p.relative_to(f).parts), str(p))):
+                    rel = p.relative_to(f).with_suffix("").as_posix()
+                    slug = p.stem if p.stem not in self._pages else rel
+                    if slug in self._pages:
+                        self.unread.append(str(p))
+                        continue
+                    self._pages[slug] = p
+                    self._origin[slug] = i
+                    self._rel[slug] = rel
+                    self._at[(i, rel.lower())] = slug
+                    parts = rel.lower().split("/")
+                    for k in range(len(parts)):
+                        self._tails.setdefault("/".join(parts[k:]), []).append(slug)
+                    if i:
+                        self._extra.add(slug)
         self._texts: Dict[str, str] = {}
+        self._titles: Dict[str, str] = {}
+        self._resolved: Dict[Tuple[str, str, int, bool], Optional[str]] = {}
         self._linked_from: Optional[Dict[str, set]] = None
 
     @property
@@ -110,14 +144,116 @@ class Wiki:
         return slug in self._extra
 
     def title(self, slug: str) -> str:
-        for line in self.text(slug).splitlines():
-            if line.startswith("# "):
-                return HEADING_PREFIX.sub("", line[2:]).strip()
-        return slug
+        """The first "# " heading, else the property ``title:``, else the file name."""
+        if slug not in self._titles:
+            head = next((line for line in strip_frontmatter(self.text(slug)).splitlines() if line.startswith("# ")), None)
+            page = self._pages.get(slug)
+            self._titles[slug] = (HEADING_PREFIX.sub("", head[2:]).strip() if head else "") or (
+                self.frontmatter(slug).get("title") if page else "") or (page.stem if page else slug)
+        return self._titles[slug]
 
-    def plain(self, text: str) -> str:
-        """Markdown with wiki links replaced by the linked page's title (or the link label)."""
-        return LINK.sub(lambda m: m.group(2) or self.title(m.group(1)), strip_frontmatter(text)).strip()
+    def path(self, slug: str) -> str:
+        """The page's path below its wiki folder, with "/" and without ".md" ("topics/Kafka")."""
+        return self._rel.get(slug, slug)
+
+    # ── links ────────────────────────────────────────────────────────────────
+    def resolve(self, target: str, source: Optional[str] = None, relative: bool = False) -> Optional[str]:
+        """The page a link names, the way common tools read it: the page name ("Kafka"), a path from the wiki
+        folder ("topics/Kafka") or the end of one, with or without ".md", in upper or lower case. A path that
+        starts with "./" or "../", and every markdown link (``relative``), is first read from the folder of the page
+        the link is on. A path link never falls back to the bare name: the folder has to fit too. None when no
+        page fits."""
+        t = (target or "").strip().replace("\\", "/")
+        if t.lower().endswith(".md"):
+            t = t[:-3]
+        if not t:
+            return source if source in self._pages else None  # [[#part]]: a part of the same page
+        folder = posixpath.dirname(self._rel.get(source, "")) if source else ""
+        key = (t, folder, self._origin.get(source, 0) if source else 0, relative)
+        if key not in self._resolved:
+            self._resolved[key] = self._resolve(t, folder, key[2], relative)
+        return self._resolved[key]
+
+    def _resolve(self, t: str, folder: str, origin: int, relative: bool) -> Optional[str]:
+        if (relative or t.startswith(".")) and not t.startswith("/"):
+            here = posixpath.normpath(posixpath.join(folder, t))
+            hit = None if here.startswith("..") else self._at.get((origin, here.lower()))
+            if hit:
+                return hit
+        t = posixpath.normpath(t.lstrip("/")) if t.startswith((".", "/")) else t
+        if t.startswith(".."):
+            return None
+        if not relative and t in self._pages:
+            return t
+        parts = t.lower().split("/")
+        for k in range(max(1, len(parts) - 1)):  # folders in front may be dropped, "folder/name" has to stay
+            hits = self._tails.get("/".join(parts[k:]))
+            if hits:  # several pages of that name: the one next to the linking page, else in the same wiki folder
+                return next((h for h in hits if self._origin[h] == origin and posixpath.dirname(self._rel[h]) == folder), None) \
+                    or next((h for h in hits if self._origin[h] == origin), hits[0])
+        return None
+
+    def links(self, text: str, source: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Every link to a page or a file in a text, in reading order: ``target`` as written, ``slug`` (the page, or
+        None), ``part`` (the heading or block after "#"), ``label``, ``embed`` ("!" in front), ``kind`` ("page", or
+        "file" for pictures, documents and other files that are no page) and where it stands (``start``, ``end``).
+        Web addresses, mail links, links inside the page and anything inside code are no page links and are left out."""
+        out = []
+        code = [m.span() for m in CODE.finditer(text or "")]
+
+        def in_code(m: "re.Match[str]") -> bool:
+            return any(a <= m.start() < b for a, b in code)
+
+        for m in WIKILINK.finditer(text or ""):
+            if in_code(m):
+                continue
+            # inside a table the "|" before the label is written "\\|": the backslash is not part of the name
+            target, part = m.group(2).strip().rstrip("\\").strip(), (m.group(3) or "").strip().rstrip("\\").strip()
+            slug = self.resolve(target, source)
+            out.append({"target": target, "slug": slug, "part": part, "label": (m.group(4) or "").strip(),
+                        "embed": bool(m.group(1)), "kind": "file" if not slug and FILE_ENDINGS.search(target) else "page",
+                        "start": m.start(), "end": m.end(), "wiki": True})
+        for m in MDLINK.finditer(text or ""):
+            raw = m.group(3).strip().strip("<>")
+            if in_code(m) or not raw or raw.startswith(("#", "//")) or re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*:", raw):
+                continue
+            target, _, part = raw.partition("#")
+            target = unquote(target)
+            is_page = target.lower().endswith(".md")
+            out.append({"target": target, "slug": self.resolve(target, source, relative=True) if is_page else None, "part": unquote(part),
+                        "label": m.group(2).strip(), "embed": bool(m.group(1)), "kind": "page" if is_page else "file",
+                        "start": m.start(), "end": m.end(), "wiki": False})
+        return sorted(out, key=lambda x: x["start"])
+
+    def targets(self, text: str, source: Optional[str] = None) -> List[str]:
+        """The pages a text links to, in reading order (links to pages that do not exist are left out)."""
+        return [x["slug"] for x in self.links(text, source) if x["slug"]]
+
+    def _shown(self, link: Dict[str, Any]) -> str:
+        """What a link reads as: its label, else the page's title (and the part it points to), else its name."""
+        if link["label"]:
+            return link["label"]
+        if not link["target"]:
+            return link["part"]  # [[#part]]: a part of the same page
+        name = self.title(link["slug"]) if link["slug"] else posixpath.basename(link["target"])
+        return f"{name} › {link['part']}" if link["part"] and link["slug"] else name
+
+    def _rewrite(self, text: str, source: Optional[str], page: Callable[[Dict[str, Any]], str]) -> str:
+        """The text without frontmatter, every page link replaced by ``page(link)`` and every link to a local file
+        that cannot be opened here by its name. Web links and pictures from the web stay as they are."""
+        head = re.match(r"^---\n.*?\n---\n", text or "", re.S)
+        body, out, pos = (text or "")[head.end():] if head else (text or ""), [], 0
+        for link in self.links(body, source):
+            if link["start"] < pos:
+                continue  # a link inside the label of another one
+            out.append(body[pos:link["start"]])
+            out.append(page(link) if link["kind"] == "page" else self._shown(link) if link["wiki"] or link["embed"] else link["label"] or link["target"])
+            pos = link["end"]
+        return "".join(out + [body[pos:]]).strip()
+
+    def plain(self, text: str, source: Optional[str] = None) -> str:
+        """Markdown with page links replaced by the linked page's title (or the link label)."""
+        return self._rewrite(text, source, self._shown)
 
     def slugs(self, prefix: str) -> List[str]:
         return sorted(s for s in self._pages if s.startswith(prefix))
@@ -158,12 +294,13 @@ class Wiki:
         account page it links to."""
         named = self.frontmatter(slug).get("account", "").strip("[]")
         if named:
-            if self.page(named) and self.is_account(named):
-                return named
+            page = self.resolve(named.split("|")[0], slug)
+            if page and self.is_account(page):
+                return page
             hit = next((a for a in self.account_slugs() if self.title(a).lower() == named.lower()), None)
             if hit:
                 return hit
-        return next((t.strip() for t, _ in LINK.findall(self.text(slug)) if self.page(t.strip()) and self.is_account(t.strip())), None)
+        return next((t for t in self.targets(self.text(slug), slug) if self.is_account(t)), None)
 
     ORG_TYPES = {"org", "org-unit", "unit", "organisation", "organization", "department", "abteilung"}
 
@@ -207,9 +344,18 @@ class Wiki:
             return in_folder
         if org_account and self.page_type(slug).lower() in self.ORG_TYPES:
             return org_account
-        links = [t.strip() for t, _ in LINK.findall(self.text(slug)) if self.page(t.strip())]
+        links = self.targets(self.text(slug), slug)
         owners = {t for t in links if self.is_account(t)} | {a for a in (self.person_account(t) for t in links if self.is_person(t)) if a}
         return next(iter(owners)) if len(owners) == 1 else None
+
+    def knowledge_folder(self, slug: str) -> bool:
+        """Is the page in a wiki folder that holds knowledge only: a folder (the main one or an extra one) with no
+        account page and no person page? Such a folder is about products and methods, not about customers, so all
+        of its pages may be used for every account. In a folder with account pages only topic pages are."""
+        if getattr(self, "_knowledge", None) is None:
+            customers = {self._origin[s] for s in self._pages if self.is_account(s) or self.is_person(s)}
+            self._knowledge = {i for i in set(self._origin.values()) if i not in customers}
+        return slug in self._pages and self._origin[slug] in self._knowledge
 
     def people_of(self, account_slug: str) -> List[Dict[str, Any]]:
         out = []
@@ -225,8 +371,8 @@ class Wiki:
             return []
         items = []
         for num, item in re.findall(r"^(\d+)\.\s+(.+)$", self.text(page), re.M):
-            links = [s for s, _ in LINK.findall(item)]
-            text = self.plain(item)
+            links = self.targets(item, page)
+            text = self.plain(item, page)
             items.append({"number": int(num), "text": text, "title": re.split(r"(?<=[.!?])\s", text, 1)[0][:140], "links": links})
         return items
 
@@ -260,21 +406,19 @@ class Wiki:
     def pages(self) -> List[Dict[str, str]]:
         return [{"slug": s, "title": self.title(s), "type": self.page_type(s)} for s in sorted(self._pages)]
 
-    def linked(self, text: str, href: Callable[[str], str]) -> str:
-        """Markdown with wiki links turned into markdown links (missing pages stay plain text)."""
-        def sub(m: "re.Match[str]") -> str:
-            slug, label = m.group(1).strip(), m.group(2)
-            if slug not in self._pages:
-                return label or slug
-            return f"[{label or self.title(slug)}]({href(slug)})"
-        return LINK.sub(sub, strip_frontmatter(text)).strip()
+    def linked(self, text: str, href: Callable[[str], str], source: Optional[str] = None) -> str:
+        """Markdown with page links turned into markdown links to ``href(page)`` (missing pages stay plain text)."""
+        def page(link: Dict[str, Any]) -> str:
+            shown = self._shown(link)
+            return f"[{shown.replace('[', '(').replace(']', ')')}]({href(link['slug'])})" if link["slug"] else shown
+        return self._rewrite(text, source, page)
 
     def backlinks(self, slug: str) -> List[Dict[str, str]]:
         if self._linked_from is None:  # built once per Wiki: every page's links, inverted
             self._linked_from = {}
             for other in self._pages:
-                for target, _ in LINK.findall(self.text(other)):
-                    self._linked_from.setdefault(target.strip(), set()).add(other)
+                for target in self.targets(self.text(other), other):
+                    self._linked_from.setdefault(target, set()).add(other)
         return [{"slug": o, "title": self.title(o), "type": self.page_type(o)}
                 for o in sorted(self._linked_from.get(slug, set()) - {slug})]
 
@@ -289,6 +433,60 @@ class Wiki:
             if all(w in title or w in body for w in words):
                 hits.append((0 if all(w in title for w in words) else 1, s))
         return [{"slug": s, "title": self.title(s), "type": self.page_type(s)} for _, s in sorted(hits)[:limit]]
+
+    def check(self, extra_accounts: Optional[List[Optional[str]]] = None, org_account: Optional[str] = None,
+              examples: int = 8) -> Dict[str, Any]:
+        """What Bublex reads in the wiki folders, for the folder check in the settings: how many pages and of which
+        type, which belong to one account and which to all, how many links lead to a page, which do not, the files
+        that share a name and the properties the pages carry. Reads only; nothing is written or synced."""
+        slugs = sorted(self._pages)
+        types: Counter = Counter(self.page_type(s) for s in slugs)
+        owned = sum(1 for s in slugs if self.page_owner(s, extra_accounts, org_account))
+        meta = [s for s in slugs if posixpath.basename(self._rel[s]).lower() in META_PAGES or self.page_type(s).lower() == "source"]
+        total = found = files = 0
+        missing: Counter = Counter()
+        first: Dict[str, str] = {}
+        props: Counter = Counter()
+        no_type = 0
+        for s in slugs:
+            text = self.text(s)
+            head = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+            keys = set(re.findall(r"^([A-Za-z_][\w\-]*):", head.group(1), re.M)) if head else set()
+            props.update(k.lower() for k in keys)
+            no_type += "type" not in {k.lower() for k in keys}
+            for link in self.links(text[head.end():] if head else text, s):
+                if link["kind"] == "file":
+                    files += 1
+                    continue
+                if not link["target"]:
+                    continue  # a part of the same page
+                total += 1
+                if link["slug"]:
+                    found += 1
+                else:
+                    missing[link["target"]] += 1
+                    first.setdefault(link["target"], s)
+        shared = {name: pages for name, pages in self._tails.items() if "/" not in name and len(pages) > 1}
+        per_folder = Counter(self._origin[s] for s in slugs)
+        return {
+            "found": self.ok, "pages": len(slugs),
+            # a folder without account and person pages is a knowledge folder: all its pages are for every account
+            "folders": [{"name": self._roots[i].name, "pages": n, "extra": bool(i),
+                         "kind": "knowledge" if self.knowledge_folder(next(s for s in slugs if self._origin[s] == i)) else "accounts"}
+                        for i, n in sorted(per_folder.items())],
+            "types": [{"type": t, "pages": n} for t, n in sorted(types.items(), key=lambda x: (-x[1], x[0]))],
+            "account_pages": len(self.account_slugs()), "people_pages": len(self.person_slugs()),
+            "for_one_account": owned, "for_every_account": len(slugs) - owned, "meta_pages": len(meta),
+            "links": {"total": total, "found": found, "missing": total - found, "files": files,
+                      "examples": [{"link": t, "times": n, "page": first[t], "page_title": self.title(first[t])}
+                                   for t, n in missing.most_common(examples)]},
+            "same_name": {"names": len(shared), "pages": sum(len(p) for p in shared.values()),
+                          "examples": [{"name": posixpath.basename(self._rel[p[0]]), "pages": [self._rel[x] for x in p]}
+                                       for _, p in sorted(shared.items())[:examples]]},
+            "unread": [Path(p).name for p in self.unread[:examples]], "unread_count": len(self.unread),
+            "without_type": no_type,
+            "properties": [{"name": k, "pages": n, "used": k in USED_PROPERTIES} for k, n in props.most_common(20)],
+        }
 
     def plays(self) -> List[Dict[str, Any]]:
         """The user's plays file; with none (not set, or not found), the shipped default plays when enabled."""
