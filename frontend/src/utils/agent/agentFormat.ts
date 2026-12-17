@@ -10,6 +10,8 @@ const LABELS: Record<string, string> = {
   bublex_list_notes: 'Listing notes',
   bublex_get_note: 'Reading a note',
   bublex_search_notes: 'Searching notes',
+  bublex_search_wiki: 'Searching the wiki',
+  bublex_get_wiki_page: 'Reading a wiki page',
   bublex_list_action_items: 'Listing activities',
   bublex_list_people: 'Listing people',
   bublex_list_customers: 'Listing customer contacts',

@@ -16,6 +16,7 @@ import { searchDate, searchTextHtml } from '../../utils/search/searchHighlight';
 import { getAccountBrand } from '../../utils/account';
 import { clampQuery, emptyKind, MAX_QUERY_LENGTH } from '../../utils/search/searchEmpty';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
+import WikiSearchHits from './WikiSearchHits';
 
 const NOTE_TYPES: { id: MeetingType; label: string }[] = [
   { id: 'customer', label: 'Customer' },
@@ -68,6 +69,8 @@ function SearchView() {
   const [hasSearched, setHasSearched] = useState(false);
   const [closestAvailable, setClosestAvailable] = useState(false);
   const [relaxed, setRelaxed] = useState(false);
+  // the search as it was submitted, for the wiki pages above the notes
+  const [wikiSearch, setWikiSearch] = useState<{ query: string; run: number; accountIds: number[] }>({ query: '', run: 0, accountIds: [] });
   const { data: accounts = [] } = useAccountsQuery();
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
@@ -209,6 +212,7 @@ function SearchView() {
     // Allow search with only filters (no query text needed)
     if (!hasCriteria()) {
       setResults([]);
+      setWikiSearch({ query: '', run: seq, accountIds: [] });
       setHasSearched(false);
       setLoading(false);
       setSearchParams(new URLSearchParams(), { replace: true });
@@ -217,6 +221,7 @@ function SearchView() {
 
     setLoading(true);
     setHasSearched(true);
+    setWikiSearch({ query: query.trim(), run: seq, accountIds: filterAccountIds });
     // Keep the search in the address, so Back from a note returns to the same results.
     const next = new URLSearchParams();
     if (query.trim()) next.set('q', query.trim());
@@ -303,6 +308,7 @@ function SearchView() {
   const hiddenTagCount = orderedTags.length - visibleTags.length;
 
   const accountsById = new Map(accounts.map((a) => [a.id, a]));
+  const personalAccountIds = new Set(accounts.filter((a) => a.is_personal).map((a) => a.id));
 
   return (
     <div className="sv-page min-h-screen bg-apple-gray-50">
@@ -592,6 +598,15 @@ function SearchView() {
                 {activeChips.length > 1 && <button type="button" className="sv-active-clear" onClick={clearFilters}>Clear all</button>}
               </div>
             )}
+
+            <WikiSearchHits
+              query={wikiSearch.query}
+              run={wikiSearch.run}
+              accountIds={wikiSearch.accountIds}
+              includePrivate={includePrivate}
+              maskAccountNames={maskAccountNames}
+              personalAccountIds={personalAccountIds}
+            />
 
             {/* Loading skeleton */}
             {loading && (

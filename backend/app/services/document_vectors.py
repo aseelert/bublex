@@ -148,11 +148,19 @@ class DocumentVectors:
     def search(self, question: str, account_id: int, limit: int = 5, per_file: int = 2, source: str = "documents") -> List[Dict[str, object]]:
         """The passages of ``source`` closest in meaning to the question, from the account's own files and (for the
         wiki) the general pages; at most ``per_file`` passages per file."""
-        col = self.collection()
         accounts = f"account_id in [{int(account_id)}, {GENERAL}]" if source == "wiki" else f"account_id == {int(account_id)}"
+        return self._search(question, f"{accounts} and source == {_quote(source)}", limit, per_file)
+
+    def search_all(self, question: str, limit: int = 8, per_file: int = 1, source: str = "wiki") -> List[Dict[str, object]]:
+        """The passages of ``source`` closest in meaning to the question, whatever account they belong to (the
+        Search page and the wiki search). The caller decides which of them may be shown."""
+        return self._search(question, f"source == {_quote(source)}", limit, per_file)
+
+    def _search(self, question: str, expr: str, limit: int, per_file: int) -> List[Dict[str, object]]:
+        col = self.collection()
         hits = col.search(data=[normalize_vector(self.embed(query_text(question)))], anns_field="embedding",
                           param={"metric_type": VECTOR_METRIC, "params": {"nprobe": 16}}, limit=limit * 4,
-                          expr=f"{accounts} and source == {_quote(source)}", output_fields=["doc_key", "account_id", "title", "modified", "chunk_text"])
+                          expr=expr, output_fields=["doc_key", "account_id", "title", "modified", "chunk_text"])
         out, per = [], {}
         for hit in hits[0] if hits else []:
             score = similarity_score(hit.distance)

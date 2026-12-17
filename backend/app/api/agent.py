@@ -20,8 +20,8 @@ Gated by the feature flag ``agent_chat`` (default off).
     POST   /api/agent/providers/models       {provider_id? | kind, base_url, api_key} -> {models: [...]}  model discovery
     POST   /api/agent/providers/test         {provider_id} -> {ok, message}
     GET    /api/agent/tools?scope=local|external   every tool the user can pick: name, description, kind read|write|delete, selected, default.
-                                             local (built-in Ollama): default 25 day-to-day tools, max 25. external (Claude, ChatGPT, Bob): all tools, no limit.
-    PUT    /api/agent/tools                  {tools: [names] | null, scope}  null restores the scope's default; 422 above 25 (local) or for an unknown tool
+                                             local (built-in Ollama): default 25 day-to-day tools (plus the two wiki tools while Personal sources is on), max 27. external (Claude, ChatGPT, Bob): all tools, no limit.
+    PUT    /api/agent/tools                  {tools: [names] | null, scope}  null restores the scope's default; 422 above 27 (local) or for an unknown tool
     PUT    /api/agent/system-prompt          {prompt|null}  (null/empty restores the built-in prompt)
 
 MCP: not exposed. It is a client of the MCP tools, not a data resource (see test_mcp_parity NOT_EXPOSED).
@@ -92,7 +92,7 @@ class PromptBody(BaseModel):
 
 class ToolsBody(BaseModel):
     tools: Optional[List[str]] = None  # null restores the default set
-    scope: str = "local"               # local = built-in Ollama (max 25), external = Claude / ChatGPT / Bob (all by default, no limit)
+    scope: str = "local"               # local = built-in Ollama (max 27), external = Claude / ChatGPT / Bob (all by default, no limit)
 
 
 @router.get("/agent/status")
