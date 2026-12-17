@@ -202,6 +202,62 @@ def is_loopback(host: Optional[str]) -> bool:
     return bool((mapped or address).is_loopback)
 
 
+_proxies_cache: Tuple[str, list] = ("", [])
+
+
+def trusted_proxies() -> list:
+    """Networks from ``BUBLEX_TRUSTED_PROXIES`` (comma separated addresses or ranges such as ``172.31.250.2`` or ``10.0.0.0/8``).
+
+    Only a proxy listed here is believed when it says who the browser is. Entries that are not an address are ignored with a warning."""
+    global _proxies_cache
+    raw = (branding.env("TRUSTED_PROXIES", "") or "").strip()
+    if raw == _proxies_cache[0]:
+        return _proxies_cache[1]
+    networks = []
+    for item in raw.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(item, strict=False))
+        except ValueError:
+            logger.warning("BUBLEX_TRUSTED_PROXIES: %r is not an address or range; ignored.", item)
+    _proxies_cache = (raw, networks)
+    return networks
+
+
+def _address(value: Optional[str]):
+    try:
+        address = ipaddress.ip_address((value or "").strip().strip("[]"))
+    except ValueError:
+        return None
+    return getattr(address, "ipv4_mapped", None) or address
+
+
+def is_trusted_proxy(host: Optional[str]) -> bool:
+    address = _address(host)
+    return address is not None and any(address in network for network in trusted_proxies())
+
+
+def client_address(peer: Optional[str], headers: Any) -> Optional[str]:
+    """The address of the browser, for the slow-down of wrong tries and the session list.
+
+    Normally the peer of the connection. Behind a proxy that would be the proxy for everybody, so one person's
+    wrong tries would slow down all. When the peer is listed in ``BUBLEX_TRUSTED_PROXIES`` the address comes from
+    ``X-Forwarded-For``: the last entry that is not itself a trusted proxy, which is the one our proxy wrote.
+    Entries further left come from the client and are never believed. Without a usable entry the peer is kept."""
+    if not is_trusted_proxy(peer):
+        return peer
+    entries = [item.strip() for item in (headers.get("x-forwarded-for") or "").split(",") if item.strip()]
+    for entry in reversed(entries):
+        address = _address(entry)
+        if address is None:
+            break   # not an address: stop, never skip over it to something the client wrote
+        if not any(address in network for network in trusted_proxies()):
+            return str(address)
+    return peer
+
+
 def _host_name(host_header: Optional[str]) -> str:
     value = (host_header or "").strip().lower()
     if value.startswith("["):                      # [::1]:8000

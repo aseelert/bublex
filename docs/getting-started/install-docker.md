@@ -3,7 +3,7 @@
 Bublex can run in one container: on your own computer with Docker Desktop, OrbStack or Podman, or on a home server or NAS. The container holds the program. Your data stays outside it, in two folders you choose.
 
 !!! note "Status"
-    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac. The image for Intel/AMD processors was built and started once on the same Mac, not on a real NAS. Not tried yet: Podman, Synology, QNAP, Windows and the Ollama container file. HTTPS and the Mac app as a window for a container come in later steps.
+    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and started once on the same Mac, not on a real NAS. Not tried yet: Podman, Synology, QNAP, Windows and the Ollama container file. The Mac app as a window for a container comes in a later step.
 
 ## What you need
 
@@ -63,10 +63,104 @@ By default only the machine that runs the container: the port is published on `1
 BUBLEX_BIND=0.0.0.0
 ```
 
-and open `http://<name-or-address-of-the-machine>:8000`.
+and open `http://<name-or-address-of-the-machine>:8000`, or better `https://` after the next section.
 
-!!! warning "Plain HTTP for now"
-    Without HTTPS the password travels unprotected on the network. Use this only inside your own network or over a VPN. Do not forward the port to the internet yet. HTTPS with your own certificate is the next step of this work.
+!!! warning "Switch HTTPS on first"
+    Without HTTPS the password travels unprotected on the network. Before other machines use Bublex, pick one of the three ways in the next section.
+
+## HTTPS
+
+Three ways. Pick the one that fits where Bublex runs.
+
+| Way | Good for | The browser |
+|---|---|---|
+| **Self-signed certificate** | A quick, encrypted start in your home network | Warns once; you compare a fingerprint and accept |
+| **Your own certificate** | You already have a certificate for the name of your NAS or server | No warning |
+| **Caddy in front** | A public name with a free Let's Encrypt certificate, or a home network with Caddy's own authority | No warning (home network: after you install Caddy's root certificate once) |
+
+### Self-signed certificate
+
+Bublex makes the certificate itself. In `.env`:
+
+```bash
+BUBLEX_BIND=0.0.0.0
+BUBLEX_TLS=selfsigned
+BUBLEX_TLS_NAMES=nas.lan,192.168.1.20
+```
+
+`BUBLEX_TLS_NAMES` lists every name and address you open Bublex with. Then:
+
+```bash
+docker compose up -d
+```
+
+Open `https://nas.lan:8000`. The browser warns that it does not know who made the certificate. Compare the SHA-256 fingerprint it shows with the one in the log, then accept:
+
+```bash
+docker compose logs bublex | grep fingerprint
+```
+
+The certificate is valid for 397 days and is renewed at a start in its last 30 days; the browser then asks once more. It is kept in the data folder (`config/tls`).
+
+### Your own certificate
+
+Put the certificate (with its chain) and the private key (without a password) into one folder, and name it in `.env`:
+
+```bash
+BUBLEX_BIND=0.0.0.0
+BUBLEX_CERTS=/volume1/docker/bublex/certs
+BUBLEX_TLS_CERT_FILE=fullchain.pem
+BUBLEX_TLS_KEY_FILE=privkey.pem
+```
+
+```bash
+docker compose -f compose.yaml -f docker/compose.tls.yaml up -d --build
+```
+
+Open `https://<name in the certificate>:8000`.
+
+- The two file names above are the defaults; leave the lines out if yours are named like that.
+- The key file may belong to root and be readable by nobody else. The folder is mounted read-only.
+- Bublex checks the two files before it starts and refuses to start if they are missing, do not belong together or have run out. The log says which.
+- After you renew the certificate, run `docker compose restart bublex`.
+
+### Caddy in front
+
+[Caddy](https://caddyserver.com) is a small web server that gets and renews certificates by itself. It answers on ports 80 and 443 and passes the requests to Bublex.
+
+For a **public name** (the name points to your machine, and ports 80 and 443 reach it from the internet), in `.env`:
+
+```bash
+BUBLEX_DOMAIN=notes.example.com
+BUBLEX_ACME_EMAIL=you@example.com
+```
+
+For a **name in your home network**, leave the e-mail out. Caddy then makes its own certificate authority:
+
+```bash
+BUBLEX_DOMAIN=nas.lan
+```
+
+Start both:
+
+```bash
+docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d --build
+```
+
+Open `https://notes.example.com` (or `https://nas.lan`).
+
+- In the home network the browser trusts the certificate after you install Caddy's root certificate once on each device. Copy it out with `docker cp bublex-caddy:/data/caddy/pki/authorities/local/root.crt bublex-root.crt`.
+- The Bublex port itself stays on `127.0.0.1` of the machine; other machines reach Bublex only through Caddy. Leave `BUBLEX_BIND` unset.
+- Bublex believes only Caddy when it says which browser a request comes from (`BUBLEX_TRUSTED_PROXIES`). That keeps the slow-down for wrong passwords per browser.
+- If the address range `172.31.250.0/24` is already used on your machine, set `BUBLEX_SUBNET` and `BUBLEX_PROXY_IP` in `.env`.
+- When you add or remove this file later, run `docker compose down` first, so the network is made again.
+
+### Good to know about HTTPS
+
+- With HTTPS the login cookie is marked so the browser never sends it over plain HTTP.
+- With its own certificate or a self-signed one, port 8000 speaks only HTTPS. `http://...:8000` then does not answer.
+- An MCP client or a script must trust the certificate too. With a self-signed certificate most refuse; use your own certificate or Caddy for those.
+- You already run another proxy (nginx, Traefik, the NAS's own)? Point it at `http://127.0.0.1:8000`, let it pass the `Host` name, `X-Forwarded-For` and `X-Forwarded-Proto`, and set `BUBLEX_TRUSTED_PROXIES` to the address the proxy connects from.
 
 ## AI (Ollama)
 
@@ -139,15 +233,17 @@ On the NAS, load `bublex-image.tar.gz` as an image and start a container from it
 - **What is in the image:** the backend, the built web interface and the Python packages, on Debian, for Intel/AMD (`amd64`) and ARM (`arm64`) processors. No data.
 - **Not root:** the container starts as root only to make the two folders belong to `PUID:PGID`, then runs Bublex as that user without any extra rights.
 - **Health:** Docker shows the container as `healthy` when `http://localhost:8000/health` answers.
-- **MCP:** the address is `http://<machine>:8000/mcp` with the token from Settings → MCP.
+- **MCP:** the address is `http(s)://<machine>:8000/mcp` with the token from Settings → MCP.
 - **The Mac app** cannot use a container as its backend yet. Use the browser.
 - **Fonts:** the web interface loads its font from Google Fonts when the browser is online; offline it uses the system font.
 
 ## For developers
 
-- Files: `Dockerfile`, `compose.yaml`, `docker/entrypoint.sh`, `docker/env.example`, `docker/compose.ollama.yaml`, `.dockerignore`.
+- Files: `Dockerfile`, `compose.yaml`, `docker/entrypoint.sh`, `docker/env.example`, `docker/compose.tls.yaml`, `docker/compose.caddy.yaml`, `docker/Caddyfile`, `docker/compose.ollama.yaml`, `.dockerignore`.
 - Settings the image sets: `BUBLEX_INSTALL=docker`, `BUBLEX_LOGIN=required`, `BUBLEX_ALLOWED_HOSTS=*`, `BUBLEX_SERVE_FRONTEND=1`, `BUBLEX_DATA_DIR=/data`, `BUBLEX_STATE_DIR=/data/config`, `BUBLEX_LOG_DIR=/data/logs`, `BACKUP_DIR=/backups`, `BUBLEX_SECRET_STORE=file`.
 - `BUBLEX_ALLOWED_HOSTS=*` accepts every host name, because a container cannot know under which name it is reached. It is honoured only together with `BUBLEX_LOGIN=required`; without the forced login it is ignored and the host names must be listed.
 - `BUBLEX_STATE_DIR` is one folder for what normally lives in `~/.bublex` and `~/.config/bublex`.
-- The start check is `python -m app.container check` (`backend/app/container.py`); `BUBLEX_SKIP_STORAGE_CHECK=1` switches it off.
+- The container starts with `python -m app.container serve` (`backend/app/container.py`): the storage check (`BUBLEX_SKIP_STORAGE_CHECK=1` switches it off), then HTTPS from `backend/app/tls.py`, then uvicorn. The health check is `python -m app.container health`.
+- HTTPS settings: `BUBLEX_TLS=selfsigned` with `BUBLEX_TLS_NAMES`, or `BUBLEX_TLS_CERT` and `BUBLEX_TLS_KEY` (paths in the container). `BUBLEX_TRUSTED_PROXIES` is a comma separated list of addresses or ranges; only from those is `X-Forwarded-For` believed (only its last entry that is not a trusted proxy) and `X-Forwarded-Proto: https`, so addresses Bublex builds itself stay on `https://`.
+- The files of the web interface are sent gzip-compressed when the browser accepts it (`backend/app/frontend_static.py`); API answers are not. Caddy compresses everything.
 - The version shown in the app comes from the build arguments `APP_GIT_COMMIT` and `APP_GIT_BRANCH`: `APP_GIT_COMMIT=$(git rev-parse --short HEAD) docker compose build`.

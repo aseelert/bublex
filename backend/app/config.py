@@ -31,6 +31,8 @@ Environment Variables (all optional with defaults):
     - BUBLEX_STATE_DIR: one folder instead of ~/.bublex and ~/.config/bublex (login file, backup key, tokens)
     - BUBLEX_UPGRADE_COMMAND: container only, the update command shown in Settings
     - BUBLEX_SKIP_STORAGE_CHECK: container only, 1 = start without the check of the data folder
+    - BUBLEX_TLS / BUBLEX_TLS_NAMES / BUBLEX_TLS_CERT / BUBLEX_TLS_KEY: HTTPS in the container, see app/tls.py
+    - BUBLEX_TRUSTED_PROXIES: addresses or ranges of proxies whose X-Forwarded-For is believed (services/auth_service.py)
     - BUBLEX_LOG_DIR: folder for app.log / uvicorn.log (default: <project>/logs; the Homebrew install
       points it into the data folder, outside the Homebrew prefix)
     - FRONTEND_PORT / BACKEND_PORT: extra local ports whose origins are accepted (scripts/bublex.sh exports them)

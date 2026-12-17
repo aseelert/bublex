@@ -155,6 +155,27 @@ def origin_allowed(origin: str, host_header: Optional[str] = None) -> bool:
     return False
 
 
+def _apply_forwarded_scheme(scope: Scope, headers: Headers) -> None:
+    """Behind a trusted proxy that did the HTTPS: treat the request as https.
+
+    The proxy talks plain HTTP to Bublex, so without this every address Bublex builds itself (the redirect that adds or
+    removes a trailing slash, links in answers) would say ``http://`` and the browser would leave HTTPS. Only a
+    proxy listed in ``BUBLEX_TRUSTED_PROXIES`` is believed; from anyone else the header changes nothing."""
+    if scope.get("scheme") not in ("http", "ws"):
+        return
+    proto = (headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if proto != "https":
+        return
+    client = scope.get("client")
+    try:
+        from app.services import auth_service
+
+        if client and auth_service.is_trusted_proxy(client[0]):
+            scope["scheme"] = "https" if scope["scheme"] == "http" else "wss"
+    except Exception:  # noqa: BLE001 - a wrong setting must not stop requests
+        return
+
+
 def _json_response(status: int, body: dict, headers: Optional[dict] = None):
     raw = json.dumps(body).encode("utf-8")
     all_headers = [(b"content-type", b"application/json"), (b"content-length", str(len(raw)).encode()), (b"x-content-type-options", b"nosniff")]
@@ -205,6 +226,7 @@ class RequestGuardMiddleware:
         method = scope.get("method", "GET").upper()
         path = scope.get("path", "")
         is_mcp = path.rstrip("/") == MCP_PATH
+        _apply_forwarded_scheme(scope, headers)
 
         host = headers.get("host")
         if not host_allowed(host):

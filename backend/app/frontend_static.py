@@ -20,13 +20,18 @@ Rules:
 * Any other path without a file extension is a page of the single-page app and gets ``index.html``
   (``/accounts/12`` must survive a reload). A missing file with an extension is a 404, never the HTML page.
 * ``index.html`` is never cached, so the browser picks up a new build at the next load.
+* Scripts, styles and other text files are sent gzip-compressed when the browser accepts it (each file is
+  compressed once and kept in memory).
 * Only ``GET`` and ``HEAD``. No directory listing, no path outside the folder (checked after resolving
   symbolic links).
 """
 from __future__ import annotations
 
+import gzip
 import logging
+import mimetypes
 import os
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -90,6 +95,56 @@ def _file_for(relative: str) -> Optional[Path]:
     return candidate if candidate.is_file() else None
 
 
+COMPRESS_TYPES = (".js", ".mjs", ".css", ".html", ".svg", ".json", ".map", ".txt", ".xml", ".webmanifest")
+COMPRESS_MIN_BYTES = 1024
+_gzip_cache: dict = {}
+_gzip_lock = threading.Lock()
+
+
+def _accepts_gzip(request: Request) -> bool:
+    return any(part.split(";")[0].strip().lower() == "gzip" and not part.replace(" ", "").lower().endswith(";q=0")
+               for part in request.headers.get("accept-encoding", "").split(","))
+
+
+def _gzipped(found: Path) -> Optional[bytes]:
+    """The file compressed with gzip, or None when that is not worth it. Each file is compressed once and kept.
+
+    The big script of the web interface shrinks to about a quarter, which matters as soon as the browser is not on
+    the same machine. The files are few and only change with a new build, so they are kept in memory."""
+    if found.suffix.lower() not in COMPRESS_TYPES:
+        return None
+    try:
+        stat = found.stat()
+    except OSError:
+        return None
+    if stat.st_size < COMPRESS_MIN_BYTES:
+        return None
+    key = (str(found), stat.st_mtime_ns, stat.st_size)
+    with _gzip_lock:
+        if key in _gzip_cache:
+            return _gzip_cache[key]
+    try:
+        packed = gzip.compress(found.read_bytes(), compresslevel=6, mtime=0)
+    except OSError:
+        return None
+    result = packed if len(packed) < stat.st_size else None
+    with _gzip_lock:
+        for old in [k for k in _gzip_cache if k[0] == key[0]]:
+            del _gzip_cache[old]   # an older build of the same file
+        _gzip_cache[key] = result
+    return result
+
+
+def _file_response(request: Request, found: Path, cache: str, media_type: Optional[str] = None) -> Response:
+    headers = {"Cache-Control": cache, "Vary": "Accept-Encoding"}
+    if request.method != "HEAD" and "range" not in request.headers and _accepts_gzip(request):
+        packed = _gzipped(found)
+        if packed is not None:
+            kind = media_type or mimetypes.guess_type(found.name)[0] or "application/octet-stream"
+            return Response(packed, media_type=kind, headers={**headers, "Content-Encoding": "gzip"})
+    return FileResponse(found, media_type=media_type, headers=headers)
+
+
 def _index() -> Response:
     return FileResponse(_dist / "index.html", media_type="text/html", headers={"Cache-Control": CACHE_REVALIDATE})
 
@@ -106,7 +161,7 @@ async def _serve(request: Request) -> Response:
         if found.name == "index.html":
             return _index()
         cache = CACHE_HASHED if relative.startswith(ASSETS_PREFIX) else CACHE_REVALIDATE
-        return FileResponse(found, headers={"Cache-Control": cache})
+        return _file_response(request, found, cache)
     last = relative.rsplit("/", 1)[-1]
     if relative.startswith(ASSETS_PREFIX) or "." in last:
         raise HTTPException(status_code=404)  # a missing file must not come back as the HTML page

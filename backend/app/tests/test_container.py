@@ -69,6 +69,13 @@ def test_storage_check_fails_when_a_second_program_gets_the_lock(tmp_path, monke
     assert list(tmp_path.iterdir()) == []
 
 
+def test_serve_checks_storage_then_starts_on_port_8000(monkeypatch, tmp_path):
+    for name in ("BUBLEX_TLS", "BUBLEX_TLS_CERT", "BUBLEX_TLS_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    command = container.server_command()
+    assert command[-5:] == ["--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+
+
 def test_check_storage_exit_codes(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(config, "DATABASE_URL", f"sqlite:///{tmp_path / 'structured' / 'notes.db'}")
     monkeypatch.setattr(config, "MILVUS_DATA_PATH", str(tmp_path / "unstructured" / "milvus_data"))
@@ -283,7 +290,7 @@ def test_image_sets_the_container_settings():
     for setting in ("BUBLEX_INSTALL=docker", "BUBLEX_LOGIN=required", 'BUBLEX_ALLOWED_HOSTS="*"', "BUBLEX_SERVE_FRONTEND=1",
                     "BUBLEX_DATA_DIR=/data", "BUBLEX_STATE_DIR=/data/config", "BACKUP_DIR=/backups", "BUBLEX_SECRET_STORE=file"):
         assert setting in text, setting
-    assert 'VOLUME ["/data", "/backups"]' in text and "HEALTHCHECK" in text and "/health" in text
+    assert 'VOLUME ["/data", "/backups"]' in text and "HEALTHCHECK" in text and "app.container" in text
     assert "python:3.11-slim-bookworm" in text   # Debian (glibc): Milvus Lite has no wheels for Alpine
     assert "Development\\/Testing Dependencies" in text   # the test tools are not installed
     assert "USER " not in text   # the entrypoint switches to PUID:PGID itself
@@ -295,8 +302,7 @@ def test_entrypoint_drops_root_and_checks_storage():
     assert os.access(path, os.X_OK)
     assert subprocess.run(["sh", "-n", str(path)], capture_output=True).returncode == 0
     assert "setpriv --reuid" in text and "--clear-groups" in text
-    assert text.index("python -m app.container check") < text.index("uvicorn app.main:app")
-    assert "--host 0.0.0.0 --port 8000" in text
+    assert "exec python -m app.container serve" in text   # storage check, HTTPS, then the server (test_tls.py)
 
 
 def test_compose_keeps_data_outside_and_listens_locally_by_default():

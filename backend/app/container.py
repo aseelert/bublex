@@ -14,6 +14,9 @@ The image sets ``BUBLEX_INSTALL=docker``. Four things are different there:
 * **Who runs commands** (``drop_to_owner``): ``docker exec`` runs as root. Files root creates in the data
   folder cannot be opened by the Bublex user afterwards, so commands give up root first.
 
+The entrypoint starts the server with ``python -m app.container serve`` (storage check, HTTPS from ``app.tls``,
+then uvicorn) and Docker asks ``python -m app.container health``.
+
 Nothing here runs outside a container.
 """
 from __future__ import annotations
@@ -251,10 +254,75 @@ def drop_to_owner(path: Path) -> bool:
     return True
 
 
+# ------------------------------------------------------------------ start and health
+
+PORT = 8000
+
+
+def server_command() -> list:
+    """The uvicorn command line: plain HTTP, or HTTPS when a certificate is configured (``app.tls``).
+
+    No access log on the console (the health check alone writes a line every 30 seconds); requests are in the log folder."""
+    from app import tls
+
+    command = [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", str(PORT), "--no-access-log"]
+    prepared = tls.prepare()
+    if prepared is None:
+        print("Serving plain HTTP on port 8000. Put HTTPS in front of it, or set BUBLEX_TLS, before other machines use it.", file=sys.stderr, flush=True)
+        return command
+    cert, key, note = prepared
+    print(note, file=sys.stderr, flush=True)
+    return command + ["--ssl-certfile", cert, "--ssl-keyfile", key]
+
+
+def serve() -> int:
+    """Check the data folder, prepare HTTPS, then become the server (this process is replaced)."""
+    from app import tls
+
+    code = check_storage()
+    if code:
+        return code
+    try:
+        command = server_command()
+    except tls.TlsError as exc:
+        print(f"ERROR: {exc}\nBublex did not start. To start without HTTPS, remove the BUBLEX_TLS settings.", file=sys.stderr, flush=True)
+        return 1
+    os.execv(command[0], command)
+    return 1  # not reached
+
+
+def health() -> int:
+    """For the container's health check: does the server answer on this machine (HTTP or HTTPS)?"""
+    import ssl
+    import urllib.request
+
+    from app import tls
+
+    try:
+        secure = tls.mode() != "off"
+    except tls.TlsError:
+        secure = False
+    context = None
+    if secure:
+        # The check talks to 127.0.0.1, a name no certificate is made for: it asks "is the server up", not "who is it".
+        context = ssl.create_default_context()
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    try:
+        with urllib.request.urlopen(f"{'https' if secure else 'http'}://127.0.0.1:{PORT}/health", timeout=4, context=context) as answer:
+            return 0 if answer.status == 200 else 1
+    except Exception:  # noqa: BLE001 - any failure means "not healthy"
+        return 1
+
+
 def main(argv) -> int:
     if argv[:1] == ["check"]:
         return check_storage()
-    print("usage: python -m app.container check", file=sys.stderr)
+    if argv[:1] == ["serve"]:
+        return serve()
+    if argv[:1] == ["health"]:
+        return health()
+    print("usage: python -m app.container check | serve | health", file=sys.stderr)
     return 2
 
 

@@ -83,8 +83,9 @@ Your notes are never touched by a reset.
 
 - **What the login protects.** It protects the way over the network. It does not encrypt your data: whoever can read the files on the computer can read `notes.db`. Protect the disk itself with the encryption of your computer or NAS, and keep [backups encrypted](backup.md).
 - **Why the reset is safe.** The reset command and the reset file need access to the computer. Someone with that access could already read your notes.
-- **Use HTTPS from other computers.** Over plain `http://` the password travels unprotected on your network. Put Bublex behind a proxy with a certificate, or use a private network such as a VPN.
+- **Use HTTPS from other computers.** Over plain `http://` the password travels unprotected on your network. The container can do HTTPS in three ways: see [HTTPS](../getting-started/install-docker.md#https). Otherwise put Bublex behind a proxy with a certificate, or use a private network such as a VPN.
 - **Behind a proxy on the same computer** Bublex cannot always see that a request comes from outside. Switch **Require login** on, or start Bublex with `BUBLEX_LOGIN=required`.
+- **Behind a proxy, wrong passwords and the session list** would show the proxy's address for everybody. Start Bublex with `BUBLEX_TRUSTED_PROXIES=<address of the proxy>`; it then uses the browser's address the proxy reports.
 - **Where it is stored.** In its own small file, `~/.bublex/auth.db`, not in your notes database. Restoring a backup does not change your password, and the password never travels in a notes backup. Only a scrambled form of the password is kept (scrypt); tokens and codes are kept as fingerprints (SHA-256).
 - **The Mac app** logs in inside its window like a browser. With **Require login** on, its notifications and quick capture do not work yet.
 - **Scripts on this computer.** `./scripts/bublex.sh status`, `doctor` and `update` keep working with the login on: they use a token from a file only you can read (`~/.bublex/local-api.token`).

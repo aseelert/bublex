@@ -65,6 +65,10 @@ Read the log first: `docker compose logs bublex`.
 - **It asks for a setup code.** `docker compose logs bublex | grep "Setup code"`.
 - **"Ollama is not reachable".** See [AI (Ollama)](getting-started/install-docker.md#ai-ollama): on Linux and on a NAS Ollama must listen on more than `127.0.0.1`.
 - **Backups appear at the wrong time.** Set `TZ` in `.env` to your time zone.
+- **"The certificate ... and the key ... do not belong together", "... does not exist" or "... ran out".** Bublex did not start because the certificate cannot be used. Check the folder in `BUBLEX_CERTS` and the two file names, then `docker compose up -d` again. The key must not have a password.
+- **The browser says the connection is not private.** With `BUBLEX_TLS=selfsigned` that is expected once: compare the fingerprint with `docker compose logs bublex | grep fingerprint` and accept. If the name you typed is not in `BUBLEX_TLS_NAMES`, add it and restart.
+- **`http://...:8000` does not answer any more.** With a certificate the port speaks only HTTPS: use `https://`.
+- **Caddy does not get a certificate.** `docker compose logs caddy` says why. For a public name, ports 80 and 443 must reach the machine from the internet and the name must point to it.
 
 ## Bublex asks for a login, or a script gets 401 "Login required"
 
