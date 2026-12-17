@@ -57,6 +57,12 @@ apiClient.interceptors.response.use(
       }
     }
 
+    // The free note limit: one dialog for every way of creating a note (components/common/NoteLimitDialog.tsx)
+    const body = error?.response?.data;
+    if (status === 402 && body?.error === 'note_limit' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('bublex:note-limit', { detail: { detail: String(body.detail ?? ''), count: Number(body.count), limit: Number(body.limit) } }));
+    }
+
     if (isServerError(status) && !isQuietUrl(config?.url)) {
       const now = Date.now();
       if (shouldToast(lastToastAt, now)) {

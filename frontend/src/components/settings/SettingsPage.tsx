@@ -27,6 +27,7 @@ import {
   WebhooksSection,
   ArchiveSection,
   AboutSection,
+  SponsorshipSection,
 } from './sections/lazySections';
 import { useSettingsPage, type SettingsSection } from './useSettingsPage';
 import { SettingsNav, SettingsOverview, sectionStatuses, useSettingsOverview } from './settingsNav';
@@ -259,6 +260,8 @@ function SettingsPage() {
             {activeSection === 'activities' && <ActivitiesSection onMessage={setMessage} />}
 
             {activeSection === 'voice-notes' && <VoiceNotesSection onMessage={setMessage} />}
+
+            {activeSection === 'sponsorship' && <SponsorshipSection onMessage={setMessage} />}
 
             {activeSection === 'calendar' && <CalendarSection accounts={accounts} persons={persons} onMessage={setMessage} />}
 

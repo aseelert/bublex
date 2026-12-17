@@ -48,7 +48,7 @@ mcp_api._refresh_embedding = lambda *args, **kwargs: False
 client = TestClient(app)
 
 # Tool list budget: tools/list is sent to the model on every session. Raise it on purpose, never by accident.
-MAX_TOOLS_LIST_BYTES = 126_700  # raised on purpose: bublex_stop_ai_task and the pointer to it in bublex_get_ai_activity (+0.7 KB, 17.12.2026; 26 bytes were left); the six year-review tools of the goals (with scope, mode and strictness) and bublex_copy_goals (+4.5 KB, 17.12.2026); account look on bublex_create_account (+0.5 KB, 15.12.2026); merged PRs (webhooks, history, timeline, merge/export, bulk, doctor, statistics insights), the goal tools and goal settings (+6.5 KB); bublex_draft_goal_achievement and the goal model setting (+0.4 KB)
+MAX_TOOLS_LIST_BYTES = 127_100  # raised on purpose: bublex_get_sponsorship (+0.4 KB, 17.12.2026; 31 bytes are left); before that: bublex_stop_ai_task and the pointer to it in bublex_get_ai_activity (+0.7 KB, 17.12.2026; 26 bytes were left); the six year-review tools of the goals (with scope, mode and strictness) and bublex_copy_goals (+4.5 KB, 17.12.2026); account look on bublex_create_account (+0.5 KB, 15.12.2026); merged PRs (webhooks, history, timeline, merge/export, bulk, doctor, statistics insights), the goal tools and goal settings (+6.5 KB); bublex_draft_goal_achievement and the goal model setting (+0.4 KB)
 MAX_DESCRIPTION_CHARS = 400
 MAX_READ_TOOLSET_BYTES = 22_000
 

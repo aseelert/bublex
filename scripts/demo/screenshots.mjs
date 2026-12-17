@@ -377,6 +377,7 @@ const SETTINGS = [
   ['calendar', 'settings-calendar', 'Calendar feeds and imports', 'docs/features/calendar.md'],
   ['email-capture', 'settings-email-capture', 'E-mail capture', 'docs/features/email-capture.md'],
   ['voice-notes', 'settings-voice-notes', 'Voice notes', 'docs/features/voice-notes.md'],
+  ['sponsorship', 'settings-sponsorship', 'Sponsorship: plan, note limit and sponsor token', 'docs/settings/sponsorship.md'],
   ['images', 'settings-images', 'Images and attachments', 'docs/settings/images.md'],
   ['my-sources', 'settings-my-sources', 'My sources (off by default)', 'docs/features/personal-sources.md'],
   ['linkedin', 'settings-linkedin', 'LinkedIn prompts and contacts', 'docs/features/linkedin-outreach.md'],

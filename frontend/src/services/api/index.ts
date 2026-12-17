@@ -35,6 +35,7 @@ export * from './duplicates.api';
 export * from './email-capture.api';
 export * from './saved-views.api';
 export * from './voice.api';
+export * from './sponsor.api';
 export * from './calendar.api';
 export * from './notifications.api';
 export * from './starter.api';

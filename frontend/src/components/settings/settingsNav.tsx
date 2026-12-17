@@ -36,7 +36,7 @@ import {
   Bug,
   Database,
   LayoutGrid,
-  Sparkles, Grid3x3, Archive as ArchiveIcon } from 'lucide-react';
+  Sparkles, Grid3x3, Heart, Archive as ArchiveIcon } from 'lucide-react';
 import type { SettingsSection } from './useSettingsPage';
 import { SETTINGS_NAV_GROUPS } from './sectionData';
 import {
@@ -87,6 +87,7 @@ export const SECTION_META: Partial<Record<SettingsSection, SectionMeta>> = {
   backup: { label: 'Backup', hint: 'Schedule, encryption, restore', icon: HardDrive },
   archive: { label: 'Archive', hint: 'Archived accounts, people, contacts and clusters: restore or delete', icon: ArchiveIcon },
   'import-export': { label: 'Import / Export', hint: 'Bring data in or take a copy out', icon: PackageOpen },
+  sponsorship: { label: 'Sponsorship', hint: 'Your plan, the note limit and the sponsor token', icon: Heart },
   about: { label: 'About', hint: 'Version and build of this Bublex', icon: Info },
   admin: { label: 'Admin & features', hint: 'Feature switches, migrations, updates', icon: ShieldCheck },
   debug: { label: 'Debug', hint: 'Backend monitoring, frontend console, API docs', icon: Bug },

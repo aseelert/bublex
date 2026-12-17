@@ -360,6 +360,38 @@ INSERT INTO note_assignments VALUES (1, 1);
 """
 
 
+def test_sponsor_state_records_the_existing_notes_once_and_zero_on_a_fresh_install(tmp_path):
+    legacy = _legacy_db(tmp_path)
+    assert "sponsor_state" not in _schema(legacy)
+    conn = sqlite3.connect(legacy)
+    notes_before = conn.execute("SELECT count(*) FROM notes").fetchone()[0]
+    conn.close()
+    assert _init(legacy).returncode == 0
+    assert {"key", "value"} <= set(_schema(legacy)["sponsor_state"])  # 0039
+    conn = sqlite3.connect(legacy)
+    try:
+        # the true value is known: the notes the database holds when the free note limit arrives
+        assert conn.execute("SELECT value FROM sponsor_state WHERE key = 'grandfathered_notes'").fetchone() == (str(notes_before),)
+        conn.execute("INSERT INTO notes (account_id, title, content, meeting_type, is_archived, is_sensitive) VALUES (1, 'Later note', 'x', 'internal', 0, 0)")
+        conn.commit()
+    finally:
+        conn.close()
+    assert _init(legacy).returncode == 0  # idempotent: the recorded number is never overwritten
+    conn = sqlite3.connect(legacy)
+    try:
+        assert conn.execute("SELECT value FROM sponsor_state WHERE key = 'grandfathered_notes'").fetchone() == (str(notes_before),)
+        assert conn.execute("SELECT status FROM schema_migrations WHERE id = '0039_sponsor_state'").fetchone() == ("applied",)
+    finally:
+        conn.close()
+    fresh = tmp_path / "fresh.db"
+    assert _init(fresh).returncode == 0
+    conn = sqlite3.connect(fresh)
+    try:
+        assert conn.execute("SELECT value FROM sponsor_state WHERE key = 'grandfathered_notes'").fetchone() == ("0",)
+    finally:
+        conn.close()
+
+
 def test_table_rebuilds_during_upgrade_do_not_cascade_into_child_rows(tmp_path):
     def old_persons(sql):
         head, tail = sql.split("CREATE TABLE persons (", 1)

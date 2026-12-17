@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCancelableRequest } from '../../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../../utils/ai/aiStop';
+import { isNoteLimitError } from '../../../services/api/sponsor.api';
 import { parseEditConflict, withExpectedUpdatedAt, type EditConflict } from '../../../utils/editConflict';
 import type { Customer, MeetingType, Note, NoteCreate, NoteUpdate, Person, Role, SalesforceOpportunity } from '../../../types';
 import {
@@ -198,6 +199,7 @@ export function useNoteEditorLogic({
   const lastSavedSnapshot = useRef<string>('');
   const uploadedImageIds = useRef<string[]>([]);
   const autoSaveInFlight = useRef(false);
+  const noteLimitHitRef = useRef(false); // the free note limit refused this new note (see saveNote)
   const initialStateRef = useRef<string>('');
 
   // Draft recovery (BL-010): unsaved state is mirrored into the browser while the editor is dirty.
@@ -778,6 +780,11 @@ export function useNoteEditorLogic({
       return true;
     } catch (error) {
       console.error('Failed to save note:', error);
+      if (isNoteLimitError(error)) {
+        // The free note limit: the limit dialog explains it (NoteLimitDialog); auto-save stops trying for this new note.
+        noteLimitHitRef.current = true;
+        return false;
+      }
       if (!silent) {
         setErrorMessage('Failed to save note.');
       }
@@ -793,6 +800,7 @@ export function useNoteEditorLogic({
     if (!trimmedTitle && !trimmedContent) return;
     
     const currentNoteId = note?.id ?? autoSavedNoteId;
+    if (noteLimitHitRef.current && !currentNoteId) return; // a new note that does not fit the free limit: only an explicit Save asks again
     const snapshot = JSON.stringify({
       noteId: currentNoteId,
       title: trimmedTitle,

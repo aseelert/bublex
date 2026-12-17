@@ -16,6 +16,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
 from app.services.ai_activity import AiStopped
+from app.sponsor import NoteLimitReached
 from app import branding
 from app.services.account_look import normalize_hex, normalize_icon_name
 from app.services import entity_history
@@ -1791,6 +1792,14 @@ def _call_tool(params: Dict[str, Any]) -> Dict[str, Any]:
     except AiStopped as stopped:  # the user stopped the AI call this tool was waiting for
         db.rollback()
         return mcp_common.tool_error_result(str(stopped))
+    except NoteLimitReached as full:  # the free note limit (app/sponsor.py): nothing was written, retrying does not help
+        db.rollback()
+        text = str(full)
+        return {
+            "content": [{"type": "text", "text": text}],
+            "structuredContent": {"error": full.code, "message": text, "count": full.count, "limit": full.limit},
+            "isError": True,
+        }
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         if not isinstance(exc, (ValueError, KeyError, TypeError, HTTPException)):

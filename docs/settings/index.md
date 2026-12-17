@@ -18,7 +18,7 @@ sections by what you do with them:
 - **Work** – activities, calendar.
 - **Capture** – e-mail, voice notes, images, my sources.
 - **AI** – AI and prompts, LinkedIn, MCP.
-- **System** – backup, import and export, archive, admin and features, and a link to Clean-up.
+- **System** – backup, import and export, archive, admin and features, [sponsorship](sponsorship.md), and a link to Clean-up.
 - **Developer** – debug views and the database browsers.
 
 A search box at the top of the navigation finds a section by name. The overview page shows one card per group with

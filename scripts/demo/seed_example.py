@@ -57,6 +57,26 @@ TODAY = date.today()
 NOW = datetime.now(timezone.utc)
 
 
+def starter_notes(value=None):
+    """The example notes are starter data: like a loaded starter database they do not use up the free note limit
+    (backend/app/sponsor.py, ``starter_notes`` in the table ``sponsor_state``). ``None`` = the notes there are now."""
+    conn = sqlite3.connect(args.db, timeout=60)
+    try:
+        if value is None:
+            value = conn.execute("SELECT COUNT(*) FROM notes").fetchone()[0]
+        conn.execute("DELETE FROM sponsor_state WHERE key = 'starter_notes'")
+        conn.execute("INSERT INTO sponsor_state (key, value) VALUES ('starter_notes', ?)", (str(value),))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+if args.db:
+    starter_notes(400)  # room while seeding; set to the real count at the end
+else:
+    print("Note: without --db the example (about 160 notes) does not fit the free note limit of 150; pass --db.")
+
+
 def day(offset):
     return (TODAY + timedelta(days=offset)).isoformat()
 
@@ -567,3 +587,6 @@ say("")
 say(f"Example data: {counts['accounts']} accounts (+2 archived, +2 personal), {counts['people']} colleagues, {counts['customer contacts']} customer contacts, "
     f"{total_notes} notes ({len(archived_notes) + len(parts)} archived, 1 merged, {len(edited)} edited, {linked} links), {counts['opportunities']} opportunities, {counts['other links']} links, "
     f"{counts['activities']} activities, {counts['images']} images, {counts['files']} files ({transcripts} transcripts).")
+
+if args.db:
+    starter_notes()  # the example notes are starter data, the free note limit starts after them

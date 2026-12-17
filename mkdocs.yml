@@ -177,6 +177,7 @@ nav:
       - Backup and attachment storage: settings/backup.md
       - Databases and maintenance: settings/debug-databases.md
       - Admin and feature flags: settings/admin.md
+      - Sponsorship: settings/sponsorship.md
   - Reference:
       - How Bublex works: architecture.md
       - Troubleshooting: troubleshooting.md
