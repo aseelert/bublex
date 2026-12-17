@@ -32,6 +32,7 @@ describe('updateMode', () => {
     expect(updateMode({ install_method: 'git', can_apply: true })).toBe('apply');
     expect(updateMode({ install_method: 'git', can_apply: false })).toBe('blocked');
     expect(updateMode({ install_method: 'homebrew', can_apply: false })).toBe('homebrew');
+    expect(updateMode({ install_method: 'docker', can_apply: false })).toBe('docker');
     expect(updateMode({ install_method: 'unknown', can_apply: false })).toBe('manual');
   });
 });

@@ -3,6 +3,8 @@
 ``git``      the code folder is a git checkout with an ``origin`` remote: the app can pull itself.
 ``homebrew`` ``BUBLEX_INSTALL=homebrew`` or the code lives under a Homebrew prefix: update with
              ``brew upgrade bublex`` (the app never pulls or restarts a brew install itself).
+``docker``   ``BUBLEX_INSTALL=docker`` (set by the container image): the code is part of the image, so the update
+             is a new image. The command shown is ``BUBLEX_UPGRADE_COMMAND`` or ``DOCKER_COMMAND``.
 ``unknown``  anything else: only the manual steps are shown.
 """
 import os
@@ -15,6 +17,13 @@ from app import branding
 
 BREW_PREFIXES = ("/opt/homebrew", "/usr/local/Cellar", "/home/linuxbrew")
 BREW_COMMAND = "brew upgrade bublex"
+DOCKER_COMMAND = "docker compose pull && docker compose up -d"
+PACKAGED = ("homebrew", "docker")  # no git checkout: updates are releases, installed from outside the app
+
+
+def docker_command() -> str:
+    """How this container is updated. compose.yaml sets it for an image that is built from the checkout."""
+    return (branding.env("UPGRADE_COMMAND") or "").strip() or DOCKER_COMMAND
 
 
 def _code_root() -> Path:
@@ -36,8 +45,10 @@ def _has_origin(root: Path) -> bool:
 
 
 def detect() -> Dict[str, Optional[str]]:
-    """``{"method": "git"|"homebrew"|"unknown", "upgrade_command": str|None}``."""
+    """``{"method": "git"|"homebrew"|"docker"|"unknown", "upgrade_command": str|None}``."""
     root = _code_root()
+    if branding.env("INSTALL", "").strip().lower() == "docker":
+        return {"method": "docker", "upgrade_command": docker_command()}
     if branding.env("INSTALL", "").strip().lower() == "homebrew" or _under_brew_prefix(root):
         return {"method": "homebrew", "upgrade_command": BREW_COMMAND}
     if _has_origin(root):

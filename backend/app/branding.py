@@ -63,14 +63,27 @@ def _pick(new: Path, old: Path) -> Path:
     return new
 
 
+def state_dir() -> Optional[Path]:
+    """``BUBLEX_STATE_DIR``: one folder for everything that normally lives in ``~/.bublex`` and ``~/.config/bublex``
+    (login file, backup key, tokens). The container image sets it to ``/data/config`` so it is on the data volume."""
+    custom = (env("STATE_DIR") or "").strip()
+    return Path(custom).expanduser() if custom else None
+
+
 def data_dir() -> Path:
-    """``~/.bublex`` when it exists, else ``~/.synaptik`` when only that exists, else ``~/.bublex``."""
+    """``BUBLEX_STATE_DIR`` when set; else ``~/.bublex`` when it exists, else ``~/.synaptik`` when only that exists, else ``~/.bublex``."""
+    custom = state_dir()
+    if custom:
+        return custom
     home = _home()
     return _pick(home / DATA_DIR_NAME, home / LEGACY_DATA_DIR_NAME)
 
 
 def config_dir() -> Path:
-    """``~/.config/bublex`` when it exists, else ``~/.config/synaptik`` when only that exists, else the new one."""
+    """``BUBLEX_STATE_DIR`` when set; else ``~/.config/bublex`` when it exists, else ``~/.config/synaptik`` when only that exists, else the new one."""
+    custom = state_dir()
+    if custom:
+        return custom
     base = _home() / ".config"
     return _pick(base / CONFIG_DIR_NAME, base / LEGACY_CONFIG_DIR_NAME)
 

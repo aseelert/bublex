@@ -96,7 +96,7 @@ export interface UpdateCheck {
   commits: { sha: string; subject: string }[];
   changelog_titles: string[];
   restart_needed: boolean;
-  /** git | homebrew | unknown */
+  /** git | homebrew | docker | unknown */
   install_method?: string;
   steps: string[];
   /** Exact commands to paste into a terminal (with the real folder). */
@@ -105,7 +105,7 @@ export interface UpdateCheck {
   message: string | null;
   /** BACKEND_VERSION of the running backend. */
   running_version?: string;
-  /** Homebrew installs: the newest release (X.Y.Z) when it is newer than the running one. */
+  /** Homebrew and container installs: the newest release (X.Y.Z) when it is newer than the running one. */
   latest_version?: string | null;
 }
 
@@ -126,7 +126,7 @@ export const getVersionInfo = async (): Promise<VersionInfo> => {
   return response.data;
 };
 
-export type InstallMethod = 'git' | 'homebrew' | 'unknown';
+export type InstallMethod = 'git' | 'homebrew' | 'docker' | 'unknown';
 
 /** Preflight of "Update now" (changes nothing). */
 export interface UpdatePlan {

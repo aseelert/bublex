@@ -14,6 +14,10 @@ from app.services import auth_service as auth
 
 def main(argv) -> int:
     command = argv[0] if argv else ""
+    # `docker exec` runs as root; files root creates next to the login file would lock the server out
+    from app import container
+
+    container.drop_to_owner(auth.db_path())
     if command == "status":
         print(f"Login file     : {auth.db_path()}")
         print(f"Password set   : {'yes' if auth.password_set() else 'no'}")

@@ -43,6 +43,20 @@ The version is shown at the top right of the app, for example `v1.2.0 - 778801a`
 
     Take a backup first (Settings → Backup & Scheduler → **Run backup now**).
 
+=== "Container (Docker)"
+
+    In the Bublex folder, after a backup (Settings → Backup → Run backup now):
+
+    ```bash
+    git pull
+    ```
+
+    ```bash
+    docker compose up -d --build
+    ```
+
+    Your data stays in the two mounted folders. "Update now" in the app is not available in a container. See [Run in a container](install-docker.md).
+
 === "Homebrew (beta)"
 
     ```bash

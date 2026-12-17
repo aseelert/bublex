@@ -9,6 +9,7 @@ preflight), so the backend checks every request itself. Rules, in this order:
 1. **Host allowlist** (all routes, ``403``): the ``Host`` header must be ``localhost``, ``127.0.0.1``,
    ``[::1]`` or listed in ``BUBLEX_ALLOWED_HOSTS`` (comma separated). Stops DNS rebinding, where an
    attacker's domain is pointed at 127.0.0.1 so the browser treats the API as same-origin.
+   ``BUBLEX_ALLOWED_HOSTS=*`` accepts every name, but only while ``BUBLEX_LOGIN=required`` (``any_host``).
 2. **Origin allowlist** (``403``): a request that carries an ``Origin`` header must come from an allowed
    origin when it changes data (any method except GET, HEAD, OPTIONS), when it goes to ``/mcp`` or when
    it reads ``/api/mcp-settings`` (the token). Allowed: ``CORS_ORIGINS`` from ``config.py``,
@@ -70,11 +71,35 @@ def extra_hosts() -> Set[str]:
     result = set()
     for item in branding.env("ALLOWED_HOSTS", "").split(","):
         item = item.strip().lower()
-        if item:
+        if item and item != "*":
             name = _hostname(item)
             if name:
                 result.add(name)
     return result
+
+
+_warned_any_host = False
+
+
+def any_host() -> bool:
+    """``BUBLEX_ALLOWED_HOSTS=*``: accept every Host name. Honoured only with ``BUBLEX_LOGIN=required``.
+
+    The Host check exists because a local Bublex has no login: without it any web page could reach the API by
+    DNS rebinding. With a login forced by the installation every request needs a session or token, which a
+    rebinding page does not have (cookies belong to the real host name), so the name no longer has to be known
+    in advance. A container cannot know under which name or address it will be reached; the image sets both.
+    Without the forced login the ``*`` is ignored."""
+    global _warned_any_host
+    if "*" not in [item.strip() for item in branding.env("ALLOWED_HOSTS", "").split(",")]:
+        return False
+    from app.services import auth_service
+
+    if auth_service.env_mode() == "required":
+        return True
+    if not _warned_any_host:
+        _warned_any_host = True
+        logger.warning("BUBLEX_ALLOWED_HOSTS=* is ignored: it needs BUBLEX_LOGIN=required. List the host names instead.")
+    return False
 
 
 def allowed_hostnames() -> Set[str]:
@@ -85,7 +110,7 @@ def host_allowed(host_header: Optional[str]) -> bool:
     if not host_header:
         return False
     name = _hostname(host_header.strip().lower())
-    return bool(name) and name in allowed_hostnames()
+    return bool(name) and (name in allowed_hostnames() or any_host())
 
 
 def _configured_ports() -> Set[int]:
@@ -112,12 +137,14 @@ def origin_allowed(origin: str, host_header: Optional[str] = None) -> bool:
     name = parts.hostname.rstrip(".")
     if name in extra_hosts():
         return True  # explicitly trusted host, any port
-    if name not in LOCAL_HOSTNAMES:
+    local = name in LOCAL_HOSTNAMES
+    if not local and not any_host():
         return False
     if port is None:
         port = 443 if parts.scheme == "https" else 80
-    if port in _configured_ports():
+    if local and port in _configured_ports():
         return True
+    # With every Host name accepted, only the page's own origin is ours (below): never another site.
     # Same origin as the request's own Host (for example the backend on a custom port).
     if host_header:
         try:

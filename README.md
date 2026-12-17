@@ -100,6 +100,7 @@ Open <http://localhost:5173>. Other commands: `./scripts/bublex.sh status | stop
 - **Example data:** on the first start Bublex offers a fictional example database, or you start empty. See [Example data](docs/getting-started/starter-databases.md).
 - **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --prebuilt` installs the ready-made app (no Xcode; `--install` builds it yourself) that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app) and [the app with a Homebrew install](docs/getting-started/install-homebrew.md#the-mac-app).
 - **Windows:** see the [Windows guide](docs/getting-started/install-windows.md).
+- **Container (Docker, OrbStack, Podman, NAS):** `docker compose up -d --build` in the Bublex folder, then open <http://localhost:8000>. Your data stays in two folders outside the container. See [Run in a container](docs/getting-started/install-docker.md).
 - **Update:** `bublex upgrade` (Homebrew) or `./scripts/bublex.sh update` (git) backs up first. See [Update Bublex](docs/getting-started/update.md).
 
 ## Your data

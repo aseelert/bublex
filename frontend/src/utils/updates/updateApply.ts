@@ -5,7 +5,7 @@ type VersionParts = { version?: string | null; git_commit?: string | null; git_b
 /** "v1.0.0 - 5ec32aa" (plus the branch when it is not main). */
 export function versionLabel(v: VersionParts): string {
   let text = `v${v.version ?? '?'}`;
-  // A packaged (Homebrew) install reports the release as its "commit" ("v1.0.0"): do not say it twice.
+  // A packaged (Homebrew, container) install reports the release as its "commit" ("v1.0.0"): do not say it twice.
   const commit = v.git_commit && v.git_commit !== `v${v.version}` ? v.git_commit.slice(0, 7) : '';
   if (commit) text += ` - ${commit}`;
   if (v.git_branch && v.git_branch !== 'main' && v.git_branch !== 'release') text += ` (${v.git_branch})`;
@@ -26,6 +26,7 @@ const BLOCKER_TEXT: [RegExp, string][] = [
   [/up to date|nothing to pull/i, 'Already up to date: there is nothing to update.'],
   [/another update/i, 'An update is already running.'],
   [/homebrew/i, 'This is a Homebrew install: update it with the brew command shown here.'],
+  [/container/i, 'This Bublex runs in a container: update it with the command shown here, on the machine that runs the container.'],
   [/not a git checkout|origin. remote/i, 'This copy is not a git checkout with an origin remote, so it cannot update itself.'],
   [/network switch/i, 'The setting BUBLEX_UPDATE_CHECK_NETWORK is off, so the update cannot fetch from the remote.'],
   [/dirty|uncommitted|not clean/i, 'There are uncommitted changes in the Bublex folder. Commit or discard them first.'],
@@ -43,10 +44,11 @@ export function blockerText(raw: string): string {
 
 export const blockersText = (plan: Pick<UpdatePlan, 'blockers'>): string[] => plan.blockers.map(blockerText);
 
-export type UpdateMode = 'apply' | 'blocked' | 'homebrew' | 'manual';
+export type UpdateMode = 'apply' | 'blocked' | 'homebrew' | 'docker' | 'manual';
 
 export function updateMode(plan: Pick<UpdatePlan, 'install_method' | 'can_apply'>): UpdateMode {
   if (plan.install_method === 'homebrew') return 'homebrew';
+  if (plan.install_method === 'docker') return 'docker';
   if (plan.install_method === 'unknown') return 'manual';
   return plan.can_apply ? 'apply' : 'blocked';
 }
