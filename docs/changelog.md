@@ -18,6 +18,10 @@ Changes since release **v2.4.0** (2026-12-17, the commit tagged `v2.4.0`).
 
 - **Requests from another computer now need a login.** Until now a Bublex that was reachable from the network (another host name in `BUBLEX_ALLOWED_HOSTS`, a proxy, or a backend started on another address) answered everyone. Now every request that does not come from this computer (peer address not loopback, a proxy header, or a host name other than `localhost`) needs the Bublex login, a script token or, for `/mcp`, the MCP token; without a password Bublex asks for the setup code first. Nothing changes for normal use on your own computer. If you already have your own access control in front of Bublex and want no second login, start it with `BUBLEX_LOGIN=off`. No database change.
 
+### Fixed
+
+- **Mac app: building from source works again.** `./macos-menu-app/quick-build.sh --install` failed with *cannot find 'NotificationLogic' in scope*: two source files shared one id in the Xcode project since 8.12.2026, so one of them was not compiled. The ready-made app in `macos-menu-app/prebuilt/` (`quick-build.sh --prebuilt`) is rebuilt from this source; before it was the build of 7.12.2026, without the desktop notifications and the capture (clipboard hotkey, next calendar event). No change to the server, the API or the database.
+
 ## [2.4.0] - 2026-12-17 (the commit tagged v2.4.0)
 
 ### Release summary
