@@ -406,7 +406,9 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
         setEditConflict(conflict);
         return;
       }
-      setErrorMessage('Failed to save action item.');
+      // say why the server refused (for example a linked note of another account), not only that it failed
+      const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      setErrorMessage(typeof detail === 'string' && detail ? `The activity could not be saved: ${detail}` : 'Failed to save action item.');
     } finally {
       setLoading(false);
     }
