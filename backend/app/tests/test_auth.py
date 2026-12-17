@@ -1,5 +1,6 @@
 """Login: when it is required, the password, sessions, script tokens, recovery and the reset paths."""
 import json
+from pathlib import Path
 import os
 import sys
 import tempfile
@@ -286,6 +287,51 @@ def test_script_tokens(remote, store):
     assert remote.delete(f"/api/auth/tokens/{listed[0]['id']}").status_code == 200
     assert script.get("/api/accounts", headers={"Authorization": f"Bearer {token}"}).status_code == 401
     assert remote.delete("/api/auth/tokens/999").status_code == 404
+
+
+def test_setup_page_is_told_where_the_code_is_but_never_the_code(remote, store, monkeypatch):
+    status = remote.get("/api/auth/status").json()
+    code = auth.ensure_setup_code(announce=False)
+    assert status["setup_needed"] and code and code not in json.dumps(status)
+    assert status["setup_code_command"].startswith("cat ") and "setup-code.txt" in status["setup_code_command"]
+    assert status["setup_code_path"].endswith("setup-code.txt") and status["setup_code_in_container"] is False
+    with monkeypatch.context() as patch:
+        patch.setattr(auth, "db_path", lambda: Path.home() / ".bublex" / "auth.db")
+        assert auth.setup_code_command() == "cat ~/.bublex/setup-code.txt"          # no user name for a stranger to read
+        assert auth.setup_code_path() == "~/.bublex/setup-code.txt"
+        patch.setattr(auth, "db_path", lambda: Path.home() / "My Notes" / "auth.db")
+        assert auth.setup_code_command() == "cat ~/'My Notes/setup-code.txt'"
+        patch.setattr(auth, "db_path", lambda: Path("/data/config/auth.db"))
+        assert auth.setup_code_command() == "cat /data/config/setup-code.txt"
+        patch.setenv("BUBLEX_INSTALL", "docker")
+        assert auth.setup_code_command() == "docker compose exec bublex cat /data/config/setup-code.txt"
+        assert auth.setup_code_path() == "/data/config/setup-code.txt"               # the path inside the container
+        patch.setenv("HOME", "/data/config")                                         # as in the image
+        assert auth.setup_code_path() == "/data/config/setup-code.txt"
+    with monkeypatch.context() as patch:
+        patch.setenv("BUBLEX_INSTALL", "docker")
+        assert remote.get("/api/auth/status").json()["setup_code_in_container"] is True
+    _set_up(remote, store)
+    after = remote.get("/api/auth/status").json()
+    assert after["setup_code_command"] is None and after["setup_code_path"] is None and after["setup_code_in_container"] is None
+
+
+def test_a_script_token_can_sign_itself_out(remote, store):
+    """The Mac app gives its token back when it signs out: logout with the token as bearer ends that token only."""
+    _set_up(remote, store)
+    mac = remote.post("/api/auth/tokens", json={"name": "Mac app (Work MacBook)", "password": PASSWORD}).json()["token"]
+    other = remote.post("/api/auth/tokens", json={"name": "nightly export", "password": PASSWORD}).json()["token"]
+    program = TestClient(app, follow_redirects=False)
+    assert program.post("/api/auth/logout", headers={"Authorization": f"Bearer {mac}"}).json() == {"authenticated": False}
+    assert program.get("/api/accounts", headers={"Authorization": f"Bearer {mac}"}).status_code == 401
+    assert program.get("/api/accounts", headers={"Authorization": f"Bearer {other}"}).status_code == 200
+    assert [t["name"] for t in remote.get("/api/auth/tokens").json()["tokens"]] == ["nightly export"]
+    assert remote.get("/api/accounts").status_code == 200            # the browser session is untouched
+    # a token that is not known, and a request without any login, end nothing
+    assert program.post("/api/auth/logout", headers={"Authorization": "Bearer bbx_guess"}).status_code == 200
+    assert program.post("/api/auth/logout").status_code == 200
+    assert remote.get("/api/accounts").status_code == 200
+    assert program.get("/api/accounts", headers={"Authorization": f"Bearer {other}"}).status_code == 200
 
 
 def test_sessions_can_be_ended(remote, store):

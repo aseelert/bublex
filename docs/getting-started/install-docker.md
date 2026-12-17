@@ -3,7 +3,7 @@
 Bublex can run in one container: on your own computer with Docker Desktop, OrbStack or Podman, or on a home server or NAS. The container holds the program. Your data stays outside it, in two folders you choose.
 
 !!! note "Status"
-    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and started once on the same Mac, not on a real NAS. Not tried yet: Podman, Synology, QNAP, Windows and the Ollama container file. The Mac app as a window for a container comes in a later step.
+    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and started once on the same Mac, not on a real NAS. Not tried yet: Podman, Synology, QNAP, Windows and the Ollama container file. The Mac app as a window for a container was tried on the same Mac, against a self-signed container reached as `localhost` and under another name; not yet against a real NAS.
 
 ## What you need
 
@@ -162,6 +162,29 @@ Open `https://notes.example.com` (or `https://nas.lan`).
 - An MCP client or a script must trust the certificate too. With a self-signed certificate most refuse; use your own certificate or Caddy for those.
 - You already run another proxy (nginx, Traefik, the NAS's own)? Point it at `http://127.0.0.1:8000`, let it pass the `Host` name, `X-Forwarded-For` and `X-Forwarded-Proto`, and set `BUBLEX_TRUSTED_PROXIES` to the address the proxy connects from.
 
+## Use the Mac app with a container
+
+The [Bublex Mac app](install-macos.md#the-bublex-mac-app) can show a Bublex that runs somewhere else: a container on the same Mac, a NAS, a home server. The app then only connects. Start, stop, update and logs stay with the container.
+
+1. In the app open **Settings… → Server** and choose **On another machine**.
+2. Enter the address, for example `https://nas.lan:8000`, and click **Connect**. Another machine needs `https://`. Plain `http://` works only for a Bublex on this Mac (`http://localhost:8000`).
+3. With a self-signed certificate the app shows the certificate's **SHA-256 fingerprint**. Compare it with the one in the container's log, then click **Trust This Certificate**:
+
+    ```bash
+    docker compose logs bublex | grep fingerprint
+    ```
+
+    A container on this Mac (`localhost`) needs no such step. With your own certificate or Caddy with a public certificate there is nothing to compare either.
+4. The window opens and asks for the Bublex password, like a browser.
+5. For the menu bar (desktop notifications, quick capture, **Copy Claude Code Command**) enter the password once under **Menu bar: notifications and capture** and click **Sign In**. The app does not keep the password. It keeps a token in your Mac's Keychain, and the window is logged in at the same time. You see the token in Bublex under **Settings → Security** as *Mac app (name of your Mac)*. **Sign Out** ends it on the server and removes it from the Keychain.
+
+Good to know:
+
+- If the server later shows another certificate, the app stops and says so. Trust the new one only if you set the server up again yourself. A renewed self-signed certificate keeps its key, so the app goes on without asking.
+- When the server does not answer, the window says why and tries again by itself every two seconds.
+- The menu shows **Connected to** with the server name. Start, Stop, Restart and the logs are hidden: they belong to the machine that runs Bublex.
+- Back to a Bublex on this Mac: **Settings… → Server → On this Mac**. The address and the trusted certificate are kept.
+
 ## AI (Ollama)
 
 The container uses the Ollama of the machine it runs on, at `http://host.docker.internal:11434`.
@@ -234,7 +257,7 @@ On the NAS, load `bublex-image.tar.gz` as an image and start a container from it
 - **Not root:** the container starts as root only to make the two folders belong to `PUID:PGID`, then runs Bublex as that user without any extra rights.
 - **Health:** Docker shows the container as `healthy` when `http://localhost:8000/health` answers.
 - **MCP:** the address is `http(s)://<machine>:8000/mcp` with the token from Settings → MCP.
-- **The Mac app** cannot use a container as its backend yet. Use the browser.
+- **The Mac app** can be the window for a container: see [Use the Mac app with a container](#use-the-mac-app-with-a-container).
 - **Fonts:** the web interface loads its font from Google Fonts when the browser is online; offline it uses the system font.
 
 ## For developers

@@ -6,8 +6,9 @@ import UserNotifications
 
 /// Send-to-Bublex and calendar capture for the menu bar app.
 ///
-/// Privacy: calendar events are read on this Mac with EventKit and only sent to the Bublex backend on
-/// localhost (`POST /api/calendar/import`). Nothing is stored by the app; the only result is the note.
+/// Privacy: calendar events are read on this Mac with EventKit and only sent to your own Bublex
+/// (`POST /api/calendar/import`): the backend on this Mac, or the server set in Settings > Server.
+/// Nothing is stored by the app; the only result is the note.
 @MainActor
 final class CaptureService {
     static let shared = CaptureService()
@@ -16,9 +17,10 @@ final class CaptureService {
     private var hotKeyRef: EventHotKeyRef?
     private var hotKeyHandler: EventHandlerRef?
 
-    private var backendPort: String {
-        ProcessManager.validPort(UserDefaults.standard.string(forKey: "backendPort")) ?? "8000"
-    }
+    /// Opens a page of Bublex in the app's window (set by the app). Used for a Bublex on another machine,
+    /// where the browser is not signed in.
+    var onOpenRoute: ((String) -> Void)?
+
     private var frontendPort: String {
         ProcessManager.validPort(UserDefaults.standard.string(forKey: "frontendPort")) ?? "5173"
     }
@@ -124,12 +126,14 @@ final class CaptureService {
         report(result, fallbackTitle: "Clipboard")
     }
 
-    // MARK: - Backend call (loopback only)
+    // MARK: - Backend call (this Mac, or the server from Settings > Server)
 
     private struct Outcome { let ok: Bool; let message: String; let noteId: Int?; let duplicate: Bool }
 
     private func post(path: String, text: String, filename: String) async -> Outcome {
-        guard let url = URL(string: "http://localhost:\(backendPort)\(path)") else { return Outcome(ok: false, message: "Bad address", noteId: nil, duplicate: false) }
+        guard var request = BublexServer.request(path, timeout: 60) else {
+            return Outcome(ok: false, message: ServerSettings.isRemote ? "No server address yet. Set it under Settings > Server." : "Bad address", noteId: nil, duplicate: false)
+        }
         let boundary = "bublex-\(UUID().uuidString)"
         var body = Data()
         func field(_ name: String, _ value: String) {
@@ -139,27 +143,35 @@ final class CaptureService {
         // Account: the app's own setting when set, otherwise the backend default (E-mail capture settings).
         if let account = UserDefaults.standard.string(forKey: "captureAccountId"), Int(account) != nil { field("account_id", account) }
         body.append("--\(boundary)--\r\n".data(using: .utf8)!)
-        var request = URLRequest(url: url, timeoutInterval: 60)
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await BublexServer.session.data(for: request)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             if (200..<300).contains(code), let note = json?["note"] as? [String: Any] {
                 return Outcome(ok: true, message: (note["title"] as? String) ?? "", noteId: note["note_id"] as? Int, duplicate: (json?["duplicate"] as? Bool) ?? false)
             }
+            if code == 401, json?["code"] as? String == "login_required" {
+                return Outcome(ok: false, message: BublexServer.signInHint, noteId: nil, duplicate: false)
+            }
             return Outcome(ok: false, message: (json?["detail"] as? String) ?? "Bublex answered \(code)", noteId: nil, duplicate: false)
         } catch {
-            return Outcome(ok: false, message: "Bublex is not reachable. Start it from the menu first.", noteId: nil, duplicate: false)
+            let hint = ServerSettings.isRemote ? "Bublex is not reachable. Check the server and Settings > Server." : "Bublex is not reachable. Start it from the menu first."
+            return Outcome(ok: false, message: hint, noteId: nil, duplicate: false)
         }
     }
 
     private func report(_ outcome: Outcome, fallbackTitle: String) {
         if outcome.ok {
             notify(outcome.duplicate ? "Already in Bublex" : "Note created", outcome.message.isEmpty ? fallbackTitle : outcome.message)
-            if let id = outcome.noteId, let url = URL(string: "http://localhost:\(frontendPort)/notes/\(id)") { NSWorkspace.shared.open(url) }
+            guard let id = outcome.noteId else { return }
+            if ServerSettings.isRemote {
+                onOpenRoute?("/notes/\(id)")   // the window is signed in; the browser may not be
+            } else if let url = URL(string: "http://localhost:\(frontendPort)/notes/\(id)") {
+                NSWorkspace.shared.open(url)
+            }
         } else {
             notify("Could not create the note", outcome.message)
         }

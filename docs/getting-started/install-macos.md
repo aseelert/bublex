@@ -251,7 +251,7 @@ Once **Bublex.app** is in Applications and running, the Bublex icon sits in the 
 ### Settings of the app
 
 - **General:** what happens when Bublex opens (open the window, or start the services in the background) and when it quits (stop the services; off by default, so AI clients can still reach your notes), the Dock icon and notifications.
-- **Server:** the Bublex folder, the ports (8000 and 5173 by default, applied at the next restart), the window address, how often the status is checked, and **Restore Defaults**.
+- **Server:** where Bublex runs. **On this Mac:** the Bublex folder, the ports (8000 and 5173 by default, applied at the next restart) and the window address. **On another machine:** the address of a container, NAS or server; the app then only connects. See [Use the Mac app with a container](install-docker.md#use-the-mac-app-with-a-container). Also how often the status is checked, and **Restore Defaults** (it keeps the server address).
 
 In the app window, ⌘R reloads, ⌘[ and ⌘] go back and forward, and ⌘W hides the window while Bublex keeps running in the menu bar. Downloads ask where to save; links to other websites open in your default browser.
 

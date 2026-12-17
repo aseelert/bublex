@@ -12,8 +12,8 @@ func bublexNotify(title: String, body: String) {
     UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
 }
 
-/// The web view that shows Bublex. The app itself is still served by the local backend / frontend
-/// processes; this view only replaces the browser tab.
+/// The web view that shows Bublex. The app itself is served by the backend / frontend processes on this
+/// Mac, or by a Bublex on another machine (Settings > Server); this view only replaces the browser tab.
 struct BublexWebView: NSViewRepresentable {
     let model: BublexModel
 
@@ -120,6 +120,31 @@ struct BublexWebView: NSViewRepresentable {
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             webView.reload()
+        }
+
+        /// A Bublex on another machine with a self-signed certificate: the page loads only when the certificate
+        /// is the one the user compared and trusted in Settings > Server. Everything else is left to macOS.
+        func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
+                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            Self.answer(challenge, completionHandler)
+        }
+
+        func download(_ download: WKDownload, didReceive challenge: URLAuthenticationChallenge,
+                      completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            Self.answer(challenge, completionHandler)
+        }
+
+        private static func answer(_ challenge: URLAuthenticationChallenge,
+                                   _ completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust else {
+                completionHandler(.performDefaultHandling, nil)
+                return
+            }
+            // The system's certificate check may take a moment: not on the main thread.
+            DispatchQueue.global(qos: .userInitiated).async {
+                let (disposition, credential) = ServerTrust.decide(challenge)
+                DispatchQueue.main.async { completionHandler(disposition, credential) }
+            }
         }
 
         private func handleFailure(_ error: Error) {

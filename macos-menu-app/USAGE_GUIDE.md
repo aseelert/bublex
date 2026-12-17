@@ -74,6 +74,11 @@ Open with **Settings…** or **⌘,**. Two tabs:
 
 **Server**
 
+- **Bublex runs:** *On this Mac* (the app starts and stops Bublex) or *On another machine* (the app only
+  connects). On another machine: **Address** (`https://nas.lan:8000`) and **Connect**; with a self-signed
+  certificate compare the fingerprint with the server's log and click **Trust This Certificate**; under
+  **Menu bar: notifications and capture** enter the password once and **Sign In** (the password is not kept,
+  a token goes to the Keychain). Start, Stop, Restart and logs are hidden in this mode.
 - **Folder:** your checkout, default `~/GitHub/ibmas-horizon-notes-assistant`
 - **Backend port / Frontend port:** 8000 and 5173 by default; they apply at the next restart
 - **Window address:** Automatic; set it only to load another address

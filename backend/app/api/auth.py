@@ -34,6 +34,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from app import container
 from app.services import auth_service as auth
 
 logger = logging.getLogger(__name__)
@@ -123,6 +124,9 @@ def _status(request: Request, authenticated: Optional[bool] = None) -> Dict[str,
         "reason": reason,
         "password_set": has_password,
         "setup_needed": setup_needed,
+        "setup_code_command": auth.setup_code_command() if setup_needed else None,
+        "setup_code_path": auth.setup_code_path() if setup_needed else None,
+        "setup_code_in_container": container.in_container() if setup_needed else None,
         "authenticated": bool(authenticated),
         "switch_on": auth.switch_on() if inside else None,
         "switch_fixed": auth.env_mode() != "auto",
@@ -188,7 +192,12 @@ def recover(body: RecoverBody, request: Request, response: Response):
 
 @router.post("/logout")
 def logout(request: Request, response: Response):
+    """Ends the browser session of this request. A script token sent as ``Authorization: Bearer`` ends itself,
+    so a program (the Mac app) can give its token back when it signs out."""
     auth.delete_token_value(_token(request))
+    presented = auth.bearer(request.headers.get("authorization"))
+    if presented and presented.startswith(auth.TOKEN_PREFIX):
+        auth.delete_token_value(presented)
     response.delete_cookie(auth.COOKIE_NAME, path="/")
     return {"authenticated": False}
 

@@ -18,6 +18,9 @@ final class BublexModel: ObservableObject {
     private var pendingURL: URL?
     var onRetry: (() -> Void)?
     var onShowLog: (() -> Void)?
+    var onShowSettings: (() -> Void)?
+    /// Set while the app shows a Bublex on another machine (`nas.lan:8000`); nil on this Mac.
+    @Published var remoteName: String?
     /// Asks whether the backend and the app answer right now (set by the app).
     var probe: (() async -> (backend: Bool, app: Bool))?
     /// What the last probe saw; nil while unknown.
@@ -268,13 +271,20 @@ struct SplashView: View {
                 BublexMark()
                 Text("Bublex").font(.system(size: 30, weight: .semibold, design: .rounded))
                 if case .failed(let text) = model.phase {
-                    Text("Bublex is not running").font(.headline)
-                    VStack(alignment: .leading, spacing: 4) {
-                        ServerDot(name: "Backend", up: model.backendUp)
-                        ServerDot(name: "App", up: model.appUp)
+                    if let remote = model.remoteName {
+                        Text("Bublex is not reachable").font(.headline)
+                        ServerDot(name: remote, up: model.backendUp)
+                        Text("Bublex tries again by itself as soon as the server answers.")
+                            .font(.system(size: 11)).foregroundStyle(.tertiary)
+                    } else {
+                        Text("Bublex is not running").font(.headline)
+                        VStack(alignment: .leading, spacing: 4) {
+                            ServerDot(name: "Backend", up: model.backendUp)
+                            ServerDot(name: "App", up: model.appUp)
+                        }
+                        Text("Bublex tries again by itself as soon as the servers answer.")
+                            .font(.system(size: 11)).foregroundStyle(.tertiary)
                     }
-                    Text("Bublex tries again by itself as soon as the servers answer.")
-                        .font(.system(size: 11)).foregroundStyle(.tertiary)
                     ScrollView {
                         Text(text)
                             .font(.system(size: 12, design: .monospaced))
@@ -284,7 +294,11 @@ struct SplashView: View {
                     }
                     .frame(maxWidth: 460, maxHeight: 120)
                     HStack {
-                        Button("Show log") { model.onShowLog?() }
+                        if model.remoteName != nil {
+                            Button("Settings…") { model.onShowSettings?() }
+                        } else {
+                            Button("Show log") { model.onShowLog?() }
+                        }
                         Button("Try again") { model.onRetry?() }.keyboardShortcut(.defaultAction)
                     }
                 } else {

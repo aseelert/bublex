@@ -33,6 +33,8 @@ When Bublex is opened from another computer and has no password yet, it shows **
 - in the Bublex log (in a container: `docker logs bublex`), in the line `Setup code: ...`
 - in the file `setup-code.txt` next to the login file (`~/.bublex/`)
 
+On the page, **Click here to see where the setup code is** shows the exact path of the file and the command that prints the code, each with **Copy** (in a container: `/data/config/setup-code.txt` and `docker compose exec bublex cat /data/config/setup-code.txt`). Run the command on the machine where Bublex runs. The page never shows the code itself: whoever can open the page must not be able to take over Bublex.
+
 Enter the code and your new password. The code is gone after that.
 
 ### Log in and log out
@@ -87,7 +89,7 @@ Your notes are never touched by a reset.
 - **Behind a proxy on the same computer** Bublex cannot always see that a request comes from outside. Switch **Require login** on, or start Bublex with `BUBLEX_LOGIN=required`.
 - **Behind a proxy, wrong passwords and the session list** would show the proxy's address for everybody. Start Bublex with `BUBLEX_TRUSTED_PROXIES=<address of the proxy>`; it then uses the browser's address the proxy reports.
 - **Where it is stored.** In its own small file, `~/.bublex/auth.db`, not in your notes database. Restoring a backup does not change your password, and the password never travels in a notes backup. Only a scrambled form of the password is kept (scrypt); tokens and codes are kept as fingerprints (SHA-256).
-- **The Mac app** logs in inside its window like a browser. With **Require login** on, its notifications and quick capture do not work yet.
+- **The Mac app** logs in inside its window like a browser. With **Require login** on, its notifications and quick capture keep working on this Mac: they use the same token file as the scripts. For a Bublex on another machine you sign in once in the app's settings; see [Use the Mac app with a container](../getting-started/install-docker.md#use-the-mac-app-with-a-container).
 - **Scripts on this computer.** `./scripts/bublex.sh status`, `doctor` and `update` keep working with the login on: they use a token from a file only you can read (`~/.bublex/local-api.token`).
 - **In a container** the login is always on and cannot be switched off in Settings. See [Run in a container](../getting-started/install-docker.md).
 - **You had your own access control in front of Bublex.** Requests through a proxy now get the Bublex login as well. Start Bublex with `BUBLEX_LOGIN=off` if you want none; it then never asks, also from other computers.
@@ -97,5 +99,6 @@ Your notes are never touched by a reset.
 - Rules and storage: `backend/app/services/auth_service.py`. Enforcement: `backend/app/middleware/request_guard.py`. API: `backend/app/api/auth.py` (`/api/auth/...`).
 - An unauthenticated request gets `401` with `{"detail": "Login required.", "code": "login_required"}`. Still reachable: `/health`, `GET /api/auth/status`, `POST /api/auth/login`, `/setup`, `/recover`, `/logout`, and the files of the web interface.
 - The session is the cookie `bublex_session` (HttpOnly, SameSite=Lax, Secure over HTTPS).
+- `GET /api/auth/status` has `setup_code_path`, `setup_code_command` and `setup_code_in_container` while no password is set and the request needs the setup code: where the code is and the command that prints it, never the code. `POST /api/auth/logout` with `Authorization: Bearer bbx_...` ends that script token (the Mac app uses this for **Sign Out**).
 - Settings: `BUBLEX_LOGIN=required|off` (default: automatic), `BUBLEX_AUTH_DB` for another place of the login file, `BUBLEX_STATE_DIR` for another folder than `~/.bublex` (login file, tokens, backup key). `BUBLEX_ALLOWED_HOSTS=*` accepts every host name, only together with `BUBLEX_LOGIN=required`.
 - **MCP:** there are no MCP tools for the login, on purpose. An assistant must not read or change who can log in.
