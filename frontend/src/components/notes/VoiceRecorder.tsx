@@ -23,6 +23,9 @@ import type { VoiceStatus } from '../../types';
 import { extensionForMime, formatDuration, pickRecorderMimeType, recorderAvailability, voiceErrorMessage } from './voiceUtils';
 import BxSelect from '../common/BxSelect';
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import AiModelPill from '../common/AiModelPill';
 import { floatingLayerOpen, isOutside } from '../../utils/floatingLayer';
 
@@ -62,6 +65,7 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
   const [minutesWanted, setMinutesWanted] = useState(false);
   const [minutes, setMinutes] = useState<string | null>(null);
   const [writingMinutes, setWritingMinutes] = useState(false);
+  const minutesRequest = useCancelableRequest(); // the Stop button while the minutes are written; the transcript stays
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -137,18 +141,18 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
         if (minutesWanted) {
           setWritingMinutes(true);
           try {
-            setMinutes((await summarizeMeeting(done.text, language || undefined)).summary);
+            setMinutes((await summarizeMeeting(done.text, language || undefined, minutesRequest.start())).summary);
           } catch (e) {
-            setError(`The text was transcribed, but the meeting minutes failed: ${voiceErrorMessage(e)}`);
+            if (!isAiStopped(e)) setError(`The text was transcribed, but the meeting minutes failed: ${voiceErrorMessage(e)}`);
           } finally {
             setWritingMinutes(false);
           }
         }
         if (summarize && noteId !== null) {
           try {
-            setSummary((await summarizeNote(noteId, accountId)).summary);
-          } catch {
-            setError('The transcript was saved, but the AI summary failed.');
+            setSummary((await summarizeNote(noteId, accountId, minutesRequest.start())).summary);
+          } catch (e) {
+            if (!isAiStopped(e)) setError('The transcript was saved, but the AI summary failed.');
           }
         }
       } catch (e) {
@@ -157,7 +161,7 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
         setPhase('idle');
       }
     },
-    [accountId, attachFile, insertText, keepAudio, language, minutesWanted, noteId, stopTimerAndStream, summarize],
+    [accountId, attachFile, insertText, keepAudio, language, minutesRequest, minutesWanted, noteId, stopTimerAndStream, summarize],
   );
 
   const start = async () => {
@@ -264,7 +268,7 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
               </div>
             )}
             {minutesWanted && <p className="bxe-pop-note"><AiModelPill feature="meeting_summary" /></p>}
-            {writingMinutes && <AiBubbles variant="field" label="Writing the meeting minutes" />}
+            {writingMinutes && <div className="ai-wait-stack"><AiBubbles variant="field" label="Writing the meeting minutes" /><AiStopButton onStop={minutesRequest.stop} title="Stop the minutes. The transcript stays." /></div>}
             {minutes && (
               <div data-testid="voice-minutes" className="bxe-pop-note">
                 <b>Meeting minutes</b>
@@ -419,7 +423,7 @@ export function VoiceRecorder({ noteId, accountId, onTranscribed, onInsertText, 
           <p className="whitespace-pre-wrap text-apple-gray-800 line-clamp-5">{result.text}</p>
         </div>
       )}
-      {writingMinutes && <AiBubbles variant="field" label="Writing the meeting minutes" />}
+      {writingMinutes && <div className="ai-wait-stack"><AiBubbles variant="field" label="Writing the meeting minutes" /><AiStopButton onStop={minutesRequest.stop} title="Stop the minutes. The transcript stays." /></div>}
       {minutes && (
         <div className="mt-2" data-testid="voice-minutes">
           <p className="font-medium text-apple-gray-700">Meeting minutes (local model, not saved until you add them to the note and save)</p>

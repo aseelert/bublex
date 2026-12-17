@@ -838,6 +838,16 @@ def _get_ai_activity(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return get_ai_activity()
 
 
+def _stop_ai_task(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import ai_tasks
+
+    task_id = (args.get("id") or "").strip()
+    if not task_id and args.get("all") is not True:
+        raise ValueError("Give the id of a task (tasks[].id of bublex_get_ai_activity, for example call:12 or job:goal_review) or all=true to stop everything.")
+    stopped = ai_tasks.stop(db, task_id or None)
+    return {"stopped": stopped, "note": None if stopped else "Nothing was stopped: the task had already ended."}
+
+
 def _reindex_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from fastapi import HTTPException
 
@@ -1877,8 +1887,13 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_get_ai_activity",
-        "description": "Read-only and cheap: what the AI side is doing right now. Whether Ollama is reachable (ai.reachable; ai.reason is 'ai_unavailable' when it is not; cached for a few seconds), whether it is busy (ollama.active: every model request in flight, also Claude / OpenAI-compatible / Bob, with kind, feature and feature_label such as 'Goals' or 'Search index', provider, model, started_at, seconds and a one-line title), how many notes wait for background indexing (queued, retrying, active) and the state of a running full re-embed job. Use it to check that AI features can work before asking for a summary, to decide whether to wait, or to follow bublex_reindex_notes.",
+        "description": "Read-only and cheap: what the AI side is doing right now. tasks lists what can be stopped ({id, title, kind}; see bublex_stop_ai_task). ollama.active lists every model request in flight, also Claude / OpenAI-compatible / Bob, with id, kind, feature and feature_label such as 'Goals' or 'Search index', provider, model, started_at, seconds, a one-line title, stoppable and stop_id. ai.reachable says whether Ollama answers (ai.reason is 'ai_unavailable' when it does not; cached for a few seconds). index: how many notes wait for background indexing (queued, retrying, active); reembed_job: the state of a full re-embed job. Use it to check that AI features can work before asking for a summary, to decide whether to wait, or to follow bublex_reindex_notes.",
         "inputSchema": _schema({}),
+    },
+    {
+        "name": "bublex_stop_ai_task",
+        "description": "Stop AI work that runs right now: one task by id (tasks[].id of bublex_get_ai_activity, such as call:12 or job:goal_review), or everything with all=true. The model call really ends and nothing half-written is saved. The waiting request answers 'Stopped by you'; goal jobs keep what they found until then; notes dropped from the index queue stay marked as waiting. Other ids: job:goal_check, job:reindex, job:index_queue. Returns stopped: the titles of what was stopped (empty when it had already ended).",
+        "inputSchema": _schema({"id": {"type": "string", "description": "tasks[].id"}, "all": {"type": "boolean", "description": "Stop everything."}}),
     },
     {
         "name": "bublex_reindex_notes",
@@ -2372,6 +2387,7 @@ MANAGE_HANDLERS = {
     "bublex_import_account": _import_account,
     "bublex_get_update_status": _get_update_status,
     "bublex_get_ai_activity": _get_ai_activity,
+    "bublex_stop_ai_task": _stop_ai_task,
     "bublex_reindex_notes": _reindex_notes,
     "bublex_update_auto_archive_settings": _update_auto_archive_settings,
     "bublex_run_auto_archive": _run_auto_archive,

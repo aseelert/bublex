@@ -61,7 +61,7 @@ from sqlalchemy.orm import Session
 
 from app.models.goal import Goal, GoalAchievement, GoalAchievementSource, GoalReviewRun
 from app.models.note import Note
-from app.services import goal_matching
+from app.services import ai_activity, goal_matching
 from app.services import goals as svc
 
 logger = logging.getLogger(__name__)
@@ -91,6 +91,7 @@ RUN_IN_BACKGROUND = True  # tests switch it off, so a started run is finished wh
 _lock = threading.Lock()
 _active: Optional[int] = None  # id of the run that is being analysed in this process
 _stop: set = set()  # runs the user asked to stop: the worker stops before its next AI call
+JOB = "goal_review"  # the name of this background job in ai_activity (its model calls are stopped with it)
 
 
 class Stopped(Exception):
@@ -103,9 +104,9 @@ def _check_stop(run: GoalReviewRun) -> None:
 
 
 def stop(db: Session, run_id: Optional[int] = None) -> Optional[GoalReviewRun]:
-    """Ask the running analysis to stop (``run_id`` left out: whichever runs). It stops before its next AI call; the
-    call that is on its way cannot be taken back. What a scan found until then is kept, no entry is changed.
-    Returns the run, or None when nothing runs."""
+    """Stop the running analysis (``run_id`` left out: whichever runs). The AI call that is on its way is ended too
+    (its connection is closed, see ``ai_activity.cancel``) and no further one is made. What a scan found until then
+    is kept, no entry is changed. Returns the run, or None when nothing runs."""
     with _lock:
         target = _active if run_id is None else run_id
         if target is None or target != _active:
@@ -113,6 +114,7 @@ def stop(db: Session, run_id: Optional[int] = None) -> Optional[GoalReviewRun]:
                 get_run(db, run_id)  # unknown id: 404; a run that died with a restart is marked failed
             return None
         _stop.add(target)
+    ai_activity.cancel(job=JOB)
     return db.get(GoalReviewRun, target)
 
 
@@ -425,6 +427,8 @@ def _within_limit(goal: Goal, title: str, summary: str, writer: Writer) -> Tuple
             shorter = _json(writer(_SHORTEN_PROMPT.format(room=room - 40, title=title, summary=summary, language=_language(goal)), _SYSTEM)).get("summary")
             if shorter and len(str(shorter)) < len(summary):
                 summary = clean_note_refs(" ".join(str(shorter).split())) or summary
+        except ai_activity.AiStopped:
+            raise  # stopped by the user: the entry is not written at all
         except Exception:  # shortening is a help, not a must
             logger.info("Goal review: could not shorten an entry", exc_info=True)
     return title, goal_matching.fit_summary(title, summary)
@@ -860,6 +864,8 @@ def _evidence(db: Session, run: GoalReviewRun, plan: Dict[str, Any], classifier)
         if previous.get(key) != mark:
             try:
                 goal_matching.check_item(db, kind, item_id, classifier=classifier)
+            except ai_activity.AiStopped:
+                raise
             except Exception:  # one item must not stop the run
                 logger.exception("Goal review: check failed for %s %s", kind, item_id)
                 db.rollback()
@@ -913,6 +919,8 @@ def _analyse(db: Session, run: GoalReviewRun, writer: Writer, classifier=None) -
                                                   "question": q["question"], "why": q.get("why"), "options": q["options"],
                                                   "state": "open", "answer": None, "result": None})
                     plan["statuses"].append(_status_entry(goal, **found["status"]))
+            except ai_activity.AiStopped:
+                raise
             except Exception as exc:  # one goal must not stop the run; say which one failed
                 logger.exception("Goal review: %s failed for goal %s", stage, goal.id)
                 db.rollback()
@@ -987,8 +995,9 @@ def start(db: Session, year: int, *, scan: bool = False, account_ids: Optional[S
         try:
             row = session.get(GoalReviewRun, run_id)
             try:
-                _analyse(session, row, writer or default_writer, classifier)
-            except Stopped:
+                with ai_activity.scope(job=JOB):
+                    _analyse(session, row, writer or default_writer, classifier)
+            except (Stopped, ai_activity.AiStopped):
                 session.rollback()
                 row = session.get(GoalReviewRun, run_id)
                 row.status, row.finished_at = "stopped", datetime.utcnow()

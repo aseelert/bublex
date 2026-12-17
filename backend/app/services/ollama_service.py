@@ -48,13 +48,14 @@ Timeout:
     Default: 300 seconds (5 minutes) for long responses
     Configurable via OLLAMA_TIMEOUT environment variable
 """
+import contextlib
 import json
 import logging
 import httpx
 from typing import Iterator, List, Optional
 
 from app.config import OLLAMA_BASE_URL, OLLAMA_MODEL, OLLAMA_EMBEDDING_MODEL, OLLAMA_TIMEOUT
-from app.services import ai_activity, ai_status
+from app.services import ai_activity, ai_http, ai_status
 
 _log = logging.getLogger(__name__)
 
@@ -210,6 +211,16 @@ class OllamaService:
         """Get HTTP client for Ollama."""
         return httpx.Client(base_url=self.base_url, timeout=self.timeout)
 
+    def _post(self, path: str, payload: dict, *, stop=None, timeout: Optional[float] = None) -> httpx.Response:
+        """One request to Ollama that the user can stop: a set ``stop`` flag closes the connection (Ollama then stops
+        working on it) and raises ``ai_activity.AiStopped``. See ``services/ai_http.py``."""
+        return ai_http.post(f"{self.base_url.rstrip('/')}{path}", json=payload, stop=stop, timeout=timeout or self.timeout)
+
+    def _lines(self, path: str, payload: dict, *, stop=None) -> Iterator[str]:
+        """The lines of a streamed answer (``stream: true``). A set ``stop`` flag or closing the generator closes the
+        stream, which stops the model."""
+        return ai_http.post_lines(f"{self.base_url.rstrip('/')}{path}", json=payload, stop=stop, timeout=self.timeout)
+
     def health_check(self) -> bool:
         """Check if Ollama is running and accessible."""
         try:
@@ -255,8 +266,8 @@ class OllamaService:
     def pull_model(self, model_name: str) -> dict:
         """Pull a model from Ollama registry."""
         payload = {"name": model_name, "stream": False}
-        with ai_activity.track("pull", provider="Ollama", model=model_name), self._get_client() as client:
-            response = client.post("/api/pull", json=payload)
+        with ai_activity.track("pull", provider="Ollama", model=model_name) as activity:
+            response = self._post("/api/pull", payload, stop=activity.event)
             response.raise_for_status()
             return response.json()
 
@@ -285,6 +296,8 @@ class OllamaService:
                 return 'people_focused'
             else:
                 return 'content_focused'
+        except ai_activity.AiStopped:
+            raise  # stopped by the user: no default, the whole answer ends
         except Exception:
             # Default to content_focused if classification fails
             return 'content_focused'
@@ -340,7 +353,10 @@ class OllamaService:
 
     def chat(self, message: str, context: Optional[str] = None, model: Optional[str] = None, query_classification: Optional[str] = None) -> str:
         """
-        Send a chat message to Ollama.
+        Send a chat message to Ollama and return the whole answer.
+
+        The answer is read through Ollama's streaming API, so a stop by the user (``ai_activity.cancel``) closes
+        the stream and the model stops at once; the caller then gets ``ai_activity.AiStopped`` and no partial text.
 
         Args:
             message: User message (may include language instruction at the beginning)
@@ -351,54 +367,29 @@ class OllamaService:
         Returns:
             AI response
         """
-        chat_model = model or self.model
-        prompt = self.build_prompt(message, context, query_classification)
-
-        payload = {
-            "model": chat_model,
-            "prompt": prompt,
-            "stream": False,
-            # Ollama's default context is small and it drops the START of a longer prompt (the instructions)
-            # without an error; reports, RAG chat and long notes need the whole prompt.
-            "options": {"num_ctx": context_window(prompt)},
-        }
-
-        try:
-            with ai_activity.track("generate", provider="Ollama", model=chat_model), self._get_client() as client:
-                response = client.post("/api/generate", json=payload)
-                _raise_if_model_missing(response, chat_model)
-                response.raise_for_status()
-                result = response.json()
-                return result.get("response", "")
-        except (httpx.ConnectError, httpx.ConnectTimeout) as e:
-            _log.warning("Ollama is not reachable at %s: %s", self.base_url, e)
-            ai_status.mark_unreachable()
-            raise ai_status.AiUnavailableError() from None
-        except httpx.HTTPError as e:
-            raise Exception(f"Error calling Ollama: {str(e)}")
+        return "".join(self.chat_stream(message, context=context, model=model, query_classification=query_classification))
 
     def chat_stream(self, message: str, context: Optional[str] = None, model: Optional[str] = None,
                     query_classification: Optional[str] = None) -> Iterator[str]:
         """Like :meth:`chat`, but yields the answer token by token (Ollama ``stream: true``).
 
-        Closing the generator (client disconnected, new request) closes the HTTP stream to Ollama, which stops
-        the model. Errors raise ``Exception("Error calling Ollama: ...")`` like :meth:`chat`."""
+        Closing the generator (client disconnected, new request) or a stop by the user closes the HTTP stream to
+        Ollama, which stops the model; a stop raises ``ai_activity.AiStopped``. Other errors raise
+        ``Exception("Error calling Ollama: ...")``."""
         chat_model = model or self.model
         prompt = self.build_prompt(message, context, query_classification)
         payload = {
             "model": chat_model,
             "prompt": prompt,
             "stream": True,
+            # Ollama's default context is small and it drops the START of a longer prompt (the instructions)
+            # without an error; reports, RAG chat and long notes need the whole prompt.
             "options": {"num_ctx": context_window(prompt)},
         }
         try:
-            with ai_activity.track("generate", provider="Ollama", model=chat_model), self._get_client() as client:
-                with client.stream("POST", "/api/generate", json=payload) as response:
-                    if response.status_code >= 400:
-                        response.read()
-                        _raise_if_model_missing(response, chat_model)
-                        response.raise_for_status()
-                    for line in response.iter_lines():
+            with ai_activity.track("generate", provider="Ollama", model=chat_model) as activity:
+                with contextlib.closing(self._lines("/api/generate", payload, stop=activity.event)) as lines:
+                    for line in lines:
                         if not line:
                             continue
                         try:
@@ -416,6 +407,9 @@ class OllamaService:
             _log.warning("Ollama is not reachable at %s: %s", self.base_url, e)
             ai_status.mark_unreachable()
             raise ai_status.AiUnavailableError() from None
+        except httpx.HTTPStatusError as e:
+            _raise_if_model_missing(e.response, chat_model)
+            raise Exception(f"Error calling Ollama: {str(e)}")
         except httpx.HTTPError as e:
             raise Exception(f"Error calling Ollama: {str(e)}")
 
@@ -428,8 +422,8 @@ class OllamaService:
             "format": schema,
             "options": {"temperature": 0, "num_ctx": context_window(prompt)},
         }
-        with ai_activity.track("generate", provider="Ollama", model=payload["model"]), self._get_client() as client:
-            response = client.post("/api/generate", json=payload, timeout=min(self.timeout, 60))
+        with ai_activity.track("generate", provider="Ollama", model=payload["model"]) as activity:
+            response = self._post("/api/generate", payload, stop=activity.event, timeout=min(self.timeout, 60))
             response.raise_for_status()
             return json.loads(response.json().get("response", ""))
 

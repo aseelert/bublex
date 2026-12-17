@@ -36,8 +36,10 @@
  *   - backend/app/api/notes.py: Note API endpoints
  */
 import { rowButtonProps } from '../../utils/a11y';
-import { useState, useEffect } from 'react';
-import { useCancelableRequest, isRequestCanceled } from '../../hooks/useCancelableRequest';
+import { useState, useEffect, useRef } from 'react';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
+import AiStopButton from '../common/AiStopButton';
 import { AttachmentAiDot } from './AttachmentAiInfo';
 import { Calendar, Tag, Users, Trash2, Edit, GripVertical, Copy, RefreshCw, Sparkles, Image, Handshake, FileText, StickyNote, MapPinned, Database, CheckSquare, ShieldAlert, Paperclip, Mail, type LucideIcon } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -116,6 +118,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
   const [aiError, setAiError] = useState<AiErrorInfo | null>(null);
   const aiStatus = useAiStatus();
   const summaryRequest = useCancelableRequest();
+  const summaryBefore = useRef<{ summary: string | null; show: boolean; model: string | null } | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const [summaryModelUsed, setSummaryModelUsed] = useState<string | null>(null);
@@ -241,11 +244,23 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
     }
   };
 
+  // A stopped summary leaves the card as it was before (the earlier summary, or none).
+  const restoreSummary = () => {
+    const before = summaryBefore.current;
+    summaryBefore.current = null;
+    setSummary(before?.summary ?? null);
+    setShowSummary(before?.show ?? false);
+    setSummaryModelUsed(before?.model ?? null);
+    setIsSummarizing(false);
+  };
+  const stopSummary = () => { summaryRequest.stop(); restoreSummary(); };
+
   const handleSummarize = async (event: React.MouseEvent) => {
     event.stopPropagation();
-    if (isSummarizing) { summaryRequest.cancel(); setIsSummarizing(false); return; } // second click stops it
+    if (isSummarizing) { stopSummary(); return; } // second click stops it
     setIsSummarizing(true);
     setAiError(null);
+    summaryBefore.current = { summary, show: showSummary, model: summaryModelUsed };
     setSummaryModelUsed(null);
     const signal = summaryRequest.start();
     try {
@@ -255,7 +270,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
       setSummary(response.summary);
       setSummaryModelUsed(response.model_used || null);
     } catch (error) {
-      if (isRequestCanceled(error)) return;
+      if (isAiStopped(error)) { if (!signal.aborted) restoreSummary(); return; } // stopped here or from the AI indicator
       console.error('Failed to summarize note:', error);
       setAiError(describeAiError(error, 'summarize this note'));
       refreshAiActivity();
@@ -654,7 +669,10 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
 
       {isSummarizing && !summary && (
         <div role="presentation" className="mt-4 p-3 rounded-lg bg-apple-blue-50 border border-apple-blue-200 text-apple-blue-600" onClick={(e) => e.stopPropagation()}>
-          <AiBubbles variant="field" label="Summarizing…" />
+          <div className="ai-wait-stack">
+            <AiBubbles variant="field" label="Summarizing…" />
+            <AiStopButton onStop={stopSummary} />
+          </div>
         </div>
       )}
 

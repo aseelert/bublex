@@ -4,6 +4,8 @@ import { createNote, getPlaybooks, runPlaybook, type Playbook, type PlaybookResu
 import { errorText, localDate } from '../../personal-sources/shared';
 import { composeRequest, playbookLabel } from './playbookUtils';
 import { useAccountGuard } from './useAccountGuard';
+import { useCancelableRequest } from '../../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../../utils/ai/aiStop';
 
 /** The playbook buttons of the overview card: the list, the input form, the run and saving the draft as a note. */
 export function usePlaybooks(account: Account) {
@@ -22,6 +24,7 @@ export function usePlaybooks(account: Account) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [elapsed, setElapsed] = useState(0);
+  const request = useCancelableRequest(); // the Stop button next to the running playbook
 
   useEffect(() => {
     let cancelled = false;
@@ -51,19 +54,22 @@ export function usePlaybooks(account: Account) {
     setResult(null);
     setSaved(false);
     setError('');
+    const signal = request.start();
     try {
       const attendees = (account.assigned_customers ?? []).filter((c) => people.includes(c.id)).map((c) => ({ name: c.name, title: c.title }));
       const form = playbooks.find((p) => p.name === skill)?.form;
       const res = await runPlaybook(accountId, skill, form === 'offering'
         ? composeRequest({ goal: '', attendees: [], topic, notes, form })  // an offering: only the pasted text and the topic
-        : composeRequest({ goal, attendees, topic, notes }));
+        : composeRequest({ goal, attendees, topic, notes }), signal);
       if (isCurrent(accountId)) setResult(res);
     } catch (e) {
+      if (isAiStopped(e)) return; // stopped: the form stays as it was, no result, no error
       if (isCurrent(accountId)) setError(errorText(e, 'No answer. Is Ollama running?'));
     } finally {
-      if (isCurrent(accountId)) setBusy(null);
+      if (isCurrent(accountId) && !signal.aborted) setBusy(null);
     }
   };
+  const stop = () => { request.stop(); setBusy(null); };
 
   const save = useCallback(async () => {
     if (!result || saving || saved) return;
@@ -89,7 +95,7 @@ export function usePlaybooks(account: Account) {
   return {
     playbooks, open, setOpen, toggle,
     goal, setGoal, topic, setTopic, notes, setNotes, people, setPeople, filter, setFilter,
-    busy, result, saved, saving, error, elapsed, play, save,
+    busy, result, saved, saving, error, elapsed, play, save, stop,
   };
 }
 

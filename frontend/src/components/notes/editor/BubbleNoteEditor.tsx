@@ -33,6 +33,7 @@ import { useTagOptions } from '../../../hooks/useTagOptions';
 import { canonicalTag, groupTagOptions, type TagOption } from '../../../utils/editor/tagOptions';
 import AiModelPill from '../../common/AiModelPill';
 import AiBubbles from '../../common/AiBubbles';
+import AiStopButton from '../../common/AiStopButton';
 import type { NoteEditorProps } from './NoteEditorTypes';
 import type { useNoteEditorLogic } from './NoteEditorLogic';
 import type { MeetingType } from '../../../types';
@@ -288,6 +289,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
             >
               {logic.isRewriting ? <AiBubbles variant="dots" /> : <WandSparkles />} <span>{logic.isRewriting ? 'Rewriting' : 'AI rewrite'}</span>
             </button>
+            {logic.isRewriting && <AiStopButton compact onStop={logic.stopRewrite} label="Stop the rewrite" />}
             <button type="button" className="bxe-btn bxe-caret" aria-label="AI rewrite options" aria-expanded={rewriteMenu} onClick={() => setRewriteMenu((v) => !v)}>
               <ChevronDown />
             </button>
@@ -387,6 +389,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
               >
                 {logic.isGeneratingTitle ? <AiBubbles variant="dots" /> : <Sparkles />} <span>{logic.isGeneratingTitle ? 'Generating' : 'Title'}</span>
               </button>
+              {logic.isGeneratingTitle && <AiStopButton compact onStop={logic.stopGenerateTitle} label="Stop the title" />}
               <NoteTitleCounter length={logic.title.length} />
               <AiModelPill feature="title" />
             </div>

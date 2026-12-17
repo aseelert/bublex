@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import AiBubbles from '../../common/AiBubbles';
+import AiStopButton from '../../common/AiStopButton';
 import AiModelPill from '../../common/AiModelPill';
 import { ArrowUp, BookMarked, Check, Copy, CornerDownRight, Loader2, MessageCircleQuestion, RotateCcw, Save, SquarePen, TriangleAlert } from 'lucide-react';
 import type { AccountAnswer } from '../../../services/api';
@@ -42,7 +43,7 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function TurnView({ turn, latest, busy, onRetry, onFollowUp }: { turn: Turn; latest: boolean; busy: boolean; onRetry: () => void; onFollowUp: () => void }) {
+function TurnView({ turn, latest, busy, onRetry, onStop, onFollowUp }: { turn: Turn; latest: boolean; busy: boolean; onRetry: () => void; onStop: () => void; onFollowUp: () => void }) {
   if (turn.playbook && turn.answer) return <PlaybookTurnView playbook={turn.playbook} answer={turn.answer} />;
   return (
     <li className="bx-turn">
@@ -53,6 +54,7 @@ function TurnView({ turn, latest, busy, onRetry, onFollowUp }: { turn: Turn; lat
         <div className="bx-msg-ai bx-msg-wait">
           <AiBubbles variant="field" />
           <p className="bx-ans-note">Answering “{turn.question}” with the local model… usually under a minute.</p>
+          <AiStopButton onStop={onStop} />
         </div>
       )}
       {turn.error && !turn.pending && (
@@ -148,7 +150,7 @@ export default function AskAccountPanel({ accountName, topic, q }: { accountName
 
       <ol role="log" aria-live="polite" aria-label={`Conversation about ${accountName}`} className={turns.length ? 'mt-3 space-y-5' : ''}>
         {turns.map((t, i) => (
-          <TurnView key={t.id} turn={t} latest={i === turns.length - 1} busy={busy} onRetry={() => void q.retry(t.id)} onFollowUp={() => inputRef.current?.focus()} />
+          <TurnView key={t.id} turn={t} latest={i === turns.length - 1} busy={busy} onRetry={() => void q.retry(t.id)} onStop={q.stop} onFollowUp={() => inputRef.current?.focus()} />
         ))}
       </ol>
 

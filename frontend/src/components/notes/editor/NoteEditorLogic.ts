@@ -7,6 +7,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCancelableRequest } from '../../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../../utils/ai/aiStop';
 import { parseEditConflict, withExpectedUpdatedAt, type EditConflict } from '../../../utils/editConflict';
 import type { Customer, MeetingType, Note, NoteCreate, NoteUpdate, Person, Role, SalesforceOpportunity } from '../../../types';
 import {
@@ -145,6 +147,8 @@ export function useNoteEditorLogic({
   const [lastAutoSavedAt, setLastAutoSavedAt] = useState<Date | null>(null);
   const [isEmbedding, setIsEmbedding] = useState(false);
   const [isRewriting, setIsRewriting] = useState(false);
+  const rewriteRequest = useCancelableRequest(); // the Stop button next to "Rewriting"
+  const titleRequest = useCancelableRequest();
   const [rewrittenContent, setRewrittenContent] = useState<string | null>(null);
   const [editableRewrittenContent, setEditableRewrittenContent] = useState<string>('');
   const [showRewritePreview, setShowRewritePreview] = useState(false);
@@ -946,6 +950,7 @@ export function useNoteEditorLogic({
     if (!content.trim() || isRewriting) return;
     setIsRewriting(true);
     setRewriteModelUsed(null);
+    const signal = rewriteRequest.start();
     try {
       const response = await rewriteNote(
         content,
@@ -954,19 +959,22 @@ export function useNoteEditorLogic({
         title || undefined,
         selectedTags.length > 0 ? selectedTags : undefined,
         selectedPersons.length > 0 ? selectedPersons : undefined,
-        targetLanguage
+        targetLanguage,
+        signal
       );
       setRewrittenContent(response.rewritten_content);
       setEditableRewrittenContent(response.rewritten_content);
       setShowRewritePreview(true);
       setRewriteModelUsed(response.model_used || null);
     } catch (error) {
+      if (isAiStopped(error)) return; // stopped: the text stays as it was, no preview, no error
       console.error('Failed to rewrite note:', error);
       setErrorMessage('Failed to rewrite note content.');
     } finally {
       setIsRewriting(false);
     }
   };
+  const stopRewrite = () => { rewriteRequest.stop(); setIsRewriting(false); };
 
   const handleApplyRewrite = () => {
     setShowApplyConfirm(true);
@@ -1015,9 +1023,10 @@ export function useNoteEditorLogic({
     if (!content.trim() || isGeneratingTitle) return;
     setIsGeneratingTitle(true);
     try {
-      const response = await generateTitle(content, 60, targetLanguage);
+      const response = await generateTitle(content, 60, targetLanguage, titleRequest.start());
       setTitle(clampTitle(response.title));
     } catch (error) {
+      if (isAiStopped(error)) return; // stopped: the title stays as it was
       console.error('Failed to generate title:', error);
       setErrorMessage('Failed to generate title.');
     } finally {
@@ -1401,10 +1410,12 @@ export function useNoteEditorLogic({
     handleSaveWithoutClose,
     handleRegenerateEmbedding,
     handleRewrite,
+    stopRewrite,
     handleApplyRewrite,
     confirmApplyRewrite,
     handleCancelRewrite,
     handleGenerateTitle,
+    stopGenerateTitle: () => { titleRequest.stop(); setIsGeneratingTitle(false); },
     togglePerson,
     toggleCustomer,
     handleCreatePerson,

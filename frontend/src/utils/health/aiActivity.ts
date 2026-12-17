@@ -20,6 +20,8 @@ export interface AiActivityRow {
   /** Start time as HH:MM, when known */
   started?: string;
   tone: 'write' | 'index';
+  /** The id to stop this task with (`call:<n>` / `job:<name>`); absent when it cannot be stopped. */
+  stopId?: string;
 }
 
 export interface AiActivitySummary {
@@ -99,15 +101,19 @@ export function summarizeAiActivity(activity: AiActivity | null | undefined): Ai
   const searching = embedding.filter(t => t.feature && t.feature !== 'search_index');
   const indexing = reembed || backlog > 0 || embedding.length > searching.length;
 
+  const stoppableIds = new Set((activity.tasks ?? []).map(t => t.id));
+  const canStop = (id: string | null | undefined) => (id && stoppableIds.has(id) ? id : undefined);
   const rows: AiActivityRow[] = writing.map(t => ({
     title: taskName(t),
     where: where(t.provider, t.model),
     meta: formatSeconds(t.seconds),
     started: clock(t.started_at),
     tone: 'write',
+    stopId: canStop(t.stop_id),
   }));
   if (indexing) {
     rows.push({
+      stopId: canStop(reembed ? 'job:reindex' : 'job:index_queue'),
       title: reembed ? 'Re-embedding' : 'Search index',
       where: where(embedProvider, embedModel),
       meta: reembed

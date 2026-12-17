@@ -37,6 +37,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 from sqlalchemy.orm import Session
 
 from app.models.goal import Goal, GoalAchievement
+from app.services import ai_activity
 from app.models.note import Note
 
 logger = logging.getLogger(__name__)
@@ -316,6 +317,8 @@ def check_item(db: Session, kind: str, item_id: int, *, classifier: Optional[Cla
     try:
         # all goals go into the prompt (known ones too) so the AI can tell similar goals apart
         matches = (classifier or default_classifier)(item.text, [{"title": g.title, "text": g.goal_text or "", "examples": _examples(db, g.id)} for g in goals])
+    except ai_activity.AiStopped:
+        raise  # stopped by the user: no fallback, nothing is added for this item
     except Exception as exc:  # AI not reachable: a high word overlap becomes a suggestion, nothing is added
         logger.info("Goal matching without the AI: %s", exc)
         for goal in goals:
@@ -436,15 +439,19 @@ def scan_items(db: Session, year: int) -> List[Tuple[str, int]]:
     return notes + acts
 
 
+JOB = "goal_check"  # the name of the year check in ai_activity (its model call is stopped with it)
+
+
 def stop_scan() -> bool:
-    """Stop the year check before its next note (True when one was running). Notes waiting to be checked after a
-    save are dropped from the queue too."""
+    """Stop the year check (True when one was running): the model call that is on its way is ended and no further
+    note is checked. Notes waiting to be checked after a save are dropped from the queue too."""
     with _lock:
         _due.clear()
         if not _scan["running"]:
             return False
         _scan["stop"] = True
-        return True
+    ai_activity.cancel(job=JOB)
+    return True
 
 
 def scan_status() -> Dict[str, Any]:
@@ -471,7 +478,13 @@ def start_scan(year: int, *, classifier: Optional[Classifier] = None, background
                 if _scan.get("stop"):  # the user stopped the check: what was found until here is kept
                     break
                 try:
-                    out = check_item(db, kind, item_id, classifier=classifier)
+                    with ai_activity.scope(job=JOB):
+                        out = check_item(db, kind, item_id, classifier=classifier)
+                except ai_activity.AiStopped:  # the model call was ended by the stop: nothing is added for this item
+                    db.rollback()
+                    with _lock:
+                        _scan["stop"] = True
+                    break
                 except Exception:  # one item must not stop the check
                     logger.exception("Goal check failed for %s %s", kind, item_id)
                     db.rollback()

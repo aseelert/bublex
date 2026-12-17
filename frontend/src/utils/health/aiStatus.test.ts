@@ -38,6 +38,10 @@ describe('describeAiError', () => {
     expect(raw.kind).toBe('failed');
     expect(raw.message).not.toContain('Traceback');
   });
+  it('says plainly that a stop by the user is not a failure', () => {
+    const stopped = describeAiError({ response: { status: 499, data: { error: 'ai_stopped', detail: 'Stopped by you. Nothing was saved.' } } }, 'summarize this note');
+    expect(stopped).toEqual({ kind: 'stopped', message: 'Stopped. Nothing was saved.' });
+  });
   it('handles errors without a response', () => {
     expect(describeAiError(new Error('Network Error'), 'summarize the note').kind).toBe('failed');
   });

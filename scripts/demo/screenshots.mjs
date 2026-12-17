@@ -413,11 +413,15 @@ await shot('data-storage', 'Data storage: database, search index and backups thi
 const AI_ACTIVITY_ROUTE = '**/api/index/activity';
 await shot('ai-activity-dock', 'The AI indicator in the dock: what runs, on which provider and model', 'docs/features/workspace-layouts.md', async (p) => {
   const now = Date.now() / 1000;
-  const task = (kind, feature, feature_label, model, seconds) => ({ kind, label: kind === 'embed' ? 'indexing' : 'writing', seconds, feature, feature_label,
-    provider: 'Ollama', model, started_at: now - seconds, title: `${feature_label} · Ollama` });
+  const task = (id, kind, feature, feature_label, model, seconds) => ({ id, kind, label: kind === 'embed' ? 'indexing' : 'writing', seconds, feature, feature_label,
+    provider: 'Ollama', model, started_at: now - seconds, title: `${feature_label} · Ollama`,
+    stoppable: kind !== 'embed', stopping: false, job: null, stop_id: kind === 'embed' ? null : `call:${id}` });
   await p.route(AI_ACTIVITY_ROUTE, (r) => r.fulfill({ json: {
     busy: true, ai: { reachable: true, reason: null, message: null, checked_at: now },
-    ollama: { busy: true, active: [task('generate', 'summary', 'Note summary', 'gemma4:latest', 21), task('embed', 'search_index', 'Search index', 'mxbai-embed-large', 0.4)], last_finished_at: null },
+    // what can be stopped: every task has its own X in the card
+    stoppable: ['Note summary · Ollama', 'Search index'],
+    tasks: [{ id: 'call:7', title: 'Note summary · Ollama', kind: 'call' }, { id: 'job:index_queue', title: 'Search index', kind: 'job' }],
+    ollama: { busy: true, active: [task(7, 'generate', 'summary', 'Note summary', 'gemma4:latest', 21), task(8, 'embed', 'search_index', 'Search index', 'mxbai-embed-large', 0.4)], last_finished_at: null },
     index: { worker_running: true, queued: 11, retrying: 0, active_note_id: 7, backlog: 12, embedding_model: 'mxbai-embed-large' },
     reembed_job: { status: 'idle', processed: 0, total: null },
   } }));

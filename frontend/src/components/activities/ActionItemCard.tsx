@@ -15,6 +15,9 @@ import { highlightProductNames, highlightDates } from '../../utils/formatting';
 import { wrapAccountNamesWithBlur, getAccountBrand } from '../../utils/account';
 import { Avatar, getRoleLabel } from './PersonAvatar';
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import StatusMenu from './StatusMenu';
 import { DUE_TONE_CLASS, STATUS_META, archivedLabel, completedLabel, describeDue, formatDueTime, nextStatus } from './activityUtils';
 
@@ -62,6 +65,7 @@ function ActionItemCard({
   const [viewingNote, setViewingNote] = useState<Note | null>(null);
   const [loadingNote, setLoadingNote] = useState(false);
   const [isSummarizing, setIsSummarizing] = useState(false);
+  const summaryRequest = useCancelableRequest();
   const [summary, setSummary] = useState<string | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const [summaryModelUsed, setSummaryModelUsed] = useState<string | null>(null);
@@ -118,11 +122,12 @@ function ActionItemCard({
     setIsSummarizing(true);
     setSummaryModelUsed(null);
     try {
-      const response = await summarizeActionItem(item.id);
+      const response = await summarizeActionItem(item.id, summaryRequest.start());
       setSummary(response.summary);
       setShowSummary(true);
       setSummaryModelUsed(response.model_used || null);
     } catch (error) {
+      if (isAiStopped(error)) return; // stopped: an earlier summary stays as it was
       console.error('Failed to summarize action item:', error);
     } finally {
       setIsSummarizing(false);
@@ -353,7 +358,10 @@ function ActionItemCard({
 
         {isSummarizing && (
           <div className="mx-4 mb-3 p-3 rounded-lg bg-apple-blue-50 border border-apple-blue-200 text-apple-blue-600">
-            <AiBubbles variant="field" label="Summarizing…" />
+            <div className="ai-wait-stack">
+              <AiBubbles variant="field" label="Summarizing…" />
+              <AiStopButton onStop={() => { summaryRequest.stop(); setIsSummarizing(false); }} />
+            </div>
           </div>
         )}
 

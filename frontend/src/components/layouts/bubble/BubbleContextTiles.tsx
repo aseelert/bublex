@@ -1,6 +1,8 @@
 import { pastelAvatar, isDarkMode } from '../../../utils/bubbleAvatar';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useCancelableRequest, isRequestCanceled } from '../../../hooks/useCancelableRequest';
+import { useCancelableRequest } from '../../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../../utils/ai/aiStop';
+import AiStopButton from '../../common/AiStopButton';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import MdLink from '../../common/MdLink';
@@ -141,6 +143,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   const setSummaryExpanded = (v: boolean) => setSummarySize(v ? 2 : 0);
   const [drafting, setDrafting] = useState(false); // AI activity draft running (owned by NoteContentPanel)
   const summaryRequest = useCancelableRequest();
+  const summaryBefore = useRef<{ summary: string; context: ContextAttachment[] } | null>(null); // put back after a stop
   const [summaryContext, setSummaryContext] = useState<ContextAttachment[]>([]);
   const [revealed, setRevealed] = useState(false);
   const featureEnabled = useFeatureFlags();
@@ -551,13 +554,27 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
       .catch(() => setPreview(p => (p && p.file.id === file.id ? { ...p, text: 'Could not load a preview for this file.', loading: false } : p)));
   };
 
+  // A stopped summary leaves the tile as it was before (the earlier summary, or empty).
+  const restoreSummary = () => {
+    const before = summaryBefore.current;
+    summaryBefore.current = null;
+    setSummary(before?.summary ?? '');
+    setSummaryContext(before?.context ?? []);
+    setSummarizing(false);
+  };
+  const stopSummary = () => { summaryRequest.stop(); restoreSummary(); };
+
   const handleSummarize = async () => {
-    if (summarizing) { summaryRequest.cancel(); setSummarizing(false); return; } // second click stops it
+    if (summarizing) { stopSummary(); return; } // second click stops it
     setSummarizing(true);
     setAiError(null);
+    summaryBefore.current = { summary: summary ?? '', context: summaryContext };
     const signal = summaryRequest.start();
     try { setSummary(''); setSummaryContext([]); const { done: r } = await summarizeNoteStream(note.id, accountId, { signal, onToken: (_p, text) => setSummary(text) }); setSummary(r.summary); setSummaryContext(r.context_attachments ?? []); }
-    catch (e) { if (!isRequestCanceled(e)) { setSummary(''); setAiError(describeAiError(e, 'summarize this note')); refreshAiActivity(); } }
+    catch (e) {
+      if (isAiStopped(e)) { if (!signal.aborted) restoreSummary(); } // stopped here or from the AI indicator
+      else { setSummary(''); setAiError(describeAiError(e, 'summarize this note')); refreshAiActivity(); }
+    }
     finally { if (!signal.aborted) setSummarizing(false); }
   };
 
@@ -1057,7 +1074,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           {!summaryExpanded && <TileChevron k="ai" label="AI Summary" />}
         </div>
         <div className={`bento-ai-body bento-tbody${note.is_sensitive && !revealed ? ' blur-sm select-none' : ''}`}>
-          {summarizing && !summary ? <AiBubbles variant="field" label="Generating summary…" className="bento-ai-bubbles" />
+          {summarizing && !summary ? <div className="ai-wait-stack"><AiBubbles variant="field" label="Generating summary…" className="bento-ai-bubbles" /><AiStopButton onStop={stopSummary} /></div>
             : aiError ? <AiInlineError error={aiError} onRetry={() => { void handleSummarize(); }} />
             : summary ? <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: ({ children, href }) => <MdLink href={href}>{children}</MdLink> }}>{summary}</ReactMarkdown>
             : <p className="bento-ai-empty">No summary yet. Generate a one-paragraph recap with key risks and next steps from this note.</p>}

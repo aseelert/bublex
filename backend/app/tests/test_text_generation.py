@@ -65,6 +65,8 @@ def http(monkeypatch):
 
     _Http.seen = []
     monkeypatch.setattr(agent_service.httpx, "Client", _Http)
+    # a feature call can be stopped by the user, so it goes through ai_http (see test_ai_stop.py for the stop itself)
+    monkeypatch.setattr(agent_service.ai_http, "post", lambda url, stop=None, timeout=None, **kw: _Http().post(url, **kw))
     return _Http
 
 

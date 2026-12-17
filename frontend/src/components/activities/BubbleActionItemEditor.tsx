@@ -29,6 +29,7 @@ import SmartTextarea from '../common/SmartTextarea';
 import PromptSelector from '../common/PromptSelector';
 import AiModelPill from '../common/AiModelPill';
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
 import VoiceRecorder from '../notes/VoiceRecorder';
 import { appendTranscript } from '../notes/voiceUtils';
 import RewriteDiffView from '../notes/editor/RewriteDiffView';
@@ -54,9 +55,11 @@ export interface BubbleActivityState {
   description: string;
   setDescription: Dispatch<SetStateAction<string>>;
   isGeneratingTitle: boolean;
+  onStopTitle: () => void;
   onGenerateTitle: () => void;
 
   isRewriting: boolean;
+  onStopRewrite: () => void;
   onRewrite: () => void;
   targetLanguage: 'auto' | 'de' | 'en';
   setTargetLanguage: (v: 'auto' | 'de' | 'en') => void;
@@ -340,6 +343,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
             >
               {s.isRewriting ? <AiBubbles variant="dots" /> : <WandSparkles />} <span>{s.isRewriting ? 'Rewriting' : 'AI rewrite'}</span>
             </button>
+            {s.isRewriting && <AiStopButton compact onStop={s.onStopRewrite} label="Stop the rewrite" />}
             <button type="button" className="bxe-btn bxe-caret" aria-label="AI rewrite options" aria-expanded={rewriteMenu} onClick={() => setRewriteMenu((v) => !v)}>
               <ChevronDown />
             </button>
@@ -401,6 +405,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
               >
                 {s.isGeneratingTitle ? <AiBubbles variant="dots" /> : <Sparkles />} <span>{s.isGeneratingTitle ? 'Generating' : 'Title'}</span>
               </button>
+              {s.isGeneratingTitle && <AiStopButton compact onStop={s.onStopTitle} label="Stop the title" />}
               <AiModelPill feature="title" />
             </div>
 

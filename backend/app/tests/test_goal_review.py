@@ -516,9 +516,11 @@ def test_a_running_analysis_and_the_year_check_can_be_stopped(monkeypatch):
         calls.append(prompt[:20])
         other = SessionLocal()
         try:
-            assert client.get("/api/index/activity").json()["stoppable"] == ["Goals: year review"]
+            activity = client.get("/api/index/activity").json()
+            assert "Goals: year review" in activity["stoppable"]  # notes of other tests may wait for the index too
+            assert {"id": "job:goal_review", "title": "Goals: year review", "kind": "job"} in activity["tasks"]
             stopped = client.post("/api/index/activity/stop").json()  # the X on the AI indicator
-            assert stopped["stopped"] == ["Goals: year review"]
+            assert "Goals: year review" in stopped["stopped"]
         finally:
             other.close()
         return json.dumps({"entries": []})

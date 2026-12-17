@@ -34,6 +34,7 @@ from app.models.account import Account as AccountModel
 from app.models.action_item import ActionItem as ActionItemModel
 from app.models.note import Note as NoteModel
 from app.models.opportunity import Opportunity as OpportunityModel
+from app.services import ai_activity
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -200,6 +201,8 @@ def build_brief(db: Session, account: AccountModel, refresh: bool = False, gener
     error: Optional[str] = None
     try:
         text = parse_model_text((generate or _default_generate)(build_prompt(account, facts)))
+    except ai_activity.AiStopped:
+        raise  # stopped by the user: no half brief, the page keeps what it showed before
     except Exception as exc:  # Ollama down, provider failure, unusable answer: the facts are still worth showing
         logger.info("brief: model failed for account %s: %s", account.id, exc)
         error = f"The model could not write the summary: {str(exc)[:200]}"

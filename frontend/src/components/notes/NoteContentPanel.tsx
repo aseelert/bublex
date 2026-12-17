@@ -1,7 +1,9 @@
 import { pastelAvatar, isDarkMode } from '../../utils/bubbleAvatar';
 import { useState, useEffect, useRef } from 'react';
 import { useElementWidth } from '../../hooks/useElementWidth';
-import { useCancelableRequest, isRequestCanceled } from '../../hooks/useCancelableRequest';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
+import AiStopButton from '../common/AiStopButton';
 import { Edit, Copy, Sparkles, Trash2, Calendar, Clock, MapPin, Database, MoreHorizontal, Users, Handshake, FileText, StickyNote, MapPinned, RefreshCw, Network, GitBranch, History, Archive, ArchiveRestore, ShieldAlert, Eye, EyeOff, Mail, ListPlus, FileDown, GitMerge, ArrowRightLeft, type LucideIcon } from 'lucide-react';
 import MarkdownView from '../common/MarkdownView';
 import MdLink from '../common/MdLink';
@@ -108,6 +110,9 @@ function NoteContentPanel({
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSummarizing, setIsSummarizing] = useState(false);
   const summaryRequest = useCancelableRequest();
+  const draftRequest = useCancelableRequest();
+  // what the summary box showed before the running summary started: a stop puts it back
+  const summaryBefore = useRef<{ summary: string | null; show: boolean; context: ContextAttachment[] } | null>(null);
   const featureEnabled = useFeatureFlags();
   const [isDraftingActivity, setIsDraftingActivity] = useState(false);
   const [activityDraft, setActivityDraft] = useState<ActivityDraft | null>(null);
@@ -205,8 +210,9 @@ function NoteContentPanel({
     setIsDraftingActivity(true);
     window.dispatchEvent(new CustomEvent('note-draft-activity-state', { detail: { noteId: note.id, drafting: true } }));
     try {
-      setActivityDraft(await suggestActivityFromNote(note.id));
+      setActivityDraft(await suggestActivityFromNote(note.id, draftRequest.start()));
     } catch (error) {
+      if (isAiStopped(error)) return; // stopped by the user: no draft, no error
       console.error('Failed to draft activity:', error);
       setAiError(describeAiError(error, 'draft an activity from this note'));
       refreshAiActivity();
@@ -225,11 +231,23 @@ function NoteContentPanel({
     return () => window.removeEventListener('note-draft-activity', onRequest);
   });
 
+  // A stopped summary leaves the box as it was before (the earlier summary, or closed).
+  const restoreSummary = () => {
+    const before = summaryBefore.current;
+    summaryBefore.current = null;
+    setSummary(before?.summary ?? null);
+    setShowSummary(before?.show ?? false);
+    setSummaryContext(before?.context ?? []);
+    setIsSummarizing(false);
+  };
+  const stopSummary = () => { summaryRequest.stop(); restoreSummary(); };
+
   const handleSummarize = async () => {
     if (!note || !account) return;
-    if (isSummarizing) { summaryRequest.cancel(); setIsSummarizing(false); return; } // second click stops it
+    if (isSummarizing) { stopSummary(); return; } // second click stops it
     setIsSummarizing(true);
     setAiError(null);
+    summaryBefore.current = { summary, show: showSummary, context: summaryContext };
     const signal = summaryRequest.start();
     try {
       setSummary('');
@@ -241,7 +259,7 @@ function NoteContentPanel({
       // its blue box, even when summarize is triggered from this note toolbar.
       window.dispatchEvent(new CustomEvent('note-summary-generated', { detail: { noteId: note.id, summary: response.summary, context: response.context_attachments ?? [] } }));
     } catch (error) {
-      if (isRequestCanceled(error)) return;
+      if (isAiStopped(error)) { if (!signal.aborted) restoreSummary(); return; } // stopped here or from the AI indicator
       console.error('Failed to summarize note:', error);
       setAiError(describeAiError(error, 'summarize this note'));
       refreshAiActivity();
@@ -513,6 +531,7 @@ function NoteContentPanel({
                 {isDraftingActivity ? <AiBubbles className="w-4 h-4 justify-center" /> : <ListPlus className="w-4 h-4" />}
               </button>
               )}
+              {isDraftingActivity && <AiStopButton compact onStop={draftRequest.stop} label="Stop drafting the activity" />}
               {note.is_sensitive && (
                 <button
                   onClick={() => setRevealed((v) => !v)}
@@ -780,7 +799,10 @@ function NoteContentPanel({
             layout hides that box (the summary tile shows its own bubbles instead). */}
         {isSummarizing && !summary && (
           <div className="mx-6 mt-4 mb-3 p-3 bg-apple-blue-50 rounded-lg border border-apple-blue-200 text-apple-blue-600">
-            <AiBubbles variant="field" label="Generating summary…" />
+            <div className="ai-wait-stack">
+              <AiBubbles variant="field" label="Generating summary…" />
+              <AiStopButton onStop={stopSummary} />
+            </div>
           </div>
         )}
         {aiError && !isSummarizing && (
@@ -804,6 +826,7 @@ function NoteContentPanel({
                     <span className="font-normal text-apple-blue-600 opacity-75">· {chatModel}</span>
                   )}
                 </span>
+                {isSummarizing ? <AiStopButton onStop={stopSummary} /> : (
                 <button
                   onClick={() => setShowSummary(false)}
                   className="text-apple-blue-700 hover:text-apple-blue-900 text-lg leading-none"
@@ -811,6 +834,7 @@ function NoteContentPanel({
                 >
                   ×
                 </button>
+                )}
               </div>
               <div className={`prose prose-xs max-w-none text-xs text-apple-blue-800 leading-relaxed${note.is_sensitive && !revealed ? ' blur-sm select-none' : ''}`}>
                 <MarkdownView

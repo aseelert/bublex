@@ -4,6 +4,9 @@ import { Check, Copy, FileText, Printer, RefreshCw, Sparkles, X } from 'lucide-r
 import type { Account } from '../../types';
 import { getAccountBrief, type AccountBrief as Brief, type BriefActivity } from '../../services/api/account-brief.api';
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import AiModelPill from '../common/AiModelPill';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { ACCOUNT_NAME_CLASS, maskAccountText, useAccountMask } from '../../utils/account/accountMask';
@@ -114,21 +117,29 @@ export default function AccountBrief({ account }: { account: Account }) {
   const masked = useAccountMask();
   const name = maskAccountText(account.name);
 
+  const request = useCancelableRequest();
+  const [stopped, setStopped] = useState(false); // stopped by the user: the sheet does not start again by itself
+
   const load = useCallback(async (refresh: boolean) => {
     setBusy(true);
     setFailed(null);
+    setStopped(false);
+    const signal = request.start();
     try {
-      setBrief(await getAccountBrief(account.id, refresh));
+      setBrief(await getAccountBrief(account.id, refresh, signal));
     } catch (e) {
+      if (isAiStopped(e)) { if (!signal.aborted) setStopped(true); return; } // the brief shown before stays
       const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
       setFailed(typeof detail === 'string' ? detail : 'The brief could not be created.');
     } finally {
-      setBusy(false);
+      if (!signal.aborted) setBusy(false);
     }
-  }, [account.id]);
+  }, [account.id, request]);
+  const stop = () => { request.stop(); setStopped(true); setBusy(false); };
 
-  useEffect(() => { setBrief(null); setFailed(null); }, [account.id]);
-  useEffect(() => { if (open && !brief && !busy && !failed) void load(false); }, [open, brief, busy, failed, load]);
+  useEffect(() => { setBrief(null); setFailed(null); setStopped(false); }, [account.id]);
+  useEffect(() => { if (!open) setStopped(false); }, [open]);
+  useEffect(() => { if (open && !brief && !busy && !failed && !stopped) void load(false); }, [open, brief, busy, failed, stopped, load]);
 
   // Picking another model in the pill writes the brief again with that model
   useEffect(() => {
@@ -175,10 +186,15 @@ export default function AccountBrief({ account }: { account: Account }) {
               <button type="button" className="abr-x" onClick={close} aria-label="Close"><X className="w-4 h-4" aria-hidden="true" /></button>
             </header>
             {failed && <p className="abr-fail" role="alert">{failed}</p>}
-            {busy && !brief && <div className="abr-loading"><AiBubbles variant="field" label="Writing the brief…" /></div>}
+            {busy && !brief && <div className="abr-loading"><div className="ai-wait-stack"><AiBubbles variant="field" label="Writing the brief…" /><AiStopButton onStop={stop} /></div></div>}
+            {stopped && !busy && !brief && (
+              <p className="abr-stopped" role="status">Stopped. Nothing was written.{' '}
+                <button type="button" className="abr-btn" onClick={() => void load(false)}>Write the brief</button>
+              </p>
+            )}
             {brief && (
               <>
-                {busy && <div className="abr-loading is-slim"><AiBubbles variant="field" label="Writing the brief again…" /></div>}
+                {busy && <div className="abr-loading is-slim"><div className="ai-wait-stack"><AiBubbles variant="field" label="Writing the brief again…" /><AiStopButton onStop={stop} /></div></div>}
                 <BriefBody brief={brief} busy={busy} />
               </>
             )}

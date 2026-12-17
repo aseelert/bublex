@@ -146,6 +146,20 @@ class EmbeddingQueue:
                 self._rerun.discard(note_id)
                 self._revision.pop(note_id, None)
 
+    def clear_waiting(self) -> int:
+        """Drop every note that waits to be indexed or retried (the user stopped the indexing) and return how many.
+        The note being indexed right now finishes. The dropped notes stay ``pending`` in the database, so the next
+        start (startup sweep) or "Reindex missing" picks them up again: nothing is lost, it is only not done now."""
+        with self._cv:
+            waiting = set(self._ready_ids) | set(self._delayed_seq)
+            self._ready.clear()
+            self._ready_ids.clear()
+            self._delayed_seq.clear()  # the heap entries are skipped when due
+            self._rerun.clear()
+            for note_id in waiting:
+                self._attempts.pop(note_id, None)
+            return len(waiting)
+
     def _revision_of(self, note_id: int) -> int:
         with self._cv:
             return self._revision.get(note_id, 0)

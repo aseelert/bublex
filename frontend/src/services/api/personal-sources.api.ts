@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { stoppable } from './ai-stop.api';
 
 /** Personal sources (local markdown wiki, PreSales Loop, Bob Shell), flag personal_sources. */
 export interface PersonalSourcesConfig {
@@ -296,11 +297,11 @@ export interface AskTurn {
 }
 
 /** `history` = earlier turns of the conversation, oldest first (the caller caps it); left out when empty. */
-export const askAccount = async (accountId: number, question: string, history: AskTurn[] = []): Promise<AccountAnswer> =>
+export const askAccount = async (accountId: number, question: string, history: AskTurn[] = [], signal?: AbortSignal): Promise<AccountAnswer> =>
   (await apiClient.post(
     `/personal-sources/accounts/${accountId}/ask`,
     history.length ? { question, history } : { question },
-    { timeout: 300000 },
+    stoppable(signal, { timeout: 300000 }),
   )).data;
 
 /** A play on the account overview: the user's plays file, or a play Bublex ships (``default``), with how it
@@ -350,8 +351,8 @@ export interface PlaybookResult {
 export const getPlaybooks = async (all = false): Promise<{ playbooks: (Playbook & { selected?: boolean })[] }> =>
   (await apiClient.get('/personal-sources/playbooks', { params: all ? { all: true } : {} })).data;
 
-export const runPlaybook = async (accountId: number, skill: string, request: string): Promise<PlaybookResult> =>
-  (await apiClient.post(`/personal-sources/accounts/${accountId}/playbook`, { skill, request }, { timeout: 600000 })).data;
+export const runPlaybook = async (accountId: number, skill: string, request: string, signal?: AbortSignal): Promise<PlaybookResult> =>
+  (await apiClient.post(`/personal-sources/accounts/${accountId}/playbook`, { skill, request }, stoppable(signal, { timeout: 600000 }))).data;
 
 export interface NewsItem {
   source: string;

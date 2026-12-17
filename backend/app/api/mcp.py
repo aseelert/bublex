@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
+from app.services.ai_activity import AiStopped
 from app import branding
 from app.services.account_look import normalize_hex, normalize_icon_name
 from app.services import entity_history
@@ -1787,6 +1788,9 @@ def _call_tool(params: Dict[str, Any]) -> Dict[str, Any]:
             "structuredContent": {"error": "edit_conflict", "message": text, "current_updated_at": conflict.current_updated_at},
             "isError": True,
         }
+    except AiStopped as stopped:  # the user stopped the AI call this tool was waiting for
+        db.rollback()
+        return mcp_common.tool_error_result(str(stopped))
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         if not isinstance(exc, (ValueError, KeyError, TypeError, HTTPException)):
@@ -1865,7 +1869,7 @@ def _tool_kind(name: str) -> str:
         "bublex_merge_notes", "bublex_merge_records", "bublex_set_account_health", "bublex_reindex_notes",
         "bublex_run_auto_archive", "bublex_restore_auto_archived", "bublex_dismiss_notification",
         "bublex_restore_notification", "bublex_snooze_notification",
-        "bublex_copy_goals", "bublex_start_goal_review", "bublex_goal_review_proposal", "bublex_goal_review_answer", "bublex_goal_review_status",
+        "bublex_stop_ai_task", "bublex_copy_goals", "bublex_start_goal_review", "bublex_goal_review_proposal", "bublex_goal_review_answer", "bublex_goal_review_status",
     ):
         return "write"
     if name == "bublex_export_account":

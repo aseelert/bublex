@@ -11,6 +11,7 @@ import ReactMarkdown from 'react-markdown';
 import type { ManagerReportChatMessage, ManagerReportData, ManagerReportFilters } from '../../types';
 import PromptSelector from '../common/PromptSelector';
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
 import AiModelPill from '../common/AiModelPill';
 import { getAISettings } from '../../services/api';
 
@@ -83,6 +84,10 @@ interface ManagerReportChatProps {
   filters?: ManagerReportFilters;
   reportData?: ManagerReportData | null;
   onSendMessage: (message: string) => void;
+  /** Set while a chat answer is written: stops it. */
+  onStop?: () => void;
+  /** A stopped question, handed back to the input field. */
+  restoreInput?: { text: string; at: number } | null;
   onExport?: () => void;
   /** Index of the assistant message that is shown as the report document (kept short in the chat). */
   docIndex?: number;
@@ -102,6 +107,8 @@ export default function ManagerReportChat({
   filters,
   reportData,
   onSendMessage,
+  onStop,
+  restoreInput,
   docIndex = -1,
 }: ManagerReportChatProps) {
   const [input, setInput] = useState('');
@@ -115,6 +122,10 @@ export default function ManagerReportChat({
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    if (restoreInput) setInput((current) => current || restoreInput.text);
+  }, [restoreInput]);
 
   const handleSend = () => {
     if (!input.trim() || loading) return;
@@ -454,6 +465,7 @@ export default function ManagerReportChat({
                 <div className="mr-bubble bg-apple-gray-100 rounded-2xl px-4 py-3">
                   <AiBubbles variant="field" label="Thinking…" />
                 </div>
+                {onStop && <AiStopButton onStop={onStop} className="self-center" title="Stop the answer. The question goes back into the field." />}
               </div>
             )}
           </>

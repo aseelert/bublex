@@ -2,8 +2,11 @@
  * Server-sent events over fetch, for the streaming AI endpoints (`/ai/chat/stream`, `/ai/summarize-note/stream`).
  *
  * fetch streaming is used instead of EventSource because the endpoints are POST. It also works in the Mac app
- * (WKWebView). Aborting the signal closes the connection, and the backend then stops the model.
+ * (WKWebView). Aborting the signal closes the connection, and the backend then stops the model. A stop from the
+ * AI indicator arrives as an `error` event with status 499 and code `ai_stopped` (see utils/ai/aiStop.ts).
  */
+
+import { aiRequestHeaders } from './ai-stop.api';
 
 export interface SseEvent {
   event: string;
@@ -64,7 +67,8 @@ export async function postEventStream<T>(path: string, body: unknown, handlers: 
   const started = performance.now();
   const response = await fetch(`/api${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    // the request is named, so aborting the signal also stops the model on the server (see ai-stop.api.ts)
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...aiRequestHeaders(handlers.signal) },
     body: JSON.stringify(body),
     signal: handlers.signal,
   });

@@ -4,6 +4,9 @@
  * "Create n activities" is clicked.
  */
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Handshake, Sparkles, X } from 'lucide-react';
@@ -29,6 +32,7 @@ export default function PromisesCard({ noteId, accountId, initial = null, quickF
   const [rows, setRows] = useState<PromiseRow[]>(() => (initial ? toRows(initial.promises) : []));
   const [loading, setLoading] = useState(!initial);
   const [asking, setAsking] = useState(false);
+  const request = useCancelableRequest(); // the Stop button while the AI reads the note
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   useEscapeClose(onClose);
@@ -36,17 +40,26 @@ export default function PromisesCard({ noteId, accountId, initial = null, quickF
   const load = async (useModel: boolean) => {
     useModel ? setAsking(true) : setLoading(true);
     setError('');
+    const signal = useModel ? request.start() : undefined;
     try {
-      const res = await findNotePromises(noteId, useModel);
+      const res = await findNotePromises(noteId, useModel, signal);
       setData(res);
       setRows(toRows(res.promises));
     } catch (e: unknown) {
+      if (isAiStopped(e)) return; // stopped: the list found so far stays as it is
       const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
       setError(detail || 'Could not look for promises in this note.');
     } finally {
-      setLoading(false);
-      setAsking(false);
+      if (!signal?.aborted) { setLoading(false); setAsking(false); }
     }
+  };
+  // Stop the AI: what was found without it stays; when the AI was asked first, the quick look takes over.
+  const stopAsking = () => {
+    const first = loading;
+    request.stop();
+    setAsking(false);
+    setLoading(false);
+    if (first && !data) void load(false);
   };
 
   useEffect(() => {
@@ -98,7 +111,7 @@ export default function PromisesCard({ noteId, accountId, initial = null, quickF
         </p>
 
         {loading ? (
-          <div className="pr-empty"><AiBubbles variant="field" label="Reading the note…" /></div>
+          <div className="pr-empty"><div className="ai-wait-stack"><AiBubbles variant="field" label="Reading the note…" />{!quickFirst && !initial && <AiStopButton onStop={stopAsking} title="Stop the AI. Checkboxes and next steps are still read." />}</div></div>
         ) : rows.length === 0 ? (
           <div className="pr-empty">{error ? '' : 'No open promises found in this note.'}</div>
         ) : (
@@ -150,6 +163,7 @@ export default function PromisesCard({ noteId, accountId, initial = null, quickF
               {asking ? <AiBubbles label="Asking the AI" /> : <Sparkles className="w-3.5 h-3.5" />}{asking ? 'Asking the AI…' : 'Also ask the AI'}
             </button>
           )}
+          {asking && <AiStopButton compact onStop={stopAsking} label="Stop asking the AI" />}
           <button className="pr-btn" onClick={onClose} disabled={saving}>Cancel</button>
           <button className="pr-btn primary" disabled={chosen.length === 0 || saving || loading} onClick={create}>
             {saving && <AiBubbles label="Creating" />}{saving ? 'Creating…' : `Create ${chosen.length} ${chosen.length === 1 ? 'activity' : 'activities'}`}
