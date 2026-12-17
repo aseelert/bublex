@@ -31,6 +31,8 @@ Bublex is a **local-first notes tool for customer work**. You write down what ha
 
 Where Bublex wins: customer work works **out of the box** (accounts, activities, promises, a one-page brief before a meeting) and it stays **private** by design. Where it loses: **no teamwork**, a smaller ecosystem, and you look after backups and updates yourself.
 
+You do not have to choose: Bublex can **read** a markdown vault or docs folder as its wiki and use it for questions about an account, without changing a file in it. See [The wiki folder](features/wiki-folder.md).
+
 ## A good fit, in short
 
 If you are one person, you talk to many customers, and you would rather keep the notes on your own machine than in a vendor's cloud, Bublex fits. If several people must work in the same records, use a shared tool and keep Bublex, if at all, as your private notebook next to it.

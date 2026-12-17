@@ -199,6 +199,12 @@ FEATURES: List[Feature] = [
         default=True,
     ),
     Feature(
+        key="personal_sources_knowledge_pages",
+        label="Knowledge pages for every account",
+        description="Use the wiki pages that are about no single account and name no customer (products, features, answers, concepts, how-tos) for the questions and playbooks of every account. A page or passage that names another account in Bublex, or another account page of the wiki or its people, is left out, and so are index, log and source pages. Off: only topic pages (type theme, topic, session, series, product, initiative) and pages that name the account are used, as before. Needs Personal sources. On by default.",
+        default=True,
+    ),
+    Feature(
         key="personal_sources_monday",
         label="monday.com boards for accounts",
         description="Read the monday.com boards set in Settings → My sources with your own API token (from a file, never stored in Bublex) and sync their items into the mapped accounts as notes, and your own open items with a date as activities. Read-only: only queries are sent.",

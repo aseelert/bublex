@@ -52,7 +52,7 @@ export interface NewsFeed {
 }
 
 export interface PersonalSourcesStatus {
-  wiki: { found: boolean; account_pages: number; people_pages: number; next_actions: number; plays: number };
+  wiki: { found: boolean; pages?: number; account_pages: number; people_pages: number; next_actions: number; plays: number };
   presales_loop: { found: boolean; entries: number; todos: number; planned: number; review_pages: number };
   bob: { found: boolean; open_tasks: number };
   documents?: { folders: number; found: boolean[]; indexed: number; embedded?: number; updated_at: string | null };
@@ -230,7 +230,35 @@ export interface WikiPage extends WikiPageRef {
   markdown: string;
   backlinks: WikiPageRef[];
   account_id: number | null;
+  /** The file below the wiki folder, e.g. "topics/Kafka.md". */
+  path?: string;
 }
+
+/** What Bublex reads in the wiki folders (the folder check in Settings → My sources). */
+export interface WikiCheck {
+  found: boolean;
+  /** Why nothing was read (no folder chosen, no markdown files). */
+  reason?: string;
+  pages: number;
+  /** A folder without account and people pages is a knowledge folder: all its pages are for every account. */
+  folders: { name: string; pages: number; extra: boolean; kind: 'knowledge' | 'accounts' }[];
+  types: { type: string; pages: number }[];
+  account_pages: number;
+  people_pages: number;
+  for_one_account: number;
+  for_every_account: number;
+  meta_pages: number;
+  links: { total: number; found: number; missing: number; files: number; examples: { link: string; times: number; page: string; page_title: string }[] };
+  same_name: { names: number; pages: number; examples: { name: string; pages: string[] }[] };
+  unread: string[];
+  unread_count: number;
+  without_type: number;
+  properties: { name: string; pages: number; used: boolean }[];
+  /** What the numbers mean, in plain sentences. */
+  notes: string[];
+}
+
+export const getWikiCheck = async (): Promise<WikiCheck> => (await apiClient.get('/personal-sources/wiki/check')).data;
 
 export const getWikiPages = async (q = ''): Promise<{ found: boolean; pages: WikiPageRef[] }> =>
   (await apiClient.get('/personal-sources/wiki/pages', { params: q ? { q } : {} })).data;

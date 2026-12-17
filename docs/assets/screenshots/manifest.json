@@ -487,6 +487,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-wiki-folder-check.png",
+   "title": "My sources: the folder check of a markdown wiki",
+   "doc": "docs/features/wiki-folder.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "statistics.png",
    "title": "Statistics: notes, activities and usage",
    "doc": "docs/features/statistics.md",

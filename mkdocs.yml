@@ -163,6 +163,7 @@ nav:
       - E-mail capture: features/email-capture.md
       - Voice notes and Teams transcripts: features/voice-notes.md
       - My sources (wiki, documents, news): features/personal-sources.md
+      - The wiki folder (Obsidian, MkDocs, markdown): features/wiki-folder.md
   - Settings & administration:
       - Overview: settings/index.md
       - Accounts and clusters: settings/accounts-clusters.md
