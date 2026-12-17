@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.4.0** (2026-12-17, the commit tagged `v2.4.0`).
 
+### Added
+
+- **Single-port mode: the backend can serve the web interface.** With `BUBLEX_FRONTEND_MODE=backend ./scripts/bublex.sh start` the backend serves the built web interface (`frontend/dist`) on its own port (`http://localhost:8000`), and no second program runs on port 5173. This is the base for a container image. Off by default: without the variable nothing changes. Pages of the app survive a reload (`/accounts/12` gets the app), files under `/assets` are cached, the start page is never cached, a missing file is a 404, and nothing outside the folder is served. `status`, `status --json` (new field `frontend.served_by_backend`), `open` and `doctor` follow the mode; an unknown mode or a missing build is refused with the reason. The backend alone: `BUBLEX_SERVE_FRONTEND=1`, and `BUBLEX_FRONTEND_DIST` for another folder. Bublex still listens on `127.0.0.1` only. **API and MCP:** no change (`/api`, `/mcp`, `/docs` keep their addresses; `GET /` returns the app instead of the short API message only in this mode). **No database change, no migration, no feature flag** (it is a start option, not a setting stored in the database). See [Architecture](architecture.md#one-port-instead-of-two).
+
 ### Fixed
 
 - **Mac app: building from source works again.** `./macos-menu-app/quick-build.sh --install` failed with *cannot find 'NotificationLogic' in scope*: two source files shared one id in the Xcode project since 8.12.2026, so one of them was not compiled. The ready-made app in `macos-menu-app/prebuilt/` (`quick-build.sh --prebuilt`) is rebuilt from this source; before it was the build of 7.12.2026, without the desktop notifications and the capture (clipboard hotkey, next calendar event). No change to the server, the API or the database.

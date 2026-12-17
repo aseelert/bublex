@@ -51,6 +51,7 @@ import schedule
 
 from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage, webhooks
 from app.config import API_V1_PREFIX, CORS_ORIGINS, BACKUP_TIME, AUTO_ARCHIVE_TIME
+from app import frontend_static
 from app.database import init_db
 from app.logging_config import setup_file_logging
 # Import debug module to initialize log streamer
@@ -353,7 +354,12 @@ async def pause_during_restore(request: Request, call_next):
     writing into the file that is about to be replaced. See services/restore_service.py."""
     from app.services import restore_service
 
-    if restore_service.is_restoring() and request.url.path not in ("/health", f"{API_V1_PREFIX}/backup-settings/restore/status"):
+    # Files of the web UI (single-port mode) never touch the database: a reload during a restore still gets the page.
+    if (
+        restore_service.is_restoring()
+        and request.url.path not in ("/health", f"{API_V1_PREFIX}/backup-settings/restore/status")
+        and not frontend_static.serves(request.url.path)
+    ):
         return JSONResponse(
             status_code=503,
             headers={"Retry-After": "5"},
@@ -458,7 +464,10 @@ app.include_router(sponsor_api.router, prefix=API_V1_PREFIX, tags=["sponsor"])
 
 @app.get("/")
 async def root():
-    """Root endpoint."""
+    """Root endpoint: the web UI in single-port mode (see app/frontend_static.py), else a short API message."""
+    page = frontend_static.index_response()
+    if page is not None:
+        return page
     return {"message": "Bublex API", "version": "1.1.0"}
 
 
@@ -466,3 +475,8 @@ async def root():
 async def health_check():
     """Health check endpoint."""
     return {"status": "healthy"}
+
+
+# Single-port mode (BUBLEX_SERVE_FRONTEND=1): the built web UI is served by this process. Registered last,
+# after every API route; off by default.
+frontend_static.install(app)
