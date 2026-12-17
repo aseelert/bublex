@@ -55,6 +55,9 @@ When no note contains your words, the closest notes by meaning are shown with a 
 - [Sensitive notes](sensitive-notes.md) are found, but their text is never shown in search: the result says *content hidden* and you open the note to read it.
 - **Privacy** above the results hides account names while you share your screen.
 - The same search index feeds the AI answers, see [AI in your notes](ai-services.md).
+- **Wiki pages.** With [My sources](personal-sources.md) switched on and a wiki folder chosen, **From your wiki**
+  above the notes lists the wiki pages that match your text, by words and by meaning. See
+  [The wiki folder](wiki-folder.md#find-wiki-pages-in-search).
 
 ## For administrators and API users
 

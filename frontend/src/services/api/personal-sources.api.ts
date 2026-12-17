@@ -233,6 +233,35 @@ export interface WikiPage extends WikiPageRef {
   account_id: number | null;
   /** The file below the wiki folder, e.g. "topics/Kafka.md". */
   path?: string;
+  /** obsidian://open?path=... when the file is inside an Obsidian vault, else null. */
+  obsidian_url?: string | null;
+}
+
+/** One wiki page found by the wiki search (Search page, My AI Bubbler). */
+export interface WikiSearchHit extends WikiPageRef {
+  path: string;
+  /** The page in the Wiki reader: /wiki/<slug>. */
+  url: string;
+  /** Why it matched; absent when the pages are only listed. */
+  match?: 'title' | 'words' | 'some_words' | 'meaning';
+  snippet?: string;
+  /** Similarity 0..1, for a match by meaning. */
+  score?: number;
+  /** The Bublex account the page is about, when it is about one. */
+  account_id: number | null;
+  account: string | null;
+  /** True for a page about no single account. */
+  every_account: boolean;
+}
+
+export interface WikiSearchParams {
+  q: string;
+  /** Comma-separated: the pages of these accounts and the pages about no single account. */
+  account_ids?: string;
+  /** Only pages that may be used for this account's answers. */
+  account_id?: number;
+  include_private?: boolean;
+  limit?: number;
 }
 
 /** What Bublex reads in the wiki folders (the folder check in Settings → My sources). */
@@ -263,6 +292,10 @@ export const getWikiCheck = async (): Promise<WikiCheck> => (await apiClient.get
 
 export const getWikiPages = async (q = ''): Promise<{ found: boolean; pages: WikiPageRef[] }> =>
   (await apiClient.get('/personal-sources/wiki/pages', { params: q ? { q } : {} })).data;
+
+/** Wiki pages by words and by meaning, each with a passage. */
+export const searchWiki = async (params: WikiSearchParams): Promise<{ found: boolean; pages: WikiSearchHit[]; total: number; meaning: boolean }> =>
+  (await apiClient.get('/personal-sources/wiki/search', { params })).data;
 
 export const getWikiPage = async (slug: string): Promise<WikiPage> =>
   (await apiClient.get(`/personal-sources/wiki/pages/${encodeURIComponent(slug)}`)).data;

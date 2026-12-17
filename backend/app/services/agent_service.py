@@ -47,8 +47,8 @@ _CLAUDE_ADAPTIVE_4 = re.compile(r"^claude-(?:opus-4-[6-8]|sonnet-4-6)(?:-|$)", r
 
 # Two tool scopes:
 #   local    the built-in Ollama. Small local models cope badly with 100+ tools, so the default is a day-to-day set
-#            of exactly MAX_TOOLS (find and read, notes and activities, people / customers / relations / opportunities,
-#            no deletes) and the user can pick at most MAX_TOOLS.
+#            of at most MAX_TOOLS (find and read, notes and activities, people / customers / relations / opportunities,
+#            no deletes; 25 tools, plus the two wiki tools while Personal sources is on) and the user can pick at most MAX_TOOLS.
 #   external Claude, ChatGPT and Bob: every tool by default and no limit (they cope with it). Anything that is not a
 #            plain read, deletes included, still waits for the user's Confirm.
 DEFAULT_READ_TOOLS = [
@@ -56,6 +56,8 @@ DEFAULT_READ_TOOLS = [
     "bublex_list_accounts", "bublex_list_people", "bublex_list_notes", "bublex_get_note", "bublex_search_notes",
     "bublex_list_action_items", "bublex_list_opportunities", "bublex_get_notifications",
     "bublex_check_duplicates", "bublex_suggest_note_metadata", "bublex_get_note_lineage",
+    # the user's wiki (My sources): only offered while Personal sources is switched on
+    "bublex_search_wiki", "bublex_get_wiki_page",
 ]
 DEFAULT_WRITE_TOOLS = [
     "bublex_create_note", "bublex_update_note", "bublex_create_action_item", "bublex_update_action_item",
@@ -63,7 +65,7 @@ DEFAULT_WRITE_TOOLS = [
     "bublex_create_opportunity", "bublex_update_opportunity",
 ]
 DEFAULT_TOOLS = DEFAULT_READ_TOOLS + DEFAULT_WRITE_TOOLS
-MAX_TOOLS = 25  # local scope only: more definitions than this and small local models start picking wrong tools
+MAX_TOOLS = 27  # local scope only: more definitions than this and small local models start picking wrong tools
 # Never offered: they carry whole files as base64 or move whole accounts around.
 EXCLUDED_TOOLS = {"bublex_export_account", "bublex_import_account", "bublex_preview_account_import", "bublex_run_email_watcher"}
 
@@ -620,12 +622,27 @@ def resolve_provider(provider_id: Optional[str], model: Optional[str], db: Sessi
     return {**provider, "model": model or provider["model"], "external": True}
 
 
-def system_prompt() -> str:
+def system_prompt(scope: str = "local") -> str:
     """The user's prompt (or the default) plus the writing rules, which are always added so notes stay structured."""
     from app.services import content_guidelines
 
     base = (agent_providers.get_system_prompt() or DEFAULT_SYSTEM_PROMPT).replace("{today}", date.today().isoformat())
-    return base + "\n\n" + content_guidelines.ASSISTANT_RULES + account_scope_prompt()
+    return base + "\n\n" + content_guidelines.ASSISTANT_RULES + wiki_prompt(scope) + account_scope_prompt()
+
+
+WIKI_PROMPT = ("\n\nWIKI: the user keeps a wiki with general knowledge (products, features, standard answers, methods). "
+               "For a question about what something is, how it works or how to answer a customer, call bublex_search_wiki "
+               "and read the best page with bublex_get_wiki_page before you answer; name the page you used and link it "
+               "with its url, like [Page title](/wiki/...). The wiki is background knowledge: what happened with a "
+               "customer is in the notes and activities, not in the wiki.")
+
+
+def wiki_prompt(scope: str = "local") -> str:
+    """How to use the wiki, added while the wiki search is one of the agent's tools (empty otherwise)."""
+    try:
+        return WIKI_PROMPT if "bublex_search_wiki" in active_tool_names(scope) else ""
+    except Exception:  # noqa: BLE001 - the prompt must never fail because of the tool list
+        return ""
 
 
 def account_scope_prompt() -> str:
@@ -649,7 +666,7 @@ def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]],
     scope = scope_for(provider)
     specs = tool_specs(scope)
     turn = _TURNS[provider["kind"]]
-    system = system_prompt()
+    system = system_prompt(scope)
     cost = 0.0
     streaming = stop is not None
     if stop is None:

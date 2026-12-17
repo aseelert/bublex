@@ -406,6 +406,19 @@ await shot('settings-wiki-folder-check', 'My sources: the folder check of a mark
     await setFlag('personal_sources', false);
   }
 }, { element: '[data-testid="wiki-card"]' });
+// Search with the wiki pages above the notes, on the same example wiki (switched on for this picture only).
+await shot('search-wiki-pages', 'Search: wiki pages above the notes', 'docs/features/wiki-folder.md', async (p) => {
+  await setFlag('personal_sources', true);
+  await putSources({ wiki: { enabled: true, path: resolve(here, 'example_wiki', 'Knowledge') } });
+  try {
+    await go(p, '/search?q=pricing', 1500);
+    await p.getByTestId('search-wiki').waitFor({ timeout: 15000 });
+    await settle(p, 600);
+  } finally {
+    await putSources({ wiki: { enabled: false, path: '' } });
+    await setFlag('personal_sources', false);
+  }
+});
 await shot('settings-ai-connection', 'AI connection and models (local Ollama)', 'docs/settings/ai-ollama.md', async (p) => {
   await go(p, settingsUrl('ai'), 1800);
 }, { clip: { x: 0, y: 0, width: 1440, height: 900 } });

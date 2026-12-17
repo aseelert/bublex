@@ -326,6 +326,13 @@
    "mode": "light"
   },
   {
+   "file": "search-wiki-pages.png",
+   "title": "Search: wiki pages above the notes",
+   "doc": "docs/features/wiki-folder.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-accounts.png",
    "title": "Accounts",
    "doc": "docs/settings/accounts-clusters.md",

@@ -1,6 +1,6 @@
 /**
  * Choose which Bublex MCP tools the assistant may use.
- *  - local (the built-in Ollama): at most 25, because more definitions make small local models pick the wrong tool.
+ *  - local (the built-in Ollama): at most 27 (25 day-to-day tools and the two wiki tools), because more definitions make small local models pick the wrong tool.
  *  - external (Claude, ChatGPT, Bob): every tool by default, no limit.
  * Anything that is not a plain read, deletes included, still waits for the confirmation card.
  */
@@ -18,7 +18,7 @@ const KIND_STYLE: Record<AgentToolInfo['kind'], string> = {
 export default function AgentTools({ onChanged }: { onChanged: () => void }) {
   const [scope, setScope] = useState<ToolScope>('local');
   const [tools, setTools] = useState<AgentToolInfo[]>([]);
-  const [max, setMax] = useState<number | null>(25);
+  const [max, setMax] = useState<number | null>(27);
   const [selected, setSelected] = useState<string[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
   const [filter, setFilter] = useState('');
