@@ -193,7 +193,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 
 **Read:** `bublex_list_accounts`, `bublex_get_account`, `bublex_list_notes`, `bublex_get_note`, `bublex_search_notes`, `bublex_list_tags` (tags most used first, with note counts),
 `bublex_list_action_items`, `bublex_list_people`, `bublex_list_customers`, `bublex_get_notifications`,
-`bublex_get_update_status`, `bublex_get_ai_activity` (which feature runs on which provider and model, whether Ollama is reachable: `ai.reachable`, and `tasks`: what can be stopped, each with the `id` for `bublex_stop_ai_task`), `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_get_doctor` (versions, Ollama and models, disk, integrity, migrations, index, backups), `bublex_list_backups`,
+`bublex_get_update_status`, `bublex_get_ai_activity` (which feature runs on which provider and model, whether Ollama is reachable: `ai.reachable`, and `tasks`: what can be stopped, each with the `id` for `bublex_stop_ai_task`; every running task in `ollama.active` carries `feature`, `feature_label`, `provider`, `model`, `started_at` and `title`, and `index.embedding_model` is the model of the last indexing request), `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_get_doctor` (versions, Ollama and models, disk, integrity, migrations, index, backups), `bublex_list_backups`,
 `bublex_get_auto_archive_status`.
 
 `bublex_search_notes` runs the same search as the Search page (`search_type` hybrid by default, fulltext or semantic; `sort` relevance or newest) and says for each note why it matched (`match`, `score`, `matched_terms`) with a `snippet` around the hit. Sensitive notes are listed without any text. `query` is at most 200 characters. When no note contains the words and nothing is clearly similar by meaning, the answer is empty with `closest_available: true` and a `hint`; call again with `relaxed: true` to list the closest notes anyway (the answer carries `relaxed`).
@@ -201,7 +201,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 | Area | Tools |
 | --- | --- |
 | Notes and activities | `bublex_create_note`, `bublex_update_note` (also `add_update`, move to another account), `bublex_merge_notes`, `bublex_bulk_update_notes` and `bublex_bulk_update_action_items` (one action on up to 200 rows, compact result, `dry_run`), `bublex_create_action_item`, `bublex_create_action_items` (batch), `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`) |
-| Accounts | `bublex_create_account`, `bublex_update_account`, `bublex_set_account_health`, `bublex_get_account_impact`, `bublex_archive`, `bublex_restore` |
+| Accounts | `bublex_create_account` (also `icon_name`, `color`, `icon_color`: an icon name as `ShoppingCart`, `shopping-cart` or `zap`, colours as `#RRGGBB`; `bublex_update_account` takes the same), `bublex_update_account`, `bublex_set_account_health`, `bublex_get_account_impact`, `bublex_archive`, `bublex_restore` |
 | People and contacts | `bublex_create_person`, `bublex_update_person`, `bublex_create_customer`, `bublex_update_customer` |
 | Roles and clusters | `bublex_list_roles`, `bublex_create_role`, `bublex_update_role`, `bublex_delete_role`, `bublex_list_clusters`, `bublex_create_cluster`, `bublex_update_cluster`, `bublex_delete_cluster` |
 | Opportunities | `bublex_list_opportunities` (`stage`, `outcome`, `stale_days`), `bublex_get_opportunity_summary`, `bublex_create_opportunity`, `bublex_update_opportunity` (`action_item_ids`), `bublex_delete_opportunity` |
@@ -210,7 +210,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 | Product highlights | `bublex_list_product_highlights`, `bublex_create_product_highlight`, `bublex_update_product_highlight`, `bublex_delete_product_highlight` |
 | Note templates | `bublex_list_note_templates`, `bublex_create_note_template`, `bublex_update_note_template`, `bublex_delete_note_template` |
 | Saved views | `bublex_list_saved_views`, `bublex_create_saved_view`, `bublex_update_saved_view`, `bublex_delete_saved_view` |
-| Today and notifications | `bublex_get_notifications`, `bublex_dismiss_notification`, `bublex_snooze_notification`, `bublex_restore_notification` |
+| Today and notifications | `bublex_get_notifications`, `bublex_dismiss_notification`, `bublex_snooze_notification` (`days` 1 to 3650; the app's *Until I undo* is 3650), `bublex_restore_notification` |
 | Activity settings | `bublex_update_auto_archive_settings`, `bublex_run_auto_archive`, `bublex_restore_auto_archived` |
 | Search index | `bublex_get_index_health`, `bublex_reindex_notes` |
 | AI activity | `bublex_get_ai_activity`, `bublex_stop_ai_task` (stop one task by `id`, for example `call:12` or `job:goal_review`, or everything with `all: true`; the model call ends and nothing half-written is saved) |

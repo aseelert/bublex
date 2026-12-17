@@ -20,7 +20,7 @@ The colour shows the level:
 
 You see it in three places:
 
-- **Home**: the account bubbles take the health colour (violet good, amber watch, red at risk, grey snoozed) and lean by it inside one cloud, at risk to the left. Point at a bubble for the score and the reasons. The chips **All · At risk · Watch · Good · Snoozed** pick a level: the other bubbles fade instead of moving, so the cloud keeps its shape, and every account at risk, on watch or snoozed has its bubble even when it has few notes. A small moon marks a snoozed account, a small pin a level you set by hand.
+- **Home**: the account bubbles take the health colour (violet good, amber watch, red at risk, grey snoozed) and lean by it inside one cloud, at risk to the left. Point at a bubble for a summary with the score and the reasons; its **Snooze** button opens the health menu. The chips **All · At risk · Watch · Good · Snoozed** pick a level: the other bubbles fade instead of moving, so the cloud keeps its shape, and every account at risk, on watch or snoozed has its bubble even when it has few notes. A small moon icon marks a snoozed account, a small pin icon a level you set by hand.
 - **Accounts list**: a small dot next to each account.
 - **Account page**: the **Health** pill.
 
@@ -34,10 +34,10 @@ The score looks at:
 
 ### Adjust it by hand
 
-Right-click a bubble on Home (long-press on touch, or the **…** that appears on hover), click the dot in the accounts list, or use the **Health** pill on the account page. Then choose:
+Right-click a bubble on Home (long-press on touch, or the **three dots** that appear on hover; they open this menu, not the account), click the dot in the accounts list, or use the **Health** pill on the account page. Then choose:
 
 1. **Quiet is normal**: set the contact rhythm you expect for this account: 30, 60, 90 or 180 days, or your own number. The account only counts as quiet after that time.
-2. **Snooze**: for 2 weeks, 1 month or 3 months. The account shows neutral with a moon and leaves Today's quiet accounts. A **Snoozed** chip appears on Home.
+2. **Snooze**: for 2 weeks, 1 month or 3 months. The account shows neutral grey with a moon icon and leaves Today's quiet accounts. A **Snoozed** chip appears on Home.
 3. **Set level**: good, watch or at risk, until a date you choose, with a short note. The account shows a pin.
 4. **Back to automatic** clears your choice.
 

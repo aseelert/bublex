@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02",
+ "generated": "2026-12-15",
  "viewport": "1440x900",
  "deviceScaleFactor": 2,
  "screenshots": [
@@ -39,6 +39,20 @@
    "mode": "light"
   },
   {
+   "file": "activities-calendar.png",
+   "title": "Activities calendar: week view with whole-day and timed activities, filter chips",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "activities-private.png",
+   "title": "Activities with Include private: personal accounts in their own Private box",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "activities.png",
    "title": "Activities board: open, in progress, done",
    "doc": "docs/features/activities.md",
@@ -48,13 +62,6 @@
   {
    "file": "activity-quick.png",
    "title": "The activity window: status, owner and due date change right there",
-   "doc": "docs/features/activities.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "activities-private.png",
-   "title": "Activities with Include private: personal accounts in their own Private box",
    "doc": "docs/features/activities.md",
    "layout": "bubble",
    "mode": "light"
@@ -81,11 +88,95 @@
    "mode": "light"
   },
   {
+   "file": "goals-note-chip.png",
+   "title": "Under the note title: the note might count for a goal",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-review-list.png",
+   "title": "To review: source, goal and the proposed text",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-review.png",
+   "title": "The review window: source, goal, title and summary",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-view.png",
+   "title": "A goal opened: full description, status and achievements with copy buttons",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-year-review.png",
+   "title": "Year review: a critical question with three answers, the first one recommended",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals.png",
+   "title": "Goals: this year's goals in groups, status counts and a note to review",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-card-views.png",
+   "title": "Home cards in different views: gauge, funnel, donut and tiles",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-charts.png",
+   "title": "Home with chart cards: lines, donut, trend list, bars and grouped lists",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "home-dark.png",
    "title": "Home in dark mode",
    "doc": "docs/features/workspace-layouts.md",
    "layout": "bubble",
    "mode": "dark"
+  },
+  {
+   "file": "home-edit-panel.png",
+   "title": "The gear panel of a card: view tiles, data, size and style",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-edit.png",
+   "title": "Home in Edit dashboard mode",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-gallery.png",
+   "title": "Add card: a picture of every card type",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-layouts.png",
+   "title": "Edit dashboard: the Layouts menu",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
   },
   {
    "file": "home-notes-dark.png",
@@ -116,48 +207,6 @@
    "mode": "light"
   },
   {
-   "file": "goals.png",
-   "title": "Goals: this year's goals in groups, status counts and a note to review",
-   "doc": "docs/features/goals.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "goals-view.png",
-   "title": "A goal opened: full description, status and achievements with copy buttons",
-   "doc": "docs/features/goals.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "goals-note-chip.png",
-   "title": "Under the note title: the note might count for a goal",
-   "doc": "docs/features/goals.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "goals-review-list.png",
-   "title": "To review: source, goal and the proposed text",
-   "doc": "docs/features/goals.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "goals-review.png",
-   "title": "The review window: source, goal, title and summary",
-   "doc": "docs/features/goals.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "goals-year-review.png",
-   "title": "Year review: a critical question with three answers, the first one recommended",
-   "doc": "docs/features/goals.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
    "file": "manager-report.png",
    "title": "Manager report: accounts, activities and highlights for a period",
    "doc": "docs/features/manager-report.md",
@@ -168,20 +217,6 @@
    "file": "note-attachment-image.png",
    "title": "An attached image opened in the viewer",
    "doc": "docs/features/attachments.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "note-stack-frame.png",
-   "title": "A stack of notes: notes put under a note, in a frame, opened",
-   "doc": "docs/features/note-lineage.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "note-stack-drop.png",
-   "title": "A note card dropped onto another: stack it under that note or merge the two",
-   "doc": "docs/features/note-lineage.md",
    "layout": "bubble",
    "mode": "light"
   },
@@ -202,13 +237,6 @@
   {
    "file": "note-merged.png",
    "title": "A merged note: the originals are archived, the text stays as a version",
-   "doc": "docs/features/notes-editor.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "note-tag-picker.png",
-   "title": "Tag picker: the most used tags first, the rest under More tags",
    "doc": "docs/features/notes-editor.md",
    "layout": "bubble",
    "mode": "light"
@@ -236,7 +264,7 @@
   },
   {
    "file": "note-related-suggestions.png",
-   "title": "Suggested related notes next to an open note: why, score, Link and Hide",
+   "title": "Related notes next to an open note: linked notes as chips, suggestions with what they share, Link and Hide",
    "doc": "docs/features/note-lineage.md",
    "layout": "bubble",
    "mode": "light"
@@ -256,15 +284,29 @@
    "mode": "light"
   },
   {
-   "file": "note-versions.png",
-   "title": "Version history of a note",
+   "file": "note-stack-drop.png",
+   "title": "A note card dropped onto another: stack it under that note or merge the two",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-stack-frame.png",
+   "title": "A stack of notes: notes put under a note, in a frame, opened",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-tag-picker.png",
+   "title": "Tag picker: the most used tags first, the rest under More tags",
    "doc": "docs/features/notes-editor.md",
    "layout": "bubble",
    "mode": "light"
   },
   {
-   "file": "notes-stack.png",
-   "title": "Notes list with related notes stacked under their parent",
+   "file": "note-versions.png",
+   "title": "Version history of a note",
    "doc": "docs/features/notes-editor.md",
    "layout": "bubble",
    "mode": "light"
@@ -273,6 +315,13 @@
    "file": "notes-related-group.png",
    "title": "Linked notes grouped in the notes list: folded, with the kinds of links",
    "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "notes-stack.png",
+   "title": "Notes list with related notes stacked under their parent",
+   "doc": "docs/features/notes-editor.md",
    "layout": "bubble",
    "mode": "light"
   },
@@ -319,16 +368,16 @@
    "mode": "light"
   },
   {
-   "file": "search.png",
-   "title": "Search across notes with hybrid ranking",
-   "doc": "docs/features/search.md",
+   "file": "search-wiki-pages.png",
+   "title": "Search: wiki pages above the notes",
+   "doc": "docs/features/wiki-folder.md",
    "layout": "bubble",
    "mode": "light"
   },
   {
-   "file": "search-wiki-pages.png",
-   "title": "Search: wiki pages above the notes",
-   "doc": "docs/features/wiki-folder.md",
+   "file": "search.png",
+   "title": "Search across notes with hybrid ranking",
+   "doc": "docs/features/search.md",
    "layout": "bubble",
    "mode": "light"
   },
@@ -515,6 +564,41 @@
    "mode": "light"
   },
   {
+   "file": "statistics-accounts.png",
+   "title": "Account Performance: activity per account",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-advanced.png",
+   "title": "Statistics: account heat, months, engagement and growth",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-runtime.png",
+   "title": "Statistics: how long activities take from open to done, with a timeline",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-trending.png",
+   "title": "Statistics: trending tags, products and accounts, sensitive notes as counts",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-weekly.png",
+   "title": "Statistics: weekly curves, activity calendar and rhythm",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "statistics.png",
    "title": "Statistics: notes, activities and usage",
    "doc": "docs/features/statistics.md",
@@ -529,37 +613,16 @@
    "mode": "dark"
   },
   {
-   "file": "today.png",
-   "title": "Today: overdue, due this week, stale accounts and opportunities",
+   "file": "today-snooze.png",
+   "title": "Today: the snooze menu on a line",
    "doc": "docs/features/today-and-notifications.md",
    "layout": "bubble",
    "mode": "light"
   },
   {
-   "file": "statistics-accounts.png",
-   "title": "Account Performance: activity per account",
-   "doc": "docs/features/statistics.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "home-edit.png",
-   "title": "Home in Edit dashboard mode",
-   "doc": "docs/features/workspace-layouts.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "home-charts.png",
-   "title": "Home with chart cards: lines, donut, trend list, bars and grouped lists",
-   "doc": "docs/features/workspace-layouts.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "home-gallery.png",
-   "title": "Add card: a picture of every card type",
-   "doc": "docs/features/workspace-layouts.md",
+   "file": "today.png",
+   "title": "Today: overdue, due this week, stale accounts and opportunities",
+   "doc": "docs/features/today-and-notifications.md",
    "layout": "bubble",
    "mode": "light"
   }
