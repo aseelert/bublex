@@ -9,16 +9,24 @@ part the user works through afterwards.
 Analysis (:func:`start`), stage by stage:
 
 1. ``evidence``  Only when the run is started with ``scan``: every note (not sensitive) and completed activity of the
-   year is checked against the goals (``goal_matching.check_item``). An item that did not change since the last run
+   year (of all accounts, or of the chosen ``account_ids``) is checked against the goals (``goal_matching.check_item``). An item that did not change since the last run
    is skipped, so a second run is quick. Without ``scan`` the run works on what is already there.
 2. ``merge``     One AI call per goal: entries that tell the same story (one project, deal, customer, kind of work)
    become ONE proposal with a newly written text. A manager reads the result, so few dense entries beat many
    small ones. Suggestions that stand alone become an "add" proposal; texts that point at notes ("Note 12",
-   "(#118)", "Sources: Notes ...") become one "clean" proposal.
+   "(#118)", "Sources: Notes ...") become one "clean" proposal; an entry longer than the 1000 characters an
+   achievement holds becomes a "split" proposal (two or more entries, each within the limit, on the same notes).
 3. ``questions`` One AI call per goal: the critical reviewer. It measures the entries strictly against the goal's
    text and asks what a manager would ask, each question with exactly three answers; the first is the
    recommendation. The same call suggests the goal's status (achieved, overachieved, not achieved) with a reason.
-4. ``done``      A short Markdown summary of the run is saved (``summary_md``); the plan is ``plan_json``.
+4. ``done``      A short Markdown summary of the run is saved (``summary_md``): one line per goal, the verdict with
+   its reason, and what the last review said; the plan is ``plan_json``.
+
+A run with ``mode`` "review" is the reviewer alone (stage 3 only), to be repeated as often as the user likes; answers of
+the last review are taken as given. ``strictness`` (low, medium, high) sets how hard the reviewer reads the goals.
+
+The analysis runs in a background thread: it goes on when the user leaves the page, and :func:`stop` ends it before
+its next AI call (status ``stopped``).
 
 Interactive part: :func:`apply_proposal` / :func:`dismiss_proposal` / :func:`revert_proposal`,
 :func:`answer_question` (an answer can rewrite the entry with the AI) / :func:`revert_question`,
@@ -33,7 +41,11 @@ Rules the texts follow (from real year-end reviews):
   activities (People and Customers), never invented.
 * Everything the review changes can be taken back (a proposal and an answer keep what was there before).
 
-Sensitive notes are never sent to the AI and never show their title (they are skipped as a source).
+Sensitive notes are never sent to the AI and never show their title (they are skipped as a source; a run with
+``scan`` only counts them, so the user knows to add by hand what counts). Notes of personal (private) accounts count,
+for example learning in one's own time: they are looked through unless the run is started with ``include_private``
+false, the name of a private account never goes into a prompt or a text, and the AI is told that such an entry is the
+person's own time and not customer work.
 """
 from __future__ import annotations
 
@@ -57,7 +69,18 @@ logger = logging.getLogger(__name__)
 FEATURE = "goal_review"
 ROW_CHARS = 700  # per entry in a prompt
 MAX_ROWS = 40  # entries of one goal in a prompt
-MAX_QUESTIONS = 3  # per goal: the points that matter most
+MAX_QUESTIONS = 3  # per goal: the points that matter most (strictness "medium")
+MODES = ("full", "review")  # review: only the critical questions and the status again, entries stay as they are
+STRICTNESS = ("low", "medium", "high")
+# how hard the reviewer reads the goal: questions per goal, and the stance it takes
+_STANCE = {
+    "low": (2, "You are a supportive reviewer: give the benefit of the doubt and raise only what plainly contradicts the goal's text. "
+               "Judge \"achieved\" when the entries plausibly meet the goal."),
+    "medium": (MAX_QUESTIONS, "You are a strict but fair reviewer: measure the entries against the text of the goal as the person's manager would."),
+    "high": (5, "You are the hardest reviewer the person will meet: read every requirement of the goal literally (numbers, frequency, proof, "
+                "owner role, where it must be documented). What an entry does not show explicitly does not count."),
+}
+STRICTNESS_LABELS = {"low": "gentle", "medium": "balanced", "high": "strict"}
 STATUS_VALUES = ("achieved", "overachieved", "not_achieved")
 
 # (prompt, system) -> the model's answer
@@ -67,6 +90,34 @@ RUN_IN_BACKGROUND = True  # tests switch it off, so a started run is finished wh
 
 _lock = threading.Lock()
 _active: Optional[int] = None  # id of the run that is being analysed in this process
+_stop: set = set()  # runs the user asked to stop: the worker stops before its next AI call
+
+
+class Stopped(Exception):
+    """The user stopped the analysis."""
+
+
+def _check_stop(run: GoalReviewRun) -> None:
+    if run.id in _stop:
+        raise Stopped()
+
+
+def stop(db: Session, run_id: Optional[int] = None) -> Optional[GoalReviewRun]:
+    """Ask the running analysis to stop (``run_id`` left out: whichever runs). It stops before its next AI call; the
+    call that is on its way cannot be taken back. What a scan found until then is kept, no entry is changed.
+    Returns the run, or None when nothing runs."""
+    with _lock:
+        target = _active if run_id is None else run_id
+        if target is None or target != _active:
+            if run_id is not None:
+                get_run(db, run_id)  # unknown id: 404; a run that died with a restart is marked failed
+            return None
+        _stop.add(target)
+    return db.get(GoalReviewRun, target)
+
+
+def is_running() -> bool:
+    return _active is not None
 
 
 class ReviewError(svc.GoalError):
@@ -217,6 +268,8 @@ def _row_block(db: Session, number: int, row: GoalAchievement) -> str:
     sources = source_list(db, row)
     accounts = sorted({s["account_name"] for s in sources if s["account_name"] and not s["is_personal"]})
     head = [f"[{number}] {'counts' if row.state == 'confirmed' else 'suggested, not yet counted'}"]
+    if any(s["is_personal"] for s in sources):  # the name of a private account stays out of the prompt
+        head.append("private (the person's own time, not a customer)")
     if row.achieved_on:
         head.append(row.achieved_on.strftime("%d.%m.%Y"))
     if accounts:
@@ -258,7 +311,7 @@ Every number appears in exactly one entry.
 {rules}
 {language}"""
 
-_CRITIC_PROMPT = """You are the critical reviewer of a year-end self-assessment, before the person's manager reads it. Measure the entries strictly against the text of the goal. Today is {today}.
+_CRITIC_PROMPT = """You are the critical reviewer of a year-end self-assessment, before the person's manager reads it. {stance} Today is {today}.
 
 Goal: {goal}
 
@@ -266,11 +319,11 @@ Entries as they stand:
 {rows}
 {answers}
 1. Find at most {count} points a manager would question, the ones that matter most. Typical ones: a number or frequency the goal asks for that the entries do not reach; a requirement or proof the goal names that no entry shows (where it must be documented, an owner role, a course, a level); results that are open, lost or on hold but read like a win; work that reads as done alone but was teamwork; a plan or date that is in the past by now; a number without a basis; vague or private-sounding wording; a person named without role or only by first name. No point: no question.
-2. For each point ask the person ONE short question with exactly three answers. Answer 1 is your recommendation: the most honest wording that still shows what was achieved. "change" says how the entry's text changes when the person picks the answer (an instruction for rewriting it); leave it empty when the text stays as it is.
-3. Judge the goal as a strict manager would: "overachieved", "achieved" or "not_achieved". Give the reason in at most two sentences, and "missing": what would still turn it (empty when nothing).
+2. For each point ask the person ONE short question with exactly three answers. Answer 1 is your recommendation: the most honest wording that still shows what was achieved. For every answer write: "label" (1 to 4 words); "description" (two full sentences: what this answer means, and what follows from it for the review); "preview" (the sentence or two the entry would then contain, written as the person would write it, in the first person; empty when the text stays as it is); "change" (the instruction for rewriting the entry with this answer; empty when the text stays as it is).
+3. Judge the goal in that same stance: "overachieved", "achieved" or "not_achieved". Give the reason in at most two sentences, and "missing": what would still turn it (empty when nothing).
 
 Reply with JSON only:
-{{"questions": [{{"entry": <number or null>, "question": "...", "why": "...", "answers": [{{"label": "1 to 4 words", "description": "...", "change": "..."}}, {{...}}, {{...}}]}}],
+{{"questions": [{{"entry": <number or null>, "question": "...", "why": "...", "answers": [{{"label": "...", "description": "...", "preview": "...", "change": "..."}}, {{...}}, {{...}}]}}],
  "status": {{"value": "achieved", "reason": "...", "missing": "..."}}}}
 {language}"""
 
@@ -442,6 +495,7 @@ def merge_goal(db: Session, goal: Goal, writer: Writer) -> List[Dict[str, Any]]:
                 "achieved_on": max(days).isoformat() if days else None,
                 "people": _known(entry["people"], who["people"]), "customers": _known(entry["customers"], who["customers"]),
                 "accounts": sorted({s["account_name"] for r in members for s in source_list(db, r) if s["account_name"] and not s["is_personal"]}),
+                "private": any(s["is_personal"] for r in members for s in source_list(db, r)),
                 "state": "open"}
         if len(members) > 1:
             if not entry["title"] or not entry["summary"]:
@@ -457,6 +511,47 @@ def merge_goal(db: Session, goal: Goal, writer: Writer) -> List[Dict[str, Any]]:
     return out
 
 
+_SPLIT_PROMPT = """This entry of a year-end self-assessment is too long: an entry holds at most {limit} characters (title and summary together). Split it into {parts} entries that each stand on their own, for example by phase, by customer or by topic. Keep every fact, number and name; say nothing twice; give each entry its own title.
+
+Goal: {goal}
+
+Entry:
+Title: {title}
+Text: {text}
+
+Reply with JSON only: {{"parts": [{{"title": "...", "summary": "..."}}]}}
+
+{rules}
+{language}"""
+
+
+def split_proposals(db: Session, goal: Goal, taken: set, writer: Writer) -> List[Dict[str, Any]]:
+    """A ``split`` proposal for every counting entry that is longer than an achievement may be (and is not merged)."""
+    out: List[Dict[str, Any]] = []
+    for row in _rows(goal):
+        size = len(row.title or "") + 1 + len(row.description or "")
+        if row.state != "confirmed" or row.id in taken or size <= goal_matching.LIMIT:
+            continue
+        wanted = max(2, -(-size // 850))
+        prompt = _SPLIT_PROMPT.format(limit=goal_matching.LIMIT, parts=wanted, goal=goal_matching.goal_line(goal.title, goal.goal_text),
+                                      title=row.title, text=row.description or "", rules=_RULES, language=_language(goal))
+        parts = []
+        for part in _json(writer(prompt, _SYSTEM)).get("parts") or []:
+            if isinstance(part, dict) and _one_line(part.get("title"), 200) and part.get("summary"):
+                title, summary = _fit(part["title"], str(part["summary"]))
+                parts.append({"title": title, "description": summary})
+        if len(parts) < 2:
+            continue  # the AI did not split: nothing to propose
+        sources = source_list(db, row)
+        out.append({"goal_id": goal.id, "kind": "split", "state": "open", "member_ids": [row.id],
+                    "title": row.title, "description": f"This entry has {size} characters; an achievement holds at most {goal_matching.LIMIT}. Split into {len(parts[:6])} entries.",
+                    "parts": parts[:6], "members": [{"id": row.id, "title": row.title, "state": row.state}],
+                    "achieved_on": row.achieved_on.isoformat() if row.achieved_on else None, "people": [], "customers": [],
+                    "accounts": sorted({x["account_name"] for x in sources if x["account_name"] and not x["is_personal"]}),
+                    "private": any(x["is_personal"] for x in sources)})
+    return out
+
+
 def clean_proposal(db: Session, goals: Sequence[Goal]) -> Optional[Dict[str, Any]]:
     """One proposal for all counting entries whose text points at notes."""
     hits = [r for g in goals for r in _rows(g) if r.state == "confirmed" and (has_note_refs(r.title) or has_note_refs(r.description))]
@@ -466,7 +561,7 @@ def clean_proposal(db: Session, goals: Sequence[Goal]) -> Optional[Dict[str, Any
             "title": f"Remove pointers to notes from {len(hits)} entr{'y' if len(hits) == 1 else 'ies'}",
             "description": "These texts name a note or a note number. A reader has no access to your notes, so the pointers are removed; the notes stay linked to the entry.",
             "members": [{"id": r.id, "title": r.title, "state": r.state} for r in hits],
-            "people": [], "customers": [], "accounts": [], "achieved_on": None}
+            "people": [], "customers": [], "accounts": [], "private": False, "achieved_on": None}
 
 
 # ---------------------------------------------------------------- stage: questions and status
@@ -498,7 +593,7 @@ def _view_block(number: int, item: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def parse_critic(answer: str, count: int) -> Dict[str, Any]:
+def parse_critic(answer: str, count: int, limit: int = MAX_QUESTIONS) -> Dict[str, Any]:
     data = _json(answer)
     questions: List[Dict[str, Any]] = []
     for q in data.get("questions") or []:
@@ -515,10 +610,12 @@ def parse_critic(answer: str, count: int) -> Dict[str, Any]:
         if entry is not None and not 1 <= entry <= count:
             entry = None
         questions.append({"entry": entry, "question": text, "why": _one_line(q.get("why"), 400) or None,
-                          "options": [{"label": _one_line(a.get("label"), 60), "description": _one_line(a.get("description"), 300) or None,
+                          "options": [{"label": _one_line(a.get("label"), 60), "description": _one_line(a.get("description"), 500) or None,
+                                       # how the entry would read with this answer: shown on the answer, and the draft the user can adjust
+                                       "preview": clean_note_refs(_one_line(a.get("preview"), 500)) or None,
                                        "change": _one_line(a.get("change"), 600) or None, "recommended": i == 0}
                                       for i, a in enumerate(answers[:3])]})
-        if len(questions) >= MAX_QUESTIONS:
+        if len(questions) >= limit:
             break
     status = data.get("status") if isinstance(data.get("status"), dict) else {}
     value = str(status.get("value") or "").strip().lower().replace(" ", "_")
@@ -534,16 +631,33 @@ def _status_entry(goal: Goal, value: Optional[str], reason: Optional[str], missi
             "previous": goal.status, "chosen": None}
 
 
+def _answer_line(q: Dict[str, Any]) -> str:
+    answer = q.get("answer") or {}
+    picked = q["options"][answer["option"]]["label"] if isinstance(answer.get("option"), int) else "own answer"
+    return f"{q['question']} -> {picked}" + (f": {answer['text']}" if answer.get("text") else "")
+
+
 def _answers_block(plan: Dict[str, Any], goal_id: int) -> str:
-    done = [q for q in plan.get("questions", []) if q.get("goal_id") == goal_id and q["state"] == "answered"]
-    if not done:
+    """What the person answered, in this run and in earlier reviews of the year: taken as given, not asked again."""
+    lines = [a["line"] for a in plan.get("earlier_answers", []) if a.get("goal_id") == goal_id]
+    lines += [_answer_line(q) for q in plan.get("questions", []) if q.get("goal_id") == goal_id and q["state"] == "answered"]
+    if not lines:
         return ""
-    lines = ["", "What the person already answered:"]
-    for q in done:
-        answer = q.get("answer") or {}
-        picked = q["options"][answer["option"]]["label"] if isinstance(answer.get("option"), int) else "own answer"
-        lines.append(f"- {q['question']} -> {picked}" + (f": {answer['text']}" if answer.get("text") else ""))
-    return "\n".join(lines) + "\n"
+    return "\n".join(["", "What the person already answered (take it as given, do not ask it again):"] + [f"- {x}" for x in lines[-12:]]) + "\n"
+
+
+def _earlier(db: Session, run: GoalReviewRun) -> Tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]]]:
+    """From the last finished review of the year: its answers (they stay valid) and its verdict per goal (to compare)."""
+    last = (db.query(GoalReviewRun).filter(GoalReviewRun.year == run.year, GoalReviewRun.id != run.id, GoalReviewRun.status == "ready")
+            .order_by(GoalReviewRun.id.desc()).first())
+    if last is None:
+        return [], {}
+    old = _load_plan(last)
+    answers = list(old.get("earlier_answers") or [])
+    answers += [{"goal_id": q["goal_id"], "line": _answer_line(q)} for q in old["questions"] if q["state"] == "answered"]
+    verdicts = {s["goal_id"]: {"status": s.get("chosen") or s.get("recommended"), "strictness": old.get("strictness", "medium")}
+                for s in old["statuses"] if s.get("chosen") or s.get("recommended")}
+    return answers[-60:], verdicts
 
 
 def critic_goal(db: Session, goal: Goal, plan: Dict[str, Any], writer: Writer, *, questions: bool = True) -> Dict[str, Any]:
@@ -557,11 +671,12 @@ def critic_goal(db: Session, goal: Goal, plan: Dict[str, Any], writer: Writer, *
                                 {"label": "Look again", "description": "Leave it open and start the review again with \"Look through my notes\".", "change": None, "recommended": False}]}
         return {"questions": [question] if questions else [], "view": view,
                 "status": {"value": "not_achieved", "reason": "No entry counts for this goal.", "missing": "At least one entry that shows the goal's requirement."}}
+    count, stance = _STANCE[plan.get("strictness") if plan.get("strictness") in _STANCE else "medium"]
     prompt = _CRITIC_PROMPT.format(today=date.today().strftime("%d.%m.%Y"), goal=goal_matching.goal_line(goal.title, goal.goal_text),
-                                   rows="\n".join(_view_block(i + 1, v) for i, v in enumerate(view)),
-                                   answers=_answers_block(plan, goal.id), count=MAX_QUESTIONS if questions else 0,
+                                   stance=stance, rows="\n".join(_view_block(i + 1, v) for i, v in enumerate(view)),
+                                   answers=_answers_block(plan, goal.id), count=count if questions else 0,
                                    language=_language(goal))
-    out = parse_critic(writer(prompt, _SYSTEM), len(view))
+    out = parse_critic(writer(prompt, _SYSTEM), len(view), count)
     if not questions:
         out["questions"] = []
     out["view"] = view
@@ -576,10 +691,22 @@ def summary_markdown(db: Session, run: GoalReviewRun, plan: Dict[str, Any]) -> s
     statuses = {s["goal_id"]: s for s in plan.get("statuses", [])}
     lines = [f"# Goal review {run.year}", ""]
     when = (run.finished_at or datetime.utcnow()).strftime("%d.%m.%Y")
-    looked = (f"{plan.get('checked_count', 0)} notes and activities looked through" if run.scan else "worked on the entries and suggestions already there")
-    lines += [" · ".join(x for x in (when, looked, run.model) if x), "",
-              "| Goal | Entries | To merge | Questions | Suggested status |", "|---|---|---|---|---|"]
-    gaps: List[str] = []
+    only = plan.get("account_ids") or []
+    scope = f" of {len(only)} account{'s' if len(only) != 1 else ''}" if only else ""
+    looked = (f"{plan.get('checked_count', 0)} notes and activities{scope} looked through" if run.scan else "worked on the entries and suggestions already there")
+    if run.scan and plan.get("sensitive_skipped"):
+        n = plan["sensitive_skipped"]
+        looked += f", {n} sensitive note{'s' if n != 1 else ''} not read"
+    if run.scan and not plan.get("include_private", True):
+        looked += ", private accounts left out"
+    reviewer = f"reviewer: {STRICTNESS_LABELS.get(plan.get('strictness', 'medium'), 'balanced')}"
+    if plan.get("mode") == "review":
+        looked = "review only: the entries stay as they are"
+    lines += [" · ".join(x for x in (when, looked, reviewer, run.model) if x), ""]
+    before = plan.get("earlier_verdicts") or {}
+    head = ["Goal", "Entries", "To merge", "Questions", "Suggested status"] + (["Last review"] if before else [])
+    lines += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    verdicts: List[str] = []
     titles = [g.title for g in goals]
 
     def label(goal: Goal) -> str:  # goals with the same title are told apart by the start of their text
@@ -593,11 +720,17 @@ def summary_markdown(db: Session, run: GoalReviewRun, plan: Dict[str, Any]) -> s
         merges = sum(1 for p in plan.get("proposals", []) if p.get("goal_id") == goal.id and p["kind"] == "merge")
         asked = sum(1 for q in plan.get("questions", []) if q.get("goal_id") == goal.id)
         status = statuses.get(goal.id) or {}
-        lines.append(f"| {i}. {label(goal)} | {counted} | {merges} | {asked} | {labels.get(status.get('recommended'), 'open')} |")
-        if status.get("recommended") == "not_achieved" or status.get("missing"):
-            gaps.append(f"- **{i}. {label(goal)}**: {status.get('reason') or ''}" + (f" Missing: {status['missing']}" if status.get("missing") else ""))
-    if gaps:
-        lines += ["", "## Gaps", ""] + gaps
+        now = labels.get(status.get("recommended"), "open")
+        cells = [f"{i}. {label(goal)}", str(counted), str(merges), str(asked), now]
+        if before:
+            old = before.get(str(goal.id)) or before.get(goal.id) or {}
+            was = labels.get(old.get("status"), "")
+            cells.append(f"{was} ({STRICTNESS_LABELS.get(old.get('strictness'), 'balanced')})" + (" → changed" if was and was != now else "") if was else "")
+        lines.append("| " + " | ".join(cells) + " |")
+        if status.get("reason") or status.get("missing"):
+            verdicts.append(f"- **{i}. {label(goal)}: {now}.** {status.get('reason') or ''}" + (f" *Still missing:* {status['missing']}" if status.get("missing") else ""))
+    if verdicts:
+        lines += ["", "## Verdict per goal", ""] + verdicts
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -646,6 +779,13 @@ def run_dict(db: Session, run: GoalReviewRun, *, full: bool = True) -> Dict[str,
     out: Dict[str, Any] = {
         "id": run.id, "year": run.year, "status": run.status, "stage": run.stage,
         "progress_done": run.progress_done, "progress_total": run.progress_total, "scan": bool(run.scan), "model": run.model,
+        # the accounts whose notes and activities were looked through (empty: all)
+        # full = merge, questions and status; review = only questions and status again. strictness: how hard the reviewer reads
+        "mode": plan.get("mode") or "full", "strictness": plan.get("strictness") or "medium",
+        "account_ids": plan.get("account_ids") or [],
+        # notes of personal (private) accounts were looked through too; sensitive notes are never read, only counted
+        "include_private": bool(plan.get("include_private", True)), "sensitive_skipped": int(plan.get("sensitive_skipped") or 0),
+        "stopping": run.status == "running" and run.id in _stop,
         "error": run.error, "created_at": run.created_at.isoformat() if run.created_at else None,
         "finished_at": run.finished_at.isoformat() if run.finished_at else None,
         "open_proposals": sum(1 for p in plan["proposals"] if p["state"] == "open"),
@@ -671,6 +811,17 @@ def _goals_stamp(goals: Sequence[Goal]) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
 
 
+def _sensitive_count(db: Session, year: int, only: set, private: bool) -> int:
+    """Sensitive notes of the year inside the scope: they are never read, the summary says how many there are."""
+    from sqlalchemy import extract, or_
+
+    rows = db.query(Note).filter(
+        Note.is_sensitive.is_(True),
+        or_(extract("year", Note.due_date) == year, (Note.due_date.is_(None)) & (extract("year", Note.created_at) == year))).all()
+    return sum(1 for n in rows if (not only or n.account_id in only)
+               and (private or not getattr(getattr(n, "account", None), "is_personal", False)))
+
+
 def _evidence(db: Session, run: GoalReviewRun, plan: Dict[str, Any], classifier) -> None:
     """Check the notes and activities of the year that changed since the last run."""
     from app.models.action_item import ActionItem
@@ -684,11 +835,25 @@ def _evidence(db: Session, run: GoalReviewRun, plan: Dict[str, Any], classifier)
         old = _load_plan(last)
         if old.get("goals_stamp") == stamp:
             previous = old.get("checked") or {}
-    items = goal_matching.scan_items(db, run.year)
+    only = set(plan.get("account_ids") or [])  # empty: every account
+    private = plan.get("include_private", True)  # notes of personal accounts count too (learning in one's own time)
+    items = []
+    for kind, item_id in goal_matching.scan_items(db, run.year):
+        if only or not private:
+            obj = db.get(Note if kind == "note" else ActionItem, item_id)
+            if obj is None or (only and obj.account_id not in only):
+                continue
+            if not private and getattr(getattr(obj, "account", None), "is_personal", False):
+                continue
+        items.append((kind, item_id))
+    plan["sensitive_skipped"] = _sensitive_count(db, run.year, only, private)
     run.progress_total = len(items)
     db.commit()
-    checked: Dict[str, str] = {}
+    checked: Dict[str, str] = dict(previous)  # what other accounts were checked for in earlier runs stays known
+    looked = 0
     for kind, item_id in items:
+        _check_stop(run)
+        looked += 1
         obj = db.get(Note if kind == "note" else ActionItem, item_id)
         key = f"{kind}:{item_id}"
         mark = _stamp(obj) if obj is not None else ""
@@ -702,7 +867,7 @@ def _evidence(db: Session, run: GoalReviewRun, plan: Dict[str, Any], classifier)
         run.progress_done += 1
         db.commit()
     plan["checked"] = checked
-    plan["checked_count"] = len(checked)
+    plan["checked_count"] = looked
     plan["goals_stamp"] = stamp
 
 
@@ -723,7 +888,9 @@ def _analyse(db: Session, run: GoalReviewRun, writer: Writer, classifier=None) -
         calls["ok"] += 1
         return out
 
-    for stage in ("merge", "questions"):
+    plan["earlier_answers"], verdicts = _earlier(db, run)
+    plan["earlier_verdicts"] = {str(k): v for k, v in verdicts.items()}
+    for stage in (("questions",) if plan.get("mode") == "review" else ("merge", "questions")):
         run.stage, run.progress_done, run.progress_total = stage, 0, len(goals)
         db.commit()
         if stage == "merge":
@@ -731,9 +898,12 @@ def _analyse(db: Session, run: GoalReviewRun, writer: Writer, classifier=None) -
             if clean:
                 plan["proposals"].append(clean)
         for goal in goals:
+            _check_stop(run)
             try:
                 if stage == "merge":
-                    plan["proposals"] += merge_goal(db, goal, writer)
+                    merged = merge_goal(db, goal, writer)
+                    plan["proposals"] += merged
+                    plan["proposals"] += split_proposals(db, goal, {i for p in merged for i in p["member_ids"]}, writer)
                 else:
                     found = critic_goal(db, goal, plan, writer)
                     for q in found["questions"]:
@@ -763,9 +933,18 @@ def _analyse(db: Session, run: GoalReviewRun, writer: Writer, classifier=None) -
     _save_plan(db, run, plan)
 
 
-def start(db: Session, year: int, *, scan: bool = False, writer: Optional[Writer] = None, classifier=None,
-          background: Optional[bool] = None) -> GoalReviewRun:
-    """Start the analysis for ``year``. One run at a time; a second call returns the running one."""
+def start(db: Session, year: int, *, scan: bool = False, account_ids: Optional[Sequence[int]] = None, include_private: bool = True,
+          mode: str = "full", strictness: str = "medium",
+          writer: Optional[Writer] = None, classifier=None, background: Optional[bool] = None) -> GoalReviewRun:
+    """Start the analysis for ``year``. One run at a time; a second call returns the running one.
+
+    ``scan`` looks through the notes and completed activities of that year first; ``account_ids`` limits this to
+    some accounts (empty or left out: all), ``include_private`` false leaves the notes of personal accounts out.
+    Sensitive notes are never read. The entries of every account are merged and questioned either way.
+
+    ``mode`` "review" is the reviewer alone: no scan and no merging, only the critical questions and the status again,
+    as often as the user likes; what was answered in the last review is taken as given. ``strictness`` (low, medium,
+    high) sets how hard the reviewer reads the goals; the summary compares the verdict with the last review."""
     global _active
     from app.features import is_enabled
 
@@ -773,12 +952,27 @@ def start(db: Session, year: int, *, scan: bool = False, writer: Optional[Writer
         raise ReviewError("The year review is switched off (Settings → Admin → Features).", 403)
     if not _goals(db, year):
         raise ReviewError(f"There are no goals for {year} yet.")
+    if mode not in MODES:
+        raise ReviewError(f"mode must be one of {', '.join(MODES)}")
+    if strictness not in STRICTNESS:
+        raise ReviewError(f"strictness must be one of {', '.join(STRICTNESS)}")
+    if mode == "review":
+        scan = False
     with _lock:
         if _active is not None:
             running = db.get(GoalReviewRun, _active)
             if running is not None and running.status == "running":
                 return running
-        run = GoalReviewRun(year=int(year), status="running", stage="evidence" if scan else "merge", scan=bool(scan), model=model_label())
+        wanted: List[int] = []
+        if scan and account_ids:
+            from app.models.account import Account
+
+            wanted = sorted({a.id for a in db.query(Account).filter(Account.id.in_([int(i) for i in account_ids])).all()})
+            if not wanted:
+                raise ReviewError("None of these accounts exist.")
+        run = GoalReviewRun(year=int(year), status="running", stage="evidence" if scan else "merge", scan=bool(scan), model=model_label(),
+                            plan_json=json.dumps({"account_ids": wanted, "include_private": bool(include_private),
+                                                  "mode": mode, "strictness": strictness}))
         db.add(run)
         db.commit()
         db.refresh(run)
@@ -794,6 +988,12 @@ def start(db: Session, year: int, *, scan: bool = False, writer: Optional[Writer
             row = session.get(GoalReviewRun, run_id)
             try:
                 _analyse(session, row, writer or default_writer, classifier)
+            except Stopped:
+                session.rollback()
+                row = session.get(GoalReviewRun, run_id)
+                row.status, row.finished_at = "stopped", datetime.utcnow()
+                row.error = "You stopped the analysis. No entry was changed" + ("; what it found in your notes until then waits in To review." if row.scan else ".")
+                session.commit()
             except Exception as exc:
                 logger.exception("Goal review %s failed", run_id)
                 session.rollback()
@@ -804,6 +1004,7 @@ def start(db: Session, year: int, *, scan: bool = False, writer: Optional[Writer
             session.close()
             with _lock:
                 _active = None
+                _stop.discard(run_id)
 
     if RUN_IN_BACKGROUND if background is None else background:
         threading.Thread(target=work, name="goal-review", daemon=True).start()
@@ -889,6 +1090,21 @@ def apply_proposal(db: Session, run_id: int, proposal_id: str, *, title: Optiona
             row.title = (clean_note_refs(row.title) or row.title)[:500]
             row.description = clean_note_refs(row.description)
         p["achievement_id"] = None
+    elif p["kind"] == "split":
+        row, parts = rows[0], p.get("parts") or []
+        if len(parts) < 2:
+            raise ReviewError("This proposal has nothing to split into.")
+        row.title, row.description = parts[0]["title"][:500], parts[0].get("description")
+        created: List[int] = []
+        for part in parts[1:]:  # the further parts are entries of their own, resting on the same notes and activities
+            extra = GoalAchievement(goal_id=row.goal_id, title=part["title"][:500], description=part.get("description"),
+                                    achieved_on=row.achieved_on, state="confirmed", source="manual")
+            db.add(extra)
+            db.flush()
+            for kind, obj in source_items(db, row):
+                db.add(GoalAchievementSource(achievement_id=extra.id, **({"note_id": obj.id} if kind == "note" else {"action_item_id": obj.id})))
+            created.append(extra.id)
+        p["created_ids"], p["achievement_id"] = created, row.id
     else:
         new_title, new_text = _fit(title if title is not None else p["title"], description if description is not None else p.get("description"))
         if not new_title:
@@ -928,6 +1144,10 @@ def revert_proposal(db: Session, run_id: int, proposal_id: str) -> Dict[str, Any
     if p["state"] == "applied":
         for snap in p.get("before") or []:
             _restore(db, snap)
+        for extra_id in p.pop("created_ids", None) or []:  # the parts a split added
+            extra = db.get(GoalAchievement, extra_id)
+            if extra is not None:
+                db.delete(extra)
         for link_id in p.get("added_links") or []:
             link = db.get(GoalAchievementSource, link_id)
             if link is not None:

@@ -141,7 +141,7 @@ class GoalReviewRun(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     year = Column(Integer, nullable=False, index=True)
-    status = Column(String(10), nullable=False, default="running", server_default="running")  # running | ready | failed
+    status = Column(String(10), nullable=False, default="running", server_default="running")  # running | ready | failed | stopped
     stage = Column(String(12), nullable=False, default="evidence", server_default="evidence")  # evidence | merge | questions | done
     progress_done = Column(Integer, nullable=False, default=0, server_default="0")
     progress_total = Column(Integer, nullable=False, default=0, server_default="0")

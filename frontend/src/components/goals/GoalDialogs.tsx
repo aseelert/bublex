@@ -440,3 +440,69 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
     </Shell>
   );
 }
+
+
+/** Copy goals of another year into this one: pick which (all by default). Only title, text and group are copied. */
+export function CopyGoalsDialog({ fromYear, toYear, load, onCopy, onClose }: {
+  fromYear: number;
+  toYear: number;
+  load: () => Promise<Goal[]>;
+  onCopy: (ids: number[]) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [goals, setGoals] = useState<Goal[] | null>(null);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    load()
+      .then((list) => { if (alive) { setGoals(list); setPicked(new Set(list.filter((g) => g.status !== 'dropped').map((g) => g.id))); } })
+      .catch(() => { if (alive) { setGoals([]); setError(`The goals of ${fromYear} could not be loaded.`); } });
+    return () => { alive = false; };
+  }, [load, fromYear]);
+  const toggle = (id: number) => setPicked((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const copy = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onCopy([...picked]);
+    } catch {
+      setError('The goals could not be copied.');
+      setBusy(false);
+    }
+  };
+  return (
+    <Shell title={`Copy goals from ${fromYear}`} onClose={onClose} footer={(
+      <>
+        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" onClick={() => void copy()} disabled={busy || picked.size === 0} data-testid="copy-goals-confirm">
+          {busy ? <AiBubbles variant="dots" label="Copying" /> : `Copy ${picked.size} goal${picked.size === 1 ? '' : 's'} to ${toYear}`}
+        </button>
+      </>
+    )}>
+      <p className="gl-hint">Title, text and group are copied. The copies start in progress and without achievements; a goal that is already in {toYear} is skipped.</p>
+      {goals === null && <AiBubbles variant="field" label={`Gathering the goals of ${fromYear}…`} />}
+      {goals && goals.length === 0 && !error && <p className="gl-none">There are no goals in {fromYear}.</p>}
+      {goals && goals.length > 0 && (
+        <div className="gl-copy-list" role="group" aria-label={`Goals of ${fromYear}`}>
+          {goals.map((g) => (
+            <label key={g.id} className="gl-copy-row" data-testid="copy-goal-row">
+              <input type="checkbox" checked={picked.has(g.id)} onChange={() => toggle(g.id)} />
+              <span>
+                <b>{g.title}</b>
+                {g.goal_text && <small>{g.goal_text}</small>}
+                <em>{[g.group, g.status === 'dropped' ? 'dropped' : null].filter(Boolean).join(' · ')}</em>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+      {error && <p className="gl-err" role="alert">{error}</p>}
+    </Shell>
+  );
+}

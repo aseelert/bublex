@@ -68,6 +68,8 @@ export interface AiActivityTask {
 /** What the AI side is doing right now (cheap, in-memory on the backend). */
 export interface AiActivity {
   busy: boolean;
+  /** Background AI jobs that can be stopped right now ("Goals: year review"); absent on an older backend. */
+  stoppable?: string[];
   /** Is Ollama reachable? Probed by the backend at most every few seconds. Absent on an older backend. */
   ai?: { reachable: boolean; reason: string | null; message: string | null; checked_at: number | null };
   /** Every model request in flight (the name is historic: Claude, OpenAI-compatible and Bob are in it too). */
@@ -93,3 +95,6 @@ export const getAiActivity = async (timeoutMs?: number): Promise<AiActivity> => 
   const response = await apiClient.get('/index/activity', timeoutMs ? { timeout: timeoutMs } : undefined);
   return response.data;
 };
+
+/** Stop the background AI jobs that run right now (year review, year check); returns what was stopped. */
+export const stopAiJobs = async (): Promise<{ stopped: string[] }> => (await apiClient.post('/index/activity/stop')).data;

@@ -103,20 +103,28 @@ Achievements are often past events. To look through everything you already wrote
 2. The bubbles show how far it is (**Checking 40 of 180**). You can keep working; the check runs in the background.
 3. At the end a message says how many achievements were added and how many wait in **To review**.
 
-Matches you already have, and matches you dismissed, are skipped, so you can run the check again at any time. With a local model it takes some seconds per note.
+Matches you already have, and matches you dismissed, are skipped, so you can run the check again at any time. With a local model it takes some seconds per note. **Stop** next to the progress ends the check before its next note; what it found so far stays in *To review*.
 
 ### Add, edit and tidy up
 
 - In the opened goal the achievements are listed newest first. **from note** marks the ones that were found in a note; the note title opens it.
 - In the opened goal: **+ Achievement** adds one by hand (for things that are not in a note, like a talk you gave), the pencil edits, **Archive** hides it (with **Undo**), **Restore** brings it back, and the bin deletes it after asking. Point at an achievement for the same buttons.
 - **Copy** (the two squares on the right of each achievement, always visible) puts its title and details on the clipboard, ready to paste into your company goal tool; a tick shows it worked. The same button at the top of the opened goal copies all its achievements at once, oldest first, each with its date.
-- **At most 1,000 characters** for title and text together, as SAP SuccessFactors allows per comment. The achievement dialog counts while you type (amber from 900, red above 1,000) and does not save a longer one; in the opened goal an achievement close to the limit shows its count.
+- **At most 1,000 characters** for title and text together, as SAP SuccessFactors allows per comment. The achievement dialog counts while you type (amber from 900, red above 1,000) and does not save a longer one; in the opened goal an achievement close to the limit shows its count. An assistant that writes over MCP is refused a longer achievement and told how long it is; the year review offers to **Split** entries that are too long.
 - An achievement can move to another goal: edit it and pick the goal under **Counts for**.
 - **Show archived** lists archived goals and achievements too.
 
 ### Link your company's goal tool
 
 If your company keeps the official goals in its own tool (for example SAP SuccessFactors), click **Link your goal tool** under the page title, give it a name and paste the link. The page then shows **Open** *name*; it opens the tool in your browser (also from the Mac app). The pencil next to it changes the link, **Remove link** in the dialog takes it away. The link is optional and only stored in your Bublex.
+
+### Copy your goals from last year
+
+Goals often stay the same from year to year. Click **Copy from 2025** (the year before the one you look at) at the top of the Goals page, or **Copy the goals of 2025** on an empty year.
+
+1. The window lists last year's goals, all ticked except dropped ones. Untick what you do not want.
+2. Click **Copy 6 goals to 2026**. Title, text and group are copied; the copies start *In progress* and without achievements. A goal that is already in the year is skipped, so copying twice adds nothing.
+3. A message offers **Undo**.
 
 ### Year review
 
@@ -127,24 +135,33 @@ At the end of the year your manager reads what you wrote. Many small entries are
 
 **1. Analyse**
 
-1. Tick **Look through my notes and activities first** if you want Bublex to read every note and completed activity of the year again. This takes a while with a local model; start it before lunch. A note that did not change since the last run is skipped, so a second run is quick. Without the tick, the review works on the entries and suggestions that are already there.
-2. Pick the model in the model chip and click **Start analysis**. As long as the review has no model of its own, it uses the model you chose for **Goals**. You can keep working; the bubbles show how far it is.
-3. When it is done you see a short summary: one line per goal with the number of entries, how many can be merged, how many questions there are and the suggested status, and below it the gaps.
+1. Tick **Look through my notes and activities of 2026 first** if you want Bublex to read every note and completed activity of that year again (only the year you picked at the top). This takes a while with a local model; start it before lunch. A note that did not change since the last run is skipped, so a second run is quick. Without the tick, the review works on the entries and suggestions that are already there.
+    - **Accounts**: **All accounts**, one of your clusters, or **Choose accounts…** to pick some. Only their notes and activities are read.
+    - **Also my private accounts** is ticked: learning in your own time counts too. The name of a private account is never sent to the AI or written into a text; the AI is told that this is your own time and not customer work.
+    - **Sensitive notes are never read.** The summary says how many there were, so you know to add by hand what counts from them.
+2. Choose the **Reviewer**: **Gentle** gives the benefit of the doubt, **Balanced** reads the goals the way your manager would, **Strict** reads every requirement literally. Bublex remembers your choice.
+3. Pick the model in the model chip and click **Start analysis**. As long as the review has no model of its own, it uses the model you chose for **Goals**. The analysis runs in the background: leave the page, keep working, come back any time; the bubbles show how far it is.
+    - **Stop the analysis** ends it after the current step. Nothing has been changed by then; what a reading of your notes found until then waits in *To review*.
+    - The same works from anywhere: while the year review or the year check runs, the AI button in the dock carries a small **X** on its top right corner. Click it to stop.
+4. When it is done you see a short summary: one line per goal with the number of entries, how many can be merged, how many questions there are and the suggested status, and below it the verdict per goal with its reason and what is still missing.
 
-**2. Merge**
+**Reviewer only** next to *Start analysis* runs the reviewer alone: no reading of notes and no merging, only the critical questions and the status again. Use it as often as you like once your entries are in place, for example with a stricter reviewer. What you answered in the last review is not asked again, and the summary shows what the last review said per goal (*achieved (gentle) → changed*).
+
+**2. Combine**
 
 Entries that tell the same story become one: a project from the first meeting to the result, all work for one customer topic, the same kind of task done all year. Each proposal shows the new text, the colleagues and customer contacts named in it, and the entries it replaces.
 
-- Change the title or the text if you like, then click **Merge**. One entry stays with the new text, the others are archived, and every note and activity stays linked to the merged entry.
-- **Add** takes a suggestion that stands alone. **Clean up** removes pointers to notes ("Note 12", "(#118)", "Sources: Notes …") from your texts.
-- **Leave as it is** skips a proposal. Every step has **Undo**; the entries are then exactly as before.
+- Change the title or the text if you like, then click **Replace 4 entries with this one**. One entry stays with the new text, the others are archived, and every note and activity stays linked to the combined entry.
+- **Count this for the goal** takes a suggestion that stands alone. **Remove the note references** takes pointers to notes ("Note 12", "(#118)", "Sources: Notes …") out of your texts.
+- **Split into 2 entries** appears for an entry that is longer than the 1,000 characters an achievement may have: it becomes two or more entries, each within the limit and each linked to the same notes.
+- **Keep as it is** skips a proposal. Every step has **Undo**; the entries are then exactly as before.
 
 **3. Questions**
 
 The AI reads each goal the way a strict manager would and asks about what does not hold: a number the goal asks for that your entries do not reach, a result that is still open but reads like a win, work that sounds like yours alone but was teamwork, a date that has passed.
 
-- Each question has **three answers**. The first one is the recommendation: the most honest wording that still shows what you achieved.
-- Click an answer, or write your own in **Or in your own words**. If the answer changes the text, the AI rewrites the entry right away and tells you. **Take back** restores the text.
+- Each question has **three answers**. The first one is the recommendation: the most honest wording that still shows what you achieved. Every answer says in two sentences what it means, and shows in quotes how the entry would read with it.
+- Click an answer, or write your own in **Or in your own words**. **Start from an answer and adjust it** puts an answer's wording into that field, so you only change what does not fit and click **Send**. If the answer changes the text, the AI rewrites the entry right away and tells you. **Take back** restores the text.
 - **Skip** leaves a question open. Keys **1**, **2** and **3** pick an answer.
 
 **4. Status**
@@ -179,5 +196,6 @@ Click **Export 2026** (the year you look at). You get a Markdown file with every
 
 - REST: `GET/POST /api/goals`, `GET/PUT/DELETE /api/goals/{id}`, `POST /api/goals/{id}/archive|restore`, `POST /api/goals/{id}/achievements`, `PUT/DELETE /api/goal-achievements/{id}`, `POST /api/goal-achievements/{id}/accept|dismiss|archive|restore`, `GET /api/goals/suggestions`, `GET /api/goals/export?year=`, `GET/PUT /api/goals/settings` (link to the goal tool), `GET/POST /api/goal-groups`, `PUT/DELETE /api/goal-groups/{id}`, `POST /api/goal-groups/defaults`, `GET /api/notes/{id}/goals`, `POST /api/notes/{id}/goals/check`, `GET /api/action-items/{id}/goals`, `POST /api/action-items/{id}/goals/check`, `POST /api/goals/{id}/achievements` with `note_id` or `action_item_id` (add a note or activity by hand), `POST /api/goal-scan` (body `{"year": 2026}`, the year check) and `GET /api/goal-scan` (its progress). `POST /api/goals/{id}/draft` and `POST /api/goal-achievements/{id}/draft` (AI writes, does not save); `GET/PUT /api/goals/settings` also carry `model`. Achievements carry `people`, `source_date` and `source_excerpt` (never for sensitive notes).
 - MCP: `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal`, `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement`, `bublex_delete_goal_achievement`, `bublex_get_note_goals` and `bublex_check_note_goals` (with `note_id` or `activity_id`), `bublex_create_goal_achievement` (with `note_id` or `activity_id`), `bublex_scan_goals` (`start: true` starts the year check, without it the progress), `bublex_draft_goal_achievement` (the AI writes, without saving, the achievement a note or activity would add to a goal), `bublex_export_goals`, `bublex_update_goal_settings` (goal tool link, and `provider_id` + `model` for the Goals AI). Groups are managed on the Goals page only (no MCP tools); a goal names its group with `group` in `bublex_create_goal` / `bublex_update_goal`, and a missing group is created in the goal's year.
-- Year review: `GET/POST /api/goal-reviews`, `GET/DELETE /api/goal-reviews/{id}`, `POST /api/goal-reviews/{id}/proposals/{pid}/apply|dismiss|revert`, `POST /api/goal-reviews/{id}/questions/{qid}/answer|skip|revert`, `POST /api/goal-reviews/{id}/statuses/{goal_id}`, `POST /api/goal-reviews/{id}/rejudge`. MCP: `bublex_get_goal_review`, `bublex_start_goal_review`, `bublex_delete_goal_review`, `bublex_goal_review_proposal`, `bublex_goal_review_answer`, `bublex_goal_review_status`. An achievement lists `sources` (all its notes and activities), `people` and `customers`. Tables `goal_review_runs` and `goal_achievement_sources` (migration 0038). Feature flags `goal_review` (on) and `goal_match_on_save` (off). AI feature `goal_review`.
+- Copy goals: `POST /api/goals/copy` (`from_year`, `to_year`, `goal_ids`), MCP `bublex_copy_goals`. Starting a review takes `scan`, `account_ids`, `include_private`, `mode` (`full` | `review`) and `strictness` (`low` | `medium` | `high`). `bublex_create_goal_achievement` and `bublex_update_goal_achievement` refuse more than 1,000 characters.
+- Year review: `GET/POST /api/goal-reviews`, `GET/DELETE /api/goal-reviews/{id}`, `POST /api/goal-reviews/{id}/proposals/{pid}/apply|dismiss|revert`, `POST /api/goal-reviews/{id}/questions/{qid}/answer|skip|revert`, `POST /api/goal-reviews/{id}/statuses/{goal_id}`, `POST /api/goal-reviews/{id}/rejudge`, `POST /api/goal-reviews/{id}/stop`, `POST /api/goal-scan/stop`, and `POST /api/index/activity/stop` (the X on the AI button: stops both). MCP: `bublex_get_goal_review`, `bublex_start_goal_review`, `bublex_delete_goal_review`, `bublex_goal_review_proposal`, `bublex_goal_review_answer`, `bublex_goal_review_status`. An achievement lists `sources` (all its notes and activities), `people` and `customers`. Tables `goal_review_runs` and `goal_achievement_sources` (migration 0038). Feature flags `goal_review` (on) and `goal_match_on_save` (off). AI feature `goal_review`.
 - Database: tables `goals` and `goal_achievements`, and `user_preferences.goal_tool_url` / `goal_tool_label` (migration 0035); table `goal_groups` and `goals.group_id` (migration 0036); `goal_achievements.action_item_id` for achievements from activities (migration 0037). Statuses: `active` (in progress), `overachieved`, `achieved`, `not_achieved`, `dropped`. Feature flags `goals` and `goal_matching`, both on by default.

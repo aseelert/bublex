@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { X } from 'lucide-react';
+import { stopAiJobs } from '../../services/api/index-health.api';
+import { showToast } from './Toast';
 import { useAiActivity } from '../../hooks/useAiActivity';
 import { summarizeAiActivity } from '../../utils/health/aiActivity';
 import AiBubbles from './AiBubbles';
@@ -10,13 +14,36 @@ const ORB_BUBBLES: [number, number][] = [[9, 8], [6, 22], [11, 15], [7, 29], [5,
  * Shown only while the AI side is busy: a model writing for a feature, the Bubbler, or notes waiting in the
  * indexing queue. Bubble dock: a round button with soft rising bubbles (violet while the AI writes, blue while the
  * search index is built, both when both run), two short lines under it and a popover with each task, its provider
- * and model. Click for Settings -> AI.
+ * and model. Click for Settings -> AI. While a background AI job runs that can be stopped (the year review or the
+ * year check of the goals), an X sits on the button's top right corner and stops it.
  */
 export default function AiActivityIndicator() {
-  const summary = summarizeAiActivity(useAiActivity());
+  const activity = useAiActivity();
+  const summary = summarizeAiActivity(activity);
+  const [stopping, setStopping] = useState(false);
+  const stoppable = activity?.stoppable ?? [];
   if (!summary.busy) return null;
+  // the X stops the background AI jobs (year review, year check); a single answer a page waits for ends with its request
+  const stop = async () => {
+    setStopping(true);
+    try {
+      const out = await stopAiJobs();
+      showToast(out.stopped.length ? `Stopping: ${out.stopped.join(', ')}. It ends after the current step.` : 'There was nothing left to stop.', 'info');
+    } catch {
+      showToast('It could not be stopped.', 'error');
+    } finally {
+      window.setTimeout(() => setStopping(false), 4000);
+    }
+  };
   if (summary.dock) {
     return (
+      <span className="bx-aiact-wrap">
+      {stoppable.length > 0 && (
+        <button type="button" className="bx-aiact-stop" onClick={() => void stop()} disabled={stopping} data-testid="ai-activity-stop"
+          aria-label={`Stop ${stoppable.join(' and ')}`} title={`Stop ${stoppable.join(' and ')}`}>
+          <X aria-hidden="true" />
+        </button>
+      )}
       <Link to="/settings?section=ai" className={`bx-aiact tone-${summary.tone ?? 'write'}`} data-testid="ai-activity"
         aria-label={`${summary.label}. ${summary.detail} Open Settings, AI.`} role="status">
         <span className="bx-aiact-orb" aria-hidden="true">
@@ -43,6 +70,7 @@ export default function AiActivityIndicator() {
           <span className="bx-aiact-pop-f">Open Settings → AI</span>
         </span>
       </Link>
+      </span>
     );
   }
   return (

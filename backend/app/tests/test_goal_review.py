@@ -69,7 +69,8 @@ class FakeAI:
         if prompt.startswith("You are the critical reviewer"):
             wants_questions = "Find at most 0 points" not in prompt
             questions = [{"entry": 1, "question": "The goal asks for two signed references. Is the pilot signed?", "why": "The entry reads like a win.",
-                          "answers": [{"label": "Not signed yet", "description": "Say it is a pilot", "change": "State that the pilot is not signed yet."},
+                          "answers": [{"label": "Not signed yet", "description": "Say it is a pilot", "change": "State that the pilot is not signed yet.",
+                                       "preview": "The pilot is not signed yet (see note 12)."},
                                       {"label": "Signed", "description": "Keep", "change": ""},
                                       {"label": "Remove it", "description": "Drop the claim", "change": "Remove the reference claim."}]},
                          {"entry": 1, "question": "Broken: only two answers", "answers": [{"label": "A"}, {"label": "B"}]}]
@@ -138,10 +139,11 @@ def test_review_merges_asks_and_everything_can_be_taken_back(monkeypatch):
     assert [(q["goal_id"], len(q["options"])) for q in run["questions"]] == [(ids["goal"], 3), (ids["empty"], 3)]
     asked = run["questions"][0]
     assert asked["proposal_id"] == merge["id"] and asked["options"][0]["recommended"] is True and asked["options"][1]["recommended"] is False
+    assert asked["options"][0]["preview"] == "The pilot is not signed yet." and asked["options"][1]["preview"] is None  # the draft, without note pointers
     statuses = {s["goal_id"]: s for s in run["statuses"]}
     assert statuses[ids["goal"]]["recommended"] == "not_achieved" and statuses[ids["goal"]]["options"][0] == "not_achieved"
     assert statuses[ids["empty"]]["recommended"] == "not_achieved"
-    assert "| Goal | Entries | To merge | Questions | Suggested status |" in run["summary_md"] and "## Gaps" in run["summary_md"]
+    assert "| Goal | Entries | To merge | Questions | Suggested status |" in run["summary_md"] and "## Verdict per goal" in run["summary_md"]
     rid = run["id"]
 
     # an answer rewrites the proposal while it is still open
@@ -360,3 +362,184 @@ def test_the_review_uses_the_goals_model_until_it_has_its_own():
         assert goal_review.ai_feature() == "goal_review"
     finally:
         agent_providers.set_feature_models({})
+
+
+def test_scan_can_be_limited_to_some_accounts(monkeypatch):
+    monkeypatch.setattr(goal_review, "default_writer", FakeAI())
+    energy, retail = _account("Bluefield Energy Scope Test"), _account("Acme Retail Scope Test")
+    _goal("Scope goal", "Anything.", year=2034)
+    _note(energy, "Energy note", "text", "2034-03-01")
+    _note(retail, "Retail note", "text", "2034-03-02")
+    _note(retail, "Retail note of another year", "text", "2035-03-02")
+    seen = []
+
+    def classifier(text, goals):
+        seen.append(text.splitlines()[0])
+        return []
+
+    db = SessionLocal()
+    try:
+        run = goal_review.start(db, 2034, scan=True, account_ids=[energy], classifier=classifier)
+        out = goal_review.run_dict(db, run)
+        assert seen == ["Title: Energy note"] and out["account_ids"] == [energy]
+        assert "1 notes and activities of 1 account looked through" in out["summary_md"]
+        goal_review.start(db, 2034, scan=True, classifier=classifier)  # all accounts: the year's other note, not the energy one again
+        assert seen == ["Title: Energy note", "Title: Retail note"]
+        goal_review.start(db, 2034, scan=True, account_ids=[retail], classifier=classifier)
+        assert len(seen) == 2  # nothing changed since
+    finally:
+        db.close()
+    assert client.post("/api/goal-reviews", json={"year": 2034, "scan": True, "account_ids": [999999]}).status_code == 400
+    assert _post("/api/goal-reviews", {"year": 2034, "scan": False, "account_ids": [energy]})["account_ids"] == []  # only matters with scan
+
+
+def test_private_accounts_count_without_their_name_and_sensitive_notes_are_only_counted(monkeypatch):
+    ai = FakeAI()
+    monkeypatch.setattr(goal_review, "default_writer", ai)
+    private = _post("/api/accounts", {"name": "My evenings", "is_personal": True})["id"]
+    work = _account("Harbor Insurance Private Test")
+    gid = _goal("Keep learning", "A course per year.", year=2036)
+    course = _note(private, "Finished the architecture course", "Passed the exam.", "2036-05-01")
+    _note(private, "Health check", "secret", "2036-06-01", is_sensitive=True)
+    _note(work, "Customer call", "text", "2036-06-02")
+    seen = []
+
+    def classifier(text, goals):
+        seen.append(text)
+        return []
+
+    db = SessionLocal()
+    try:
+        run = goal_review.run_dict(db, goal_review.start(db, 2036, scan=True, classifier=classifier))
+        assert len(seen) == 2 and not any("secret" in t for t in seen)  # the sensitive note is never read
+        mine = next(t for t in seen if "architecture course" in t)
+        assert "Account: private" in mine and "My evenings" not in mine  # a private account is no customer and is not named
+        assert run["include_private"] is True and run["sensitive_skipped"] == 1 and "1 sensitive note not read" in run["summary_md"]
+        seen.clear()
+        client.put(f"/api/notes/{course}", json={"content": "Passed the exam with 92 percent."})
+        db.expire_all()
+        out = goal_review.run_dict(db, goal_review.start(db, 2036, scan=True, include_private=False, classifier=classifier))
+        assert seen == [] and out["include_private"] is False and out["sensitive_skipped"] == 0
+        assert "private accounts left out" in out["summary_md"]
+    finally:
+        db.close()
+    # an entry from a private note: the proposal is marked private, the prompt says so and keeps the account's name out
+    _entry(gid, note_id=course, title="Architecture course finished", description="I passed the exam.")
+    _entry(gid, title="Read two books", description="On streaming.")
+    ai.prompts.clear()
+    run = _post("/api/goal-reviews", {"year": 2036})
+    assert "private (the person's own time, not a customer)" in ai.prompts[0] and "My evenings" not in ai.prompts[0]
+    merge = next(p for p in run["proposals"] if p["kind"] == "merge")
+    assert merge["private"] is True and merge["accounts"] == []
+
+
+def test_reviewer_alone_again_and_again_with_three_levels_and_a_comparison(monkeypatch):
+    prompts = []
+
+    def ai(prompt, system):
+        prompts.append(prompt)
+        assert not prompt.startswith("You help a person prepare"), "the reviewer alone never merges"
+        hard = "hardest reviewer" in prompt
+        question = {"entry": 1, "question": "Is it signed?", "answers": [{"label": "No", "change": ""}, {"label": "Yes", "change": ""}, {"label": "Later", "change": ""}]}
+        return json.dumps({"questions": [question] * 6, "status": {"value": "not_achieved" if hard else "achieved", "reason": "Because."}})
+
+    monkeypatch.setattr(goal_review, "default_writer", ai)
+    gid = _goal("Sign the customer", "One signed contract.", year=2037)
+    _entry(gid, title="Offer sent", description="I sent the offer.")
+    _entry(gid, title="Offer discussed", description="I discussed the offer.")
+    first = _post("/api/goal-reviews", {"year": 2037, "mode": "review", "strictness": "low"})
+    assert first["mode"] == "review" and first["strictness"] == "low" and first["proposals"] == [] and first["stage"] == "done"
+    assert "supportive reviewer" in prompts[0] and "Find at most 2 points" in prompts[0] and len(first["questions"]) == 2
+    assert "reviewer: gentle" in first["summary_md"] and "review only" in first["summary_md"] and "Last review" not in first["summary_md"]
+    _post(f"/api/goal-reviews/{first['id']}/questions/{first['questions'][0]['id']}/answer", {"option": 0, "text": "signature planned for March"})
+    second = _post("/api/goal-reviews", {"year": 2037, "mode": "review", "strictness": "high"})
+    assert "hardest reviewer" in prompts[-1] and "Find at most 5 points" in prompts[-1] and len(second["questions"]) == 5
+    assert "Is it signed? -> No: signature planned for March" in prompts[-1] and "do not ask it again" in prompts[-1]  # the answer stays valid
+    assert "| not achieved | achieved (gentle) → changed |" in second["summary_md"] and "## Verdict per goal" in second["summary_md"]
+    assert client.post("/api/goal-reviews", json={"year": 2037, "strictness": "brutal"}).status_code == 400
+    assert client.post("/api/goal-reviews", json={"year": 2037, "mode": "other"}).status_code == 400
+
+
+def test_too_long_entries_are_split_and_mcp_refuses_more_than_1000_characters(monkeypatch):
+    acc = _account("Acme Retail Split Test")
+    nid = _note(acc, "Long project", "text", "2038-02-01")
+    gid = _goal("Deliver the project", "Deliver it.", year=2038)
+    long_text = "I did a lot. " * 120
+    db = SessionLocal()
+    try:
+        h = mcp_api.TOOL_HANDLERS
+        try:
+            h["bublex_create_goal_achievement"](db, {"goal_id": gid, "title": "Too long", "description": long_text})
+            raise AssertionError("more than 1000 characters must be refused")
+        except ValueError as exc:
+            assert "at most 1000 characters" in str(exc) and "split it" in str(exc)
+        ok = h["bublex_create_goal_achievement"](db, {"goal_id": gid, "title": "Fits", "description": "x" * 990})["achievement"]
+        try:
+            h["bublex_update_goal_achievement"](db, {"achievement_id": ok["id"], "title": "This title makes it too long"})
+            raise AssertionError("an edit beyond the limit must be refused")
+        except ValueError:
+            pass
+        assert h["bublex_update_goal_achievement"](db, {"achievement_id": ok["id"], "is_archived": True})["achievement"]["is_archived"] is True
+    finally:
+        db.close()
+    long = _entry(gid, note_id=nid, title="The whole project", description=long_text)  # the REST API of the page still stores it
+
+    def ai(prompt, system):
+        if prompt.startswith("This entry of a year-end self-assessment is too long"):
+            assert "Split it into 2 entries" in prompt
+            return json.dumps({"parts": [{"title": "Project: design phase", "summary": "I designed it."}, {"title": "Project: rollout", "summary": "I rolled it out."}]})
+        return json.dumps({"questions": [], "status": {"value": "achieved", "reason": "Done."}})
+
+    monkeypatch.setattr(goal_review, "default_writer", ai)
+    run = _post("/api/goal-reviews", {"year": 2038})
+    split = next(p for p in run["proposals"] if p["kind"] == "split")
+    assert split["member_ids"] == [long["id"]] and [x["title"] for x in split["parts"]] == ["Project: design phase", "Project: rollout"]
+    run = _post(f"/api/goal-reviews/{run['id']}/proposals/{split['id']}/apply", {})
+    rows = client.get(f"/api/goals/{gid}").json()["achievements"]
+    assert sorted(a["title"] for a in rows) == ["Project: design phase", "Project: rollout"]
+    assert all([s["id"] for s in a["sources"]] == [nid] for a in rows)  # both parts rest on the same note
+    _post(f"/api/goal-reviews/{run['id']}/proposals/{split['id']}/revert", {})
+    rows = client.get(f"/api/goals/{gid}").json()["achievements"]
+    assert [a["title"] for a in rows] == ["The whole project"] and rows[0]["description"].startswith("I did a lot.")
+
+
+def test_a_running_analysis_and_the_year_check_can_be_stopped(monkeypatch):
+    gid = _goal("Stop goal one", "Anything.", year=2039)
+    _entry(gid, title="A", description="a")
+    _entry(gid, title="B", description="b")
+    gid2 = _goal("Stop goal two", "Anything.", year=2039)
+    _entry(gid2, title="C", description="c")
+    _entry(gid2, title="D", description="d")
+    calls = []
+
+    def ai(prompt, system):
+        calls.append(prompt[:20])
+        other = SessionLocal()
+        try:
+            assert client.get("/api/index/activity").json()["stoppable"] == ["Goals: year review"]
+            stopped = client.post("/api/index/activity/stop").json()  # the X on the AI indicator
+            assert stopped["stopped"] == ["Goals: year review"]
+        finally:
+            other.close()
+        return json.dumps({"entries": []})
+
+    monkeypatch.setattr(goal_review, "default_writer", ai)
+    run = _post("/api/goal-reviews", {"year": 2039})
+    assert run["status"] == "stopped" and len(calls) == 1 and "You stopped the analysis" in run["error"]  # the second goal was never sent
+    assert client.post(f"/api/goal-reviews/{run['id']}/proposals/p1/apply", json={}).status_code == 400
+    assert client.post(f"/api/goal-reviews/{run['id']}/stop").json()["status"] == "stopped"  # nothing runs: nothing to stop
+    assert client.get("/api/goal-reviews", params={"year": 2039}).json()["ready"] is None  # no finished run before it
+    assert client.get("/api/index/activity").json()["stoppable"] == [] and client.post("/api/index/activity/stop").json() == {"stopped": []}
+
+    acc = _account("Acme Retail Stop Test")
+    for i in range(3):
+        _note(acc, f"Stop note {i}", "text", f"2039-0{i + 1}-01")
+    seen = []
+
+    def classifier(text, goals):
+        seen.append(text)
+        assert client.post("/api/goal-scan/stop").json()["running"] is True
+        return []
+
+    out = goal_matching.start_scan(2039, classifier=classifier, background=False)
+    assert len(seen) == 1 and out["stopped"] is True and out["done"] == 1 and out["total"] >= 3
