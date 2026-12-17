@@ -1419,6 +1419,12 @@ def _find_note_promises(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 # ------------------------------------------------------------------------ voice notes (BL-035)
 
 
+def _sponsorship(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app import sponsor
+
+    return sponsor.status(db)
+
+
 def _voice_status(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.api.voice import voice_status
 
@@ -2204,6 +2210,11 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
         "inputSchema": _schema({}),
     },
     {
+        "name": "bublex_get_sponsorship",
+        "description": "Read-only: plan (free or sponsor), end date, note count and note limit of this database. Free plan: creating notes answers note_limit when the database is full. A person enters the token in Settings; no tool reads or sets it.",
+        "inputSchema": _schema({}),
+    },
+    {
         "name": "bublex_summarize_meeting",
         "description": (
             "Write meeting minutes (## Summary, ## Decisions, ## Next steps) from a transcript text with the local model (AI feature meeting_summary, "
@@ -2417,6 +2428,7 @@ MANAGE_HANDLERS = {
     "bublex_find_note_promises": _find_note_promises,
     "bublex_get_week_review": _get_week_review,
     "bublex_get_voice_status": _voice_status,
+    "bublex_get_sponsorship": _sponsorship,
     "bublex_transcribe_audio": _transcribe_audio,
     "bublex_summarize_meeting": _summarize_meeting,
     "bublex_export_ics": _export_ics,

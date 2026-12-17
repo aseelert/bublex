@@ -284,7 +284,7 @@ ADMIN_TOOLS = {
     "bublex_list_backups", "bublex_get_update_status", "bublex_get_attachment_storage", "bublex_update_attachment_storage",
     "bublex_get_auto_archive_status", "bublex_update_auto_archive_settings", "bublex_run_auto_archive",
     "bublex_restore_auto_archived", "bublex_export_account", "bublex_import_account", "bublex_preview_account_import",
-    "bublex_run_email_watcher", "bublex_get_email_capture_status", "bublex_get_voice_status", "bublex_transcribe_audio",
+    "bublex_run_email_watcher", "bublex_get_email_capture_status", "bublex_get_voice_status", "bublex_get_sponsorship", "bublex_transcribe_audio",
     "bublex_import_personal_sources", "bublex_get_personal_sources", "bublex_get_account_matches", "bublex_delete_tag",
     "bublex_list_note_templates", "bublex_create_note_template", "bublex_update_note_template", "bublex_delete_note_template",
 }

@@ -46,6 +46,7 @@ from app.services import ai_activity
 from app.services.ai_activity import AiStopped
 from app.services.ai_status import AiUnavailableError
 from app.services.text_generation import TextGenerationError
+from app.sponsor import NoteLimitReached
 import schedule
 
 from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage, webhooks
@@ -175,9 +176,21 @@ def start_backup_scheduler():
 
     schedule.every().day.at(AUTO_ARCHIVE_TIME).do(run_history_prune)
 
+    # Sponsor token: fetch a fresh one when it ends soon (only with a token page configured and the refresh on;
+    # sends the token and nothing else, see app/sponsor.py)
+    def run_sponsor_refresh():
+        from app import sponsor
+        try:
+            sponsor.refresh_if_due()
+        except Exception:  # noqa: BLE001
+            logger.exception("Sponsor token refresh failed")
+
+    schedule.every(6).hours.do(run_sponsor_refresh)
+
     # Catch up on startup (the app may not have been running at the scheduled time)
     run_auto_archive()
     run_history_prune()
+    threading.Thread(target=run_sponsor_refresh, daemon=True).start()  # an outside call: never hold up the start
 
     # Run initial log cleanup on startup
     logger.info("Running initial log cleanup on startup...")
@@ -290,6 +303,12 @@ async def ai_stopped_handler(request, exc: AiStopped):
     from app.middleware.ai_scope import stopped_body
 
     return JSONResponse(status_code=ai_activity.STOPPED_STATUS, content=stopped_body())
+
+
+@app.exception_handler(NoteLimitReached)
+async def note_limit_handler(request: Request, exc: NoteLimitReached):
+    """A new note would exceed the free note limit (app/sponsor.py): 402 with a stable code, nothing was written."""
+    return JSONResponse(status_code=402, content={"error": exc.code, "detail": str(exc), "count": exc.count, "limit": exc.limit})
 
 
 @app.exception_handler(TextGenerationError)
@@ -431,8 +450,10 @@ app.include_router(product_heatmap.router, prefix=API_V1_PREFIX, tags=["statisti
 from app.api import statistics_insights  # noqa: E402
 app.include_router(statistics_insights.router, prefix=API_V1_PREFIX, tags=["statistics"])
 from app.api import goals as goals_api  # noqa: E402
+from app.api import sponsor as sponsor_api  # noqa: E402
 
 app.include_router(goals_api.router, prefix=API_V1_PREFIX, tags=["goals"])
+app.include_router(sponsor_api.router, prefix=API_V1_PREFIX, tags=["sponsor"])
 
 
 @app.get("/")

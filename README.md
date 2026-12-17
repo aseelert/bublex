@@ -127,6 +127,31 @@ scripts/          bublex.sh (setup/start/stop/update), demo/ (example data and s
 macos-menu-app/   Mac app
 ```
 
+## Sponsorship
+
+Bublex is a project I love, and I build it in my spare time. Sponsorship is not there to make me rich: the
+project costs money. It is written with the help of AI, and the tokens for that are not free.
+
+Bublex is free with every feature. Without a sponsorship a database holds up to **150 notes** (archived notes
+count); reading, editing, search and export always work. A sponsor token lifts the limit:
+
+| Plan | Price | Token |
+|---|---|---|
+| Monthly | 3 USD a month | renewed while the sponsorship runs |
+| Yearly | 29 USD, one payment | valid 12 months |
+| Lifetime | 99 USD, one payment | no end date |
+
+Sponsor on [GitHub Sponsors](https://github.com/sponsors/aseelert), get your token on
+[sponsor.bublex.workers.dev](https://sponsor.bublex.workers.dev) and paste it under **Settings → Sponsorship**. The token is checked on your computer. A database that already had more than 150
+notes when the limit arrived keeps its count as its limit. Details: [Sponsorship](docs/settings/sponsorship.md).
+
+## Licence
+
+From the version that introduces sponsorship on, Bublex is published under the
+[Elastic License 2.0](LICENSE): you may use, copy, change and share it, but you may not offer it to others as
+a hosted service, and you may not remove or get around the sponsor token check. Releases up to and including
+v2.3.0 were published under the Apache License 2.0 and stay available under it.
+
 ## Contributing
 
 Bug reports and ideas are welcome as GitHub issues (*Bug report* or *Feature request*). Changes go

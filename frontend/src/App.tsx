@@ -47,6 +47,7 @@ import StarterDataDialog from './components/common/StarterDataDialog';
 import UpdateProgressDialog from './components/common/UpdateProgressDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
+import { NoteLimitDialog } from './components/common/NoteLimitDialog';
 import GlobalHotkeys from './components/common/GlobalHotkeys';
 import NotFoundPage, { LegacyNoteRedirect, NoteLinkRedirect } from './components/common/NotFoundPage';
 import PanelErrorBoundary from './components/common/PanelErrorBoundary';
@@ -208,6 +209,7 @@ function App() {
             <UpdateProgressDialog />
             <RoutedPages />
             <AgentChat />
+            <NoteLimitDialog />
             <ToastContainer />
             <GlobalHotkeys />
             <BubblerNudge />

@@ -27,4 +27,5 @@ export const DebugSection = lazy(() => import('./DebugSection').then((m) => ({ d
 export const LinkedInSection = lazy(() => import('./LinkedInSection').then((m) => ({ default: m.LinkedInSection })));
 export const ArchiveSection = lazy(() => import('./ArchiveSection').then((m) => ({ default: m.ArchiveSection })));
 export const AboutSection = lazy(() => import('./AboutSection').then((m) => ({ default: m.AboutSection })));
+export const SponsorshipSection = lazy(() => import('./SponsorshipSection').then((m) => ({ default: m.SponsorshipSection })));
 export const WebhooksSection = lazy(() => import('./WebhooksSection').then((m) => ({ default: m.WebhooksSection })));

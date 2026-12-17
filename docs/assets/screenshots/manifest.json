@@ -494,6 +494,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-sponsorship.png",
+   "title": "Sponsorship: plan, note limit and sponsor token",
+   "doc": "docs/settings/sponsorship.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-voice-notes.png",
    "title": "Voice notes",
    "doc": "docs/features/voice-notes.md",

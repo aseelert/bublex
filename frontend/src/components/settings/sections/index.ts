@@ -17,6 +17,7 @@ export { ActivitiesSection } from './ActivitiesSection';
 export { EmailCaptureSection } from './EmailCaptureSection';
 export { MySourcesSection } from './MySourcesSection';
 export { VoiceNotesSection } from './VoiceNotesSection';
+export { SponsorshipSection } from './SponsorshipSection';
 export { CalendarSection } from './CalendarSection';
 export { ImportExportSection } from './ImportExportSection';
 export { LinkedInSection } from './LinkedInSection';
