@@ -162,7 +162,7 @@ class DocumentVectors:
                 continue
             per[key] = per.get(key, 0) + 1
             out.append({"title": ent.get("title"), "modified": ent.get("modified"), "text": ent.get("chunk_text"),
-                        "account_id": ent.get("account_id"), "score": round(score, 3)})
+                        "account_id": ent.get("account_id"), "score": round(score, 3), "key": key})
             if len(out) >= limit:
                 break
         return out

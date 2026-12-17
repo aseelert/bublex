@@ -18,6 +18,7 @@ Sensitive notes never leave this module: their content is not counted, retrieved
 """
 from __future__ import annotations
 
+import posixpath
 import re
 from datetime import date
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -31,7 +32,7 @@ from app.models.action_item import ActionItem as ActionItemModel
 from app.models.note import Note as NoteModel
 from app.services.note_redaction import is_sensitive
 from app.services.document_vectors import GENERAL
-from app.services.personal_sources import belongs_to, LINK, PresalesLoop, Wiki, fold, match_account, names_not_emails, split_extra, strip_frontmatter
+from app.services.personal_sources import META_PAGES, belongs_to, PresalesLoop, Wiki, fold, match_account, names_not_emails, split_extra, strip_frontmatter
 
 STOP = set("""a about an and are as at be by can could do does for from has have how i in is it me my of on or our over regarding
 the their them there these they this to was we what when where which who whom why will with would you your
@@ -46,6 +47,8 @@ el la los las un una unos unas de del y o que quien quienes como donde cuando cu
 yo nosotros me mi mis nuestro nuestra""".split())  # English, German, Italian, French, Spanish question words
 
 logger = logging.getLogger(__name__)
+
+KNOWLEDGE_FLAG = "personal_sources_knowledge_pages"
 
 
 def words(text: str) -> List[str]:
@@ -153,10 +156,50 @@ class AccountContext:
 
     TOPIC_TYPES = {"theme", "themes", "topic", "topics", "session", "sessions", "series", "product", "products", "initiative"}
 
+    @property
+    def knowledge(self) -> bool:
+        """Feature switch *Knowledge pages for every account*: pages that name no customer count as knowledge."""
+        if getattr(self, "_knowledge", None) is None:
+            from app.features import is_enabled
+
+            self._knowledge = is_enabled(self.db, KNOWLEDGE_FLAG)
+        return self._knowledge
+
+    def is_meta(self, slug: str) -> bool:
+        """An index, log or source page: it lists or logs the others and is no knowledge of its own."""
+        return posixpath.basename(self.wiki.path(slug)).lower() in META_PAGES or self.wiki.page_type(slug).lower() == "source"
+
+    def is_knowledge(self, slug: str) -> bool:
+        """A page of a knowledge folder (a wiki folder without account and person pages) that is no index, log or
+        source page, while the switch is on. Whether it may be used still depends on its text: see ``relevant``."""
+        return self.knowledge and self.wiki.knowledge_folder(slug) and not self.is_meta(slug)
+
+    def knowledge_keys(self) -> set:
+        """The vector-store keys and titles of the knowledge pages, to recognise their passages."""
+        if getattr(self, "_knowledge_keys", None) is None:
+            from app.services.document_vectors import doc_key
+
+            pages = [s for s in self.wiki.slugs("") if self.is_knowledge(s)]
+            self._knowledge_keys = {doc_key(str(self.wiki.page(s))) for s in pages}
+            others = {self.wiki.title(s) for s in self.wiki.slugs("") if s not in set(pages)}
+            self._knowledge_keys |= {self.wiki.title(s) for s in pages} - others  # a passage without a key: by its title
+        return self._knowledge_keys
+
+    def names_no_other_customer(self, text: str) -> bool:
+        """True when a text names no other customer: no other account in Bublex, and none of the wiki's other
+        account pages, their people or their companies. Only such a text may be used for every account."""
+        if getattr(self, "_other_accounts", False) is False:
+            names = sorted((a.name for a in self.db.query(AccountModel).filter(AccountModel.id != self.account.id).all()
+                            if a.name and len(a.name.strip()) >= 4), key=len, reverse=True)
+            self._other_accounts = re.compile(r"(?<!\w)(" + "|".join(re.escape(n.strip()) for n in names) + r")(?!\w)", re.I) if names else None
+        _, theirs = self._names()
+        return not (theirs and theirs.search(text)) and not (self._other_accounts and self._other_accounts.search(text))
+
     def relevant(self, slug: str, question: str) -> bool:
         """Is a wiki page fit for this account's answer? Pages about another account never are; a page about no
-        single account is when it explains a topic (theme, session, series, product) or mentions this account or
-        its people; a person page with no known account only when the question names the person."""
+        single account is when it explains a topic (theme, session, series, product), mentions this account or
+        its people, or (feature switch *Knowledge pages for every account*) names no other customer at all;
+        a person page with no known account only when the question names the person."""
         if not self.owns(slug):
             return False
         w = self.cfg.get("wiki") or {}
@@ -169,7 +212,10 @@ class AccountContext:
         if self.wiki.page_type(slug).lower() in self.TOPIC_TYPES:
             return True
         mine, _ = self._names()
-        return bool(mine and mine.search(self.wiki.plain(self.wiki.text(slug))))
+        text = self.wiki.plain(self.wiki.text(slug), slug)
+        if mine and mine.search(text):
+            return True
+        return self.is_knowledge(slug) and self.names_no_other_customer(text)
 
     def topic_titles(self) -> set:
         if getattr(self, "_topic_titles", None) is None:
@@ -427,8 +473,7 @@ def overview(db: Session, account: AccountModel, cfg: Dict[str, Any], wiki: Wiki
         texts.append(wiki.plain(wiki.text(ctx.slug)))
     themes = []
     if ctx.slug:
-        themes = [{"slug": s, "title": wiki.title(s)} for s, _ in re.findall(r"\[\[([^\]|#]+)(?:[|#]([^\]]*))?\]\]", wiki.text(ctx.slug))
-                  if wiki.page(s) and wiki.page_type(s) == "theme"]
+        themes = [{"slug": s, "title": wiki.title(s)} for s in wiki.targets(wiki.text(ctx.slug), ctx.slug) if wiki.page_type(s) == "theme"]
         themes = list({t["slug"]: t for t in themes}.values())
     org = org_people(wiki) if ctx.has_org else []
     known = {c.name for c in account.assigned_customers or []} | {n for p in ctx.plays for g in p.get("groups", []) for n in g.get("people", [])}
@@ -483,7 +528,7 @@ def initiatives(wiki: Wiki, limit: int = 8) -> List[Dict[str, Any]]:
     for other in wiki.pages():
         if other["slug"] in wanted:
             continue
-        for linked in {t.strip() for t, _ in LINK.findall(wiki.text(other["slug"]))} & wanted:
+        for linked in set(wiki.targets(wiki.text(other["slug"]), other["slug"])) & wanted:
             counts[linked] += 1
             by_type[linked][other["type"]] = by_type[linked].get(other["type"], 0) + 1
     ranked = sorted(pages, key=lambda p: (-counts[p["slug"]], p["title"]))[:limit]
@@ -564,7 +609,8 @@ def retrieve(ctx: AccountContext, question: str, people_limit: int = 25, use_wik
         matched_notes = sorted(own_notes, key=lambda n: str(n.updated_at or n.created_at or ""), reverse=True)[:FALLBACK_NOTES]
     notes = [{"id": n.id, "title": n.title, "text": re.sub(r"\s+", " ", (n.content or ""))[:400]} for n in matched_notes]
     wiki_text = ctx.wiki.plain(ctx.wiki.text(ctx.slug))[:2000] if (ctx.slug and use_wiki) else ""
-    wiki_pages = related_wiki_pages(ctx.wiki, question, skip={ctx.slug} if ctx.slug else set(), keep=lambda s: ctx.relevant(s, question), text_of=ctx.page_text) if use_wiki else []
+    wiki_pages = related_wiki_pages(ctx.wiki, question, skip={ctx.slug} if ctx.slug else set(), keep=lambda s: ctx.relevant(s, question),
+                                    text_of=ctx.page_text, knowledge=ctx.is_knowledge) if use_wiki else []
     wiki_passages = vector_passages(ctx, question, "wiki", skip={w["title"] for w in wiki_pages}) if use_wiki else []
     by_id = {p["id"]: p for p in org if p.get("id")}
     managers = {p["parent"]: by_id[p["parent"]] for p in people if p.get("parent") in by_id}
@@ -653,11 +699,17 @@ def vector_passages(ctx: AccountContext, question: str, source: str, limit: int 
 
             vectors = DocumentVectors()
         hits = [h for h in vectors.search(question, ctx.account.id, limit=limit + len(skip), source=source) if h["title"] not in skip]
-        if source == "wiki":  # passages of general pages: only topic pages or those naming this account, trimmed
-            mine, _ = ctx._names()
+        if source == "wiki":  # passages of general pages: topic pages, those naming this account and (with the
+            mine, _ = ctx._names()  # switch on) those naming no other customer; always trimmed
             topics = ctx.topic_titles()
-            hits = [dict(h, text=ctx.trim(h["text"])) if h.get("account_id") == GENERAL else h for h in hits
-                    if h.get("account_id") != GENERAL or h["title"] in topics or (mine and mine.search(h.get("text") or ""))]
+            known = ctx.knowledge_keys() if ctx.knowledge else set()
+
+            def fits(h: Dict[str, Any]) -> bool:
+                text = h.get("text") or ""
+                return (h.get("account_id") != GENERAL or h["title"] in topics or bool(mine and mine.search(text))
+                        or ((h.get("key") or h["title"]) in known and ctx.names_no_other_customer(text)))
+
+            hits = [dict(h, text=ctx.trim(h["text"])) if h.get("account_id") == GENERAL else h for h in hits if fits(h)]
             hits = [h for h in hits if (h.get("text") or "").strip()]
         return hits[:limit]
     except Exception as exc:
@@ -681,10 +733,12 @@ def document_passages(ctx: AccountContext, question: str, qw: List[str], limit: 
 
 def related_wiki_pages(wiki: Wiki, text: str, skip: set, limit: int = 7, chars: int = 1500,
                        keep: Callable[[str], bool] = lambda slug: True,
-                       text_of: Optional[Callable[[str], str]] = None) -> List[Dict[str, str]]:
+                       text_of: Optional[Callable[[str], str]] = None,
+                       knowledge: Callable[[str], bool] = lambda slug: False) -> List[Dict[str, str]]:
     """Wiki pages for a question or request: the people pages of everyone named in it first, then the pages that
     match its words best (people, themes, sessions, analyses, org units). Each page shortened to ``chars``. ``keep``
-    leaves out pages (e.g. those about another account)."""
+    leaves out pages (e.g. those about another account). Source pages are never matched by words; pages without a
+    type at the top of the wiki folder only when ``knowledge`` says so (a flat folder of knowledge notes)."""
     if not wiki.ok:
         return []
     skip = set(skip) | {s for s in wiki.slugs("") if not keep(s)}
@@ -696,15 +750,16 @@ def related_wiki_pages(wiki: Wiki, text: str, skip: set, limit: int = 7, chars: 
             picked.append(s)
     # what a named person's page links to (pre-call prep, sessions, next actions) is needed context too
     for s in list(picked):
-        for linked, _ in LINK.findall(wiki.text(s)):
-            linked = linked.strip()
-            if wiki.page(linked) and linked not in skip and linked not in picked and not wiki.is_account(linked) and not linked.startswith("session-"):
+        for linked in wiki.targets(wiki.text(s), s):
+            if linked not in skip and linked not in picked and not wiki.is_account(linked) and not linked.startswith("session-"):
                 picked.append(linked)
     qw = words(text)
     if qw:
         scored = []
         for p in wiki.pages():
-            if p["slug"] in skip or p["slug"] in picked or p["type"] in ("page", "source"):
+            if p["slug"] in skip or p["slug"] in picked or p["type"] == "source":
+                continue
+            if p["type"] == "page" and not knowledge(p["slug"]):
                 continue
             sc = score(qw, f"{p['title']} {p['title']} {strip_frontmatter(wiki.text(p['slug']))[:3000]}")
             if sc > 0:

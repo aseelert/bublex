@@ -21,6 +21,7 @@ import { card as cardBase, errorText, inputClass as input, isBusyConflict } from
 import LinesField from '../../personal-sources/LinesField';
 import MondayTokenField from '../../personal-sources/MondayTokenField';
 import FolderChips from '../../personal-sources/FolderChips';
+import WikiFolderCheck from '../../personal-sources/WikiFolderCheck';
 import NewsFeedsEditor from '../../personal-sources/NewsFeedsEditor';
 import { useAutosave } from '../../personal-sources/useAutosave';
 import { documentsReportLines, documentsStatusText, missingFolders } from '../../personal-sources/documentFolders';
@@ -36,7 +37,7 @@ interface MySourcesSectionProps {
 }
 
 /** The feature switches that belong to My sources, in the order they are shown. */
-export const SOURCE_FLAGS = ['personal_sources', 'personal_sources_presales_loop', 'personal_sources_default_plays', 'personal_sources_builtin_playbooks', 'personal_sources_play_status', 'personal_sources_verify_people', 'personal_sources_monday', 'personal_sources_news'] as const;
+export const SOURCE_FLAGS = ['personal_sources', 'personal_sources_presales_loop', 'personal_sources_default_plays', 'personal_sources_builtin_playbooks', 'personal_sources_play_status', 'personal_sources_verify_people', 'personal_sources_knowledge_pages', 'personal_sources_monday', 'personal_sources_news'] as const;
 
 /** What a feature switch does, in a few words, for the card on top of My sources. */
 const FLAG_SHORT: Record<string, string> = {
@@ -46,6 +47,7 @@ const FLAG_SHORT: Record<string, string> = {
   personal_sources_builtin_playbooks: 'Shipped sales methods as playbooks (needs Personal sources)',
   personal_sources_verify_people: 'Checks names, units and titles in playbook answers (needs Personal sources)',
   personal_sources_play_status: 'Opportunity or gap per play on the account (needs Personal sources)',
+  personal_sources_knowledge_pages: 'Wiki pages that name no customer answer questions on every account (needs Personal sources)',
   personal_sources_monday: 'monday.com boards (needs Personal sources)',
   personal_sources_news: 'Public news feeds (needs Personal sources)',
 };
@@ -350,14 +352,14 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
         Folders and news feeds are saved as soon as you change them{autosave.state === 'saving' ? ' · saving…' : autosave.state === 'saved' ? ' · saved' : autosave.state === 'error' ? ' · NOT saved' : ''}. The other fields are saved with Save, Preview or Sync now.
       </p>
 
-      <div className={card}>
+      <div className={card} data-testid="wiki-card">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><BookOpen className="w-4 h-4 text-apple-gray-400" /> Markdown wiki</h3>
-          {st && <Found ok={st.wiki.found} text={st.wiki.found ? `${st.wiki.account_pages} account pages · ${st.wiki.people_pages} people · ${st.wiki.next_actions} next actions · ${st.wiki.plays} plays` : 'not found'} />}
+          {st && <Found ok={st.wiki.found} text={st.wiki.found ? `${st.wiki.pages != null ? `${st.wiki.pages} pages · ` : ''}${st.wiki.account_pages} account pages · ${st.wiki.people_pages} people · ${st.wiki.next_actions} next actions · ${st.wiki.plays} plays` : 'not found'} />}
         </div>
         <div className="grid grid-cols-1 gap-4">
           <FolderChips label="Wiki folder" single pickerTitle="Choose the wiki folder"
-            hint="A folder with markdown pages, written by hand, by any editor or by a tool. Account and person pages are found by folder (Accounts/, Customers/, People/, Contacts/) or frontmatter type:"
+            hint="Any folder of markdown files: an Obsidian vault, a MkDocs docs folder, a wiki kept by an AI assistant or plain notes. Bublex only reads it. Choose the folder with the pages, not one that also holds customer files."
             entries={cfg.wiki.path ? [{ path: cfg.wiki.path }] : []} onChange={(e) => setWikiSaved({ path: e[0]?.path ?? '' })} />
         </div>
         <div className="mt-4">
@@ -380,6 +382,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
           </div>
         )}
         <datalist id={ACCOUNT_LIST_ID}>{accountNames.map((n) => <option key={n} value={n} />)}</datalist>
+        <WikiFolderCheck paths={[cfg.wiki.path, ...(cfg.wiki.extra_paths ?? [])].filter(Boolean).join('\n')} saving={autosave.state === 'saving'} buttonClass={secondary} />
       </div>
 
       <div className={`${card} bx-cs-c7`}>

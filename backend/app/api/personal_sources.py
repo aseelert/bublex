@@ -148,15 +148,15 @@ WIKI_CACHE_SECONDS = 60
 _wiki_cache: Dict[Any, Any] = {}
 
 
-def _wiki(cfg: Dict[str, Any]) -> Wiki:
+def _wiki(cfg: Dict[str, Any], fresh: bool = False) -> Wiki:
     """The configured wiki. Scanning and reading a large wiki takes time, so one instance is reused for a minute
-    (an edited page shows up after at most that long)."""
+    (an edited page shows up after at most that long). ``fresh`` reads the folders again now (the folder check)."""
     import time
 
     w = cfg.get("wiki") or {}
     defaults = w.get("default_plays", True) is not False and _flag(DEFAULT_PLAYS_FLAG)
     key = (w.get("path"), w.get("plays_file"), w.get("org_chart_file"), tuple(w.get("extra_paths") or []), defaults)
-    hit = _wiki_cache.get(key)
+    hit = None if fresh else _wiki_cache.get(key)
     if hit and time.monotonic() - hit[0] < WIKI_CACHE_SECONDS:
         return hit[1]
     wiki = Wiki(expand(w.get("path")) or Path("/nonexistent"), expand(w.get("plays_file")), expand(w.get("org_chart_file")),
@@ -245,7 +245,7 @@ def status(cfg: Dict[str, Any], db: Optional[Session] = None) -> Dict[str, Any]:
     # Bob is opt-in: while it is off its database is not even opened
     tasks = bob_tasks(expand(bob.get("db_file")) or Path("/nonexistent")) if bob.get("enabled") else []
     return {
-        "wiki": {"found": wiki.ok, "account_pages": len(wiki.account_pages()), "people_pages": len(wiki.person_slugs()),
+        "wiki": {"found": wiki.ok, "pages": len(wiki.slugs("")), "account_pages": len(wiki.account_pages()), "people_pages": len(wiki.person_slugs()),
                  "next_actions": len(wiki.next_actions()), "plays": len(wiki.plays())},
         "presales_loop": {"found": loop.ok, "entries": len(loop.entries()), "todos": len(loop.todos()),
                           "planned": len(loop.planned()), "review_pages": len(loop.review_pages())},
@@ -500,9 +500,56 @@ def wiki_pages(query: str = "") -> Dict[str, Any]:
     return {"found": True, "pages": wiki.search(query) if query.strip() else wiki.pages()}
 
 
+def _check_notes(rep: Dict[str, Any]) -> List[str]:
+    """What the folder check means, in plain sentences (shown in the settings and returned to MCP clients)."""
+    def n(count: int, one: str, many: str) -> str:
+        return f"{count} {one if count == 1 else many}"
+
+    notes = []
+    if rep["account_pages"]:
+        notes.append(f"{n(rep['account_pages'], 'account page is', 'account pages are')} matched to your accounts by name; a sync adds "
+                     "one note per account page, its people as contacts and the next actions as activities.")
+    else:
+        notes.append("No account pages: a sync adds no notes, contacts or activities. That is right for a knowledge wiki.")
+    for folder in rep["folders"]:
+        if folder["kind"] == "knowledge":
+            notes.append(f"\"{folder['name']}\" is a knowledge folder (no account or people pages): its {n(folder['pages'], 'page', 'pages')} "
+                         "can be used for questions on every account, unless a page names another customer.")
+        elif rep["for_every_account"]:
+            notes.append(f"\"{folder['name']}\" has account pages: its pages about no single account are used for another account "
+                         "only when they are topic pages (type theme, topic, session, series, product, initiative) or name that account.")
+    links = rep["links"]
+    if links["missing"]:
+        notes.append(f"{n(links['missing'], 'link points', 'links point')} to a page that is not in the folder; such a link is shown as plain text.")
+    if rep["same_name"]["names"]:
+        notes.append(f"{n(rep['same_name']['names'], 'file name is', 'file names are')} used more than once. Every page is read; "
+                     "the one nearest to the top of the folder keeps the short name, the others are known by folder and name.")
+    if rep["unread_count"]:
+        notes.append(f"{n(rep['unread_count'], 'file was', 'files were')} left out: another wiki folder has a page with the same name and path.")
+    if rep["meta_pages"]:
+        notes.append(f"{n(rep['meta_pages'], 'index, log, home or source page is', 'index, log, home or source pages are')} shown in the Wiki but not used in answers.")
+    return notes
+
+
+def wiki_check() -> Dict[str, Any]:
+    """The folder check: what Bublex reads in the configured wiki folders right now. Reads the folders again
+    (not the copy kept for a minute) and writes nothing."""
+    cfg = load_config()
+    w = cfg.get("wiki") or {}
+    if not (w.get("path") or "").strip() and not [x for x in w.get("extra_paths") or [] if x]:
+        return {"found": False, "reason": "No wiki folder is chosen yet."}
+    wiki = _wiki(cfg, fresh=True)
+    if not wiki.ok:
+        return {"found": False, "reason": "No markdown pages (.md files) were found in the wiki folder."}
+    rep = wiki.check([split_extra(x)[1] for x in w.get("extra_paths") or [] if x], w.get("org_chart_account") or w.get("plays_account"))
+    rep["notes"] = _check_notes(rep)
+    return rep
+
+
 def wiki_page(db: Session, slug: str) -> Dict[str, Any]:
     """One wiki page with links that open other wiki pages (``/wiki/<slug>``), its backlinks and,
-    for an account page, the matching Bublex account."""
+    for an account page, the matching Bublex account. A page that shares its file name with another one is
+    known by its path below the wiki folder (``topics/Kafka``)."""
     cfg = load_config()
     wiki = _wiki(cfg)
     if not wiki.page(slug):
@@ -517,9 +564,9 @@ def wiki_page(db: Session, slug: str) -> Dict[str, Any]:
         else:
             hit = match_account(wiki.title(slug), db.query(AccountModel).all(), cfg.get("account_aliases"))
             account_id = hit.id if hit else None
-    return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug),
+    return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
             # page names often have spaces ("Kim Lee"): an encoded link stays a markdown link
-            "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}"),
+            "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug),
             "backlinks": wiki.backlinks(slug), "account_id": account_id}
 
 
@@ -578,7 +625,14 @@ def get_wiki_pages(q: str = "", db: Session = Depends(get_db)) -> Dict[str, Any]
     return wiki_pages(q)
 
 
-@router.get("/personal-sources/wiki/pages/{slug}")
+@router.get("/personal-sources/wiki/check")
+def get_wiki_check(db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """What Bublex reads in the wiki folders: pages by type, links found and missing, files with the same name."""
+    _require_enabled(db)
+    return wiki_check()
+
+
+@router.get("/personal-sources/wiki/pages/{slug:path}")
 def get_wiki_page(slug: str, db: Session = Depends(get_db)) -> Dict[str, Any]:
     _require_enabled(db)
     try:

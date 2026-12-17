@@ -10,6 +10,7 @@ feature flag ``personal_sources`` is off.
 * ``bublex_import_personal_sources``  write the sources into Bublex (``dry_run`` defaults to true)
 * ``bublex_get_presales_loop``        PreSales Loop summary (counts, recent entries, to-dos, planned, review pages)
 * ``bublex_get_account_wiki``         the wiki page, people and plays for one account
+* ``bublex_check_wiki``               what Bublex reads in the wiki folders: pages, links found and missing, notes
 * ``bublex_search_wiki``              list or search the wiki pages
 * ``bublex_get_wiki_page``            one wiki page with links, backlinks and the matching account
 * ``bublex_get_account_brief``        the account overview (what's going on, topics, plays, organisation)
@@ -37,7 +38,8 @@ ENDPOINT_TOOLS = {
     "POST /personal-sources/sync": "import_personal_sources",
     "GET /personal-sources/presales-loop": "get_presales_loop",
     "GET /personal-sources/wiki/pages": "search_wiki",
-    "GET /personal-sources/wiki/pages/{slug}": "get_wiki_page",
+    "GET /personal-sources/wiki/pages/{slug:path}": "get_wiki_page",
+    "GET /personal-sources/wiki/check": "check_wiki",
     "GET /personal-sources/accounts/{account_id}/overview": "get_account_brief",
     "POST /personal-sources/accounts/{account_id}/ask": "ask_account",
     "GET /personal-sources/playbooks": "list_playbooks",
@@ -117,6 +119,13 @@ def _search_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
     _require(db)
     return wiki_pages(str(args.get("query") or ""))
+
+
+def _check_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.personal_sources import wiki_check
+
+    _require(db)
+    return wiki_check()
 
 
 def _get_wiki_page(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -276,8 +285,13 @@ PERSONAL_SOURCES_TOOLS += [
     },
     {
         "name": "bublex_get_wiki_page",
-        "description": "One page of the personal wiki as markdown (links to other pages as /wiki/<slug>), the pages linking to it, and the matching account id.",
+        "description": "One page of the personal wiki as markdown (links to other pages as /wiki/<slug>), its file path, the pages linking to it, and the matching account id.",
         "inputSchema": _schema({"slug": {"type": "string", "minLength": 1}}, ["slug"]),
+    },
+    {
+        "name": "bublex_check_wiki",
+        "description": "What Bublex reads in the wiki folders (any markdown folder): pages by type, links found and missing, notes on what a sync would do. Reads only.",
+        "inputSchema": _schema({}),
     },
 ]
 
@@ -290,6 +304,7 @@ PERSONAL_SOURCES_HANDLERS = {
     "bublex_ask_account": _ask_account,
     "bublex_search_wiki": _search_wiki,
     "bublex_get_wiki_page": _get_wiki_page,
+    "bublex_check_wiki": _check_wiki,
     "bublex_get_personal_sources": _get_personal_sources,
     "bublex_get_account_matches": _get_account_matches,
     "bublex_import_personal_sources": _import_personal_sources,
