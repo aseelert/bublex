@@ -1,0 +1,79 @@
+/* Bubble layout: the login (components/auth). The full-page login, first setup and recovery codes, and the
+   pieces Settings > Security shares with them (password field, recovery codes, notices).
+   Every rule is scoped to html[data-layout="bubble"] and uses the --bx-* tokens, so dark mode follows. */
+
+/* ---------- the page ---------- */
+html[data-layout="bubble"] .bx-auth{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 16px;background:var(--bx-bg);color:var(--bx-ink);font-family:var(--bx-text)}
+html[data-layout="bubble"] .bx-auth-wait{color:var(--bx-acc)}
+html[data-layout="bubble"] .bx-auth-wait .ai-bubbles-field{max-width:320px}
+html[data-layout="bubble"] .bx-auth-card{width:100%;max-width:420px;background:var(--bx-card);border-radius:24px;box-shadow:var(--bx-sh);padding:28px}
+html[data-layout="bubble"] .bx-auth-card.is-wide{max-width:520px}
+html[data-layout="bubble"] .bx-auth-brand{display:flex;align-items:center;gap:10px;margin:0 0 18px}
+html[data-layout="bubble"] .bx-auth-brand span{font:700 24px var(--bx-display);color:var(--bx-ink);letter-spacing:-.01em}
+html[data-layout="bubble"] .bx-auth-card h1{font:600 20px var(--bx-display);color:var(--bx-ink);margin:0 0 6px}
+html[data-layout="bubble"] .bx-auth-sub{font-size:13.5px;line-height:1.5;color:var(--bx-ink2);margin:0 0 16px}
+html[data-layout="bubble"] .bx-auth-foot{font:italic 500 12.5px var(--bx-text);color:var(--bx-mute);margin:0}
+html[data-layout="bubble"] .bx-auth-sub code{white-space:nowrap}
+html[data-layout="bubble"] .bx-auth-sub code,
+html[data-layout="bubble"] .bx-auth-help code{background:var(--bx-soft);border-radius:6px;padding:1px 6px;font:500 12px ui-monospace,Menlo,monospace;color:var(--bx-ink2);overflow-wrap:anywhere}
+
+/* ---------- forms (login page, dialogs, Settings > Security) ---------- */
+html[data-layout="bubble"] .bx-auth-form{display:flex;flex-direction:column;gap:12px}
+html[data-layout="bubble"] .bx-auth-field{min-width:0}
+html[data-layout="bubble"] .bx-auth-field > label{display:block;font:700 12px var(--bx-text);color:var(--bx-ink2);margin:0 0 5px}
+html[data-layout="bubble"] .bx-auth-field > small{display:block;font:500 12px/1.4 var(--bx-text);color:var(--bx-mute);margin-top:4px}
+html[data-layout="bubble"] .bx-pw{display:flex;align-items:center;gap:6px}
+html[data-layout="bubble"] .bx-pw > input,
+html[data-layout="bubble"] .bx-auth-input{flex:1;min-width:0;width:100%;height:40px;border-radius:20px;background:var(--bx-soft);border:1px solid transparent;padding:0 16px;font:500 14px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-pw > input:focus,
+html[data-layout="bubble"] .bx-auth-input:focus{background:var(--bx-card);border-color:var(--bx-acc);box-shadow:0 0 0 3px var(--bx-acc2);outline:none}
+html[data-layout="bubble"] .bx-pw > input:disabled,
+html[data-layout="bubble"] .bx-auth-input:disabled{opacity:.6}
+html[data-layout="bubble"] .bx-auth-input::placeholder{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-auth-mono{font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em}
+html[data-layout="bubble"] .bx-pw > button{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:0;background:var(--bx-soft);color:var(--bx-ink2);cursor:pointer;transition:background .12s}
+html[data-layout="bubble"] .bx-pw > button:hover{background:var(--bx-line);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-pw > button:focus-visible,
+html[data-layout="bubble"] .bx-auth-btn:focus-visible,
+html[data-layout="bubble"] .bx-auth-link:focus-visible,
+html[data-layout="bubble"] .bx-codes-btn:focus-visible{outline:2px solid var(--bx-acc);outline-offset:2px}
+html[data-layout="bubble"] .bx-auth-btn{height:42px;padding:0 20px;border-radius:21px;border:0;background:var(--bx-acc);color:var(--bx-on-acc,#fff);font:700 14px var(--bx-text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .12s}
+html[data-layout="bubble"] .bx-auth-btn:hover:not(:disabled){background:var(--bx-acc-hover)}
+html[data-layout="bubble"] .bx-auth-btn:disabled{opacity:.5;cursor:default}
+html[data-layout="bubble"] .bx-auth-link{align-self:flex-start;background:none;border:0;padding:2px 0;color:var(--color-text-link,var(--bx-acc));font:600 13px var(--bx-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+html[data-layout="bubble"] .bx-auth-link:disabled{opacity:.5;cursor:default}
+html[data-layout="bubble"] .bx-auth-error{margin:0;border-radius:12px;padding:8px 12px;background:var(--bx-peach);color:var(--bx-peach-ink);font:600 13px/1.45 var(--bx-text)}
+html[data-layout="bubble"] .bx-auth-help{margin:0;font-size:12.5px;line-height:1.6;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-auth-help-sep{margin-top:18px;padding-top:14px;border-top:1px solid var(--bx-line)}
+
+/* ---------- recovery codes ---------- */
+html[data-layout="bubble"] .bx-codes{display:flex;flex-direction:column;gap:12px}
+html[data-layout="bubble"] .bx-codes-grid{list-style:none;margin:0;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border-radius:16px;background:var(--bx-soft);border:1px solid var(--bx-line)}
+html[data-layout="bubble"] .bx-codes-grid li{min-width:0;text-align:center}
+html[data-layout="bubble"] .bx-codes-grid code{display:block;padding:6px 4px;border-radius:10px;background:var(--bx-card);color:var(--bx-ink);font:600 14px ui-monospace,Menlo,monospace;letter-spacing:.06em;overflow-wrap:anywhere;user-select:all}
+html[data-layout="bubble"] .bx-codes-note{margin:0;font-size:13px;line-height:1.5;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-codes-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html[data-layout="bubble"] .bx-codes-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;border:0;background:var(--bx-soft);color:var(--bx-ink);font:600 13px var(--bx-text);cursor:pointer;transition:background .12s}
+html[data-layout="bubble"] .bx-codes-btn:hover{background:var(--bx-line)}
+html[data-layout="bubble"] .bx-codes-fail{font-size:12.5px;color:var(--bx-peach-ink)}
+html[data-layout="bubble"] .bx-codes-check{display:flex;align-items:center;gap:8px;font:600 13.5px var(--bx-text);color:var(--bx-ink);cursor:pointer}
+html[data-layout="bubble"] .bx-codes-check input{width:16px;height:16px;flex:none;accent-color:var(--bx-acc)}
+
+/* ---------- Settings > Security ---------- */
+html[data-layout="bubble"] .bx-set-main .bx-sec .bx-sec-form{max-width:440px}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bx-sec-ok{margin:0;border-radius:12px;padding:8px 12px;background:var(--bx-mint);color:var(--bx-mint-ink);font:600 13px/1.45 var(--bx-text)}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bz-card > :is(.bx-sec-ok,.bx-auth-error){margin-top:12px}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bz-card > .bz-sub + :is(.bx-sec-ok,.bx-auth-error){margin:0 0 12px}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bx-sec-after{margin:10px 0 0}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bx-sec-ico{flex:none;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bz-card-h > .bz-push{margin-left:auto}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bz-card-h{flex-wrap:wrap}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bx-sec-newtoken{align-items:flex-start}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bx-sec-newtoken .bz-token{margin-top:10px}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bz-card .bx-auth-help{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-set-main .bx-sec .bz-card .bx-auth-help code{overflow-wrap:anywhere}
+
+/* The dock's "me" card: Log out, shown only while this window is logged in */
+html[data-layout="bubble"] .bx-me-card .bx-me-logout{align-self:flex-start;margin-top:6px;padding:0;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer;opacity:.92}
+html[data-layout="bubble"] .bx-me-card .bx-me-logout:hover,
+html[data-layout="bubble"] .bx-me-card .bx-me-logout:focus-visible{opacity:1;text-decoration-thickness:2px;outline:none}

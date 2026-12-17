@@ -145,7 +145,8 @@ export function CalendarSection({ accounts, persons, onMessage }: CalendarSectio
     );
   }
 
-  const filters = { accountId: feedAccount === '' ? null : feedAccount, personIds: feedPersonIds, overdueOnly };
+  // With a login the address carries the feed token (a calendar app cannot log in); Settings, Security renews it
+  const filters = { accountId: feedAccount === '' ? null : feedAccount, personIds: feedPersonIds, overdueOnly, token: info.feed_token };
   const url = feedUrl(info.feed_url, filters);
   const webcal = toWebcal(feedUrl(info.webcal_url, filters));
   const selected = preview?.events.find((e) => e.uid === selectedUid);
@@ -224,6 +225,11 @@ export function CalendarSection({ accounts, persons, onMessage }: CalendarSectio
             </a>
           </div>
           <div className="bx-cs-steps space-y-2">
+          {info.feed_token && (
+            <p className="text-xs text-apple-gray-700" data-testid="feed-token-note">
+              This Bublex has a login, so the link ends with a token that lets a calendar app read the feed without the password. Keep the link to yourself; Settings → Security makes a new token.
+            </p>
+          )}
           {isLocalUrl(url) && (
             <p className="text-xs text-apple-gray-700" data-testid="feed-apple-steps">
               <strong>Apple Calendar:</strong> choose <em>File → New Calendar Subscription…</em>, paste the link above (it starts with <code>http://</code>) and press Subscribe. Do not use a <code>webcal://</code> link for <code>localhost</code>: the Mac then tries <code>https://</code>, which this app does not speak, and the subscription fails.

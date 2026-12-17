@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Database, ChevronRight, Download, Search, ChevronLeft, Image as ImageIcon, FileText } from 'lucide-react';
 import { SectionHeader } from '../settings/sections/SectionHeader';
+import { fetchApi } from '../../utils/auth/loginRequired';
 import { StorageCard } from './StorageCard';
 
 interface Column {
@@ -61,7 +62,7 @@ export function SQLiteBrowser() {
   const loadTables = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/database/sqlite/tables');
+      const response = await fetchApi('/api/database/sqlite/tables');
       const data = await response.json();
       setTables(data.tables);
       setError(null);
@@ -87,7 +88,7 @@ export function SQLiteBrowser() {
       if (sortBy) params.append('sort_by', sortBy);
       if (searchQuery) params.append('search', searchQuery);
       
-      const response = await fetch(`/api/database/sqlite/table/${selectedTable}?${params}`);
+      const response = await fetchApi(`/api/database/sqlite/table/${selectedTable}?${params}`);
       const data = await response.json();
       setTableData(data);
       setError(null);
@@ -104,7 +105,7 @@ export function SQLiteBrowser() {
     if (imagePreview[key]) return; // Already loaded
     
     try {
-      const response = await fetch(`/api/database/sqlite/blob-preview/${tableName}/${rowId}/${columnName}`);
+      const response = await fetchApi(`/api/database/sqlite/blob-preview/${tableName}/${rowId}/${columnName}`);
       const data = await response.json();
       setImagePreview(prev => ({ ...prev, [key]: data }));
     } catch (err) {
@@ -116,7 +117,7 @@ export function SQLiteBrowser() {
     if (!selectedTable) return;
     
     try {
-      const response = await fetch(`/api/database/sqlite/table/${selectedTable}/export`);
+      const response = await fetchApi(`/api/database/sqlite/table/${selectedTable}/export`);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');

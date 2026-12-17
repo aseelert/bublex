@@ -59,6 +59,7 @@ NOT_EXPOSED = {
     "mcp": "MCP status endpoint",
     "mcp-settings": "the MCP bearer token and its regeneration: an assistant must never read or rotate the key it authenticates with (BL-001)",
     "admin": "feature flags and migrations are admin only",
+    "auth": "login, password, sessions, script tokens and recovery codes: an assistant must never read or change who can log in",
     "purge-content": "POST /accounts/{id}/purge-content permanently deletes the content of an archived account; destructive, UI only with the typed account name (bublex_archive, bublex_restore and bublex_get_account_impact are exposed)",
 }
 

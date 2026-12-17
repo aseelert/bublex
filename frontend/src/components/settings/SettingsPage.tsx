@@ -21,6 +21,7 @@ import {
   ProductHighlightsSection,
   ImagesSection,
   BackupSettingsSection,
+  SecuritySection,
   ImportExportSection,
   DebugSection,
   LinkedInSection,
@@ -185,6 +186,7 @@ function SettingsPage() {
             {activeSection === 'appearance' && <AppearanceSection />}
             {activeSection === 'admin' && <AdminSection />}
             {activeSection === 'about' && <AboutSection />}
+            {activeSection === 'security' && <SecuritySection />}
             {activeSection === 'mcp' && <McpSection />}
             {activeSection === 'linkedin' && <LinkedInSection />}
             {activeSection === 'webhooks' && <WebhooksSection onMessage={setMessage} />}

@@ -35,6 +35,11 @@ os.environ["MILVUS_DATA_PATH"] = os.path.join(_RUN_TMP, "milvus")
 # The Host allowlist (BL-001) must accept the host name Starlette's TestClient uses.
 os.environ["BUBLEX_ALLOWED_HOSTS"] = "testserver"
 
+# Login: the test client is not a loopback address, so without this every request would need a login. The
+# login tests switch it on themselves. The login file never is the real ~/.bublex/auth.db.
+os.environ["BUBLEX_LOGIN"] = "off"
+os.environ["BUBLEX_AUTH_DB"] = os.path.join(_RUN_TMP, "auth", "auth.db")
+
 
 def _install_test_client_mcp_token():
     """Existing tests call ``/mcp`` through ``TestClient`` without knowing about the MCP token (BL-001).

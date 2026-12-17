@@ -11,6 +11,11 @@ export interface FeedFilters {
   customerId?: number | null;
   overdueOnly?: boolean;
   timezone?: string;
+  /**
+   * The feed token (`feed_token` of /api/calendar/info). Set when a login protects Bublex: a calendar
+   * app cannot log in, so the subscription address carries this token instead.
+   */
+  token?: string | null;
 }
 
 /** Query string for /api/calendar/feed.ics (empty filters are left out). */
@@ -22,6 +27,7 @@ export function feedQuery(filters: FeedFilters = {}): string {
   if (filters.customerId) params.set('customer_id', String(filters.customerId));
   if (filters.overdueOnly) params.set('overdue', 'true');
   if (filters.timezone?.trim()) params.set('tz', filters.timezone.trim());
+  if (filters.token?.trim()) params.set('token', filters.token.trim());
   // Keep the commas of person_ids readable in the link a calendar app stores.
   const query = params.toString().replace(/%2C/g, ',');
   return query ? `?${query}` : '';

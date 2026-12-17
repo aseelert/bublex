@@ -216,6 +216,10 @@ async def lifespan(app: FastAPI):
     # Re-queue notes whose vector indexing was interrupted or failed (runs in the background)
     from app.services.embedding_queue import embedding_queue
     embedding_queue.startup_sweep()
+    # Login: the reset file, the helper token for scripts on this computer, the setup code in the log
+    from app.services import auth_service
+    auth_service.startup()
+
     # Start backup scheduler
     start_backup_scheduler()
     yield
@@ -230,6 +234,8 @@ The REST API of your local Bublex. Everything the app does goes through it, so a
 * All data routes are under `/api`. Requests from `curl` or a script need no token; a browser page from
   another origin is refused (see the request guard).
 * The MCP endpoint `/mcp` is a separate interface for AI assistants and needs its bearer token.
+* When a login is required (Settings → Security, or a request from another computer) a script sends a token
+  from Settings → Security as `Authorization: Bearer <token>`.
 """
 
 OPENAPI_TAGS = [
@@ -436,6 +442,8 @@ app.include_router(mcp.router, tags=["mcp"])
 app.include_router(mcp.status_router, prefix=API_V1_PREFIX, tags=["mcp"])
 app.include_router(mcp_settings.router, prefix=API_V1_PREFIX, tags=["mcp-settings"])
 app.include_router(admin.router, prefix=API_V1_PREFIX, tags=["admin"])
+from app.api import auth as auth_api  # noqa: E402
+app.include_router(auth_api.router, prefix=API_V1_PREFIX, tags=["auth"])
 app.include_router(prompts.router, prefix=API_V1_PREFIX, tags=["prompts"])
 app.include_router(index_health.router, prefix=API_V1_PREFIX, tags=["index-health"])
 app.include_router(duplicates.router, prefix=API_V1_PREFIX, tags=["duplicates"])
