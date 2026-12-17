@@ -429,12 +429,19 @@ def _state_of(row: Optional[NotificationState], now: datetime) -> str:
 
 
 def prune_old_states(db: Session, now: Optional[datetime] = None) -> int:
-    """Delete dismissals / snoozes older than 90 days (the notification returns if it is still true)."""
+    """Delete dismissals / snoozes older than 90 days (the notification returns if it is still true).
+
+    It is called on every read of the feed, so it looks first and only writes when there is something to delete:
+    in SQLite a DELETE takes the write lock even when it matches no row, and without a commit that lock stayed with
+    the session for the rest of the request (every read of the Today digest blocked all other writers meanwhile).
+    """
     cutoff = (now or utcnow()) - timedelta(days=PRUNE_AFTER_DAYS)
+    stale = db.query(NotificationState.key).filter(NotificationState.dismissed_at < cutoff).first()
+    if stale is None:
+        return 0
     removed = db.query(NotificationState).filter(NotificationState.dismissed_at < cutoff).delete(synchronize_session=False)
-    if removed:
-        db.commit()
-        logger.info(f"Notifications: pruned {removed} dismissals older than {PRUNE_AFTER_DAYS} days")
+    db.commit()
+    logger.info(f"Notifications: pruned {removed} dismissals older than {PRUNE_AFTER_DAYS} days")
     return removed
 
 

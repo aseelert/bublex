@@ -157,9 +157,9 @@ def test_today_feed_counts_and_rows_agree(seeded):
 
 
 def test_mcp_tools_agree(seeded):
-    db = _session()
-    listed = mcp_api.TOOL_HANDLERS["bublex_list_action_items"](db, {"limit": 100})
-    assert listed["counts"] == shared.activity_counts(db)
+    with SessionLocal() as db:
+        listed = mcp_api.TOOL_HANDLERS["bublex_list_action_items"](db, {"limit": 100})
+        assert listed["counts"] == shared.activity_counts(db)
     assert listed["counts"]["open"] == _counts()["open"]
     feed = _mcp_notifications()
     assert feed["counts"]["activities"]["open"] == _counts(include_private=True)["open"]
@@ -171,15 +171,14 @@ def test_account_list_open_counts_use_the_same_rule(seeded):
 
 
 def test_note_counts_split_archived(seeded):
-    n = shared.note_counts(_session())
+    with SessionLocal() as db:
+        n = shared.note_counts(db)
     assert n["total"] == n["active"] + n["archived"]
-
-
-def _session():
-    return SessionLocal()
 
 
 def _mcp_notifications():
     from app.api import mcp_overview
 
-    return mcp_overview.OVERVIEW_HANDLERS["bublex_get_notifications"](_session(), {})
+    # close the session: one left open keeps its transaction (and any lock it holds) until it is garbage collected
+    with SessionLocal() as db:
+        return mcp_overview.OVERVIEW_HANDLERS["bublex_get_notifications"](db, {})

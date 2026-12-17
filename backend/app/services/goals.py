@@ -531,7 +531,13 @@ def _prefs(db: Session):
 
 
 def tool_link(db: Session) -> Dict[str, Optional[str]]:
-    row = _prefs(db)
+    """The saved link, read only: a missing preferences row is not created here. Creating it on a read took SQLite's
+    write lock for the rest of the request and was rolled back at its end, so it happened again on every read."""
+    from app.models.user_preference import UserPreference
+
+    row = db.query(UserPreference).filter(UserPreference.id == 1).first()
+    if row is None:
+        return {"tool_url": None, "tool_label": None}
     return {"tool_url": row.goal_tool_url, "tool_label": row.goal_tool_label}
 
 

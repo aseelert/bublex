@@ -267,7 +267,12 @@ def test_failed_index_notes_show_title_only_for_sensitive_notes():
     _sql("UPDATE notes SET embedding_status = NULL, embedding_error = NULL WHERE id IN (:a, :b)", a=plain, b=secret)
 
 
-def test_pending_index_is_reported_only_when_nothing_is_queued():
+def test_pending_index_is_reported_only_when_nothing_is_queued(monkeypatch):
+    # the worker of this test is idle whatever earlier test modules left in the shared queue (a note that failed to
+    # embed waits there for its retry, and the row is only reported when nothing is queued)
+    from app.services.embedding_queue import embedding_queue
+
+    monkeypatch.setattr(embedding_queue, "stats", lambda: {"worker_running": False, "queued": 0, "retrying": 0, "active_note_id": None})
     acc = _account("Pending Corp")
     note = _note(acc, "Waiting note")
     _sql("UPDATE notes SET embedding_status = 'pending' WHERE id = :i", i=note)
@@ -374,6 +379,27 @@ def test_old_dismissals_are_pruned_after_90_days():
         svc.dismiss(db, ["activity:997:overdue:2026-01-01"], now=NOW - timedelta(days=91))
         svc.build_feed(db, now=NOW)
         assert db.query(NotificationState).filter(NotificationState.key == "activity:997:overdue:2026-01-01").count() == 0
+    finally:
+        db.close()
+
+
+def test_reading_the_feed_takes_no_write_lock():
+    """The digest is read on every page; with nothing to prune it must not hold SQLite's write lock (a DELETE that
+    matches no row takes it, and without a commit the session kept it for the rest of the request)."""
+    import sqlite3
+
+    db = SessionLocal()
+    try:
+        db.query(NotificationState).filter(NotificationState.dismissed_at < NOW - timedelta(days=svc.PRUNE_AFTER_DAYS)).delete(synchronize_session=False)
+        db.commit()
+        assert svc.prune_old_states(db, NOW) == 0
+        svc.build_feed(db, now=NOW, today=TODAY)
+        other = sqlite3.connect(db.get_bind().url.database, timeout=0, isolation_level=None)  # the file this run really uses
+        try:
+            other.execute("BEGIN IMMEDIATE")  # raises "database is locked" while the reading session holds the write lock
+            other.execute("ROLLBACK")
+        finally:
+            other.close()
     finally:
         db.close()
 
