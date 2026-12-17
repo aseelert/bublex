@@ -287,6 +287,16 @@ await shot('goals-view', 'A goal opened: full description, status and achievemen
   await go(p, `/goals?goal=${first.id}`, 1800);
   await p.locator('[data-testid="goal-view"] .gl-ach').first().waitFor();
 });
+// the year review needs an analysis run with an AI model; without a finished run the shot shows the Analyse step
+await shot('goals-year-review', 'Year review: a critical question with three answers, the first one recommended', 'docs/features/goals.md', async (p) => {
+  await go(p, '/goals?review=1', 1800);
+  await p.locator('[data-testid="goal-review"]').waitFor();
+  const step = p.locator('[data-testid="goal-review-step-questions"]');
+  if (await step.isEnabled()) {
+    await step.click();
+    await p.locator('.gl-yr-opt').first().waitFor({ timeout: 5000 }).catch(() => {});
+  }
+});
 await shot('goals-note-chip', 'Under the note title: the note might count for a goal', 'docs/features/goals.md', async (p) => {
   const sugg = (await api('/goals/suggestions')).suggestions.find((s) => s.note_id);
   await go(p, `/?account=${sugg.account_id}&note=${sugg.note_id}`, 1800);

@@ -151,6 +151,13 @@
    "mode": "light"
   },
   {
+   "file": "goals-year-review.png",
+   "title": "Year review: a critical question with three answers, the first one recommended",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "manager-report.png",
    "title": "Manager report: accounts, activities and highlights for a period",
    "doc": "docs/features/manager-report.md",

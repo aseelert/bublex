@@ -2,8 +2,9 @@
 Goal matching: does a saved note count for one of this year's goals?
 =====================================================================
 
-Runs after a note is created or edited (never inside the request): ``schedule(note_id)`` puts the note on a small
-in-process queue, a worker thread checks it in its own database session.
+With the flag ``goal_match_on_save`` on (default off) it runs after a note is created or edited, never inside the
+request: ``schedule(note_id)`` puts the note on a small in-process queue, a worker thread checks it in its own
+database session. With the flag off, notes are checked by the year check and the year review (``goal_review``) only.
 
 How a note or completed activity is checked (:func:`check_item`):
 
@@ -530,9 +531,13 @@ def _run() -> None:
 
 
 def schedule_if_goals(db: Session, note_id: int, kind: str = "note") -> bool:
-    """Called after a note is saved or an activity is completed: queue it only when an active goal exists and the flags are on."""
+    """Called after a note is saved or an activity is completed: queue it only when an active goal exists and the flags
+    ``goals``, ``goal_matching`` and ``goal_match_on_save`` are on."""
     try:
-        if has_active_goals(db) and _enabled(db):
+        from app.features import is_enabled
+
+        # off by default (flag goal_match_on_save): the year review looks through everything in one run instead
+        if is_enabled(db, "goal_match_on_save") and has_active_goals(db) and _enabled(db):
             schedule(note_id, kind=kind)
             return True
     except Exception:  # a goals problem must never break saving

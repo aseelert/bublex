@@ -522,6 +522,11 @@ achieve(refs, "Evergreen Bank pilot accepted, reference talk agreed", first_note
         description="I led the proof of concept with Evergreen Bank's data team. The pilot met all acceptance criteria, and the bank agreed to a joint reference talk at the user group, the first of the two references this goal asks for.")
 achieve(refs, "Harbor Insurance proof of concept readout: 4x faster claims analytics", first_note("Harbor Insurance", "poc"),
         description="I presented the proof of concept results to Harbor Insurance: claims analytics ran four times faster. The customer is now reviewing a public reference for the data platform.")
+# two more steps of the same story: the year review proposes to merge them with the pilot into one entry
+achieve(refs, "Evergreen Bank: kick-off workshop for the pilot", when=day(-200),
+        description="I ran the kick-off workshop with the bank's data team and agreed the three acceptance criteria for the pilot.")
+achieve(refs, "Evergreen Bank: joint reference talk at the user group", when=day(-25),
+        description="I gave the reference talk together with the bank's head of data at the user group; 60 people attended.")
 talks = goal("Speak at two industry events", "Talks, workshops or panels at user groups and conferences about data platforms and streaming.", category="Behaviors", status="overachieved")
 achieve(talks, "Talk at the data platform user group in Hamburg", when=day(-120), description="40 people, two follow-up meetings from it.")
 stream = goal("Grow the event streaming pipeline", "New opportunities for event streaming in energy and logistics accounts.", category="Business Outcomes")

@@ -19,6 +19,10 @@ export interface GoalAchievement {
   activity_title?: string | null;
   /** Where it comes from, for the review: the people on the note or activity, its date and the start of its text. */
   people?: string[];
+  /** Customer contacts on its notes and activities. */
+  customers?: string[];
+  /** Every note and activity it rests on (an entry merged in the year review has several). */
+  sources?: { kind: 'note' | 'activity'; id: number; title: string | null; date: string | null; account_id: number | null; account_name: string | null; is_personal: boolean }[];
   source_date?: string | null;
   source_excerpt?: string | null;
   account_id: number | null;
@@ -170,3 +174,120 @@ export const draftAchievement = async (goalId: number, source: { note_id?: numbe
   (await apiClient.post(`/goals/${goalId}/draft`, source, { timeout: 180000 })).data;
 export const redraftAchievement = async (achievementId: number, goalId?: number): Promise<AchievementDraft> =>
   (await apiClient.post(`/goal-achievements/${achievementId}/draft`, goalId ? { goal_id: goalId } : {}, { timeout: 180000 })).data;
+
+// ---------------------------------------------------------------- year review (feature flag goal_review)
+
+export type ReviewStatusValue = 'achieved' | 'overachieved' | 'not_achieved';
+
+/** A change the review proposes: several entries become one (merge), a suggestion counts (add), note pointers go (clean). */
+export interface ReviewProposal {
+  id: string;
+  goal_id: number | null;
+  goal_title?: string | null;
+  kind: 'merge' | 'add' | 'clean';
+  state: 'open' | 'applied' | 'dismissed';
+  title: string;
+  description: string | null;
+  achieved_on: string | null;
+  member_ids: number[];
+  /** The entries it replaces (their titles as they are now). */
+  members: { id: number; title: string; state: AchievementState }[];
+  /** Colleagues and customer contacts named in the text (from People and Customers of the linked notes). */
+  people: string[];
+  customers: string[];
+  accounts: string[];
+  /** The entry it became, once applied. */
+  achievement_id?: number | null;
+}
+
+export interface ReviewOption {
+  label: string;
+  description: string | null;
+  /** How the entry's text changes with this answer; empty = the text stays. */
+  change: string | null;
+  /** True on the first answer only: the recommendation. */
+  recommended: boolean;
+  status?: GoalStatus;
+}
+
+/** A critical question about a goal or one of its entries, with exactly three answers. */
+export interface ReviewQuestion {
+  id: string;
+  goal_id: number;
+  goal_title?: string | null;
+  achievement_id: number | null;
+  proposal_id: string | null;
+  entry_title: string | null;
+  question: string;
+  why: string | null;
+  options: ReviewOption[];
+  state: 'open' | 'answered' | 'skipped';
+  answer: { option: number | null; text: string | null } | null;
+  /** What the answer changed, in a sentence. */
+  result: string | null;
+}
+
+export interface ReviewStatus {
+  goal_id: number;
+  goal_title?: string | null;
+  /** null when the AI could not judge the goal: the three values are then offered without a preferred one. */
+  recommended: ReviewStatusValue | null;
+  reason: string | null;
+  /** What would still turn it. */
+  missing: string | null;
+  /** Three values, the recommended one first. */
+  options: ReviewStatusValue[];
+  /** The goal's status before the review, and now. */
+  previous: GoalStatus;
+  current?: GoalStatus | null;
+  chosen: GoalStatus | null;
+}
+
+export interface GoalReview {
+  id: number;
+  year: number;
+  status: 'running' | 'ready' | 'failed';
+  stage: 'evidence' | 'merge' | 'questions' | 'done';
+  progress_done: number;
+  progress_total: number;
+  scan: boolean;
+  model: string | null;
+  error: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  open_proposals: number;
+  open_questions: number;
+  open_statuses: number;
+  /** Only on a full run (not in the list of runs). */
+  summary_md?: string | null;
+  /** Goals the AI could not work on in this run ("goal title: merge failed (...)"). */
+  errors?: string[];
+  proposals?: ReviewProposal[];
+  questions?: ReviewQuestion[];
+  statuses?: ReviewStatus[];
+}
+
+export const getGoalReviews = async (year: number): Promise<{ reviews: GoalReview[]; latest: GoalReview | null; model: string | null }> =>
+  (await apiClient.get('/goal-reviews', { params: { year } })).data;
+export const startGoalReview = async (year: number, scan: boolean): Promise<GoalReview> => (await apiClient.post('/goal-reviews', { year, scan })).data;
+export const getGoalReview = async (id: number): Promise<GoalReview> => (await apiClient.get(`/goal-reviews/${id}`)).data;
+export const deleteGoalReview = async (id: number): Promise<void> => { await apiClient.delete(`/goal-reviews/${id}`); };
+export const applyReviewProposal = async (id: number, proposalId: string, body: { title?: string; description?: string | null } = {}): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/proposals/${proposalId}/apply`, body)).data;
+export const dismissReviewProposal = async (id: number, proposalId: string): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/proposals/${proposalId}/dismiss`)).data;
+export const revertReviewProposal = async (id: number, proposalId: string): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/proposals/${proposalId}/revert`)).data;
+/** An answer can rewrite the entry with the AI, so it may take a while. */
+export const answerReviewQuestion = async (id: number, questionId: string, body: { option?: number | null; text?: string | null }): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/questions/${questionId}/answer`, body, { timeout: 180000 })).data;
+export const skipReviewQuestion = async (id: number, questionId: string): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/questions/${questionId}/skip`)).data;
+export const revertReviewQuestion = async (id: number, questionId: string): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/questions/${questionId}/revert`)).data;
+export const setReviewStatus = async (id: number, goalId: number, status: GoalStatus): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/statuses/${goalId}`, { status })).data;
+export const revertReviewStatus = async (id: number, goalId: number): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/statuses/${goalId}/revert`)).data;
+export const rejudgeReview = async (id: number, goalId?: number): Promise<GoalReview> =>
+  (await apiClient.post(`/goal-reviews/${id}/rejudge`, goalId ? { goal_id: goalId } : {}, { timeout: 300000 })).data;
