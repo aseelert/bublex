@@ -220,7 +220,7 @@ def test_default_tool_list_has_no_delete_tools():
 
 def test_tools_can_be_chosen_up_to_the_limit():
     body = client.get("/api/agent/tools").json()
-    assert body["max"] == 25 and body["is_default"] is True
+    assert body["max"] == 27 and body["is_default"] is True  # 25 day-to-day tools and room for the two wiki tools
     kinds = {t["name"]: t["kind"] for t in body["tools"]}
     assert kinds["bublex_delete_note"] == "delete" and kinds["bublex_find"] == "read"
     assert "bublex_export_account" not in kinds and "bublex_transcribe_audio" not in kinds  # file payloads are never offered
@@ -228,7 +228,7 @@ def test_tools_can_be_chosen_up_to_the_limit():
     assert ok.status_code == 200 and [t["name"] for t in ok.json()["tools"] if t["selected"]] == ["bublex_delete_note", "bublex_find"]
     assert [t["name"] for t in agent_service.tool_specs()] == ["bublex_find", "bublex_delete_note"]
     assert agent_service.is_write("bublex_delete_note") is True  # a delete still waits for the user
-    too_many = list(kinds)[:26]
+    too_many = list(kinds)[:28]
     assert client.put("/api/agent/tools", json={"tools": too_many}).status_code == 422
     assert client.put("/api/agent/tools", json={"tools": ["bublex_nope"]}).status_code == 422
     assert client.put("/api/agent/tools", json={"tools": None}).json()["is_default"] is True
@@ -347,7 +347,8 @@ def test_customer_tools_are_offered_but_ask_first_and_can_be_deselected():
 
 def test_default_set_is_the_day_to_day_25():
     names = agent_service.active_tool_names()
-    assert len(names) == 25 == agent_service.MAX_TOOLS and len(set(names)) == 25
+    # 25 while Personal sources is off; its two wiki tools join the default when it is on (test_wiki_search.py)
+    assert len(names) == 25 == agent_service.MAX_TOOLS - 2 and len(set(names)) == 25
     assert not [n for n in names if agent_service.tool_kind(n) == "delete"]
     for needed in ("bublex_find", "bublex_create_note", "bublex_create_action_item", "bublex_create_customer",
                    "bublex_update_account", "bublex_create_note_link", "bublex_suggest_note_metadata", "bublex_get_note_lineage"):
@@ -649,7 +650,7 @@ def test_bob_cannot_list_models():
 def test_the_limit_of_25_is_only_for_the_local_model():
     local = client.get("/api/agent/tools?scope=local").json()
     external = client.get("/api/agent/tools?scope=external").json()
-    assert local["max"] == 25 and external["max"] is None
+    assert local["max"] == 27 and external["max"] is None
     assert sum(t["selected"] for t in local["tools"]) == 25
     # Claude, ChatGPT and Bob get every offered tool by default, deletes included
     assert all(t["selected"] for t in external["tools"]) and external["is_default"] is True
@@ -663,7 +664,7 @@ def test_external_selection_has_no_limit_and_is_kept_apart_from_local():
     r = client.put("/api/agent/tools", json={"scope": "external", "tools": names[:60]})
     assert r.status_code == 200 and sum(t["selected"] for t in r.json()["tools"]) == 60
     assert client.get("/api/agent/tools?scope=local").json()["is_default"] is True  # local untouched
-    assert client.put("/api/agent/tools", json={"scope": "local", "tools": names[:26]}).status_code == 422  # still limited
+    assert client.put("/api/agent/tools", json={"scope": "local", "tools": names[:28]}).status_code == 422  # still limited
     assert client.put("/api/agent/tools", json={"scope": "external", "tools": None}).json()["is_default"] is True
 
 
