@@ -3,11 +3,11 @@
 Bublex can run in one container: on your own computer with Docker Desktop, OrbStack or Podman, or on a home server or NAS. The container holds the program. Your data stays outside it, in two folders you choose.
 
 !!! note "Status"
-    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and run on a Synology DS918+ (see [Synology](#synology)). Not tried yet: Podman, QNAP, Windows, a data or backup folder on a network share, and the Ollama container file. The Mac app as a window for a container was tried on the same Mac, against a self-signed container reached as `localhost` and under another name; not yet against a real NAS. What was tried and what not is listed in [What was tried](#what-was-tried).
+    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and run on a Synology DS918+ (see [Synology](#synology)). Also tried with Podman 5.8 on the same Mac. Not tried yet: QNAP, Windows, a data or backup folder on a network share, and the Ollama container file. The Mac app as a window for a container was tried on the same Mac, against a self-signed container reached as `localhost` and under another name; not yet against a real NAS. What was tried and what not is listed in [What was tried](#what-was-tried).
 
 ## What you need
 
-- Docker with Compose (`docker compose version` answers), or Podman with `podman compose` (not tried yet, see [Podman](#podman)).
+- Docker with Compose (`docker compose version` answers), or Podman with `podman compose` (see [Podman](#podman)).
 - The Bublex folder (a `git clone` of the repository).
 - About 2 GB of disk space for the build; the finished image has about 1 GB.
 - For the AI functions: [Ollama](requirements.md), on the same machine or another one.
@@ -253,13 +253,14 @@ On the NAS, load `bublex-image.tar.gz` as an image and start a container from it
 
 ## Podman
 
-The same `compose.yaml` is meant for Podman. **Not tried yet** (see [What was tried](#what-was-tried)); these are the differences we know of:
+The same `compose.yaml` works with Podman: tried with Podman 5.8 on a Mac (see [What was tried](#what-was-tried)). The differences:
 
 - Start it with `podman compose up -d --build`. `podman compose` hands the file to a compose program: `docker-compose` when it is installed, otherwise `podman-compose`. On a Mac, start the Podman machine first (`podman machine start`).
 - Read the setup code with `podman compose logs bublex | grep "Setup code"` or `podman exec bublex cat /data/config/setup-code.txt`. The setup page notices Podman and shows the `podman compose` command. In [Everyday commands](#everyday-commands) and in Settings → Admin replace `docker` with `podman`, for example `podman exec -it bublex python -m app.auth_cli reset-password`.
 - **Health:** Podman drops the `HEALTHCHECK` of an image it builds in its own format (OCI), which is what `podman-compose` and `podman build` do. `compose.yaml` therefore repeats the health check, so `podman ps` shows `healthy` as well. Without Compose, start the container with `--health-cmd "python -m app.container health"`, or build with `podman build --format docker`.
 - **Ollama on the host:** the line `host.docker.internal:host-gateway` in `compose.yaml` needs Podman 5.3 or newer. With an older Podman remove the `extra_hosts` lines and set `OLLAMA_BASE_URL=http://host.containers.internal:11434`.
 - **Rootless Podman** (the normal case) maps the users of the container to a range of your own user. Named volumes (the default) just work. With your own folders (`BUBLEX_DATA`), the files in them belong to that range on the host, not to your user; that is expected. On a Mac the folders must be under `/Users`, which the Podman machine shares.
+- **Build fails with `unable to retrieve auth token: invalid username/password`:** an old Docker Hub login is stored for Podman. Run `podman logout docker.io` and build again; the base images are public.
 - **After a restart of the computer** Podman does not start containers by itself, also with `restart: unless-stopped`: on a Mac run `podman machine start`, then `podman compose up -d`; on Linux enable `podman-restart.service` for your user.
 
 ## Synology
@@ -293,13 +294,13 @@ Tried on a DS918+ with DSM 7.4 and **Container Manager** (it brings Docker and C
 | Docker (OrbStack) on a Mac with Apple Silicon, Docker volumes and folders on the Mac | Works: build, start check, setup code and login, HTTPS in the three ways (Caddy with its own authority, not with Let's Encrypt) |
 | Image for Intel/AMD (`amd64`), built and started on the same Mac | Starts and answers; not tried on such a machine |
 | `compose.yaml` and the three extra files (`compose.tls.yaml`, `compose.caddy.yaml`, `compose.ollama.yaml`), read by Compose 2.40 | Valid (18.12.2026) |
-| **Podman** (5.8 on a Mac) | **Not tried** (18.12.2026): the Podman machine on the test Mac could not start (its disk image and its SSH key were missing), and making a new one downloads the Podman machine image (about 1 GB), which was not done without the owner's OK. So login, HTTPS, backup and the search index were not checked with Podman. |
+| **Podman** (5.8.11 on a Mac with Apple Silicon, rootless, `podman compose` with docker-compose 5.5) | **Works** (18.12.2026): build, `healthy`, setup page with the `podman` command, setup code and login, a note embedded through Ollama on the host (`host-gateway`) and found by search, backup to `/backups` and its check, restart of the container and of the Podman machine with data and search index intact, self-signed HTTPS |
 | **Synology DS918+** (DSM 7.4.1, Intel, 8 GB, Container Manager with Docker 24 and Compose 2.20), folders on the NAS, self-signed HTTPS, no Ollama | **Works** (18.12.2026): built on the NAS in about 8 minutes, `healthy` within a minute, about 170 MB of memory at rest; the page loads from the network, every API call asks for the login, a backup is written to `/backups`, the search index opens in the data folder. AI was not tried there: see [Synology](#synology). |
 | **QNAP or another NAS** | **Not tried** |
 | **Data or backup folder on a network share (SMB, NFS)** | **Not tried**: no share of a NAS was mounted on the test Mac. The start check that refuses a data folder without working file locks is covered by the automatic tests only. Keep the data folder on a local disk; the backup folder may be a share. |
 | Windows | Not tried |
 
-If you run Bublex on Podman or on a NAS, a short note in an [issue](https://github.com/aseelert/bublex/issues) helps: which system, what worked, what did not.
+If you run Bublex on another NAS or on a network share, a short note in an [issue](https://github.com/aseelert/bublex/issues) helps: which system, what worked, what did not.
 
 ## Good to know
 
