@@ -57,6 +57,8 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 
 ## Install on a Mac
 
+Homebrew, from source, a container (Docker, Podman, NAS), Windows and the Mac app are compared, with pros and cons, in [Which way to install](docs/getting-started/choose-install.md).
+
 **Recommended: Homebrew.** Two commands install Bublex, its Python environment and the web interface. Then check the setup and start:
 
 ```bash

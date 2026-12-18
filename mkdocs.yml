@@ -116,6 +116,7 @@ nav:
   - Who Bublex is for: positioning.md
   - Getting started:
       - Requirements: getting-started/requirements.md
+      - Which way to install: getting-started/choose-install.md
       - Install on macOS: getting-started/install-macos.md
       - Install on Windows: getting-started/install-windows.md
       - Install with Homebrew: getting-started/install-homebrew.md

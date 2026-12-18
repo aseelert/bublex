@@ -5,6 +5,7 @@
 Bublex is a notes app for people who look after customer accounts. Write down what happened in a meeting, tie it to the account, the people and the open deals, keep track of what still has to be done, and let an AI model that runs **on your own computer** summarise, draft and answer questions about everything you wrote.
 
 [Install Bublex](getting-started/install-macos.md){ .md-button .md-button--primary }
+[Which way to install?](getting-started/choose-install.md){ .md-button }
 [Take the 10-minute tour](getting-started/quickstart.md){ .md-button }
 [Is Bublex for me?](positioning.md){ .md-button }
 
@@ -105,7 +106,7 @@ Bublex is a notes app for people who look after customer accounts. Write down wh
 
 ## Quick install (macOS)
 
-You need Python 3.11, Node.js 18 or newer, Git and Ollama. The [install guide](getting-started/install-macos.md) explains every step; Windows users follow the [Windows guide](getting-started/install-windows.md).
+You need Python 3.11, Node.js 18 or newer, Git and Ollama. The [install guide](getting-started/install-macos.md) explains every step; Windows users follow the [Windows guide](getting-started/install-windows.md). Homebrew, Docker and the Mac app are compared in [Which way to install](getting-started/choose-install.md).
 
 ```bash
 mkdir -p ~/GitHub && cd ~/GitHub

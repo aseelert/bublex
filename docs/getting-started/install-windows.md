@@ -2,6 +2,8 @@
 
 This guide takes you from a fresh Windows computer to Bublex running in your browser. The commands are for **PowerShell**.
 
+Not sure this is the right way for you? [Which way to install](choose-install.md) compares all ways.
+
 !!! note "No start script on Windows"
     `scripts/bublex.sh` is a script for macOS and Linux. On Windows you start the backend and the web interface yourself, in two PowerShell windows. Step 6 shows how.
 
