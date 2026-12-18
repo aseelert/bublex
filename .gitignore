@@ -99,3 +99,6 @@ site/
 macos-menu-app/.build/
 macos-menu-app/.build.log
 macos-menu-app/build/
+
+# openfabriq factory: local engine state and the environments its setup creates
+.openfabriq/
