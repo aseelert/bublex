@@ -498,3 +498,6 @@ html[data-vectors="off"] [data-vector-hint] { color: var(--color-gray-400) !impo
 /* the card the list shortcuts (j / k) are on */
 [data-hotkey-current="true"]{outline:2px solid var(--bx-acc,var(--color-primary,#0f62fe));outline-offset:2px;border-radius:14px}
 @media (prefers-reduced-motion:reduce){.cp *{transition:none!important;animation:none!important}}
+
+/* While the "service problems" chip is fixed at the bottom right, leave room so it covers no control (#123). */
+html[data-service-chip] body{padding-bottom:var(--service-chip-space,56px)}

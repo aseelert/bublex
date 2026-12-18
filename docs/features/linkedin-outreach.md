@@ -67,7 +67,8 @@ own, or let the AI critique a prompt.
   [AI features](ai-services.md#choose-the-model-per-feature)), the contact info and notes you select go to that provider.
 - Switch the feature off with **LinkedIn outreach** at the top of Settings → Import / Export, or under
   Settings → Admin → Features. When it is off, the dock link, the account page button and the settings section
-  disappear.
+  disappear. If you open one of its pages anyway (a bookmark, the browser history), it says "LinkedIn outreach is
+  switched off, your contacts and messages are kept" and links to the switch. Nothing is lost.
 
 ## For API and MCP users
 

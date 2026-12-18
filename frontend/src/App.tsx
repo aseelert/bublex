@@ -69,7 +69,8 @@ const OpportunityPage = lazy(() => import('./components/opportunities/Opportunit
 const OpportunitiesPage = lazy(() => import('./components/opportunities/OpportunitiesPage'));
 const CleanupPage = lazy(() => import('./components/cleanup/CleanupPage'));
 const LinkedInOutreachPage = lazy(() => import('./components/linkedin/LinkedInOutreachPage'));
-const LinkedInLandingPage = lazy(() => import('./components/linkedin/LinkedInLandingPage'));
+import LinkedInGate from './components/linkedin/LinkedInGate';
+const LinkedInLandingPage =lazy(() => import('./components/linkedin/LinkedInLandingPage'));
 const ManagerReportPage = lazy(() => import('./components/manager-report/ManagerReportPage'));
 const PresalesLoopPage = lazy(() => import('./components/personal-sources/PresalesLoopPage'));
 const WikiPage = lazy(() => import('./components/personal-sources/WikiPage'));
@@ -120,8 +121,8 @@ function PageRoutes({ location }: { location: Location }) {
       <Route path="/wiki/:slug" element={<WikiPage />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/accounts/:id" element={<AccountPage />} />
-      <Route path="/linkedin" element={<LinkedInLandingPage />} />
-      <Route path="/accounts/:id/linkedin" element={<LinkedInOutreachPage />} />
+      <Route path="/linkedin" element={<LinkedInGate page><LinkedInLandingPage /></LinkedInGate>} />
+      <Route path="/accounts/:id/linkedin" element={<LinkedInGate page><LinkedInOutreachPage /></LinkedInGate>} />
       <Route path="/opportunities" element={<OpportunitiesPage />} />
       <Route path="/opportunities/:id" element={<OpportunityPage />} />
       <Route path="/notes/:noteId" element={<NoteLinkRedirect />} />
