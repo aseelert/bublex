@@ -205,6 +205,8 @@ Without Ollama Bublex works; only the AI functions wait. On a NAS without AI, sw
 
 For an encrypted backup you need its passphrase.
 
+A database made with a newer SQLite (for example on a Mac) can have a word index that the older SQLite in the container cannot read. Bublex rebuilds that index from your notes automatically when the container starts; the notes themselves are not changed.
+
 ## Update
 
 In the Bublex folder, after a backup:
