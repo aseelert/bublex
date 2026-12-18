@@ -193,7 +193,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 
 **Read:** `bublex_list_accounts`, `bublex_get_account`, `bublex_list_notes`, `bublex_get_note`, `bublex_search_notes`, `bublex_list_tags` (tags most used first, with note counts),
 `bublex_list_action_items`, `bublex_list_people`, `bublex_list_customers`, `bublex_get_notifications`,
-`bublex_get_update_status`, `bublex_get_ai_activity` (which feature runs on which provider and model, and whether Ollama is reachable: `ai.reachable`), `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_get_doctor` (versions, Ollama and models, disk, integrity, migrations, index, backups), `bublex_list_backups`,
+`bublex_get_update_status`, `bublex_get_ai_activity` (which feature runs on which provider and model, whether Ollama is reachable: `ai.reachable`, and `tasks`: what can be stopped, each with the `id` for `bublex_stop_ai_task`; every running task in `ollama.active` carries `feature`, `feature_label`, `provider`, `model`, `started_at` and `title`, and `index.embedding_model` is the model of the last indexing request), `bublex_get_index_health`, `bublex_get_storage_info`, `bublex_get_doctor` (versions, Ollama and models, disk, integrity, migrations, index, backups), `bublex_list_backups`,
 `bublex_get_auto_archive_status`.
 
 `bublex_search_notes` runs the same search as the Search page (`search_type` hybrid by default, fulltext or semantic; `sort` relevance or newest) and says for each note why it matched (`match`, `score`, `matched_terms`) with a `snippet` around the hit. Sensitive notes are listed without any text. `query` is at most 200 characters. When no note contains the words and nothing is clearly similar by meaning, the answer is empty with `closest_available: true` and a `hint`; call again with `relaxed: true` to list the closest notes anyway (the answer carries `relaxed`).
@@ -201,7 +201,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 | Area | Tools |
 | --- | --- |
 | Notes and activities | `bublex_create_note`, `bublex_update_note` (also `add_update`, move to another account), `bublex_merge_notes`, `bublex_bulk_update_notes` and `bublex_bulk_update_action_items` (one action on up to 200 rows, compact result, `dry_run`), `bublex_create_action_item`, `bublex_create_action_items` (batch), `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`) |
-| Accounts | `bublex_create_account`, `bublex_update_account`, `bublex_set_account_health`, `bublex_get_account_impact`, `bublex_archive`, `bublex_restore` |
+| Accounts | `bublex_create_account` (also `icon_name`, `color`, `icon_color`: an icon name as `ShoppingCart`, `shopping-cart` or `zap`, colours as `#RRGGBB`; `bublex_update_account` takes the same), `bublex_update_account`, `bublex_set_account_health`, `bublex_get_account_impact`, `bublex_archive`, `bublex_restore` |
 | People and contacts | `bublex_create_person`, `bublex_update_person`, `bublex_create_customer`, `bublex_update_customer` |
 | Roles and clusters | `bublex_list_roles`, `bublex_create_role`, `bublex_update_role`, `bublex_delete_role`, `bublex_list_clusters`, `bublex_create_cluster`, `bublex_update_cluster`, `bublex_delete_cluster` |
 | Opportunities | `bublex_list_opportunities` (`stage`, `outcome`, `stale_days`), `bublex_get_opportunity_summary`, `bublex_create_opportunity`, `bublex_update_opportunity` (`action_item_ids`), `bublex_delete_opportunity` |
@@ -210,19 +210,21 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 | Product highlights | `bublex_list_product_highlights`, `bublex_create_product_highlight`, `bublex_update_product_highlight`, `bublex_delete_product_highlight` |
 | Note templates | `bublex_list_note_templates`, `bublex_create_note_template`, `bublex_update_note_template`, `bublex_delete_note_template` |
 | Saved views | `bublex_list_saved_views`, `bublex_create_saved_view`, `bublex_update_saved_view`, `bublex_delete_saved_view` |
-| Today and notifications | `bublex_get_notifications`, `bublex_dismiss_notification`, `bublex_snooze_notification`, `bublex_restore_notification` |
+| Today and notifications | `bublex_get_notifications`, `bublex_dismiss_notification`, `bublex_snooze_notification` (`days` 1 to 3650; the app's *Until I undo* is 3650), `bublex_restore_notification` |
 | Activity settings | `bublex_update_auto_archive_settings`, `bublex_run_auto_archive`, `bublex_restore_auto_archived` |
 | Search index | `bublex_get_index_health`, `bublex_reindex_notes` |
+| AI activity | `bublex_get_ai_activity`, `bublex_stop_ai_task` (stop one task by `id`, for example `call:12` or `job:goal_review`, or everything with `all: true`; the model call ends and nothing half-written is saved) |
 | Calendar | `bublex_export_ics`, `bublex_import_ics` ([Calendar](calendar.md)) |
 | E-mail | `bublex_import_email`, `bublex_get_email_capture_status`, `bublex_run_email_watcher` ([E-mail capture](email-capture.md)) |
 | Voice | `bublex_get_voice_status`, `bublex_transcribe_audio`, `bublex_summarize_meeting` ([Voice notes](voice-notes.md)) |
 | Attachment storage | `bublex_get_attachment_storage`, `bublex_update_attachment_storage` |
+| Sponsorship | `bublex_get_sponsorship` (read-only: plan, end date, note count and limit; the token is entered by a person, see [Sponsorship](../settings/sponsorship.md)) |
 | Merge, CSV, export | `bublex_find_merge_candidates`, `bublex_merge_records`, `bublex_export_data`, `bublex_preview_csv_import`, `bublex_import_csv` ([Merge, CSV import and data export](merge-import-export.md)) |
 | Account handover | `bublex_export_account`, `bublex_preview_account_import`, `bublex_import_account` (feature *Account export and import*, off by default) |
 | LinkedIn | `bublex_list/create/update/delete_linkedin_contact(s)`, `bublex_update_linkedin_contact_info`, `bublex_list/create/update/delete_linkedin_outreach(es)`, `bublex_get_linkedin_options`, `bublex_generate_linkedin_outreach` ([LinkedIn](linkedin-outreach.md)) |
-| Goals | `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal` (also group, status, archive and restore; groups themselves are managed on the Goals page), `bublex_delete_goal`, `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement` (accept or dismiss a suggestion, archive, restore), `bublex_delete_goal_achievement`, `bublex_get_note_goals` and `bublex_check_note_goals` (a note or a completed activity), `bublex_scan_goals` (check the whole year), `bublex_draft_goal_achievement` (AI writes an achievement, not saved), `bublex_export_goals`, `bublex_update_goal_settings` (link to the company goal tool) ([Goals](goals.md)) |
+| Goals | `bublex_list_goals`, `bublex_get_goal`, `bublex_create_goal`, `bublex_update_goal` (also group, status, archive and restore; groups themselves are managed on the Goals page), `bublex_delete_goal`, `bublex_copy_goals` (copy the goals of a year into another), `bublex_list_goal_suggestions`, `bublex_create_goal_achievement`, `bublex_update_goal_achievement` (accept or dismiss a suggestion, archive, restore), `bublex_delete_goal_achievement`, `bublex_get_note_goals` and `bublex_check_note_goals` (a note or a completed activity), `bublex_scan_goals` (check the whole year), `bublex_draft_goal_achievement` (AI writes an achievement, not saved), `bublex_export_goals`, `bublex_update_goal_settings` (link to the company goal tool); the year review: `bublex_get_goal_review` (summary, proposals, questions with three answers, suggested status), `bublex_start_goal_review`, `bublex_delete_goal_review`, `bublex_goal_review_proposal` (apply, dismiss, revert), `bublex_goal_review_answer` (answer, skip, revert), `bublex_goal_review_status` ([Goals](goals.md)) |
 | Webhooks | `bublex_list_webhooks`, `bublex_create_webhook`, `bublex_update_webhook`, `bublex_delete_webhook`, `bublex_test_webhook` (feature *Outgoing webhooks*, off by default; no tool shows a signing secret) ([Webhooks](webhooks.md)) |
-| My sources | `bublex_get_personal_sources`, `bublex_import_personal_sources`, `bublex_get_account_matches`, `bublex_get_presales_loop`, `bublex_get_account_wiki`, `bublex_get_account_brief`, `bublex_ask_account`, `bublex_get_account_news`, `bublex_list_playbooks`, `bublex_run_playbook`, `bublex_search_wiki`, `bublex_get_wiki_page`, `bublex_import_activities` ([My sources](personal-sources.md)) |
+| My sources | `bublex_get_personal_sources`, `bublex_import_personal_sources`, `bublex_get_account_matches`, `bublex_get_presales_loop`, `bublex_get_account_wiki`, `bublex_get_account_brief`, `bublex_ask_account`, `bublex_get_account_news`, `bublex_list_playbooks`, `bublex_run_playbook`, `bublex_search_wiki` (wiki pages by words and meaning, with a passage; `account_id` = only pages usable for that account), `bublex_get_wiki_page`, `bublex_check_wiki` (what Bublex reads in the wiki folders), `bublex_import_activities` ([My sources](personal-sources.md), [The wiki folder](wiki-folder.md)) |
 | Delete | `bublex_delete_note`, `bublex_delete_action_item`, `bublex_delete_account`, `bublex_delete_person`, `bublex_delete_customer`, `bublex_delete_tag` |
 
 Opportunities can carry a pipeline: `stage` (`engage`, `qualify`, `design`, `propose`, `negotiate`, `closing`,
@@ -298,7 +300,8 @@ curl -s http://localhost:8000/mcp -H "Authorization: Bearer $TOKEN" \
 ```
 
 **Local access.** The backend listens on `127.0.0.1`. If you put it behind a proxy, add the host name to
-`BUBLEX_ALLOWED_HOSTS` and put your own access control in front of it.
+`BUBLEX_ALLOWED_HOSTS`. Requests that do not come from this computer always need a login or token (see
+[Security and login](../settings/security.md)); the MCP token keeps working for `/mcp`.
 
 | What you see | What it means |
 |---|---|

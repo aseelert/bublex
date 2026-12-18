@@ -17,6 +17,17 @@ The Mac app waits until Bublex is ready before it shows the page, and reloads by
 
 If you still see a grey window, you probably run an older build of the app. Rebuild and install it: `./macos-menu-app/quick-build.sh --install`.
 
+## The Mac app says "Bublex is not reachable"
+
+This is the Mac app connected to a Bublex on another machine (**Settings… → Server → On another machine**). The text under the title says why:
+
+- **does not answer:** the machine is off, the container is stopped, or you are not in the same network or VPN. The app tries again by itself.
+- **This Mac does not know the certificate:** open **Settings…**, compare the fingerprint with the one in the server's log (`docker compose logs bublex | grep fingerprint`) and click **Trust This Certificate**.
+- **not the one you trusted before:** the server shows another certificate than last time. Trust it only if you set the server up again yourself (a new container with a new data folder makes a new certificate).
+- **answers, but not as Bublex:** the address or the port is wrong.
+
+After an update of the Mac app, macOS may ask once whether Bublex may use its item in the Keychain. The app you build yourself has no developer signature, so macOS sees a changed program. Choose **Always Allow**, or sign in again under **Settings… → Server**.
+
 ## Ollama not connected / model not found
 
 Bublex's AI features need a running **Ollama** instance with both a chat model and an embedding model pulled.
@@ -54,6 +65,29 @@ Then open **Settings → AI & prompts** and click **Test**. It checks the Ollama
 **Custom Ollama location?** Override the base URL via the `OLLAMA_BASE_URL` environment variable, or set it in **Settings → AI & prompts** (stored in the database).
 
 ---
+
+## The container does not start or is not reachable
+
+Read the log first: `docker compose logs bublex`.
+
+- **"The folder ... does not honour file locks" or "SQLite cannot work in ...".** The data folder is on a network share or a file system the database cannot use. Put the data on a local disk of the machine or use the Docker volume. The backup folder may stay on the share.
+- **"The folder ... is not writable for user ...".** Set `PUID` and `PGID` in `.env` to the owner of your two folders (`id your-user` shows the numbers).
+- **The page does not open from another computer.** By default the port is open only on the machine itself. Set `BUBLEX_BIND=0.0.0.0` in `.env` and run `docker compose up -d`.
+- **It asks for a setup code.** `docker compose logs bublex | grep "Setup code"`.
+- **"Ollama is not reachable".** See [AI (Ollama)](getting-started/install-docker.md#ai-ollama): on Linux and on a NAS Ollama must listen on more than `127.0.0.1`.
+- **Backups appear at the wrong time.** Set `TZ` in `.env` to your time zone.
+- **"The certificate ... and the key ... do not belong together", "... does not exist" or "... ran out".** Bublex did not start because the certificate cannot be used. Check the folder in `BUBLEX_CERTS` and the two file names, then `docker compose up -d` again. The key must not have a password.
+- **The browser says the connection is not private.** With `BUBLEX_TLS=selfsigned` that is expected once: compare the fingerprint with `docker compose logs bublex | grep fingerprint` and accept. If the name you typed is not in `BUBLEX_TLS_NAMES`, add it and restart.
+- **`http://...:8000` does not answer any more.** With a certificate the port speaks only HTTPS: use `https://`.
+- **Caddy does not get a certificate.** `docker compose logs caddy` says why. For a public name, ports 80 and 443 must reach the machine from the internet and the name must point to it.
+
+## Bublex asks for a login, or a script gets 401 "Login required"
+
+- **I forgot the password.** Use a recovery code on the login page, or run `./scripts/bublex.sh reset-password` on the computer where Bublex runs. All ways are in [Security and login](settings/security.md#if-you-forget-the-password).
+- **It asks for a setup code.** Bublex was opened from another computer and has no password yet. The code is in the Bublex log (`Setup code: ...`) and in `~/.bublex/setup-code.txt`.
+- **A script or `curl` gets `401` with `"code": "login_required"`.** Create a script token in Settings → Security and send it as `Authorization: Bearer <token>`.
+- **It asks although I am on the same computer.** The switch **Require login** is on, or the request goes through a proxy or uses another host name than `localhost`.
+- **"Too many wrong tries".** Wait the time shown; it grows with every wrong try and ends by itself.
 
 ## MCP client gets 401 Unauthorized (or 403 / 415)
 

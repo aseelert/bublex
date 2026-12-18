@@ -3,6 +3,8 @@ import { askAccount, createNote } from '../../../services/api';
 import { errorText, isBusyConflict, localDate } from '../../personal-sources/shared';
 import { buildHistory, conversationNote, loadTurns, hasRecentSeed, newTurnId, saveTurns, type SeedTurn, type Turn } from './askConversation';
 import { useAccountGuard } from './useAccountGuard';
+import { useCancelableRequest } from '../../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../../utils/ai/aiStop';
 
 export interface AccountQuestion {
   /** The text in the input box. */
@@ -13,6 +15,8 @@ export interface AccountQuestion {
   busy: boolean;
   submit: (q: string) => Promise<void>;
   retry: (turnId: string) => Promise<void>;
+  /** Stops the waiting turn: a new question goes back into the input box, a retried turn shows what it showed before. */
+  stop: () => void;
   reset: () => void;
   /**
    * Adds a completed turn (a playbook result) to the end of the conversation, unless the same turn is
@@ -49,6 +53,8 @@ export function useAccountQuestion(accountId: number, accountName = 'the account
   const turnsRef = useRef(turns);
   turnsRef.current = turns;
   const isCurrent = useAccountGuard(accountId);
+  const request = useCancelableRequest();
+  const undo = useRef<(() => void) | null>(null); // puts the conversation back to before the waiting turn
 
   // Another account: show its own conversation (derived during render, so no frame shows the old one).
   if (turnsFor !== accountId) {
@@ -72,13 +78,31 @@ export function useAccountQuestion(accountId: number, accountName = 'the account
     const seq = ++askSeq.current;
     const latest = () => seq === askSeq.current && isCurrent(accountId);
     const update = (patch: Partial<Turn>) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    const signal = request.start();
     try {
-      const res = await askAccount(accountId, q, buildHistory(before));
-      if (latest()) update({ answer: res, error: undefined, pending: false });
+      const res = await askAccount(accountId, q, buildHistory(before), signal);
+      if (latest()) { undo.current = null; update({ answer: res, error: undefined, pending: false }); }
     } catch (e) {
-      if (latest()) update({ error: failure(e), pending: false });
+      if (isAiStopped(e)) { if (latest() && !signal.aborted) undo.current?.(); return; } // stopped from the AI indicator
+      if (latest()) { undo.current = null; update({ error: failure(e), pending: false }); }
     }
-  }, [accountId, isCurrent]);
+  }, [accountId, isCurrent, request]);
+
+  const putBack = useCallback((turns: Turn[], question?: string) => {
+    undo.current = () => {
+      undo.current = null;
+      turnsRef.current = turns;
+      setTurns(turns);
+      if (question !== undefined) setQuestion((current) => current || question);
+    };
+  }, []);
+
+  const stop = useCallback(() => {
+    if (!turnsRef.current.some((t) => t.pending)) return;
+    askSeq.current++; // an answer still on its way is dropped
+    request.stop();
+    undo.current?.();
+  }, [request]);
 
   const submit = useCallback(async (raw: string) => {
     const q = raw.trim();
@@ -91,6 +115,7 @@ export function useAccountQuestion(accountId: number, accountName = 'the account
     setQuestion('');
     setSaved(false);
     setSaveError('');
+    putBack(current, q);
     await send(turn.id, q, current);
   }, [send]);
 
@@ -101,6 +126,7 @@ export function useAccountQuestion(accountId: number, accountName = 'the account
     const next = current.map((t) => (t.id === turnId ? { ...t, pending: true, error: undefined } : t));
     turnsRef.current = next;
     setTurns(next);
+    putBack(current);
     await send(turnId, current[i].question, current.slice(0, i));
   }, [send]);
 
@@ -118,12 +144,14 @@ export function useAccountQuestion(accountId: number, accountName = 'the account
 
   const reset = useCallback(() => {
     askSeq.current++; // an answer still on its way is dropped
+    undo.current = null;
+    request.cancel();
     turnsRef.current = [];
     setTurns([]);
     setQuestion('');
     setSaved(false);
     setSaveError('');
-  }, []);
+  }, [request]);
 
   const saveNote = useCallback(async () => {
     const current = turnsRef.current;
@@ -141,5 +169,5 @@ export function useAccountQuestion(accountId: number, accountName = 'the account
     }
   }, [saving, saved, accountId, accountName, isCurrent]);
 
-  return { question, setQuestion, turns, busy, submit, retry, reset, seedTurn, saveNote, saving, saved, saveError };
+  return { question, setQuestion, turns, busy, submit, retry, stop, reset, seedTurn, saveNote, saving, saved, saveError };
 }

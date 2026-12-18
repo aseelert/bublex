@@ -324,12 +324,14 @@ def _update_candidates(db: Session, now: datetime) -> List[Dict[str, Any]]:
     update_check.refresh_in_background()
     status = update_check.get_cached()
     stamp = (status.get("checked_at") or now.strftime("%Y-%m-%dT%H:%M:%S")).rstrip("Z")
-    if status["status"] == "behind" and status.get("latest_version"):  # Homebrew install: a newer release
+    if status["status"] == "behind" and status.get("latest_version"):  # Homebrew or container install: a newer release
         return [
             _row(
                 f"update:{status['remote_commit']}", "update_available", "info",
                 f"Bublex {status['latest_version']} is available",
-                f"You run {status.get('running_version')}. Update in a terminal: bublex stop, bublex upgrade, bublex start.",
+                (f"You run {status.get('running_version')}. Update the container: {(status.get('commands') or ['docker compose pull && docker compose up -d'])[0]}"
+                 if status.get("install_method") == "docker"
+                 else f"You run {status.get('running_version')}. Update in a terminal: bublex stop, bublex upgrade, bublex start."),
                 "update", None, stamp,
             )
         ]

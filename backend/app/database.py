@@ -44,7 +44,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from app import branding
 from app.config import DATABASE_URL
@@ -170,6 +170,18 @@ def _legacy_begin():
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 # For background threads (long busy timeout, see above). Never use it inside a request.
 BackgroundSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=background_engine)
+
+
+@event.listens_for(Session, "before_commit")
+def _no_commit_after_ai_stop(session) -> None:
+    """The user stopped an AI call of this request or job (``ai_activity``): whatever the code does next, for example
+    a fallback for a model that "failed", must not reach the database. The commit raises ``AiStopped`` instead and the
+    session is rolled back by its owner. Requests and jobs without a stopped AI call are not affected."""
+    from app.services import ai_activity
+
+    scope = ai_activity.current_scope()
+    if scope is not None and scope.interrupted:
+        raise ai_activity.AiStopped()
 
 # Base class for models
 Base = declarative_base()

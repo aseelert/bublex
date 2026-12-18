@@ -199,6 +199,12 @@ FEATURES: List[Feature] = [
         default=True,
     ),
     Feature(
+        key="personal_sources_knowledge_pages",
+        label="Knowledge pages for every account",
+        description="Use the wiki pages that are about no single account and name no customer (products, features, answers, concepts, how-tos) for the questions and playbooks of every account. A page or passage that names another account in Bublex, or another account page of the wiki or its people, is left out, and so are index, log and source pages. Off: only topic pages (type theme, topic, session, series, product, initiative) and pages that name the account are used, as before. Needs Personal sources. On by default.",
+        default=True,
+    ),
+    Feature(
         key="personal_sources_monday",
         label="monday.com boards for accounts",
         description="Read the monday.com boards set in Settings → My sources with your own API token (from a file, never stored in Bublex) and sync their items into the mapped accounts as notes, and your own open items with a date as activities. Read-only: only queries are sent.",
@@ -270,6 +276,21 @@ FEATURES: List[Feature] = [
         description="A match the AI calls clear is added as an achievement at once (with Undo) instead of waiting in To review. Off by default: in a check against real notes, a local model was right about only a third of its clear matches. Needs \"Goals from notes\".",
         default=False,
         issue="goals",
+    ),
+    Feature(
+        key="goal_match_on_save",
+        label="Goals: check every note when it is saved",
+        description="Check a note right after it is saved (and an activity when it is completed) against the goals of its year. Off by default: with a local model and many goals this keeps the AI busy all day. The year review on the Goals page looks through everything in one run instead. Needs \"Goals from notes\".",
+        default=False,
+        issue="goal-review",
+    ),
+    Feature(
+        key="goal_review",
+        label="Goals: year review",
+        description="The guided year review on the Goals page: one analysis run (it can take a while, for example over lunch), then proposals that merge entries, critical questions with three answers each, and a suggested status per goal. Everything it changes can be taken back. Needs \"Goals\".",
+        default=True,
+        requires_db=True,
+        issue="goal-review",
     ),
     Feature(
         key="webhooks",

@@ -333,6 +333,8 @@ def test_goals_tables_are_added_empty_and_idempotent(tmp_path):
     assert {"goal_tool_url", "goal_tool_label"} <= set(schema["user_preferences"])
     assert "group_id" in schema["goals"] and {"year", "name", "position"} <= set(schema["goal_groups"])  # 0036
     assert "action_item_id" in schema["goal_achievements"]  # 0037
+    assert {"year", "status", "stage", "summary_md", "plan_json", "scan"} <= set(schema["goal_review_runs"])  # 0038
+    assert {"achievement_id", "note_id", "action_item_id"} <= set(schema["goal_achievement_sources"])
     conn = sqlite3.connect(legacy)
     try:
         assert conn.execute("SELECT count(*) FROM goals").fetchone() == (0,)
@@ -356,6 +358,38 @@ INSERT INTO recurring_action_items VALUES (1, 1, 'Weekly sync', 'weekly', 2, '20
 INSERT INTO action_items (id, account_id, title, status, parent_recurring_id) VALUES (1, 1, 'Generated', 'OPEN', 1);
 INSERT INTO note_assignments VALUES (1, 1);
 """
+
+
+def test_sponsor_state_records_the_existing_notes_once_and_zero_on_a_fresh_install(tmp_path):
+    legacy = _legacy_db(tmp_path)
+    assert "sponsor_state" not in _schema(legacy)
+    conn = sqlite3.connect(legacy)
+    notes_before = conn.execute("SELECT count(*) FROM notes").fetchone()[0]
+    conn.close()
+    assert _init(legacy).returncode == 0
+    assert {"key", "value"} <= set(_schema(legacy)["sponsor_state"])  # 0039
+    conn = sqlite3.connect(legacy)
+    try:
+        # the true value is known: the notes the database holds when the free note limit arrives
+        assert conn.execute("SELECT value FROM sponsor_state WHERE key = 'grandfathered_notes'").fetchone() == (str(notes_before),)
+        conn.execute("INSERT INTO notes (account_id, title, content, meeting_type, is_archived, is_sensitive) VALUES (1, 'Later note', 'x', 'internal', 0, 0)")
+        conn.commit()
+    finally:
+        conn.close()
+    assert _init(legacy).returncode == 0  # idempotent: the recorded number is never overwritten
+    conn = sqlite3.connect(legacy)
+    try:
+        assert conn.execute("SELECT value FROM sponsor_state WHERE key = 'grandfathered_notes'").fetchone() == (str(notes_before),)
+        assert conn.execute("SELECT status FROM schema_migrations WHERE id = '0039_sponsor_state'").fetchone() == ("applied",)
+    finally:
+        conn.close()
+    fresh = tmp_path / "fresh.db"
+    assert _init(fresh).returncode == 0
+    conn = sqlite3.connect(fresh)
+    try:
+        assert conn.execute("SELECT value FROM sponsor_state WHERE key = 'grandfathered_notes'").fetchone() == ("0",)
+    finally:
+        conn.close()
 
 
 def test_table_rebuilds_during_upgrade_do_not_cascade_into_child_rows(tmp_path):

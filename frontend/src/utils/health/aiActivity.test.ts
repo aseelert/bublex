@@ -65,6 +65,19 @@ describe('summarizeAiActivity', () => {
     expect(s.rows[0].where).toBe('Ollama · nomic-embed-text');
   });
 
+  it('gives every row the id it is stopped with, only when it can be stopped', () => {
+    const tasks = [{ id: 'call:7', title: 'Note summary · Ollama', kind: 'generate' }, { id: 'job:index_queue', title: 'Search index', kind: 'job' }];
+    const s = summarizeAiActivity(running([{ ...summary, id: 7, stoppable: true, stop_id: 'call:7' }, embed], {
+      index: { ...idle.index, queued: 3, backlog: 3 }, tasks,
+    }));
+    expect(s.rows.map(r => r.stopId)).toEqual(['call:7', 'job:index_queue']);
+    // a full re-embed is stopped as its own job
+    const reembed = summarizeAiActivity(running([embed], { reembed_job: { status: 'running', processed: 2, total: 9 }, tasks: [{ id: 'job:reindex', title: 'Re-embedding', kind: 'job' }] }));
+    expect(reembed.rows.map(r => r.stopId)).toEqual(['job:reindex']);
+    // an older backend names no tasks: the rows have no X
+    expect(summarizeAiActivity(running([summary, embed])).rows.every(r => r.stopId === undefined)).toBe(true);
+  });
+
   it('counts several tasks and mixes the colours', () => {
     const s = summarizeAiActivity(running([goals, embed], { index: { worker_running: true, queued: 0, retrying: 0, active_note_id: 1, backlog: 1 } }));
     expect(s.label).toBe('2 AI tasks');

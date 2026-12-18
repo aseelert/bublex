@@ -7,6 +7,9 @@
  * - a request that never reaches the server tells the connection banner to re-check at once
  *   (window event `bublex:network-error`);
  * - 5xx answers show one error toast (at most one per 10 s). Health probes stay silent.
+ * - 401 with code "login_required" (the session ended, or a login was switched on) tells the login gate
+ *   to show the login screen (window event `bublex:login-required`). Not for the /auth calls themselves:
+ *   there a 401 means "wrong password" and the form shows it.
  */
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { showToast } from '../../components/common/Toast';
@@ -18,6 +21,8 @@ import {
   shouldRetry,
   shouldToast,
 } from '../../utils/api/requestPolicy';
+import { isAuthUrl, isLoginRequired } from '../../utils/auth/auth';
+import { announceLoginRequired } from '../../utils/auth/loginRequired';
 
 export const NETWORK_ERROR_EVENT = 'bublex:network-error';
 
@@ -48,6 +53,10 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new Event(NETWORK_ERROR_EVENT));
     }
 
+    if (isLoginRequired(status, error?.response?.data) && !isAuthUrl(config?.url)) {
+      announceLoginRequired();
+    }
+
     if (config) {
       const attempt = config.__retryCount ?? 0;
       if (shouldRetry(failure, attempt)) {
@@ -55,6 +64,12 @@ apiClient.interceptors.response.use(
         await new Promise((resolve) => setTimeout(resolve, backoffMs(attempt)));
         return apiClient.request(config);
       }
+    }
+
+    // The free note limit: one dialog for every way of creating a note (components/common/NoteLimitDialog.tsx)
+    const body = error?.response?.data;
+    if (status === 402 && body?.error === 'note_limit' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('bublex:note-limit', { detail: { detail: String(body.detail ?? ''), count: Number(body.count), limit: Number(body.limit) } }));
     }
 
     if (isServerError(status) && !isQuietUrl(config?.url)) {

@@ -1,0 +1,8 @@
+# Used by docker/compose.caddy.yaml. BUBLEX_ACME_EMAIL is "internal" unless you set an e-mail address:
+#   tls internal          Caddy's own certificate authority (home network)
+#   tls you@example.com   a certificate from Let's Encrypt for a public name
+{$BUBLEX_DOMAIN} {
+	tls {$BUBLEX_ACME_EMAIL}
+	encode zstd gzip
+	reverse_proxy bublex:8000
+}

@@ -3,6 +3,7 @@
  * Local transcription of recordings made in the note editor.
  */
 import { apiClient } from './client';
+import { stoppable } from './ai-stop.api';
 import type { VoiceStatus } from '../../types';
 import type { NoteImage } from './images.api';
 
@@ -48,7 +49,7 @@ export interface MeetingMinutes {
 }
 
 /** Meeting minutes from a transcript, written by the local model. Nothing is stored. */
-export const summarizeMeeting = async (text: string, language?: string): Promise<MeetingMinutes> => {
-  const response = await apiClient.post('/voice/summarize', { text, language: language || null }, { timeout: 0 });
+export const summarizeMeeting = async (text: string, language?: string, signal?: AbortSignal): Promise<MeetingMinutes> => {
+  const response = await apiClient.post('/voice/summarize', { text, language: language || null }, stoppable(signal, { timeout: 0 }));
   return response.data;
 };

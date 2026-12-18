@@ -16,11 +16,18 @@ Home (`/home`) is a set of cards. Click any card to open its full page; buttons 
 | **Today** | How many activities are overdue, due this week and how many accounts have gone quiet. **Open** takes you to [Today](today-and-notifications.md). |
 | **Capture** | Tiles to start something new: **Note**, **Voice**, **E-mail**, **Invitation** and **Transcript** (a Teams transcript). |
 | **Ask** | A question box and three suggested questions for [My AI Bubbler](agent-chat.md); **Open Bubbler** opens the full chat. |
-| **Accounts** | Your accounts as bubbles, in the same glassy look as Bublex's own bubbles, gently floating in one cloud (still when your system asks for reduced motion; a bubble stops while you point at it). **Point at a bubble** for a small summary beside the cloud: health and why, notes, open and overdue activities, open opportunities and their amount, the last note, products mentioned, the next due activity and the latest notes, with **Open account** and **New note**. **Grab a bubble and drop it** where you want it: it settles on the nearest free spot and stays there next time; **Reset positions** next to the health chips puts the cloud back in order. A bigger bubble means more notes. The colour shows the [account health](account-health.md): violet good, amber watch, red at risk, grey snoozed or no data; inside the cloud the bubbles lean by health, at risk to the left, good and snoozed to the right; a red ring means overdue activities (thicker with more), a small amber dot means opportunities nobody checked for a while. A small pin marks a health level you set by hand, a small moon a snoozed account (grey). Right-click a bubble (or use its menu) to set *Good*, *Watch* or *At risk*, snooze it, or go back to automatic. |
+| **Accounts** | Your accounts as bubbles, in the same glassy look as Bublex's own bubbles, gently floating in one cloud (still when your system asks for reduced motion; a bubble stops while you point at it). A bigger bubble means more notes. The colour shows the [account health](account-health.md): violet good, amber watch, red at risk, grey snoozed or no data; the bubbles lean by health, at risk to the left, good and snoozed to the right. A red ring means overdue activities (thicker with more), a small amber dot means opportunities nobody checked for a while, and a small line icon marks a snoozed account (moon) or a level you set by hand (pin). **Point at a bubble** for a summary beside the cloud (see below). **Grab a bubble and drop it** where you want it: it settles on the nearest free spot and stays there next time; **Reset positions** next to the health chips puts the cloud back in order. The **three dots** on a bubble (or a right-click) open its health menu: *Good*, *Watch* or *At risk*, snooze, expected rhythm, or back to automatic. The chips **All · At risk · Watch · Good · Snoozed** fade the other bubbles. |
 | **Recently active** | The accounts you worked on last. |
 | **Activities** | Your activities in three columns: **Open**, **In progress** and **Done**. Drag a card into another column to change its status, or use the small status button on the card (also with the keyboard). A message offers **Undo**. With **Include private** on, activities of personal accounts show as **Private activity** with a lock; the eye shows one for this session. |
 | **Pipeline** | The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open [Opportunities](opportunities.md). An opportunity of a personal account shows as **Private opportunity**. |
 | **Goals** (off at first) | This year's goals with their number of achievements and how many wait for review. Click it to open [Goals](goals.md). **View:** list, a gauge with the share of goals reached, a donut by status, tiles or bars per goal. |
+
+**The account summary.** Point at a bubble and a compact panel opens beside it, on the side with room (it never covers the bubble, and is at most half as high as the card): the health and why, notes, open and overdue activities, open opportunities with the pipeline amount, the last note, the products mentioned, the next due activity and the three latest notes (titles only). Everything in it is clickable: an opportunity or a product opens its page, a note opens the note. **Open account** and **New note** are at the bottom, and **Snooze** opens the health menu for this account. A sensitive note shows its title only. While the three-dots menu is open the summary steps aside.
+
+![The account summary beside a bubble: health, numbers, opportunities, latest notes](../assets/screenshots/home-bubble-summary.png)
+*Pointing at a bubble opens its summary.*
+
+**Cards fill their size.** The content of a card grows and shrinks with the card: lists show as many rows as fit (the default item count **Fit the card**; pick a number to fix it), numbers, tiles, the donut, the gauge and the funnel scale with the card, the activities board uses the full height, and the account bubbles get bigger in bigger cards. A soft shadow at the bottom of a list shows that more rows wait; scroll inside the card to see them.
 
 **Make Home your own (Edit dashboard):**
 
@@ -38,6 +45,9 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 **More in the edit bar:**
 
 - **Layouts** replaces the board with a ready-made one: *Standard*, *Daily focus*, *Sales*, *Analytics* or *Minimal*. A message with **Undo** appears for a few seconds, so you can go back.
+
+  ![The Layouts menu in the edit bar](../assets/screenshots/home-layouts.png)
+  *The Layouts menu: five ready-made boards.*
 - **Packed / Free placement** switches how cards sit. *Packed* (the default) pulls cards upwards so there are no gaps. *Free placement* leaves a card exactly where you drop it, gaps included; a card that would land on another pushes it down.
 - **Reset** brings back the standard cards (with Undo).
 - While you edit, the grid shows dots where cards snap, and a blue frame shows where the card you drag will land.
@@ -52,14 +62,12 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 
 **Reset** in the panel puts this card back to the settings it started with (with Undo). What the sections hold depends on the card:
 
+![The settings panel of a card: view tiles with pictures, data and size sections](../assets/screenshots/home-edit-panel.png)
+*The gear panel: pick the view as a picture tile, set filters, size and accent.*
+
 | Card | Settings |
 | --- | --- |
-| Today | Big numbers or a list; dark or light |
-| Capture | Which tiles show (for example only *Note* and *E-mail*), tiles, list or small buttons, the drop area on or off |
-| Ask | A question that is already in the box when Home opens (for example *What is open at Acme Retail?*), suggested questions on or off, and your own suggested questions, one per line |
-| Accounts | Bubbles, list or grid; health filter |
 | Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View** for *Overdue* and *Due soon*: list, grouped by account, bars per account, donut by account, tiles (how late, or how far away) and a timeline with one column per day. *Recent notes*: list, grouped, donut or bars by account, columns per week, tiles by meeting type. *Opportunities*: list, grouped by stage, donut by stage, amount per stage, funnel by stage, tiles per stage, and a gauge that shows how many open opportunities were checked in the last 30 days. A click on an item opens it. |
-| Activities board | Account filter; board or list |
 | Products | Period, how many, competitors; bars, donut, list, tiles or columns |
 | Trending | Accounts, products or tags, period; the trend list with small curves and *Rising/Falling* chips as on **Statistics → Trending**, bars, tiles with curves, a plain list or a donut |
 | Notes and activities per week | Weeks, which lines; smooth lines with a soft area, plain lines, bars, stacked columns, or tiles with the totals and a small curve per line |
@@ -68,14 +76,13 @@ Home is a free grid: you decide which cards there are, where they sit and how bi
 | Capture | Which tiles show (for example only *Note* and *E-mail*); **View:** tiles, a list, small buttons or **round icons only** (the name shows when you point at one); the drop area on or off |
 | Ask | **View:** the card with suggestions, **one line** (just the question box and a round Bubbler button) or **suggested questions only** as chips. A question that is already in the box when Home opens (for example *What is open at Acme Retail?*), suggested questions on or off, and your own suggested questions, one per line |
 | Accounts | **View:** bubbles, list, grid, **bars** (notes per account, coloured by health), a **donut** by health or **tiles** by health; health filter. The chips above the cloud also narrow the list, grid and bars |
-| Recently active, Recent notes, Overdue, Due soon, Opportunities | Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). **View:** a clean list; *grouped* by account (or by stage for opportunities) with a small header and count per group; *bars* per account (Overdue, Due soon) or the amount per stage (Opportunities); a *donut* by stage (Opportunities) or by account (Recent notes) |
 | Recently active (views) | **View:** list, grid, tiles (notes, last note and open activities per account) or bars of notes per account |
 | Activities board | Account filter. **View:** the board, a list, grouped by account, bars, a donut or tiles by status (Open, In progress, Done, with how many open ones are late), or bars per account |
 | Pipeline | **View:** the summary with the hottest, a **gauge**, a funnel, bars or a donut by stage, tiles per stage, or a top list of the biggest opportunities. **Opportunities shown:** 3, 5, 10, 20 or all open ones (for the hottest and the top list). **Target amount:** type an amount and the gauge shows your open pipeline against it; without a target it shows how many open opportunities were checked recently |
-| Products | Period, how many, competitors; bars, donut or list |
-| Trending | Accounts, products or tags, period; the trend list with small curves and *Rising/Falling* chips as on **Statistics → Trending**, or bars |
-| Notes and activities per week | Weeks, which lines; smooth lines with a soft area, plain lines, or bars |
-| Key numbers | Which numbers: notes this week, open, overdue, due this week, open pipeline, accounts |
+| Goals | **View:** a list, a gauge with the share of goals reached, a donut by status, tiles or bars per goal |
+
+![Home cards in different views: gauge, funnel, donut and tiles](../assets/screenshots/home-card-views.png)
+*The same data in different views: a gauge, a funnel, a donut and tiles.*
 
 Charts draw themselves in when the card appears or its data changes (bars grow, the donut fills, the lines reveal from left to right); with *Reduce motion* switched on in the system they appear at once. Click a donut slice, legend row or bar to open what it counts. The **Add card** gallery shows a small picture of every card type.
 
@@ -97,12 +104,28 @@ A card with a filter shows it in a small label at its bottom right, so a filtere
 A slim column of round buttons on the left is the dock. From top to bottom: Home, Notes, Today, Activities, Opportunities, Search, Manager report and the optional pages (Wiki, PreSales Loop, LinkedIn), then **Filters**, the **bell**, the light/dark button, **Settings** and the version. Hover a button to see its name; popups open next to the dock.
 
 - Badges show counts: overdue activities, opportunities not checked for a while, notifications.
-- While the AI works, a round button with rising bubbles appears above Filters. It says what runs: the AI feature and where it runs (*Goals · Claude*, *Note summary · Ollama*, *Bubbler · ChatGPT*), the search index (*Search index · 12 notes*), or *2 AI tasks* when several run at once. Violet bubbles mean the AI is writing, blue bubbles mean only the search index is being built, both colours mean both. Point at it (or focus it with the keyboard) for a small card with every task, its provider and model, how long it has been running and since when. Click it for Settings → AI. With *reduce motion* switched on in your system the bubbles stand still.
+- While the AI works, a round button with rising bubbles appears above Filters. It says what runs: the AI feature and where it runs (*Goals · Claude*, *Note summary · Ollama*, *Bubbler · ChatGPT*), the search index (*Search index · 12 notes*), or *2 AI tasks* when several run at once. Violet bubbles mean the AI is writing, blue bubbles mean only the search index is being built, both colours mean both. Point at it (or focus it with the keyboard) for a small card with every task, its provider and model, how long it has been running and since when. Click it for Settings → AI. With *reduce motion* switched on in your system the bubbles stand still. The small **X** on its corner stops what runs, see [Stop what the AI is doing](#stop-what-the-ai-is-doing).
 
   ![The AI indicator in the dock with its details card](../assets/screenshots/ai-activity-dock.png)
 - In the Bublex Mac app the dock also has a **Refresh** button.
 - **Home, Today, Activities and Notifications** are four different things: **Home** is your dashboard (the cards you choose, with the greeting); **Today** is the page of what needs you now (overdue, due this week, quiet accounts); **Activities** are all your to-dos as a list, board or calendar; the **bell** (Notifications) is the inbox of the same reminders, where you tick off, snooze or dismiss them. Point at a dock button to read this.
 - **Customize the dock**: the button with the list icon (above the labels toggle) opens **Your dock**. Move items up or down with the arrows, hide what you do not use with the eye, or **Reset to the standard dock**. Home always stays. The choice is saved in this window.
+
+#### Stop what the AI is doing
+
+Everything the AI button in the dock shows can be stopped:
+
+1. Click the small **X** on the top right corner of the button. When one task runs, it stops at once.
+2. When several run, the card stays open: click the **X** behind the task you want to stop, or **Stop all**.
+3. Or stop it where it runs: while the AI writes a summary, a rewrite, a title, a chat answer, a brief, a playbook, minutes or an answer in the year review of the goals, a lilac **Stop** button sits next to the bubbles. In a chat field (notes chat, Ask about the account, Manager report, Bubbler) the round **Send** button itself turns into **Stop** (a square) while the answer is written.
+
+Good to know:
+
+- The model really stops working (a local Ollama model stops generating, the connection to Claude or an OpenAI-compatible server is closed, Bob Shell is ended), so the computer is free again within a second.
+- Nothing half-written is saved. The screen goes back to what it showed before: the earlier summary, your text before the rewrite, your question back in the chat field. A short message says *Stopped. Nothing was saved.*
+- Stopping *Search index* takes the waiting notes out of the queue. They stay marked as not indexed and are picked up at the next start, or with **Reindex missing** in Settings → Search index. A full re-embed stops after the note it is working on.
+- The year review and the year check of the goals keep what they found until the stop ([Goals](goals.md)).
+- Closing a page or asking again also stops the answer that was still being written.
 
 ### The notes workspace
 

@@ -91,3 +91,9 @@ python3 -m venv /tmp/docsvenv && /tmp/docsvenv/bin/pip install -r docs/requireme
 ```
 
 The site is published to GitHub Pages after a merge to `main` (see `.github/workflows/docs.yml`).
+
+## Licence of contributions and sponsorship
+
+Bublex is published under the [Elastic License 2.0](https://github.com/aseelert/bublex/blob/main/LICENSE). By opening a pull request you agree that your contribution may be distributed under that licence and under other licence terms the maintainer chooses for Bublex later.
+
+Bublex is free with every feature; a database holds up to 150 notes without a sponsorship (see [Sponsorship](settings/sponsorship.md)). People who contribute get a sponsor token for free: ask the maintainer in your pull request. A change that removes or gets around the note limit or the token check is not accepted.

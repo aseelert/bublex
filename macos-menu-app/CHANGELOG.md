@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+### Added
+- **Bublex on another machine (2.1)**: Settings → Server → *On another machine*. The app connects to a container, NAS or server (https; plain http only for this Mac), accepts a self-signed certificate only after the fingerprint was compared and trusted (this Mac itself: without asking), and pins its public key. *Sign In* stores a script token in the Keychain (service `<bundle id>.server-token`) and logs the window in; *Sign Out* ends it on the server. Menu, splash and logs follow the mode. Rules: `RemoteLogic.swift` (check with `./Tests/remote_logic_check.sh`); network, Keychain and trust: `ServerConnection.swift`.
+
+### Fixed
+- **Build**: `CaptureService.swift` shared its project ids with `NotificationLogic.swift`; the project did not build.
+- **Require login on this Mac**: notifications and capture send the local helper token (`~/.bublex/local-api.token`).
+
 ### Changed
+- **App Transport Security is off** (`NSAllowsArbitraryLoads`), because it refuses a self-signed certificate under every non-local name whatever the app answers. The app enforces instead: https for other machines, TLS 1.2+, certificate known to macOS or trusted by the user.
 - **Renamed to Bublex**: `Bublex.app`, bundle id `com.bublex.app`. First launch migrates the Synaptik preferences, the Application Support folder and the login item; `quick-build.sh` removes the old apps. No database change.
 - **MCP token (BL-001)**: *Copy "claude mcp add" Command* now includes the `Authorization: Bearer` header with the MCP token (read from `synaptik.sh status --json`). The notification no longer shows the copied command.
 

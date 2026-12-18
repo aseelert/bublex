@@ -384,6 +384,8 @@ def build_plan() -> Dict[str, Any]:
 
     if method["method"] == "homebrew":
         blockers.append(f"This is a Homebrew install. Update with: {method['upgrade_command']}")
+    elif method["method"] == "docker":
+        blockers.append(f"This Bublex runs in a container. Update it on the machine that runs the container with: {method['upgrade_command']}")
     elif method["method"] != "git":
         blockers.append("This copy is not a git checkout with an 'origin' remote, so it cannot update itself. Follow the manual steps.")
 
@@ -599,7 +601,16 @@ _NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # loca
 
 def _http_json(path: str) -> Any:
     port = os.getenv("BACKEND_PORT", "8000")
-    with _NO_PROXY.open(f"http://127.0.0.1:{port}{path}", timeout=5) as resp:
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}")
+    try:  # with a login required, this helper uses the local helper token (services/auth_service.py)
+        from app.services import auth_service
+
+        token = auth_service.ensure_local_token() if (auth_service.password_set() or auth_service.env_mode() == "required") else None
+        if token:
+            request.add_header("Authorization", f"Bearer {token}")
+    except Exception:  # noqa: BLE001 - the check then answers 401 and is reported as a failed verification
+        pass
+    with _NO_PROXY.open(request, timeout=5) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 

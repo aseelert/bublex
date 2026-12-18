@@ -31,7 +31,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 
 | You want to… | Where in Bublex | Docs |
 |---|---|---|
-| See what needs you today and capture something quickly | **Home**: today's counts, quick capture (note, voice, e-mail, invitation, Teams transcript), accounts as bubbles | [Home and workspace](docs/features/workspace-layouts.md) |
+| See what needs you today and capture something quickly | **Home**: a dashboard you arrange yourself (16 card types, each as list, tiles, donut, gauge, funnel or chart), quick capture (note, voice, e-mail, invitation, Teams transcript), accounts as a bubble cloud with a hover summary | [Home and workspace](docs/features/workspace-layouts.md) |
 | Write down a meeting and find it again | **Notes**: pick an account, write a note with type, tags, people and files | [Writing notes](docs/features/notes-editor.md) |
 | Keep follow-up notes together | **Related notes**: stacks, a lineage graph with deadlines, merge several notes into one | [Related notes](docs/features/note-lineage.md) |
 | See everything about one account | **Account page**: team, contacts, activities, opportunities, links, files, brief | [Account page](docs/features/account-page.md) |
@@ -43,7 +43,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Find something you wrote | **Search**: by keyword or by meaning, filtered by account and tag | [Search](docs/features/search.md) |
 | Ask the assistant to look something up or prepare a note | **My AI Bubbler**: confirm every change before it is saved | [My AI Bubbler](docs/features/agent-chat.md) |
 | Prepare a status for your manager | **Manager report** and **Week in review** | [Manager report](docs/features/manager-report.md) |
-| Keep your yearly goals documented | **Goals**: notes you save are matched to your goals, achievements collect themselves | [Goals](docs/features/goals.md) |
+| Keep your yearly goals documented | **Goals**: notes and completed activities are matched to your yearly goals; you review each match, then export the year | [Goals](docs/features/goals.md) |
 | See trends and which account needs care | **Statistics**, **Products heatmap**, **Account health** | [Account health](docs/features/account-health.md) |
 | Keep something private on screen | **Sensitive notes**, personal accounts, mask account names | [Privacy on screen](docs/features/sensitive-notes.md) |
 | Hand over an account | **Export and import** one account as a file, optionally encrypted | [Account export and import](docs/features/account-export-import.md) |
@@ -53,7 +53,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Dictate a note | **Voice notes**, transcribed on your computer | [Voice notes](docs/features/voice-notes.md) |
 | Call the API from scripts, or get called when something changes | **REST API** and **Webhooks** | [REST API](docs/features/rest-api.md), [Webhooks](docs/features/webhooks.md) |
 | Draft LinkedIn messages for account contacts | **LinkedIn outreach** | [LinkedIn outreach](docs/features/linkedin-outreach.md) |
-| Bring in your own wiki, documents and news feeds | **My sources** (optional, read-only) | [My sources](docs/features/personal-sources.md) |
+| Bring in your own wiki (an Obsidian vault, MkDocs docs or plain markdown), documents and news feeds | **My sources** (optional, read-only) | [My sources](docs/features/personal-sources.md) · [The wiki folder](docs/features/wiki-folder.md) |
 
 ## Install on a Mac
 
@@ -100,6 +100,7 @@ Open <http://localhost:5173>. Other commands: `./scripts/bublex.sh status | stop
 - **Example data:** on the first start Bublex offers a fictional example database, or you start empty. See [Example data](docs/getting-started/starter-databases.md).
 - **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --prebuilt` installs the ready-made app (no Xcode; `--install` builds it yourself) that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app) and [the app with a Homebrew install](docs/getting-started/install-homebrew.md#the-mac-app).
 - **Windows:** see the [Windows guide](docs/getting-started/install-windows.md).
+- **Container (Docker, OrbStack, Podman, NAS):** `docker compose up -d --build` in the Bublex folder, then open <http://localhost:8000>. Your data stays in two folders outside the container. See [Run in a container](docs/getting-started/install-docker.md).
 - **Update:** `bublex upgrade` (Homebrew) or `./scripts/bublex.sh update` (git) backs up first. See [Update Bublex](docs/getting-started/update.md).
 
 ## Your data
@@ -126,6 +127,31 @@ docs/             documentation site (MkDocs)
 scripts/          bublex.sh (setup/start/stop/update), demo/ (example data and screenshots)
 macos-menu-app/   Mac app
 ```
+
+## Sponsorship
+
+Bublex is a project I love, and I build it in my spare time. Sponsorship is not there to make me rich: the
+project costs money. It is written with the help of AI, and the tokens for that are not free.
+
+Bublex is free with every feature. Without a sponsorship a database holds up to **150 notes** (archived notes
+count); reading, editing, search and export always work. A sponsor token lifts the limit:
+
+| Plan | Price | Token |
+|---|---|---|
+| Monthly | 3 USD a month | renewed while the sponsorship runs |
+| Yearly | 29 USD, one payment | valid 12 months |
+| Lifetime | 99 USD, one payment | no end date |
+
+Sponsor on [GitHub Sponsors](https://github.com/sponsors/aseelert), get your token on
+[sponsor.bublex.workers.dev](https://sponsor.bublex.workers.dev) and paste it under **Settings → Sponsorship**. The token is checked on your computer. A database that already had more than 150
+notes when the limit arrived keeps its count as its limit. Details: [Sponsorship](docs/settings/sponsorship.md).
+
+## Licence
+
+From the version that introduces sponsorship on, Bublex is published under the
+[Elastic License 2.0](LICENSE): you may use, copy, change and share it, but you may not offer it to others as
+a hosted service, and you may not remove or get around the sponsor token check. Releases up to and including
+v2.3.0 were published under the Apache License 2.0 and stay available under it.
 
 ## Contributing
 

@@ -109,7 +109,7 @@ html[data-layout="bubble"] .bx-external{margin:0 16px 6px;border:0;border-radius
 /* composer: a round soft field */
 html[data-layout="bubble"] .bx-bubbler .bx-foot{padding:0 12px 12px}
 html[data-layout="bubble"] .bx-bubbler .bx-composer{border:0;background:var(--bx-soft);border-radius:20px;box-shadow:none;padding:10px 10px 8px 16px}
-html[data-layout="bubble"] .bx-bubbler .bx-composer:focus-within{box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .bx-bubbler .bx-composer:focus-within{box-shadow:0 0 0 2px var(--ai-solid)}
 html[data-layout="bubble"] .bx-bubbler .bx-composer textarea{padding:0;min-height:30px;font:400 13.5px/1.5 var(--bx-text);color:var(--bx-ink)}
 html[data-layout="bubble"] .bx-bubbler .bx-composer textarea::placeholder{color:var(--bx-mute)}
 html[data-layout="bubble"] .bx-bubbler .bx-composer > div{padding:0;gap:6px}
@@ -122,9 +122,6 @@ html[data-layout="bubble"] .bx-bubbler .bx-hint{color:var(--bx-mute);font:500 11
 html[data-layout="bubble"] .bx-composer button{border-radius:50%}
 html[data-layout="bubble"] .bx-composer button[aria-label="Dictate"]{width:28px;height:28px;color:var(--bx-ink2)}
 html[data-layout="bubble"] .bx-composer button[aria-label="Dictate"]:hover{background:var(--bx-card);color:var(--bx-ink)}
-html[data-layout="bubble"] .bx-composer button[type="submit"]{width:32px;height:32px;background:var(--bx-acc);color:#fff}
-:root[data-mode="dark"][data-layout="bubble"] .bx-composer button[type="submit"]{color:#14122B}
-html[data-layout="bubble"] .bx-composer button[type="submit"]:hover{background:var(--bx-acc-hover)}
 
 /* history */
 html[data-layout="bubble"] .bx-history h4{font:600 17px var(--bx-display);letter-spacing:-.02em;color:var(--bx-ink)}
@@ -235,10 +232,11 @@ html[data-layout="bubble"] .bx-bubbler .bx-body > *,html[data-layout="bubble"] .
 
 /* Model menu (opens upward from the composer; neutral fallbacks outside the Bubble layout) */
 .bx-mm{position:relative;display:inline-flex;min-width:0;max-width:62%}
-.bx-mm-btn{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;height:28px;padding:0 10px;border:0;border-radius:14px;background:var(--bx-soft,#F1F1F5);font:600 12.5px var(--bx-text,inherit);color:var(--bx-ink,#17162A);cursor:pointer}
+.bx-mm-btn{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;height:28px;padding:0 10px;border:0;border-radius:14px;background:var(--ai-tint,#EFE7FF);box-shadow:inset 0 0 0 1px var(--ai-line,transparent);font:600 12.5px var(--bx-text,inherit);color:var(--ai-ink,#5B34B8);cursor:pointer}
 .bx-mm-btn span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bx-mm-btn svg{flex:none;color:var(--bx-ink2,#555)}
-.bx-mm-btn:hover,.bx-mm.is-open .bx-mm-btn{background:var(--bx-card,#fff);box-shadow:inset 0 0 0 1px var(--bx-line,#E4E4EC)}
+.bx-mm-btn svg{flex:none;color:currentColor}
+.bx-mm-btn:hover,.bx-mm.is-open .bx-mm-btn{background:var(--ai-tint-hover,#E2D5FF)}
+.bx-mm-btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ai-ring,rgba(122,79,214,.32))}
 .bx-mm-chev{transition:transform .15s;transform:rotate(180deg)}
 .bx-mm.is-open .bx-mm-chev{transform:none}
 .bx-mm-pop{position:absolute;left:0;bottom:calc(100% + 8px);z-index:60;width:max-content;min-width:260px;max-width:min(440px,80vw);max-height:340px;overflow-y:auto;padding:6px;border-radius:16px;

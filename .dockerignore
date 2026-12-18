@@ -1,0 +1,21 @@
+# Only backend/, frontend/ (source), LICENSE and docker/entrypoint.sh go into the image.
+*
+!backend/
+!frontend/
+!docker/
+!LICENSE
+backend/venv
+backend/.pytest_cache
+backend/conftest.py
+backend/pytest.ini
+backend/app/tests
+backend/notes.db
+frontend/node_modules
+frontend/dist
+frontend/.vite-cache
+frontend/coverage
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+**/*.db-wal
+**/*.db-shm

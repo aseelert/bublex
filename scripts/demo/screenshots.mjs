@@ -287,6 +287,16 @@ await shot('goals-view', 'A goal opened: full description, status and achievemen
   await go(p, `/goals?goal=${first.id}`, 1800);
   await p.locator('[data-testid="goal-view"] .gl-ach').first().waitFor();
 });
+// the year review needs an analysis run with an AI model; without a finished run the shot shows the Analyse step
+await shot('goals-year-review', 'Year review: a critical question with three answers, the first one recommended', 'docs/features/goals.md', async (p) => {
+  await go(p, '/goals?review=1', 1800);
+  await p.locator('[data-testid="goal-review"]').waitFor();
+  const step = p.locator('[data-testid="goal-review-step-questions"]');
+  if (await step.isEnabled()) {
+    await step.click();
+    await p.locator('.gl-yr-opt').first().waitFor({ timeout: 5000 }).catch(() => {});
+  }
+});
 await shot('goals-note-chip', 'Under the note title: the note might count for a goal', 'docs/features/goals.md', async (p) => {
   const sugg = (await api('/goals/suggestions')).suggestions.find((s) => s.note_id);
   await go(p, `/?account=${sugg.account_id}&note=${sugg.note_id}`, 1800);
@@ -343,6 +353,47 @@ await shot('home-charts', 'Home with chart cards: lines, donut, trend list, bars
   await go(p, '/home', 2600);
   await p.evaluate((d) => localStorage.removeItem('homeGrid'), null);
 });
+// a board with the other views: gauge, funnel, donut and tiles
+const VIEWS_DASH = { version: 2, cards: [
+  { i: 'v1', type: 'pipeline', x: 0, y: 0, w: 4, h: 8, settings: { view: 'gauge' } },
+  { i: 'v2', type: 'opportunities', x: 4, y: 0, w: 4, h: 8, settings: { view: 'funnel' } },
+  { i: 'v3', type: 'activities', x: 8, y: 0, w: 4, h: 8, settings: { view: 'donut' } },
+  { i: 'v4', type: 'accounts', x: 0, y: 8, w: 6, h: 8, settings: { view: 'tiles' } },
+  { i: 'v5', type: 'keyNumbers', x: 6, y: 8, w: 6, h: 8, settings: { view: 'tiles' } },
+] };
+await shot('home-card-views', 'Home cards in different views: gauge, funnel, donut and tiles', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 600);
+  await p.evaluate((d) => localStorage.setItem('homeGrid', JSON.stringify(d)), VIEWS_DASH);
+  await go(p, '/home', 2600);
+  await p.evaluate(() => localStorage.removeItem('homeGrid'));
+});
+await shot('home-layouts', 'Edit dashboard: the Layouts menu', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 1500);
+  await p.locator('[data-testid="home-edit"]').click();
+  await p.locator('[data-testid="home-templates"]').click();
+  await p.locator('.bx-editbar-pop').waitFor();
+});
+await shot('home-edit-panel', 'The gear panel of a card: view tiles, data, size and style', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 1500);
+  await p.locator('[data-testid="home-edit"]').click();
+  await p.locator('.dash-grid.is-editing').waitFor();
+  await p.locator('[data-card="pipeline"] [data-testid="card-gear"]').click();
+  await p.locator('[data-testid="card-settings"]').waitFor();
+}, { element: '[data-testid="card-settings"]' });
+await shot('home-bubble-summary', 'Home: the summary that opens when you point at an account bubble', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, '/home', 2200);
+  const b = p.locator('.bx-bubbles button.bx-bub:not(.is-dim)').nth(2);   // bubbles float, so skip the stability wait
+  await b.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  await b.hover({ force: true });
+  await p.locator('[data-testid="account-peek"]').waitFor();
+});
+await shot('today-snooze', 'Today: the snooze menu on a line', 'docs/features/today-and-notifications.md', async (p) => {
+  await go(p, '/today', 1800);
+  const row = p.locator('.today-icon[aria-label="Snooze"]').first();
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await p.locator('.today-snoozepop').waitFor();
+});
 await shot('home-gallery', 'Add card: a picture of every card type', 'docs/features/workspace-layouts.md', async (p) => {
   await go(p, '/home', 1500);
   await p.locator('[data-testid="home-edit"]').click();
@@ -367,6 +418,7 @@ const SETTINGS = [
   ['calendar', 'settings-calendar', 'Calendar feeds and imports', 'docs/features/calendar.md'],
   ['email-capture', 'settings-email-capture', 'E-mail capture', 'docs/features/email-capture.md'],
   ['voice-notes', 'settings-voice-notes', 'Voice notes', 'docs/features/voice-notes.md'],
+  ['sponsorship', 'settings-sponsorship', 'Sponsorship: plan, note limit and sponsor token', 'docs/settings/sponsorship.md'],
   ['images', 'settings-images', 'Images and attachments', 'docs/settings/images.md'],
   ['my-sources', 'settings-my-sources', 'My sources (off by default)', 'docs/features/personal-sources.md'],
   ['linkedin', 'settings-linkedin', 'LinkedIn prompts and contacts', 'docs/features/linkedin-outreach.md'],
@@ -380,6 +432,35 @@ const SETTINGS = [
 for (const [section, file, title, doc] of SETTINGS) {
   await shot(file, title, doc, (p) => go(p, settingsUrl(section), 1800));
 }
+// The folder check of the markdown wiki, on the made-up example wiki in scripts/demo/example_wiki (personal sources
+// are off in the example data: switched on and pointed at the folder for this picture only, then put back).
+const putSources = (body) => fetch(`${API}/api/personal-sources`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+await shot('settings-wiki-folder-check', 'My sources: the folder check of a markdown wiki', 'docs/features/wiki-folder.md', async (p) => {
+  await setFlag('personal_sources', true);
+  await putSources({ wiki: { enabled: true, path: resolve(here, 'example_wiki', 'Knowledge') } });
+  try {
+    await go(p, settingsUrl('my-sources'), 1800);
+    await p.getByTestId('wiki-check-report').waitFor({ timeout: 15000 });
+    await p.getByRole('button', { name: /^Details/ }).click();
+    await settle(p, 400);
+  } finally {
+    await putSources({ wiki: { enabled: false, path: '' } });
+    await setFlag('personal_sources', false);
+  }
+}, { element: '[data-testid="wiki-card"]' });
+// Search with the wiki pages above the notes, on the same example wiki (switched on for this picture only).
+await shot('search-wiki-pages', 'Search: wiki pages above the notes', 'docs/features/wiki-folder.md', async (p) => {
+  await setFlag('personal_sources', true);
+  await putSources({ wiki: { enabled: true, path: resolve(here, 'example_wiki', 'Knowledge') } });
+  try {
+    await go(p, '/search?q=pricing', 1500);
+    await p.getByTestId('search-wiki').waitFor({ timeout: 15000 });
+    await settle(p, 600);
+  } finally {
+    await putSources({ wiki: { enabled: false, path: '' } });
+    await setFlag('personal_sources', false);
+  }
+});
 await shot('settings-ai-connection', 'AI connection and models (local Ollama)', 'docs/settings/ai-ollama.md', async (p) => {
   await go(p, settingsUrl('ai'), 1800);
 }, { clip: { x: 0, y: 0, width: 1440, height: 900 } });
@@ -403,11 +484,15 @@ await shot('data-storage', 'Data storage: database, search index and backups thi
 const AI_ACTIVITY_ROUTE = '**/api/index/activity';
 await shot('ai-activity-dock', 'The AI indicator in the dock: what runs, on which provider and model', 'docs/features/workspace-layouts.md', async (p) => {
   const now = Date.now() / 1000;
-  const task = (kind, feature, feature_label, model, seconds) => ({ kind, label: kind === 'embed' ? 'indexing' : 'writing', seconds, feature, feature_label,
-    provider: 'Ollama', model, started_at: now - seconds, title: `${feature_label} · Ollama` });
+  const task = (id, kind, feature, feature_label, model, seconds) => ({ id, kind, label: kind === 'embed' ? 'indexing' : 'writing', seconds, feature, feature_label,
+    provider: 'Ollama', model, started_at: now - seconds, title: `${feature_label} · Ollama`,
+    stoppable: kind !== 'embed', stopping: false, job: null, stop_id: kind === 'embed' ? null : `call:${id}` });
   await p.route(AI_ACTIVITY_ROUTE, (r) => r.fulfill({ json: {
     busy: true, ai: { reachable: true, reason: null, message: null, checked_at: now },
-    ollama: { busy: true, active: [task('generate', 'summary', 'Note summary', 'gemma4:latest', 21), task('embed', 'search_index', 'Search index', 'mxbai-embed-large', 0.4)], last_finished_at: null },
+    // what can be stopped: every task has its own X in the card
+    stoppable: ['Note summary · Ollama', 'Search index'],
+    tasks: [{ id: 'call:7', title: 'Note summary · Ollama', kind: 'call' }, { id: 'job:index_queue', title: 'Search index', kind: 'job' }],
+    ollama: { busy: true, active: [task(7, 'generate', 'summary', 'Note summary', 'gemma4:latest', 21), task(8, 'embed', 'search_index', 'Search index', 'mxbai-embed-large', 0.4)], last_finished_at: null },
     index: { worker_running: true, queued: 11, retrying: 0, active_note_id: 7, backlog: 12, embedding_model: 'mxbai-embed-large' },
     reembed_job: { status: 'idle', processed: 0, total: null },
   } }));

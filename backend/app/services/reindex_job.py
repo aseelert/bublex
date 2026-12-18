@@ -10,6 +10,9 @@ the HTTP request. Only one job runs at a time; its progress is polled with
 The job first removes the chunks of notes that no longer exist in SQLite (stale rows left in Milvus by deleted
 notes), then re-embeds the remaining notes one by one, recording per-note failures without stopping.
 
+The job can be stopped (``stop()``, the X on the AI indicator): it ends after the note it is working on with the
+status ``stopped``; the notes it did not reach keep their old vectors.
+
 State lives in memory: it is lost on restart (a running job simply dies with the process; start it again,
 re-embedding is idempotent).
 """
@@ -18,6 +21,8 @@ import threading
 import uuid
 from datetime import datetime, timezone
 from typing import Callable, Optional
+
+from app.services import ai_activity
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +56,21 @@ def is_running() -> bool:
         return _state.get("status") == "running"
 
 
+JOB = "reindex"  # the name of this job in ai_activity
+_stop = threading.Event()
+
+
+def stop() -> bool:
+    """Stop the running job after the note it is working on (True when one was running). Notes that were not
+    reached keep their old vectors; start the job again to finish (re-embedding is idempotent)."""
+    with _lock:
+        if _state.get("status") != "running":
+            return False
+        _stop.set()
+        _state["stopping"] = True
+    return True
+
+
 def _update(**changes) -> None:
     with _lock:
         _state.update(changes)
@@ -77,12 +97,16 @@ def _run(session_factory: Callable, job_id: str) -> None:
             _update(stale_error=str(exc))
 
         for note_id in note_ids:
+            if _stop.is_set():  # the user stopped it: the rest keeps its old vectors
+                _update(status="stopped", stopping=False, finished_at=_now())
+                return
             try:
                 note = db.get(Note, note_id)
                 if note is None:  # deleted while the job was running
                     _update(skipped=_state.get("skipped", 0) + 1)
                 else:
-                    _upsert_note_embedding(note, note.account)
+                    with ai_activity.scope(job=JOB):  # the dock indicator shows these embeddings as this job
+                        _upsert_note_embedding(note, note.account)
                     _update(succeeded=_state.get("succeeded", 0) + 1)
             except Exception as exc:  # noqa: BLE001 - record per-note failures, keep going
                 db.rollback()
@@ -115,6 +139,7 @@ def start_reembed(session_factory: Optional[Callable] = None) -> dict:
         if _state.get("status") == "running":
             raise JobAlreadyRunning("A re-embed job is already running")
         job_id = uuid.uuid4().hex[:12]
+        _stop.clear()
         _state.clear()
         _state.update(
             job_id=job_id,

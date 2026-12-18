@@ -21,12 +21,14 @@ import {
   ProductHighlightsSection,
   ImagesSection,
   BackupSettingsSection,
+  SecuritySection,
   ImportExportSection,
   DebugSection,
   LinkedInSection,
   WebhooksSection,
   ArchiveSection,
   AboutSection,
+  SponsorshipSection,
 } from './sections/lazySections';
 import { useSettingsPage, type SettingsSection } from './useSettingsPage';
 import { SettingsNav, SettingsOverview, sectionStatuses, useSettingsOverview } from './settingsNav';
@@ -184,6 +186,7 @@ function SettingsPage() {
             {activeSection === 'appearance' && <AppearanceSection />}
             {activeSection === 'admin' && <AdminSection />}
             {activeSection === 'about' && <AboutSection />}
+            {activeSection === 'security' && <SecuritySection />}
             {activeSection === 'mcp' && <McpSection />}
             {activeSection === 'linkedin' && <LinkedInSection />}
             {activeSection === 'webhooks' && <WebhooksSection onMessage={setMessage} />}
@@ -259,6 +262,8 @@ function SettingsPage() {
             {activeSection === 'activities' && <ActivitiesSection onMessage={setMessage} />}
 
             {activeSection === 'voice-notes' && <VoiceNotesSection onMessage={setMessage} />}
+
+            {activeSection === 'sponsorship' && <SponsorshipSection onMessage={setMessage} />}
 
             {activeSection === 'calendar' && <CalendarSection accounts={accounts} persons={persons} onMessage={setMessage} />}
 

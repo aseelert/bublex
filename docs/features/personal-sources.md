@@ -35,7 +35,8 @@ A folder of markdown notes about your customers is enough to start.
     ```
 
 4. In **Settings → My sources → Markdown wiki**, choose the folder (for example `~/Notes`). The status line says how
-   many account and people pages were found.
+   many pages, account pages and people pages were found, and the **folder check** below shows what Bublex reads:
+   pages, links that work, and what a sync would do. See [The wiki folder](wiki-folder.md).
 5. Click **Preview** and read the report: *matched* shows which source account went to which Bublex account,
    *skipped* the ones that matched nothing.
 6. **Match the accounts** that did not match by name (see below), then click **Sync now**.
@@ -46,7 +47,7 @@ A folder of markdown notes about your customers is enough to start.
 | Source | What you enter | What Bublex reads |
 |---|---|---|
 | **Document folders** | One or more folders with PDF, Word, PowerPoint, Excel or text files, each optionally tied to an account | The text of every file, indexed per account |
-| **Markdown wiki** | The wiki folder, plus optional extra folders; under *Advanced* a plays file and an org chart | Account pages, people pages, the *Next actions* list, the plays |
+| **Markdown wiki** | The wiki folder (an Obsidian vault, a MkDocs docs folder or plain markdown), plus optional extra folders; under *Advanced* a plays file and an org chart | Every page; account pages, people pages, the *Next actions* list and the plays get a place on their account |
 | **News feeds** | Public RSS or Atom addresses and the accounts they belong to | Headlines, matched to accounts on your computer |
 | **monday.com** | Your personal API token and the boards (own switch, off by default) | Items as notes on their account, your own open items with a date as activities |
 | **Activity ledger (PreSales Loop)** | The ledger folder (own switch) | Entries, to-dos and planned items, goals and review pages |
@@ -62,7 +63,9 @@ it. Their text goes into Bublex's local search index, so questions find passages
 also finds "event pipeline"). Files that exist only in the cloud (online-only) are skipped; make the folder available
 offline to include them.
 
-**Which wiki works?** Any folder of `.md` files, written by hand or generated:
+**Which wiki works?** Any folder of `.md` files, written by hand, by Obsidian, for MkDocs or generated. Links are
+read in every common form and two files may share a name; the rules and two example folders are on
+[The wiki folder](wiki-folder.md). In short:
 
 - **Account pages** have `type: account` (or `customer`, `client`, `company`) in their frontmatter, or sit directly
   in a folder called `Accounts`, `Customers`, `Clients` or `Companies`. The page title (first `# ` heading, else the
@@ -71,8 +74,9 @@ offline to include them.
   in `account:` or to the first account page they link to.
 - **Pages inside an account's folder** belong to that account.
 - A page called **Next actions** with a numbered list gives activities.
-- Everything else (themes, analyses) is used for every account. File names must be unique, because `[[links]]` use
-  them. Hidden folders such as `.obsidian` or `.git` are skipped.
+- Everything else is about no single account. In a folder without account and people pages (a knowledge wiki) all of
+  it is used for every account; in a customer wiki only topic pages and pages that name the account are.
+- Hidden folders such as `.obsidian` or `.git` are skipped.
 
 **monday.com.** Paste your personal API token and click **Save**, then **Test**. The token goes into your operating
 system's credential store (or a private file where there is none) and is never shown again. Enter your name as it
@@ -166,9 +170,11 @@ a ledger: everything else keeps working.
 - MCP: `bublex_get_personal_sources`, `bublex_import_personal_sources` (`dry_run` default true),
   `bublex_get_account_matches`, `bublex_get_presales_loop`, `bublex_get_account_wiki`, `bublex_get_account_brief`,
   `bublex_ask_account` (with `history`), `bublex_get_account_news`, `bublex_list_playbooks`, `bublex_run_playbook`,
-  `bublex_search_wiki`, `bublex_get_wiki_page`, `bublex_import_activities`.
+  `bublex_search_wiki` (by words and meaning; `account_id` = only pages usable for that account),
+  `bublex_get_wiki_page`, `bublex_check_wiki`, `bublex_import_activities`.
 - Feature flags (Settings → Admin → Features): `personal_sources` (off), `personal_sources_presales_loop` (on),
   `personal_sources_default_plays` (on), `personal_sources_builtin_playbooks` (on),
-  `personal_sources_verify_people` (on), `personal_sources_play_status` (on), `personal_sources_monday` (off),
+  `personal_sources_verify_people` (on), `personal_sources_play_status` (on),
+  `personal_sources_knowledge_pages` (on), `personal_sources_monday` (off),
   `personal_sources_news` (off).
 - `backend/scripts/compare_answers.py` lets you score answers with and without the wiki, to see whether it helps.

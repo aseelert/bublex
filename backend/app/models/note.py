@@ -49,8 +49,8 @@ MeetingType (note type) taxonomy:
     - 'partner':  Meeting with business partners (consulting firms, resellers, etc.)
     - 'generic':  A note with no meeting/call (no interaction)
 """
-from sqlalchemy import Column, Integer, String, Text, Date, Boolean, DateTime, ForeignKey, Index, func, Enum
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Integer, String, Text, Date, Boolean, DateTime, ForeignKey, Index, func, Enum, event
+from sqlalchemy.orm import Session, relationship
 import enum
 
 from app.database import Base
@@ -129,6 +129,17 @@ class Note(Base):
 
     def __repr__(self):
         return f"<Note(id={self.id}, title='{self.title}', account_id={self.account_id})>"
+
+
+@event.listens_for(Session, "before_flush")
+def _free_note_limit(session, flush_context, instances):
+    """The free note limit (``app/sponsor.py``): one check for every path that inserts notes. A deliberate
+    guardrail; do not remove or bypass it (CLAUDE.md section 9)."""
+    adding = sum(1 for obj in session.new if isinstance(obj, Note))
+    if adding:
+        from app import sponsor
+
+        sponsor.check_new_notes(session, adding)
 
 
 class NoteAssignment(Base):

@@ -3,10 +3,12 @@ import UserNotifications
 
 /// Native desktop notifications from the Today digest.
 ///
-/// While the app runs it asks the local backend (`GET /api/notifications`, loopback only) for the
-/// active items every 15 minutes and posts ONE grouped notification for the items it has not announced
-/// yet. The rules (dedupe, quiet hours, grouping, routes) live in `NotificationLogic`.
-/// The digest endpoint needs no token (only `/mcp` does); the request carries no `Origin` header, like curl.
+/// While the app runs it asks Bublex (`GET /api/notifications`) for the active items every 15 minutes and
+/// posts ONE grouped notification for the items it has not announced yet. The rules (dedupe, quiet hours,
+/// grouping, routes) live in `NotificationLogic`.
+/// Where the request goes and how it signs in is decided by `BublexServer`: the backend on this Mac (with
+/// the helper token, needed only when "Require login" is on) or the server from Settings > Server (with
+/// the token from the Keychain). The request carries no `Origin` header, like curl.
 /// Only titles are shown; the server already masks sensitive notes and personal accounts.
 final class NotificationPoller {
     static let interval: TimeInterval = 15 * 60
@@ -39,24 +41,17 @@ final class NotificationPoller {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
-    private func digestURL() -> URL? {
-        let port = ProcessManager.validPort(defaults.string(forKey: "backendPort")) ?? "8000"
-        return URL(string: "http://localhost:\(port)/api/notifications?status=active&limit=200")
-    }
-
     func poll() {
-        guard enabled, !running, let url = digestURL() else { return }
+        guard enabled, !running, let request = BublexServer.request("/api/notifications?status=active&limit=200") else { return }
         let hour = Calendar.current.component(.hour, from: Date())
         if NotificationLogic.isQuiet(hour: hour, start: quietStart, end: quietEnd) { return }
         running = true
-        var request = URLRequest(url: url, timeoutInterval: 10)
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
+        BublexServer.session.dataTask(with: request) { [weak self] data, response, _ in
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.running = false
                 guard let data = data, (response as? HTTPURLResponse)?.statusCode == 200,
-                      let digest = try? JSONDecoder().decode(DigestResponse.self, from: data) else { return }  // backend down or digest switched off: stay silent
+                      let digest = try? JSONDecoder().decode(DigestResponse.self, from: data) else { return }  // Bublex down, not signed in or digest switched off: stay silent
                 self.handle(digest.notifications)
             }
         }.resume()

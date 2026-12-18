@@ -144,6 +144,8 @@ change; a running client keeps its old tool list. Your data is kept while a feat
 | **Goals** (`goals`) | On | The Goals page: yearly goals with their achievements, archive, restore and export. See [Goals](../features/goals.md). |
 | **Goals from notes** (`goal_matching`) | On | Checks each saved note and each completed activity against all active goals of its year with the AI, and offers the year check (**Check 2026**): matches wait in *To review*. Sensitive notes are never checked. |
 | **Goals: add clear matches at once** (`goal_auto_add`) | Off | A match the AI calls clear is added as an achievement at once (with Undo) instead of waiting in *To review*. See [Goals](../features/goals.md). |
+| **Goals: check every note when it is saved** (`goal_match_on_save`) | Off | Checks a note right after it is saved and an activity when it is completed. Off by default: the year review and the year check look through everything in one run instead. Needs *Goals from notes*. See [Goals](../features/goals.md). |
+| **Goals: year review** (`goal_review`) | On | The guided year review on the Goals page: one analysis run, proposals that merge entries, questions with three answers each and a suggested status per goal. See [Goals](../features/goals.md#year-review). |
 | **Outgoing webhooks** (`webhooks`) | Off | Calls a URL when a note is created, an activity is completed or an opportunity changes stage. See [Webhooks](../features/webhooks.md). |
 | **Agent chat** (`agent_chat`) | Off | My AI Bubbler on every page. See [My AI Bubbler](../features/agent-chat.md). |
 | **External models for AI features** (`ai_external_features`) | Off | Lets each AI feature run on Claude, an OpenAI-compatible server or Bob Shell instead of the local Ollama. The text of that feature is then sent to the provider. |
@@ -159,6 +161,7 @@ change; a running client keeps its old tool list. Your data is kept while a feat
 | **Built-in playbooks** (`personal_sources_builtin_playbooks`) | On | Five built-in sales methods as playbooks. Needs Personal sources. |
 | **Check people in playbook answers** (`personal_sources_verify_people`) | On | Corrects wrong units or titles of people in playbook answers. Needs Personal sources. |
 | **Play status on the account** (`personal_sources_play_status`) | On | Shows per play whether there is an opportunity, only talk, or nothing yet. Needs Personal sources. |
+| **Knowledge pages for every account** (`personal_sources_knowledge_pages`) | On | Wiki pages of a folder without account pages (products, features, answers) are used for questions on every account, unless they name another customer. See [The wiki folder](../features/wiki-folder.md). Needs Personal sources. |
 | **monday.com boards for accounts** (`personal_sources_monday`) | Off | Reads monday.com boards with your own token (read-only). |
 | **News feeds for accounts** (`personal_sources_news`) | Off | Downloads public RSS/Atom feeds and matches them to accounts on your computer. |
 

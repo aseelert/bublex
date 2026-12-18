@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import { useDialogClose } from '../../hooks/useDialogClose';
 import UnsavedChangesDialog from '../common/UnsavedChangesDialog';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
@@ -101,6 +103,8 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
   
   // AI Rewrite functionality
   const [isRewriting, setIsRewriting] = useState(false);
+  const rewriteRequest = useCancelableRequest(); // the Stop button next to "Rewriting"
+  const titleRequest = useCancelableRequest();
   const [, setRewrittenContent] = useState<string | null>(null);
   const [editableRewrittenContent, setEditableRewrittenContent] = useState<string>('');
   const [showRewritePreview, setShowRewritePreview] = useState(false);
@@ -281,13 +285,15 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
         title || undefined,
         undefined, // no tags
         selectedPersonIds.length > 0 ? selectedPersonIds : undefined,
-        targetLanguage
+        targetLanguage,
+        rewriteRequest.start()
       );
       setRewrittenContent(response.rewritten_content);
       setEditableRewrittenContent(response.rewritten_content);
       setShowRewritePreview(true);
       setRewriteModelUsed(response.model_used || null);
     } catch (error) {
+      if (isAiStopped(error)) return; // stopped: the text stays as it was, no preview, no error
       console.error('Failed to rewrite description:', error);
       setErrorMessage('Failed to rewrite description.');
     } finally {
@@ -332,9 +338,10 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     if (!description.trim() || isGeneratingTitle) return;
     setIsGeneratingTitle(true);
     try {
-      const response = await generateTitle(description, 60, targetLanguage);
+      const response = await generateTitle(description, 60, targetLanguage, titleRequest.start());
       setTitle(response.title);
     } catch (error) {
+      if (isAiStopped(error)) return; // stopped: the title stays as it was
       console.error('Failed to generate title:', error);
       setErrorMessage('Failed to generate title.');
     } finally {
@@ -406,7 +413,9 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
         setEditConflict(conflict);
         return;
       }
-      setErrorMessage('Failed to save action item.');
+      // say why the server refused (for example a linked note of another account), not only that it failed
+      const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      setErrorMessage(typeof detail === 'string' && detail ? `The activity could not be saved: ${detail}` : 'Failed to save action item.');
     } finally {
       setLoading(false);
     }
@@ -510,7 +519,8 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
         s={{
           item, accounts, allowNoAccount, defaultAccount, accountId, setAccountId,
           title, setTitle, description, setDescription, isGeneratingTitle, onGenerateTitle: handleGenerateTitle,
-          isRewriting, onRewrite: handleRewrite, targetLanguage, setTargetLanguage, rewriteModelUsed, showRewritePreview,
+          onStopTitle: () => { titleRequest.stop(); setIsGeneratingTitle(false); },
+          isRewriting, onRewrite: handleRewrite, onStopRewrite: () => { rewriteRequest.stop(); setIsRewriting(false); }, targetLanguage, setTargetLanguage, rewriteModelUsed, showRewritePreview,
           editableRewrittenContent, setEditableRewrittenContent, showRewriteRenderedPreview, setShowRewriteRenderedPreview,
           showRewriteChanges, setShowRewriteChanges, rewriteUndo, onUndoRewrite: handleUndoRewrite, onKeepRewrite: () => setRewriteUndo(null),
           onApplyRewrite: handleApplyRewrite, onCancelRewrite: handleCancelRewrite, productHighlights,

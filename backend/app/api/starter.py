@@ -193,7 +193,18 @@ def load_starter(template_id: str, request: LoadRequest, db: Session = Depends(g
             raise HTTPException(status_code=400, detail="Nothing was changed: the password is wrong, or the file is damaged.")
         raise HTTPException(status_code=400, detail=f"Nothing was changed: {exc}")
     shifted = shift_dates(live_path, (date.today() - built_on(template_id)).days) if built_on(template_id) else 0
+    _mark_starter_notes(engine)
     return {"loaded": template_id, "dates_shifted_days": shifted, "report": report}
+
+
+def _mark_starter_notes(engine) -> None:
+    """The notes of a starter database are example data: they do not use up the free note limit (app/sponsor.py).
+    Only for a template shipped with Bublex; a restored backup keeps the numbers it carries."""
+    from app import sponsor
+
+    with engine.begin() as conn:
+        sponsor.set_allowance(conn, sponsor.STARTER, sponsor.count_notes(conn))
+        sponsor.set_allowance(conn, sponsor.GRANDFATHERED, 0)
 
 
 # ---- First start: restore an existing database (same guards as a starter: empty installation only) ----

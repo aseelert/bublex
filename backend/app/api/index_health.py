@@ -9,10 +9,22 @@ Endpoints:
     GET  /api/index/health            - counts per status, embedding model stored vs configured, worker state
     GET  /api/index/activity          - cheap "what is the AI doing right now": model requests in flight,
                                         index backlog and the full re-embed job. No database access, safe to poll.
-                                        Each entry of ``ollama.active`` names kind, feature, feature_label,
-                                        provider, model, started_at, seconds and a title ("Goals · Claude");
+                                        Each entry of ``ollama.active`` names id, kind, feature, feature_label,
+                                        provider, model, started_at, seconds, a title ("Goals · Claude"),
+                                        ``stoppable`` and ``stop_id`` (the task it is stopped with);
                                         it covers every provider, not only Ollama. ``index.embedding_model``
                                         is the model of the last indexing request (in memory).
+                                        ``tasks`` lists everything that can be stopped right now, each once:
+                                        ``[{id, title, kind}]`` with ids ``call:<n>`` (one model request) and
+                                        ``job:goal_review | job:goal_check | job:reindex | job:index_queue``;
+                                        ``stoppable`` holds their titles.
+    POST /api/index/activity/stop     - stop AI work. Body (optional): ``{"id": "<task id>"}`` stops that task,
+                                        ``{"request_id": "<X-AI-Request-Id of a request>"}`` stops the model
+                                        calls of that request, no body stops everything. Returns
+                                        ``{"stopped": [titles]}``. The model call really ends (the connection is
+                                        closed, a Bob Shell process is killed); the request that waited for it
+                                        answers 499 ``{"error": "ai_stopped", "detail": "Stopped by you. Nothing
+                                        was saved."}`` and nothing of it is saved. See services/ai_tasks.py.
     POST /api/index/reindex?scope=    - re-queue notes: all | failed | missing (pending + failed + untracked)
 
 Counts (notes.embedding_status):
@@ -41,7 +53,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.note import Note as NoteModel
-from app.services import ai_activity, ai_status, reindex_job
+from app.services import ai_activity, ai_status, ai_tasks, reindex_job
 from app.services.embedding_queue import (
     FAILED,
     INDEXED,
@@ -97,6 +109,11 @@ class OllamaRequest(BaseModel):
     model: Optional[str] = None  # model id, e.g. "gemma4:latest" or the embedding model
     started_at: Optional[float] = None  # epoch seconds
     title: Optional[str] = None  # one line for people: "Goals · Claude"
+    id: Optional[int] = None  # id of this request while it runs
+    stoppable: bool = False  # can be stopped on its own (writing, model download); an embedding only with its job
+    stopping: bool = False  # a stop was asked for and the call is ending
+    job: Optional[str] = None  # background job it belongs to: goal_review | goal_check | reindex
+    stop_id: Optional[str] = None  # what POST /index/activity/stop takes to stop it: "call:<id>" or "job:<name>"
 
 
 class OllamaActivity(BaseModel):
@@ -131,8 +148,24 @@ class AiReachability(BaseModel):
     checked_at: Optional[float] = None
 
 
+class AiTask(BaseModel):
+    """One thing that can be stopped right now."""
+
+    id: str  # call:<n> | job:goal_review | job:goal_check | job:reindex | job:index_queue
+    title: str  # "Note summary · Ollama", "Goals: year review", "Search index"
+    kind: str  # call | job
+
+
+class StopRequest(BaseModel):
+    id: Optional[str] = None  # a task id from GET /index/activity; left out: everything
+    request_id: Optional[str] = None  # the X-AI-Request-Id header of the request to stop
+
+
 class AiActivity(BaseModel):
     busy: bool
+    # titles of everything that can be stopped right now (the entries of ``tasks``); see POST /index/activity/stop
+    stoppable: List[str] = []
+    tasks: List[AiTask] = []
     ai: AiReachability
     ollama: OllamaActivity
     index: IndexBacklog
@@ -199,6 +232,21 @@ def get_index_health(db: Session = Depends(get_db)):
     }
 
 
+@router.post("/index/activity/stop")
+def stop_ai_work(body: Optional[StopRequest] = None, db: Session = Depends(get_db)):
+    """Stop AI work (the X on the AI indicator, a Stop button): one task by ``id``, the model calls of one request by
+    ``request_id``, or everything when the body is left out. A model call really ends: the stream to Ollama is closed,
+    the connection to Claude or an OpenAI-compatible server is closed, a Bob Shell process is killed. The request that
+    waited for it answers 499 ``ai_stopped`` and saves nothing. The year review and the year check of the goals keep
+    what they found until then; the re-embed job ends after its current note; notes waiting for the search index stay
+    marked as waiting."""
+    body = body or StopRequest()
+    try:
+        return {"stopped": ai_tasks.stop(db, body.id, body.request_id)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
 @router.get("/index/activity", response_model=AiActivity)
 def get_ai_activity():
     """What the AI side is doing right now: Ollama requests running, notes waiting to be indexed, re-embed job.
@@ -208,11 +256,16 @@ def get_ai_activity():
     while something is running and rarely otherwise.
     """
     ollama = ai_activity.snapshot()
+    for entry in ollama["active"]:
+        entry["stop_id"] = ai_tasks.stop_id(entry)
+    tasks = ai_tasks.tasks(ollama)
     worker = embedding_queue.stats()
     backlog = worker["queued"] + worker["retrying"] + (1 if worker["active_note_id"] is not None else 0)
     job = reindex_job.get_status()
     job_running = job.get("status") == "running"
     return {
+        "stoppable": [task["title"] for task in tasks],
+        "tasks": tasks,
         "busy": ollama["busy"] or backlog > 0 or job_running,
         "ai": ai_status.get_status(),
         "ollama": ollama,

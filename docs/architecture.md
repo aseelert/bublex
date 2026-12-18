@@ -111,6 +111,26 @@ bublex/
 | Web interface | `5173` | `FRONTEND_PORT` |
 | Ollama | `11434` | Ollama's own settings |
 
+### One port instead of two
+
+Normally two programs run: the backend on port `8000` and the web interface on port `5173`. In **single-port mode** the backend serves the built web interface itself, so one program and one port are enough. It is meant for packaged installs, for example a container.
+
+1. Build the web interface once: `cd frontend && npm run build`.
+2. Start Bublex with `BUBLEX_FRONTEND_MODE=backend ./scripts/bublex.sh start`.
+3. Open `http://localhost:8000`. `./scripts/bublex.sh open` and `status` use that address too.
+
+Good to know:
+
+- It is off unless you set the variable. Without it nothing changes.
+- The API keeps its addresses (`/api`, `/mcp`, `/docs`); only the pages come from the same port.
+- The pages are the **built** copy in `frontend/dist`. In a git checkout that copy can be older than the source code, so build it again after an update. Settings → Admin shows the build the pages come from.
+- Bublex still answers only on this computer (`127.0.0.1`). From another computer it always asks for a login; see [Security and login](settings/security.md).
+- The Mac app still starts Bublex the normal way, with two ports. Single-port mode is for the terminal and for packaged installs.
+- The [container](getting-started/install-docker.md) always runs this way.
+- To go back, start without the variable: `./scripts/bublex.sh restart`.
+
+For developers: `BUBLEX_SERVE_FRONTEND=1` switches it on for the backend alone (`uvicorn app.main:app`), and `BUBLEX_FRONTEND_DIST` names another folder with the built pages. The rules are in `backend/app/frontend_static.py`.
+
 The backend also runs a background scheduler: the daily backup, auto-archiving of old completed activities, retries of the search index and, when configured, the sync of [My sources](features/personal-sources.md).
 
 See also [Install on macOS](getting-started/install-macos.md), [Install on Windows](getting-started/install-windows.md) and [Troubleshooting](troubleshooting.md).

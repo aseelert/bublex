@@ -19,7 +19,8 @@
 #   --quiet             print only the link
 #
 # Nothing leaves your Mac: the script only talks to the Bublex backend on this machine.
-# $BUBLEX_TOKEN (optional) is sent as a bearer token; the REST import endpoints do not need one.
+# $BUBLEX_TOKEN (optional) is sent as a bearer token: a script token from Settings -> Security when a login is
+# required. Without it the helper token of this computer (~/.bublex/local-api.token) is used when it exists.
 # Exit codes: 0 created or already there, 1 usage/input error, 2 backend refused or not reachable.
 
 set -euo pipefail
@@ -73,6 +74,8 @@ if [ "$KIND" = "auto" ]; then
   if head -c 4096 "$BODY" | grep -qi "BEGIN:VCALENDAR"; then KIND="ics"; else KIND="email"; fi
 fi
 
+# With a login required (Settings -> Security) and no $BUBLEX_TOKEN, use the helper token of this computer.
+if [ -z "${BUBLEX_TOKEN:-}" ] && [ -r "${HOME}/.bublex/local-api.token" ]; then BUBLEX_TOKEN="$(cat "${HOME}/.bublex/local-api.token")"; fi
 AUTH=()
 [ -n "${BUBLEX_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer $BUBLEX_TOKEN")
 

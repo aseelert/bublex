@@ -3,6 +3,7 @@
  * API keys are write-only: the server only reports has_key.
  */
 import { apiClient } from './client';
+import { fetchApi } from '../../utils/auth/loginRequired';
 
 export type ProviderKind = 'openai' | 'anthropic' | 'bob';
 
@@ -90,7 +91,7 @@ type AgentChatEvent =
   | { type: 'error'; message: string };
 
 export async function agentChat(body: AgentChatBody, signal: AbortSignal, onEvent: (event: AgentChatEvent) => void): Promise<AgentChatResult> {
-  const response = await fetch(apiClient.getUri({ url: '/agent/chat/stream' }), {
+  const response = await fetchApi(apiClient.getUri({ url: '/agent/chat/stream' }), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
   if (!response.ok) {

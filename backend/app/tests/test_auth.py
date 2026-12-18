@@ -1,0 +1,480 @@
+"""Login: when it is required, the password, sessions, script tokens, recovery and the reset paths."""
+import json
+from pathlib import Path
+import os
+import sys
+import tempfile
+
+os.environ.setdefault("DATABASE_URL", f"sqlite:///{os.path.join(tempfile.gettempdir(), 'bublex_auth.db')}")
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import auth_cli, config, features, frontend_static  # noqa: E402
+from app.database import SessionLocal, init_db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.services import auth_service as auth  # noqa: E402
+from app.services import mcp_token  # noqa: E402
+
+init_db()
+
+PASSWORD = "correct horse battery"
+OTHER = "another long password"
+
+
+@pytest.fixture
+def store(tmp_path, monkeypatch):
+    """A private login file and data folder; BUBLEX_LOGIN is 'auto' (the conftest default for all other tests is off)."""
+    monkeypatch.setenv("BUBLEX_AUTH_DB", str(tmp_path / "login" / "auth.db"))
+    monkeypatch.delenv("BUBLEX_LOGIN", raising=False)
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
+    (tmp_path / "data").mkdir()
+    auth.forget_cache()
+    auth.limiter.clear()
+    yield tmp_path
+    auth.forget_cache()
+    auth.limiter.clear()
+
+
+@pytest.fixture
+def remote(store):
+    """A browser on another computer: the test client's address is not loopback."""
+    client = TestClient(app, follow_redirects=False)
+    client.no_mcp_token = True
+    return client
+
+
+@pytest.fixture
+def local(store, monkeypatch):
+    """A browser on this computer."""
+    monkeypatch.setattr(auth, "is_loopback", lambda host: True)   # the test client reports no peer address
+    client = TestClient(app, base_url="http://localhost:8000", follow_redirects=False)
+    client.no_mcp_token = True
+    return client
+
+
+def _setup_code(store) -> str:
+    return (store / "login" / "setup-code.txt").read_text().strip()
+
+
+def _set_up(client, store, password=PASSWORD):
+    assert client.get("/api/auth/status").json()["setup_needed"] is True
+    response = client.post("/api/auth/setup", json={"setup_code": _setup_code(store), "password": password})
+    assert response.status_code == 200, response.text
+    return response
+
+
+# ----------------------------------------------------------------------------- rules without the API
+
+def test_password_hash_and_rules(store):
+    hashed = auth.hash_password(PASSWORD)
+    assert hashed.startswith("scrypt$15$8$3$") and PASSWORD not in hashed
+    assert auth.verify_hash(PASSWORD, hashed) and not auth.verify_hash(PASSWORD + "x", hashed)
+    assert auth.hash_password(PASSWORD) != hashed  # a new salt every time
+    for bad in ("", "garbage", "scrypt$99$8$3$AAAA$AAAA", None):
+        assert not auth.verify_hash(PASSWORD, bad)
+    with pytest.raises(auth.AuthError):
+        auth.validate_password("short")
+    with pytest.raises(auth.AuthError):
+        auth.validate_password("x" * 300)
+
+
+def test_when_a_login_is_required(store, monkeypatch):
+    here = {"host": "localhost:8000"}
+    assert auth.required_for("127.0.0.1", here) == (False, None)
+    assert auth.required_for("::1", {"host": "[::1]:8000"}) == (False, None)
+    assert auth.required_for("::ffff:127.0.0.1", here) == (False, None)
+    assert auth.required_for("192.168.1.20", here) == (True, "remote")
+    assert auth.required_for(None, here) == (True, "remote")
+    assert auth.required_for("127.0.0.1", {"host": "nas.example"}) == (True, "remote")
+    for header in auth.FORWARD_HEADERS:
+        assert auth.required_for("127.0.0.1", {**here, header: "1.2.3.4"}) == (True, "remote"), header
+    auth.set_password(PASSWORD)
+    auth.set_switch(True)
+    assert auth.required_for("127.0.0.1", here) == (True, "switch")
+    monkeypatch.setenv("BUBLEX_LOGIN", "off")
+    assert auth.required_for("192.168.1.20", here) == (False, None)
+    monkeypatch.setenv("BUBLEX_LOGIN", "required")
+    assert auth.required_for("127.0.0.1", here) == (True, "env")
+
+
+def test_switch_needs_a_password(store):
+    with pytest.raises(auth.AuthError):
+        auth.set_switch(True)
+    assert auth.switch_on() is False
+
+
+def test_sessions_expire_and_kinds_are_not_interchangeable(store, monkeypatch):
+    now = [1_000_000.0]
+    monkeypatch.setattr(auth, "_now", lambda: now[0])
+    session = auth.create_session("Browser", "10.0.0.1")
+    script = auth.create_api_token("backup script")
+    assert script.startswith("bbx_")
+    assert auth.request_authenticated(f"{auth.COOKIE_NAME}={session}", None)
+    assert auth.request_authenticated(None, f"Bearer {script}")
+    assert not auth.request_authenticated(None, f"Bearer {session}")           # a session only counts as the cookie
+    assert not auth.request_authenticated(f"{auth.COOKIE_NAME}={script}", None)  # a script token only as the header
+    assert not auth.request_authenticated("other=1", "Basic abc")
+    stored = open(auth.db_path(), "rb").read()
+    assert session.encode() not in stored and script.encode() not in stored    # only hashes are stored
+    now[0] += auth.SESSION_IDLE_SECONDS + 1
+    auth.forget_cache()
+    assert not auth.request_authenticated(f"{auth.COOKIE_NAME}={session}", None)
+    assert auth.request_authenticated(None, f"Bearer {script}")                # script tokens do not expire
+    assert auth.list_sessions("session") == []
+
+
+def test_session_ends_at_the_latest_after_the_maximum(store, monkeypatch):
+    now = [2_000_000.0]
+    monkeypatch.setattr(auth, "_now", lambda: now[0])
+    session = auth.create_session()
+    for _ in range(8):                                   # used every 25 days: never idle, still ends
+        now[0] += 25 * 86400
+        auth.forget_cache()
+        alive = auth.request_authenticated(f"{auth.COOKIE_NAME}={session}", None)
+    assert not alive
+
+
+def test_recovery_codes_work_once(store):
+    auth.set_password(PASSWORD)
+    codes = auth.new_recovery_codes()
+    assert len(codes) == auth.RECOVERY_CODE_COUNT == len(set(codes)) and auth.recovery_codes_left() == 8
+    assert auth.use_recovery_code(codes[0].lower().replace("-", " "))          # typed sloppily
+    assert not auth.use_recovery_code(codes[0])
+    assert not auth.use_recovery_code("AAAAA-AAAAA") and not auth.use_recovery_code("")
+    assert auth.recovery_codes_left() == 7
+    fresh = auth.new_recovery_codes()
+    assert not auth.use_recovery_code(codes[1]) and auth.use_recovery_code(fresh[0])
+
+
+def test_limiter_slows_down_and_recovers(store, monkeypatch):
+    now = [5_000.0]
+    monkeypatch.setattr(auth, "_now", lambda: now[0])
+    limiter = auth.Limiter()
+    for _ in range(4):
+        limiter.failed("1.1.1.1")
+    assert limiter.retry_after("1.1.1.1") == 0
+    limiter.failed("1.1.1.1")
+    assert limiter.retry_after("1.1.1.1") == 30 and limiter.retry_after("2.2.2.2") == 0
+    limiter.failed("1.1.1.1")
+    assert limiter.retry_after("1.1.1.1") == 60
+    now[0] += 61
+    assert limiter.retry_after("1.1.1.1") == 0
+    limiter.succeeded("1.1.1.1")
+    limiter.failed("1.1.1.1")
+    assert limiter.retry_after("1.1.1.1") == 0
+    for index in range(40):                                # many addresses: everyone waits a little
+        limiter.failed(f"9.9.9.{index}")
+    assert limiter.retry_after("3.3.3.3") == 60
+    now[0] += auth.Limiter.WINDOW + 1
+    assert limiter.retry_after("3.3.3.3") == 0
+
+
+def test_local_helper_token(store):
+    assert not auth.check_local_token("bbl_guess")
+    token = auth.ensure_local_token()
+    assert token.startswith("bbl_") and auth.ensure_local_token() == token
+    path = store / "login" / "local-api.token"
+    assert oct(path.stat().st_mode & 0o777) == "0o600"
+    assert auth.request_authenticated(None, f"Bearer {token}") and not auth.check_local_token(token + "x")
+
+
+def test_login_file_is_private_and_not_created_by_reading(store):
+    assert auth.password_set() is False and auth.switch_on() is False and auth.recovery_codes_left() == 0
+    assert not auth.db_path().exists()
+    auth.set_password(PASSWORD)
+    assert oct(auth.db_path().stat().st_mode & 0o777) == "0o600"
+
+
+# ----------------------------------------------------------------------------- from another computer
+
+def test_everything_is_closed_until_setup(remote, store):
+    status = remote.get("/api/auth/status").json()
+    assert status["login_required"] and status["reason"] == "remote" and status["setup_needed"] and not status["authenticated"]
+    assert status["switch_on"] is None and status["recovery_codes_left"] is None      # no details for a stranger
+    for path in ("/api/accounts", "/api/notes", "/docs", "/openapi.json", "/redoc", "/api/sqlite/tables", "/api/debug/logs",
+                 "/api/mcp-settings", "/api/admin/version", "/api/auth/sessions", "/api/auth/tokens", "/"):
+        response = remote.get(path)
+        assert response.status_code == 401, path
+        assert response.json() == {"detail": "Login required.", "code": "login_required"}, path
+    assert remote.post("/api/accounts", json={"name": "Acme Retail"}).status_code == 401
+    assert remote.post("/api/auth/password", json={"password": PASSWORD}).status_code == 401   # not without the setup code
+    assert remote.get("/health").json() == {"status": "healthy"}
+
+
+def test_setup_with_the_code_then_login_logout(remote, store):
+    assert remote.get("/api/auth/status").json()["setup_needed"]
+    assert remote.post("/api/auth/setup", json={"setup_code": "AAAA-AAAA-AAAA", "password": PASSWORD}).status_code == 401
+    assert remote.post("/api/auth/setup", json={"setup_code": _setup_code(store), "password": "short"}).status_code == 400
+    assert not auth.password_set()
+    done = _set_up(remote, store)
+    body = done.json()
+    assert body["authenticated"] and len(body["recovery_codes"]) == 8 and body["recovery_codes_left"] == 8
+    cookie = done.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=lax" in cookie and "path=/" in cookie and "secure" not in cookie
+    assert not (store / "login" / "setup-code.txt").exists()
+    assert remote.get("/api/accounts").status_code == 200
+    assert remote.post("/api/auth/setup", json={"setup_code": "x", "password": PASSWORD}).status_code == 409
+
+    assert remote.post("/api/auth/logout").json() == {"authenticated": False}
+    assert remote.get("/api/accounts").status_code == 401
+    assert remote.post("/api/auth/login", json={"password": "wrong password!!"}).status_code == 401
+    assert remote.post("/api/auth/login", json={"password": PASSWORD}).status_code == 200
+    assert remote.get("/api/accounts").status_code == 200
+    sessions = remote.get("/api/auth/sessions").json()["sessions"]
+    assert len(sessions) == 1 and sessions[0]["current"] is True
+
+
+def test_cookie_is_secure_behind_https(remote, store):
+    _set_up(remote, store)
+    response = remote.post("/api/auth/login", json={"password": PASSWORD}, headers={"X-Forwarded-Proto": "https"})
+    assert "secure" in response.headers["set-cookie"].lower()
+
+
+def test_wrong_passwords_are_slowed_down(remote, store):
+    _set_up(remote, store)
+    remote.post("/api/auth/logout")
+    for _ in range(5):
+        assert remote.post("/api/auth/login", json={"password": "wrong password!!"}).status_code == 401
+    blocked = remote.post("/api/auth/login", json={"password": PASSWORD})
+    assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
+    assert remote.get("/api/auth/status").json()["retry_after"] > 0
+    auth.limiter.clear()
+    assert remote.post("/api/auth/login", json={"password": PASSWORD}).status_code == 200
+
+
+def test_recover_with_a_code(remote, store):
+    codes = _set_up(remote, store).json()["recovery_codes"]
+    other = TestClient(app, follow_redirects=False)
+    assert other.post("/api/auth/login", json={"password": PASSWORD}).status_code == 200
+    stranger = TestClient(app, follow_redirects=False)
+    assert stranger.post("/api/auth/recover", json={"recovery_code": "AAAAA-AAAAA", "password": OTHER}).status_code == 401
+    assert stranger.post("/api/auth/recover", json={"recovery_code": codes[0], "password": "short"}).status_code == 400
+    assert auth.recovery_codes_left() == 8                                     # a bad new password does not burn the code
+    assert stranger.post("/api/auth/recover", json={"recovery_code": codes[0], "password": OTHER}).status_code == 200
+    assert stranger.get("/api/accounts").status_code == 200
+    assert other.get("/api/accounts").status_code == 401                       # every other session ended
+    assert stranger.post("/api/auth/recover", json={"recovery_code": codes[0], "password": PASSWORD}).status_code == 401
+    assert auth.verify_password(OTHER) and not auth.verify_password(PASSWORD)
+
+
+def test_change_password_needs_the_current_one(remote, store):
+    _set_up(remote, store)
+    second = TestClient(app, follow_redirects=False)
+    second.post("/api/auth/login", json={"password": PASSWORD})
+    assert remote.post("/api/auth/password", json={"password": OTHER}).status_code == 401
+    assert remote.post("/api/auth/password", json={"current_password": "nope nope nope", "password": OTHER}).status_code == 401
+    changed = remote.post("/api/auth/password", json={"current_password": PASSWORD, "password": OTHER})
+    assert changed.status_code == 200 and "recovery_codes" not in changed.json()
+    assert remote.get("/api/accounts").status_code == 200                      # this session stays
+    assert second.get("/api/accounts").status_code == 401                      # the others end
+
+
+def test_script_tokens(remote, store):
+    _set_up(remote, store)
+    assert remote.post("/api/auth/tokens", json={"name": "nightly export", "password": "wrong password!!"}).status_code == 401
+    assert remote.post("/api/auth/tokens", json={"name": "  ", "password": PASSWORD}).status_code == 400
+    created = remote.post("/api/auth/tokens", json={"name": "nightly export", "password": PASSWORD})
+    assert created.status_code == 201
+    token = created.json()["token"]
+    listed = remote.get("/api/auth/tokens").json()["tokens"]
+    assert [t["name"] for t in listed] == ["nightly export"] and token not in json.dumps(listed)
+    script = TestClient(app, follow_redirects=False)
+    assert script.get("/api/accounts").status_code == 401
+    assert script.get("/api/accounts", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    assert script.get("/api/accounts", headers={"Authorization": "Bearer bbx_guess"}).status_code == 401
+    assert remote.delete(f"/api/auth/tokens/{listed[0]['id']}").status_code == 200
+    assert script.get("/api/accounts", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    assert remote.delete("/api/auth/tokens/999").status_code == 404
+
+
+def test_setup_page_is_told_where_the_code_is_but_never_the_code(remote, store, monkeypatch):
+    status = remote.get("/api/auth/status").json()
+    code = auth.ensure_setup_code(announce=False)
+    assert status["setup_needed"] and code and code not in json.dumps(status)
+    assert status["setup_code_command"].startswith("cat ") and "setup-code.txt" in status["setup_code_command"]
+    assert status["setup_code_path"].endswith("setup-code.txt") and status["setup_code_in_container"] is False
+    with monkeypatch.context() as patch:
+        patch.setattr(auth, "db_path", lambda: Path.home() / ".bublex" / "auth.db")
+        assert auth.setup_code_command() == "cat ~/.bublex/setup-code.txt"          # no user name for a stranger to read
+        assert auth.setup_code_path() == "~/.bublex/setup-code.txt"
+        patch.setattr(auth, "db_path", lambda: Path.home() / "My Notes" / "auth.db")
+        assert auth.setup_code_command() == "cat ~/'My Notes/setup-code.txt'"
+        patch.setattr(auth, "db_path", lambda: Path("/data/config/auth.db"))
+        assert auth.setup_code_command() == "cat /data/config/setup-code.txt"
+        patch.setenv("BUBLEX_INSTALL", "docker")
+        assert auth.setup_code_command() == "docker compose exec bublex cat /data/config/setup-code.txt"
+        assert auth.setup_code_path() == "/data/config/setup-code.txt"               # the path inside the container
+        patch.setenv("HOME", "/data/config")                                         # as in the image
+        assert auth.setup_code_path() == "/data/config/setup-code.txt"
+    with monkeypatch.context() as patch:
+        patch.setenv("BUBLEX_INSTALL", "docker")
+        assert remote.get("/api/auth/status").json()["setup_code_in_container"] is True
+    _set_up(remote, store)
+    after = remote.get("/api/auth/status").json()
+    assert after["setup_code_command"] is None and after["setup_code_path"] is None and after["setup_code_in_container"] is None
+
+
+def test_a_script_token_can_sign_itself_out(remote, store):
+    """The Mac app gives its token back when it signs out: logout with the token as bearer ends that token only."""
+    _set_up(remote, store)
+    mac = remote.post("/api/auth/tokens", json={"name": "Mac app (Work MacBook)", "password": PASSWORD}).json()["token"]
+    other = remote.post("/api/auth/tokens", json={"name": "nightly export", "password": PASSWORD}).json()["token"]
+    program = TestClient(app, follow_redirects=False)
+    assert program.post("/api/auth/logout", headers={"Authorization": f"Bearer {mac}"}).json() == {"authenticated": False}
+    assert program.get("/api/accounts", headers={"Authorization": f"Bearer {mac}"}).status_code == 401
+    assert program.get("/api/accounts", headers={"Authorization": f"Bearer {other}"}).status_code == 200
+    assert [t["name"] for t in remote.get("/api/auth/tokens").json()["tokens"]] == ["nightly export"]
+    assert remote.get("/api/accounts").status_code == 200            # the browser session is untouched
+    # a token that is not known, and a request without any login, end nothing
+    assert program.post("/api/auth/logout", headers={"Authorization": "Bearer bbx_guess"}).status_code == 200
+    assert program.post("/api/auth/logout").status_code == 200
+    assert remote.get("/api/accounts").status_code == 200
+    assert program.get("/api/accounts", headers={"Authorization": f"Bearer {other}"}).status_code == 200
+
+
+def test_sessions_can_be_ended(remote, store):
+    _set_up(remote, store)
+    second = TestClient(app, follow_redirects=False)
+    second.post("/api/auth/login", json={"password": PASSWORD})
+    rows = remote.get("/api/auth/sessions").json()["sessions"]
+    assert len(rows) == 2
+    target = next(r for r in rows if not r["current"])
+    assert remote.delete(f"/api/auth/sessions/{target['id']}").status_code == 200
+    assert second.get("/api/accounts").status_code == 401
+    third = TestClient(app, follow_redirects=False)
+    third.post("/api/auth/login", json={"password": PASSWORD})
+    assert remote.post("/api/auth/sessions/end-others").json() == {"ended": 1}
+    assert third.get("/api/accounts").status_code == 401 and remote.get("/api/accounts").status_code == 200
+
+
+def test_calendar_feed_takes_its_own_token(remote, store):
+    _set_up(remote, store)
+    info = remote.get("/api/calendar/info").json()
+    assert info["feed_token"] and "token" not in info["feed_url"]
+    calendar_app = TestClient(app, follow_redirects=False)
+    assert calendar_app.get("/api/calendar/feed.ics").status_code == 401
+    assert calendar_app.get("/api/calendar/feed.ics?token=guess").status_code == 401
+    assert calendar_app.get(f"/api/calendar/feed.ics?token={info['feed_token']}").status_code != 401
+    assert calendar_app.get(f"/api/accounts?token={info['feed_token']}").status_code == 401    # only for the feed
+    assert remote.post("/api/auth/feed-token", json={"password": "wrong password!!"}).status_code == 401
+    assert remote.post("/api/auth/feed-token", json={"password": PASSWORD}).status_code == 200
+    assert calendar_app.get(f"/api/calendar/feed.ics?token={info['feed_token']}").status_code == 401
+
+
+def test_mcp_keeps_its_token_and_is_never_open(remote, store):
+    _set_up(remote, store)
+    db = SessionLocal()
+    try:
+        mcp = mcp_token.get_or_create_token(db)
+        rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+        client = TestClient(app, follow_redirects=False)
+        client.no_mcp_token = True
+        assert client.post("/mcp", json=rpc).status_code == 401
+        assert client.post("/mcp", json=rpc, headers={"Authorization": f"Bearer {mcp}"}).status_code == 200
+        features.set_enabled(db, "mcp_token_required", False)
+        try:
+            assert client.post("/mcp", json=rpc).status_code == 401            # flag off, but a login is required
+            script = remote.post("/api/auth/tokens", json={"name": "assistant", "password": PASSWORD}).json()["token"]
+            assert client.post("/mcp", json=rpc, headers={"Authorization": f"Bearer {script}"}).status_code == 200
+        finally:
+            features.set_enabled(db, "mcp_token_required", True)
+    finally:
+        db.close()
+
+
+def test_web_interface_files_stay_reachable(remote, store, tmp_path, monkeypatch):
+    """The login page is part of the web interface, so its files load without a login; the data does not."""
+    folder = tmp_path / "dist"
+    (folder / "assets").mkdir(parents=True)
+    (folder / "index.html").write_text("<!doctype html><div id=root></div>")
+    (folder / "assets" / "app-1.js").write_text("1")
+    monkeypatch.setenv("BUBLEX_SERVE_FRONTEND", "1")
+    monkeypatch.setenv("BUBLEX_FRONTEND_DIST", str(folder))
+    try:
+        assert frontend_static.install(app)
+        assert remote.get("/").status_code == 200 and remote.get("/accounts/3").status_code == 200
+        assert remote.get("/assets/app-1.js").status_code == 200
+        assert remote.get("/api/accounts").status_code == 401 and remote.get("/docs").status_code == 401
+    finally:
+        app.router.routes[:] = [r for r in app.router.routes if not isinstance(r, frontend_static._WebUiRoute)]
+        frontend_static._dist = None
+
+
+# ----------------------------------------------------------------------------- on this computer
+
+def test_local_use_needs_no_login_and_creates_nothing(local, store):
+    status = local.get("/api/auth/status").json()
+    assert status == {**status, "login_required": False, "reason": None, "password_set": False, "setup_needed": False, "switch_on": False, "switch_fixed": False}
+    assert local.get("/api/accounts").status_code == 200
+    assert not auth.db_path().exists() and not (store / "login" / "setup-code.txt").exists()
+
+
+def test_switch_on_locally(local, store):
+    assert local.put("/api/auth/require-login", json={"enabled": True, "password": PASSWORD}).status_code == 401   # no password yet
+    first = local.post("/api/auth/password", json={"password": PASSWORD})
+    assert first.status_code == 200 and len(first.json()["recovery_codes"]) == 8
+    assert local.get("/api/accounts").status_code == 200                       # a password alone changes nothing here
+    assert local.put("/api/auth/require-login", json={"enabled": True, "password": "wrong password!!"}).status_code == 401
+    on = local.put("/api/auth/require-login", json={"enabled": True, "password": PASSWORD})
+    assert on.status_code == 200 and on.json()["login_required"] and on.json()["reason"] == "switch" and on.json()["authenticated"]
+    assert local.get("/api/accounts").status_code == 200                       # the caller stays logged in
+    stranger = TestClient(app, base_url="http://localhost:8000", follow_redirects=False)
+    assert stranger.get("/api/accounts").status_code == 401
+    helper = auth.ensure_local_token()                                         # scripts/bublex.sh on this computer
+    assert stranger.get("/api/accounts", headers={"Authorization": f"Bearer {helper}"}).status_code == 200
+    off = local.put("/api/auth/require-login", json={"enabled": False, "password": PASSWORD})
+    assert off.status_code == 200 and off.json()["login_required"] is False
+    assert stranger.get("/api/accounts").status_code == 200
+
+
+def test_installation_can_fix_the_mode(local, store, monkeypatch):
+    local.post("/api/auth/password", json={"password": PASSWORD})
+    monkeypatch.setenv("BUBLEX_LOGIN", "required")
+    status = local.get("/api/auth/status").json()
+    assert status["login_required"] and status["reason"] == "env" and status["switch_fixed"]
+    assert local.post("/api/auth/login", json={"password": PASSWORD}).status_code == 200
+    assert local.put("/api/auth/require-login", json={"enabled": False, "password": PASSWORD}).status_code == 409
+    monkeypatch.setenv("BUBLEX_LOGIN", "off")
+    assert TestClient(app).get("/api/accounts").status_code == 200
+
+
+# ----------------------------------------------------------------------------- reset paths
+
+def test_reset_command(remote, store, capsys):
+    _set_up(remote, store)
+    token = remote.post("/api/auth/tokens", json={"name": "t", "password": PASSWORD}).json()["token"]
+    assert auth_cli.main(["reset-password", "--yes"]) == 0
+    printed = capsys.readouterr().out
+    code = _setup_code(store)
+    assert code in printed and PASSWORD not in printed
+    assert not auth.password_set() and auth.recovery_codes_left() == 0
+    assert remote.get("/api/accounts").status_code == 401
+    assert remote.get("/api/accounts", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    assert remote.post("/api/auth/login", json={"password": PASSWORD}).status_code == 409
+    assert remote.post("/api/auth/setup", json={"setup_code": code, "password": OTHER}).status_code == 200
+    assert auth_cli.main(["status"]) == 0 and auth_cli.main([]) == 2
+
+
+def test_reset_command_asks_first(store, monkeypatch):
+    auth.set_password(PASSWORD)
+    monkeypatch.setattr("builtins.input", lambda _prompt: "n")
+    assert auth_cli.main(["reset-password"]) == 1 and auth.password_set()
+
+
+def test_reset_file(remote, store):
+    _set_up(remote, store)
+    (store / "data" / auth.RESET_FILE_NAME).write_text("")
+    status = remote.get("/api/auth/status").json()                              # noticed at the next visit of the login page
+    assert status["setup_needed"] and not status["authenticated"]
+    assert not (store / "data" / auth.RESET_FILE_NAME).exists() and not auth.password_set()
+    assert remote.post("/api/auth/setup", json={"setup_code": _setup_code(store), "password": OTHER}).status_code == 200
+
+
+def test_unreadable_login_file_fails_closed(remote, store, monkeypatch):
+    def broken(*_args, **_kwargs):
+        raise OSError("disk gone")
+
+    monkeypatch.setattr(auth, "required_for", broken)
+    assert remote.get("/api/accounts").status_code == 503

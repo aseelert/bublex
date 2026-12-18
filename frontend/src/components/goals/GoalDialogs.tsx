@@ -7,6 +7,9 @@ import AiModelPill from '../common/AiModelPill';
 import { PersonalLock } from '../common/IncludePrivateChip';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import AiBubbles from '../common/AiBubbles';
+import AiStopButton from '../common/AiStopButton';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import { ACHIEVEMENT_LIMIT, achievementLength, germanDay, lengthTone, STATUS_LABEL } from '../../utils/goals/goals';
 
 function Shell({ title, onClose, children, footer, wide = false }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode; wide?: boolean }) {
@@ -303,6 +306,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
   const [description, setDescription] = useState(initial.description ?? '');
   const [day, setDay] = useState(initial.achieved_on ?? source?.date ?? new Date().toISOString().slice(0, 10));
   const [drafting, setDrafting] = useState(false);
+  const draftRequest = useCancelableRequest(); // the Stop button while the AI writes title and summary
   const [fits, setFits] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -316,10 +320,11 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
     if (!source) return;
     setDrafting(true);
     setError(null);
+    const signal = draftRequest.start();
     try {
       const d = achievementId
-        ? await redraftAchievement(achievementId, forGoal)
-        : await draftAchievement(forGoal, source.kind === 'note' ? { note_id: source.id } : { action_item_id: source.id });
+        ? await redraftAchievement(achievementId, forGoal, signal)
+        : await draftAchievement(forGoal, source.kind === 'note' ? { note_id: source.id } : { action_item_id: source.id }, signal);
       setTitle(d.title);
       setDescription(d.description ?? '');
       if (d.achieved_on) setDay(d.achieved_on);
@@ -327,12 +332,14 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
       setReason(d.reason ?? null);
       edited.current = false;
     } catch (err) {
+      if (isAiStopped(err)) return; // stopped: title and summary stay as they were
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
       setError(detail || 'The AI could not write it. Write it yourself, or try again.');
     } finally {
-      setDrafting(false);
+      if (!signal.aborted) setDrafting(false);
     }
   };
+  const stopWriting = () => { draftRequest.stop(); setDrafting(false); };
   useEffect(() => { if (autoDraft) void write(initial.goal_id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pickGoal = (id: number) => {
@@ -413,7 +420,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
       </div>
       {reason && !drafting && <p className="gl-rv-reason" data-testid="review-reason">{reason}</p>}
       {drafting ? (
-        <div className="gl-rv-wait"><AiBubbles variant="field" label="Writing title and summary for this goal" /></div>
+        <div className="gl-rv-wait"><div className="ai-wait-stack"><AiBubbles variant="field" label="Writing title and summary for this goal" /><AiStopButton onStop={stopWriting} title="Stop. Title and summary stay as they are." /></div></div>
       ) : (
         <>
           <label className="gl-field">
@@ -437,6 +444,72 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
           {/model|ollama|provider|AI could not/i.test(error) && <> <a className="gl-link" href="/settings?section=ai">Open Settings → AI</a></>}
         </p>
       )}
+    </Shell>
+  );
+}
+
+
+/** Copy goals of another year into this one: pick which (all by default). Only title, text and group are copied. */
+export function CopyGoalsDialog({ fromYear, toYear, load, onCopy, onClose }: {
+  fromYear: number;
+  toYear: number;
+  load: () => Promise<Goal[]>;
+  onCopy: (ids: number[]) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [goals, setGoals] = useState<Goal[] | null>(null);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    load()
+      .then((list) => { if (alive) { setGoals(list); setPicked(new Set(list.filter((g) => g.status !== 'dropped').map((g) => g.id))); } })
+      .catch(() => { if (alive) { setGoals([]); setError(`The goals of ${fromYear} could not be loaded.`); } });
+    return () => { alive = false; };
+  }, [load, fromYear]);
+  const toggle = (id: number) => setPicked((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const copy = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await onCopy([...picked]);
+    } catch {
+      setError('The goals could not be copied.');
+      setBusy(false);
+    }
+  };
+  return (
+    <Shell title={`Copy goals from ${fromYear}`} onClose={onClose} footer={(
+      <>
+        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-primary" onClick={() => void copy()} disabled={busy || picked.size === 0} data-testid="copy-goals-confirm">
+          {busy ? <AiBubbles variant="dots" label="Copying" /> : `Copy ${picked.size} goal${picked.size === 1 ? '' : 's'} to ${toYear}`}
+        </button>
+      </>
+    )}>
+      <p className="gl-hint">Title, text and group are copied. The copies start in progress and without achievements; a goal that is already in {toYear} is skipped.</p>
+      {goals === null && <AiBubbles variant="field" label={`Gathering the goals of ${fromYear}…`} />}
+      {goals && goals.length === 0 && !error && <p className="gl-none">There are no goals in {fromYear}.</p>}
+      {goals && goals.length > 0 && (
+        <div className="gl-copy-list" role="group" aria-label={`Goals of ${fromYear}`}>
+          {goals.map((g) => (
+            <label key={g.id} className="gl-copy-row" data-testid="copy-goal-row">
+              <input type="checkbox" checked={picked.has(g.id)} onChange={() => toggle(g.id)} />
+              <span>
+                <b>{g.title}</b>
+                {g.goal_text && <small>{g.goal_text}</small>}
+                <em>{[g.group, g.status === 'dropped' ? 'dropped' : null].filter(Boolean).join(' · ')}</em>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+      {error && <p className="gl-err" role="alert">{error}</p>}
     </Shell>
   );
 }

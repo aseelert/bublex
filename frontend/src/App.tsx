@@ -18,6 +18,9 @@
  *   /home             - BubbleHome: the day at a glance (the Home board)
  *   /search           - SearchView: Semantic and fulltext search
  *   /settings         - SettingsPage: AI settings, Ollama configuration
+ *
+ * Login: components/auth/AuthGate.tsx wraps all routes. When this Bublex requires a login it shows the
+ * login screen (or the first setup) instead of the app; without one nothing changes.
  * 
  * Styling:
  *   - Tailwind CSS with custom Apple-inspired theme
@@ -47,10 +50,12 @@ import StarterDataDialog from './components/common/StarterDataDialog';
 import UpdateProgressDialog from './components/common/UpdateProgressDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
+import { NoteLimitDialog } from './components/common/NoteLimitDialog';
 import GlobalHotkeys from './components/common/GlobalHotkeys';
 import NotFoundPage, { LegacyNoteRedirect, NoteLinkRedirect } from './components/common/NotFoundPage';
 import PanelErrorBoundary from './components/common/PanelErrorBoundary';
 import AiBubbles from './components/common/AiBubbles';
+import AuthGate from './components/auth/AuthGate';
 
 // Pages other than the workspace load on first visit (route-level code splitting)
 const BubbleHome = lazy(() => import('./components/layouts/bubble/BubbleHome'));
@@ -199,20 +204,24 @@ function App() {
   return (
     <AppErrorBoundary area="Bublex">
       <LayoutProvider>
-        <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <div className="min-h-screen bg-apple-gray-50">
-            <SkipLink />
-            <AccountMaskGuard />
-            <AppStatus />
-            <StarterDataDialog />
-            <UpdateProgressDialog />
-            <RoutedPages />
-            <AgentChat />
-            <ToastContainer />
-            <GlobalHotkeys />
-            <BubblerNudge />
-          </div>
-        </Router>
+        {/* The login gate: with a login required nothing below renders (and no data is requested) until you are logged in */}
+        <AuthGate>
+          <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <div className="min-h-screen bg-apple-gray-50">
+              <SkipLink />
+              <AccountMaskGuard />
+              <AppStatus />
+              <StarterDataDialog />
+              <UpdateProgressDialog />
+              <RoutedPages />
+              <AgentChat />
+              <NoteLimitDialog />
+              <ToastContainer />
+              <GlobalHotkeys />
+              <BubblerNudge />
+            </div>
+          </Router>
+        </AuthGate>
       </LayoutProvider>
     </AppErrorBoundary>
   );

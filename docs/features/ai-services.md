@@ -54,7 +54,9 @@ By default every feature writes with the local Ollama model from [Settings → A
 
 1. Add the provider under **Settings → AI & prompts → External AI providers** (Claude, an OpenAI-compatible server, or Bob Shell). See [My AI Bubbler](agent-chat.md#choose-the-model).
 2. Switch on **Settings → Admin → Features → External models for AI features** (off by default).
-3. Pick the model per feature, either in **Settings → AI → Models per feature**, or right where you use it: the small model label next to an AI function is a button that opens the model menu.
+3. Pick the model per feature, either in **Settings → AI → Models per feature**, or right where you use it: the lilac model button next to an AI function (a sparkle, the provider and model, a small arrow) opens the model menu.
+
+The AI controls look the same everywhere, in the lilac of *Overachieved* in Goals: the **model button**, the round **Send** button with an arrow, and **Stop** with a square. A dot in the model button means the text is sent to an external provider.
 
 | Feature | What it writes |
 | --- | --- |

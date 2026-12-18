@@ -42,12 +42,16 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.services import ai_status
+from app.services import ai_activity
+from app.services.ai_activity import AiStopped
 from app.services.ai_status import AiUnavailableError
 from app.services.text_generation import TextGenerationError
+from app.sponsor import NoteLimitReached
 import schedule
 
 from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage, webhooks
 from app.config import API_V1_PREFIX, CORS_ORIGINS, BACKUP_TIME, AUTO_ARCHIVE_TIME
+from app import frontend_static
 from app.database import init_db
 from app.logging_config import setup_file_logging
 # Import debug module to initialize log streamer
@@ -173,9 +177,21 @@ def start_backup_scheduler():
 
     schedule.every().day.at(AUTO_ARCHIVE_TIME).do(run_history_prune)
 
+    # Sponsor token: fetch a fresh one when it ends soon (only with a token page configured and the refresh on;
+    # sends the token and nothing else, see app/sponsor.py)
+    def run_sponsor_refresh():
+        from app import sponsor
+        try:
+            sponsor.refresh_if_due()
+        except Exception:  # noqa: BLE001
+            logger.exception("Sponsor token refresh failed")
+
+    schedule.every(6).hours.do(run_sponsor_refresh)
+
     # Catch up on startup (the app may not have been running at the scheduled time)
     run_auto_archive()
     run_history_prune()
+    threading.Thread(target=run_sponsor_refresh, daemon=True).start()  # an outside call: never hold up the start
 
     # Run initial log cleanup on startup
     logger.info("Running initial log cleanup on startup...")
@@ -200,6 +216,14 @@ async def lifespan(app: FastAPI):
     # Re-queue notes whose vector indexing was interrupted or failed (runs in the background)
     from app.services.embedding_queue import embedding_queue
     embedding_queue.startup_sweep()
+    # Login: the reset file, the helper token for scripts on this computer, the setup code in the log
+    from app.services import auth_service
+    auth_service.startup()
+    # Container: backups must go to the mounted backup folder (a database from another computer may name a folder of that computer)
+    from app import container
+    container.pin_backup_dir()
+    container.pin_ollama_url()
+
     # Start backup scheduler
     start_backup_scheduler()
     yield
@@ -214,6 +238,8 @@ The REST API of your local Bublex. Everything the app does goes through it, so a
 * All data routes are under `/api`. Requests from `curl` or a script need no token; a browser page from
   another origin is refused (see the request guard).
 * The MCP endpoint `/mcp` is a separate interface for AI assistants and needs its bearer token.
+* When a login is required (Settings → Security, or a request from another computer) a script sends a token
+  from Settings → Security as `Authorization: Bearer <token>`.
 """
 
 OPENAPI_TAGS = [
@@ -281,6 +307,21 @@ def _tidy_openapi():
 
 app.openapi = _tidy_openapi
 
+
+@app.exception_handler(AiStopped)
+async def ai_stopped_handler(request, exc: AiStopped):
+    """The user stopped the AI call this request was waiting for: 499 with a stable code, nothing was saved."""
+    from app.middleware.ai_scope import stopped_body
+
+    return JSONResponse(status_code=ai_activity.STOPPED_STATUS, content=stopped_body())
+
+
+@app.exception_handler(NoteLimitReached)
+async def note_limit_handler(request: Request, exc: NoteLimitReached):
+    """A new note would exceed the free note limit (app/sponsor.py): 402 with a stable code, nothing was written."""
+    return JSONResponse(status_code=402, content={"error": exc.code, "detail": str(exc), "count": exc.count, "limit": exc.limit})
+
+
 @app.exception_handler(TextGenerationError)
 async def text_generation_error_handler(request, exc: TextGenerationError):
     """A provider chosen for an AI feature failed: a readable 502, never a silent fallback to another provider."""
@@ -312,13 +353,23 @@ async def database_busy_handler(request: Request, exc: OperationalError):
     )
 
 
+# AI scope: added first, so it is the innermost middleware, directly around the routes (see middleware/ai_scope.py)
+from app.middleware.ai_scope import AiScopeMiddleware
+app.add_middleware(AiScopeMiddleware)
+
+
 @app.middleware("http")
 async def pause_during_restore(request: Request, call_next):
     """While the database file is being swapped (a few seconds) other requests wait with 503 instead of
     writing into the file that is about to be replaced. See services/restore_service.py."""
     from app.services import restore_service
 
-    if restore_service.is_restoring() and request.url.path not in ("/health", f"{API_V1_PREFIX}/backup-settings/restore/status"):
+    # Files of the web UI (single-port mode) never touch the database: a reload during a restore still gets the page.
+    if (
+        restore_service.is_restoring()
+        and request.url.path not in ("/health", f"{API_V1_PREFIX}/backup-settings/restore/status")
+        and not frontend_static.serves(request.url.path)
+    ):
         return JSONResponse(
             status_code=503,
             headers={"Retry-After": "5"},
@@ -395,6 +446,8 @@ app.include_router(mcp.router, tags=["mcp"])
 app.include_router(mcp.status_router, prefix=API_V1_PREFIX, tags=["mcp"])
 app.include_router(mcp_settings.router, prefix=API_V1_PREFIX, tags=["mcp-settings"])
 app.include_router(admin.router, prefix=API_V1_PREFIX, tags=["admin"])
+from app.api import auth as auth_api  # noqa: E402
+app.include_router(auth_api.router, prefix=API_V1_PREFIX, tags=["auth"])
 app.include_router(prompts.router, prefix=API_V1_PREFIX, tags=["prompts"])
 app.include_router(index_health.router, prefix=API_V1_PREFIX, tags=["index-health"])
 app.include_router(duplicates.router, prefix=API_V1_PREFIX, tags=["duplicates"])
@@ -415,13 +468,18 @@ app.include_router(product_heatmap.router, prefix=API_V1_PREFIX, tags=["statisti
 from app.api import statistics_insights  # noqa: E402
 app.include_router(statistics_insights.router, prefix=API_V1_PREFIX, tags=["statistics"])
 from app.api import goals as goals_api  # noqa: E402
+from app.api import sponsor as sponsor_api  # noqa: E402
 
 app.include_router(goals_api.router, prefix=API_V1_PREFIX, tags=["goals"])
+app.include_router(sponsor_api.router, prefix=API_V1_PREFIX, tags=["sponsor"])
 
 
 @app.get("/")
 async def root():
-    """Root endpoint."""
+    """Root endpoint: the web UI in single-port mode (see app/frontend_static.py), else a short API message."""
+    page = frontend_static.index_response()
+    if page is not None:
+        return page
     return {"message": "Bublex API", "version": "1.1.0"}
 
 
@@ -429,3 +487,8 @@ async def root():
 async def health_check():
     """Health check endpoint."""
     return {"status": "healthy"}
+
+
+# Single-port mode (BUBLEX_SERVE_FRONTEND=1): the built web UI is served by this process. Registered last,
+# after every API route; off by default.
+frontend_static.install(app)

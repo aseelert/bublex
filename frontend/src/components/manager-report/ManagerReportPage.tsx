@@ -27,6 +27,9 @@ export default function ManagerReportPage() {
     generateReport,
     sendMessage,
     resetReport,
+    chatting,
+    stopChat,
+    stoppedQuestion,
   } = useManagerReport();
 
   // Pipeline review saved from /opportunities (localStorage): offered as a chip, no backend involved.
@@ -217,6 +220,8 @@ export default function ManagerReportPage() {
               filters={filters}
               reportData={reportData}
               onSendMessage={sendMessage}
+              onStop={chatting ? stopChat : undefined}
+              restoreInput={stoppedQuestion}
               docIndex={docIndex}
             />
           </div>

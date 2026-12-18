@@ -2,8 +2,9 @@
 Goal matching: does a saved note count for one of this year's goals?
 =====================================================================
 
-Runs after a note is created or edited (never inside the request): ``schedule(note_id)`` puts the note on a small
-in-process queue, a worker thread checks it in its own database session.
+With the flag ``goal_match_on_save`` on (default off) it runs after a note is created or edited, never inside the
+request: ``schedule(note_id)`` puts the note on a small in-process queue, a worker thread checks it in its own
+database session. With the flag off, notes are checked by the year check and the year review (``goal_review``) only.
 
 How a note or completed activity is checked (:func:`check_item`):
 
@@ -36,6 +37,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 from sqlalchemy.orm import Session
 
 from app.models.goal import Goal, GoalAchievement
+from app.services import ai_activity
 from app.models.note import Note
 
 logger = logging.getLogger(__name__)
@@ -247,7 +249,10 @@ class _Item:
         # the AI needs the account, the people and the date to write a correct summary (not only the text)
         account = getattr(getattr(row, "account", None), "name", None)
         head = [f"Title: {self.title}", f"Date: {self.day.strftime('%d.%m.%Y')}"]
-        if account:
+        if account and getattr(row.account, "is_personal", False):
+            # a personal account is not a customer, and its name stays out of the prompt
+            head.append("Account: private (the person's own time, not a customer)")
+        elif account:
             head.append(f"Account (customer): {account}")
         # the people linked to a note are not necessarily the ones who took part: they are left out on purpose,
         # so the AI only names people the text itself names
@@ -312,6 +317,8 @@ def check_item(db: Session, kind: str, item_id: int, *, classifier: Optional[Cla
     try:
         # all goals go into the prompt (known ones too) so the AI can tell similar goals apart
         matches = (classifier or default_classifier)(item.text, [{"title": g.title, "text": g.goal_text or "", "examples": _examples(db, g.id)} for g in goals])
+    except ai_activity.AiStopped:
+        raise  # stopped by the user: no fallback, nothing is added for this item
     except Exception as exc:  # AI not reachable: a high word overlap becomes a suggestion, nothing is added
         logger.info("Goal matching without the AI: %s", exc)
         for goal in goals:
@@ -432,6 +439,21 @@ def scan_items(db: Session, year: int) -> List[Tuple[str, int]]:
     return notes + acts
 
 
+JOB = "goal_check"  # the name of the year check in ai_activity (its model call is stopped with it)
+
+
+def stop_scan() -> bool:
+    """Stop the year check (True when one was running): the model call that is on its way is ended and no further
+    note is checked. Notes waiting to be checked after a save are dropped from the queue too."""
+    with _lock:
+        _due.clear()
+        if not _scan["running"]:
+            return False
+        _scan["stop"] = True
+    ai_activity.cancel(job=JOB)
+    return True
+
+
 def scan_status() -> Dict[str, Any]:
     with _lock:
         return dict(_scan)
@@ -442,7 +464,7 @@ def start_scan(year: int, *, classifier: Optional[Classifier] = None, background
     with _lock:
         if _scan["running"]:
             return dict(_scan)
-        _scan.update(running=True, year=year, done=0, total=0, added=0, confirmed=0, suggested=0, error=None, finished_at=None)
+        _scan.update(running=True, year=year, done=0, total=0, added=0, confirmed=0, suggested=0, error=None, finished_at=None, stop=False, stopped=False)
 
     def work() -> None:
         from app.database import SessionLocal
@@ -453,8 +475,16 @@ def start_scan(year: int, *, classifier: Optional[Classifier] = None, background
             with _lock:
                 _scan["total"] = len(items)
             for kind, item_id in items:
+                if _scan.get("stop"):  # the user stopped the check: what was found until here is kept
+                    break
                 try:
-                    out = check_item(db, kind, item_id, classifier=classifier)
+                    with ai_activity.scope(job=JOB):
+                        out = check_item(db, kind, item_id, classifier=classifier)
+                except ai_activity.AiStopped:  # the model call was ended by the stop: nothing is added for this item
+                    db.rollback()
+                    with _lock:
+                        _scan["stop"] = True
+                    break
                 except Exception:  # one item must not stop the check
                     logger.exception("Goal check failed for %s %s", kind, item_id)
                     db.rollback()
@@ -472,6 +502,7 @@ def start_scan(year: int, *, classifier: Optional[Classifier] = None, background
             db.close()
             with _lock:
                 _scan["running"] = False
+                _scan["stopped"] = bool(_scan.pop("stop", False))
                 _scan["finished_at"] = __import__("datetime").datetime.utcnow().isoformat()
 
     if background:
@@ -530,9 +561,13 @@ def _run() -> None:
 
 
 def schedule_if_goals(db: Session, note_id: int, kind: str = "note") -> bool:
-    """Called after a note is saved or an activity is completed: queue it only when an active goal exists and the flags are on."""
+    """Called after a note is saved or an activity is completed: queue it only when an active goal exists and the flags
+    ``goals``, ``goal_matching`` and ``goal_match_on_save`` are on."""
     try:
-        if has_active_goals(db) and _enabled(db):
+        from app.features import is_enabled
+
+        # off by default (flag goal_match_on_save): the year review looks through everything in one run instead
+        if is_enabled(db, "goal_match_on_save") and has_active_goals(db) and _enabled(db):
             schedule(note_id, kind=kind)
             return True
     except Exception:  # a goals problem must never break saving

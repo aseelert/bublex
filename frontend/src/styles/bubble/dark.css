@@ -63,6 +63,8 @@
 :root[data-mode="dark"][data-layout="bubble"] textarea::placeholder { color: #8F8EAA; opacity: 1; }
 :root[data-mode="dark"][data-layout="bubble"] :is(input,textarea,select):focus-visible,
 :root[data-mode="dark"][data-layout="bubble"] :is(button,a,[role="button"],[tabindex]):focus-visible { outline: 2px solid var(--bx-acc); outline-offset: 2px; }
+/* a chat field shows its focus on the round field itself, not as a second frame around the text inside */
+:root[data-mode="dark"][data-layout="bubble"] :is(.bx-composer,.bx-askbar,.bx-askbox-lg) :is(input,textarea):focus-visible { outline: none; }
 :root[data-mode="dark"][data-layout="bubble"] option { background: var(--bx-card); color: var(--bx-ink); }
 :root[data-mode="dark"][data-layout="bubble"] ::selection { background: rgba(156,150,255,.4); color: #fff; }
 :root[data-mode="dark"][data-layout="bubble"] * { scrollbar-color: #4A4963 transparent; }
@@ -94,11 +96,8 @@
 :root[data-mode="dark"][data-layout="bubble"] .bx-acard :is(button,a).bg-primary.rounded-lg,
 :root[data-mode="dark"][data-layout="bubble"] .bx-acchat .bx-ac-toggle.is-on .bx-ac-dot,
 :root[data-mode="dark"][data-layout="bubble"] .bx-acctseg button.is-on,
-:root[data-mode="dark"][data-layout="bubble"] .bx-askbar-send,
-:root[data-mode="dark"][data-layout="bubble"] .bx-askbox button,
 :root[data-mode="dark"][data-layout="bubble"] .bx-btn.pri,
 :root[data-mode="dark"][data-layout="bubble"] .bx-bubbler .bx-me,
-:root[data-mode="dark"][data-layout="bubble"] .bx-composer button[type="submit"],
 :root[data-mode="dark"][data-layout="bubble"] .bx-danger--archive button:hover,
 :root[data-mode="dark"][data-layout="bubble"] .bx-daterange .rdp-day_range_end,
 :root[data-mode="dark"][data-layout="bubble"] .bx-daterange .rdp-day_range_start,

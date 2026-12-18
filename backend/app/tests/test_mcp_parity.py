@@ -38,7 +38,7 @@ COVERED = {
     "goals": ("goal", CRUD),
 }
 # Covered by a differently named read tool.
-SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history", "merge": "merge_records", "data-export": "export_data", "import": "import_csv"}
+SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history", "merge": "merge_records", "data-export": "export_data", "import": "import_csv", "sponsor": "get_sponsorship"}
 
 # Deliberately not exposed through MCP. Add a reason; do not add a tag just to silence the test.
 NOT_EXPOSED = {
@@ -59,6 +59,7 @@ NOT_EXPOSED = {
     "mcp": "MCP status endpoint",
     "mcp-settings": "the MCP bearer token and its regeneration: an assistant must never read or rotate the key it authenticates with (BL-001)",
     "admin": "feature flags and migrations are admin only",
+    "auth": "login, password, sessions, script tokens and recovery codes: an assistant must never read or change who can log in",
     "purge-content": "POST /accounts/{id}/purge-content permanently deletes the content of an archived account; destructive, UI only with the typed account name (bublex_archive, bublex_restore and bublex_get_account_impact are exposed)",
 }
 

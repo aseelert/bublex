@@ -119,6 +119,7 @@ nav:
       - Install on macOS: getting-started/install-macos.md
       - Install on Windows: getting-started/install-windows.md
       - Install with Homebrew: getting-started/install-homebrew.md
+      - Run in a container (Docker): getting-started/install-docker.md
       - Quick start: getting-started/quickstart.md
       - Example data: getting-started/starter-databases.md
       - Update Bublex: getting-started/update.md
@@ -163,6 +164,7 @@ nav:
       - E-mail capture: features/email-capture.md
       - Voice notes and Teams transcripts: features/voice-notes.md
       - My sources (wiki, documents, news): features/personal-sources.md
+      - The wiki folder (Obsidian, MkDocs, markdown): features/wiki-folder.md
   - Settings & administration:
       - Overview: settings/index.md
       - Accounts and clusters: settings/accounts-clusters.md
@@ -175,8 +177,10 @@ nav:
       - AI and models: settings/ai-ollama.md
       - Prompts: settings/prompts.md
       - Backup and attachment storage: settings/backup.md
+      - Security and login: settings/security.md
       - Databases and maintenance: settings/debug-databases.md
       - Admin and feature flags: settings/admin.md
+      - Sponsorship: settings/sponsorship.md
   - Reference:
       - How Bublex works: architecture.md
       - Troubleshooting: troubleshooting.md

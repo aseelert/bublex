@@ -17,7 +17,6 @@ Providers (see ``agent_providers``): local Ollama (``/api/chat``), OpenAI-compat
 """
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import os
@@ -33,7 +32,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app import branding
-from app.services import agent_providers, ai_activity, bob_shell, entity_history
+from app.services import agent_providers, ai_activity, ai_http, bob_shell, entity_history
 from app.services.agent_context import compact_transcript, format_result
 
 logger = logging.getLogger(__name__)
@@ -48,8 +47,8 @@ _CLAUDE_ADAPTIVE_4 = re.compile(r"^claude-(?:opus-4-[6-8]|sonnet-4-6)(?:-|$)", r
 
 # Two tool scopes:
 #   local    the built-in Ollama. Small local models cope badly with 100+ tools, so the default is a day-to-day set
-#            of exactly MAX_TOOLS (find and read, notes and activities, people / customers / relations / opportunities,
-#            no deletes) and the user can pick at most MAX_TOOLS.
+#            of at most MAX_TOOLS (find and read, notes and activities, people / customers / relations / opportunities,
+#            no deletes; 25 tools, plus the two wiki tools while Personal sources is on) and the user can pick at most MAX_TOOLS.
 #   external Claude, ChatGPT and Bob: every tool by default and no limit (they cope with it). Anything that is not a
 #            plain read, deletes included, still waits for the user's Confirm.
 DEFAULT_READ_TOOLS = [
@@ -57,6 +56,8 @@ DEFAULT_READ_TOOLS = [
     "bublex_list_accounts", "bublex_list_people", "bublex_list_notes", "bublex_get_note", "bublex_search_notes",
     "bublex_list_action_items", "bublex_list_opportunities", "bublex_get_notifications",
     "bublex_check_duplicates", "bublex_suggest_note_metadata", "bublex_get_note_lineage",
+    # the user's wiki (My sources): only offered while Personal sources is switched on
+    "bublex_search_wiki", "bublex_get_wiki_page",
 ]
 DEFAULT_WRITE_TOOLS = [
     "bublex_create_note", "bublex_update_note", "bublex_create_action_item", "bublex_update_action_item",
@@ -64,7 +65,7 @@ DEFAULT_WRITE_TOOLS = [
     "bublex_create_opportunity", "bublex_update_opportunity",
 ]
 DEFAULT_TOOLS = DEFAULT_READ_TOOLS + DEFAULT_WRITE_TOOLS
-MAX_TOOLS = 25  # local scope only: more definitions than this and small local models start picking wrong tools
+MAX_TOOLS = 27  # local scope only: more definitions than this and small local models start picking wrong tools
 # Never offered: they carry whole files as base64 or move whole accounts around.
 EXCLUDED_TOOLS = {"bublex_export_account", "bublex_import_account", "bublex_preview_account_import", "bublex_run_email_watcher"}
 
@@ -319,6 +320,9 @@ def run_tool(db: Session, name: str, arguments: Dict[str, Any], internal: bool =
     try:
         with entity_history.event_source("assistant"):
             result = handler(db, arguments)
+    except ai_activity.AiStopped:
+        db.rollback()  # the user stopped a model call inside the tool: nothing of it is kept, the run ends
+        raise
     except (TypeError, ValueError, KeyError) as exc:
         db.rollback()
         return f"Invalid arguments: {exc}", False
@@ -413,22 +417,9 @@ def apply_customers(call: Dict[str, Any], chosen: List[Dict[str, Any]], execute:
 # --------------------------------------------------------------------------- providers
 
 
-async def _cancellable_post(stop: Event, url: str, **kwargs: Any) -> httpx.Response:
-    async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
-        task = asyncio.create_task(client.post(url, **kwargs))
-        try:
-            while not stop.is_set():
-                done, _ = await asyncio.wait({task}, timeout=0.1)
-                if done:
-                    return task.result()
-            raise AgentStopped
-        finally:
-            if not task.done():
-                task.cancel()
-                await asyncio.gather(task, return_exceptions=True)
-
-
 def _post(url: str, *, optional_params: Tuple[str, ...] = (), **kwargs: Any) -> Dict[str, Any]:
+    """One provider request. Inside a run that can be stopped (the Bubbler stream, or any request tracked in
+    ``ai_activity``) a stop closes the connection, so the provider stops writing, and raises AgentStopped."""
     try:
         stop = _STOP.get()
         if stop is None:
@@ -436,7 +427,10 @@ def _post(url: str, *, optional_params: Tuple[str, ...] = (), **kwargs: Any) -> 
                 response = client.post(url, **kwargs)
         else:
             _check_stopped()
-            response = asyncio.run(_cancellable_post(stop, url, **kwargs))
+            try:
+                response = ai_http.post(url, stop=stop, timeout=HTTP_TIMEOUT, **kwargs)
+            except ai_activity.AiStopped:
+                raise AgentStopped from None
     except httpx.HTTPError as exc:
         raise AgentError(f"Could not reach {url}: {exc}") from exc
     if response.status_code >= 400:
@@ -585,8 +579,12 @@ def _bob_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, 
         bob_workspace()
         prompt = bob_shell.build_prompt(system, transcript, write_specs, bool(write_specs))
         on_step = _BOB_UPDATE.get()
-        live = {"on_step": lambda i, step: on_step(i, {**step, "tool": _bob_step_name(step["tool"])}),
-                "stop": _STOP.get()} if on_step else {}
+        stop = _STOP.get()
+        live: Dict[str, Any] = {}
+        if on_step:
+            live["on_step"] = lambda i, step: on_step(i, {**step, "tool": _bob_step_name(step["tool"])})
+        if stop is not None:
+            live["stop"] = stop  # a stop kills the Bob process (and its children)
         parsed = bob_shell.run_turn(provider["api_key"], prompt, write_kind=is_write, **live)
     except bob_shell.BobError as exc:
         raise AgentError(str(exc)) from exc
@@ -624,12 +622,27 @@ def resolve_provider(provider_id: Optional[str], model: Optional[str], db: Sessi
     return {**provider, "model": model or provider["model"], "external": True}
 
 
-def system_prompt() -> str:
+def system_prompt(scope: str = "local") -> str:
     """The user's prompt (or the default) plus the writing rules, which are always added so notes stay structured."""
     from app.services import content_guidelines
 
     base = (agent_providers.get_system_prompt() or DEFAULT_SYSTEM_PROMPT).replace("{today}", date.today().isoformat())
-    return base + "\n\n" + content_guidelines.ASSISTANT_RULES + account_scope_prompt()
+    return base + "\n\n" + content_guidelines.ASSISTANT_RULES + wiki_prompt(scope) + account_scope_prompt()
+
+
+WIKI_PROMPT = ("\n\nWIKI: the user keeps a wiki with general knowledge (products, features, standard answers, methods). "
+               "For a question about what something is, how it works or how to answer a customer, call bublex_search_wiki "
+               "and read the best page with bublex_get_wiki_page before you answer; name the page you used and link it "
+               "with its url, like [Page title](/wiki/...). The wiki is background knowledge: what happened with a "
+               "customer is in the notes and activities, not in the wiki.")
+
+
+def wiki_prompt(scope: str = "local") -> str:
+    """How to use the wiki, added while the wiki search is one of the agent's tools (empty otherwise)."""
+    try:
+        return WIKI_PROMPT if "bublex_search_wiki" in active_tool_names(scope) else ""
+    except Exception:  # noqa: BLE001 - the prompt must never fail because of the tool list
+        return ""
 
 
 def account_scope_prompt() -> str:
@@ -653,8 +666,13 @@ def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]],
     scope = scope_for(provider)
     specs = tool_specs(scope)
     turn = _TURNS[provider["kind"]]
-    system = system_prompt()
+    system = system_prompt(scope)
     cost = 0.0
+    streaming = stop is not None
+    if stop is None:
+        # the plain API (POST /agent/chat): stopped through the request (dock X, ai_activity.cancel) all the same
+        outer = ai_activity.current_scope()
+        stop = outer.event if outer is not None else Event()
     # the dock's "AI busy" indicator: "Bubbler · Claude"
     activity_feature = "account_bubbler" if ACCOUNT_SCOPE.get() is not None else "bubbler"
     activity_provider = (provider.get("name") or provider.get("id")) if provider.get("external") else "Ollama"
@@ -759,12 +777,15 @@ def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]],
 
     token = _STOP.set(stop)
     try:
-        return advance()
-    except (AgentStopped, AgentError) as exc:
-        if isinstance(exc, AgentError) and stop is None:
+        outer = ai_activity.current_scope()
+        # every model request of this run (also one made by a tool) shares the run's stop flag
+        with ai_activity.scope(outer.id if outer is not None else None, event=stop):
+            return advance()
+    except (AgentStopped, AgentError, ai_activity.AiStopped) as exc:
+        if isinstance(exc, AgentError) and not streaming:
             raise  # preserve the non-streaming API's HTTP error response
         # Close off unstarted calls so future messages have a valid tool transcript and cannot replay writes.
-        stopped = isinstance(exc, AgentStopped)
+        stopped = not isinstance(exc, AgentError)
         for call in _unanswered_calls(transcript):
             transcript.append({"role": "tool", "tool_call_id": call["id"], "name": call["name"],
                                "content": "This tool did not run. The request ended."})

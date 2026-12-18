@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Database, ChevronRight, ChevronLeft, Search } from 'lucide-react';
 import { SectionHeader } from '../settings/sections/SectionHeader';
+import { fetchApi } from '../../utils/auth/loginRequired';
 
 interface Field {
   name: string;
@@ -49,7 +50,7 @@ export function MilvusBrowser() {
   const loadCollections = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/database/milvus/collections');
+      const response = await fetchApi('/api/database/milvus/collections');
       const data = await response.json();
       setCollections(data.collections);
       setError(null);
@@ -75,7 +76,7 @@ export function MilvusBrowser() {
         params.append('note_id', noteIdFilter);
       }
       
-      const response = await fetch(`/api/database/milvus/collection/${selectedCollection}?${params}`);
+      const response = await fetchApi(`/api/database/milvus/collection/${selectedCollection}?${params}`);
       const data = await response.json();
       setCollectionData(data);
       setError(null);

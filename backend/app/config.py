@@ -25,7 +25,14 @@ Environment Variables (all optional with defaults):
       hit must reach this similarity (default 0.55) and exceed the median candidate by this much (default 0.05)
     - SEARCH_RRF_K: reciprocal-rank-fusion constant for hybrid search (default: 60)
     - BUBLEX_ALLOWED_HOSTS: extra Host names (comma separated) the API accepts besides localhost,
-      127.0.0.1 and [::1]; see app/middleware/request_guard.py (BL-001)
+      127.0.0.1 and [::1]; see app/middleware/request_guard.py (BL-001). "*" = every name, honoured only
+      with BUBLEX_LOGIN=required (the container image sets both)
+    - BUBLEX_INSTALL: homebrew | docker, set by the package; see app/services/install_method.py and app/container.py
+    - BUBLEX_STATE_DIR: one folder instead of ~/.bublex and ~/.config/bublex (login file, backup key, tokens)
+    - BUBLEX_UPGRADE_COMMAND: container only, the update command shown in Settings
+    - BUBLEX_SKIP_STORAGE_CHECK: container only, 1 = start without the check of the data folder
+    - BUBLEX_TLS / BUBLEX_TLS_NAMES / BUBLEX_TLS_CERT / BUBLEX_TLS_KEY: HTTPS in the container, see app/tls.py
+    - BUBLEX_TRUSTED_PROXIES: addresses or ranges of proxies whose X-Forwarded-For is believed (services/auth_service.py)
     - BUBLEX_LOG_DIR: folder for app.log / uvicorn.log (default: <project>/logs; the Homebrew install
       points it into the data folder, outside the Homebrew prefix)
     - FRONTEND_PORT / BACKEND_PORT: extra local ports whose origins are accepted (scripts/bublex.sh exports them)

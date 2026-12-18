@@ -26,6 +26,21 @@ describe('calendar urls', () => {
     );
   });
 
+  it('adds the feed token when a login protects Bublex', () => {
+    expect(feedQuery({ token: 'abc-DEF_123' })).toBe('?token=abc-DEF_123');
+    expect(feedQuery({ accountId: 4, overdueOnly: true, token: 'tok' })).toBe('?account_id=4&overdue=true&token=tok');
+    expect(feedUrl('http://localhost:8000/api/calendar/feed.ics', { token: 'tok' })).toBe('http://localhost:8000/api/calendar/feed.ics?token=tok');
+    expect(toWebcal(feedUrl('https://nas.example.net/api/calendar/feed.ics', { personIds: [2, 3], token: 'tok' }))).toBe(
+      'webcal://nas.example.net/api/calendar/feed.ics?person_ids=2,3&token=tok',
+    );
+  });
+
+  it('leaves the token out when there is none', () => {
+    expect(feedQuery({ token: null })).toBe('');
+    expect(feedQuery({ token: '  ' })).toBe('');
+    expect(feedUrl('http://localhost:8000/api/calendar/feed.ics', { token: undefined })).toBe('http://localhost:8000/api/calendar/feed.ics');
+  });
+
   it('makes a webcal link', () => {
     expect(toWebcal('http://localhost:8000/api/calendar/feed.ics?overdue=true')).toBe('webcal://localhost:8000/api/calendar/feed.ics?overdue=true');
     expect(toWebcal('https://example.com/feed.ics')).toBe('webcal://example.com/feed.ics');

@@ -21,6 +21,10 @@ Rules
 * Embeddings and the query classifier stay on the local Ollama.
 * Every call is tracked in ``ai_activity`` with its feature, provider and model, so the "AI busy" indicator in the
   dock says what runs where (for example "Goals · Claude"), for providers too.
+* Every call can be stopped by the user (``ai_activity.cancel``, the X on the indicator, a Stop button, or the
+  browser dropping the request). The model call really ends: the stream to Ollama is closed, the connection to
+  Claude or an OpenAI-compatible server is closed, the Bob Shell process is killed. The caller gets
+  ``ai_activity.AiStopped`` (the API answers 499 with ``error: ai_stopped``) and never a partial text.
 """
 from __future__ import annotations
 
@@ -53,6 +57,7 @@ FEATURES: Dict[str, Dict[str, str]] = {
     "meeting_summary": {"label": "Meeting minutes", "description": "Minutes (summary, decisions, next steps) written from a recorded and transcribed meeting."},
     "prompt_critique": {"label": "Prompt critique", "description": "Reviews a prompt in the prompt editor."},
     "goal_match": {"label": "Goals", "description": "Checks notes and completed activities against your yearly goals and writes the achievement title and summary for the review."},
+    "goal_review": {"label": "Goals: year review", "description": "Merges the entries of a goal into a few dense ones, asks the critical questions a manager would ask, rewrites an entry from your answer and suggests each goal's status."},
     "document_summary": {"label": "Attachment summary", "description": "Summarizes attached documents and transcripts for the AI Summary of a note."},
     "chat_understanding": {"label": "Notes chat: understanding the question", "description": "Finds which account, person and period a chat question is about, and whether it asks about people."},
 }
@@ -144,11 +149,22 @@ def complete(prompt: str, *, feature: str, context: Optional[str] = None, system
     turn = agent_service._TURNS[provider["kind"]]
     transcript: List[Dict[str, Any]] = [{"role": "user", "content": full_prompt}]
     try:
-        with ai_activity.track("generate", feature=feature, provider=route.label, model=provider.get("model") or route.model):
-            if provider["kind"] == "anthropic":
-                reply = agent_service._anthropic_turn(provider, system or DEFAULT_SYSTEM, transcript, [], max_tokens=EXTERNAL_MAX_TOKENS)
-            else:
-                reply = turn(provider, system or DEFAULT_SYSTEM, transcript, [])
+        with ai_activity.track("generate", feature=feature, provider=route.label, model=provider.get("model") or route.model) as activity:
+            # the provider call watches this request's stop flag: a stop closes the connection (Claude,
+            # OpenAI-compatible) or kills the process (Bob Shell)
+            token = agent_service._STOP.set(activity.event)
+            try:
+                if provider["kind"] == "anthropic":
+                    reply = agent_service._anthropic_turn(provider, system or DEFAULT_SYSTEM, transcript, [], max_tokens=EXTERNAL_MAX_TOKENS)
+                else:
+                    reply = turn(provider, system or DEFAULT_SYSTEM, transcript, [])
+            except agent_service.AgentStopped:
+                raise ai_activity.AiStopped() from None
+            finally:
+                agent_service._STOP.reset(token)
+            activity.check()  # Bob returns what it had when it was killed: that is not an answer
+    except ai_activity.AiStopped:
+        raise
     except agent_service.AgentError as exc:
         raise TextGenerationError(f"{FEATURES[feature]['label']} could not use {route.label}: {exc}") from exc
     except Exception as exc:  # network and parsing problems of a provider must not become a 500 with a stack trace
@@ -165,7 +181,8 @@ def complete_stream(prompt: str, *, feature: str, context: Optional[str] = None,
     """Like :func:`complete`, but yields the text in pieces as the model writes it.
 
     The local Ollama streams token by token. A routed provider (Claude, OpenAI-compatible, Bob Shell) answers in one
-    piece, so it yields its whole text once. Closing the generator stops the local model."""
+    piece, so it yields its whole text once. Closing the generator stops the local model; a stop by the user raises
+    ``ai_activity.AiStopped`` after the pieces already yielded (the caller must not keep them)."""
     route = resolve(feature)
     if route.provider is None:
         text = f"{system}\n\n{prompt}" if system else prompt

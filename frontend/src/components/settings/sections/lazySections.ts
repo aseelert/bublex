@@ -22,9 +22,11 @@ export const VoiceNotesSection = lazy(() => import('./VoiceNotesSection').then((
 export const ProductHighlightsSection = lazy(() => import('./ProductHighlightsSection').then((m) => ({ default: m.ProductHighlightsSection })));
 export const ImagesSection = lazy(() => import('./ImagesSection').then((m) => ({ default: m.ImagesSection })));
 export const BackupSettingsSection = lazy(() => import('./BackupSettingsSection').then((m) => ({ default: m.BackupSettingsSection })));
+export const SecuritySection = lazy(() => import('./SecuritySection').then((m) => ({ default: m.SecuritySection })));
 export const ImportExportSection = lazy(() => import('./ImportExportSection').then((m) => ({ default: m.ImportExportSection })));
 export const DebugSection = lazy(() => import('./DebugSection').then((m) => ({ default: m.DebugSection })));
 export const LinkedInSection = lazy(() => import('./LinkedInSection').then((m) => ({ default: m.LinkedInSection })));
 export const ArchiveSection = lazy(() => import('./ArchiveSection').then((m) => ({ default: m.ArchiveSection })));
 export const AboutSection = lazy(() => import('./AboutSection').then((m) => ({ default: m.AboutSection })));
+export const SponsorshipSection = lazy(() => import('./SponsorshipSection').then((m) => ({ default: m.SponsorshipSection })));
 export const WebhooksSection = lazy(() => import('./WebhooksSection').then((m) => ({ default: m.WebhooksSection })));

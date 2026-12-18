@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Download, ExternalLink, FileText, ListChecks, RefreshCw, FolderPlus, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
+  Archive, ArchiveRestore, ArrowDown, ArrowUp, Building2, Check, ChevronDown, ChevronRight, ClipboardCheck, Copy, Download, ExternalLink, FileText, ListChecks, RefreshCw, FolderPlus, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
 } from 'lucide-react';
 import TopNav from '../common/TopNav';
 import AiBubbles from '../common/AiBubbles';
@@ -13,8 +13,8 @@ import { PersonalLock } from '../common/IncludePrivateChip';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { getJSON, setJSON } from '../../utils/storage';
 import {
-  acceptAchievement, archiveAchievement, archiveGoal, createAchievement, createGoal, deleteAchievement, deleteGoal, dismissAchievement,
-  exportGoalsMarkdown, getGoal, getGoals, getGoalScan, getGoalSuggestions, startGoalScan, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
+  acceptAchievement, archiveAchievement, archiveGoal, copyGoals, createAchievement, createGoal, deleteAchievement, deleteGoal, dismissAchievement,
+  exportGoalsMarkdown, getGoal, getGoals, getGoalScan, getGoalSuggestions, startGoalScan, stopGoalScan, restoreAchievement, restoreGoal, updateAchievement, updateGoal, updateGoalSettings,
   addDefaultGoalGroups, createGoalGroup, deleteGoalGroup, updateGoalGroup,
   type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalScan, type GoalSource,
 } from '../../services/api/goals.api';
@@ -24,7 +24,8 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { useRef } from 'react';
 import { copyText } from '../../utils/clipboard';
-import { AchievementDialog, AchievementReviewDialog, GoalDialog, GoalToolDialog, sourceOf, type AchievementSource } from './GoalDialogs';
+import { AchievementDialog, AchievementReviewDialog, CopyGoalsDialog, GoalDialog, GoalToolDialog, sourceOf, type AchievementSource } from './GoalDialogs';
+import GoalReview from './GoalReview';
 
 type Dlg =
   | { t: 'goal'; goal: Goal | null; groupId?: number | null }
@@ -33,6 +34,7 @@ type Dlg =
   | { t: 'delete-goal'; goal: Goal }
   | { t: 'delete-achievement'; achievement: GoalAchievement }
   | { t: 'tool' }
+  | { t: 'copy' }
   | { t: 'review'; achievement: GoalAchievement };
 
 /**
@@ -43,7 +45,10 @@ type Dlg =
 const REVIEW_FIRST = 3;
 
 export default function GoalsPage() {
-  const goalsOn = useFeatureFlags()('goals');
+  const flag = useFeatureFlags();
+  const goalsOn = flag('goals');
+  // the guided year review replaces the goal list while the address has ?review=1 (flag goal_review)
+  const reviewOn = flag('goal_review');
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const year = Number(params.get('year')) || new Date().getFullYear();
@@ -54,6 +59,7 @@ export default function GoalsPage() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [reviewAll, setReviewAll] = useState(false);
   const viewId = Number(params.get('goal')) || null;
+  const reviewOpen = reviewOn && params.get('review') === '1';
   const [folded, setFolded] = useState<Set<string>>(() => new Set(getJSON<string[]>('goalsOpen', [])));
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [groupList, setGroupList] = useState<GoalGroup[]>([]);
@@ -78,6 +84,8 @@ export default function GoalsPage() {
     }
   }, [year, includeArchived]);
   useEffect(() => { setGoals(null); void load(); }, [load]);
+
+  const loadLastYear = useCallback(async () => sortGoals((await getGoals({ year: year - 1 })).goals), [year]);
 
   const loadDetail = useCallback(async (id: number) => {
     try {
@@ -301,6 +309,19 @@ export default function GoalsPage() {
     );
   }
 
+  if (reviewOpen) {
+    return (
+      <div className="min-h-screen gl-page">
+        <TopNav />
+        <div className="gl-wrap">
+          <GoalReview year={year} years={options} onYear={(y) => setParams({ year: String(y), review: '1' })}
+            onBack={() => { setParams({ year: String(year) }); void load(); }}
+            onExport={() => void exportYear()} exporting={exporting} />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen gl-page">
       <TopNav />
@@ -327,6 +348,18 @@ export default function GoalsPage() {
             <button type="button" className="gl-tool" onClick={() => void exportYear()} disabled={exporting} title={`Download all goals and achievements of ${year} as Markdown`}>
               {exporting ? <AiBubbles variant="dots" label="Exporting" /> : <Download />} Export {year}
             </button>
+            {reviewOn && (
+              <button type="button" className="gl-tool" onClick={() => setParams({ year: String(year), review: '1' })} data-testid="goal-review-open"
+                title={`The guided year review of ${year}: merge entries, answer the critical questions, set each goal's status`}>
+                <ClipboardCheck /> Year review
+              </button>
+            )}
+            {years.includes(year - 1) && (
+              <button type="button" className="gl-tool" onClick={() => setDlg({ t: 'copy' })} data-testid="goals-copy-open"
+                title={`Copy goals of ${year - 1} into ${year}: title, text and group, without achievements`}>
+                <Copy /> Copy from {year - 1}
+              </button>
+            )}
             <button type="button" className="gl-pri" onClick={() => setDlg({ t: 'goal', goal: null })}><Plus /> New goal</button>
           </div>
         </header>
@@ -347,11 +380,15 @@ export default function GoalsPage() {
 
         <p className="gl-how">
           <Sparkles aria-hidden="true" />
-          <span>When you save a note or complete an activity, the AI checks it against the goals of its year (all but dropped ones). Matches wait in <b>To review</b>; most notes count for no goal. Sensitive notes are never checked.</span>
+          {flag('goal_match_on_save')
+            ? <span>When you save a note or complete an activity, the AI checks it against the goals of its year (all but dropped ones). Matches wait in <b>To review</b>; most notes count for no goal. Sensitive notes are never checked.</span>
+            : <span>Notes and activities are not checked when you save them. <b>Year review</b> or <b>Check {year}</b> looks through all of them in one run; matches wait in <b>To review</b>. Sensitive notes are never checked.</span>}
           <AiModelPill feature="goal_match" className="gl-model" />
           {scanning ? (
             <span className="gl-scan" role="status" data-testid="goal-scan-progress">
               <AiBubbles label="Checking notes and activities" /> Checking {scan?.done ?? 0} of {scan?.total || '…'}
+              <button type="button" className="gl-ghost" onClick={() => void stopGoalScan().catch(() => showToast('It could not be stopped.', 'error'))}
+                title="Stop the check before its next note. What it found so far stays in To review." data-testid="goal-scan-stop"><X /> Stop</button>
             </span>
           ) : (
             <button type="button" className="gl-tool gl-sm" onClick={() => void runScan()} data-testid="goal-scan"
@@ -382,6 +419,7 @@ export default function GoalsPage() {
                       )}
                       {s.account_name && <span className={ACCOUNT_NAME_CLASS}>{s.account_name}</span>}
                       {(s.people?.length ?? 0) > 0 && <span>with {s.people!.slice(0, 3).join(', ')}{s.people!.length > 3 ? ` +${s.people!.length - 3}` : ''}</span>}
+                      {(s.customers?.length ?? 0) > 0 && <span className="gl-cust" title="Customer contacts"><Building2 aria-hidden="true" />{s.customers!.slice(0, 3).join(', ')}{s.customers!.length > 3 ? ` +${s.customers!.length - 3}` : ''}</span>}
                       {(s.source_date || s.achieved_on) && <span>{germanDay(s.source_date || s.achieved_on)}</span>}
                     </small>
                     <span className="gl-sugg-goal">for <em>{goals?.find((g) => g.id === s.goal_id)?.group ? `${goals!.find((g) => g.id === s.goal_id)!.group} · ` : ''}{s.goal_title}</em></span>
@@ -414,8 +452,11 @@ export default function GoalsPage() {
             {!includeArchived && (
               <button type="button" className="gl-link" onClick={() => setIncludeArchived(true)}>Show archived goals of {year}</button>
             )}
-            <p>Write down what you want to reach this year. Notes you save are then checked against it, so your achievements collect themselves.</p>
+            <p>Write down what you want to reach this year. The year review then collects from your notes what counts for it.</p>
             <button type="button" className="gl-pri" onClick={() => setDlg({ t: 'goal', goal: null })}><Plus /> Add your first goal</button>
+            {years.includes(year - 1) && (
+              <button type="button" className="gl-tool" onClick={() => setDlg({ t: 'copy' })}><Copy /> Copy the goals of {year - 1}</button>
+            )}
           </div>
         )}
 
@@ -551,6 +592,10 @@ export default function GoalsPage() {
           onArchiveAchievement={(a) => void (a.is_archived ? restoreAch(a) : archiveAch(a))}
           onDeleteAchievement={(a) => setDlg({ t: 'delete-achievement', achievement: a })}
           onOpenNote={openNote}
+          onOpenSource={(src) => {
+            if (src.kind === 'note' && src.account_id) navigate(`/?account=${src.account_id}&note=${src.id}`);
+            else if (src.kind === 'activity') navigate(`/activity?activity=${src.id}`);
+          }}
           suspended={dlg !== null}
         />
       )}
@@ -582,6 +627,21 @@ export default function GoalsPage() {
       {dlg?.t === 'delete-group' && (
         <ModalDialog title="Delete this group?" message={`The group "${dlg.group.name}" is deleted. Its goals stay and show under Other goals.`}
           confirmLabel="Delete group" cancelLabel="Cancel" onCancel={() => setDlg(null)} onConfirm={() => void removeGroup(dlg.group)} />
+      )}
+      {dlg?.t === 'copy' && (
+        <CopyGoalsDialog fromYear={year - 1} toYear={year} onClose={() => setDlg(null)}
+          load={loadLastYear}
+          onCopy={async (ids) => {
+            const out = await copyGoals(year - 1, year, ids);
+            setDlg(null);
+            await load();
+            const made = out.created;
+            if (made.length === 0) { showToast(`Nothing to copy: these goals are already in ${year}.`, 'info'); return; }
+            showUndoToast({
+              message: `${made.length} goal${made.length === 1 ? '' : 's'} copied to ${year}${out.skipped ? `, ${out.skipped} already there` : ''}.`,
+              onUndo: async () => { await Promise.all(made.map((g) => deleteGoal(g.id))); await load(); },
+            });
+          }} />
       )}
       {dlg?.t === 'delete-goal' && (
         <ModalDialog title="Delete this goal?" message={`"${dlg.goal.title}" and its ${achievementCount(dlg.goal.achievement_count).toLowerCase()} are deleted for good. Archive it instead to keep them.`}
@@ -634,7 +694,7 @@ function StatusMenu({ status, onPick, label }: { status: Goal['status']; onPick:
 }
 
 /** A goal opened large: full description, status, and every achievement with copy, edit, archive and delete. */
-function GoalView({ goal, detail, onClose, onStatus, onEdit, onAdd, onArchive, onDelete, onEditAchievement, onArchiveAchievement, onDeleteAchievement, onOpenNote, suspended }: {
+function GoalView({ goal, detail, onClose, onStatus, onEdit, onAdd, onArchive, onDelete, onEditAchievement, onArchiveAchievement, onDeleteAchievement, onOpenNote, onOpenSource, suspended }: {
   goal: Goal;
   detail?: Goal;
   onClose: () => void;
@@ -647,6 +707,7 @@ function GoalView({ goal, detail, onClose, onStatus, onEdit, onAdd, onArchive, o
   onArchiveAchievement: (a: GoalAchievement) => void;
   onDeleteAchievement: (a: GoalAchievement) => void;
   onOpenNote: (a: GoalAchievement) => void;
+  onOpenSource: (src: NonNullable<GoalAchievement['sources']>[number]) => void;
   suspended: boolean;
 }) {
   useEscapeClose(onClose, !suspended);
@@ -697,17 +758,36 @@ function GoalView({ goal, detail, onClose, onStatus, onEdit, onAdd, onArchive, o
                   )}
                 </b>
                 {a.description && <RichText className="gl-ach-desc" text={a.description} />}
-                {a.note_title && (
+                {/* an entry merged in the year review rests on several notes and activities: show them all */}
+                {(a.sources?.length ?? 0) > 1 && (
+                  <div className="gl-srcs gl-ach-srcs" data-testid="achievement-sources" aria-label="Rests on">
+                    {a.sources!.map((src) => (
+                      <button key={`${src.kind}-${src.id}`} type="button" className="gl-src" onClick={() => onOpenSource(src)}
+                        title={`${src.kind === 'note' ? 'Open the note' : 'Open the activity'}: ${src.title ?? ''}${src.date ? ` (${germanDay(src.date)})` : ''}`}>
+                        {src.kind === 'note' ? <FileText aria-hidden="true" /> : <ListChecks aria-hidden="true" />}
+                        {src.is_personal && <PersonalLock className="!ml-0 !mr-0.5" />}
+                        <span>{src.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {(a.sources?.length ?? 0) <= 1 && a.note_title && (
                   <button type="button" className="gl-link" onClick={() => onOpenNote(a)} title="Open the note">
                     <FileText aria-hidden="true" />{a.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{a.note_title}
                     {a.account_name && <span className={`gl-acct ${ACCOUNT_NAME_CLASS}`}>· {a.account_name}</span>}
                   </button>
                 )}
-                {!a.note_title && a.activity_title && (
+                {(a.sources?.length ?? 0) <= 1 && !a.note_title && a.activity_title && (
                   <button type="button" className="gl-link" onClick={() => onOpenNote(a)} title="Open the activity">
                     <ListChecks aria-hidden="true" />{a.is_personal && <PersonalLock className="!ml-0 !mr-1" />}{a.activity_title}
                     {a.account_name && <span className={`gl-acct ${ACCOUNT_NAME_CLASS}`}>· {a.account_name}</span>}
                   </button>
+                )}
+                {(((a.sources?.length ?? 0) > 1 && (a.people?.length ?? 0) > 0) || (a.customers?.length ?? 0) > 0) && (
+                  <small className="gl-ach-who">
+                    {(a.sources?.length ?? 0) > 1 && (a.people?.length ?? 0) > 0 && <span>with {a.people!.slice(0, 5).join(', ')}{a.people!.length > 5 ? ` +${a.people!.length - 5}` : ''}</span>}
+                    {(a.customers?.length ?? 0) > 0 && <span className="gl-cust" title="Customer contacts"><Building2 aria-hidden="true" />{a.customers!.slice(0, 5).join(', ')}{a.customers!.length > 5 ? ` +${a.customers!.length - 5}` : ''}</span>}
+                  </small>
                 )}
               </div>
               <div className="gl-acts">

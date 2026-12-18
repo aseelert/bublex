@@ -830,6 +830,8 @@ export interface CalendarInfo {
   day_start: string;
   day_end: string;
   feed_url: string;
+  /** Set when a login protects Bublex: the subscription address must carry it as `token=...`. */
+  feed_token?: string | null;
   webcal_url: string;
   public_url: string;
   feed_limit: number;
@@ -886,3 +888,56 @@ export interface StarterListing {
 }
 
 export * from './accountExport';
+
+/**
+ * Login (login screen and Settings -> Security). Mirrors backend/app/api/auth.py.
+ * The session is an HttpOnly cookie set by the backend; the web interface never holds a token.
+ */
+export type AuthReason = 'env' | 'switch' | 'remote';
+
+export interface AuthStatus {
+  login_required: boolean;
+  /** Why a login is required: fixed by the installation, the owner's switch, or reached from another computer. */
+  reason: AuthReason | null;
+  password_set: boolean;
+  /** A login is required but no password exists yet: show the first setup. */
+  setup_needed: boolean;
+  /** While the first setup is open: the command that prints the setup code on the machine where Bublex runs. */
+  setup_code_command?: string | null;
+  /** Where the setup code file is (home folder as ~; in a container the path inside it). Never the code. */
+  setup_code_path?: string | null;
+  setup_code_in_container?: boolean | null;
+  authenticated: boolean;
+  /** The switch "Require login"; null while the caller may not see it. */
+  switch_on: boolean | null;
+  /** The installation fixes the mode: the switch cannot be changed here. */
+  switch_fixed: boolean;
+  recovery_codes_left: number | null;
+  min_password_length: number;
+  /** Seconds to wait after too many wrong tries (0 = none). */
+  retry_after: number;
+}
+
+/** Answers that show the recovery codes once (first setup, first password). */
+export interface AuthStatusWithCodes extends AuthStatus {
+  recovery_codes?: string[];
+}
+
+/** A browser that is logged in. Times are Unix seconds. */
+export interface AuthSession {
+  id: number;
+  created_at: number;
+  last_seen_at: number | null;
+  expires_at: number | null;
+  user_agent: string | null;
+  ip: string | null;
+  current: boolean;
+}
+
+/** A token for scripts (`Authorization: Bearer ...`); the value itself is shown once, when it is created. */
+export interface AuthScriptToken {
+  id: number;
+  name: string;
+  created_at: number;
+  last_seen_at: number | null;
+}

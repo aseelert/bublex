@@ -85,6 +85,8 @@ export type SettingsSection =
   | 'databases-sqlite'
   | 'databases-milvus'
   | 'backup'
+  | 'sponsorship'
+  | 'security'
   | 'import-export';
 
 /** Sections other screens may link to with /settings?section=... (for example the AI status chip). */
@@ -92,7 +94,7 @@ const DEEP_LINK_SECTIONS: readonly SettingsSection[] = [
   'statistics', 'products', 'archive', 'appearance', 'clusters', 'accounts', 'roles', 'persons', 'customers',
   'activities', 'opportunities', 'product-highlights', 'images',
   'email-capture', 'calendar', 'voice-notes', 'my-sources',
-  'ai', 'linkedin', 'webhooks', 'mcp', 'import-export', 'backup', 'admin', 'about', 'debug', 'databases',
+  'ai', 'linkedin', 'webhooks', 'mcp', 'import-export', 'backup', 'security', 'admin', 'sponsorship', 'about', 'debug', 'databases',
 ];
 
 function initialSection(): SettingsSection {

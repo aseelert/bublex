@@ -25,6 +25,8 @@ import { getAccountBrand } from '../../utils/account';
 import TopNav from '../common/TopNav';
 import ModalDialog from '../common/ModalDialog';
 import AiModelPill from '../common/AiModelPill';
+import { useCancelableRequest } from '../../hooks/useCancelableRequest';
+import { isAiStopped } from '../../utils/ai/aiStop';
 import { useAccountNameClass } from './useMaskAccountNames';
 import ContactInfoModal from './ContactInfoModal';
 import LinkedInContactsPanel from './LinkedInContactsPanel';
@@ -71,6 +73,7 @@ export default function LinkedInOutreachBubble() {
   const [message, setMessage] = useState('');
   const [draftMeta, setDraftMeta] = useState<DraftMeta | null>(null);
   const [generating, setGenerating] = useState(false);
+  const generateRequest = useCancelableRequest(); // the Stop button while the message is written
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -205,6 +208,7 @@ export default function LinkedInOutreachBubble() {
     if (!accountId || !promptId || generating) return;
     setGenerating(true);
     setError(null);
+    const signal = generateRequest.start();
     try {
       const res = await generateLinkedInOutreach({
         account_id: accountId,
@@ -218,19 +222,20 @@ export default function LinkedInOutreachBubble() {
         recipient_title: selectedContact?.title?.trim() || undefined,
         additional_context: additionalContext.trim() || undefined,
         language,
-      });
+      }, signal);
       if (accountIdRef.current !== accountId) return;
       setMessage(res.message);
       setSavedMessage(null);
       setDraftMeta({ prompt: res.prompt_name, templates: res.template_names, products: res.product_names ?? [], model: res.llm_model_used });
     } catch (err: any) {
+      if (isAiStopped(err)) return; // stopped: the draft shown before stays
       console.error('Failed to generate outreach', err);
       if (accountIdRef.current !== accountId) return;
       setError(err?.response?.data?.detail || 'Failed to generate the outreach. Is Ollama running?');
     } finally {
-      setGenerating(false);
+      if (!signal.aborted) setGenerating(false);
     }
-  }, [accountId, promptId, generating, templateIds, productIds, includeDetails, selectedNoteIds, contactId, selectedContact, additionalContext, language]);
+  }, [generateRequest, accountId, promptId, generating, templateIds, productIds, includeDetails, selectedNoteIds, contactId, selectedContact, additionalContext, language]);
 
   // Cmd/Ctrl + Enter generates.
   const generateRef = useRef(handleGenerate);
@@ -424,6 +429,7 @@ export default function LinkedInOutreachBubble() {
               onAdditionalContext={setAdditionalContext}
               generating={generating}
               onGenerate={handleGenerate}
+              onStopGenerate={() => { generateRequest.stop(); setGenerating(false); }}
               modelPill={<AiModelPill feature="linkedin" />}
               message={message}
               onMessage={m => setMessage(m)}

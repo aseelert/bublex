@@ -11,6 +11,7 @@
 #   ./scripts/bublex.sh open                   open the web UI
 #   ./scripts/bublex.sh doctor [--json]        health check: Python/Node, ports, Ollama and models, then versions, disk, database integrity, migrations, index, backups
 #   ./scripts/bublex.sh update [--check] [--yes] [--no-restart]   back up, pull and restart (docs/getting-started/update.md)
+#   ./scripts/bublex.sh reset-password [--yes] forgot the login password: remove it and print a new setup code
 #
 # One Python environment: backend/venv on Python 3.11, created on demand. The macOS menu
 # app calls this same script (including `status --json`), so CLI and app always agree.
@@ -24,8 +25,11 @@
 #   BUBLEX_INSTALL=homebrew  set by the Homebrew command (bin/bublex): the code folder is managed by
 #                            Homebrew, so setup only verifies, nothing is installed at run time, and the
 #                            frontend serves the built UI (see BUBLEX_FRONTEND_MODE)
-#   BUBLEX_FRONTEND_MODE=dev|preview   dev = Vite dev server (default), preview = serve frontend/dist
-#                            (default for a Homebrew install)
+#   BUBLEX_FRONTEND_MODE=dev|preview|backend
+#                            dev = Vite dev server (default), preview = serve frontend/dist (default for a
+#                            Homebrew install), backend = single-port mode: the backend serves frontend/dist
+#                            itself on BACKEND_PORT and no second process runs (backend/app/frontend_static.py)
+#   BUBLEX_FRONTEND_DIST=... the built web UI for single-port mode (default: frontend/dist)
 #
 # Written for bash 3.2 (the macOS default), so it also works when launched from the app.
 
@@ -107,6 +111,15 @@ if [[ ${BREW_INSTALL} -eq 1 ]]; then
 else
   FRONTEND_MODE="${BUBLEX_FRONTEND_MODE:-dev}"
 fi
+# Single-port mode: the backend serves the built web UI, so the web UI lives on the backend port.
+SINGLE_PORT=0
+case "${FRONTEND_MODE}" in
+  dev|preview) ;;
+  backend) SINGLE_PORT=1 ;;
+  *) echo "Unknown BUBLEX_FRONTEND_MODE '${FRONTEND_MODE}'. Use: dev, preview or backend." >&2; exit 2 ;;
+esac
+UI_DIST="${BUBLEX_FRONTEND_DIST:-${FRONTEND_DIR}/dist}"
+if [[ ${SINGLE_PORT} -eq 1 ]]; then UI_PORT="${BACKEND_PORT}"; else UI_PORT="${FRONTEND_PORT}"; fi
 BACKEND_TIMEOUT="${BUBLEX_BACKEND_TIMEOUT:-60}"
 FRONTEND_TIMEOUT="${BUBLEX_FRONTEND_TIMEOUT:-45}"
 
@@ -154,8 +167,31 @@ release_lock() { rm -rf "${LOCK_DIR}" 2>/dev/null || true; }
 # Bypass proxy settings: these are all local addresses.
 http_ok() { curl -fsS --noproxy '*' -o /dev/null --max-time "${2:-2}" "$1" >/dev/null 2>&1; }
 
+# With a login required, helpers on this computer use the local helper token the backend keeps in a file only this
+# user can read (backend/app/services/auth_service.py). It is passed to curl through a file descriptor, never as an
+# argument, so it does not show up in the process list.
+if [[ -n "${BUBLEX_AUTH_DB:-}" ]]; then LOCAL_TOKEN_FILE="$(dirname "${BUBLEX_AUTH_DB}")/local-api.token"; else LOCAL_TOKEN_FILE="${HOME}/.bublex/local-api.token"; fi
+api_curl() {
+  if [[ -r "${LOCAL_TOKEN_FILE}" ]]; then
+    curl --noproxy '*' -K <(printf 'header = "Authorization: Bearer %s"\n' "$(cat "${LOCAL_TOKEN_FILE}")") "$@"
+  else
+    curl --noproxy '*' "$@"
+  fi
+}
+
 backend_healthy()  { http_ok "http://127.0.0.1:${BACKEND_PORT}/health"; }
-frontend_healthy() { http_ok "http://127.0.0.1:${FRONTEND_PORT}/"; }
+# Single-port mode: the backend answers "/" with JSON when it does not serve the web UI, so look for the page itself.
+ui_served_by_backend() {
+  local body
+  body="$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.1:${BACKEND_PORT}/" 2>/dev/null)" || return 1
+  case "$(printf '%s' "${body:0:512}" | tr '[:upper:]' '[:lower:]')" in
+    *'<!doctype html'*) return 0 ;;
+  esac
+  return 1
+}
+frontend_healthy() {
+  if [[ ${SINGLE_PORT} -eq 1 ]]; then ui_served_by_backend; else http_ok "http://127.0.0.1:${FRONTEND_PORT}/"; fi
+}
 
 listener_pids() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | sort -u; }
 proc_cmd()      { ps -o command= -p "$1" 2>/dev/null || true; }
@@ -340,6 +376,10 @@ start_backend() {
     ok "Backend already running on port ${BACKEND_PORT}"
     return 0
   fi
+  if [[ ${SINGLE_PORT} -eq 1 && ! -f "${UI_DIST}/index.html" ]]; then
+    err "Single-port mode needs the built web UI, but ${UI_DIST}/index.html is missing. Build it: (cd frontend && npm run build)"
+    return 1
+  fi
   if [[ -n "$(listener_pids "${BACKEND_PORT}")" ]]; then
     info "Port ${BACKEND_PORT} is in use but the backend is not answering; freeing it ..."
     free_port "${BACKEND_PORT}" is_backend_pid "backend" || return 1
@@ -361,6 +401,7 @@ start_backend() {
     export VIRTUAL_ENV="${VENV_DIR}" PATH="${VENV_DIR}/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1
     # The backend accepts browser requests (Origin) from the frontend/backend ports (BL-001)
     export FRONTEND_PORT BACKEND_PORT
+    if [[ ${SINGLE_PORT} -eq 1 ]]; then export BUBLEX_SERVE_FRONTEND=1 BUBLEX_FRONTEND_DIST="${UI_DIST}"; fi
     nohup "${VENV_PY}" -m uvicorn app.main:app --host "${BACKEND_HOST}" --port "${BACKEND_PORT}" \
       ${reload_args[@]+"${reload_args[@]}"} >>"${BACKEND_LOG}" 2>&1 &
     echo $! >"${BACKEND_PID_FILE}"
@@ -373,6 +414,18 @@ start_backend() {
 }
 
 start_frontend() {
+  if [[ ${SINGLE_PORT} -eq 1 ]]; then   # no process of its own: the backend serves the web UI
+    if frontend_healthy; then
+      ok "Web UI ready: http://localhost:${BACKEND_PORT}  (served by the backend, single-port mode)"
+      return 0
+    fi
+    if backend_healthy; then
+      err "The backend on port ${BACKEND_PORT} runs without the web UI (it was started in another mode). Run: BUBLEX_FRONTEND_MODE=backend ./scripts/bublex.sh restart"
+    else
+      err "In single-port mode the web UI is served by the backend, which is not running. Run: ./scripts/bublex.sh start"
+    fi
+    return 1
+  fi
   if frontend_healthy; then
     ok "Frontend already running on port ${FRONTEND_PORT}"
     return 0
@@ -434,7 +487,11 @@ stop_service() {
 }
 
 stop_backend()  { stop_service "Backend"  "${BACKEND_PORT}"  "${BACKEND_PID_FILE}"  is_backend_pid; }
-stop_frontend() { stop_service "Frontend" "${FRONTEND_PORT}" "${FRONTEND_PID_FILE}" is_frontend_pid; }
+stop_frontend() {
+  # Single-port mode has no frontend process; only a dev or preview server left from another mode is stopped.
+  if [[ ${SINGLE_PORT} -eq 1 && -z "$(listener_pids "${FRONTEND_PORT}")" && ! -f "${FRONTEND_PID_FILE}" ]]; then return 0; fi
+  stop_service "Frontend" "${FRONTEND_PORT}" "${FRONTEND_PID_FILE}" is_frontend_pid
+}
 
 # -------------------------------------------------------------------------- status
 
@@ -447,10 +504,10 @@ status_report() {
     return 2
   fi
   backend_pid="$(listener_pids "${BACKEND_PORT}" | head -n 1)"
-  frontend_pid="$(listener_pids "${FRONTEND_PORT}" | head -n 1)"
+  frontend_pid="$(listener_pids "${UI_PORT}" | head -n 1)"
 
   FORMAT="${format}" ROOT_DIR="${ROOT_DIR}" LOG_DIR="${LOG_DIR}" VENV_DIR="${VENV_DIR}" PYTHON_WANT="${PYTHON_VERSION}" \
-  BACKEND_PORT="${BACKEND_PORT}" FRONTEND_PORT="${FRONTEND_PORT}" BACKEND_PID="${backend_pid}" FRONTEND_PID="${frontend_pid}" \
+  BACKEND_PORT="${BACKEND_PORT}" FRONTEND_PORT="${UI_PORT}" BACKEND_PID="${backend_pid}" FRONTEND_PID="${frontend_pid}" SINGLE_PORT="${SINGLE_PORT}" LOCAL_TOKEN_FILE="${LOCAL_TOKEN_FILE}" \
   LEGACY_VENV="$([[ -d "${BACKEND_DIR}/.venv" ]] && echo 1 || echo 0)" NO_COLOR="${NO_COLOR:-}" IS_TTY="$([[ -t 1 ]] && echo 1 || echo 0)" \
   "${py}" - <<'PYEOF'
 import json, os, subprocess, sys, urllib.request
@@ -459,9 +516,22 @@ E = os.environ
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # local addresses: no proxies
 
 
+def local_token():
+    """The helper token for this computer (login required); None when there is none."""
+    try:
+        with open(E.get("LOCAL_TOKEN_FILE", ""), encoding="utf-8") as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
 def fetch(url, timeout=2.0):
     try:
-        with opener.open(url, timeout=timeout) as r:
+        request = urllib.request.Request(url)
+        token = local_token()
+        if token and url.startswith("http://127.0.0.1:%s/" % E["BACKEND_PORT"]):   # only to our own backend
+            request.add_header("Authorization", "Bearer " + token)
+        with opener.open(request, timeout=timeout) as r:
             return r.status, r.read()
     except Exception as exc:  # noqa: BLE001
         return None, str(exc).encode()
@@ -479,7 +549,9 @@ bp, fp = int(E["BACKEND_PORT"]), int(E["FRONTEND_PORT"])
 backend_url, frontend_url = f"http://localhost:{bp}", f"http://localhost:{fp}"
 
 backend_ok = fetch(f"http://127.0.0.1:{bp}/health")[0] == 200
-frontend_ok = fetch(f"http://127.0.0.1:{fp}/")[0] == 200
+single_port = E.get("SINGLE_PORT") == "1"  # the backend serves the web UI: same port, and "/" must be the page
+front_status, front_body = fetch(f"http://127.0.0.1:{fp}/")
+frontend_ok = front_status == 200 and (not single_port or b"<!doctype html" in front_body[:512].lower())
 
 mcp = {"available": False, "url": f"{backend_url}/mcp", "tools": None, "token_required": None, "token": None}
 settings = None
@@ -526,7 +598,7 @@ running = sum([backend_ok, frontend_ok])
 report = {
     "overall": "running" if running == 2 else "partial" if running == 1 else "stopped",
     "backend": {"running": backend_ok, "pid": pid_or_none(E["BACKEND_PID"]), "port": bp, "url": backend_url, "docs_url": f"{backend_url}/docs"},
-    "frontend": {"running": frontend_ok, "pid": pid_or_none(E["FRONTEND_PID"]), "port": fp, "url": frontend_url},
+    "frontend": {"running": frontend_ok, "pid": pid_or_none(E["FRONTEND_PID"]), "port": fp, "url": frontend_url, "served_by_backend": single_port},
     "mcp": mcp,
     "ollama": ollama,
     "python": python,
@@ -549,7 +621,10 @@ def line(up, name, state, url, extra=""):
 
 print(f"{B}Bublex{O}  {D}{E['ROOT_DIR']}{O}")
 line(backend_ok, "Backend", "running" + (f"  pid {report['backend']['pid']}" if report['backend']['pid'] else "") if backend_ok else "stopped", backend_url, "API docs: /docs" if backend_ok else "")
-line(frontend_ok, "Frontend", "running" + (f"  pid {report['frontend']['pid']}" if report['frontend']['pid'] else "") if frontend_ok else "stopped", frontend_url)
+if single_port:
+    line(frontend_ok, "Frontend", "served by the backend" if frontend_ok else "not served", frontend_url, "single-port mode")
+else:
+    line(frontend_ok, "Frontend", "running" + (f"  pid {report['frontend']['pid']}" if report['frontend']['pid'] else "") if frontend_ok else "stopped", frontend_url)
 line(mcp["available"], "MCP", f"{mcp['tools']} tools" if mcp["available"] else "unavailable (backend stopped)", mcp["url"],
      "token required, see Settings > MCP" if mcp["token_required"] else "")
 if ollama["connected"]:
@@ -722,9 +797,9 @@ cmd_doctor_backend() {
   local url="http://127.0.0.1:${BACKEND_PORT}/api/admin/doctor"
   if backend_healthy; then
     if [[ ${json} -eq 1 ]]; then
-      curl -fsS --max-time 60 "${url}"; local rc=$?; echo; return ${rc}
+      api_curl -fsS --max-time 60 "${url}"; local rc=$?; echo; return ${rc}
     fi
-    curl -fsS --max-time 60 "${url}" | "${VENV_PY}" -c 'import json,sys; sys.path.insert(0, sys.argv[1]); from app.services.doctor import format_text; r=json.load(sys.stdin); print(format_text(r)); sys.exit(1 if r["overall"]=="error" else 0)' "${BACKEND_DIR}"
+    api_curl -fsS --max-time 60 "${url}" | "${VENV_PY}" -c 'import json,sys; sys.path.insert(0, sys.argv[1]); from app.services.doctor import format_text; r=json.load(sys.stdin); print(format_text(r)); sys.exit(1 if r["overall"]=="error" else 0)' "${BACKEND_DIR}"
     return $?
   fi
   [[ -x "${VENV_PY}" ]] || { err "No Python environment yet. Run: ./scripts/bublex.sh setup"; return 1; }
@@ -796,7 +871,7 @@ cmd_doctor_local() {
       || { err "Node.js not found. Install it: brew install node"; bad=1; }
   fi
   doctor_port "Backend" "${BACKEND_PORT}" is_backend_pid || bad=1
-  doctor_port "Frontend" "${FRONTEND_PORT}" is_frontend_pid || bad=1
+  if [[ ${SINGLE_PORT} -eq 0 ]]; then doctor_port "Frontend" "${FRONTEND_PORT}" is_frontend_pid || bad=1; fi
   doctor_ollama
   info "Data folder: ${BUBLEX_DATA_DIR:-${ROOT_DIR}/database}"
   if [[ ${bad} -eq 0 ]]; then
@@ -841,6 +916,7 @@ Commands:
   logs    [backend|frontend] [-f]
   open                        Open the web UI in the browser
   doctor  [--json]            Health check: Python/Node, ports, Ollama and models, then the backend checks (exit 1 when a check fails)
+  reset-password [--yes]      Forgot the login password: remove it, end every session, print a new setup code
   update  [--check] [--yes] [--no-restart]
                               Back up SQLite and Milvus, pull the new version, restart.
                               --check only shows the plan (exit 2 when blocked)
@@ -849,6 +925,7 @@ Commands:
 Environment overrides:
   BACKEND_PORT=8001 FRONTEND_PORT=5174 ./scripts/bublex.sh start
   BUBLEX_RELOAD=0           run the backend without auto-reload
+  BUBLEX_FRONTEND_MODE=backend   single-port mode: the backend serves the built web UI on BACKEND_PORT
 EOF
 }
 
@@ -924,7 +1001,12 @@ main() {
       exit $?
       ;;
     open)
-      open "http://localhost:${FRONTEND_PORT}"
+      open "http://localhost:${UI_PORT}"
+      ;;
+    reset-password)
+      [[ -x "${VENV_PY}" ]] || { err "No Python environment yet. Run: ./scripts/bublex.sh setup"; exit 1; }
+      ( cd "${BACKEND_DIR}" && "${VENV_PY}" -m app.auth_cli reset-password "$@" )
+      exit $?
       ;;
     doctor)
       cmd_doctor "$@"

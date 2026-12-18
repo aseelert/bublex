@@ -4,6 +4,7 @@
  */
 import { apiClient } from './client';
 import { postEventStream, type StreamHandlers, type StreamResult } from './stream';
+import { stoppable } from './ai-stop.api';
 import type { ChatResponse, MilvusContextResponse, OllamaStatus, OllamaPullResponse } from '../../types';
 
 export const chat = async (
@@ -13,7 +14,8 @@ export const chat = async (
   milvusOnly?: boolean,
   model?: string,
   selectedNoteIds?: number[],
-  includeArchived?: boolean
+  includeArchived?: boolean,
+  signal?: AbortSignal
 ): Promise<ChatResponse> => {
   const response = await apiClient.post('/ai/chat', {
     message,
@@ -23,7 +25,7 @@ export const chat = async (
     model: model || undefined,
     selected_note_ids: selectedNoteIds || null,
     include_archived: includeArchived ?? false,
-  });
+  }, stoppable(signal));
   return response.data;
 };
 

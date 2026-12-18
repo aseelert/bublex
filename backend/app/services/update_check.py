@@ -85,6 +85,8 @@ def update_commands() -> List[str]:
     """The exact commands to paste into a terminal, with the real Bublex folder (restart = backend AND frontend)."""
     if _install_method() == "homebrew":  # the code folder is Homebrew's Cellar: never `git pull` there
         return ["bublex upgrade", "bublex restart"]
+    if _install_method() == "docker":  # the code is the image: run this where the compose file is, not in the container
+        return [_docker_command()]
     return [f"cd {shlex.quote(str(version._REPO_ROOT))}", "git pull", "./scripts/bublex.sh setup", "./scripts/bublex.sh restart"]
 
 
@@ -95,6 +97,13 @@ def update_steps() -> List[str]:
             "Open a terminal and stop Bublex: bublex stop   (the backup needs the vector index to be idle)",
             "bublex upgrade   (backs up SQLite and Milvus, then runs brew upgrade bublex)",
             "bublex start   (migrations run at start)",
+            "Reload the page",
+        ]
+    if _install_method() == "docker":
+        return [
+            "Make a backup first: Settings, Backup, Run backup now",
+            "On the machine that runs the container, go to the folder with the compose file",
+            f"{_docker_command()}   (your data stays in the mounted folders; migrations run at start)",
             "Reload the page",
         ]
     root = shlex.quote(str(version._REPO_ROOT))
@@ -155,8 +164,14 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
 
 
+def _docker_command() -> str:
+    from app.services import install_method
+
+    return install_method.docker_command()
+
+
 def _install_method() -> str:
-    """git | homebrew | unknown, so the UI shows Update now only for a git checkout."""
+    """git | homebrew | docker | unknown, so the UI shows Update now only for a git checkout."""
     try:
         from app.services import install_method
 
@@ -202,7 +217,7 @@ def compute_status() -> Dict[str, Any]:
     if not network_allowed():
         result["message"] = "The check is disabled by BUBLEX_UPDATE_CHECK_NETWORK."
         return result
-    if result["install_method"] == "homebrew":  # no git checkout: compare release tags instead
+    if result["install_method"] in ("homebrew", "docker"):  # no git checkout: compare release tags instead
         return _release_status(result)
     running = result["running_commit"]
     if not running:
@@ -257,7 +272,7 @@ def compute_status() -> Dict[str, Any]:
 
 
 def _release_status(result: Dict[str, Any]) -> Dict[str, Any]:
-    """Homebrew install: compare the running version with the release tags of the public repository."""
+    """Homebrew or container install: compare the running version with the release tags of the public repository."""
     url = releases_url()
     target = remote_host_port(url)
     if target and not reachable(*target):
@@ -275,7 +290,8 @@ def _release_status(result: Dict[str, Any]) -> Dict[str, Any]:
         result["latest_version"] = newer[0]
         result["remote_commit"] = f"v{newer[0]}"
         result["commits"] = [{"sha": f"v{v}", "subject": f"Bublex {v}"} for v in newer[:MAX_COMMITS]]
-        result["message"] = f"Bublex {newer[0]} is available (you run {result['running_version']}). Update with: bublex upgrade"
+        how = _docker_command() if result["install_method"] == "docker" else "bublex upgrade"
+        result["message"] = f"Bublex {newer[0]} is available (you run {result['running_version']}). Update with: {how}"
     else:
         result["status"] = "up_to_date"
     return result

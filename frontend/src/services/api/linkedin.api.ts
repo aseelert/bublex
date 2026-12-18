@@ -3,6 +3,7 @@
  * Generate outreach messages and track the contacts they were sent to
  */
 import { apiClient } from './client';
+import { stoppable } from './ai-stop.api';
 
 export type LinkedInContactStatus = 'sent' | 'accepted' | 'responded' | 'ghosted';
 
@@ -74,10 +75,11 @@ export interface GenerateLinkedInOutreachResponse {
 }
 
 export const generateLinkedInOutreach = async (
-  request: GenerateLinkedInOutreachRequest
+  request: GenerateLinkedInOutreachRequest,
+  signal?: AbortSignal
 ): Promise<GenerateLinkedInOutreachResponse> => {
   // Local LLMs can be slow on long prompts.
-  const response = await apiClient.post('/linkedin/generate', request, { timeout: 300000 });
+  const response = await apiClient.post('/linkedin/generate', request, stoppable(signal, { timeout: 300000 }));
   return response.data;
 };
 

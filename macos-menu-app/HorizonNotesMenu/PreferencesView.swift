@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Bublex preferences: two tabs in the standard macOS grouped-form style.
-/// General = what most people change; Server = where the app finds and runs the local services.
+/// General = what most people change; Server = where Bublex runs: on this Mac (the app starts and stops the
+/// services) or on another machine (a container, a NAS, a server), which the app only connects to.
 struct PreferencesView: View {
     @AppStorage("projectPath") private var projectPath = ""
     @AppStorage("backendPort") private var backendPort = "8000"
@@ -17,15 +18,20 @@ struct PreferencesView: View {
     @AppStorage("desktopQuietStart") private var desktopQuietStart = 22
     @AppStorage("desktopQuietEnd") private var desktopQuietEnd = 7
     @AppStorage("desktopMaxItems") private var desktopMaxItems = 5
+    @AppStorage(ServerSettings.modeKey) private var serverMode = "local"
+    @AppStorage("preferencesTab") private var tab = "general"
 
     @State private var showingPathPicker = false
+    @StateObject private var remote = ServerPrefsModel()
 
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             general
                 .tabItem { Label("General", systemImage: "gearshape") }
+                .tag("general")
             server
                 .tabItem { Label("Server", systemImage: "server.rack") }
+                .tag("server")
         }
         .frame(width: 520, height: 560)
         .fileImporter(isPresented: $showingPathPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
@@ -40,11 +46,12 @@ struct PreferencesView: View {
             Section("When Bublex opens") {
                 Toggle("Open the Bublex window", isOn: $showWindowAtLaunch)
                 Toggle("Start the services in the background", isOn: $autoStartServices)
-                    .disabled(showWindowAtLaunch)
+                    .disabled(showWindowAtLaunch || serverMode == "remote")
                     .help("The window starts the services itself. This only matters when Bublex opens into the menu bar.")
             }
             Section("When Bublex quits") {
                 Toggle("Stop the services", isOn: $stopServicesOnQuit)
+                    .disabled(serverMode == "remote")
                     .help("Off: your notes stay reachable for MCP clients after you quit the app.")
             }
             Section {
@@ -74,30 +81,22 @@ struct PreferencesView: View {
 
     private var server: some View {
         Form {
-            Section("Project") {
-                LabeledContent("Folder") {
-                    HStack(spacing: 6) {
-                        TextField("", text: $projectPath, prompt: Text("~/GitHub/bublex"))
-                            .labelsHidden()
-                        Button("Choose…") { showingPathPicker = true }
-                    }
-                }
-            }
             Section {
-                LabeledContent("Backend port") {
-                    TextField("", text: $backendPort, prompt: Text("8000")).labelsHidden().frame(width: 80)
+                Picker("Bublex runs", selection: $serverMode) {
+                    Text("On this Mac").tag("local")
+                    Text("On another machine").tag("remote")
                 }
-                LabeledContent("Frontend port") {
-                    TextField("", text: $frontendPort, prompt: Text("5173")).labelsHidden().frame(width: 80)
-                }
-                LabeledContent("Window address") {
-                    TextField("", text: $appURL, prompt: Text("Automatic")).labelsHidden()
-                }
-            } header: {
-                Text("Addresses")
+                .pickerStyle(.segmented)
             } footer: {
-                Text("Ports apply at the next restart. Leave the window address on Automatic unless you run Bublex elsewhere.")
+                Text(serverMode == "remote"
+                     ? "The app only connects: a container, a NAS or a server runs Bublex and keeps the notes. Starting, stopping and logs happen there."
+                     : "The app starts and stops Bublex on this Mac.")
                     .foregroundStyle(.secondary)
+            }
+            if serverMode == "remote" {
+                remoteSections
+            } else {
+                localSections
             }
             Section("Monitoring") {
                 LabeledContent("Check status every") {
@@ -106,6 +105,8 @@ struct PreferencesView: View {
                         Text("\(Int(statusCheckInterval)) s").monospacedDigit().frame(width: 36, alignment: .trailing)
                     }
                 }
+                .disabled(serverMode == "remote")
+                .help("Another machine is asked every 30 seconds and whenever you open the menu.")
             }
             Section {
                 HStack {
@@ -115,6 +116,132 @@ struct PreferencesView: View {
             }
         }
         .formStyle(.grouped)
+        .task(id: serverMode) { if serverMode == "remote" { await remote.check() } }
+    }
+
+    @ViewBuilder private var localSections: some View {
+        Section("Project") {
+            LabeledContent("Folder") {
+                HStack(spacing: 6) {
+                    TextField("", text: $projectPath, prompt: Text("~/GitHub/bublex"))
+                        .labelsHidden()
+                    Button("Choose…") { showingPathPicker = true }
+                }
+            }
+        }
+        Section {
+            LabeledContent("Backend port") {
+                TextField("", text: $backendPort, prompt: Text("8000")).labelsHidden().frame(width: 80)
+            }
+            LabeledContent("Frontend port") {
+                TextField("", text: $frontendPort, prompt: Text("5173")).labelsHidden().frame(width: 80)
+            }
+            LabeledContent("Window address") {
+                TextField("", text: $appURL, prompt: Text("Automatic")).labelsHidden()
+            }
+        } header: {
+            Text("Addresses")
+        } footer: {
+            Text("Ports apply at the next restart. Leave the window address on Automatic.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Server on another machine
+
+    @ViewBuilder private var remoteSections: some View {
+        Section {
+            LabeledContent("Address") {
+                HStack(spacing: 6) {
+                    TextField("", text: $remote.draft, prompt: Text("https://nas.lan:8000"))
+                        .labelsHidden()
+                        .autocorrectionDisabled()
+                        .onSubmit { Task { await remote.apply() } }
+                    Button("Connect") { Task { await remote.apply() } }
+                        .disabled(remote.busy)
+                }
+            }
+            if let problem = remote.problem {
+                Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            } else if remote.busy {
+                HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Asking the server…").foregroundStyle(.secondary) }
+            } else {
+                serverLine
+            }
+            if let seen = remote.untrusted {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(remote.certificateChanged
+                         ? "The certificate of this server is not the one you trusted before. Trust it only if you set the server up again yourself."
+                         : "This Mac does not know the certificate of this server (it is self-signed). Compare this SHA-256 fingerprint with the one in the server's log, then trust it.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(seen.fingerprint)
+                        .font(.system(size: 11, design: .monospaced))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("On the server: docker compose logs bublex | grep fingerprint")
+                        .font(.system(size: 11)).foregroundStyle(.secondary).textSelection(.enabled)
+                    Button("Trust This Certificate") { Task { await remote.trust() } }
+                }
+            }
+        } header: {
+            Text("Server")
+        } footer: {
+            Text("Use https://. For a Bublex on this Mac (localhost) plain http:// works too, and its certificate is accepted without asking.")
+                .foregroundStyle(.secondary)
+        }
+        if remote.state.answers {
+            Section {
+                switch remote.state {
+                case .connected(.signedIn):
+                    HStack {
+                        Label("Signed in. The token is in your Keychain.", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Spacer()
+                        Button("Sign Out") { Task { await remote.signOut() } }.disabled(remote.busy)
+                    }
+                case .connected(.notNeeded):
+                    Label("This Bublex asks for no login.", systemImage: "info.circle").foregroundStyle(.secondary)
+                case .setupNeeded:
+                    Label("This Bublex has no password yet. Open the Bublex window and set one with the setup code from the server's log, then sign in here.",
+                          systemImage: "key.fill").foregroundStyle(.orange)
+                default:
+                    LabeledContent("Password") {
+                        HStack(spacing: 6) {
+                            SecureField("", text: $remote.password, prompt: Text("Your Bublex password"))
+                                .labelsHidden()
+                                .onSubmit { Task { await remote.signIn() } }
+                            Button("Sign In") { Task { await remote.signIn() } }
+                                .disabled(remote.busy || remote.password.isEmpty)
+                        }
+                    }
+                    if let message = remote.signInMessage {
+                        Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    }
+                }
+            } header: {
+                Text("Menu bar: notifications and capture")
+            } footer: {
+                Text("Signing in once logs the window in and lets the menu bar show notifications, capture notes and copy the MCP command. The password is not stored. The Mac keeps a token in your Keychain; you can end it here or in Bublex under Settings > Security.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var serverLine: some View {
+        let host = remote.base.map(RemoteLogic.hostLabel) ?? ""
+        switch remote.state {
+        case .noAddress:
+            Text("Enter the address and press Connect.").foregroundStyle(.secondary)
+        case .unknown:
+            EmptyView()
+        case .unreachable(let why):
+            Label("\(host) does not answer: \(why)", systemImage: "xmark.circle.fill").foregroundStyle(.red)
+        case .certificateNotTrusted:
+            Label("\(host) answers, but its certificate is not trusted yet.", systemImage: "lock.trianglebadge.exclamationmark").foregroundStyle(.orange)
+        case .notBublex(let code):
+            Label("\(host) answers (status \(code)), but not as Bublex.", systemImage: "xmark.circle.fill").foregroundStyle(.red)
+        case .setupNeeded, .connected:
+            Label("Connected to \(host)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        }
     }
 
     private func resetToDefaults() {
@@ -133,6 +260,7 @@ struct PreferencesView: View {
         desktopQuietStart = 22
         desktopQuietEnd = 7
         desktopMaxItems = 5
+        // Where Bublex runs, the server address and the sign-in stay as they are: Restore Defaults must not cut the connection.
     }
 }
 

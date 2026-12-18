@@ -36,11 +36,45 @@ describe('useAccountQuestion', () => {
     await act(async () => { await result.current.submit('Prepare me to present CDC'); });
     await act(async () => { await result.current.submit('Focus on the PoC'); });
 
-    expect(askAccount).toHaveBeenNthCalledWith(1, 1, 'Prepare me to present CDC', []);
+    expect(askAccount).toHaveBeenNthCalledWith(1, 1, 'Prepare me to present CDC', [], expect.any(AbortSignal));
     expect(askAccount).toHaveBeenNthCalledWith(2, 1, 'Focus on the PoC', [
       { question: 'Prepare me to present CDC', answer: 'answer to Prepare me to present CDC' },
-    ]);
+    ], expect.any(AbortSignal));
     expect(result.current.turns.map((t) => t.question)).toEqual(['Prepare me to present CDC', 'Focus on the PoC']);
+  });
+
+  it('stop takes a new question out again and hands it back to the input box', async () => {
+    const first = deferred<AccountAnswer>();
+    askAccount.mockImplementation((_id: number, _q: string, _h: unknown, signal: AbortSignal) =>
+      new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(Object.assign(new Error('canceled'), { code: 'ERR_CANCELED' })));
+        void first.promise.then(resolve);
+      }));
+    const { result } = renderHook(() => useAccountQuestion(1, 'Acme'));
+    let p!: Promise<void>;
+    act(() => { p = result.current.submit('Who decides on the pilot?'); });
+    expect(result.current.busy).toBe(true);
+    expect(result.current.question).toBe('');
+    await act(async () => { result.current.stop(); await p; });
+    expect(askAccount.mock.calls[0][3].aborted).toBe(true);
+    expect(result.current.busy).toBe(false);
+    expect(result.current.turns).toEqual([]);
+    expect(result.current.question).toBe('Who decides on the pilot?');
+    // a late answer of the stopped request changes nothing
+    await act(async () => { first.resolve(answer('Who decides on the pilot?')); await Promise.resolve(); });
+    expect(result.current.turns).toEqual([]);
+  });
+
+  it('a stop from the AI indicator (499 ai_stopped) puts a retried turn back to what it showed', async () => {
+    askAccount.mockRejectedValueOnce({ response: { status: 503, data: { detail: 'The local model is not available.' } } });
+    const { result } = renderHook(() => useAccountQuestion(1, 'Acme'));
+    await act(async () => { await result.current.submit('Who decides on the pilot?'); });
+    const failed = result.current.turns[0];
+    expect(failed.error).toBeTruthy();
+    askAccount.mockRejectedValueOnce({ response: { status: 499, data: { error: 'ai_stopped', detail: 'Stopped by you. Nothing was saved.' } } });
+    await act(async () => { await result.current.retry(failed.id); });
+    expect(result.current.busy).toBe(false);
+    expect(result.current.turns).toEqual([failed]);
   });
 
   it('caps the history to the last 6 turns and each answer to 4000 characters', async () => {
@@ -128,7 +162,7 @@ describe('useAccountQuestion', () => {
     expect(result.current.turns[1].error).toBe('Model not loaded');
 
     await act(async () => { await result.current.retry(result.current.turns[1].id); });
-    expect(askAccount.mock.calls[2]).toEqual([1, 'Focus on the PoC', [{ question: 'Prepare me to present CDC', answer: 'answer to Prepare me to present CDC' }]]);
+    expect(askAccount.mock.calls[2]).toEqual([1, 'Focus on the PoC', [{ question: 'Prepare me to present CDC', answer: 'answer to Prepare me to present CDC' }], expect.any(AbortSignal)]);
     expect(result.current.turns).toHaveLength(2);
     expect(result.current.turns[1].error).toBeUndefined();
     expect(result.current.turns[1].answer?.answer).toBe('answer to Focus on the PoC');
@@ -185,7 +219,7 @@ describe('useAccountQuestion', () => {
     askAccount.mockReturnValueOnce(first.promise);
     let p!: Promise<void>;
     act(() => { p = result.current.submit('Make it against NATS'); });
-    expect(askAccount).toHaveBeenCalledWith(1, 'Make it against NATS', [{ question: 'Playbook "Great demo": Apply to this account', answer: 'Storyline' }]);
+    expect(askAccount).toHaveBeenCalledWith(1, 'Make it against NATS', [{ question: 'Playbook "Great demo": Apply to this account', answer: 'Storyline' }], expect.any(AbortSignal));
     act(() => { expect(result.current.seedTurn(playbookTurn({ skill: 'x', request: '', output: 'Other', note_id: null }))).toBe(false); });
     await act(async () => { first.resolve(answer('Make it against NATS')); await p; });
     expect(result.current.turns).toHaveLength(2);

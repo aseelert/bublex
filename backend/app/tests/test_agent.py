@@ -220,7 +220,7 @@ def test_default_tool_list_has_no_delete_tools():
 
 def test_tools_can_be_chosen_up_to_the_limit():
     body = client.get("/api/agent/tools").json()
-    assert body["max"] == 25 and body["is_default"] is True
+    assert body["max"] == 27 and body["is_default"] is True  # 25 day-to-day tools and room for the two wiki tools
     kinds = {t["name"]: t["kind"] for t in body["tools"]}
     assert kinds["bublex_delete_note"] == "delete" and kinds["bublex_find"] == "read"
     assert "bublex_export_account" not in kinds and "bublex_transcribe_audio" not in kinds  # file payloads are never offered
@@ -228,7 +228,7 @@ def test_tools_can_be_chosen_up_to_the_limit():
     assert ok.status_code == 200 and [t["name"] for t in ok.json()["tools"] if t["selected"]] == ["bublex_delete_note", "bublex_find"]
     assert [t["name"] for t in agent_service.tool_specs()] == ["bublex_find", "bublex_delete_note"]
     assert agent_service.is_write("bublex_delete_note") is True  # a delete still waits for the user
-    too_many = list(kinds)[:26]
+    too_many = list(kinds)[:28]
     assert client.put("/api/agent/tools", json={"tools": too_many}).status_code == 422
     assert client.put("/api/agent/tools", json={"tools": ["bublex_nope"]}).status_code == 422
     assert client.put("/api/agent/tools", json={"tools": None}).json()["is_default"] is True
@@ -347,7 +347,8 @@ def test_customer_tools_are_offered_but_ask_first_and_can_be_deselected():
 
 def test_default_set_is_the_day_to_day_25():
     names = agent_service.active_tool_names()
-    assert len(names) == 25 == agent_service.MAX_TOOLS and len(set(names)) == 25
+    # 25 while Personal sources is off; its two wiki tools join the default when it is on (test_wiki_search.py)
+    assert len(names) == 25 == agent_service.MAX_TOOLS - 2 and len(set(names)) == 25
     assert not [n for n in names if agent_service.tool_kind(n) == "delete"]
     for needed in ("bublex_find", "bublex_create_note", "bublex_create_action_item", "bublex_create_customer",
                    "bublex_update_account", "bublex_create_note_link", "bublex_suggest_note_metadata", "bublex_get_note_lineage"):
@@ -546,6 +547,17 @@ def test_bob_stream_is_read_into_steps_text_and_cost():
     assert parsed["text"].startswith("Account 2.")  # what Bob said before the tool call is dropped
 
 
+def _fake_bob(monkeypatch, fake_run):
+    """Stand in for the bob process: the one-shot runner and the runner a stop can kill (used for every chat turn)."""
+    monkeypatch.setattr(bob_shell, "_run", fake_run)
+
+    def live(api_key, args, write_kind, on_step, stop):
+        rc, out, err = fake_run(args, api_key=api_key)
+        return rc, bob_shell.parse_stream(out, write_kind, on_step), err
+
+    monkeypatch.setattr(bob_shell, "_live_turn", live)
+
+
 def test_bob_proposals_are_parsed_and_unknown_tools_dropped():
     text = "Done.\n```bublex-change\n{\"tool\": \"bublex_create_note\", \"arguments\": {\"title\": \"x\"}}\n```\n```bublex-change\n{\"tool\": \"bublex_delete_note\", \"arguments\": {}}\n```\n```bublex-change\nnot json\n```"
     clean, calls, problems = bob_shell.parse_proposals(text, ["bublex_create_note"])
@@ -561,7 +573,7 @@ def test_bob_chat_turn_asks_for_confirmation_and_never_writes_by_itself(cfg, mon
         seen["args"], seen["key"] = args, kw.get("api_key")
         return 0, STREAM, ""
 
-    monkeypatch.setattr(bob_shell, "_run", fake_run)
+    _fake_bob(monkeypatch, fake_run)
     ran = []
     monkeypatch.setattr(agent_service, "run_tool", lambda db, n, a, internal=False, scope='local': (ran.append(n) or "{}", True))
     r = client.post("/api/agent/chat", json={"provider_id": "bob", "transcript": [{"role": "user", "content": "note on HARBOR INSURANCE"}]}).json()
@@ -581,10 +593,10 @@ def test_bob_chat_turn_asks_for_confirmation_and_never_writes_by_itself(cfg, mon
 def test_bob_failures_are_explained(cfg, monkeypatch):
     client.post("/api/agent/providers", json={"kind": "bob", "api_key": KEY})
     monkeypatch.setenv("BUBLEX_BOB_WORKSPACE", str(cfg / "bobws"))
-    monkeypatch.setattr(bob_shell, "_run", lambda args, **kw: (1, "", "Error: Request Failed. Invalid or expired API key."))
+    _fake_bob(monkeypatch, lambda args, **kw: (1, "", "Error: Request Failed. Invalid or expired API key."))
     r = client.post("/api/agent/chat", json={"provider_id": "bob", "transcript": [{"role": "user", "content": "x"}]})
     assert r.status_code == 502 and "rejected the API key" in r.json()["detail"]
-    monkeypatch.setattr(bob_shell, "_run", lambda args, **kw: (1, "", "Error: A license agreement is required."))
+    _fake_bob(monkeypatch, lambda args, **kw: (1, "", "Error: A license agreement is required."))
     assert "license" in client.post("/api/agent/chat", json={"provider_id": "bob", "transcript": [{"role": "user", "content": "x"}]}).json()["detail"].lower()
     assert "api key" in bob_shell.friendly_error("Error: Bob API key is required.").lower()
 
@@ -608,14 +620,14 @@ def test_bob_status_and_check_report_each_step(cfg, monkeypatch):
             return 0, "2.1.0\n", ""
         return 0, STREAM, ""
 
-    monkeypatch.setattr(bob_shell, "_run", fake_run)
+    _fake_bob(monkeypatch, fake_run)
     done = client.post("/api/agent/bob/check").json()
     by = {i["id"]: i for i in done["items"]}
     assert done["ok"] is True and by["installed"]["ok"] and by["key_works"]["ok"] and by["mcp_live"]["ok"] and by["mcp_installed"]["ok"]
     assert "data (on)" in by["other_mcps"]["detail"]
     assert KEY not in json.dumps(done)
 
-    monkeypatch.setattr(bob_shell, "_run", lambda args, **kw: (1, "", "Error: Request Failed. Invalid or expired API key.") if args[0] == "run" else fake_run(args, **kw))
+    _fake_bob(monkeypatch, lambda args, **kw: (1, "", "Error: Request Failed. Invalid or expired API key.") if args[0] == "run" else fake_run(args, **kw))
     bad = {i["id"]: i for i in client.post("/api/agent/bob/check").json()["items"]}
     assert bad["key_works"]["ok"] is False and "rejected" in bad["key_works"]["detail"]
 
@@ -625,7 +637,7 @@ def test_an_expired_bob_key_is_reported_without_calling_bob(cfg, monkeypatch):
     client.post("/api/agent/providers", json={"kind": "bob", "api_key": KEY, "expires_at": "2020-01-01T00:00:00Z"})
     monkeypatch.setattr(bob_shell, "find_bob", lambda: "/usr/local/bin/bob")
     calls = []
-    monkeypatch.setattr(bob_shell, "_run", lambda args, **kw: calls.append(args) or (0, "", ""))
+    _fake_bob(monkeypatch, lambda args, **kw: calls.append(args) or (0, "", ""))
     st = client.get("/api/agent/bob/status").json()
     assert st["key_expired"] is True and st["days_left"] < 0
     items = {i["id"]: i for i in client.post("/api/agent/bob/check").json()["items"]}
@@ -649,7 +661,7 @@ def test_bob_cannot_list_models():
 def test_the_limit_of_25_is_only_for_the_local_model():
     local = client.get("/api/agent/tools?scope=local").json()
     external = client.get("/api/agent/tools?scope=external").json()
-    assert local["max"] == 25 and external["max"] is None
+    assert local["max"] == 27 and external["max"] is None
     assert sum(t["selected"] for t in local["tools"]) == 25
     # Claude, ChatGPT and Bob get every offered tool by default, deletes included
     assert all(t["selected"] for t in external["tools"]) and external["is_default"] is True
@@ -663,7 +675,7 @@ def test_external_selection_has_no_limit_and_is_kept_apart_from_local():
     r = client.put("/api/agent/tools", json={"scope": "external", "tools": names[:60]})
     assert r.status_code == 200 and sum(t["selected"] for t in r.json()["tools"]) == 60
     assert client.get("/api/agent/tools?scope=local").json()["is_default"] is True  # local untouched
-    assert client.put("/api/agent/tools", json={"scope": "local", "tools": names[:26]}).status_code == 422  # still limited
+    assert client.put("/api/agent/tools", json={"scope": "local", "tools": names[:28]}).status_code == 422  # still limited
     assert client.put("/api/agent/tools", json={"scope": "external", "tools": None}).json()["is_default"] is True
 
 

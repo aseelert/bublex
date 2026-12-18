@@ -4,13 +4,14 @@
  */
 import { useState, useRef, useEffect } from 'react';
 import {
-  Send, Bot, User, Copy, Check, Sparkles, Flag, AlertTriangle, Users, FileText,
+  Bot, User, Copy, Check, Sparkles, Flag, AlertTriangle, Users, FileText,
   Building2, CalendarRange, CheckCircle2, ChevronRight, ListChecks, Trophy,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import type { ManagerReportChatMessage, ManagerReportData, ManagerReportFilters } from '../../types';
 import PromptSelector from '../common/PromptSelector';
 import AiBubbles from '../common/AiBubbles';
+import AiSendButton from '../common/AiSendButton';
 import AiModelPill from '../common/AiModelPill';
 import { getAISettings } from '../../services/api';
 
@@ -83,6 +84,10 @@ interface ManagerReportChatProps {
   filters?: ManagerReportFilters;
   reportData?: ManagerReportData | null;
   onSendMessage: (message: string) => void;
+  /** Set while a chat answer is written: stops it. */
+  onStop?: () => void;
+  /** A stopped question, handed back to the input field. */
+  restoreInput?: { text: string; at: number } | null;
   onExport?: () => void;
   /** Index of the assistant message that is shown as the report document (kept short in the chat). */
   docIndex?: number;
@@ -102,6 +107,8 @@ export default function ManagerReportChat({
   filters,
   reportData,
   onSendMessage,
+  onStop,
+  restoreInput,
   docIndex = -1,
 }: ManagerReportChatProps) {
   const [input, setInput] = useState('');
@@ -115,6 +122,10 @@ export default function ManagerReportChat({
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    if (restoreInput) setInput((current) => current || restoreInput.text);
+  }, [restoreInput]);
 
   const handleSend = () => {
     if (!input.trim() || loading) return;
@@ -479,7 +490,7 @@ export default function ManagerReportChat({
           </div>
         )}
 
-        <div className="mr-composer-row flex gap-2">
+        <form className="mr-composer-row flex gap-2" onSubmit={(e) => { e.preventDefault(); handleSend(); }}>
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -489,14 +500,8 @@ export default function ManagerReportChat({
             disabled={loading}
             className="flex-1 px-4 py-3 text-sm bg-surface border border-apple-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none disabled:opacity-50 disabled:cursor-not-allowed"
           />
-          <button
-            onClick={handleSend}
-            disabled={loading || !input.trim()}
-            className="px-5 bg-primary hover:bg-primary-hover text-white rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center shadow-sm"
-          >
-            <Send className="w-4 h-4" aria-label="Send" />
-          </button>
-        </div>
+          <AiSendButton large className="self-end" busy={loading} onStop={onStop} disabled={!input.trim()} stopTitle="Stop the answer. The question goes back into the field." />
+        </form>
         
         <p className="mt-2 text-xs text-apple-gray-500">
           Press Enter to send, Shift+Enter for new line

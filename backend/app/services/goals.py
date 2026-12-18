@@ -10,7 +10,10 @@ The data rules behind the Goals page, the REST API (``app/api/goals.py``) and th
 * Archive and restore for goals and achievements; delete removes for good (a goal takes its achievements along).
 * Sensitive notes are never matched; an achievement from a sensitive note (added by hand) shows no note title.
 
-Year-end export: :func:`export_markdown` writes every goal of a year with its confirmed achievements.
+Year-end export: :func:`export_markdown` writes every goal of a year with its confirmed achievements (the texts only,
+without a pointer to the note they came from: the reader has no access to the notes).
+An achievement lists its ``sources`` (every note and activity it rests on; entries merged in the year review have
+several, see ``goal_review``), the ``people`` (colleagues) and the ``customers`` (customer contacts) on them.
 """
 from __future__ import annotations
 
@@ -79,6 +82,8 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
         "is_personal": False,
         # where it comes from, for the review: the people on the note or activity, its date and the start of its text
         "people": [],
+        "customers": [],
+        "sources": [],
         "source_date": None,
         "source_excerpt": None,
         "state": row.state,
@@ -114,6 +119,15 @@ def achievement_dict(db: Session, row: GoalAchievement, goal: Optional[Goal] = N
                 account = act.account if hasattr(act, "account") else None
                 out["account_name"] = account.name if account else None
                 out["is_personal"] = bool(getattr(account, "is_personal", False))
+    # every note and activity the entry rests on (merged entries have several), with the colleagues and customer
+    # contacts on them; sensitive notes are left out
+    from app.services import goal_review
+
+    out["sources"] = goal_review.source_list(db, row)
+    if out["sources"]:  # the author of the notes is not listed: the texts say "I" for that person
+        who = goal_review.people_of(db, row)
+        out["people"] = [p["name"] for p in who["people"]][:10]
+        out["customers"] = [c["name"] for c in who["customers"]][:10]
     if goal is not None:
         out["goal_title"] = goal.title
         out["goal_year"] = goal.year
@@ -300,6 +314,35 @@ def create_goal(db: Session, *, title: str, goal_text: Optional[str] = None, yea
     db.commit()
     db.refresh(goal)
     return goal
+
+
+def copy_goals(db: Session, from_year: int, to_year: int, goal_ids: Optional[List[int]] = None) -> Dict[str, Any]:
+    """Copy the goals of ``from_year`` into ``to_year``: title, text and group (by name, created if missing), in the
+    same order, with the status "in progress" and without achievements. Archived and dropped goals are left out unless
+    named in ``goal_ids``. A goal with the same title and text that is already in ``to_year`` is skipped, so copying
+    twice adds nothing."""
+    from_year, to_year = int(from_year), int(to_year)
+    if from_year == to_year:
+        raise GoalError("Pick two different years.")
+    q = db.query(Goal).filter(Goal.year == from_year)
+    if goal_ids:
+        q = q.filter(Goal.id.in_([int(i) for i in goal_ids]))
+    else:
+        q = q.filter(Goal.is_archived.is_(False), Goal.status != "dropped")
+    sources = sorted(q.all(), key=lambda g: (g.group is None, g.group.position if g.group is not None else 0, g.position, g.id))
+    if not sources:
+        raise GoalError(f"There are no goals to copy from {from_year}.", 404)
+    have = {(g.title, g.goal_text or "") for g in db.query(Goal).filter(Goal.year == to_year).all()}
+    created: List[Goal] = []
+    skipped = 0
+    for source in sources:
+        if (source.title, source.goal_text or "") in have:
+            skipped += 1
+            continue
+        created.append(create_goal(db, title=source.title, goal_text=source.goal_text, year=to_year,
+                                   group=source.group.name if source.group is not None else None))
+        have.add((source.title, source.goal_text or ""))
+    return {"from_year": from_year, "to_year": to_year, "created": [goal_dict(db, g) for g in created], "skipped": skipped}
 
 
 def update_goal(db: Session, goal_id: int, changes: Dict[str, Any]) -> Goal:
@@ -509,8 +552,8 @@ def export_markdown(db: Session, year: int, *, include_archived: bool = False) -
         lines += ["", f"{data['achievement_count']} achievement{'s' if data['achievement_count'] != 1 else ''}", ""]
         for a in data["achievements"]:
             day = date.fromisoformat(a["achieved_on"]).strftime("%d.%m.%Y") if a["achieved_on"] else ""
-            note = f" (note: {a['note_title']})" if a["note_title"] else ""
-            lines.append(f"- {day} {a['title']}{note}".replace("-  ", "- "))
+            # no pointer to the note: the reader of the review has no access to the notes
+            lines.append(f"- {day} {a['title']}".replace("-  ", "- "))
             if a["description"]:
                 lines.append(f"  {a['description']}")
         lines.append("")

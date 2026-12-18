@@ -32,6 +32,10 @@ class RequestLoggerMiddleware(BaseHTTPMiddleware):
         # Skip logging for the log stream endpoint itself and health checks
         if request.url.path in ["/api/debug/logs/stream", "/api/debug/frontend-logs/stream", "/health", "/"]:
             return await call_next(request)
+        # Single-port mode: pages and files of the web UI are not API calls (one page load is about 60 files)
+        from app import frontend_static
+        if frontend_static.serves(request.url.path):
+            return await call_next(request)
         
         start_time = time.time()
         

@@ -11,6 +11,7 @@ local services running from the menu bar.
 - **Desktop notifications.** Every 15 minutes the app reads the Today digest from the local backend and posts one grouped macOS notification for new items (overdue and due activities, quiet accounts, stale opportunities, old backup). Menu: **Desktop Notifications** with **Notifications: on/off** and **Test notification**; quiet hours and the maximum number of titles are in Settings, General. A click opens Today or the item. Rules live in `NotificationLogic.swift`; check them with `./Tests/notification_logic_check.sh` (needs `swiftc` only).
 - **Shortcuts.** ⌘R reload, ⌘[ back, ⌘] forward, ⌘, Preferences, ⌘W hide the window, ⇧⌘O open in the browser, ⇧⌘L logs.
 - **One source of truth.** The app drives `scripts/bublex.sh`, so terminal and app always agree.
+- **Or a window for another machine.** Settings → Server → *On another machine*: the app connects to a Bublex in a container, on a NAS or a server over https and starts nothing itself. A self-signed certificate is accepted only after you compared its fingerprint (this Mac itself: without asking). *Sign In* keeps a token in the Keychain for notifications, capture and the MCP command. Rules in `RemoteLogic.swift`, checked by `./Tests/remote_logic_check.sh`.
 
 ## "Instead of localhost": what this is and is not
 

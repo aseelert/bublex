@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import AiBubbles from '../../common/AiBubbles';
+import AiStopButton from '../../common/AiStopButton';
 import AiModelPill from '../../common/AiModelPill';
 import { BookMarked, Loader2, MessageCircle, Save, Send } from 'lucide-react';
 import type { Account } from '../../../types';
@@ -140,7 +141,12 @@ export default function PlaybooksPanel({ account, topics, onContinue, continueBu
         </form>
       )}
       <div role="status" aria-live="polite">
-        {pb.busy && <p className="mt-3 text-sm text-apple-gray-500">{playbookLabel(pb.busy)} for {account.name}… {pb.elapsed}s (a local model can take 1-2 minutes, the answer appears here)</p>}
+        {pb.busy && (
+          <p className="mt-3 text-sm text-apple-gray-500">
+            {playbookLabel(pb.busy)} for {account.name}… {pb.elapsed}s (a local model can take 1-2 minutes, the answer appears here){' '}
+            <AiStopButton onStop={pb.stop} />
+          </p>
+        )}
         {pb.result && (
           <div ref={resultRef} className="bx-pbresult mt-4 space-y-3 scroll-mt-20">
             <div className="text-sm"><EnhancedMarkdown content={pb.result.output} /></div>

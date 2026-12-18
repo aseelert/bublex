@@ -56,7 +56,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
-from app.services import ai_status
+from app.services import ai_activity, ai_status
+from app.services.ai_activity import AiStopped
 from app.services.ai_status import AiUnavailableError
 from app.services.citations import build_citations
 from app.services.milvus_service import MilvusService
@@ -358,7 +359,7 @@ def chat(request: ChatRequest, db: Session = Depends(get_db)):
         return stop.value
     except TextGenerationError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except AiUnavailableError:
+    except (AiUnavailableError, AiStopped):
         raise
     except Exception:
         logging.getLogger(__name__).exception("Processing chat failed")
@@ -371,7 +372,8 @@ def chat_stream(request: ChatRequest, http_request: Request):
 
     ``token`` events carry the raw model text as it is written; the final ``done`` event carries the complete
     ChatResponse (answer with the sources section, citations, debug info) and replaces the streamed text.
-    A disconnect of the browser stops the model."""
+    A disconnect of the browser stops the model. A stop from the AI indicator ends the stream with an ``error``
+    event ``{"status": 499, "error": "ai_stopped"}``; the text streamed until then is not an answer."""
     def events():
         db = SessionLocal()  # own session: the stream outlives the request's dependency scope
         try:
@@ -383,6 +385,8 @@ def chat_stream(request: ChatRequest, http_request: Request):
                 yield ("done", stop.value.model_dump())
         except TextGenerationError as e:
             yield ("error", {"detail": str(e), "status": 502})
+        except AiStopped:  # stopped from the AI indicator: the text streamed so far is not an answer
+            yield ("error", STOPPED_EVENT)
         except AiUnavailableError:
             yield ("error", {"detail": ai_status.MESSAGE, "status": 503, "error": ai_status.ERROR_CODE})
         except Exception:
@@ -894,6 +898,10 @@ TRANSCRIPT_MAX_WINDOWS = 14      # transcripts are long: allow ~98k characters
 DOC_SUMMARY_MAX_DOCS = 6         # cap documents summarised per note
 
 
+# what a streaming endpoint sends when the user stopped the answer (same fields as the 499 of a plain endpoint)
+STOPPED_EVENT = {"detail": ai_activity.STOPPED_MESSAGE, "status": ai_activity.STOPPED_STATUS, "error": ai_activity.STOPPED_CODE}
+
+
 class SummaryCancelled(Exception):
     """The browser dropped the request (the user pressed stop); no further model calls are made."""
 
@@ -921,6 +929,8 @@ def _classify_query(ollama_service, message: str, model) -> str:
     try:
         template = ollama_service.get_prompt("classification_prompt", DEFAULT_CLASSIFICATION_PROMPT)
         answer = text_generation.complete(template.format(query=message), feature="chat_understanding").lower()
+    except AiStopped:
+        raise
     except Exception:  # the provider failed: the safe default, as the local path does
         return "content_focused"
     return "people_focused" if ("people_focused" in answer or "people focused" in answer) else "content_focused"
@@ -1004,6 +1014,8 @@ def summarize_note(request: SummarizeNoteRequest, http_request: Request, db: Ses
         raise
     except TextGenerationError as e:
         raise HTTPException(status_code=502, detail=str(e))
+    except AiStopped:
+        raise
     except SummaryCancelled:
         logger.info("Summary of note %s stopped by the user", request.note_id)
         raise HTTPException(status_code=499, detail="Summary stopped")
@@ -1036,6 +1048,8 @@ def summarize_note_stream(request: SummarizeNoteRequest, http_request: Request):
             yield ("error", {"detail": str(e), "status": 502})
         except SummaryCancelled:
             return
+        except AiStopped:  # stopped from the AI indicator: the text streamed so far is not a summary
+            yield ("error", STOPPED_EVENT)
         except AiUnavailableError:
             yield ("error", {"detail": ai_status.MESSAGE, "status": 503, "error": ai_status.ERROR_CODE})
         except Exception:
@@ -1150,7 +1164,7 @@ def _summarize_run(request: SummarizeNoteRequest, http_request: Request, db: Ses
                     TRANSCRIPT_MAX_WINDOWS if is_tr else DOC_SUMMARY_MAX_WINDOWS,
                     should_stop=_stop,
                 )
-            except SummaryCancelled:
+            except (SummaryCancelled, AiStopped):
                 raise
             except Exception as doc_error:  # one bad document must not sink the whole summary
                 logger.warning("Summarising attachment %s failed: %s", fn, doc_error)
@@ -1236,6 +1250,8 @@ def ollama_pull(request: OllamaPullRequest):
     try:
         result = ollama_service.pull_model(request.name)
         return OllamaPullResponse(success=True, status=result.get("status"))
+    except AiStopped:
+        raise
     except Exception as e:
         return OllamaPullResponse(success=False, error=str(e))
 
@@ -1249,6 +1265,8 @@ def ollama_pull_embedding():
             return OllamaPullResponse(success=True, status="already available")
         result = ollama_service.pull_model(ollama_service.embedding_model)
         return OllamaPullResponse(success=True, status=result.get("status") or "pulled")
+    except AiStopped:
+        raise
     except Exception as e:
         return OllamaPullResponse(success=False, error=str(e))
 
@@ -1384,14 +1402,14 @@ def rewrite_note(request: RewriteNoteRequest, db: Session = Depends(get_db)):
         raise
     except TextGenerationError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except AiUnavailableError:
+    except (AiUnavailableError, AiStopped):
         raise
     except Exception:
         logging.getLogger(__name__).exception("Rewriting note failed")
         raise HTTPException(status_code=500, detail="The text could not be rewritten. See the server log for details.")
 
 @router.post("/ai/generate-title", response_model=GenerateTitleResponse)
-async def generate_title(request: GenerateTitleRequest, db: Session = Depends(get_db)):
+def generate_title(request: GenerateTitleRequest, db: Session = Depends(get_db)):
     """
     Generate a concise title from content using AI.
     
@@ -1442,7 +1460,7 @@ async def generate_title(request: GenerateTitleRequest, db: Session = Depends(ge
         raise
     except TextGenerationError as e:
         raise HTTPException(status_code=502, detail=str(e))
-    except AiUnavailableError:
+    except (AiUnavailableError, AiStopped):
         raise
     except Exception:
         logging.getLogger(__name__).exception("Generating title failed")

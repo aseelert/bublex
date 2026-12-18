@@ -12,8 +12,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUp, Calendar, Check, ChevronDown, ChevronUp, Copy, FileText, Filter, Loader2, Lock, Maximize2, Mic, Minimize2, Square, Trash2, X } from 'lucide-react';
+import { Calendar, Check, ChevronDown, ChevronUp, Copy, FileText, Filter, Loader2, Lock, Maximize2, Mic, Minimize2, Square, Trash2, X } from 'lucide-react';
 import AiBubbles from '../common/AiBubbles';
+import AiSendButton from '../common/AiSendButton';
 import AiModelPill from '../common/AiModelPill';
 import PromptSelector from '../common/PromptSelector';
 import { CopyButton, Markdown } from './AgentParts';
@@ -58,6 +59,8 @@ interface Props {
   onClose?: () => void;
   messages: AccountChatMessage[];
   loading: boolean;
+  /** Stop the running answer; the question goes back into the input field. */
+  onStop: () => void;
   input: string;
   setInput: (v: string | ((cur: string) => string)) => void;
   onSend: () => void;
@@ -305,7 +308,7 @@ export default function AccountChatBubble(p: Props) {
                 )}
               </>
             )}
-            <button type="submit" disabled={sendDisabled} className="flex items-center justify-center disabled:opacity-30" aria-label="Send"><ArrowUp className="h-4 w-4" /></button>
+            <AiSendButton busy={p.loading} onStop={p.onStop} disabled={sendDisabled} stopTitle="Stop the answer. The question goes back into the field." />
           </div>
         </form>
         {voice.error && (

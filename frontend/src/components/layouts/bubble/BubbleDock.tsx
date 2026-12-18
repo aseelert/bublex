@@ -11,6 +11,9 @@ import { DOCS_URL, GITHUB_URL } from '../../../utils/projectLinks';
 import { usePageTabs } from '../../../contexts/PageTabsContext';
 import { DOCK_LABELS_KEY, readDockPref, resolveDockLabels, type DockLabelsPref } from '../../../utils/onboarding/dockLabels';
 import { isOpportunitiesPath, opportunitiesDockTooltip } from '../../../utils/opportunity/staleBadge';
+import { useAuth } from '../../auth/AuthContext';
+import { logOut } from '../../../services/api/auth.api';
+import { showToast } from '../../common/Toast';
 
 /** Every control of the dock (own buttons and the tools that open popups). */
 const DOCK_STOPS = '.bx-dock-logo, .bx-dock-btn, .bx-dock-me, .notif-bell, .filter-btn, .topnav-tool, .bx-aiact';
@@ -114,6 +117,16 @@ export default function BubbleDock(p: Props) {
   useEscapeClose(() => setCustomizing(false), customizing);
   const available = items.filter((i) => i.show !== false);
   const ordered = orderDock(available, dock);
+  // "Log out" only exists when this window is logged in (Settings, Security holds everything else about the login)
+  const loggedIn = !!useAuth().status?.authenticated;
+  const logOutNow = async () => {
+    try {
+      await logOut();
+      window.location.reload();
+    } catch {
+      showToast('Could not log out. Please try again.', 'error');
+    }
+  };
 
   return (
     <nav ref={navRef} className={`bx-dock${labelled ? ' is-labelled' : ''}`} data-bubble-dock aria-label="Main navigation">
@@ -183,6 +196,7 @@ export default function BubbleDock(p: Props) {
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
             <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">Documentation (GitHub Pages)</a>
             <Link to="/settings?section=about">About and version</Link>
+            {loggedIn && <button type="button" className="bx-me-logout" onClick={() => void logOutNow()}>Log out</button>}
           </span>
         </div>
       </div>
