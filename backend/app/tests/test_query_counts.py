@@ -31,6 +31,20 @@ def _no_background_indexing(monkeypatch):
     monkeypatch.setattr(notes_api, "_upsert_note_embedding", lambda *args, **kwargs: None)
     monkeypatch.setattr(notes_api, "schedule_note_embedding", lambda *args, **kwargs: False)
     monkeypatch.setattr(mcp_api, "_refresh_embedding", lambda *args, **kwargs: False)
+    # The AI switch (#94) and the vector store switch (#114) read their feature flag at most every 2 seconds. When
+    # that cache ran out between two measured requests, one of them counted the flag queries too and the counts
+    # differed (7 against 9). Keep both cached for the whole test.
+    from app.services import ai_switch, vector_store
+
+    monkeypatch.setattr(ai_switch, "CACHE_SECONDS", 3600.0)
+    monkeypatch.setattr(vector_store, "CACHE_SECONDS", 3600.0)
+    ai_switch.reset_cache()
+    vector_store.reset_cache()
+    ai_switch.ai_enabled()
+    vector_store.state()
+    yield
+    ai_switch.reset_cache()
+    vector_store.reset_cache()
 
 
 @contextmanager
