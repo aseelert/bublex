@@ -251,6 +251,7 @@ function SettingsPage() {
                 onCreateAccount={handleCreateAccount}
                 onUpdateAccount={handleUpdateAccount}
                 onAccountChanged={handleAccountLifecycleChanged}
+                onOpenPeople={() => selectSection('persons')}
               />
             )}
 
