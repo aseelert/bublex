@@ -106,6 +106,8 @@ Achievements are often past events. To look through everything you already wrote
 
 Matches you already have, and matches you dismissed, are skipped, so you can run the check again at any time. With a local model it takes some seconds per note. **Stop** next to the progress ends the check at once, also in the middle of a note; what it found so far stays in *To review*.
 
+When **Goals from notes** is switched off in Settings → Admin → Features, the page says so: **Check {year}** stays visible but greyed out, with a link to the switch, and no new suggestions come in. What is already in **To review** stays there.
+
 ### Add, edit and tidy up
 
 - In the opened goal the achievements are listed newest first. **from note** marks the ones that were found in a note; the note title opens it.

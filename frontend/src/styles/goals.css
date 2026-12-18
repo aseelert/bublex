@@ -500,3 +500,5 @@ html[data-layout="bubble"] .gl-yr-steps{box-shadow:var(--bx-sh)}
 .gl-yr-opt-prev{display:block;margin-top:6px;padding:6px 8px;border-left:2px solid var(--color-primary);border-radius:0 8px 8px 0;background:var(--color-bg-secondary);font-size:12px;line-height:1.45;color:var(--color-text-secondary);font-style:italic}
 .gl-yr-drafts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--color-text-tertiary)}
 .gl-yr-own textarea{width:100%;resize:vertical;min-height:38px}
+.gl-review-off{margin:0 0 8px;font-size:12px;color:var(--color-text-secondary)}
+.gl-how > .gl-tool:disabled{opacity:.55;cursor:not-allowed}
