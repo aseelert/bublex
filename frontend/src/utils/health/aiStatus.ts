@@ -5,7 +5,7 @@
 import type { AiActivity } from '../../services/api/index-health.api';
 import { AI_STOPPED_TEXT, isStoppedAnswer } from '../ai/aiStop';
 
-export type AiState = 'ok' | 'down' | 'unknown';
+export type AiState = 'ok' | 'down' | 'off' | 'unknown';
 
 export interface AiStatusSummary {
   state: AiState;
@@ -15,18 +15,22 @@ export interface AiStatusSummary {
 }
 
 export const AI_DOWN_HINT = 'AI features are unavailable until Ollama runs again.';
+/** The API's error code while AI is switched off (feature flag `ai`, Settings → Admin → Features). */
+export const AI_OFF_CODE = 'ai_off';
+export const AI_OFF_TEXT = 'AI is switched off (Settings, Admin, Features, AI). Search finds words only.';
 
 /** `unknown` until the first answer, or when the backend predates the reachability field: never claim "down" without proof. */
 export function summarizeAiStatus(activity: AiActivity | null | undefined): AiStatusSummary {
   const ai = activity?.ai;
   if (!ai) return { state: 'unknown', label: 'AI status unknown', detail: 'Checking whether Ollama is reachable.' };
+  if (ai.reason === AI_OFF_CODE) return { state: 'off', label: 'AI off', detail: AI_OFF_TEXT };
   if (ai.reachable) return { state: 'ok', label: 'AI ready', detail: 'Ollama is reachable.' };
   return { state: 'down', label: 'AI offline', detail: `${ai.message || 'Ollama is not reachable'}. ${AI_DOWN_HINT}` };
 }
 
 export interface AiErrorInfo {
   /** `stopped`: the user stopped it (from the AI indicator); it is said plainly and is not a failure. */
-  kind: 'unavailable' | 'failed' | 'stopped';
+  kind: 'unavailable' | 'failed' | 'stopped' | 'off';
   message: string;
 }
 
@@ -38,6 +42,9 @@ interface ApiErrorShape {
 export function describeAiError(error: unknown, action: string): AiErrorInfo {
   const resp = (error as ApiErrorShape | null)?.response;
   if (isStoppedAnswer(error)) return { kind: 'stopped', message: AI_STOPPED_TEXT };
+  if (resp?.status === 503 && resp.data?.error === AI_OFF_CODE) {
+    return { kind: 'off', message: `AI is switched off (Settings, Admin, Features), so this is not possible: ${action}.` };
+  }
   if (resp?.status === 503 && resp.data?.error === 'ai_unavailable') {
     return { kind: 'unavailable', message: `Ollama is not reachable, so this is not possible right now: ${action}.` };
   }

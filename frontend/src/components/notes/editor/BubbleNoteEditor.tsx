@@ -280,7 +280,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
             onInsertText={onVoiceText}
           />
           <div className="bxe-rec" ref={rewriteRef}>
-            <button
+            <button data-ai-control
               type="button"
               className="bxe-btn"
               onClick={logic.handleRewrite}
@@ -380,7 +380,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
                 required
               />
               <PromptSelector application="title" variant="icon" className="bxe-title-prompt" />
-              <button
+              <button data-ai-control
                 type="button"
                 className="bxe-btn"
                 onClick={logic.handleGenerateTitle}

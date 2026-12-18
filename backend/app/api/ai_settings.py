@@ -441,6 +441,9 @@ def check_ollama_status(db: Session = Depends(get_db)):
 def test_ollama_connection(url: str = "http://localhost:11434"):
     """Test connection to a specific Ollama URL."""
     import httpx
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # AI switched off: no request to Ollama (503 ai_off)
     
     try:
         with httpx.Client(timeout=10.0) as client:
@@ -511,6 +514,9 @@ def get_recommended_models():
 def pull_model(request: ModelPullRequest, db: Session = Depends(get_db)):
     """Start pulling/downloading a model from Ollama registry."""
     import httpx
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # AI switched off: no request to Ollama (503 ai_off)
     
     settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
     base_url = settings.ollama_base_url if settings else "http://localhost:11434"
@@ -554,6 +560,9 @@ def delete_model(model_name: str, db: Session = Depends(get_db)):
     """Delete a model from Ollama."""
     import httpx
     import json
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # AI switched off: no request to Ollama (503 ai_off)
     
     settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
     base_url = settings.ollama_base_url if settings else "http://localhost:11434"

@@ -411,7 +411,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
       {goal?.goal_text && <p className="gl-rv-goal" title={goal.goal_text}>{goal.goal_text}</p>}
       <div className="gl-rv-ai">
         {source && (
-          <button type="button" className="gl-tool gl-sm" onClick={() => void write(goalId)} disabled={drafting} data-testid="review-write">
+          <button data-ai-control type="button" className="gl-tool gl-sm" onClick={() => void write(goalId)} disabled={drafting} data-testid="review-write">
             <Sparkles /> {drafting ? 'Writing…' : title ? 'Write again with AI' : 'Write with AI'}
           </button>
         )}

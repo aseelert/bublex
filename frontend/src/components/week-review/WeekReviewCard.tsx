@@ -134,7 +134,7 @@ export default function WeekReviewCard({ onUseAsStart, busy }: Props) {
         {/* AI action: the model is chosen here, like everywhere else (Settings → AI → Models per feature) */}
         <AiModelPill feature="week_review" />
         <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} />
-        <button type="button" className="wr-btn" disabled={!review || writing || !review.totals.notes} onClick={writeSummary}
+        <button data-ai-control type="button" className="wr-btn" disabled={!review || writing || !review.totals.notes} onClick={writeSummary}
           title={review ? `Writes a short paragraph about ${germanDate(review.period.start)} – ${germanDate(review.period.end)} with the chosen model` : 'Write my week'}>
           {writing ? <AiBubbles label="Writing" /> : <Sparkles size={14} />} {writing ? 'Writing…' : 'Write my week'}
         </button>

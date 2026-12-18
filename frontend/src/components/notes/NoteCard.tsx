@@ -641,7 +641,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
           )}
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <button data-ai-control
             onClick={handleSummarize}
             className={`px-2 py-1 rounded text-xs transition-colors flex items-center gap-1 ${
               isSummarizing

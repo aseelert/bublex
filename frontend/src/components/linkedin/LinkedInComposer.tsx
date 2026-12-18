@@ -8,6 +8,7 @@
  * sent myself" is a second tab.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useAiEnabled } from '../../hooks/useAiEnabled';
 import {
   Sparkles, Copy, Check, Save, RefreshCw, Linkedin, ClipboardPaste, Pencil, Trash2, AlertTriangle,
   ChevronDown, Send, User,
@@ -73,7 +74,9 @@ interface Props {
 }
 
 export default function LinkedInComposer(p: Props) {
-  const [tab, setTab] = useState<'ai' | 'log'>('ai');
+  const [chosen, setTab] = useState<'ai' | 'log'>('ai');
+  const aiOn = useAiEnabled();
+  const tab = aiOn ? chosen : 'log'; // AI switched off: only logging a message by hand
   return (
     <main className="bx-lx-col bx-lx-composer">
       <ContactCard
@@ -86,7 +89,7 @@ export default function LinkedInComposer(p: Props) {
       />
 
       <div className="bx-lx-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'is-on' : ''} onClick={() => setTab('ai')}>
+        <button data-ai-control type="button" role="tab" aria-selected={tab === 'ai'} className={tab === 'ai' ? 'is-on' : ''} onClick={() => setTab('ai')}>
           <Sparkles className="w-3.5 h-3.5" /> Write with AI
         </button>
         <button type="button" role="tab" aria-selected={tab === 'log'} className={tab === 'log' ? 'is-on' : ''} onClick={() => setTab('log')}>
@@ -301,7 +304,7 @@ function AiFlow(p: Props) {
 
         <Step n={4} title="Generate">
           <div className="bx-lx-genrow">
-            <button type="button" className="bx-lx-gen" onClick={p.onGenerate} disabled={p.generating || !p.promptId}>
+            <button data-ai-control type="button" className="bx-lx-gen" onClick={p.onGenerate} disabled={p.generating || !p.promptId}>
               {p.generating ? <AiBubbles variant="dots" /> : <Sparkles className="w-4 h-4" />}
               {p.generating ? 'Writing…' : hasDraft ? 'Generate again' : 'Generate message'}
             </button>

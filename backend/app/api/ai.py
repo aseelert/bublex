@@ -387,8 +387,8 @@ def chat_stream(request: ChatRequest, http_request: Request):
             yield ("error", {"detail": str(e), "status": 502})
         except AiStopped:  # stopped from the AI indicator: the text streamed so far is not an answer
             yield ("error", STOPPED_EVENT)
-        except AiUnavailableError:
-            yield ("error", {"detail": ai_status.MESSAGE, "status": 503, "error": ai_status.ERROR_CODE})
+        except AiUnavailableError as exc:  # unreachable, or switched off (error ai_off)
+            yield ("error", {"detail": str(exc), "status": 503, "error": exc.code})
         except Exception:
             logging.getLogger(__name__).exception("Processing chat failed")
             yield ("error", {"detail": "The question could not be answered. See the server log for details.", "status": 500})
@@ -1043,8 +1043,8 @@ def summarize_note_stream(request: SummarizeNoteRequest, http_request: Request):
             return
         except AiStopped:  # stopped from the AI indicator: the text streamed so far is not a summary
             yield ("error", STOPPED_EVENT)
-        except AiUnavailableError:
-            yield ("error", {"detail": ai_status.MESSAGE, "status": 503, "error": ai_status.ERROR_CODE})
+        except AiUnavailableError as exc:  # unreachable, or switched off (error ai_off)
+            yield ("error", {"detail": str(exc), "status": 503, "error": exc.code})
         except Exception:
             logging.getLogger(__name__).exception("Summarizing note failed")
             yield ("error", {"detail": "The summary could not be created. See the server log for details.", "status": 500})

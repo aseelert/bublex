@@ -69,6 +69,23 @@ The AI controls look the same everywhere, in the lilac of *Overachieved* in Goal
 | Playbooks | Account playbooks |
 | Prompt critique | The review of a prompt |
 
+## Use Bublex without AI
+
+One switch turns every AI function off: **Settings → Admin → Features → AI**.
+
+1. Open **Settings → Admin** and find **AI** in the group *AI & prompts*.
+2. Switch it off. The change takes effect at once.
+
+While it is off:
+
+- **Nothing is sent to a model.** Bublex does not contact Ollama, Claude, an OpenAI-compatible server or Bob Shell, not even to check whether Ollama runs. The AI dot in the top bar is grey and reads *AI off*.
+- **The AI controls are hidden:** AI summary, AI rewrite, the title button, *Activity from this note*, the model pills, the AI Bubbler, the chat of the Manager report, *Ask* and the playbooks on the account page, *Write my week*, the AI parts of Goals and *Write with AI* for LinkedIn.
+- **Search finds words only.** The Search page says so. Nothing is ranked by meaning.
+- **New and changed notes wait for the search index.** They are marked *Pending*; nothing is lost.
+- **Everything else works as before:** notes, activities, word search, *Find promises* (checkboxes and next steps), the week in review without its paragraph, export and backup.
+
+Switch it on again and Bublex indexes the notes that were written or changed meanwhile, in the background.
+
 ## Good to know
 
 - **Your text leaves the computer** for the features you route to an external provider. Switch the feature flag off to go back to Ollama everywhere; your choices are kept.
@@ -85,6 +102,7 @@ The AI controls look the same everywhere, in the lilac of *Overachieved* in Goal
 - `GET/PUT /api/ai-settings/feature-models` reads and sets the model per feature.
 - Feature flag `ai_external_features` (*External models for AI features*), default off. Provider choices are stored in a private file on this computer, not in the database.
 - Provider routing has no MCP tool on purpose.
+- Feature flag `ai` (*AI*), default on: while it is off every AI endpoint answers `503` with `{"error": "ai_off", "detail": "AI is switched off ..."}` (streamed answers send the same as an `error` event), `GET /api/search` answers by words only with the headers `X-Search-Mode: words` and `X-Search-Reason: ai_off`, `GET /api/index/activity` reports `ai.reason: "ai_off"`, and `GET /api/agent/status` has `enabled: false` and `ai_enabled: false`. MCP: the tools that only call a model (`bublex_ask_account`, `bublex_run_playbook`, `bublex_summarize_meeting`, `bublex_generate_linkedin_outreach`, the goal checks and drafts, `bublex_start_goal_review`, `bublex_reindex_notes`) are not listed; `bublex_search_notes` returns `words_only: "ai_off"`; any other tool that would need the model returns an error with `structuredContent.error == "ai_off"`.
 - `POST /api/ai/chat` accepts `answer_language` (`de` / `en`, optional); `debug_info.dropped_citations` lists removed note numbers.
 
 ### Measuring retrieval (developers)

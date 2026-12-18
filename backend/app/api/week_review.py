@@ -277,8 +277,12 @@ def build_week_review(db: Session, start: Optional[date] = None, weeks: int = 1,
     }
     if summary:
         review["summary"], review["summary_error"] = None, None
+        from app.services.ai_switch import ai_enabled
+
         if not notes:
             review["summary_error"] = "No notes in this period, nothing to summarise."
+        elif not ai_enabled():  # AI switched off (#94): the facts without the paragraph
+            review["summary_error"] = "AI is switched off, so there is no summary paragraph."
         else:
             try:
                 review["summary"] = ((generate or _default_generate)(build_prompt(review, notes)) or "").strip() or None

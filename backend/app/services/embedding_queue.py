@@ -24,6 +24,10 @@ Flow:
        for them, and removes vectors of notes that no longer exist and of sensitive notes (never embedded).
     5. Deleting a note or an account calls forget_notes(): the notes leave the queue and
        their vectors are removed (after the database commit).
+    6. While AI is switched off (feature flag ``ai``, issue #94) the queue is paused: a note taken
+       from the queue stays ``pending`` without a call to Ollama (outcome ``paused``), and the
+       startup sweep only cleans up. Switching AI on again runs the sweep, which re-queues every
+       ``pending``/``failed`` note, so what was written meanwhile is indexed.
 
 Status values (notes.embedding_status): NULL (never tracked), pending, indexed, failed.
 
@@ -49,6 +53,7 @@ FAILED = "failed"
 # index_now() outcomes besides indexed/failed
 SKIPPED = "skipped"  # the note no longer exists
 REQUEUED = "requeued"  # the note changed while it was indexed; queued again, nothing recorded
+PAUSED = "paused"  # AI is switched off (#94): the note stays pending, nothing was sent to a model
 
 # Delay before retry 1, 2, 3 ...; after the last one the note stays "failed" until the
 # next startup sweep or a manual re-index. (Total attempts = len(delays) + 1.)
@@ -293,11 +298,23 @@ class EmbeddingQueue:
     def index_now(self, note_id: int) -> Tuple[str, Optional[str]]:
         """Index a note in the calling thread and record the result on the note.
 
-        Returns (``indexed`` | ``failed`` | ``skipped`` | ``requeued``, error). ``skipped`` =
+        Returns (``indexed`` | ``failed`` | ``skipped`` | ``requeued`` | ``paused``, error). ``skipped`` =
         note is gone (its vectors are removed); ``requeued`` = the note was edited while it
-        was being indexed, so nothing was recorded and it was queued again. Indexing is
-        serialized per note. Never raises.
+        was being indexed, so nothing was recorded and it was queued again; ``paused`` = AI is
+        switched off, the note stays pending. Indexing is serialized per note. Never raises.
         """
+        from app.services.ai_switch import ai_enabled
+        from app.services.ai_status import OFF_MESSAGE
+
+        if not ai_enabled():  # AI switched off: the queue is paused, the note waits as pending
+            from app.database import BackgroundSessionLocal
+
+            db = BackgroundSessionLocal()
+            try:
+                self._keep_pending(db, note_id)
+            finally:
+                db.close()
+            return PAUSED, OFF_MESSAGE
         with self._note_lock(note_id):
             return self._index_locked(note_id)
 
@@ -396,11 +413,15 @@ class EmbeddingQueue:
         from app.database import BackgroundSessionLocal
         from app.models.note import Note
 
+        from app.services.ai_switch import ai_enabled
+
         db = BackgroundSessionLocal()  # background thread: long busy timeout
         try:
             self._adopt_legacy(db)
             self._purge_orphans(db)
             self._purge_sensitive(db)
+            if not ai_enabled():  # AI switched off: nothing is queued; switching it on runs this sweep again
+                return 0
             ids = [
                 row[0]
                 for row in db.query(Note.id).filter(Note.embedding_status.in_([PENDING, FAILED])).all()

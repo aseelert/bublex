@@ -74,6 +74,11 @@ def _versions_checks() -> List[Dict[str, Any]]:
     node = _node_version()
     checks.append(_check("node", "Node.js", "ok" if node else "warning", node or "not found (only needed to run the web UI from source)"))
 
+    from app.services.ai_switch import ai_enabled
+
+    if not ai_enabled():  # AI switched off (#94): Ollama is not contacted, and that is fine
+        checks.append(_check("ollama", "Ollama", "ok", "AI is switched off (Settings, Admin, Features, AI): Ollama is not contacted"))
+        return checks
     try:
         ollama = OllamaService()
         models = ollama.list_models()
