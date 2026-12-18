@@ -1,7 +1,11 @@
-import { useState } from 'react';
-import { Plus, Search, Edit2, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Plus, Search, Edit2, Trash2, ArrowLeftRight, X } from 'lucide-react';
 import type { ProductHighlight } from '../../../services/api';
 import { SectionHeader, primaryActionClass } from './SectionHeader';
+import { SettingsTabs, SettingsTabPanel, useSettingsTab } from '../SettingsTabs';
+import { AlphaJump } from './LongList';
+import { groupByLetter, matchesQuery } from '../../../utils/settings/longLists';
+import { showUndoToast } from '../../common/UndoToast';
 
 interface ProductHighlightsSectionProps {
   productHighlights: ProductHighlight[];
@@ -10,6 +14,14 @@ interface ProductHighlightsSectionProps {
   onDeleteHighlight: (highlight: ProductHighlight) => Promise<void>;
 }
 
+const KIND_TABS = ['own', 'competitor'] as const;
+type Kind = (typeof KIND_TABS)[number];
+
+/**
+ * Product highlights: a dense grid of the names as they appear in notes, one tab for own products and
+ * one for competitors (kept in `?ptab=`), grouped by letter with an A–Z jump. Edit, move to the other
+ * tab and delete appear on hover and on keyboard focus.
+ */
 export function ProductHighlightsSection({
   productHighlights,
   onCreateHighlight,
@@ -19,25 +31,36 @@ export function ProductHighlightsSection({
   const [productSearchQuery, setProductSearchQuery] = useState('');
   const [showNewHighlightForm, setShowNewHighlightForm] = useState(false);
   const [editingHighlight, setEditingHighlight] = useState<ProductHighlight | null>(null);
-  
+
   // New highlight state
   const [newProductName, setNewProductName] = useState('');
   const [newProductIsCompetitor, setNewProductIsCompetitor] = useState(false);
 
-  const [kindFilter, setKindFilter] = useState<'all' | 'internal' | 'competitor'>('all');
-  const ownCount = productHighlights.filter(h => !h.is_competitor).length;
-  const competitorCount = productHighlights.length - ownCount;
+  const [tab, setTab] = useSettingsTab({ scope: 'product-highlights', tabs: KIND_TABS, defaultTab: 'own', param: 'ptab' });
+  const kind = tab as Kind;
 
-  const filteredHighlights = productHighlights.filter(highlight =>
-    highlight.product_name.toLowerCase().includes(productSearchQuery.toLowerCase()) &&
-    (kindFilter === 'all' || (kindFilter === 'competitor') === highlight.is_competitor)
+  const matches = useMemo(
+    () => productHighlights.filter((h) => matchesQuery(productSearchQuery, [h.product_name])),
+    [productHighlights, productSearchQuery],
   );
+  const ownCount = productHighlights.filter((h) => !h.is_competitor).length;
+  const competitorCount = productHighlights.length - ownCount;
+  const ownMatches = matches.filter((h) => !h.is_competitor).length;
+  const competitorMatches = matches.length - ownMatches;
+  const searching = productSearchQuery.trim() !== '';
+
+  const inTab = useMemo(() => matches.filter((h) => (kind === 'competitor') === h.is_competitor), [matches, kind]);
+  const letters = useMemo(() => groupByLetter(inTab, (h) => h.product_name), [inTab]);
+  const available = useMemo(() => new Set(letters.map(([l]) => l)), [letters]);
+  const otherKind: Kind = kind === 'own' ? 'competitor' : 'own';
+  const otherMatches = kind === 'own' ? competitorMatches : ownMatches;
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newProductName.trim()) return;
-    
+
     await onCreateHighlight(newProductName.trim(), newProductIsCompetitor);
+    setTab(newProductIsCompetitor ? 'competitor' : 'own'); // show the tab the new name went to
     setShowNewHighlightForm(false);
     setNewProductName('');
     setNewProductIsCompetitor(false);
@@ -59,15 +82,109 @@ export function ProductHighlightsSection({
     setNewProductIsCompetitor(false);
   };
 
+  // Move a name to the other tab in one click; Undo moves it back.
+  const handleToggleKind = async (highlight: ProductHighlight) => {
+    await onUpdateHighlight({ ...highlight, is_competitor: !highlight.is_competitor });
+    showUndoToast({
+      message: `${highlight.product_name} is now ${highlight.is_competitor ? 'an own product' : 'a competitor'}`,
+      onUndo: () => onUpdateHighlight(highlight),
+    });
+  };
+
+  const jumpTo = (letter: string) => {
+    const el = document.getElementById(`ph-letter-${letter === '#' ? 'num' : letter}`);
+    el?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el?.querySelector<HTMLElement>('.bx-ll-acts button')?.focus({ preventScroll: true });
+  };
+
+  const renderEdit = (highlight: ProductHighlight, editing: ProductHighlight) => (
+    <div key={highlight.id} className="bx-prod-edit bx-srow">
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-apple-gray-700 mb-2" htmlFor="editProductName">
+            Product Name <span className="text-error">*</span>
+          </label>
+          <input
+            id="editProductName"
+            type="text"
+            value={editing.product_name}
+            onChange={(e) => setEditingHighlight({ ...editing, product_name: e.target.value })}
+            className="w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg"
+            autoFocus
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            id="editIsCompetitor"
+            checked={editing.is_competitor}
+            onChange={(e) => setEditingHighlight({ ...editing, is_competitor: e.target.checked })}
+            className="w-4 h-4 text-error border-apple-gray-300 rounded focus:ring-red-500"
+          />
+          <label htmlFor="editIsCompetitor" className="text-sm text-apple-gray-700">
+            Mark as competitor product (highlighted in <span className="font-bold text-error">red</span>)
+          </label>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={handleUpdate}
+            disabled={!editing.product_name.trim()}
+            className="px-3 py-2 text-sm font-medium bg-success text-white rounded-lg hover:bg-success-hover disabled:opacity-50"
+          >
+            Save
+          </button>
+          <button
+            onClick={handleCancelEdit}
+            className="px-3 py-2 text-sm font-medium bg-apple-gray-100 text-apple-gray-700 rounded-lg"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderCell = (highlight: ProductHighlight) => {
+    if (editingHighlight?.id === highlight.id) return renderEdit(highlight, editingHighlight);
+    const name = highlight.product_name;
+    return (
+      <div key={highlight.id} className="bx-prod-cell bx-ll-hoverrow">
+        <span
+          title={name}
+          className={`bx-cs-prod bx-prod-name font-bold px-2 py-1 rounded ${highlight.is_competitor ? 'is-comp text-error bg-error-light' : 'is-own text-info bg-info-light'}`}
+        >
+          <span className="bx-prod-tx">{name}</span>
+        </span>
+        <span className="bx-ll-acts">
+          <button type="button" className="bx-ll-ib" onClick={() => setEditingHighlight(highlight)} aria-label={`Edit ${name}`} title="Edit">
+            <Edit2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            className="bx-ll-ib"
+            onClick={() => void handleToggleKind(highlight)}
+            aria-label={highlight.is_competitor ? `Mark ${name} as an own product` : `Mark ${name} as a competitor`}
+            title={highlight.is_competitor ? 'Mark as own product (blue)' : 'Mark as competitor (red)'}
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" />
+          </button>
+          <button type="button" className="bx-ll-ib is-del" onClick={() => onDeleteHighlight(highlight)} aria-label={`Delete ${name}`} title="Delete">
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </span>
+      </div>
+    );
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 bx-prod">
       <SectionHeader
-        title={`Product Highlights (${filteredHighlights.length}${productSearchQuery ? ` / ${productHighlights.length}` : ''})`}
+        title={`Product Highlights (${searching ? `${matches.length} / ${productHighlights.length}` : productHighlights.length})`}
         description={
           <>
             Product names highlighted in notes:
             <span className="font-semibold text-info ml-1">Own products (blue)</span> or
-            <span className="font-semibold text-error ml-1">Competitors (red)</span>
+            <span className="font-semibold text-error ml-1">Competitors (red)</span>. Point at a name to edit, move or delete it.
           </>
         }
         actions={
@@ -130,132 +247,70 @@ export function ProductHighlightsSection({
         </div>
       )}
 
-      {productHighlights.length > 0 && (
-        <div className="bx-cs-tiles bx-cs-tiles3">
-          <div className="bx-cs-tile is-sky"><b>{ownCount}</b><span>own products</span></div>
-          <div className="bx-cs-tile is-peach"><b>{competitorCount}</b><span>Competitors</span></div>
-          <div className="bx-cs-tile is-lilac"><b>{productHighlights.length}</b><span>Highlighted names</span></div>
+      {productHighlights.length === 0 ? (
+        <div className="bx-cs-empty bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-8 text-center text-apple-gray-500">
+          No product highlights yet. Add product names to highlight them in notes.
         </div>
-      )}
-
-      {/* Search Bar */}
-      {productHighlights.length > 0 && (
-        <div className="bx-cs-toolbar">
-          <div className="relative bx-cs-search">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-apple-gray-400" />
-            <input
-              type="text"
-              placeholder="Search product names..."
-              value={productSearchQuery}
-              onChange={(e) => setProductSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
+      ) : (
+        <>
+          <div className="bx-ll-toolbar">
+            <SettingsTabs
+              label="Product highlights"
+              idPrefix="products"
+              active={kind}
+              onChange={setTab}
+              tabs={[
+                { id: 'own', label: 'Own products', count: searching ? `${ownMatches} / ${ownCount}` : ownCount, title: 'Highlighted in blue' },
+                { id: 'competitor', label: 'Competitors', count: searching ? `${competitorMatches} / ${competitorCount}` : competitorCount, title: 'Highlighted in red' },
+              ]}
             />
-          </div>
-          <div className="bx-cs-seg" role="group" aria-label="Filter products">
-            {([['all', 'All'], ['internal', 'Own'], ['competitor', 'Competitors']] as const).map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={kindFilter === key} className={kindFilter === key ? 'is-active' : ''} onClick={() => setKindFilter(key)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Highlights List */}
-      <div className="bx-cs-list bg-surface rounded-xl shadow-sm border border-apple-gray-200 divide-y divide-apple-gray-200">
-        {productHighlights.length === 0 ? (
-          <div className="bx-cs-empty p-8 text-center text-apple-gray-500">
-            No product highlights yet. Add product names to highlight them in notes.
-          </div>
-        ) : (
-          filteredHighlights.map((highlight) => (
-            <div key={highlight.id} className="bx-cs-li p-4">
-              {editingHighlight?.id === highlight.id ? (
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-apple-gray-700 mb-2">
-                      Product Name <span className="text-error">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={editingHighlight.product_name}
-                      onChange={(e) => setEditingHighlight({ ...editingHighlight, product_name: e.target.value })}
-                      className="w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="editIsCompetitor"
-                      checked={editingHighlight.is_competitor}
-                      onChange={(e) => setEditingHighlight({ ...editingHighlight, is_competitor: e.target.checked })}
-                      className="w-4 h-4 text-error border-apple-gray-300 rounded focus:ring-red-500"
-                    />
-                    <label htmlFor="editIsCompetitor" className="text-sm text-apple-gray-700">
-                      Mark as competitor product (highlighted in <span className="font-bold text-error">red</span>)
-                    </label>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={handleUpdate}
-                      className="px-3 py-2 text-sm font-medium bg-success text-white rounded-lg hover:bg-success-hover"
-                    >
-                      Save
-                    </button>
-                    <button
-                      onClick={handleCancelEdit}
-                      className="px-3 py-2 text-sm font-medium bg-apple-gray-100 text-apple-gray-700 rounded-lg"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="font-medium text-apple-gray-900">
-                      <span className={`bx-cs-prod font-bold px-2 py-1 rounded ${highlight.is_competitor ? 'is-comp' : 'is-own'} ${
-                        highlight.is_competitor
-                          ? 'text-error bg-error-light'
-                          : 'text-info bg-info-light'
-                      }`}>
-                        {highlight.product_name}
-                      </span>
-                      {highlight.is_competitor && (
-                        <span className="bx-cs-badge ml-2 text-xs text-error font-medium">(Competitor)</span>
-                      )}
-                    </div>
-                    <p className="text-xs text-apple-gray-500 mt-1">
-                      This is how it will appear in notes
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setEditingHighlight(highlight)}
-                      className="p-2 text-apple-gray-600 hover:bg-apple-gray-100 rounded-lg"
-                      title="Edit"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => onDeleteHighlight(highlight)}
-                      className="p-2 text-error hover:bg-error-light rounded-lg"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+            <div className="relative bx-cs-search bx-ll-search">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-apple-gray-400" />
+              <input
+                type="text"
+                placeholder="Search product names..."
+                aria-label="Search product names"
+                value={productSearchQuery}
+                onChange={(e) => setProductSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-9 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
+              />
+              {productSearchQuery && (
+                <button type="button" aria-label="Clear the search" onClick={() => setProductSearchQuery('')} className="bx-ll-clear">
+                  <X className="w-4 h-4" />
+                </button>
               )}
             </div>
-          ))
-        )}
-        {filteredHighlights.length === 0 && productHighlights.length > 0 && (
-          <div className="bx-cs-empty p-8 text-center text-apple-gray-500">
-            No products found matching "{productSearchQuery}"
           </div>
-        )}
-      </div>
+
+          <SettingsTabPanel idPrefix="products" active={kind} className="bx-prod-panel">
+            {inTab.length > 0 && letters.length > 1 && (
+              <AlphaJump available={available} onJump={jumpTo} label={`Jump to a letter in ${kind === 'own' ? 'own products' : 'competitors'}`} />
+            )}
+            {inTab.length === 0 ? (
+              <div className="bx-cs-empty bx-prod-empty p-8 text-center text-apple-gray-500">
+                {searching ? <>No {kind === 'own' ? 'own products' : 'competitors'} match "{productSearchQuery}".</> : <>No {kind === 'own' ? 'own products' : 'competitors'} yet.</>}
+                {otherMatches > 0 && (
+                  <button type="button" className="bx-ll-link" onClick={() => setTab(otherKind)}>
+                    Show {otherMatches} in {otherKind === 'own' ? 'Own products' : 'Competitors'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="bx-prod-board" data-testid="product-grid">
+                {letters.map(([letter, items]) => (
+                  <section key={letter} className="bx-prod-sec" id={`ph-letter-${letter === '#' ? 'num' : letter}`} aria-label={`${letter}: ${items.length}`}>
+                    <div className="bx-prod-letter" aria-hidden="true">
+                      <b>{letter}</b>
+                      <span>{items.length}</span>
+                    </div>
+                    <div className="bx-prod-grid">{items.map(renderCell)}</div>
+                  </section>
+                ))}
+              </div>
+            )}
+          </SettingsTabPanel>
+        </>
+      )}
     </div>
   );
 }

@@ -6,8 +6,8 @@ it everywhere in Bublex.
 
 ## People
 
-![Settings, People: colleagues with role, title and assigned accounts](../assets/screenshots/settings-people.png)
-*Settings → People lists every colleague with role and accounts.*
+![Settings, People: colleagues grouped by role, compact rows with their accounts](../assets/screenshots/settings-people.png)
+*Settings → People: colleagues grouped by role, each with the quick-filter button and accounts.*
 
 ### Add a person
 
@@ -29,9 +29,11 @@ the contact details, and **Edit** changes them there.
 
 ### Find and edit people
 
-- **Filter by role** narrows the list to one role (each option shows how many people have it).
-- **Search** matches name, role or account.
-- The **pencil** edits a person. Removing a person **archives** them first: they leave pickers and filters but stay
+- People are **grouped by role** (with the role colour), *No role* last. The first three roles are open; click a header
+  to open or fold it, or use **Open all** / **Fold all**. Bublex remembers your choice on this device.
+- **All roles** next to the search narrows the list to one role (each option shows how many people have it).
+- **Search** matches name, role or account and opens every role with a hit.
+- Point at a row (or move to it with **Tab**) for its buttons. The **pencil** edits a person. Removing a person **archives** them first: they leave pickers and filters but stay
   (greyed) on existing notes and activities. **Delete permanently** is the second choice. See
   [Archive and restore](../features/archive.md).
 

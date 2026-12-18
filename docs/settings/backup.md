@@ -38,9 +38,10 @@ the backup.
 
 ### Check your backups
 
-The list shows every backup with name (by date), time, size, type (*SQLite* or *Milvus*) and status: *Integrity OK*,
-*Damaged*, *Encrypted* or *Rebuildable* (the search index). **Verify** checks one backup again; **Refresh** reads the
-folder again.
+The list shows the **latest five** backup files with name (by date), time, size, type (*SQLite* or *Milvus*) and status:
+*Integrity OK*, *Damaged*, *Encrypted* or *Rebuildable* (the search index). **Show all N backups** lists every file,
+grouped by month (the newest month open, 15 files per month with **Show more**); **Show only the latest 5** goes back.
+The safety copies work the same way. **Verify** checks one backup again; **Refresh** reads the folder again.
 
 ### Restore a backup
 

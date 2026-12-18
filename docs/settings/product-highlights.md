@@ -4,8 +4,8 @@
 them out wherever they appear: your own products in **blue**, competitors in **red**. The same list feeds the note
 keywords, the tag suggestions and the [products heatmap](../features/products-heatmap.md).
 
-![Settings, Product highlights: own products and competitors](../assets/screenshots/settings-product-highlights.png)
-*Settings → Product highlights: each name with its competitor flag.*
+![Settings, Product highlights: own products and competitors in two tabs, grouped by letter](../assets/screenshots/settings-product-highlights.png)
+*Settings → Product highlights: one tab for own products and one for competitors, the names grouped by letter.*
 
 ## How to use it
 
@@ -15,7 +15,18 @@ keywords, the tag suggestions and the [products heatmap](../features/products-he
    shown in red.
 4. Check the live preview and click **Add**.
 
-Each row has **edit** (rename, change the competitor flag) and **delete**. The search box filters long lists.
+### Find and change a name
+
+The list stays short even with hundreds of names:
+
+- Two tabs, **Own products** and **Competitors**, each with its count. The tab you chose stays in the address
+  (`?ptab=competitor`), so a reload or a link keeps it.
+- The names are a dense grid, **grouped by first letter**. The **A–Z** bar above jumps to a letter; letters without
+  names are grey.
+- The **search** box filters both tabs at once and the tabs show the hits (*3 / 109*). When the open tab has no hit,
+  a link takes you to the other tab.
+- Point at a name (or move to it with **Tab**) to see its three buttons: **edit** (rename, change the competitor flag),
+  **move to the other tab** (own product ↔ competitor, with **Undo**) and **delete**.
 
 ## Where the names show up
 
