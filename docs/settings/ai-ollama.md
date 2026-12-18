@@ -116,7 +116,8 @@ Ollama, or a better embedding model on another server, you can use an **OpenAI-c
     With an outside server, Bublex sends it the text of **every note that is indexed**, every search that looks for
     meaning, the duplicate check before a new note, and the passages of your document folders and wiki. **Sensitive
     notes are never sent**: they are never indexed at all. Notes of personal accounts are indexed like other notes, so
-    they are sent too. Only choose a server you trust with that text. The local Ollama stays the default; this is your
+    they are sent too; mark a note sensitive to keep it out. Only choose a server you trust with that text. A server
+    that does not answer within 5 seconds is skipped, and the search falls back to words. The local Ollama stays the default; this is your
     choice and needs a ticked confirmation.
 
 1. Open **Settings → AI & prompts** and find the card **Search index model**.

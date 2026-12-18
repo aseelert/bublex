@@ -51,6 +51,7 @@ PROVIDERS = (OLLAMA, OPENAI)
 SECRET_NAME = "embeddings-api-key"
 MAX_TEXT_CHARS = 8000  # one input; the chunks of a note are about 1100 characters plus a short header
 TIMEOUT = 60.0
+CONNECT_TIMEOUT = 5.0  # a server that does not answer at all must not hold a meaning search for a minute
 MIN_DIMENSION, MAX_DIMENSION = 64, 8192  # Milvus FLOAT_VECTOR limits are wider; outside these something is wrong
 
 _lock = threading.Lock()
@@ -200,7 +201,8 @@ def embed(text: str, cfg: Optional[Dict[str, Any]] = None, key: Optional[str] = 
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     try:
         with ai_activity.track("embed", provider=_host(cfg["base_url"]) or "embeddings", model=cfg["model"]) as activity:
-            response = ai_http.post(url, json=body, headers=headers, stop=activity.event, timeout=TIMEOUT)
+            response = ai_http.post(url, json=body, headers=headers, stop=activity.event,
+                                     timeout=httpx.Timeout(TIMEOUT, connect=CONNECT_TIMEOUT))
     except httpx.HTTPError as exc:
         raise EmbeddingProviderError(f"The embeddings server {_host(cfg['base_url'])} could not be reached: "
                                      f"{type(exc).__name__}") from None
