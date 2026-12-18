@@ -15,6 +15,7 @@ export interface SettingsCard {
 }
 
 export const SETTINGS_CARDS: SettingsCard[] = [
+  { id: 'sc-ai-switches', section: 'ai', title: "AI on or off", keywords: 'switch off disable ollama vector store search by meaning external models claude openai' },
   { id: 'sc-prompt-library', section: 'ai', title: "Prompt library", keywords: 'prompts rewrite summary templates' },
   { id: 'sc-ai-models', section: 'ai', title: "Models", keywords: 'ollama chat model embedding model' },
   { id: 'sc-installed-models', section: 'ai', title: "Installed models", keywords: 'ollama delete model' },
@@ -116,8 +117,9 @@ export function scrollToCard(id: string): () => void {
   const attempt = () => {
     const el = document.getElementById(id);
     if (el) {
-      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
       const card = (el.closest('.bz-card, .rounded-xl') as HTMLElement | null) ?? el.parentElement ?? el;
+      // the whole card, with its top edge and flash ring in view (scroll-margin-top in pages-settings.css)
+      card.scrollIntoView({ block: 'start', behavior: 'smooth' });
       card.classList.remove(FLASH_CLASS);
       void card.offsetWidth; // restart the animation
       card.classList.add(FLASH_CLASS);

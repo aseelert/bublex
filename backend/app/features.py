@@ -38,7 +38,7 @@ FEATURES: List[Feature] = [
     Feature(
         key="ai",
         label="AI",
-        description="One switch for every AI function: summaries, rewrite, titles, the AI Bubbler, playbooks, goal checks, the manager report chat, search by meaning and the search index, on the local Ollama and on outside providers alike. Off: no request goes to a model, the AI buttons, model pills and the Bubbler are hidden, search finds words only, new and changed notes wait for the index, and the API and MCP answer AI calls with the error ai_off. Notes, activities, word search, export and backup work as before. Switched on again, the notes written meanwhile are indexed.",
+        description="One switch for every AI function: off, nothing is sent to Ollama or to an outside model. It covers summaries, rewrite, titles, the AI Bubbler, playbooks, goal checks, the manager report chat, search by meaning and the search index. Off: the AI Bubbler is hidden, the other AI buttons and model pills are greyed out and a click on one opens this switch in Settings, AI, search finds words only, new and changed notes wait for the index, and the API and MCP answer AI calls with the error ai_off. Notes, activities, word search, export and backup work as before. Switched on again, the notes written meanwhile are indexed. The same switch is at the top of Settings, AI.",
         default=True,
         requires_db=False,
         issue="#94",

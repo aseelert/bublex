@@ -155,11 +155,15 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
       setUnreachable(true);
     }
   }, []);
-  // Providers can also be changed in Settings > AI & prompts
+  // Providers can also be changed in Settings > AI & prompts; a feature switch (AI, Agent chat) changes `enabled`
   useEffect(() => {
     const onProviders = () => { void refresh(); };
     window.addEventListener(AGENT_PROVIDERS_CHANGED, onProviders);
-    return () => window.removeEventListener(AGENT_PROVIDERS_CHANGED, onProviders);
+    window.addEventListener('feature-flags-changed', onProviders);
+    return () => {
+      window.removeEventListener(AGENT_PROVIDERS_CHANGED, onProviders);
+      window.removeEventListener('feature-flags-changed', onProviders);
+    };
   }, [refresh]);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -367,6 +371,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
       {!open && !acct && (
         <button
           {...fab.props}
+          data-ai-hide
           onClick={(e) => { if (fab.shouldClick(e)) setOpen(true); }}
           aria-label="Open My AI Bubbler"
           title="My AI Bubbler · drag up or down to move it (Alt+↑/↓), double-click to put it back"
@@ -381,13 +386,13 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
       )}
 
       {open && !acct && (
-        <button {...fab.props} onClick={(e) => { if (fab.shouldClick(e)) setOpen(false); }} aria-label="Close My AI Bubbler" title="Close My AI Bubbler · drag to move it" className="bx-fab is-open">
+        <button {...fab.props} data-ai-hide onClick={(e) => { if (fab.shouldClick(e)) setOpen(false); }} aria-label="Close My AI Bubbler" title="Close My AI Bubbler · drag to move it" className="bx-fab is-open">
           <span className="relative flex h-2.5 w-2.5"><span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${connected ? 'bg-emerald-500' : 'bg-apple-gray-300'}`} /></span>
         </button>
       )}
 
       {open && (
-        <aside data-size={size} className={`bx-bubbler${acct ? ' bx-acct' : ''}${collapsed && bothOpen ? ' is-min' : ''}`}>
+        <aside data-ai-hide data-size={size} className={`bx-bubbler${acct ? ' bx-acct' : ''}${collapsed && bothOpen ? ' is-min' : ''}`}>
           <header className="bx-bh">
             <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true" className="bx-mark"><circle cx="17" cy="21" r="14" className="bx-mark-a" /><circle cx="29.5" cy="9.5" r="6.5" className="bx-mark-b" /><circle cx="12" cy="17" r="3.2" fill="#fff" /></svg>
             <h3 className="bx-title" title={acct ? `Every question in this chat is about ${accountName || 'this account'} only` : undefined}>

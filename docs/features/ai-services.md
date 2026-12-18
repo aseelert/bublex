@@ -74,15 +74,18 @@ A feature set to **Local Ollama** stays local even when the default is a provide
 
 ## Use Bublex without AI
 
-One switch turns every AI function off: **Settings → Admin → Features → AI**.
+One switch turns every AI function off: **AI** in the card **AI on or off** at the top of **Settings → AI & prompts**
+(the same switch is in **Settings → Admin → Features**, group *AI & prompts*).
 
-1. Open **Settings → Admin** and find **AI** in the group *AI & prompts*.
-2. Switch it off. The change takes effect at once.
+1. Open **Settings → AI & prompts**. The card **AI on or off** is at the top (see [AI on or off](../settings/ai-ollama.md#ai-on-or-off)).
+2. Switch **AI** off. The change takes effect at once.
 
 While it is off:
 
-- **Nothing is sent to a model.** Bublex does not contact Ollama, Claude, an OpenAI-compatible server or Bob Shell, not even to check whether Ollama runs. The AI dot in the top bar is grey and reads *AI off*.
-- **The AI controls are hidden:** AI summary, AI rewrite, the title button, *Activity from this note*, the model pills, the AI Bubbler, the chat of the Manager report, *Ask* and the playbooks on the account page, *Write my week*, the AI parts of Goals and *Write with AI* for LinkedIn.
+- **Nothing is sent to a model.** Bublex does not contact Ollama, Claude, an OpenAI-compatible server or Bob Shell, not even to check whether Ollama runs. The AI dot in the top bar is grey and reads *AI off*. No *Ollama is not reachable* warning appears, and the step *Connect the AI* of the Home checklist leads to the switch.
+- **The AI Bubbler is hidden**, with its button at the edge of the page, *Open Bubbler* on Home and the *Chat* button of the notes list. Home says *AI is switched off* with a link to the switch.
+- **The other AI controls stay in their place, greyed out:** AI summary, AI rewrite, the title button, *Activity from this note*, the model pills, the Send buttons of AI chat fields, the AI summary tile, the chat of the Manager report, *Ask*, *Suggest next actions*, the brief and the playbooks on the account page, *Write my week*, the AI parts of Goals and *Write with AI* for LinkedIn. They show no hover effect, and the tooltip reads *AI is switched off — click to turn it on*.
+- **A click on a greyed control does not run it.** It opens **Settings → AI & prompts** at the card **AI on or off** and highlights it, so you can switch AI on again. Enter and Space on a greyed control, and Enter in an AI chat field, do the same.
 - **Search finds words only.** The Search page says so. Nothing is ranked by meaning, and the vector store is not opened (see [Search without meaning](search.md#search-without-meaning)).
 - **New and changed notes wait for the search index.** They are marked *Pending*; nothing is lost.
 - **Everything else works as before:** notes, activities, word search, *Find promises* (checkboxes and next steps), the week in review without its paragraph, export and backup.

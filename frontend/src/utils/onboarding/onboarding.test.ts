@@ -25,6 +25,9 @@ describe('checklist', () => {
     expect(noModels.done).toBe(false);
     expect(noModels.hint).toMatch(/no models/);
     expect(buildChecklist(input({ aiConnected: false })).find((s) => s.id === 'ai')!.hint).toMatch(/not reachable/);
+    const off = buildChecklist(input({ aiConnected: false, aiOff: true })).find((s) => s.id === 'ai')!;
+    expect(off.hint).toMatch(/switched off/);
+    expect(off.to).toBe('/settings?section=ai&anchor=ai-switches');
   });
   it('MCP is ticked by hand', () => {
     const steps = buildChecklist(input({ state: { dismissed: false, manual: ['mcp'] } }));
