@@ -13,7 +13,7 @@ These rules come from the owner's reviews. Follow them for every UI change.
 ## Waiting states
 - Every waiting or working state shows the animated bubbles: `AiBubbles` (`variant="field"` with a label for an area, the inline dots next to button text). Never an empty area, never plain "Loading…" alone.
 - Every AI action lets the user choose the model (`AiModelPill feature="..."`) and shows which one runs.
-- The AI controls are one family in the lilac of *Overachieved* in Goals (`--ai-*` in `globals.css`): the model button (`AiModelPill`), the round Send button of a chat field (`AiSendButton`; it turns into Stop while the answer is written) and Stop next to the bubbles (`AiStopButton`). Use these components; do not style a send, stop or model button by hand (owner's review, 17.12.2026).
+- The AI controls are one family in the lilac of *Overachieved* in Goals (`--ai-*` in `globals.css`): the model button (`AiModelPill`), the round Send button of a chat field (`AiSendButton`; it turns into Stop while the answer is written) and Stop next to the bubbles (`AiStopButton`). Use these components; do not style a send, stop or model button by hand.
 
 ## Layout quality
 - **Nothing may overlap**: badges over icons, headers touching cards, clipped labels, buttons under scroll bars. Check new or changed layouts at 1280 and 1600 px width (and dark mode) before reporting done; see `checks.md`.
