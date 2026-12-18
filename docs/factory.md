@@ -22,21 +22,21 @@ It is a tool for working on the Bublex code. The Bublex app itself does not use 
 - **What agents can and cannot do:** they work in a fresh copy of the repository inside the container. They have no GitHub login and cannot push; the engine writes only what each automation allows. They never see your real database, your `~/.bublex` folder or the Bublex instance on ports 8000 and 5173. Browser checks run against the demo instance with fictional data.
 - **Only your account starts work:** labels and comments from other accounts are ignored.
 - **The rules live in the repository:** `openfabriq/` holds the agents, automations, skills and checks. A change to it takes effect after it is merged and the container is restarted.
-- **Stop it any time:** `docker compose -p openfabriq -f docker/factory/compose.yml down`. Runs in progress get two minutes to finish.
+- **Stop it any time:** `docker compose -p ibmas-openfabriq -f docker/factory/compose.yml down`. Runs in progress get two minutes to finish.
 
 ## Set it up once
 
 You need Docker (OrbStack or Docker Desktop) and the GitHub CLI.
 
-1. Create the secrets file from the template: `mkdir -p ~/.config/openfabriq && cp docker/factory/engine.env.example ~/.config/openfabriq/engine.env && chmod 600 ~/.config/openfabriq/engine.env`.
+1. Create the secrets file from the template: `mkdir -p ~/.config/ibmas-openfabriq && cp docker/factory/engine.env.example ~/.config/ibmas-openfabriq/engine.env && chmod 600 ~/.config/ibmas-openfabriq/engine.env`.
 2. Run `claude setup-token` and put the token after `CLAUDE_CODE_OAUTH_TOKEN=`.
 3. GitHub: either a GitHub App installed on this repository only (pull requests then come from `<app name>[bot]`), with `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`; or a classic token with the `repo` scope as `GH_TOKEN`, with `GIT_USER_NAME` and `GIT_USER_EMAIL`.
 4. Build and start:
 
     ```bash
-    docker compose -p openfabriq -f docker/factory/compose.yml build
-    docker compose -p openfabriq -f docker/factory/compose.yml up -d
-    docker compose -p openfabriq -f docker/factory/compose.yml logs -f
+    docker compose -p ibmas-openfabriq -f docker/factory/compose.yml build
+    docker compose -p ibmas-openfabriq -f docker/factory/compose.yml up -d
+    docker compose -p ibmas-openfabriq -f docker/factory/compose.yml logs -f
     ```
 
 5. Open the studio with the address and `?token=` that the log prints.
@@ -47,4 +47,4 @@ The container does not start again by itself after a restart of the Mac: run the
 
 - Engine image: built from upstream's `docker/Dockerfile` at a pinned commit (`docker/factory/compose.yml`), plus `python3-venv` for the backend.
 - Factory folder: `openfabriq/factory.yaml` (setup, commands, checks, limits), `agents/` (triage, implementer, reviewer, investigator), `automations/`, `skills/` (test-first, bublex-rules, browser-evidence), `scripts/` (setup and checks).
-- See what a change to `openfabriq/` would do: `docker exec openfabriq openfabriq plan` in a checkout, or `openfabriq plan` with openfabriq installed on the Mac.
+- See what a change to `openfabriq/` would do: `docker exec ibmas-openfabriq openfabriq plan` in a checkout, or `openfabriq plan` with openfabriq installed on the Mac.
