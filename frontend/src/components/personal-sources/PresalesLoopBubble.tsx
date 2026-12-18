@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { featuresLink } from '../../utils/settings/featuresLink';
 import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import { useHotkey } from '../../hooks/useHotkeys';
 import { Link } from 'react-router-dom';
@@ -29,7 +30,7 @@ interface Props {
 }
 
 const SETUP_STEPS = [
-  { n: 1, title: 'Switch the feature on', text: 'Personal sources and PreSales Loop, in Settings → Admin → Features.', to: '/settings?section=admin', cta: 'Open Features' },
+  { n: 1, title: 'Switch the feature on', text: 'Personal sources and PreSales Loop, in Settings → Admin → Features.', to: featuresLink('personal_sources'), cta: 'Open Features' },
   { n: 2, title: 'Point to your ledger folder', text: 'Choose the folder of your PreSales Loop in Settings → My sources.', to: SETTINGS_SOURCES, cta: 'Open My sources' },
   { n: 3, title: 'Sync', text: 'Sync now reads the ledger. Entries show up here, notes and activities in your accounts.', to: SETTINGS_SOURCES, cta: 'Open sync' },
 ];
