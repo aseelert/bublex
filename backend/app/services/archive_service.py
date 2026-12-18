@@ -231,7 +231,10 @@ def purge_account_content(db: Session, account: Account, confirm_name: str, incl
 
 
 def archive_overview(db: Session) -> Dict[str, Any]:
-    """Everything archived, for the Archive page (GET /api/archive)."""
+    """Everything archived in one answer (GET /api/archive without ``kind``), not paged and without the old cap of
+    500 notes and 500 activities. The Archive page uses the paged ``archive_browse.browse`` instead."""
+    from app.services.archive_browse import kind_counts
+
     accounts = db.query(Account).filter(Account.archived_at.isnot(None)).order_by(Account.name).all()
     ids = [a.id for a in accounts]
 
@@ -249,7 +252,6 @@ def archive_overview(db: Session) -> Dict[str, Any]:
         .join(Account, Account.id == Note.account_id)
         .filter(Note.is_archived.is_(True), Account.archived_at.is_(None))
         .order_by(Note.updated_at.desc())
-        .limit(500)
         .all()
     )
     act_rows = (
@@ -257,10 +259,10 @@ def archive_overview(db: Session) -> Dict[str, Any]:
         .outerjoin(Account, Account.id == ActionItem.account_id)
         .filter(ActionItem.is_archived.is_(True), or_(Account.id.is_(None), Account.archived_at.is_(None)))
         .order_by(ActionItem.archived_at.desc())
-        .limit(500)
         .all()
     )
     return {
+        "counts": kind_counts(db, include_private=True),
         "activities": [
             {"id": a[0], "title": a[1], "account_id": a[2], "account_name": a[6], "archived_at": a[3],
              "archived_by": a[4], "status": getattr(a[5], "value", a[5])}

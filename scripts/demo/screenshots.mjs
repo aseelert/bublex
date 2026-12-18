@@ -433,13 +433,20 @@ const SETTINGS = [
   ['mcp', 'settings-mcp', 'MCP: connect other AI tools to your notes', 'docs/features/mcp-service.md'],
   ['backup', 'settings-backup', 'Backup and scheduler', 'docs/settings/backup.md'],
   ['import-export', 'settings-import-export', 'Import and export', 'docs/features/account-export-import.md'],
-  ['archive', 'settings-archive', 'Archive: restore archived accounts, notes and more', 'docs/settings/admin.md'],
+  ['archive', 'settings-archive', 'Archive: archived notes by month, with tabs, filters and Restore', 'docs/features/archive.md'],
   ['admin', 'settings-admin', 'Admin: the tabs Status, Features and Migrations, Status open', 'docs/settings/admin.md'],
   ['databases', 'settings-databases', 'Databases: browse the SQLite and Milvus data', 'docs/settings/debug-databases.md'],
 ];
 for (const [section, file, title, doc] of SETTINGS) {
   await shot(file, title, doc, (p) => go(p, settingsUrl(section), 1800));
 }
+// The archive at scale: one tab, grouped by month, rows selected for Restore or Delete permanently in one go.
+await shot('settings-archive-select', 'Archive: archived activities by month, three selected to restore or delete', 'docs/features/archive.md', async (p) => {
+  await go(p, `${settingsUrl('archive')}&tab=activities`, 1800);
+  const checks = p.locator('[data-testid="archive-row"] .arc-check');
+  for (let i = 0; i < Math.min(3, await checks.count()); i++) await checks.nth(i).check();
+  await settle(p, 400);
+});
 // What the MCP tool list costs: the tools and tokens on every feature switch, and the tool list of one connection.
 await shot('settings-admin-mcp-cost', 'Admin, Features: the MCP tools and tokens every switch decides', 'docs/settings/admin.md', async (p) => {
   await go(p, '/settings?section=admin&tab=features&area=ai', 1500);

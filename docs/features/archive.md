@@ -2,8 +2,8 @@
 
 Accounts end, colleagues move on, contacts change jobs. Instead of deleting, **archive** them: they disappear from your daily views but nothing is lost, and **Restore** brings them back exactly as they were. Permanent delete is still there, as a deliberate second choice.
 
-![Archive: restore archived accounts, notes and more](../assets/screenshots/settings-archive.png)
-*Settings → Archive lists everything you archived, with Restore and permanent delete.*
+![Archive: archived notes by month, with tabs, filters and Restore](../assets/screenshots/settings-archive.png)
+*Settings → Archive: one tab per kind with its count, a filter bar, and the rows grouped by month.*
 
 ## How to use it
 
@@ -28,11 +28,40 @@ The account dialog (account page → **Details → Archive or delete…**, or Se
 
 *Archive and remove its content* only works on an archived account. It and *Delete permanently* ask you to type the account's exact name. Before content is removed, Bublex writes a copy of the whole database into your backup folder (or next to the database), and the dialog says where.
 
-### Restore
+### Find something in the archive
+
+The archive can hold thousands of notes and activities, so it shows one kind at a time.
 
 1. Open **Settings → Archive**.
-2. Find the item: accounts, clusters, people, customer contacts, notes and activities are listed.
-3. Click **Restore**, or **Delete permanently** if you really want it gone.
+2. Pick a tab: **Notes**, **Activities**, **Accounts**, **People**, **Customer contacts** or **Groups**. Each tab shows how many rows it holds.
+3. Narrow the list with the filter bar:
+    - **Search** looks in titles and account names (never in the text of a note).
+    - **All accounts** limits notes and activities to one account; the menu shows how many rows each account has.
+    - **Any time** picks a year or a month.
+    - On **Activities**: **By you** or **Automatically** (archived by the auto-archive job).
+    - On **Notes**: leave out sensitive notes, or show only them.
+    - **Newest first**, **Oldest first** or **A–Z**.
+    - **Include private** adds personal accounts, which are left out like everywhere else.
+4. The rows come in pages of 50. The month headers stay at the top while you scroll and show how many rows the month has; click a month to fold it. **Show 50 more** at the end loads the next page.
+
+**Clear filters** puts everything back.
+
+### Restore
+
+1. Find the row and point at it: **Restore** and the bin appear.
+2. Click **Restore**. A message with **Undo** appears for a few seconds.
+3. For an account, **Remove…** opens the account dialog (remove its content or delete it permanently).
+
+### Restore or delete many at once
+
+![Archive: archived activities by month, three selected to restore or delete](../assets/screenshots/settings-archive-select.png)
+*Tick notes or activities; the bar at the bottom restores or deletes them in one go.*
+
+1. On **Notes** or **Activities**, tick the rows. The box next to a month ticks the rows of that month you have loaded; **Select all** in the bar ticks every loaded row.
+2. Click **Restore** in the bar. A message with **Undo** archives them again.
+3. Or click **Delete permanently**. Bublex asks first; this cannot be undone.
+
+Accounts, people, customer contacts and groups are restored one at a time.
 
 ## Good to know
 
@@ -41,10 +70,16 @@ The account dialog (account page → **Details → Archive or delete…**, or Se
 - An archived **cluster** stops grouping its accounts until you restore it.
 - Activities can also be archived automatically when they are completed; see [Activities settings](../settings/activities.md).
 - No setup is needed: archive works out of the box.
+- **Which date a row shows.** Accounts, people, contacts, groups and activities show when they were archived. Bublex does not record when a *note* was archived, so a note shows its **last change** and is grouped by it; the row says *Last changed*. Activities archived before the archive date was recorded show their last change the same way.
+- Deleting many notes or activities at once cleans up exactly like deleting one: their files, versions, note links and links to opportunities go with them. The import record of an account import is never deleted; it is reported and skipped.
+- Sensitive notes show their title only, here and in the MCP tool.
 
 ## For API and MCP users
 
 - `archived_at` on accounts, people, customer contacts and clusters.
 - `POST /api/{accounts|persons|customers|clusters}/{id}/archive` and `/restore`; lists take `include_archived` and `archived_only`; activities and opportunities take `include_archived_accounts`.
-- `GET /api/accounts/{id}/impact` (the numbers for the dialog), `POST /api/accounts/{id}/purge-content`, `GET /api/archive` (everything archived, including notes and activities).
-- MCP: `bublex_archive`, `bublex_restore`, `bublex_get_account_impact`, and `include_archived` on list and find tools. Removing an account's content is only possible in the app.
+- `GET /api/accounts/{id}/impact` (the numbers for the dialog), `POST /api/accounts/{id}/purge-content`.
+- `GET /api/archive?kind=notes|activities|accounts|people|contacts|clusters` with `q`, `account_id`, `from`, `to` (`YYYY-MM-DD`, inclusive), `tz_offset` (minutes east of UTC), `source=auto|manual` (activities), `sensitive=only|hide` (notes), `include_private`, `sort=recent|oldest|name`, `offset`, `limit` (at most 200). The answer has `items`, `total`, `has_more`, `counts` per kind and `facets` (months, accounts, sources). Each row has `date` and `date_kind` (`archived` or `changed`).
+- `GET /api/archive/counts`; `GET /api/archive` without `kind` still returns everything in one answer (no longer capped at 500 notes and 500 activities).
+- `POST /api/archive/delete` with `{"kind": "notes" | "activities", "ids": [...]}` (at most 200, archived rows only) deletes permanently and answers one result per id. Bulk restore uses `POST /api/notes/bulk` and `POST /api/action-items/bulk` with `"action": "unarchive"`.
+- MCP: `bublex_list_archive` (the same filters: `kind`, `query`, `account_id`, `from`, `to`, `archived_by`, `include_private`, paged with `skip` and `limit`; without `kind` only the counts), `bublex_archive`, `bublex_restore`, `bublex_get_account_impact`, and `include_archived` on list and find tools. Removing an account's content and deleting in bulk from the archive are only possible in the app.
