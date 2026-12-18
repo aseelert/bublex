@@ -1754,10 +1754,11 @@ def _error(request_id: Any, code: int, message: str, data: Optional[Any] = None)
 
 def _listed_tools(toolset: Optional[str] = None) -> List[Dict[str, Any]]:
     """The tools/list payload: every tool with annotations; ``toolset`` narrows it (default all). Tools of switched-off
-    features are left out (``mcp_features``)."""
+    features and tools turned off by hand in Settings → MCP → Tools are left out (``mcp_features``): a toolset is a
+    further filter on top of that choice, never a way around it."""
     from app.api import mcp_features
 
-    names = set(mcp_features.enabled_tool_names(list(mcp_common.toolset_names(toolset, TOOLS, _tool_kind))))
+    names = set(mcp_features.offered_tool_names(list(mcp_common.toolset_names(toolset, TOOLS, _tool_kind))))
     return [mcp_common.listed_spec(tool, _tool_kind(tool["name"])) for tool in TOOLS if tool["name"] in names]
 
 
@@ -1797,6 +1798,8 @@ def _run_tool(params: Dict[str, Any]) -> Dict[str, Any]:
         flag = mcp_features.blocked_by(canonical, mcp_features.disabled_flags(db))
         if flag:  # a switched-off feature offers no tools
             return mcp_common.tool_error_result(mcp_features.off_message(flag))
+        if canonical in mcp_features.deselected_tools(db):  # turned off by hand in Settings → MCP → Tools
+            return mcp_common.tool_error_result(mcp_features.deselected_message(canonical))
         with entity_history.event_source("mcp"):  # the change history records where a change came from
             return _content(handler(db, arguments))
     except EditConflict as conflict:
@@ -1874,7 +1877,7 @@ def mcp_metadata(request: Request) -> Any:
         "transport": "http-json-rpc",
         "endpoint": "/mcp",
         "methods": ["initialize", "tools/list", "tools/call"],
-        "tools": _offered_names(),  # without the tools of switched-off features, like tools/list
+        "tools": _offered_names(),  # without the tools of switched-off features or turned off by hand, like tools/list
     }
 
 
@@ -1899,7 +1902,7 @@ async def mcp_rpc(request: Request) -> Any:
 def _offered_names() -> List[str]:
     from app.api import mcp_features
 
-    return mcp_features.enabled_tool_names([tool["name"] for tool in TOOLS])
+    return mcp_features.offered_tool_names([tool["name"] for tool in TOOLS])
 
 
 # A name that starts like this only reads, whatever else it contains (bublex_get_update_status is not an update).
@@ -1931,7 +1934,12 @@ def _tool_kind(name: str) -> str:
 def mcp_status(request: Request) -> Dict[str, Any]:
     """Live status for the Settings page. The MCP server is part of this FastAPI app,
     so if this answers, the MCP endpoint is up too. Every tool carries ``topic`` (the group Settings → MCP → Tools lists
-    it in, ``mcp_features.tool_topic``) and ``topic_feature`` (the feature switch that group stands for, or null)."""
+    it in, ``mcp_features.tool_topic``) and ``topic_feature`` (the feature switch that group stands for, or null).
+
+    ``tools`` are the tools offered now; ``deselected_tools`` (same fields) are switched on but turned off by hand in
+    Settings → MCP → Tools; ``hidden_tools`` belong to a switched-off feature. ``required`` marks the tools that cannot
+    be turned off (``mcp_features.REQUIRED_TOOLS``), ``order`` is the place in the server's list (one order across the
+    three lists)."""
     from app.api import mcp_features
     from app.features import FEATURES
 
@@ -1940,25 +1948,26 @@ def mcp_status(request: Request) -> Dict[str, Any]:
     db = SessionLocal()
     try:
         off = mcp_features.disabled_flags(db)
+        picked_off = mcp_features.deselected_tools(db)
     finally:
         db.close()
     costs = mcp_features.tool_costs()
     used = mcp_usage.snapshot()
     sets = {key: mcp_common.toolset_names(key, TOOLS, _tool_kind) for key in ("read", "core")}
-    tools, hidden = [], []
+    tools, deselected, hidden = [], [], []
     for tool in TOOLS:
         name = tool["name"]
         flag = mcp_features.blocked_by(name, off)
         # the group Settings → MCP lists the tool in, and the switch that group stands for (None for the core)
         topic, topic_feature = mcp_features.tool_topic(name, labels)
-        if flag:
-            hidden.append({"name": name, "feature": labels.get(flag, ""), "feature_key": flag, "tokens": costs[name],
-                           "topic": topic})
+        base = {"name": name, "description": tool["description"], "kind": _tool_kind(name), "tokens": costs[name],
+                "topic": topic, "topic_feature": topic_feature, "order": len(tools) + len(deselected) + len(hidden)}
+        if flag:  # ``deselected``: also turned off by hand, so it stays off when the switch is turned on again
+            hidden.append({**base, "feature": labels.get(flag, ""), "feature_key": flag, "deselected": name in picked_off})
             continue
         row = used["tools"].get(name) or {}
-        tools.append({
-            "name": name, "description": tool["description"], "kind": _tool_kind(name), "tokens": costs[name],
-            "topic": topic, "topic_feature": topic_feature,
+        (deselected if name in picked_off else tools).append({
+            **base, "required": name in mcp_features.REQUIRED_TOOLS,
             "toolsets": [key for key, names in sets.items() if name in names],
             "calls": int(row.get("calls") or 0), "errors": int(row.get("errors") or 0), "last_used": row.get("last_used"),
         })
@@ -1972,9 +1981,13 @@ def mcp_status(request: Request) -> Dict[str, Any]:
         "tools": tools,
         # tools of switched-off features: not offered to MCP clients or the AI Bubbler
         "hidden_tools": hidden,
+        # switched on, but turned off by hand in Settings → MCP → Tools: not offered either
+        "deselected_tools": deselected,
         # about how many tokens the tool list costs a model (characters / 4): what is offered now, what the switches hide
+        # and what the hand-made choice leaves out
         "tokens_offered": sum(t["tokens"] for t in tools),
         "tokens_hidden": sum(t["tokens"] for t in hidden),
+        "tokens_deselected": sum(t["tokens"] for t in deselected),
         # calls are counted on this computer only (tool name, count, last use); see services/mcp_usage.py
         "usage_since": used["since"],
     }

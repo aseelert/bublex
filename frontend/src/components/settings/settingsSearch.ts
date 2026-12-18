@@ -70,7 +70,7 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-mcp-token', section: 'mcp', tab: 'connect', title: "Access token", keywords: 'bearer secret' },
   { id: 'sc-mcp-connect', section: 'mcp', tab: 'connect', title: "Connect a client", keywords: 'claude code cursor snippet toolset' },
   { id: 'sc-mcp-try-asking', section: 'mcp', tab: 'connect', title: "Try asking", keywords: 'examples prompts' },
-  { id: 'sc-mcp-tools', section: 'mcp', tab: 'tools', title: "Available tools", keywords: 'tool list usage calls tokens topics search' },
+  { id: 'sc-mcp-tools', section: 'mcp', tab: 'tools', title: "Available tools", keywords: 'tool list usage calls tokens topics search choose select turn off on checkbox reset' },
   { id: 'sc-sources-features', section: 'my-sources', title: "Features", keywords: 'sources switches' },
   { id: 'sc-sources-schedule', section: 'my-sources', title: "Schedule", keywords: 'sync interval' },
   { id: 'sc-markdown-wiki', section: 'my-sources', title: "Markdown wiki", keywords: 'obsidian folder notes' },
