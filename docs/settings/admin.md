@@ -188,6 +188,24 @@ migrations card shows *Backup before the last migration run: FAILED*, and the To
 Take a backup by hand in that case. Migrations only add; they never rewrite your notes, accounts, people, activities
 or files.
 
+### How every release is checked
+
+Before a release, every older database must upgrade safely. The repository keeps one small database per release,
+with fictional example data only, and `scripts/release/check_upgrade.py` upgrades each of them with the new code. It
+fails when a migration is missing (the upgraded database looks different from a new installation), when a migration
+does not survive a second run, or when a table loses rows. It also checks the database with `integrity_check`. The
+check runs for every change that adds a migration.
+
+You can check a **copy** of your own database the same way, before you update (from the Bublex folder):
+
+```bash
+python3 scripts/release/check_upgrade.py --no-snapshots --database ~/Desktop/notes-copy.db
+```
+
+Take the copy from a backup, or with `sqlite3 database/structured/notes.db ".backup '$HOME/Desktop/notes-copy.db'"`.
+The check copies the file once more into a temporary folder and works only there; the file you name is opened read-only
+and never changed. The result is one line per database, `ok` or `FAIL` with the reason.
+
 ### If a migration failed
 
 1. Read the error under the failed migration (the same text is in the backend log).
