@@ -49,6 +49,10 @@ Models per feature (feature-models):
     PUT  takes {"routes": {"<feature id>": {"provider_id": str|null, "model": str|null}}} and REPLACES all routes:
          a feature that is not listed (or has neither provider nor model) goes back to the local default.
          422 for an unknown feature or provider. Answers like GET.
+    "default" is the global default {provider_id, model} for every feature without a route of its own (#113;
+    provider_id null = the local Ollama). PUT takes it as an optional "default" next to "routes" (omitted = unchanged,
+    empty = local again). Each feature also reports effective_provider_id / effective_model: what runs, the route or
+    else the default. A route to "ollama" keeps one feature local although the default is a provider.
     "enabled" is the feature flag ``ai_external_features`` (default off). While it is off, routes to external
     providers are stored but ignored (everything runs on the local Ollama, a local model choice still applies).
     The routes are stored in ~/.bublex/agent_providers.json (key feature_models): no database change.
@@ -349,6 +353,7 @@ class FeatureRoute(BaseModel):
 
 class FeatureModelsUpdate(BaseModel):
     routes: Dict[str, FeatureRoute]
+    default: Optional[FeatureRoute] = None  # global default; left unchanged when omitted, local when empty
 
 
 def _feature_models_response(db: Session) -> dict:
@@ -365,12 +370,19 @@ def _feature_models_response(db: Session) -> dict:
     for provider in agent_providers.list_providers():
         models = [] if provider["kind"] == "bob" else [provider.get("model")] if provider.get("model") else []
         providers.append({"id": provider["id"], "label": provider.get("name") or provider["id"], "kind": provider["kind"], "models": models})
-    features = [
-        {"id": fid, "label": meta["label"], "description": meta["description"],
-         "provider_id": (routes.get(fid) or {}).get("provider_id"), "model": (routes.get(fid) or {}).get("model")}
-        for fid, meta in text_generation.FEATURES.items()
-    ]
-    return {"enabled": is_enabled(db, text_generation.FLAG), "features": features, "providers": providers}
+    default = agent_providers.get_default_model()
+    features = []
+    for fid, meta in text_generation.FEATURES.items():
+        route = routes.get(fid) or {}
+        own = bool(route.get("provider_id") or route.get("model"))
+        features.append({
+            "id": fid, "label": meta["label"], "description": meta["description"],
+            "provider_id": route.get("provider_id"), "model": route.get("model"),
+            # what really runs while external models are on: the route, else the global default
+            "effective_provider_id": route.get("provider_id") if own else default["provider_id"],
+            "effective_model": route.get("model") if own else default["model"],
+        })
+    return {"enabled": is_enabled(db, text_generation.FLAG), "default": default, "features": features, "providers": providers}
 
 
 @router.get("/ai-settings/feature-models")
@@ -396,6 +408,11 @@ def put_feature_models(request: FeatureModelsUpdate, db: Session = Depends(get_d
             provider_id = agent_providers.OLLAMA_ID
         clean[fid] = {"provider_id": provider_id, "model": route.model}
     agent_providers.set_feature_models(clean)
+    if request.default is not None:
+        default_id = request.default.provider_id
+        if default_id and default_id not in known:
+            raise HTTPException(status_code=422, detail=f"Unknown provider: {default_id}")
+        agent_providers.set_default_model(default_id, request.default.model)
     return _feature_models_response(db)
 
 

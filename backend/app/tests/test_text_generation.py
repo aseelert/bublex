@@ -119,6 +119,46 @@ def test_flag_on_anthropic_route_sends_prompt_to_gateway(ollama, http):
     assert text_generation.model_used("summary", "local") == "claude-y"
 
 
+def test_global_default_applies_to_features_without_a_route(ollama, http):
+    pid = _provider("anthropic", "claude-x")["id"]
+    client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})
+    agent_providers.set_default_model(pid, "claude-d")
+    agent_providers.set_feature_models({"title": {"provider_id": "ollama", "model": None}})
+    assert text_generation.complete("Summarize", feature="summary") == "from claude"
+    assert http.seen[0][1]["json"]["model"] == "claude-d" and ollama == []
+    # a route to the local Ollama keeps that feature local
+    assert text_generation.complete("t", feature="title") == "from ollama"
+    assert len(http.seen) == 1
+    assert text_generation.routed_elsewhere("summary") and not text_generation.routed_elsewhere("title")
+
+
+def test_global_default_is_ignored_while_the_flag_is_off_and_goes_when_the_provider_is_deleted(ollama, http):
+    pid = _provider()["id"]
+    agent_providers.set_default_model(pid, None)
+    assert text_generation.complete("x", feature="summary") == "from ollama" and http.seen == []
+    assert agent_providers.get_default_model()["provider_id"] == pid
+    agent_providers.delete_provider(pid)
+    assert agent_providers.get_default_model() == {"provider_id": None, "model": None}
+
+
+def test_api_default_provider_and_effective_route(cfg, monkeypatch):
+    monkeypatch.setattr(OllamaService, "list_models", lambda self: ["llama3.2"])
+    pid = _provider()["id"]
+    assert client.get("/api/ai-settings/feature-models").json()["default"] == {"provider_id": None, "model": None}
+    put = client.put("/api/ai-settings/feature-models", json={"routes": {"title": {"provider_id": "ollama", "model": None}}, "default": {"provider_id": pid, "model": "claude-d"}})
+    assert put.status_code == 200
+    body = put.json()
+    by_id = {f["id"]: f for f in body["features"]}
+    assert body["default"] == {"provider_id": pid, "model": "claude-d"}
+    assert by_id["summary"]["provider_id"] is None and by_id["summary"]["effective_provider_id"] == pid and by_id["summary"]["effective_model"] == "claude-d"
+    assert by_id["title"]["effective_provider_id"] == "ollama"
+    assert "sk-secret-key" not in put.text
+    # omitted default stays; an empty one goes back to local; unknown provider is a 422
+    assert client.put("/api/ai-settings/feature-models", json={"routes": {}}).json()["default"]["provider_id"] == pid
+    assert client.put("/api/ai-settings/feature-models", json={"routes": {}, "default": {"provider_id": None}}).json()["default"]["provider_id"] is None
+    assert client.put("/api/ai-settings/feature-models", json={"routes": {}, "default": {"provider_id": "nope"}}).status_code == 422
+
+
 def test_flag_on_openai_route_uses_chat_completions(http):
     pid = _provider("openai", "gpt-x")["id"]
     client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})

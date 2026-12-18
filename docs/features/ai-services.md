@@ -54,9 +54,12 @@ By default every feature writes with the local Ollama model from [Settings → A
 
 1. Add the provider under **Settings → AI & prompts → External AI providers** (Claude, an OpenAI-compatible server, or Bob Shell). See [My AI Bubbler](agent-chat.md#choose-the-model).
 2. Switch on **Settings → Admin → Features → External models for AI features** (off by default).
-3. Pick the model per feature, either in **Settings → AI → Models per feature**, or right where you use it: the lilac model button next to an AI function (a sparkle, the provider and model, a small arrow) opens the model menu.
+3. Pick the **Default for all features** once (top of **Settings → AI → Models per feature**): every feature set to *Default* then uses that provider and model. This is the quick way on a host without a strong CPU or graphics card, such as a NAS.
+4. Optionally pick the model per feature, either in **Settings → AI → Models per feature**, or right where you use it: the lilac model button next to an AI function (a sparkle, the provider and model, a small arrow) opens the model menu.
 
 The AI controls look the same everywhere, in the lilac of *Overachieved* in Goals: the **model button**, the round **Send** button with an arrow, and **Stop** with a square. A dot in the model button means the text is sent to an external provider.
+
+A feature set to **Local Ollama** stays local even when the default is a provider; a feature set to **Default** follows it. Deleting the provider that is the default puts the default back to the local Ollama. With an outside provider the text of the notes that go into a request leaves this machine; sensitive notes are never part of it.
 
 | Feature | What it writes |
 | --- | --- |

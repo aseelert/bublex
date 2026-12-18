@@ -196,6 +196,9 @@ def delete_provider(provider_id: str) -> bool:
         routes = data.get("feature_models")
         if isinstance(routes, dict):  # a feature routed to the deleted provider goes back to the local default
             data["feature_models"] = {k: v for k, v in routes.items() if not (isinstance(v, dict) and v.get("provider_id") == provider_id)}
+        default = data.get("default_model")
+        if isinstance(default, dict) and default.get("provider_id") == provider_id:  # the global default goes back to local too
+            data.pop("default_model", None)
         _write(data)
     return True
 
@@ -228,6 +231,30 @@ def set_feature_models(routes: Dict[str, Dict[str, Optional[str]]]) -> None:
             data["feature_models"] = clean
         else:
             data.pop("feature_models", None)
+        _write(data)
+
+
+def get_default_model() -> Dict[str, Optional[str]]:
+    """The global default for every AI feature without a route of its own (``{"provider_id", "model"}``, both
+    ``None`` = the local Ollama). Set it once on a host without a strong CPU or GPU (a NAS) so that each feature does
+    not need its own route (#113). A route of a feature always wins."""
+    default = _read().get("default_model")
+    if isinstance(default, dict):
+        provider_id = default.get("provider_id") if isinstance(default.get("provider_id"), str) and default.get("provider_id") else None
+        model = default.get("model") if isinstance(default.get("model"), str) and default.get("model").strip() else None
+        if provider_id and provider_id not in (OLLAMA_ID, LOCAL_ID):
+            return {"provider_id": provider_id, "model": model}
+    return {"provider_id": None, "model": None}
+
+
+def set_default_model(provider_id: Optional[str], model: Optional[str]) -> None:
+    """Store the global default; the local Ollama (or nothing) removes it."""
+    with _lock:
+        data = _read()
+        if provider_id and provider_id not in (OLLAMA_ID, LOCAL_ID):
+            data["default_model"] = {"provider_id": provider_id, "model": (model or "").strip() or None}
+        else:
+            data.pop("default_model", None)
         _write(data)
 
 

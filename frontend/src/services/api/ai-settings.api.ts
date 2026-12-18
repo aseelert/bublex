@@ -119,6 +119,9 @@ export interface FeatureModelFeature {
   description: string;
   provider_id: string | null;
   model: string | null;
+  /** What runs while external models are on: the route of the feature, else the global default. */
+  effective_provider_id?: string | null;
+  effective_model?: string | null;
 }
 
 export interface FeatureModelProvider {
@@ -130,6 +133,8 @@ export interface FeatureModelProvider {
 
 export interface FeatureModelsResponse {
   enabled: boolean;
+  /** Global default for every feature without a route of its own (#113); provider_id null = local Ollama. */
+  default?: { provider_id: string | null; model: string | null };
   features: FeatureModelFeature[];
   providers: FeatureModelProvider[];
 }
@@ -141,8 +146,11 @@ export const getFeatureModels = async (): Promise<FeatureModelsResponse> => {
   return response.data;
 };
 
-export const saveFeatureModels = async (routes: FeatureModelRoutes): Promise<FeatureModelsResponse> => {
-  const response = await apiClient.put('/ai-settings/feature-models', { routes });
+export const saveFeatureModels = async (
+  routes: FeatureModelRoutes,
+  defaultModel?: { provider_id: string | null; model: string | null },
+): Promise<FeatureModelsResponse> => {
+  const response = await apiClient.put('/ai-settings/feature-models', defaultModel ? { routes, default: defaultModel } : { routes });
   return response.data;
 };
 

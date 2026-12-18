@@ -66,4 +66,27 @@ describe('FeatureModelsCard', () => {
     expect(await screen.findByText('Saved')).toBeTruthy();
     expect(screen.getByText('Text goes to Claude')).toBeTruthy();
   });
+
+  it('chooses a global default provider and shows which features use it', async () => {
+    const withDefault = (provider: string | null) => ({
+      ...data(true),
+      default: { provider_id: provider, model: provider ? 'sonnet' : null },
+      features: [
+        { id: 'summary', label: 'Summary', description: 'Note summaries', provider_id: null, model: null },
+        { id: 'title', label: 'Title', description: 'Note titles', provider_id: 'ollama', model: 'gemma4' },
+      ],
+    });
+    getFeatureModels.mockResolvedValue(withDefault(null));
+    saveFeatureModels.mockResolvedValue(withDefault('claude'));
+    renderCard();
+    fireEvent.change(await screen.findByLabelText('Default provider'), { target: { value: 'claude' } });
+    await waitFor(() => expect(saveFeatureModels).toHaveBeenCalledWith(
+      { summary: { provider_id: null, model: null }, title: { provider_id: 'ollama', model: 'gemma4' } },
+      { provider_id: 'claude', model: 'sonnet' },
+    ));
+    // the feature without a route now shows the default; the one set to Ollama stays local
+    expect((screen.getByLabelText('Summary provider') as HTMLSelectElement).value).toBe('');
+    expect((screen.getByLabelText('Title provider') as HTMLSelectElement).value).toBe('ollama');
+    expect(screen.getAllByText('Text goes to Claude').length).toBeGreaterThan(0);
+  });
 });
