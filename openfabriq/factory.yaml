@@ -30,4 +30,15 @@ limits:
   minutes_per_run: 90 # includes setup (pip + npm ci, about 5 minutes) and the review rounds
   review_rounds: 3 # rounds of review and rework before a person takes over
 
+# The wiki: a map of the code in wiki/ (not docs/, which MkDocs builds with --strict), written by an agent of the
+# engine and opened as a pull request. Manual for now: the studio's Wiki page or `openfabriq run wiki`.
+# after_merge would rewrite it after every merge, which is costly while many factory pull requests land.
+wiki:
+  folder: wiki
+  refresh: manual
+
+# Learning: every Monday at 08:00 the engine studies the runs that failed (checks that kept failing, reviews
+# that asked for changes) and proposes the missing rule as a pull request to the skills and agents.
+learning: true
+
 answer_mentions: true # "@openfabriq do X" in a comment on the factory's own pull request sends the implementer back
