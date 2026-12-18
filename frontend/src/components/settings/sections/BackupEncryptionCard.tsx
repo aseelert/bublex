@@ -45,7 +45,7 @@ export function BackupEncryptionCard({ backupSettings, onUpdated }: BackupEncryp
 
   return (
     <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-      <h3 className="text-base font-semibold text-apple-gray-900 mb-1 flex items-center gap-2">
+      <h3 id="sc-backup-encryption" className="text-base font-semibold text-apple-gray-900 mb-1 flex items-center gap-2">
         <Lock className="w-4 h-4" /> Encrypt backups
       </h3>
       <p className="text-sm text-apple-gray-700 mb-4">

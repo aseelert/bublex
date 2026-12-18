@@ -164,13 +164,13 @@ export function LinkedInSection() {
     }
   };
 
-  const renderList = (field: ListField, title: string, icon: React.ReactNode, description: string, namePlaceholder: string) => {
+  const renderList = (field: ListField, title: string, icon: React.ReactNode, description: string, namePlaceholder: string, anchorId: string) => {
     const items = drafts?.[field] ?? [];
     const isPrompt = field === 'linkedin_outreach_prompts';
     return (
       <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5 bz-card bz-li-card">
         <div className="flex items-center justify-between mb-3 bz-card-h">
-          <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2">
+          <h3 id={anchorId} className="text-base font-semibold text-apple-gray-900 flex items-center gap-2">
             {icon} {title}
             <span className="text-[11px] font-semibold rounded-full px-1.5 py-px bg-apple-gray-100 text-apple-gray-600 bz-cnt">{items.length}</span>
           </h3>
@@ -242,9 +242,9 @@ export function LinkedInSection() {
         </div>
       ) : (
         <>
-          {renderList('linkedin_outreach_prompts', 'Prompts', <MessageSquareText className="w-4 h-4 text-apple-gray-400" />, PROMPT_DESCRIPTION, 'Name shown in the LinkedIn outreach page')}
-          {renderList('linkedin_outreach_templates', 'Templates', <FileText className="w-4 h-4 text-apple-gray-400" />, TEMPLATE_DESCRIPTION, 'Template name')}
-          {renderList('linkedin_outreach_products', 'Product tags', <Tag className="w-4 h-4 text-apple-gray-400" />, PRODUCT_DESCRIPTION, 'Product name (e.g. Nimbus Orchestrate)')}
+          {renderList('linkedin_outreach_prompts', 'Prompts', <MessageSquareText className="w-4 h-4 text-apple-gray-400" />, PROMPT_DESCRIPTION, 'Name shown in the LinkedIn outreach page', 'sc-linkedin-prompts')}
+          {renderList('linkedin_outreach_templates', 'Templates', <FileText className="w-4 h-4 text-apple-gray-400" />, TEMPLATE_DESCRIPTION, 'Template name', 'sc-linkedin-templates')}
+          {renderList('linkedin_outreach_products', 'Product tags', <Tag className="w-4 h-4 text-apple-gray-400" />, PRODUCT_DESCRIPTION, 'Product name (e.g. Nimbus Orchestrate)', 'sc-linkedin-product-tags')}
         </>
       )}
     </div>
