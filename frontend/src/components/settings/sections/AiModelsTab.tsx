@@ -1,13 +1,13 @@
 /**
  * Settings → AI → Models: the Ollama address with the chat and embedding model, the installed models and
- * Download models (ranked list and "pull any model"). The card "AI on or off" sits above it (AISettingsSection).
+ * Download models ("pull any model" and the ranked list, grouped by the Mac memory a model needs, with a Tools chip). The card "AI on or off" sits above it (AISettingsSection).
  * While AI is switched off Ollama is not asked (GET /api/ai-settings/ollama-status answers reason "ai_off"), so the
  * cards say so instead of "not reachable", and Test, Pull, Download and Remove wait until AI is on again.
  */
-import { useState } from 'react';
-import { Check, Download, HardDrive, Power, RefreshCw, Trash2 } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { Check, Download, HardDrive, Power, RefreshCw, Trash2, Wrench } from 'lucide-react';
 import type { OllamaConnectionStatus, RecommendedModel } from '../../../services/api';
-import { sameModel } from '../../../utils/models';
+import { recommendedGroup, sameModel } from '../../../utils/models';
 import { ModelSelect } from './ModelSelect';
 
 const OFF_HINT = 'AI is switched off: Bublex does not contact Ollama. Switch AI on above to see and change the models.';
@@ -147,7 +147,7 @@ export function AiModelsTab({
             onChange={(e) => setCustomModelName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !aiOff) pullCustom(); }}
             className="flex-1 px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
-            placeholder="Pull any model, e.g. qwen2.5:14b"
+            placeholder="Pull any model, e.g. gemma4:26b"
             aria-label="Model to pull"
           />
           <button
@@ -178,20 +178,39 @@ export function AiModelsTab({
               </tr>
             </thead>
             <tbody>
-              {recommendedModels.map((model) => {
+              {recommendedModels.map((model, i) => {
                 const installed = isModelInstalled(model.name);
                 const installedName = getInstalledModelName(model.name);
-                const isEmbed = model.rank === null;
+                const isEmbed = model.kind === 'embedding' || (model.kind === undefined && model.rank === null);
+                const group = recommendedGroup(model);
+                const newGroup = i === 0 || recommendedGroup(recommendedModels[i - 1]) !== group;
+                // the Mac memory is in the group heading; the row says download size and context window
+                const facts = [model.size, model.context ? `${model.context} context` : null].filter(Boolean).join(' · ');
                 return (
-                  <tr key={model.name} className={`border-b border-apple-gray-100 last:border-0 transition-colors ${installed ? 'bg-green-50' : 'hover:bg-apple-gray-50'}`}>
+                  <Fragment key={model.name}>
+                  {newGroup && (
+                    <tr className="bz-model-group" data-testid="model-group">
+                      <th colSpan={10} scope="colgroup" className="text-left text-[11px] font-semibold uppercase tracking-wide text-apple-gray-500 pt-4 pb-1.5">{group}</th>
+                    </tr>
+                  )}
+                  <tr className={`border-b border-apple-gray-100 last:border-0 transition-colors ${installed ? 'bg-green-50' : 'hover:bg-apple-gray-50'}`}>
                     <td className="py-2.5 pr-3 whitespace-nowrap">
                       {isEmbed ? <span className="text-xs text-apple-gray-400">—</span> : (
                         <span className="font-medium text-apple-gray-700 tabular-nums">{model.medal ? `${model.medal} ` : ''}{model.rank}</span>
                       )}
                     </td>
                     <td className="py-2.5 pr-4">
-                      <div className="font-medium text-apple-gray-900 whitespace-nowrap">{model.label || model.name}</div>
-                      {!isEmbed && <div className="text-[11px] text-apple-gray-400 mt-px">{model.size}</div>}
+                      <div className="flex items-center gap-1.5 font-medium text-apple-gray-900 whitespace-nowrap" title={model.description}>
+                        {model.label || model.name}
+                        {model.tools && (
+                          <span className="bz-chip bz-chip-sky inline-flex items-center gap-0.5" title="Can call tools: works with My AI Bubbler">
+                            <Wrench className="w-3 h-3" aria-hidden="true" />Tools
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-apple-gray-400 mt-px whitespace-nowrap">{facts}</div>
+                      {/* the reason in one or two lines where there is room; otherwise as the tooltip of the name */}
+                      <div className="hidden 2xl:block text-[11px] text-apple-gray-500 mt-px max-w-[24rem]">{model.description}</div>
                     </td>
                     <td className="py-2.5 pr-4">
                       <code className="bz-model-tag text-[11px] bg-apple-gray-100 text-apple-gray-700 px-1.5 py-0.5 rounded font-mono">{model.name}</code>
@@ -233,11 +252,16 @@ export function AiModelsTab({
                       )}
                     </td>
                   </tr>
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
         </div>
+        <p className="bz-sub mt-3">
+          Checked against the Ollama library on 18.12.2026. Sizes are the download; the stars are an estimate from the makers' statements and the model size, not a measurement.
+          Changing the embedding model re-indexes all notes.
+        </p>
       </div>
     </div>
   );
