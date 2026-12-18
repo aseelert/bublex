@@ -432,6 +432,16 @@ const SETTINGS = [
 for (const [section, file, title, doc] of SETTINGS) {
   await shot(file, title, doc, (p) => go(p, settingsUrl(section), 1800));
 }
+// What the MCP tool list costs: the tools and tokens on every feature switch, and the tool list of one connection.
+await shot('settings-admin-mcp-cost', 'Admin, Features: the MCP tools and tokens every switch decides', 'docs/settings/admin.md', async (p) => {
+  await go(p, settingsUrl('admin'), 1500);
+  await p.locator('[data-testid="admin-mcp-cost"]').waitFor();
+  await p.locator('#admin-features').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+});
+await shot('settings-mcp-tool-list', 'MCP: choose the tool list of a connection (everything, daily work, read only)', 'docs/features/mcp-service.md', async (p) => {
+  await go(p, settingsUrl('mcp'), 1500);
+  await p.locator('[data-testid="mcp-tool-list-choice"]').getByRole('button', { name: /Daily work/ }).click();
+}, { element: '.bz-card:has([data-testid="mcp-tool-list-choice"])' });
 // The folder check of the markdown wiki, on the made-up example wiki in scripts/demo/example_wiki (personal sources
 // are off in the example data: switched on and pointed at the folder for this picture only, then put back).
 const putSources = (body) => fetch(`${API}/api/personal-sources`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

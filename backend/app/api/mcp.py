@@ -21,6 +21,7 @@ from app.sponsor import NoteLimitReached
 from app import branding
 from app.services.account_look import normalize_hex, normalize_icon_name
 from app.services import entity_history
+from app.services import mcp_usage
 from app.database import SessionLocal
 from app.models.account import Account as AccountModel
 from app.schemas.action_item import check_due_times
@@ -1733,7 +1734,8 @@ def _initialize(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "instructions": (
             "Local Bublex tools to read, search, create, edit, assign and delete accounts, notes, activities, people, customers, "
             "roles, clusters, opportunities, note links, recurring activities, product highlights, note templates and saved views (filter presets). "
-            "Resolve names with bublex_find first; create tools return the existing record (created: false) instead of duplicating. "
+            "Resolve names with bublex_find first, then read one account, person or contact with the bublex_get_*_overview tools; "
+            "create tools return the existing record (created: false) instead of duplicating. "
             "Notes and activities follow a formatting guide (bublex_get_formatting_guide): safe fixes are applied and reported in formatting_notes."
         ),
     }
@@ -1756,14 +1758,20 @@ def _listed_tools(toolset: Optional[str] = None) -> List[Dict[str, Any]]:
     from app.api import mcp_features
 
     names = set(mcp_features.enabled_tool_names(list(mcp_common.toolset_names(toolset, TOOLS, _tool_kind))))
-    return [
-        {**tool, "annotations": mcp_common.annotations_for(tool["name"], _tool_kind(tool["name"]))}
-        for tool in TOOLS
-        if tool["name"] in names
-    ]
+    return [mcp_common.listed_spec(tool, _tool_kind(tool["name"])) for tool in TOOLS if tool["name"] in names]
 
 
 def _call_tool(params: Dict[str, Any]) -> Dict[str, Any]:
+    """Run one tool and count the call (``mcp_usage``: the tool name only, never arguments or results)."""
+    result = _run_tool(params)
+    try:
+        mcp_usage.record(branding.canonical_tool_name(params["name"]), bool(result.get("isError")))
+    except Exception:  # noqa: BLE001  counting must never break a tool call
+        logger.debug("MCP usage count failed", exc_info=True)
+    return result
+
+
+def _run_tool(params: Dict[str, Any]) -> Dict[str, Any]:
     """Run one tool. A failing tool is a normal result with isError true; only a malformed request raises InvalidParams."""
     name = params.get("name")
     if not isinstance(name, str) or not name:
@@ -1866,7 +1874,7 @@ def mcp_metadata(request: Request) -> Any:
         "transport": "http-json-rpc",
         "endpoint": "/mcp",
         "methods": ["initialize", "tools/list", "tools/call"],
-        "tools": [tool["name"] for tool in TOOLS],
+        "tools": _offered_names(),  # without the tools of switched-off features, like tools/list
     }
 
 
@@ -1888,9 +1896,19 @@ async def mcp_rpc(request: Request) -> Any:
     return _handle(payload, toolset) or Response(status_code=202)
 
 
+def _offered_names() -> List[str]:
+    from app.api import mcp_features
+
+    return mcp_features.enabled_tool_names([tool["name"] for tool in TOOLS])
+
+
+# A name that starts like this only reads, whatever else it contains (bublex_get_update_status is not an update).
+_READ_PREFIXES = ("bublex_get_", "bublex_list_", "bublex_find", "bublex_search_", "bublex_check_", "bublex_preview_")
+
+
 def _tool_kind(name: str) -> str:
     name = branding.canonical_tool_name(name)
-    if name == "bublex_preview_account_import":
+    if name.startswith(_READ_PREFIXES):
         return "read"
     if name in (
         "bublex_archive", "bublex_restore", "bublex_stack_note", "bublex_unstack_note",
@@ -1917,15 +1935,28 @@ def mcp_status(request: Request) -> Dict[str, Any]:
     from app.features import FEATURES
 
     base = str(request.base_url).rstrip("/").replace("127.0.0.1", "localhost")
-    offered = set(mcp_features.enabled_tool_names([t["name"] for t in TOOLS]))
     labels = {f.key: f.label for f in FEATURES}
     db = SessionLocal()
     try:
         off = mcp_features.disabled_flags(db)
     finally:
         db.close()
-    hidden = [{"name": t["name"], "feature": labels.get(mcp_features.blocked_by(t["name"], off) or "", "")}
-              for t in TOOLS if t["name"] not in offered]
+    costs = mcp_features.tool_costs()
+    used = mcp_usage.snapshot()
+    sets = {key: mcp_common.toolset_names(key, TOOLS, _tool_kind) for key in ("read", "core")}
+    tools, hidden = [], []
+    for tool in TOOLS:
+        name = tool["name"]
+        flag = mcp_features.blocked_by(name, off)
+        if flag:
+            hidden.append({"name": name, "feature": labels.get(flag, ""), "feature_key": flag, "tokens": costs[name]})
+            continue
+        row = used["tools"].get(name) or {}
+        tools.append({
+            "name": name, "description": tool["description"], "kind": _tool_kind(name), "tokens": costs[name],
+            "toolsets": [key for key, names in sets.items() if name in names],
+            "calls": int(row.get("calls") or 0), "errors": int(row.get("errors") or 0), "last_used": row.get("last_used"),
+        })
     return {
         "running": True,
         "name": SERVER_NAME,
@@ -1933,8 +1964,18 @@ def mcp_status(request: Request) -> Dict[str, Any]:
         "endpoint": f"{base}/mcp",
         "transport": "streamable-http",
         "protocol_versions": list(SUPPORTED_PROTOCOL_VERSIONS),
-        "tools": [{"name": tool["name"], "description": tool["description"], "kind": _tool_kind(tool["name"])}
-                  for tool in TOOLS if tool["name"] in offered],
+        "tools": tools,
         # tools of switched-off features: not offered to MCP clients or the AI Bubbler
         "hidden_tools": hidden,
+        # about how many tokens the tool list costs a model (characters / 4): what is offered now, what the switches hide
+        "tokens_offered": sum(t["tokens"] for t in tools),
+        "tokens_hidden": sum(t["tokens"] for t in hidden),
+        # calls are counted on this computer only (tool name, count, last use); see services/mcp_usage.py
+        "usage_since": used["since"],
     }
+
+
+@status_router.post("/mcp/usage/reset")
+def mcp_usage_reset() -> Dict[str, Any]:
+    """Forget the call counts shown in Settings → MCP and start counting again."""
+    return {"usage_since": mcp_usage.reset()["since"]}

@@ -140,19 +140,68 @@ Every list tool returns the same envelope: `items`, `total` (all matches), `skip
 next page, `null` on the last page) and `entity` (what the rows are). Pass `skip` and `limit` (up to 100) to page. The
 search tool returns the best hits only (`total` is what it returned; raise `limit` for more).
 
+## Fewer tools, fewer tokens
+
+Every tool an assistant is offered comes with a description, and the assistant reads all of them before it answers.
+With every feature switched on that is about 174 tools, or about 31,000 tokens; with the default switches 148 tools
+and about 27,000 tokens. Assistants choose better from a short list, and small local models need one. Three things
+keep the list short:
+
+1. **Switch off what you do not use.** A feature that is off in *Settings → Admin → Features* offers no tools. Every
+   switch there shows the tools it decides and what they cost, for example *22 MCP tools · about 3,100 tokens* for
+   Goals.
+2. **Take the delete, import and maintenance tools away.** The switch **Assistants: delete, import and maintenance
+   tools** (on by default) holds every delete tool, the CSV and account import and export, re-indexing, the
+   auto-archive run and its settings, the attachment storage, the goal settings and the webhook setup. Off: 27 fewer
+   tools (about 2,800 tokens) with the default switches, and no assistant can delete anything. Reading, searching,
+   creating, editing and archiving stay, and so do the read-only status tools and `bublex_get_sponsorship`.
+3. **Give one connection a shorter list.** In *Settings → MCP → Connect a client* choose the **Tool list for this
+   connection** before you copy the setup:
+
+| Tool list | Tools | About | For |
+| --- | --- | --- | --- |
+| **Everything** | 148 | 27,000 tokens | Every tool that is switched on (the default). |
+| **Daily work** | 29 | 9,000 tokens | Find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities. |
+| **Read only** | 16 | 4,300 tokens | Find, read and search. Nothing is changed. |
+
+![Settings, MCP, Connect a client: the tool list Daily work with 29 tools and the setup command for it](../assets/screenshots/settings-mcp-tool-list.png)
+*The tool list is part of the copied setup: here Daily work, 29 tools instead of 148.*
+
+The numbers are for the default switches; Settings → MCP shows yours. A token count is an estimate (characters
+divided by four), good for comparing, not exact for a particular model.
+
+**Good to know**
+
+- An assistant reads the tool list when it connects. After you change a switch or the tool list of a connection,
+  reconnect the assistant or start a new chat.
+- A switch is a lock: a tool that is switched off is not listed and a call is refused, also for the AI Bubbler.
+  A tool list is not: it only shortens what one connection is offered, and a tool that is switched on can still be
+  called by name.
+- Claude Code loads the descriptions of MCP tools only when it needs them, so there a long list costs little. The
+  list length matters most for other clients and for local models.
+
+### Which tools are used
+
+*Settings → MCP → Available tools* shows for every tool what it costs and how often it was called, with *Most used*
+and *Largest* as sort orders. That tells you which features you can switch off without missing anything. Only the
+tool name, the number of calls, the number of failed calls and the day of the last use are kept, in the file
+`mcp_usage.json` in the Bublex data folder. What was asked is never stored, nothing is sent anywhere, and no MCP tool
+can read the counts. **Reset counts** starts again from zero.
+
 ## Toolsets
 
-A client that wants fewer tool definitions can ask `tools/list` for a subset: `POST /mcp?toolset=read`, the header
-`X-Bublex-Toolset: core`, or `params.toolset` in the request. Several sets can be combined with commas (`read,admin`).
-Without a toolset you get every tool, as before. A toolset only shortens the list; every tool stays callable.
+The tool list of a connection is a *toolset*. A client asks `tools/list` for one with `POST /mcp?toolset=read`, the
+header `X-Bublex-Toolset: core`, or `params.toolset` in the request. Several sets can be combined with commas
+(`read,admin`). Without a toolset you get every tool that is switched on. A toolset only shortens the list; every
+tool that is switched on stays callable. An unknown toolset is an error.
 
 | Toolset | What is in it |
 | --- | --- |
-| `read` | About 15 read-only tools that answer most questions: find, the overviews, list and search notes, activities, accounts, people, opportunities, Today, duplicate and tag suggestions, note lineage. |
+| `read` | About 16 read-only tools that answer most questions: find, the overviews, the meeting brief, list and search notes, activities, accounts, people, opportunities, Today, duplicate and tag suggestions, note lineage. |
 | `core` | `read` plus the day-to-day writes: notes, activities (also in batch), accounts, contacts, note links, opportunities, and the formatting guide. |
 | `write` | Everything except the admin set. |
-| `admin` | Settings, storage and index, backups, import and export, e-mail and voice, and all delete tools. |
-| `all` | Every tool (default). |
+| `admin` | Settings, storage and index, backups, import and export (also CSV), goal settings, webhook setup, e-mail and voice, and all delete tools. |
+| `all` | Every tool that is switched on (default). |
 
 ## Errors
 
@@ -166,7 +215,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 - **Switched-off features have no tools.** A feature that is off in Settings → Admin → Features (for example Goals,
   Outgoing webhooks, LinkedIn outreach, My sources, Email capture, Voice notes) offers none of its tools: they are not
   in `tools/list`, not offered to the AI Bubbler, and a call answers that the feature is switched off. Settings → MCP
-  lists how many tools are hidden. Refresh the MCP client after switching a feature on or off.
+  lists how many tools are hidden and what that saves. Reconnect the MCP client after switching a feature on or off.
 
 - **AI switched off.** With **AI** off (Settings → Admin → Features) the tools that only call a model are hidden
   (`bublex_ask_account`, `bublex_run_playbook`, `bublex_summarize_meeting`, `bublex_generate_linkedin_outreach`,
@@ -194,7 +243,10 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 - **Saving never waits for the AI.** Notes are saved even when Ollama or the vector store is offline. The result says
   `embedding_ready: false` and `embedding_queued`; progress is in Settings → AI and models → Search index.
 - **Delete tools delete at once.** Deleting a note also cleans up its images, links, opportunity references and
-  search vectors. Deleting a tag removes it from every note.
+  search vectors. Deleting a tag removes it from every note. If no assistant should delete, switch off
+  **Assistants: delete, import and maintenance tools** in Settings → Admin → Features.
+- **Stacking follows its switch.** With **Related-note stacks** off, `bublex_stack_note` is hidden and
+  `bublex_create_note_link` refuses `link_type: "stacked"`; the other link types work as before.
 - **Archived and personal data** stay out of lists unless you pass `include_archived` or `include_private`.
 
 ## Tool overview
@@ -301,9 +353,16 @@ AI provider runs a feature.
 ## For API and MCP users
 
 **Protocol.** Streamable HTTP with JSON-RPC at `/mcp`: `initialize` (protocol versions `2025-06-18`, `2025-03-26`,
-`2024-11-05`), `tools/list` (every tool carries `annotations`: `readOnlyHint`, `destructiveHint`, `idempotentHint`; optional `toolset`) and
+`2024-11-05`), `tools/list` (every tool carries `annotations`: `readOnlyHint` and `destructiveHint`, and tools that change data also `idempotentHint`; optional `toolset`) and
 `tools/call` (a failing tool is a result with `isError: true`). Notifications get `202 Accepted`. A `GET` with
-`Accept: text/event-stream` returns `405`; a plain `GET` returns server metadata.
+`Accept: text/event-stream` returns `405`; a plain `GET` returns server metadata with the names of the tools that
+are offered (switched-off features are left out, as in `tools/list`). The server does not announce changes of the
+tool list (`listChanged` is `false`): a client sees a changed switch when it connects again.
+
+**What the list costs.** `GET /api/mcp/status` lists the offered tools with `tokens` (about, characters / 4),
+`toolsets` (`read`, `core`), `calls`, `errors` and `last_used`, the `hidden_tools` with `feature`, `feature_key` and
+`tokens`, and the totals `tokens_offered` and `tokens_hidden`. `GET /api/admin/features` adds to every switch
+`mcp_tools`, `mcp_tokens` and `mcp_tools_offered`. `POST /api/mcp/usage/reset` forgets the call counts.
 
 ```bash
 TOKEN=<token from Settings → MCP>

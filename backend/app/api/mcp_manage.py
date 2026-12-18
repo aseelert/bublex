@@ -1002,6 +1002,11 @@ def _create_note_link(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     _get(db, NoteModel, source_id, "Note")
     _get(db, NoteModel, target_id, "Note")
     if link_type == NoteLinkType.STACKED.value:  # stacks keep their rules: one place per note, no loops
+        from app.api import mcp_features
+        from app.features import is_enabled
+
+        if not is_enabled(db, "related_note_stacks"):  # the same switch that hides bublex_stack_note
+            raise ValueError(mcp_features.off_message("related_note_stacks").replace("this tool is", "link_type 'stacked' is"))
         result = _stack_note(db, {"note_id": target_id, "under_note_id": source_id})
         link = db.query(NoteLinkModel).filter(NoteLinkModel.id == result["link_id"]).first()
         return {"created": result["changed"], "link": _note_link(link), "account_id": result["account_id"],

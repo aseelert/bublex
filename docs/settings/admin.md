@@ -124,6 +124,15 @@ A feature that is off also offers **no MCP tools**: its tools disappear from the
 Settings → MCP says how many tools are hidden and by which features. Reconnect or refresh an MCP client after a
 change; a running client keeps its old tool list. Your data is kept while a feature is off.
 
+![Settings, Admin, Features: every switch shows its MCP tools and tokens, and the line above gives the total](../assets/screenshots/settings-admin-mcp-cost.png)
+*Every switch that decides MCP tools shows how many, and about how many tokens they cost.*
+
+**What a switch costs an assistant.** A switch that decides MCP tools shows a chip such as *22 MCP tools · about
+3,100 tokens*: so many tool descriptions an assistant has to read while the switch is on. The line above the list
+gives the total that assistants are offered right now and what the switches that are off keep out. A tool that needs
+two switches is counted at both, so the chips do not add up to the total. Token counts are estimates (characters
+divided by four).
+
 | Feature | Default | What it controls |
 | --- | --- | --- |
 | **AI** (`ai`) | On | One switch for every AI function. Off: no request goes to Ollama or to an outside provider, the AI buttons, the model pills and the AI Bubbler are hidden, search finds words only, new and changed notes wait for the search index, and the API and MCP answer AI calls with the error `ai_off`. Notes, activities, word search, export and backup work as before. Switched on again, the notes written meanwhile are indexed. See [AI in your notes](../features/ai-services.md#use-bublex-without-ai). |
@@ -154,6 +163,7 @@ change; a running client keeps its old tool list. Your data is kept while a feat
 | **Account export and import** (`account_export_import`) | Off | Hand one account over as a file. See [Account export and import](../features/account-export-import.md). |
 | **Restore from the UI** (`backup_restore`) | On | The Restore and Undo buttons in Backup. The command-line restore always works. |
 | **Encrypted backups** (`backup_encryption`) | Off | Passphrase-encrypted backup files. See [Backup](backup.md#encrypt-backups). |
+| **Assistants: delete, import and maintenance tools** (`mcp_admin_tools`) | On | Offers assistants (MCP clients and the AI Bubbler) the tools that delete records, import or export whole files, rebuild the search index, run or change auto-archive, move the attachment storage and set up webhooks. Off: these tools are not listed and a call is refused; the read-only status tools stay. See [Fewer tools, fewer tokens](../features/mcp-service.md#fewer-tools-fewer-tokens). |
 | **MCP token required** (`mcp_token_required`) | On | MCP clients must send the access token. Switch off only for a client that cannot send headers. See [MCP service](../features/mcp-service.md#the-access-token). |
 | **Update check** (`update_check`) | On | Daily check for a newer version (git clone: the `main` branch; Homebrew: the newest release). It never changes anything. |
 | **Update now** (`update_apply`) | Off | The Update now button and the terminal update, backup first. Never available through MCP. |

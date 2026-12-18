@@ -309,6 +309,14 @@ FEATURES: List[Feature] = [
         issue="goal-review",
     ),
     Feature(
+        key="mcp_admin_tools",
+        label="Assistants: delete, import and maintenance tools",
+        description="Offer assistants (MCP clients such as Claude or Bob, and the AI Bubbler) the tools that delete records, import or export whole files, rebuild the search index, run or change auto-archive, move the attachment storage and set up webhooks. Off: these tools are not listed, cost no tokens and a call is refused; reading, searching, creating, editing and archiving stay, and so do the read-only status tools. Assistants read the tool list when they connect, so reconnect them after changing this.",
+        default=True,
+        requires_db=False,
+        issue="mcp-tools",
+    ),
+    Feature(
         key="webhooks",
         label="Outgoing webhooks",
         description="Call a URL when a note is created, an activity is completed or the stage of an opportunity changes (Settings → Webhooks). The call carries ids and titles only, never note text, and is signed with a secret (HMAC-SHA256). Local addresses are normal; a webhook to an address on the internet is marked and sends event data off this computer. While off, nothing is sent; the saved webhooks are kept.",
