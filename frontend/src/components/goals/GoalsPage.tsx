@@ -50,6 +50,8 @@ export default function GoalsPage() {
   const goalsOn = flag('goals');
   // the guided year review replaces the goal list while the address has ?review=1 (flag goal_review)
   const reviewOn = flag('goal_review');
+  // "Goals from notes": off means the check and the matching do not run (the server answers 403)
+  const matchingOn = flag('goal_matching');
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const year = Number(params.get('year')) || new Date().getFullYear();
@@ -270,6 +272,10 @@ export default function GoalsPage() {
   // The year check: every note (archived too) and completed activity of the year, in the background.
   const [scan, setScan] = useState<GoalScan | null>(null);
   const scanning = Boolean(scan?.running);
+  const matchingLink = (
+    <a href={featuresLink('goal_matching')} className="gl-link" data-testid="goal-matching-link"
+      onClick={(e) => { e.preventDefault(); navigate(featuresLink('goal_matching')); }}>Open Features</a>
+  );
   const runScan = async () => {
     try {
       setScan(await startGoalScan(year));
@@ -383,10 +389,12 @@ export default function GoalsPage() {
 
         <p data-ai-control className="gl-how">
           <Sparkles aria-hidden="true" />
-          {flag('goal_match_on_save')
+          {!matchingOn
+            ? <span>Goals from notes is switched off. Notes and activities are not checked. {matchingLink}</span>
+            : flag('goal_match_on_save')
             ? <span>When you save a note or complete an activity, the AI checks it against the goals of its year (all but dropped ones). Matches wait in <b>To review</b>; most notes count for no goal. Sensitive notes are never checked.</span>
             : <span>Notes and activities are not checked when you save them. <b>Year review</b> or <b>Check {year}</b> looks through all of them in one run; matches wait in <b>To review</b>. Sensitive notes are never checked.</span>}
-          <AiModelPill feature="goal_match" className="gl-model" />
+          {matchingOn && <AiModelPill feature="goal_match" className="gl-model" />}
           {scanning ? (
             <span className="gl-scan" role="status" data-testid="goal-scan-progress">
               <AiBubbles label="Checking notes and activities" /> Checking {scan?.done ?? 0} of {scan?.total || '…'}
@@ -394,8 +402,8 @@ export default function GoalsPage() {
                 title="Stop the check before its next note. What it found so far stays in To review." data-testid="goal-scan-stop"><X /> Stop</button>
             </span>
           ) : (
-            <button type="button" className="gl-tool gl-sm" onClick={() => void runScan()} data-testid="goal-scan"
-              title={`Check every note (archived ones too) and every completed activity of ${year} once. Known matches and dismissed ones are skipped.`}>
+            <button type="button" className="gl-tool gl-sm" onClick={() => void runScan()} data-testid="goal-scan" disabled={!matchingOn}
+              title={!matchingOn ? 'Goals from notes is switched off (Settings → Admin → Features)' : `Check every note (archived ones too) and every completed activity of ${year} once. Known matches and dismissed ones are skipped.`}>
               <RefreshCw /> Check {year}
             </button>
           )}
@@ -408,6 +416,7 @@ export default function GoalsPage() {
         {suggestions.length > 0 && (
           <section className="gl-card gl-review" aria-labelledby="gl-review-h" data-testid="goal-suggestions">
             <header><h2 id="gl-review-h">To review</h2><span className="gl-count">{suggestions.length}</span><small>Notes and activities that might count for a goal</small></header>
+            {!matchingOn && <p className="gl-review-off" data-testid="goal-review-off">Goals from notes is off, so no new suggestions come in. {matchingLink}</p>}
             <ul>
               {(reviewAll ? suggestions : suggestions.slice(0, REVIEW_FIRST)).map((s) => (
                 <li key={s.id} className="gl-sugg" data-testid="suggestion">
