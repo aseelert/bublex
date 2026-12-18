@@ -187,7 +187,7 @@ def complete_stream(prompt: str, *, feature: str, context: Optional[str] = None,
                     model: Optional[str] = None, query_classification: Optional[str] = None) -> Iterator[str]:
     """Like :func:`complete`, but yields the text in pieces as the model writes it.
 
-    The local Ollama streams token by token. A routed provider (Claude, OpenAI-compatible, Bob Shell) answers in one
+    The local Ollama, Claude and OpenAI-compatible servers stream piece by piece (#113); Bob Shell answers in one
     piece, so it yields its whole text once. Closing the generator stops the local model; a stop by the user raises
     ``ai_activity.AiStopped`` after the pieces already yielded (the caller must not keep them)."""
     route = resolve(feature)
@@ -203,8 +203,40 @@ def complete_stream(prompt: str, *, feature: str, context: Optional[str] = None,
         except OllamaModelMissingError as exc:
             raise TextGenerationError(str(exc)) from exc
         return
+    if route.provider["kind"] in ("anthropic", "openai"):
+        yield from _stream_provider(route, feature, prompt, context, system, query_classification)
+        return
     yield complete(prompt, feature=feature, context=context, system=system, model=model,
                    query_classification=query_classification)
+
+
+def _stream_provider(route: Route, feature: str, prompt: str, context: Optional[str], system: Optional[str],
+                     query_classification: Optional[str]) -> Iterator[str]:
+    """Stream the answer of Claude or an OpenAI-compatible server. Stop works like for the local model: the flag of
+    the tracked call closes the connection and raises ``AiStopped`` (the caller must not keep the pieces)."""
+    from app.services import agent_service
+
+    provider = route.provider or {}
+    transcript: List[Dict[str, Any]] = [{"role": "user", "content": OllamaService.build_prompt(prompt, context, query_classification)}]
+    label = FEATURES[feature]["label"]
+    wrote = False
+    try:
+        with ai_activity.track("generate", feature=feature, provider=route.label, model=provider.get("model") or route.model) as activity:
+            for piece in agent_service.stream_text(provider, system or DEFAULT_SYSTEM, transcript, EXTERNAL_MAX_TOKENS, stop=activity.event):
+                wrote = True
+                yield piece
+            activity.check()
+    except ai_activity.AiStopped:
+        raise
+    except agent_service.AgentError as exc:
+        raise TextGenerationError(f"{label} could not use {route.label}: {exc}") from exc
+    except GeneratorExit:
+        raise
+    except Exception as exc:  # network and parsing problems of a provider must not become a 500 with a stack trace
+        logger.warning("Provider %s failed for %s: %s", route.label, feature, exc)
+        raise TextGenerationError(f"{label} could not use {route.label}: {exc}") from exc
+    if not wrote:
+        raise TextGenerationError(f"{route.label} returned an empty answer for {label.lower()}")
 
 
 def _attributed(pieces: Iterator[str], feature: str) -> Iterator[str]:
