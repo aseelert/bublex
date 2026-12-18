@@ -1,51 +1,56 @@
 # Bublex backlog
 
-State: 17.12.2026 (evening), `main` on GitHub at `f9db083`, last release v2.4.0. Bugs and enhancements have a GitHub issue (#93 to #105, created 17.12.2026); chores and decisions live only in this file.
+State: 18.12.2026, `main` on GitHub at `bde7ce9`, last release v2.4.0. Bugs and enhancements have a GitHub issue; chores and decisions live only in this file. Issues labelled `factory` are picked up by the factory agents (see `docs/factory.md`).
 
 - **Type** follows the issue labels: `bug`, `enhancement`, `documentation`, plus `chore` and `decision` for things that are not code.
 - **Size**: S = up to half a day, M = 1 to 3 days, L = a week or more. Sizes are estimates.
 - An item is done when the checklist in `CLAUDE.md` section 1 is answered and the change is live.
 
-## Now: finish what is open
+## Now: make it live
 
 | Id | Item | Type | Size | State and next step |
 |---|---|---|---|---|
-| B-01 | Merge the remote-access stack | enhancement | M | #88 single-port and #89 login are merged (17.12.2026). Still open: #90 container, #91 HTTPS, #92 Mac app for another machine. Merge in this order; retarget each to `main` when the one below is merged. |
-| B-02 | Close or finish PR #85 (stop any AI work) | chore | S | Its base branch is already merged (#84) and the stop feature is in `main`. Compare, then close it or retarget what is left. |
-| B-03 [#93](https://github.com/aseelert/bublex/issues/93) | Fix the test failure "database is locked" | bug | S | Fixed on the local branch `fix/test-db-locked`, not pushed. Push, open a PR, merge. |
-| B-04 | Restart the running app | chore | S | It runs v2.4.0 (`f08ac58`); `main` has the login and single-port mode since. Backup, `git pull`, then `./scripts/bublex.sh restart`. |
-| B-05 | First wiki sync in your own app | chore | S | The wiki is connected and found by words. **Sync now** builds the index for search by meaning. It creates no notes. |
-| B-06 | Tidy branches and worktrees | chore | S | Five local `backup/pre-rebase-*` branches, `release/v2.4.0`, `docs/round-1215` (PR #81 is closed) and 18 worktrees. Remove what is merged. |
+| B-04 | Update the running app | chore | S | It runs `bb43411`; `main` now has the second factor, one AI switch, the optional vector store, the wiki and Mac app changes. Backup, `git pull`, `./scripts/bublex.sh setup` (new packages `pyotp`, `segno`), then `./scripts/bublex.sh restart`. |
+| B-25 | Install the ready-made Mac app 2.2 | chore | S | `./macos-menu-app/quick-build.sh --prebuilt` (quits the running app). Then check one real notification (#105) and **Not signed in** with Require login on (#104). |
+| B-26 | Obsidian knows the wiki vault | chore | S | In Obsidian use *Open folder as vault* once for the wiki folder; then **Open in Obsidian** works (#102). |
+| B-05 | First wiki sync in your own app | chore | S | **Sync now** builds the index for search by meaning. It creates no notes. |
+| B-27 | Release 2.5.0 | decision | S | `[Unreleased]` holds 15 closed issues since v2.4.0. Homebrew users get them only with a release: say "release" when wanted (CLAUDE.md section 8). |
 
 ## Next: worth building
 
 | Id | Item | Type | Size | Why and what |
 |---|---|---|---|---|
-| B-07 [#94](https://github.com/aseelert/bublex/issues/94) | One switch for all AI | enhancement | M | Today there is no way to switch AI off; stopping Ollama only produces errors. A feature flag that hides the AI controls and pauses the index queue. Search by words keeps working. |
-| B-08 [#95](https://github.com/aseelert/bublex/issues/95) | Upgrade check for releases | enhancement | M | The upgrade test uses one old snapshot (28.09.2026). Add a snapshot per release and a script that upgrades them and a copy of a real database, then compares schema, integrity and counts. Put it into the release steps. |
-| B-09 [#96](https://github.com/aseelert/bublex/issues/96) | Second factor for the login (TOTP) | enhancement | M | Planned with the login, not built. After B-01. |
-| B-10 [#97](https://github.com/aseelert/bublex/issues/97) | Find the cause of the Milvus test flake | bug | M | "No chunks found for note" right after an insert when the machine is busy. Cause not proven. |
-| B-11 [#98](https://github.com/aseelert/bublex/issues/98) | Other embedding providers | enhancement | M to L | Embeddings run only through Ollama and the vector size is fixed at 1024. Step 1: an OpenAI-compatible embeddings address. Step 2: other vector sizes with a re-index. |
-| B-12 [#99](https://github.com/aseelert/bublex/issues/99) | Bubbler reads the wiki page before it answers | enhancement | S | In the test the local model answered from the search passage alone and left out a detail. Tell it to open the page when the passage does not hold the answer. |
-| B-13 [#100](https://github.com/aseelert/bublex/issues/100) | Wiki: link products and tags to wiki pages | enhancement | M | The "product bridge": a product pill or tag opens its wiki page. |
-| B-14 [#101](https://github.com/aseelert/bublex/issues/101) | Wiki: show pictures in the reader | enhancement | S to M | Pictures are only named today. |
-| B-15 [#102](https://github.com/aseelert/bublex/issues/102) | Try "Open in Obsidian" for real | chore | S | Only the link was checked, not a click that opens Obsidian. |
-| B-16 [#103](https://github.com/aseelert/bublex/issues/103) | Container: try on Podman and a real NAS | chore | M | Not tried: Podman, Synology, QNAP, a network share. After B-01. |
-| B-17 [#104](https://github.com/aseelert/bublex/issues/104) | Mac app with "Require login" on | bug | M | Notifications and quick capture do not work then. Check again after #92. |
-| B-24 [#105](https://github.com/aseelert/bublex/issues/105) | Mac app shows no notifications | bug | S to M | No desktop notification appears in daily use, without a login. The backend answers; the cause on the Mac side is not found yet (permission of the ready-made app, items already announced, kinds let through). |
+| B-28 [#113](https://github.com/aseelert/bublex/issues/113) | Claude, GPT or a remote server as the AI model | enhancement | L | For hosts without a local model (a NAS). Changes the local-first rule; opt-in, sensitive notes never sent. |
+| B-29 [#109](https://github.com/aseelert/bublex/issues/109) | Mac app Sign In asks for the authenticator code | enhancement | S to M | The Mac app's sign-in to another machine cannot ask for the second factor yet. Swift change, then rebuild the ready-made app in its own PR. |
+| B-16 [#103](https://github.com/aseelert/bublex/issues/103) | Container: Podman and network shares | documentation | M | The Synology DS918+ run is done and documented. Left: Podman (both Podman machines on the test Mac are broken; a new one is a 1 GB download) and data or backups on an SMB/NFS share. |
+| B-30 | Factory issues #116 to #123 | bug / enhancement | S each | Settings and LinkedIn bugs found by the factory session; its agents work on them (labels `openfabriq:working`, `needs-human`, `needs-info`). |
 
 ## Later: decide first
 
 | Id | Item | Type | Size | The decision |
 |---|---|---|---|---|
-| B-18 | One Mac app with everything inside | decision | L | Python and the web interface inside the app, signed and notarised. Needs an Apple Developer account; Ollama stays a separate install. 1 to 2 weeks. |
+| B-18 | One Mac app with everything inside | decision | L | Python and the web interface inside the app, signed and notarised. Needs an Apple Developer account; Ollama stays a separate install. 1 to 2 weeks. An Apple-signed app would also allow time-sensitive notifications. |
 | B-19 | App for Windows and Linux | decision | L | A shell around the same web interface (Tauri or Electron). 3 to 5 weeks. |
-| B-20 | Run without Milvus | decision | L | Milvus is used by search, AI chat context, related notes, the duplicate check, the account brief, the manager report and the wiki index. Recommendation: keep it; decide together with B-07. |
-| B-21 | Publish the container image | decision | S | Built locally only so far. Publishing to a registry needs your yes. |
+| B-21 | Publish the container image | decision | S | Built locally only so far (also on the Synology). Publishing to a registry needs your yes. |
 | B-22 | Sponsor prices and the rule for tier changes | decision | S | Write down: issued tokens stay valid; when a price rises, the old threshold stays for existing sponsors. Decide whether the lifetime plan is an early-supporter offer. |
 | B-23 | Free tokens for friends and contributors | decision | S | You name the GitHub accounts; they are added on the token page. |
+| B-31 | Old databases: three LinkedIn columns | decision | S | The upgrade check (#95) warns that `ai_settings.linkedin_outreach_*` are NOT NULL only on fresh installs. Left as a warning on 18.12.2026; a migration would align them. |
+
+## Done on 18.12.2026
+
+| Issues | What | Pull request |
+|---|---|---|
+| #93 | Reading the Today digest no longer takes the write lock (flaky "database is locked" tests) | #108 |
+| #106, #97, #94, #98 | MilvusClient instead of the old API, read-after-write fixed, one switch for all AI, outside embeddings server (opt-in) | #124 |
+| #96, #95, #110 | Second factor (TOTP), upgrade check per release, Podman fixes; Synology run documented | #115 |
+| #99, #101, #100 | Bubbler reads the wiki page, pictures in the reader, products and tags open their wiki page | #111 |
+| #105, #104, #102 | Mac app notification status, *Not signed in*, Obsidian hint; ready-made app 2.2 | #112, #128 |
+| #114 | Run without the vector store (switched off, AI off, or Milvus missing) | #129 |
+| (B-01, B-02, B-03, B-06) | Remote-access stack merged, PR #85 closed as already in `main`, branches and worktrees tidied | — |
+| (B-20) | "Run without Milvus" became the optional vector store (#114) instead of removing it | #129 |
 
 ## Answered, nothing to build
 
-- **Lost password:** three ways are documented in *Security and login* (recovery code, `reset-password`, the file `RESET_PASSWORD`). The login is merged (#89); it is live after the next restart (B-04).
+- **Lost password:** three ways are documented in *Security and login* (recovery code, `reset-password`, the file `RESET_PASSWORD`); each also removes the second factor.
 - **Lost sponsor token:** the token page gives it again as often as needed, with the same GitHub account.
+- **AI on a NAS:** no Ollama on such hosts. Use an Ollama on another computer (`OLLAMA_BASE_URL`), switch AI off, or later an outside model (#113). See the *Synology* part of the container page.
