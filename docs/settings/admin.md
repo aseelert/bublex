@@ -124,6 +124,10 @@ A feature that is off also offers **no MCP tools**: its tools disappear from the
 Settings → MCP says how many tools are hidden and by which features. Reconnect or refresh an MCP client after a
 change; a running client keeps its old tool list. Your data is kept while a feature is off.
 
+The three AI switches (**AI**, **Search by meaning (vector store)** and **External models for AI features**) are also
+at the top of **Settings → AI & prompts**, in the card **AI on or off** (see [AI on or off](ai-ollama.md#ai-on-or-off)).
+They are the same switches: a change on one page shows on the other.
+
 ![Settings, Admin, Features: every switch shows its MCP tools and tokens, and the line above gives the total](../assets/screenshots/settings-admin-mcp-cost.png)
 *Every switch that decides MCP tools shows how many, and about how many tokens they cost.*
 
@@ -135,7 +139,7 @@ divided by four).
 
 | Feature | Default | What it controls |
 | --- | --- | --- |
-| **AI** (`ai`) | On | One switch for every AI function. Off: no request goes to Ollama or to an outside provider, the AI buttons, the model pills and the AI Bubbler are hidden, search finds words only, new and changed notes wait for the search index, and the API and MCP answer AI calls with the error `ai_off`. Notes, activities, word search, export and backup work as before. Switched on again, the notes written meanwhile are indexed. See [AI in your notes](../features/ai-services.md#use-bublex-without-ai). |
+| **AI** (`ai`) | On | One switch for every AI function, also at the top of Settings → AI. Off: no request goes to Ollama or to an outside provider, the AI Bubbler is hidden, the other AI buttons and the model pills are greyed out and a click on one opens the switch in Settings → AI, search finds words only, new and changed notes wait for the search index, and the API and MCP answer AI calls with the error `ai_off`. Notes, activities, word search, export and backup work as before. Switched on again, the notes written meanwhile are indexed. See [AI in your notes](../features/ai-services.md#use-bublex-without-ai). |
 | **Search by meaning (vector store)** (`vector_store`) | On | Keep the search index by meaning (Milvus Lite) and ask the embedding model for vectors. Off: Milvus is never opened and no embedding is requested, search finds words only and says so once, related notes come from shared tags and words, the duplicate check compares title and text, the AI chat, account brief, Manager report and wiki use the note text instead, notes are not queued for the index, backups leave the vector file out, and the Search index card and the Doctor say *Off* instead of an error. It is also off while **AI** is off, and when the vector store cannot be opened at start (the reason is in the log, the Search index card and the Doctor). Switched on again, the notes written meanwhile are indexed; the row then offers *Index missing notes too*. `GET /api/index/health` reports the state in `vector_store`. No database change. See [Search](../features/search.md#search-without-meaning). |
 | **AI activity from note** (`ai_activity_from_note`) | On | The button that drafts a follow-up activity from a note. |
 | **Related-note stacks** (`related_note_stacks`) | On | Notes joined by a strong link (follows, blocks, duplicate) show as one stack in the notes list that opens into their thread; *related* and *references* links do not group. Also lets assistants stack and unstack notes over MCP (`bublex_stack_note`, `bublex_unstack_note`). Off: only notes you stacked by hand are grouped, and the MCP stack tools are hidden. |

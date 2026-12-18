@@ -249,3 +249,8 @@ html[data-layout="bubble"] .bx-set-main .bz-mcp-usage{display:flex;align-items:c
 html[data-layout="bubble"] .bx-set-main .bz-mcp-usage .bz-sub{flex:1 1 320px;margin:0}
 html[data-layout="bubble"] .bx-set-main .bz-mcp-usage .bz-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:0}
 html[data-layout="bubble"] .bx-set-main .bz-tool-r .bz-tx small.bz-tool-meta{font-size:11.5px;color:var(--bx-mute);opacity:.85}
+
+/* Settings → AI: the card "AI on or off" (AiSwitchesCard): the three AI switches of Admin → Features */
+html[data-layout="bubble"] .bx-set-main .bz-ai-switches .bz-card-h .bz-ai-switches-all{margin-left:auto;font:600 12.5px var(--bx-text);color:var(--bx-acc-ink, var(--bx-ink2));white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bz-ai-switches .bz-frow.is-blocked .bz-tx b{color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-set-main .bz-ai-switches .bz-frow .bz-tx small.bz-ai-switch-hint{color:var(--bx-ink2);font-weight:600;margin-top:4px}

@@ -438,6 +438,12 @@ await shot('settings-admin-mcp-cost', 'Admin, Features: the MCP tools and tokens
   await p.locator('[data-testid="admin-mcp-cost"]').waitFor();
   await p.locator('#admin-features').evaluate((el) => el.scrollIntoView({ block: 'start' }));
 });
+// The three AI switches at the top of Settings → AI (the same flags as Admin → Features), opened by their link.
+await shot('settings-ai-switches', 'AI: the card "AI on or off" with the AI, search by meaning and external models switches', 'docs/settings/ai-ollama.md', async (p) => {
+  await go(p, '/settings?section=ai&anchor=ai-switches', 1500);
+  await p.locator('#ai-switches .bz-frow').nth(2).waitFor();
+  await settle(p, 2300); // the highlight of the link fades out first
+}, { element: '#ai-switches' });
 await shot('settings-mcp-tool-list', 'MCP: choose the tool list of a connection (everything, daily work, read only)', 'docs/features/mcp-service.md', async (p) => {
   await go(p, settingsUrl('mcp'), 1500);
   await p.locator('[data-testid="mcp-tool-list-choice"]').getByRole('button', { name: /Daily work/ }).click();

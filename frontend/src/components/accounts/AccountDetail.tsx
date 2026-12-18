@@ -430,6 +430,7 @@ function AccountDetail() {
           </button>
           <div className="flex gap-2">
             <button
+              data-ai-hide
               onClick={() => setShowChat(true)}
               className="btn bg-black text-white hover:bg-apple-gray-900 text-sm py-1.5 px-3 flex items-center gap-1.5 whitespace-nowrap"
             >
@@ -822,7 +823,7 @@ function AccountDetail() {
       )}
 
       {showChat && account && (
-        <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div data-ai-hide className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="w-full max-w-4xl h-[80vh]">
             <AccountBubbler accountId={account.id} onClose={() => setShowChat(false)} />
           </div>
