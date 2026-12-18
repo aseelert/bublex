@@ -7,7 +7,8 @@
  *    `.ai-send`) is greyed out by CSS, gets `aria-disabled="true"` and a tooltip here, and a click, Enter or Space
  *    on it does not run the action: it opens Settings → AI at the card "AI on or off" (aiSwitchesLink).
  * One capture-phase listener per event type on the document does it for every control, so the components need
- * no code of their own. Elements inside `data-ai-exempt` (the switch card itself) are never touched.
+ * no code of their own. Elements inside `data-ai-exempt` (the switch card itself, Hide and fold in the header of the
+ * AI summary tile) are never touched; a control that holds such a part gets no aria-disabled of its own.
  */
 export const AI_CONTROL_SELECTOR = '[data-ai-control], .ai-model-pill, .ai-send';
 export const AI_OFF_TITLE = 'AI is switched off — click to turn it on';
@@ -65,7 +66,10 @@ export function markAiControls(root: ParentNode, off: boolean): void {
         if (el.hasAttribute('title')) el.setAttribute(SAVED_TITLE, el.getAttribute('title') ?? '');
         if (el.hasAttribute('aria-disabled')) el.setAttribute('data-ai-aria', el.getAttribute('aria-disabled') ?? '');
       }
-      if (el.getAttribute('aria-disabled') !== 'true') el.setAttribute('aria-disabled', 'true');
+      // aria-disabled would also disable the exempt parts inside (Hide and fold of the AI summary tile) for screen
+      // readers and tests; such a container keeps only the tooltip, its own AI buttons are marked one by one
+      if (el.querySelector('[data-ai-exempt]')) { if (el.getAttribute('aria-disabled') === 'true' && !el.hasAttribute('data-ai-aria')) el.removeAttribute('aria-disabled'); }
+      else if (el.getAttribute('aria-disabled') !== 'true') el.setAttribute('aria-disabled', 'true');
       if (el.getAttribute('title') !== AI_OFF_TITLE) el.setAttribute('title', AI_OFF_TITLE);
     });
     return;

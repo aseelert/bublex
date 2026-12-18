@@ -141,6 +141,30 @@ html[data-layout="bubble"] .t-team .bento-add,html[data-layout="bubble"] .t-cust
 html[data-layout="bubble"] .bento-add.on{background:#fff;color:var(--bx-alert)}
 html[data-layout="bubble"] .bento-tchev{border-radius:50%;color:inherit;opacity:.7}
 html[data-layout="bubble"] .bento-tchev:hover{background:rgba(255,255,255,.6);opacity:1}
+/* Hide this tile (eye-off) left of the fold arrow. Both sit in .bento-ttools, which takes the place the arrow had
+   (absolute, top right, left of the header buttons; workspace.css, account-panel.css, promises.css), so the header
+   buttons do not move. In the AI summary tile the pair stays in the header row (it wraps under a long model name). */
+html[data-layout="bubble"] .bento-tile .bento-ttools{position:absolute;top:14px;right:46px;display:inline-flex;align-items:center;gap:2px;flex:none}
+html[data-layout="bubble"] .bento-tile:has(.bxp-showall) .bento-ttools{right:78px}
+/* Action items: Show all, Find promises and + sit together on the right (+ took a second auto margin, which
+   pushed Show all under the fold arrow); the arrow and the eye sit left of them */
+html[data-layout="bubble"] .bento-tile .bxp-showall + .bento-add.pr-find + .bento-add{margin-left:2px}
+html[data-layout="bubble"] .bento-tile:has(.bxp-showall):has(.pr-find) .bento-ttools{right:116px}
+html[data-layout="bubble"] .bento-tile:has(.pr-find):not(:has(.bxp-showall)) .bento-ttools{right:45px}
+html[data-layout="bubble"] .bento-tile.t-ai .bento-ttools{position:static;margin-left:auto;gap:0}
+html[data-layout="bubble"] .t-ai .bento-thead{column-gap:5px}
+html[data-layout="bubble"] .bento-tile .bento-ttools .bento-tchev{position:static}
+html[data-layout="bubble"] .bento-thide{flex:none;width:24px;height:24px;display:grid;place-items:center;border:0;padding:0;background:transparent;border-radius:50%;color:inherit;cursor:pointer;opacity:0;transition:opacity .12s}
+html[data-layout="bubble"] .bento-tile:hover .bento-thide,html[data-layout="bubble"] .bento-tile:focus-within .bento-thide{opacity:.8}
+html[data-layout="bubble"] .bento-thide:hover,html[data-layout="bubble"] .bento-thide:focus-visible{background:rgba(255,255,255,.6);opacity:1}
+html[data-layout="bubble"] .t-ai .bento-thide:hover,html[data-layout="bubble"] .t-ai .bento-thide:focus-visible,
+:root[data-mode="dark"][data-layout="bubble"] .bento-thide:hover,:root[data-mode="dark"][data-layout="bubble"] .bento-thide:focus-visible{background:rgba(255,255,255,.16)}
+@media (hover:none){html[data-layout="bubble"] .bento-tile .bento-thide{opacity:.8}}
+/* a folded tile keeps the width of the column (the AI summary tile shrank to a 28 px dark block over its header) */
+html[data-layout="bubble"] .bento-side .bento-tile.is-closed{align-self:stretch}
+/* every tile hidden: a short line that leads to the switches */
+html[data-layout="bubble"] .bento-tiles-none{padding:14px;border-radius:var(--bx-r);background:var(--bx-card);box-shadow:var(--bx-sh);color:var(--bx-mute);font:600 12.5px/1.5 var(--bx-text)}
+html[data-layout="bubble"] .bento-tiles-none a{color:var(--bx-acc);text-decoration:underline}
 html[data-layout="bubble"] .bento-addform{background:rgba(255,255,255,.7);border:0;border-radius:14px}
 html[data-layout="bubble"] .bento-input{border-radius:10px;font-family:var(--bx-text);font-size:12.5px;border-color:var(--bx-line)}
 html[data-layout="bubble"] .bento-btn{font-family:var(--bx-text);border-radius:14px;font-size:12px;padding:5px 11px}
@@ -226,6 +250,9 @@ html[data-layout="bubble"] .t-ai .bento-thead{flex-wrap:wrap;row-gap:8px}
 html[data-layout="bubble"] .t-ai .bento-tlabel{flex:1 1 auto;overflow:visible}
 /* a long model name must not run under the collapse chevron */
 html[data-layout="bubble"] .t-ai .bento-ai-model{display:inline-flex;max-width:170px}
+/* title and model pill share the row with the eye and the fold arrow: a long model name is cut (…), never under them */
+html[data-layout="bubble"] .t-ai .bento-tlabel{display:flex;align-items:center;flex:1 1 0;min-width:0;white-space:nowrap}
+html[data-layout="bubble"] .t-ai .bento-tlabel > .bento-ai-model{flex:0 1 auto;min-width:0}
 /* the summary tile is dark in both modes: the AI controls on it use the dark lilac */
 html[data-layout="bubble"] .bento-tile.t-ai{--ai-tint:rgba(205,184,255,.16);--ai-tint-hover:rgba(205,184,255,.26);--ai-ink:#DDD0FF;--ai-line:rgba(205,184,255,.34);--ai-solid:#A98BFA;--ai-solid-hover:#BDA5FF;--ai-on-solid:#1A1333;--ai-ring:rgba(169,139,250,.42)}
 html[data-layout="bubble"] .t-ai .bento-prompt-select{order:5;margin-left:0}

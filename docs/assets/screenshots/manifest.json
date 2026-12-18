@@ -312,6 +312,13 @@
    "mode": "light"
   },
   {
+   "file": "note-tile-hide.png",
+   "title": "The AI summary tile with Hide this tile and the fold arrow (pointer on the tile)",
+   "doc": "docs/features/insights-rail.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "note-versions.png",
    "title": "Version history of a note",
    "doc": "docs/features/notes-editor.md",
@@ -553,6 +560,13 @@
    "file": "settings-my-sources.png",
    "title": "My sources (off by default)",
    "doc": "docs/features/personal-sources.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-note-tiles.png",
+   "title": "Settings, Appearance: which tiles show next to a note",
+   "doc": "docs/features/insights-rail.md",
    "layout": "bubble",
    "mode": "light"
   },

@@ -396,7 +396,9 @@ html[data-ai="off"] :is([data-ai-control], .ai-model-pill, .ai-send):not([data-a
   opacity: 0.45 !important; filter: grayscale(1); cursor: pointer !important;
   transition: none !important; transform: none !important; box-shadow: none !important; animation: none !important;
 }
-html[data-ai="off"] :is([data-ai-control], .ai-model-pill, .ai-send):not([data-ai-exempt] *) * { pointer-events: none !important; }
+/* a part marked data-ai-exempt inside a greyed control keeps working (Hide and fold of the AI summary tile) */
+html[data-ai="off"] :is([data-ai-control], .ai-model-pill, .ai-send):not([data-ai-exempt] *) *:not([data-ai-exempt], [data-ai-exempt] *) { pointer-events: none !important; }
+html[data-ai="off"] :is([data-ai-control], .ai-model-pill, .ai-send) [data-ai-exempt] { pointer-events: auto !important; }
 html[data-ai="off"] :is([data-ai-control], .ai-model-pill, .ai-send):not([data-ai-exempt] *):disabled { pointer-events: none !important; }
 html[data-ai="off"] .ai-model-pill:not([data-ai-exempt] *):hover { background: var(--ai-tint); }
 html[data-ai="off"] .ai-send:not([data-ai-exempt] *):hover { background: var(--ai-solid); }

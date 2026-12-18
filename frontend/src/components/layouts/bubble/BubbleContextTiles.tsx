@@ -16,7 +16,7 @@ import {
   FileText, FileSpreadsheet, File as FileIcon, Trash2,
   Building2,
   ListPlus, LayoutList,
-  Mic, Maximize2, Minimize2, ExternalLink, ChevronDown, Handshake, BookOpen,
+  Mic, Maximize2, Minimize2, ExternalLink, ChevronDown, Handshake, BookOpen, EyeOff,
 } from 'lucide-react';
 import { getLinkIconInfo } from '../../../utils/ui';
 import { getActionItems, createActionItem, updateActionItem } from '../../../services/api/action-items.api';
@@ -52,7 +52,8 @@ import BubblePicker from './BubblePicker';
 import PromisesNudge, { FIND_PROMISES_EVENT } from '../../notes/PromisesNudge';
 import BxSelect from '../../common/BxSelect';
 import type { AccountSection } from '../../../utils/account/accountPanel';
-import { getString, setString } from '../../../utils/storage';
+import { NOTE_TILES, getClosedTiles, saveClosedTiles, setTileHidden, useHiddenNoteTiles, type SideTileKey } from '../../../utils/notes/noteTiles';
+import { showUndoToast } from '../../common/UndoToast';
 
 const BENTO_FILE_ACCEPT = '.pdf,.docx,.pptx,.xlsx,.txt,.csv,.md,.html,.htm,.json,.vtt,.srt,image/*';
 
@@ -127,9 +128,6 @@ interface Props {
   onOpenAccountSection?: (section: AccountSection, focusActivityId?: number) => void;
 }
 
-const SIDE_TILE_KEYS = ['actions', 'related', 'links', 'team', 'customers', 'tags', 'keywords', 'attachments', 'ai'] as const;
-type SideTileKey = (typeof SIDE_TILE_KEYS)[number];
-
 /** The text of a tag or keyword chip; with a wiki page for it, a link that opens the page. */
 function WikiChipLabel({ name, topic }: { name: string; topic?: WikiTopic }) {
   if (!topic) return <>{name}</>;
@@ -163,18 +161,22 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   const [busy, setBusy] = useState(false);
 
   // Collapsed side tiles (Team, Customers, Tags, Keywords, Attachments, AI Summary), remembered across reloads
-  const [closedTiles, setClosedTiles] = useState<Set<SideTileKey>>(() => {
-    try {
-      const raw = JSON.parse(getString('bentoClosedTiles') || '[]');
-      return new Set((Array.isArray(raw) ? raw : []).filter((k): k is SideTileKey => SIDE_TILE_KEYS.includes(k)));
-    } catch { return new Set(); }
-  });
+  const [closedTiles, setClosedTiles] = useState<Set<SideTileKey>>(getClosedTiles);
   const toggleTile = (k: SideTileKey) => setClosedTiles(prev => {
     const next = new Set(prev);
     if (next.has(k)) next.delete(k); else next.add(k);
-    try { setString('bentoClosedTiles', JSON.stringify([...next])); } catch { /* ignore */ }
+    saveClosedTiles(next);
     return next;
   });
+  // Tiles the user hid ("Hide this tile" here, or Settings → Appearance); the others close the gap
+  const hiddenTiles = useHiddenNoteTiles();
+  const shown = (k: SideTileKey) => !hiddenTiles.has(k);
+  const hideTile = (k: SideTileKey) => {
+    const label = NOTE_TILES.find(t => t.key === k)?.label ?? 'Tile';
+    if (k === 'ai') setSummarySize(0);
+    setTileHidden(k, true);
+    showUndoToast({ message: `${label} hidden on every note. Show it again in Settings, Appearance.`, onUndo: () => { setTileHidden(k, false); } });
+  };
   const isClosed = (k: SideTileKey) => closedTiles.has(k) && !(k === 'ai' && summaryExpanded);
   const closedCls = (k: SideTileKey) => (isClosed(k) ? ' is-closed' : '');
 
@@ -208,8 +210,8 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
 
   // Notify parent when collapsed state or summary changes
   useEffect(() => {
-    onSideChange?.(sideCollapsed, summary);
-  }, [sideCollapsed, summary]);
+    onSideChange?.(sideCollapsed, hiddenTiles.has('ai') ? null : summary);
+  }, [sideCollapsed, summary, hiddenTiles]);
 
   // Links (related notes) add
   const [addingLink, setAddingLink] = useState(false);
@@ -636,16 +638,29 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
       });
   }, [accountCustomers, accountCustomerIds, customerIds, customerQuery]);
 
+  // Hide this tile on every note (eye-off, shown on hover and keyboard focus) and the fold arrow next to it.
+  // data-ai-exempt: on the AI summary tile both stay usable while AI is switched off (the rest of the tile is greyed).
   const TileChevron = ({ k, label, className = '' }: { k: SideTileKey; label: string; className?: string }) => (
+    <span className={`bento-ttools ${className}`} data-ai-exempt>
     <button
       type="button"
-      className={`bento-tchev ${className}`}
+      className="bento-thide"
+      onClick={() => hideTile(k)}
+      title={`Hide ${label} on every note (Settings, Appearance shows it again)`}
+      aria-label={`Hide ${label} on every note`}
+    >
+      <EyeOff className="w-3.5 h-3.5" />
+    </button>
+    <button
+      type="button"
+      className="bento-tchev"
       onClick={() => toggleTile(k)}
       aria-expanded={!isClosed(k)}
       title={isClosed(k) ? `Expand ${label}` : `Collapse ${label}`}
     >
       <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isClosed(k) ? '-rotate-90' : ''}`} />
     </button>
+    </span>
   );
 
   // "Show all for the account": opens that section in the account panel (replaces this column)
@@ -672,16 +687,16 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
         /* ── COLLAPSED icon strip ──────────────────────────────────── */
         <div className="bento-side-collapsed">
           {[
-            { icon: <ListChecks className="w-4 h-4" />, label: 'Action Items', count: actionItems.length, color: '#B7791F' },
-            { icon: <Link2 className="w-4 h-4" />, label: 'Related Notes', count: links.length + (note.parent_note ? 1 : 0), color: '#6D4FC2' },
-            { icon: <LinkIcon className="w-4 h-4" />, label: 'Links', count: extOpps.length, color: '#245A9E' },
-            { icon: <Users className="w-4 h-4" />, label: 'Team', count: team.length, color: '#7c3aed' },
-            { icon: <Contact className="w-4 h-4" />, label: 'Customers', count: customers.length, color: '#d97706' },
-            { icon: <Tag className="w-4 h-4" />, label: 'Tags', count: (note.tags ?? []).length, color: '#0891b2' },
-            { icon: <Hash className="w-4 h-4" />, label: 'Keywords', count: matchedKeywords.length, color: '#2563eb' },
-            { icon: <ImageIcon className="w-4 h-4" />, label: 'Attachments', count: images.length, color: '#059669' },
-            { icon: <Sparkles className="w-4 h-4" />, label: summary ? 'Summary' : 'Summarize', count: null, color: summary ? '#2563eb' : '#6b7280' },
-          ].map(({ icon, label, count, color }) => (
+            { tile: 'actions' as SideTileKey, icon: <ListChecks className="w-4 h-4" />, label: 'Action Items', count: actionItems.length, color: '#B7791F' },
+            { tile: 'related' as SideTileKey, icon: <Link2 className="w-4 h-4" />, label: 'Related Notes', count: links.length + (note.parent_note ? 1 : 0), color: '#6D4FC2' },
+            { tile: 'links' as SideTileKey, icon: <LinkIcon className="w-4 h-4" />, label: 'Links', count: extOpps.length, color: '#245A9E' },
+            { tile: 'team' as SideTileKey, icon: <Users className="w-4 h-4" />, label: 'Team', count: team.length, color: '#7c3aed' },
+            { tile: 'team' as SideTileKey, icon: <Contact className="w-4 h-4" />, label: 'Customers', count: customers.length, color: '#d97706' },
+            { tile: 'tags' as SideTileKey, icon: <Tag className="w-4 h-4" />, label: 'Tags', count: (note.tags ?? []).length, color: '#0891b2' },
+            { tile: 'keywords' as SideTileKey, icon: <Hash className="w-4 h-4" />, label: 'Keywords', count: matchedKeywords.length, color: '#2563eb' },
+            { tile: 'attachments' as SideTileKey, icon: <ImageIcon className="w-4 h-4" />, label: 'Attachments', count: images.length, color: '#059669' },
+            { tile: 'ai' as SideTileKey, icon: <Sparkles className="w-4 h-4" />, label: summary ? 'Summary' : 'Summarize', count: null, color: summary ? '#2563eb' : '#6b7280' },
+          ].filter(({ tile }) => shown(tile)).map(({ icon, label, count, color }) => (
             <div key={label} className="relative group" data-ai-control={label === 'Summarize' || label === 'Summary' ? '' : undefined}>
               <button
                 onClick={label === 'Summarize' || label === 'Summary' ? handleSummarize : () => onSideCollapsedChange(false)}
@@ -701,7 +716,11 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
       ) : (
         /* ── EXPANDED panel ────────────────────────────────────────── */
         <div className="bento-side">
+      {NOTE_TILES.every(t => hiddenTiles.has(t.key)) && (
+        <p className="bento-tiles-none">All tiles next to a note are hidden. <Link to="/settings?section=appearance">Show them in Settings, Appearance</Link>.</p>
+      )}
       {/* ACTION ITEMS */}
+      {shown('actions') && (
       <section className={`bento-tile t-actions${closedCls('actions')}`}>
         <div className="bento-thead">
           <span className="bento-ticon ic-emerald"><ListChecks className="w-4 h-4" /></span>
@@ -767,8 +786,10 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           })}
         </div>
       </section>
+      )}
 
       {/* LINKS — related notes (bidirectional + parent) */}
+      {shown('related') && (
       <section className={`bento-tile t-links${closedCls('related')}`}>
         <div className="bento-thead">
           <span className="bento-ticon ic-violet"><Link2 className="w-4 h-4" /></span>
@@ -842,8 +863,10 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           />
         </div>
       </section>
+      )}
 
       {/* EXTERNAL LINKS — Salesforce opportunities + Mural / other URLs */}
+      {shown('links') && (
       <section className={`bento-tile t-extlinks${closedCls('links')}`}>
         <div className="bento-thead">
           <span className="bento-ticon ic-amber"><LinkIcon className="w-4 h-4" /></span>
@@ -891,9 +914,11 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           })}
         </div>
       </section>
+      )}
 
 
       {/* TEAM — collapse toggle lives here, aligned with the note header row */}
+      {shown('team') && (
       <section className={`bento-tile t-team alt${closedCls('team')}`}>
         <div className="bento-thead">
           <span className="bento-ticon ic-violet"><Users className="w-4 h-4" /></span>
@@ -993,9 +1018,12 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           ))}
         </div>
       </section>
+      )}
 
       {/* TAGS + KEYWORDS — two smaller cards sharing one cell */}
+      {(shown('tags') || shown('keywords')) && (
       <div className="bento-pair t-tagskw">
+        {shown('tags') && (
         <section className={`bento-tile bento-tile-sm alt${closedCls('tags')}`}>
           <div className="bento-thead">
             <span className="bento-ticon ic-cyan"><Tag className="w-4 h-4" /></span>
@@ -1019,8 +1047,10 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
             ))}
           </div>
         </section>
+        )}
 
         {/* KEYWORDS — search-only (auto-detected); "+" promotes a keyword to a tag */}
+        {shown('keywords') && (
         <section className={`bento-tile bento-tile-sm alt${closedCls('keywords')}`}>
           <div className="bento-thead">
             <span className="bento-ticon ic-blue"><Hash className="w-4 h-4" /></span>
@@ -1036,9 +1066,12 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
             ))}
           </div>
         </section>
+        )}
       </div>
+      )}
 
       {/* ATTACHMENTS */}
+      {shown('attachments') && (
       <section className={`bento-tile t-attach${closedCls('attachments')}`}>
         <div className="bento-thead">
           <span className="bento-ticon ic-amber"><ImageIcon className="w-4 h-4" /></span>
@@ -1076,9 +1109,11 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           })}
         </div>
       </section>
+      )}
 
       {/* AI SUMMARY */}
       {/* keeps the grid cell while the tile floats above the other cards */}
+      {shown('ai') && (<>
       {summaryExpanded && <div className="t-ai-ph" aria-hidden="true" />}
       <section data-ai-control className={`bento-tile t-ai${summaryExpanded ? ' t-ai-expanded' : ''}${summarySize === 1 ? ' t-ai-tall' : ''}${closedCls('ai')}`}>
         <div className="bento-thead">
@@ -1130,6 +1165,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           </button>
         </div>
       </section>
+      </>)}
 </div>
 )}
 

@@ -105,6 +105,8 @@ export const REGISTRY = {
   bentoSideCollapsed: view,
   bxAccountPanelSection: view,
   bentoClosedTiles: view,
+  // Context tiles next to a note the user hid (JSON list of tile keys, utils/notes/noteTiles.ts)
+  bentoHiddenTiles: view,
   sidebarCollapsed: view,
   accountSort: view,
   // Filters

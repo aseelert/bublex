@@ -177,6 +177,8 @@ Change it with the sun/moon button in the dock (flips between light and dark) or
 ![Appearance: light, dark or system](../assets/screenshots/settings-appearance.png)
 *Settings → Appearance.*
 
+Below the look, **Tiles next to a note** chooses which tiles show on the right of an open note, for example to hide the AI summary. See [Hide a tile](insights-rail.md#hide-a-tile).
+
 ![Home in dark mode](../assets/screenshots/home-dark.png)
 *Home in dark mode.*
 
