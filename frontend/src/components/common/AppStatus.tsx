@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CloudOff, RefreshCw, X } from 'lucide-react';
 import { useAppHealth } from '../../hooks/useAppHealth';
@@ -47,6 +47,21 @@ export default function AppStatus() {
   const message = updating ? null : connectivityMessage(connectivity);
   const showChip = !updating && connectivity === 'online' && level !== null && dismissed !== signature;
 
+  // While the chip shows, tell the page (CSS in globals.css adds bottom padding) so the chip never covers a control.
+  const chipRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!showChip) return;
+    root.setAttribute('data-service-chip', open ? 'open' : 'on');
+    const height = chipRef.current?.offsetHeight ?? 0;
+    // chip height + its 12 px offset + a little air; 56 px when it cannot be measured
+    root.style.setProperty('--service-chip-space', `${height > 0 ? height + 24 : 56}px`);
+    return () => {
+      root.removeAttribute('data-service-chip');
+      root.style.removeProperty('--service-chip-space');
+    };
+  }, [showChip, open, issues.length]);
+
   const dismiss = () => {
     setDismissed(signature);
     setOpen(false);
@@ -75,7 +90,7 @@ export default function AppStatus() {
       )}
 
       {showChip && (
-        <div className="fixed bottom-3 right-3 z-40 flex flex-col items-end gap-2" data-testid="service-chip">
+        <div ref={chipRef} className="fixed bottom-3 right-3 z-40 flex flex-col items-end gap-2" data-testid="service-chip">
           {open && (
             <div className="w-80 rounded-lg border border-apple-gray-200 bg-surface p-3 text-xs shadow-xl">
               <ul className="space-y-2">
