@@ -50,6 +50,10 @@ html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card {
   opacity: 0; pointer-events: none; transform: translateX(-4px); transition: opacity .14s, transform .14s; z-index: 80; box-shadow: 0 8px 24px rgba(23,22,42,.25);
 }
 html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card b { font-weight: 700; }
+html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card .bx-me-head { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; border-radius: 6px; }
+html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card .bx-me-head:hover em, html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card .bx-me-head:focus-visible em { opacity: .9; text-decoration: underline; text-underline-offset: 2px; }
+html[data-layout="bubble"] .credit-build { text-decoration: none; }
+html[data-layout="bubble"] .credit-build:hover, html[data-layout="bubble"] .credit-build:focus-visible { color: var(--bx-ink2); text-decoration: underline; text-underline-offset: 2px; }
 html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card i { opacity: .75; }
 html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card em { font-style: normal; opacity: .6; font-size: 11px; }
 html[data-layout="bubble"] .bx-dock-me-wrap:hover .bx-me-card, html[data-layout="bubble"] .bx-dock-me-wrap:focus-within .bx-me-card { opacity: 1; transform: none; pointer-events: auto; }

@@ -8,7 +8,7 @@ export const SLOGAN = 'Where notes become answers';
 /**
  * "Made by Alexander Seelert" credit with the version: a small pill at the top right of the page that opens on
  * hover (or focus) to show the slogan and the version.
- * The version links to Settings → Admin.
+ * The build links to Settings → About.
  */
 export default function CreditMarker() {
   const { version, update } = useVersionInfo();
@@ -33,7 +33,7 @@ export default function CreditMarker() {
       <span className="credit-by">Made by Alexander Seelert</span>
       <span className="credit-more">
         <span className="credit-slogan">{SLOGAN}</span>
-        {label && <span className="credit-build" title={version ? versionTooltip(version, update?.checked_at, update?.status) : undefined}>Build {label}</span>}
+        {label && <Link to="/settings?section=about" className="credit-build" title={version ? versionTooltip(version, update?.checked_at, update?.status) : undefined}>Build {label}</Link>}
         <a className="credit-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
         <a className="credit-link" href={DOCS_URL} target="_blank" rel="noopener noreferrer">Docs</a>
         {versionLink}
