@@ -2,6 +2,8 @@
 
 This guide takes you from a fresh Mac to Bublex running in your browser. It takes about 15 minutes, most of it waiting for downloads.
 
+Not sure this is the right way for you? [Which way to install](choose-install.md) compares all ways.
+
 !!! tip "Fastest way: Homebrew"
     `brew install bublex` installs Bublex itself, with its Python environment and web interface, in one step. See [Install with Homebrew](install-homebrew.md). This page describes the install from source with `git clone`, which developers need and which the Mac app build uses.
 

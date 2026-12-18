@@ -2,6 +2,8 @@
 
 Bublex can run in one container: on your own computer with Docker Desktop, OrbStack or Podman, or on a home server or NAS. The container holds the program. Your data stays outside it, in two folders you choose.
 
+Not sure a container is the right way for you? [Which way to install](choose-install.md) compares all ways.
+
 !!! note "Status"
     New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and run on a Synology DS918+ (see [Synology](#synology)). Also tried with Podman 5.8 on the same Mac. Not tried yet: QNAP, Windows, a data or backup folder on a network share, and the Ollama container file. The Mac app as a window for a container was tried on the same Mac, against a self-signed container reached as `localhost` and under another name; not yet against a real NAS. What was tried and what not is listed in [What was tried](#what-was-tried).
 

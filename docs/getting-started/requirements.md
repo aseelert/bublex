@@ -2,6 +2,8 @@
 
 Bublex runs on your own computer. Before you install it, check that you have the few tools it needs. Everything on this page is free.
 
+Not sure how to install it (Homebrew, from source, Docker, Windows, the Mac app)? [Which way to install](choose-install.md) compares them.
+
 ## What you need
 
 | Tool | Version | What it is for |
@@ -58,5 +60,6 @@ You can also use Claude or an OpenAI-compatible service with your own API key in
 
 ## Next step
 
+- [Which way to install](choose-install.md): pick the way that fits you
 - [Install on macOS](install-macos.md)
 - [Install on Windows](install-windows.md)

@@ -2,6 +2,8 @@
 
 Homebrew is the quickest way to install Bublex on a Mac: one package brings the code, the Python environment with the exact package versions, the built web interface and (optionally) Ollama. Your data is kept outside Homebrew.
 
+Not sure Homebrew is the right way for you? [Which way to install](choose-install.md) compares all ways.
+
 !!! note "Status"
     The Bublex repository is its own tap (`Formula/bublex.rb`, always pointing at the newest release). The formula was installed from source, started, checked and uninstalled on Apple Silicon with Homebrew 7 and a throwaway data folder. Not confirmed yet: `brew services`, `brew test`, Intel Macs. If anything goes wrong, the [git install](install-macos.md) always works and can use the same data folder.
 
