@@ -801,7 +801,7 @@ function NotesListPanel({
               onClick={() => { setMoreOpen(false); if (selectMode) exitSelect(); else setSelectMode(true); }}>
               <CheckSquare className="w-4 h-4" /> {selectMode ? 'Stop selecting' : 'Select notes'}
             </button>
-            <button type="button" role="menuitem"
+            <button type="button" role="menuitem" data-ai-hide
               onClick={() => { setMoreOpen(false); onToggleAIChat(); }}>
               <MessageSquare className="w-4 h-4" /> Chat about the account
             </button>
@@ -923,7 +923,7 @@ function NotesListPanel({
             <>
           <button type="button" className="bx-tool" aria-pressed={selectMode} aria-label="Select notes" onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
             title="Select notes: Shift-click for a range, x toggles, Esc clears"><CheckSquare className="w-[15px] h-[15px]" />{selectMode ? 'Done' : 'Select'}</button>
-          <button type="button" className="bx-tool" onClick={onToggleAIChat} title="Ask the AI about this account's notes"><MessageSquare className="w-[15px] h-[15px]" />Chat</button>
+          <button type="button" className="bx-tool" data-ai-hide onClick={onToggleAIChat} title="Ask the AI about this account's notes"><MessageSquare className="w-[15px] h-[15px]" />Chat</button>
             </>
           )}
           <button type="button" className="bx-new" onClick={onNewNote} title="New note"><Plus className="w-4 h-4" />New</button>

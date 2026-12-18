@@ -47,11 +47,13 @@ export interface OllamaStatusLike {
 export function summarizeServiceHealth(input: {
   ollama?: OllamaStatusLike | null;
   index?: IndexHealth | null;
+  /** AI switched off (feature flag `ai`): Ollama is not needed, so it is never reported. Default on. */
+  aiOn?: boolean;
 }): ServiceIssue[] {
   const issues: ServiceIssue[] = [];
-  const { ollama, index } = input;
+  const { ollama, index, aiOn = true } = input;
 
-  if (ollama && ollama.connected === false) {
+  if (aiOn && ollama && ollama.connected === false) {
     issues.push({
       key: 'ollama',
       level: 'error',

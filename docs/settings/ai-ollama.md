@@ -11,6 +11,32 @@ uses, and the search index.
 A status pill in the header shows the connection: green *Connected · N models*, or red *Disconnected*. The prompts are
 on their own tab, see [Prompts](prompts.md).
 
+## AI on or off
+
+The first card of the tab **Connection & Models** switches the AI itself. It holds the three AI switches of
+**Settings → Admin → Features**: the same switches, so a change here shows there and the other way round.
+
+![The card "AI on or off": AI, search by meaning and external models](../assets/screenshots/settings-ai-switches.png)
+*Settings → AI & prompts → AI on or off.*
+
+| Switch | What it does |
+| --- | --- |
+| **AI** | One switch for every AI function. Off: nothing is sent to Ollama or to an outside model. |
+| **Search by meaning (vector store)** | Keeps the search index by meaning. Off: search finds words only. |
+| **External models for AI features** | Lets features run on Claude, an OpenAI-compatible server or Bob Shell instead of Ollama (see [Models per feature](#models-per-feature)). |
+
+1. Open **Settings → AI & prompts**. The card **AI on or off** is at the top.
+2. Click a switch. The change takes effect at once, in every open page.
+3. **All feature switches** opens Settings → Admin → Features with every other switch.
+
+Good to know:
+
+- **Search by meaning** and **External models** need AI. While **AI** is off they are greyed out with the line
+  *No effect while AI is off*, and they keep their setting for when AI is on again.
+- While AI is off, the AI buttons in the app are greyed out. A click on one opens this card and highlights it, so you can
+  switch AI on again. See [Use Bublex without AI](../features/ai-services.md#use-bublex-without-ai).
+- A link straight to the card: `/settings?section=ai&anchor=ai-switches`. **Find a setting** finds it as *AI on or off*.
+
 ## Connect to Ollama
 
 1. Install and start [Ollama](https://ollama.com). It listens on `http://localhost:11434`.
@@ -190,6 +216,9 @@ embedding model the stored vectors came from, and a warning when that differs fr
 
 ## For API and MCP users
 
+- The card **AI on or off** uses the feature flag API, like Admin → Features: `GET /api/admin/features` and
+  `PUT /api/admin/features/{key}` with `{"enabled": true|false}` for `ai`, `vector_store` and `ai_external_features`.
+  Feature switches cannot be changed through MCP (see [Admin](admin.md)).
 - REST: `/api/ai-settings`, `GET` / `PUT /api/ai-settings/feature-models`, `/api/agent/providers`.
 - REST: `GET` / `PUT /api/ai-settings/embeddings` reads and sets the search index model. `PUT` takes `provider`
   (`ollama` or `openai`), `base_url`, `model`, `api_key`, `dimensions`, `clear_key` and `confirm_outside` (must be

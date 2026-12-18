@@ -3,6 +3,7 @@ import { NETWORK_ERROR_EVENT } from '../services/api/client';
 import { pingBackend } from '../services/api/admin.api';
 import { checkOllamaStatus } from '../services/api/ai-settings.api';
 import { getIndexHealth } from '../services/api/index-health.api';
+import { useAiEnabled } from './useAiEnabled';
 import {
   BACKEND_FAILURES_BEFORE_DOWN,
   deriveConnectivity,
@@ -29,11 +30,15 @@ export function useAppHealth(): { connectivity: Connectivity; issues: ServiceIss
   const [issues, setIssues] = useState<ServiceIssue[]>([]);
   const failuresRef = useRef(0);
   const lastServicesAt = useRef(0);
+  // AI switched off (#94): Ollama is not asked and never reported as unreachable
+  const aiOn = useAiEnabled();
+  const aiOnRef = useRef(aiOn);
+  aiOnRef.current = aiOn;
 
   const checkServices = useCallback(async () => {
     lastServicesAt.current = Date.now();
     const [ollama, index] = await Promise.allSettled([
-      checkOllamaStatus(REQUEST_TIMEOUT_MS),
+      aiOnRef.current ? checkOllamaStatus(REQUEST_TIMEOUT_MS) : Promise.resolve(null),
       getIndexHealth(REQUEST_TIMEOUT_MS),
     ]);
     setIssues(
@@ -41,6 +46,7 @@ export function useAppHealth(): { connectivity: Connectivity; issues: ServiceIss
         // An unanswered status call is "unknown", not "broken": only an answer of connected=false counts.
         ollama: ollama.status === 'fulfilled' ? ollama.value : null,
         index: index.status === 'fulfilled' ? index.value : null,
+        aiOn: aiOnRef.current,
       }),
     );
   }, []);
@@ -98,5 +104,6 @@ export function useAppHealth(): { connectivity: Connectivity; issues: ServiceIss
     void probe();
   }, [probe]);
 
-  return { connectivity, issues: connectivity === 'online' ? issues : [], retryNow };
+  const shown = aiOn ? issues : issues.filter((i) => i.key !== 'ollama');
+  return { connectivity, issues: connectivity === 'online' ? shown : [], retryNow };
 }
