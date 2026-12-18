@@ -27,6 +27,9 @@ import { IndexHealthCard } from './IndexHealthCard';
 import { EmbeddingProviderCard } from './EmbeddingProviderCard';
 import { FeatureModelsCard } from './FeatureModelsCard';
 import { AgentProvidersCard } from './AgentProvidersCard';
+import { AiSwitchesCard } from './AiSwitchesCard';
+import { scrollToCard } from '../settingsSearch';
+import { AI_SWITCHES_CARD_ID } from '../../../utils/settings/aiSwitchesLink';
 import SmartTextarea from '../../common/SmartTextarea';
 import { sameModel } from '../../../utils/models';
 import BxSelect from '../../common/BxSelect';
@@ -68,6 +71,9 @@ interface AISettingsSectionProps {
 
   /** Jump to Settings → Admin (used by the "prompt management is off" notice). */
   onOpenAdmin?: () => void;
+
+  /** Set (a new value per link) when the page was opened with the link to the card "AI on or off". */
+  focusSwitches?: string | null;
 }
 
 // All editable prompt fields, grouped for display.
@@ -169,8 +175,15 @@ export function AISettingsSection({
   getInstalledModelName,
   autoSaveStatus,
   onOpenAdmin,
+  focusSwitches = null,
 }: AISettingsSectionProps) {
   const [tab, setTab] = useState<Tab>('connection');
+  // A link to the card "AI on or off" (/settings?section=ai&anchor=ai-switches): show its tab, scroll and flash it
+  useEffect(() => {
+    if (!focusSwitches) return undefined;
+    setTab('connection');
+    return scrollToCard(AI_SWITCHES_CARD_ID);
+  }, [focusSwitches]);
   const [customModelName, setCustomModelName] = useState('');
 
   // Local prompt editor state (full set of prompt fields).
@@ -471,6 +484,9 @@ export function AISettingsSection({
       {/* ── TAB: Connection & Models ─────────────────────────────── */}
       {tab === 'connection' && (
         <div className="space-y-5">
+          {/* One switch for all AI, search by meaning and external models: the same flags as Admin → Features */}
+          <AiSwitchesCard />
+
           <div className="bz-ai-board">
             <div className="bz-card bz-ai-models">
               <div className="bz-card-h"><h3 id="sc-ai-models">Models</h3></div>

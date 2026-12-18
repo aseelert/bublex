@@ -39,7 +39,7 @@ import {
   LayoutGrid,
   Sparkles, Grid3x3, Heart, Archive as ArchiveIcon } from 'lucide-react';
 import type { SettingsSection } from './useSettingsPage';
-import { SETTINGS_NAV_GROUPS } from './sectionData';
+import { CLEANUP_GROUP, SETTINGS_NAV_GROUPS } from './sectionData';
 import { searchCards, scrollToCard, type SettingsCard } from './settingsSearch';
 import {
   getAccounts,
@@ -89,7 +89,7 @@ export const SECTION_META: Partial<Record<SettingsSection, SectionMeta>> = {
   mcp: { label: 'MCP', hint: 'Connect other AI tools to your notes', icon: Plug },
   backup: { label: 'Backup', hint: 'Schedule, encryption, restore', icon: HardDrive },
   security: { label: 'Security', hint: 'Password, login, recovery codes, sessions and script tokens', icon: KeyRound },
-  archive: { label: 'Archive', hint: 'Archived accounts, people, contacts and clusters: restore or delete', icon: ArchiveIcon },
+  archive: { label: 'Archive', hint: 'Archived notes, activities, accounts, people, contacts and clusters: restore or delete', icon: ArchiveIcon },
   'import-export': { label: 'Import / Export', hint: 'Bring data in or take a copy out', icon: PackageOpen },
   sponsorship: { label: 'Sponsorship', hint: 'Your plan, the note limit and the sponsor token', icon: Heart },
   about: { label: 'About', hint: 'Version and build of this Bublex', icon: Info },
@@ -174,6 +174,8 @@ export function sectionStatuses(
 }
 
 const CLEANUP_HINT = 'Notes without people, incomplete contacts, overdue activities: tidy them in one click';
+/** Words that show the Clean-up link while searching; its group then shows even when none of its sections match. */
+const CLEANUP_TERMS = 'clean-up cleanup tidy up incomplete';
 
 type SearchResult = { kind: 'section'; section: SettingsSection } | { kind: 'card'; card: SettingsCard };
 
@@ -199,7 +201,8 @@ export function searchSettingsOrder(query: string, linkedInEnabled: boolean): Se
   return null;
 }
 
-const GROUP_TINTS = ['sky', 'lilac', 'mint', 'butter', 'peach', 'sky', 'lilac', 'peach'] as const;
+/** One tint per group of SETTINGS_NAV_GROUPS, in order; neighbouring groups differ. */
+const GROUP_TINTS = ['sky', 'lilac', 'mint', 'butter', 'peach', 'sky', 'lilac', 'mint', 'peach'] as const;
 
 interface NavProps {
   active: SettingsSection;
@@ -239,7 +242,8 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
             if (!m) return false;
             return !q || `${m.label} ${m.hint} ${group.label}`.toLowerCase().includes(q);
           }),
-      })).filter((g) => g.items.length > 0),
+        cleanup: group.label === CLEANUP_GROUP && (!q || CLEANUP_TERMS.includes(q)),
+      })).filter((g) => g.items.length > 0 || g.cleanup),
     [q, linkedInEnabled],
   );
   const cardHits = useMemo(() => searchCards(q, { linkedInEnabled }), [q, linkedInEnabled]);
@@ -362,7 +366,7 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
                 </div>
               );
             })}
-            {group.label === 'System' && (!q || 'clean-up tidy up incomplete'.includes(q)) && (
+            {group.cleanup && (
               <Link to="/cleanup" className="bx-sn-row" title={CLEANUP_HINT} data-testid="settings-nav-cleanup">
                 <span className={`bx-sn-ico tint-${group.tint}`}><Sparkles className="w-4 h-4" /></span>
                 <span className="bx-sn-lab">Clean-up</span>
@@ -428,7 +432,7 @@ export function SettingsOverview({ onSelect, linkedInEnabled, status, data, onOp
                   const sub = st ? st.text : n !== undefined && word ? `${n} ${n === 1 ? word[0] : word[1]}` : m.hint;
                   return (
                     <li key={id}>
-                      <button type="button" onClick={() => onSelect(id === 'debug' ? 'debug-monitoring' : id === 'databases' ? 'databases-sqlite' : id)}>
+                      <button type="button" title={`${m.label}: ${sub}`} onClick={() => onSelect(id === 'debug' ? 'debug-monitoring' : id === 'databases' ? 'databases-sqlite' : id)}>
                         <span className={`bx-sn-ico tint-${GROUP_TINTS[gi % GROUP_TINTS.length]}`}><Ico className="w-4 h-4" /></span>
                         <span className="bx-so-tx">
                           <b>{m.label}</b>
@@ -439,9 +443,9 @@ export function SettingsOverview({ onSelect, linkedInEnabled, status, data, onOp
                     </li>
                   );
                 })}
-              {group.label === 'System' && (
+              {group.label === CLEANUP_GROUP && (
                 <li>
-                  <Link to="/cleanup">
+                  <Link to="/cleanup" title={`Clean-up: ${CLEANUP_HINT}`} data-testid="settings-overview-cleanup">
                     <span className={`bx-sn-ico tint-${GROUP_TINTS[gi % GROUP_TINTS.length]}`}><Sparkles className="w-4 h-4" /></span>
                     <span className="bx-so-tx">
                       <b>Clean-up</b>

@@ -1,5 +1,6 @@
 /** First-run checklist on Home: which steps are done, and whether the card shows. */
 import { appStorage } from '../storage';
+import { aiSwitchesLink } from '../settings/aiSwitchesLink';
 export const ONBOARDING_KEY = 'bublex.onboarding';
 
 export type StepId = 'account' | 'note' | 'ai' | 'example' | 'mcp';
@@ -15,6 +16,8 @@ export interface ChecklistInput {
   notes: number;
   aiConnected: boolean | null; // null = not known yet
   aiModels: number;
+  /** AI is switched off (feature flag `ai`): the step points to the switch instead of Ollama. */
+  aiOff?: boolean;
   /** The installation is empty and an Example starter exists. */
   exampleAvailable: boolean;
   state: OnboardingState;
@@ -52,7 +55,10 @@ export function buildChecklist(i: ChecklistInput): ChecklistStep[] {
   const steps: ChecklistStep[] = [
     { id: 'account', title: 'Add your first account', hint: 'A customer or project your notes belong to.', done: i.accounts > 0, to: '/settings?section=accounts', action: 'Add account' },
     { id: 'note', title: 'Write your first note', hint: 'A meeting, a call or an idea. Pick the account first.', done: i.notes > 0, to: '/?new=1', action: 'New note' },
-    {
+    i.aiOff ? {
+      id: 'ai', title: 'Connect the AI', hint: 'AI is switched off. Turn it on in Settings, AI, then connect Ollama.',
+      done: false, to: aiSwitchesLink(), action: 'Turn AI on',
+    } : {
       id: 'ai', title: 'Connect the AI',
       hint: i.aiConnected === false ? 'Ollama is not reachable. Start it or set its address in Settings.'
         : i.aiConnected && i.aiModels === 0 ? 'Ollama runs, but has no models yet. Pull one in Settings.'

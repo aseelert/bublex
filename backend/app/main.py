@@ -215,6 +215,14 @@ async def lifespan(app: FastAPI):
     logger.info("Starting Bublex API")
     logger.info(f"Log files: {log_files}")
     init_db()
+    # API keys of the AI providers move from agent_providers.json to the secret store (once, #144)
+    try:
+        from app.services import agent_providers
+        moved = agent_providers.migrate_keys()
+        if moved:
+            logger.info("Moved %d AI provider key(s) to the secret store", moved)
+    except Exception as exc:  # noqa: BLE001 - never stop the start for this; the keys stay usable in the file
+        logger.warning("AI provider key migration failed (%s)", type(exc).__name__)
     # Open the vector store once (search by meaning is off with a logged reason when it cannot be opened, #114), then
     # re-queue notes whose vector indexing was interrupted or failed. Runs in the background.
     vector_store.start()

@@ -382,12 +382,22 @@
   --ai-tint: #2E2350; --ai-tint-hover: #3B2E68; --ai-ink: #CDB8FF; --ai-line: rgba(205, 184, 255, 0.3);
   --ai-solid: #A98BFA; --ai-solid-hover: #BDA5FF; --ai-on-solid: #1A1333; --ai-ring: rgba(169, 139, 250, 0.42);
 }
-/* One switch for all AI (feature flag `ai`, Settings → Admin → Features; #94). While it is off <html data-ai="off">
-   (AiSwitchSync) hides every AI control at once: the model pills, Send/Stop of AI chat fields and anything marked
-   data-ai-control (AI buttons, AI panels, the Bubbler). The functions without AI stay. */
-html[data-ai="off"] .ai-model-pill,
-html[data-ai="off"] .ai-send,
-html[data-ai="off"] [data-ai-control] { display: none !important; }
+/* One switch for all AI (feature flag `ai`, Settings → AI → "AI on or off" and Settings → Admin → Features; #94).
+   While it is off <html data-ai="off"> (AiSwitchSync):
+   - the AI Bubbler and its entries (data-ai-hide) are hidden;
+   - every other AI control (data-ai-control, the model pills, Send of AI chat fields) stays in its place, greyed out
+     and without hover; a click on it opens the switch instead (utils/ai/aiOffGuard.ts). Its inner parts take no
+     pointer, so a click anywhere on a greyed panel or tile reaches the guard; a disabled control lets the click
+     through to its parent, where the guard finds it by its rectangle. The functions without AI stay. */
+html[data-ai="off"] [data-ai-hide] { display: none !important; }
+html[data-ai="off"] :is([data-ai-control], .ai-model-pill, .ai-send):not([data-ai-exempt] *):not(:is([data-ai-control], .ai-model-pill, .ai-send) *) {
+  opacity: 0.45 !important; filter: grayscale(1); cursor: pointer !important;
+  transition: none !important; transform: none !important; box-shadow: none !important; animation: none !important;
+}
+html[data-ai="off"] :is([data-ai-control], .ai-model-pill, .ai-send):not([data-ai-exempt] *) * { pointer-events: none !important; }
+html[data-ai="off"] :is([data-ai-control], .ai-model-pill, .ai-send):not([data-ai-exempt] *):disabled { pointer-events: none !important; }
+html[data-ai="off"] .ai-model-pill:not([data-ai-exempt] *):hover { background: var(--ai-tint); }
+html[data-ai="off"] .ai-send:not([data-ai-exempt] *):hover { background: var(--ai-solid); }
 /* Search by meaning off (#114, <html data-vectors="off">, AiSwitchSync): nothing is indexed, so the notes show no
    index markers and no "regenerate embedding" button, and a note is never marked as waiting for the index. */
 html[data-vectors="off"] [data-vector-control] { display: none !important; }

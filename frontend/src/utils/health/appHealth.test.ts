@@ -57,6 +57,10 @@ describe('summarizeServiceHealth', () => {
     expect(summarizeServiceHealth({})).toEqual([]);
   });
 
+  it('never flags Ollama while AI is switched off', () => {
+    expect(summarizeServiceHealth({ ollama: { connected: false, error: 'connection refused' }, index: healthy, aiOn: false })).toEqual([]);
+  });
+
   it('flags Ollama only when it answered "not connected"', () => {
     const issues = summarizeServiceHealth({ ollama: { connected: false, error: 'connection refused' }, index: healthy });
     expect(issues).toHaveLength(1);
