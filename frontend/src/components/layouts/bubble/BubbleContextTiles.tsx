@@ -3,7 +3,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useCancelableRequest } from '../../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../../utils/ai/aiStop';
 import AiStopButton from '../../common/AiStopButton';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { topicFor, useWikiTopics } from '../../personal-sources/wikiTopics';
+import { wikiHref } from '../../personal-sources/shared';
+import type { WikiTopic } from '../../../services/api/personal-sources.api';
 import ReactMarkdown from 'react-markdown';
 import MdLink from '../../common/MdLink';
 import remarkGfm from 'remark-gfm';
@@ -13,7 +16,7 @@ import {
   FileText, FileSpreadsheet, File as FileIcon, Trash2,
   Building2,
   ListPlus, LayoutList,
-  Mic, Maximize2, Minimize2, ExternalLink, ChevronDown, Handshake,
+  Mic, Maximize2, Minimize2, ExternalLink, ChevronDown, Handshake, BookOpen,
 } from 'lucide-react';
 import { getLinkIconInfo } from '../../../utils/ui';
 import { getActionItems, createActionItem, updateActionItem } from '../../../services/api/action-items.api';
@@ -126,6 +129,16 @@ interface Props {
 
 const SIDE_TILE_KEYS = ['actions', 'related', 'links', 'team', 'customers', 'tags', 'keywords', 'attachments', 'ai'] as const;
 type SideTileKey = (typeof SIDE_TILE_KEYS)[number];
+
+/** The text of a tag or keyword chip; with a wiki page for it, a link that opens the page. */
+function WikiChipLabel({ name, topic }: { name: string; topic?: WikiTopic }) {
+  if (!topic) return <>{name}</>;
+  return (
+    <Link to={wikiHref(topic.slug)} className="bento-tag-wiki" title={`Open the wiki page "${topic.title}"`}>
+      <BookOpen className="w-3 h-3" aria-hidden="true" />{name}
+    </Link>
+  );
+}
 
 export default function BubbleContextTiles({ note, accountId, onNavigateToActivity, onNoteUpdate, onOpenOpportunity, notePanel, onSideChange, sideCollapsed, onSideCollapsedChange, sidePanel, onOpenAccountSection }: Props) {
   const navigate = useNavigate();
@@ -376,6 +389,9 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   }, [showNewPerson, roles.length]);
 
   const doneCount = useMemo(() => actionItems.filter(a => a.status === 'completed').length, [actionItems]);
+
+  // products and tags with a wiki page (Personal sources): their chip opens the page
+  const wikiTopics = useWikiTopics();
 
   // keywords = product-highlight dictionary terms found in this note
   const matchedKeywords = useMemo(() => {
@@ -999,7 +1015,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           )}
           <div className="bento-tbody bento-tagcloud">
             {tags.length === 0 ? <p className="bento-empty-line">No tags</p> : tags.map(t => (
-              <span key={t} className="bento-tag">{t}<button className="bento-tagx" onClick={() => removeTag(t)} title="Remove tag"><X className="w-2.5 h-2.5" /></button></span>
+              <span key={t} className="bento-tag"><WikiChipLabel name={t} topic={topicFor(wikiTopics, 'tags', t)} /><button className="bento-tagx" onClick={() => removeTag(t)} title="Remove tag"><X className="w-2.5 h-2.5" /></button></span>
             ))}
           </div>
         </section>
@@ -1014,7 +1030,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           </div>
           <div className="bento-tbody bento-tagcloud">
             {matchedKeywords.length === 0 ? <p className="bento-empty-line">No keywords detected</p> : matchedKeywords.map(k => (
-              <span key={k.id} className={`bento-tag ${k.is_competitor ? 'comp' : ''}`}>{k.product_name}
+              <span key={k.id} className={`bento-tag ${k.is_competitor ? 'comp' : ''}`}><WikiChipLabel name={k.product_name} topic={topicFor(wikiTopics, 'products', k.product_name)} />
                 <button className="bento-tagx promote" onClick={() => promoteKeyword(k.product_name)} title="Add as tag"><Plus className="w-2.5 h-2.5" /></button>
               </span>
             ))}

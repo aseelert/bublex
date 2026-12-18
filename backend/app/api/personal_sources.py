@@ -39,6 +39,9 @@ Endpoints:
 * ``GET  /api/personal-sources/wiki/pages/{slug}``       one page: markdown whose wiki links point to ``/wiki/<slug>``,
                                                          the pages that link to it, and the matching account id; its
                                                          pictures inside the wiki folders point to ``wiki/files/...``
+* ``GET  /api/personal-sources/wiki/topics``              the products and tags whose name matches a general wiki page
+                                                         (``services/wiki_topics``); the page's ``named_in`` lists the
+                                                         notes that name it (``include_private`` for personal accounts)
 * ``GET  /api/personal-sources/wiki/files/{root}/{path}`` a picture inside wiki folder ``root`` (0 = main), read-only;
                                                          a path that leaves the folder, hidden and other files: 404
 
@@ -578,12 +581,18 @@ def obsidian_url(path: Any) -> Optional[str]:
     return None
 
 
-def wiki_page(db: Session, slug: str, for_account: Optional[int] = None) -> Dict[str, Any]:
+def wiki_page(db: Session, slug: str, for_account: Optional[int] = None, include_private: bool = False,
+              notes_limit: int = 50) -> Dict[str, Any]:
     """One wiki page with links that open other wiki pages (``/wiki/<slug>``), its backlinks and,
     for an account page, the matching Bublex account. A page that shares its file name with another one is
     known by its path below the wiki folder (``topics/Kafka``). With ``for_account`` (the Account Bubbler, MCP)
     the page must be one that may be used for that account, a page about no single account comes without its
-    lines about other customers, and only such pages are listed as backlinks."""
+    lines about other customers, and only such pages are listed as backlinks.
+
+    ``named_in``: the products and tags whose wiki page this is and the notes that name them (``services/wiki_topics``);
+    notes of personal accounts only with ``include_private``, with ``for_account`` only that account's notes."""
+    from app.services.wiki_topics import notes_naming
+
     cfg = load_config()
     wiki = _wiki(cfg)
     if not wiki.page(slug):
@@ -600,7 +609,8 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None) -> Dict
         return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
                 "markdown": ctx.page_text(slug), "url": f"/wiki/{quote(slug, safe='')}",
                 "backlinks": [b for b in wiki.backlinks(slug) if ctx.relevant(b["slug"], "")],
-                "account_id": account.id if wiki.is_account(slug) else None}
+                "account_id": account.id if wiki.is_account(slug) else None,
+                "named_in": notes_naming(db, cfg, wiki, slug, account_id=account.id, limit=notes_limit)}
     account_id = None
     if wiki.is_account(slug):
         mapped = (cfg.get("account_map") or {}).get(slug)
@@ -615,7 +625,16 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None) -> Dict
             # page names often have spaces ("Kim Lee"): an encoded link stays a markdown link
             "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug, picture_href=picture_url),
             "backlinks": wiki.backlinks(slug), "account_id": account_id, "url": f"/wiki/{quote(slug, safe='')}",
-            "obsidian_url": obsidian_url(wiki.page(slug))}
+            "obsidian_url": obsidian_url(wiki.page(slug)),
+            "named_in": notes_naming(db, cfg, wiki, slug, include_private=include_private, limit=notes_limit)}
+
+
+def wiki_topics(db: Session) -> Dict[str, Any]:
+    """The products and tags that have a wiki page (``services/wiki_topics``)."""
+    from app.services import wiki_topics as service
+
+    cfg = load_config()
+    return service.topics(db, cfg, _wiki(cfg))
 
 
 def picture_url(root: int, rel: str) -> str:
@@ -704,13 +723,23 @@ def get_wiki_search(q: str = Query("", max_length=200), account_id: Optional[int
         raise HTTPException(status_code=404, detail=str(exc))
 
 
+@router.get("/personal-sources/wiki/topics")
+def get_wiki_topics(db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """The products (Settings -> Product highlights) and tags in use whose name matches the title of a general wiki
+    page (the rules of account names): a product pill or tag with a match opens that page."""
+    _require_enabled(db)
+    return wiki_topics(db)
+
+
 @router.get("/personal-sources/wiki/pages/{slug:path}")
-def get_wiki_page(slug: str, account_id: Optional[int] = None, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def get_wiki_page(slug: str, account_id: Optional[int] = None, include_private: bool = False,
+                  db: Session = Depends(get_db)) -> Dict[str, Any]:
     """One wiki page. ``account_id``: only when the page may be used for that account (else 404), without the
-    lines about other customers."""
+    lines about other customers. ``named_in`` lists the notes that name the page's product or tag; notes of personal
+    accounts only with ``include_private``."""
     _require_enabled(db)
     try:
-        return wiki_page(db, slug, for_account=account_id)
+        return wiki_page(db, slug, for_account=account_id, include_private=include_private)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 

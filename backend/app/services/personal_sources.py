@@ -634,17 +634,33 @@ def belongs_to(value: Optional[str], account_name: str, slug: Optional[str], ali
     return not value.startswith("acct-") and match_account(value, [account_name], aliases, name_of=lambda a: a) is not None
 
 
-def match_account(title: str, accounts: List[Any], aliases: Optional[Dict[str, Any]] = None, name_of=lambda a: a.name) -> Optional[Any]:
-    """Best Bublex account for a wiki/ledger account name: the shortest account whose words contain the name's
-    words or the other way round. ``aliases`` (from the configuration, e.g. {"uc": ["umbrella"]}) treats short
-    forms as the same word, in both directions."""
-    stop = {"group", "account", "ag", "gmbh", "se", "the", "mbh", "inc", "ltd", "llc", "corp", "plc", "sa", "spa", "bv", "nv"}
+# words left out when names are compared (legal forms and filler)
+NAME_STOP = {"group", "account", "ag", "gmbh", "se", "the", "mbh", "inc", "ltd", "llc", "corp", "plc", "sa", "spa", "bv", "nv"}
+
+
+def alias_words(aliases: Optional[Dict[str, Any]] = None) -> Dict[str, set]:
+    """{"uc": ["umbrella"]} as word -> the words it stands for, in both directions."""
     alias: Dict[str, set] = {}
     for short, longs in (aliases or {}).items():
         for long in ([longs] if isinstance(longs, str) else longs or []):
             alias.setdefault(short.lower(), set()).add(str(long).lower())
             alias.setdefault(str(long).lower(), set()).add(short.lower())
-    want = set(fold(re.sub(r"\(.*?\)", "", title))) - stop
+    return alias
+
+
+def name_words(name: str) -> set:
+    """The words of a name that count when names are compared (without the part in brackets and legal forms)."""
+    return set(fold(re.sub(r"\(.*?\)", "", name or ""))) - NAME_STOP
+
+
+def match_account(title: str, accounts: List[Any], aliases: Optional[Dict[str, Any]] = None, name_of=lambda a: a.name) -> Optional[Any]:
+    """Best Bublex account for a wiki/ledger account name: the shortest account whose words contain the name's
+    words or the other way round. ``aliases`` (from the configuration, e.g. {"uc": ["umbrella"]}) treats short
+    forms as the same word, in both directions. The same rules match product names and tags to wiki page titles
+    (``services/wiki_topics.py``)."""
+    stop = NAME_STOP
+    alias = alias_words(aliases)
+    want = name_words(title)
     best = None
     for acc in accounts:
         have = set(fold(name_of(acc))) - stop

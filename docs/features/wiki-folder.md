@@ -103,6 +103,9 @@ Also good to know about links:
 
 A page in the **Wiki** shows the pictures it embeds, when the picture file is inside one of your wiki folders.
 
+![Wiki: the Stream Hub page of the example wiki with its diagram, as wide as the text](../assets/screenshots/wiki-page-picture.png)
+*A page of the example wiki with a picture from its `attachments/` folder.*
+
 | Written in the page | Where Bublex looks for the file |
 |---|---|
 | `![[diagram.png]]` (Obsidian) | Next to the page, then anywhere in the same wiki folder by its file name, the way Obsidian finds it. |
@@ -117,6 +120,42 @@ A page in the **Wiki** shows the pictures it embeds, when the picture file is in
   *Settings → Files and links → Default location for new attachments*).
 - Pictures are read when you open the page; nothing is copied into Bublex and nothing is written to the folder.
 - Search, My AI Bubbler and the account answers read the text of a page; for them a picture is its name.
+
+## Products and tags open their wiki page
+
+Notes name products (the pills of Settings → Product highlights) and carry tags. When your wiki has a page for that
+product or topic, Bublex links the two.
+
+![Wiki: the Nimbus Data Platform page lists the notes that name the product](../assets/screenshots/wiki-notes-that-name-it.png)
+*The page of a product in the example wiki, with the notes of the example data that name it.*
+
+1. Open a note. A product pill in the text with a wiki page has a dotted underline: click it to open the page.
+2. In the note's **Tags** and **Keywords** tiles, a tag or product with a wiki page shows a small book. Click the
+   name to open the page; the remove and *Add as tag* buttons work as before.
+3. On the wiki page, **Notes that name it** lists the notes that name the product or carry the tag, newest first,
+   with their account and date. The first eight show; **Show all** shows up to 50. Click a note to open it.
+4. **Include private** next to the heading also lists the notes of [personal accounts](sensitive-notes.md).
+
+How Bublex finds the page:
+
+- **By the page title**, with the same rules as account names: upper and lower case, accents and small differences do
+  not matter, and the words of one may contain the words of the other (the tag `nimbus-data-platform` finds the page
+  *Nimbus Data Platform*; the tag `pricing` finds *A 1 Pricing model*). The same words beat a longer title. Short
+  forms set under `account_aliases` in the settings file count too.
+- **Product, feature and topic pages come first** when two pages fit equally well.
+- **Only pages about no single account.** An account page, a person page, a page in a customer's folder and a page of
+  a personal account are never the page of a product or tag. Index, log and home pages are left out too.
+- It works for any markdown folder: the title is the first heading, else `title:`, else the file name.
+
+Which notes are listed:
+
+- Notes whose title or text names the product (as a whole word, like the pills), notes with the tag, and notes with a
+  tag equal to the product name.
+- Archived notes and notes of archived accounts are left out; notes of personal accounts only with **Include private**.
+- A **sensitive note** is found only by its title and tags, never by its text, and only its title is shown (with a lock).
+
+Bublex still writes nothing into the wiki folder. The links are worked out when you open a note or a page (the list of
+products and tags with a page is kept for a minute).
 
 ## Find wiki pages in Search
 
@@ -214,6 +253,12 @@ then only topic pages and pages that name the account are used, also from a know
   when the passage is the whole page); `bublex_search_wiki` adds `next_step` when it is not. `account_ids` narrows to these accounts and the general pages; `account_id`
   returns only pages that may be used for that account (and `pages/{slug}?account_id=` answers `404` for any other
   page and leaves out the lines about other customers).
+- `GET /api/personal-sources/wiki/topics`: the products and tags in use whose name matches a general wiki page,
+  each with `name`, `slug`, `title`, `url` (products also `is_competitor`). `GET .../wiki/pages/{slug}?include_private=`
+  has `named_in`: `products`, `tags`, `notes` (`id`, `title`, `date`, `account_id`, `account_name`, `is_sensitive`,
+  `via`, newest first, at most 50) and `total`; with `account_id` only that account's notes.
+  MCP: `bublex_get_wiki_topics`, and `named_in` on `bublex_get_wiki_page` (at most 20 notes; `include_private`;
+  My AI Bubbler uses the **Include private** switch of the chat, never the model's choice).
 - `GET /api/personal-sources/wiki/files/{folder}/{path}`: a picture inside wiki folder number `folder` (0 = the wiki
   folder, 1 and up = the folders under **More wiki folders**), read-only. A path that leaves the folder, a hidden file,
   a file that is no picture or a picture over 20 MB answers `404`. The page's `markdown` points its pictures here;
@@ -221,6 +266,6 @@ then only topic pages and pages that name the account are used, also from a know
   MCP tool of their own (binary files).
 - `GET /api/personal-sources` has `status.wiki.pages`.
 - MCP: `bublex_check_wiki`, `bublex_search_wiki` (`query`, `account_id`, `include_private`, `limit`),
-  `bublex_get_wiki_page` (`slug`, `account_id`), `bublex_get_account_wiki`.
+  `bublex_get_wiki_page` (`slug`, `account_id`, `include_private`), `bublex_get_wiki_topics`, `bublex_get_account_wiki`.
 - Feature flag: `personal_sources_knowledge_pages` (on).
 - No database change.

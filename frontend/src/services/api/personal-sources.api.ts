@@ -235,6 +235,44 @@ export interface WikiPage extends WikiPageRef {
   path?: string;
   /** obsidian://open?path=... when the file is inside an Obsidian vault, else null. */
   obsidian_url?: string | null;
+  /** The products and tags whose wiki page this is, and the notes that name them (newest first). */
+  named_in?: WikiNamedIn;
+}
+
+/** A note that names the product or tag of a wiki page. A sensitive note comes with its title only. */
+export interface WikiNamingNote {
+  id: number;
+  title: string;
+  /** YYYY-MM-DD: the date of the note, else the day it was created. */
+  date: string | null;
+  account_id: number;
+  account_name: string;
+  is_sensitive: boolean;
+  /** The product names and tags it was found by. */
+  via: string[];
+}
+
+export interface WikiNamedIn {
+  products: string[];
+  tags: string[];
+  notes: WikiNamingNote[];
+  total: number;
+}
+
+/** A product or tag whose name matches the title of a general wiki page. */
+export interface WikiTopic {
+  name: string;
+  slug: string;
+  title: string;
+  /** The page in the Wiki reader: /wiki/<slug>. */
+  url: string;
+  is_competitor?: boolean;
+}
+
+export interface WikiTopics {
+  found: boolean;
+  products: WikiTopic[];
+  tags: WikiTopic[];
 }
 
 /** One wiki page found by the wiki search (Search page, My AI Bubbler). */
@@ -297,8 +335,11 @@ export const getWikiPages = async (q = ''): Promise<{ found: boolean; pages: Wik
 export const searchWiki = async (params: WikiSearchParams): Promise<{ found: boolean; pages: WikiSearchHit[]; total: number; meaning: boolean }> =>
   (await apiClient.get('/personal-sources/wiki/search', { params })).data;
 
-export const getWikiPage = async (slug: string): Promise<WikiPage> =>
-  (await apiClient.get(`/personal-sources/wiki/pages/${encodeURIComponent(slug)}`)).data;
+export const getWikiPage = async (slug: string, params: { include_private?: boolean } = {}): Promise<WikiPage> =>
+  (await apiClient.get(`/personal-sources/wiki/pages/${encodeURIComponent(slug)}`, { params: params.include_private ? { include_private: true } : {} })).data;
+
+/** The products and tags that have a wiki page (a matching pill or tag opens it). */
+export const getWikiTopics = async (): Promise<WikiTopics> => (await apiClient.get('/personal-sources/wiki/topics')).data;
 
 export interface AccountOverview {
   account_id: number;
