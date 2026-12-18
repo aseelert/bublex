@@ -13,7 +13,7 @@ describe('NewsFootnote', () => {
     expect(text).toContain('2026-11-10 13:49 UTC');
     expect(text).toContain('1 feed not reachable');
     expect(text).not.toContain('Secret Feed Name');
-    expect(screen.getByRole('link', { name: 'Manage feeds in My sources' }).getAttribute('href')).toBe('/settings?section=my-sources');
+    expect(screen.getByRole('link', { name: 'Manage feeds in My sources' }).getAttribute('href')).toBe('/settings?section=my-sources&tab=news');
   });
   it('says "1 public feed" for one feed and shows no failure text when all work', () => {
     render(<MemoryRouter><NewsFootnote sources={['A']} fetchedAt="2026-11-10T13:49:40+00:00" errors={[]} /></MemoryRouter>);

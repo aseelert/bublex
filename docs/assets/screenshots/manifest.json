@@ -389,6 +389,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-account-people.png",
+   "title": "Accounts: people on an account, chosen ones on top, everybody grouped by role",
+   "doc": "docs/settings/accounts-clusters.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-accounts.png",
    "title": "Accounts",
    "doc": "docs/settings/accounts-clusters.md",
@@ -403,15 +410,15 @@
    "mode": "light"
   },
   {
-   "file": "settings-admin-mcp-cost.png",
-   "title": "Admin, Features: the MCP tools and tokens every switch decides",
+   "file": "settings-admin-features.png",
+   "title": "Admin, Features: one tab per area, each with how many switches are on",
    "doc": "docs/settings/admin.md",
    "layout": "bubble",
    "mode": "light"
   },
   {
-   "file": "settings-admin-features.png",
-   "title": "Admin, Features: one tab per area, each with how many switches are on",
+   "file": "settings-admin-mcp-cost.png",
+   "title": "Admin, Features: the MCP tools and tokens every switch decides",
    "doc": "docs/settings/admin.md",
    "layout": "bubble",
    "mode": "light"
@@ -501,6 +508,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-debug.png",
+   "title": "Debug: the backend log with search, level chips, Copy and Download",
+   "doc": "docs/settings/debug-databases.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-email-capture.png",
    "title": "E-mail capture",
    "doc": "docs/features/email-capture.md",
@@ -553,6 +567,13 @@
    "file": "settings-mcp.png",
    "title": "MCP: connect other AI tools to your notes",
    "doc": "docs/features/mcp-service.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-my-sources-overview.png",
+   "title": "My sources: the tabs and the Overview with one tile per source",
+   "doc": "docs/features/personal-sources.md",
    "layout": "bubble",
    "mode": "light"
   },

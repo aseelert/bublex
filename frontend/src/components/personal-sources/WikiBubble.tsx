@@ -7,6 +7,7 @@ import type { PersonalSourcesStatus, WikiPage as WikiPageData, WikiPageRef } fro
 import { plural, wikiHref } from './shared';
 import WikiReader, { KIND_ICON } from './WikiReader';
 import { KIND_LABEL, KIND_ORDER, classifyPage, countByKind, filterByKind, type WikiKind } from './wikiIndex';
+import { sourcesSettingsLink } from '../../utils/settings/sourcesTabs';
 
 export interface WikiBubbleProps {
   found: boolean;
@@ -48,7 +49,7 @@ export function WikiEmpty() {
         <li>Link pages with <code>[[Page name]]</code>. Come back here: your pages appear in this view.</li>
       </ol>
       <pre aria-label="Example page">{EXAMPLE}</pre>
-      <Link to="/settings?section=my-sources" className="bx-wiki-btn pri"><SettingsIcon className="w-4 h-4" /> Open Settings, My sources</Link>
+      <Link to={sourcesSettingsLink('wiki')} className="bx-wiki-btn pri"><SettingsIcon className="w-4 h-4" /> Open Settings, My sources</Link>
     </div>
   );
 }
@@ -88,7 +89,7 @@ export default function WikiBubble(p: WikiBubbleProps) {
           </p>
         </div>
         <div className="bx-wiki-actions-bar">
-          <Link to="/settings?section=my-sources" className="bx-wiki-btn"><SettingsIcon className="w-4 h-4" /> My sources</Link>
+          <Link to={sourcesSettingsLink('wiki')} className="bx-wiki-btn"><SettingsIcon className="w-4 h-4" /> My sources</Link>
           {p.found && (
             <button type="button" className="bx-wiki-btn pri" onClick={p.onSync} disabled={p.syncing}>
               <RefreshCw className={`w-4 h-4 ${p.syncing ? 'animate-spin' : ''}`} /> {p.syncing ? 'Syncing…' : 'Sync now'}

@@ -47,10 +47,22 @@ export interface OllamaConnectionStatus {
   reason?: 'ai_off' | null;
 }
 
+/** One row of Settings → AI → Download models (GET /ai-settings/recommended-models). */
 export interface RecommendedModel {
+  /** Exact Ollama tag, pulled as is. */
   name: string;
   label: string;
+  kind: 'chat' | 'embedding';
+  /** Download size from ollama.com, e.g. "16–19 GB". */
   size: string;
+  /** Context window, e.g. "256K". */
+  context: string | null;
+  /** Mac memory the model fits in comfortably. */
+  min_ram_gb: number | null;
+  /** Ollama lists the "tools" capability: the AI Bubbler can use the model. */
+  tools: boolean;
+  /** Other tags of the same download (gemma4 = gemma4:e4b), so an installed alias counts as installed. */
+  aliases: string[];
   description: string;
   rank: number | null;
   medal: string;

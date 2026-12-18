@@ -15,6 +15,7 @@ import MissingSources from './MissingSources';
 import PlaysList from './PlaysList';
 import type { AccountQuestion } from './useAccountQuestion';
 import { localToday, nextItems } from './nextItems';
+import { sourcesSettingsLink } from '../../../utils/settings/sourcesTabs';
 
 type TabId = 'overview' | 'plays' | 'topics' | 'people' | 'news' | 'playbooks';
 
@@ -255,9 +256,9 @@ export default function IntelligenceHub({ account, data, loadFailed, ask, askRef
                 </button>
               </div>
               {!newsOn ? (
-                <Empty>News feeds are off. Add public feeds in <Link to="/settings?section=my-sources" className="underline hover:text-primary">Settings → My sources</Link>.</Empty>
+                <Empty>News feeds are off. Add public feeds in <Link to={sourcesSettingsLink('news')} className="underline hover:text-primary">Settings → My sources</Link>.</Empty>
               ) : newsCount === 0 ? (
-                <Empty>No matching headlines yet · <Link to="/settings?section=my-sources" className="underline hover:text-primary">Manage feeds in My sources</Link></Empty>
+                <Empty>No matching headlines yet · <Link to={sourcesSettingsLink('news')} className="underline hover:text-primary">Manage feeds in My sources</Link></Empty>
               ) : (
                 <NewsCards groups={[{ id: 'customer', label: account.name, items: customerNews }, { id: 'partners', label: 'Vendor and partners', items: partnerNews }]} />
               )}
