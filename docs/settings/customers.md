@@ -4,8 +4,8 @@
 can belong to several accounts and be linked to notes and activities, so you always know who was in the meeting and
 who owes the next step.
 
-![Settings, Customers: contacts with title, e-mail, phone and accounts](../assets/screenshots/settings-customers.png)
-*Settings → Customers: every contact with title, e-mail and the accounts they belong to.*
+![Settings, Customers: contacts grouped by account, compact rows with title, e-mail and phone](../assets/screenshots/settings-customers.png)
+*Settings → Customers: contacts grouped by account, one compact row per contact.*
 
 ## How to use it
 
@@ -22,8 +22,13 @@ have a **New** button. Contacts can come from an imported [e-mail](../features/e
 
 ### Find and edit
 
-- The search box matches **name, title, e-mail, phone and account**.
-- The **pencil** edits a contact.
+- Contacts are **grouped by account**, A–Z, with *No account* last. A contact of two accounts is listed under both;
+  its row names the other account (*Also …*). The first three accounts are open; click a header to open or fold it,
+  or use **Open all** / **Fold all**. Bublex remembers your choice on this device.
+- The search box matches **name, title, e-mail, phone and account** and opens every account with a hit.
+- Point at a row (or move to it with **Tab**) for its buttons: the **pencil** edits a contact (the form opens in place),
+  the **archive** box and the **bin** remove it.
+- Long lists stay fast: from 60 visible rows only the rows near the screen are drawn.
 - Removing a contact **archives** it first; archived contacts leave the pickers but stay greyed on existing notes.
   **Delete permanently** is the second choice. See [Archive and restore](../features/archive.md).
 

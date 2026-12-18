@@ -13,6 +13,66 @@ import { RestoreBackupDialog } from './RestoreBackupDialog';
 import { verifyBackup } from '../../../services/api/backup.api';
 import { getErrorMessage } from '../../../utils/errorHandler';
 import { canRestore, integrityBadge, splitBackups } from '../../../utils/backups/backupStatus';
+import { FoldGroup, ShowMore, useFoldState } from './LongList';
+import { groupByMonth, monthLabel, pageInfo } from '../../../utils/settings/longLists';
+import AiBubbles from '../../common/AiBubbles';
+
+/** Backups shown before "Show all". */
+const LATEST = 5;
+/** Files per month before "Show more" (a daily backup writes up to three files). */
+const PER_MONTH = 15;
+
+/**
+ * A list of backup files: the latest five, then "Show all N" lists every file grouped by month (newest
+ * month open, the fold state is remembered). Retention can keep a year of daily backups plus safety copies.
+ */
+function BackupFileList({ items, listKey, noun, renderRow }: { items: BackupFileInfo[]; listKey: string; noun: string; renderRow: (b: BackupFileInfo) => JSX.Element }) {
+  const [showAll, setShowAll] = useState(false);
+  const [shown, setShown] = useState<Record<string, number>>({});
+  const fold = useFoldState(`backup-${listKey}`, { openFirst: 1 });
+  if (items.length <= LATEST) return <div className="bz-blist">{items.map(renderRow)}</div>;
+  if (!showAll) {
+    return (
+      <>
+        <div className="bz-blist">{items.slice(0, LATEST).map(renderRow)}</div>
+        <div className="bx-ll-more" data-testid={`${listKey}-show-all`}>
+          <button type="button" onClick={() => setShowAll(true)}>Show all {items.length} {noun}</button>
+        </div>
+      </>
+    );
+  }
+  const months = groupByMonth(items, (b) => b.created_at);
+  return (
+    <div className="bx-ll-months" data-testid={`${listKey}-months`}>
+      {months.map(([key, list], i) => {
+        const page = pageInfo(list.length, shown[key] ?? PER_MONTH, PER_MONTH);
+        return (
+          <FoldGroup
+            key={key}
+            id={`${listKey}-m-${key}`}
+            flat
+            open={fold.isOpen(key, i)}
+            onToggle={(o) => fold.setOpen(key, o)}
+            title={monthLabel(key)}
+            count={list.length}
+          >
+            <div className="bz-blist">{list.slice(0, page.visible).map(renderRow)}</div>
+            <ShowMore
+              rest={page.rest}
+              next={page.next}
+              noun={page.next === 1 ? 'file' : 'files'}
+              onMore={() => setShown((s) => ({ ...s, [key]: page.visible + PER_MONTH }))}
+              onAll={() => setShown((s) => ({ ...s, [key]: list.length }))}
+            />
+          </FoldGroup>
+        );
+      })}
+      <div className="bx-ll-more">
+        <button type="button" onClick={() => setShowAll(false)}>Show only the latest {LATEST}</button>
+      </div>
+    </div>
+  );
+}
 
 interface BackupSettingsSectionProps {
   backupSettings: BackupSettings | null;
@@ -258,11 +318,11 @@ export function BackupSettingsSection({
           )
         )}
         {loadingBackups ? (
-          <div className="bz-empty">Loading backups...</div>
+          <AiBubbles variant="field" label="Loading backups" />
         ) : backupFiles.length === 0 && safetyCopies.length === 0 ? (
           <div className="bz-empty">No backups found in the backup directory</div>
         ) : (
-          <div className="bz-blist">{backupFiles.map(renderBackupRow)}</div>
+          <BackupFileList items={backupFiles} listKey="backups" noun="backups" renderRow={renderBackupRow} />
         )}
       </div>
 
@@ -270,7 +330,7 @@ export function BackupSettingsSection({
         <div className="bz-card">
           <div className="bz-card-h"><h3 id="sc-safety-copies">Safety copies (undo a restore)</h3><span className="bz-cnt">{safetyCopies.length}</span></div>
           <p className="bz-sub">Before every restore the database as it was is saved here. Restoring one of these puts that state back. They are not deleted automatically.</p>
-          <div className="bz-blist">{safetyCopies.map(renderBackupRow)}</div>
+          <BackupFileList items={safetyCopies} listKey="safety" noun="safety copies" renderRow={renderBackupRow} />
         </div>
       )}
 

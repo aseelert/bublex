@@ -150,7 +150,7 @@ search tool returns the best hits only (`total` is what it returned; raise `limi
 ## Fewer tools, fewer tokens
 
 Every tool an assistant is offered comes with a description, and the assistant reads all of them before it answers.
-With every feature switched on that is about 174 tools, or about 31,000 tokens; with the default switches 148 tools
+With every feature switched on that is about 175 tools, or about 31,000 tokens; with the default switches 149 tools
 and about 27,000 tokens. Assistants choose better from a short list, and small local models need one. Three things
 keep the list short:
 
@@ -290,7 +290,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 | Area | Tools |
 | --- | --- |
 | Notes and activities | `bublex_create_note`, `bublex_update_note` (also `add_update`, move to another account), `bublex_merge_notes`, `bublex_bulk_update_notes` and `bublex_bulk_update_action_items` (one action on up to 200 rows, compact result, `dry_run`), `bublex_create_action_item`, `bublex_create_action_items` (batch), `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`) |
-| Accounts | `bublex_create_account` (also `icon_name`, `color`, `icon_color`: an icon name as `ShoppingCart`, `shopping-cart` or `zap`, colours as `#RRGGBB`; `bublex_update_account` takes the same), `bublex_update_account`, `bublex_set_account_health`, `bublex_get_account_impact`, `bublex_archive`, `bublex_restore` |
+| Accounts | `bublex_create_account` (also `icon_name`, `color`, `icon_color`: an icon name as `ShoppingCart`, `shopping-cart` or `zap`, colours as `#RRGGBB`; `bublex_update_account` takes the same), `bublex_update_account`, `bublex_set_account_health`, `bublex_get_account_impact`, `bublex_archive`, `bublex_restore`, `bublex_list_archive` (the archive page: one kind filtered and paged, counts per kind) |
 | People and contacts | `bublex_create_person`, `bublex_update_person`, `bublex_create_customer`, `bublex_update_customer` |
 | Roles and clusters | `bublex_list_roles`, `bublex_create_role`, `bublex_update_role`, `bublex_delete_role`, `bublex_list_clusters`, `bublex_create_cluster`, `bublex_update_cluster`, `bublex_delete_cluster` |
 | Opportunities | `bublex_list_opportunities` (`stage`, `outcome`, `stale_days`), `bublex_get_opportunity_summary`, `bublex_create_opportunity`, `bublex_update_opportunity` (`action_item_ids`), `bublex_delete_opportunity` |

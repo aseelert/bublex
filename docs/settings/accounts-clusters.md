@@ -6,8 +6,8 @@ report on them together.
 
 ## Accounts
 
-![Settings, Accounts: every account with icon, team, clusters and note count](../assets/screenshots/settings-accounts.png)
-*Settings → Accounts lists every account with its icon, clusters, team and number of notes.*
+![Settings, Accounts: compact rows with icon, region, notes, clusters and team](../assets/screenshots/settings-accounts.png)
+*Settings → Accounts: one compact row per account with its icon, clusters, team and number of notes.*
 
 ### Create an account
 
@@ -26,9 +26,13 @@ report on them together.
 
 ### Edit an account
 
-- Click the **pencil** on a row to change name, icon, colour, clusters or team, then **Save**.
+- Point at a row (or move to it with **Tab**) and click the **pencil** to change name, icon, colour, clusters or team,
+  then **Save**.
 - Most of this can also be changed in place on the [account page](../features/account-page.md).
 - The search box filters by **name or region**.
+- **List** shows all accounts in compact rows; **By cluster** folds them by cluster (an account of two clusters is
+  under both, *No cluster* last). From 60 visible rows only the rows near the screen are drawn, so long lists stay
+  fast.
 
 Assigning people here is the same as assigning accounts to a person under [People](people-roles.md). Edit from
 whichever side is handier.

@@ -118,6 +118,8 @@ export const REGISTRY = {
   hidePersonalAccounts: view,
   bxWeekReviewOpen: view,
   bxFilesView: view,
+  // Settings: folded and opened groups of the long lists (one key per list, JSON group → open)
+  'bublex.settingsFold.': { version: 1, view: true, prefix: true } as KeyDef,
   'pipeline-view': view,
   linkedinContactsRail: view,
   linkedinOutreachPrefs: view,

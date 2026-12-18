@@ -114,7 +114,7 @@ ALWAYS_ON_TOOLS = {
         "bublex_list_customers", "bublex_create_customer", "bublex_update_customer",
         "bublex_list_roles", "bublex_create_role", "bublex_update_role",
         "bublex_list_clusters", "bublex_create_cluster", "bublex_update_cluster",
-        "bublex_archive", "bublex_restore", "bublex_find_merge_candidates", "bublex_merge_records",
+        "bublex_archive", "bublex_restore", "bublex_list_archive", "bublex_find_merge_candidates", "bublex_merge_records",
     ),
     "opportunities, products and tags": (
         "bublex_list_opportunities", "bublex_create_opportunity", "bublex_update_opportunity",

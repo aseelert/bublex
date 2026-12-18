@@ -34,7 +34,6 @@ from app.features import is_enabled
 from app.services.action_item_archive import set_archived
 from app.services.action_item_status import set_status
 from app.services.default_account import get_or_create_default_account
-from app.api.opportunities import purge_action_item_refs
 from app.models.account import Account as AccountModel
 from app.services.archive_filter import exclude_archived_accounts, exclude_personal_accounts
 from app.models.note import Note as NoteModel
@@ -743,18 +742,15 @@ def _archive_response(action_item_id: int, archived: bool, db: Session):
 
 @router.delete("/action-items/{action_item_id}", status_code=204)
 def delete_action_item(action_item_id: int, db: Session = Depends(get_db)):
-    """Delete an action item."""
+    """Delete an action item with its opportunity links (app/services/permanent_delete.py)."""
+    from app.services.permanent_delete import delete_action_item_row
+
     db_action_item = db.query(ActionItemModel).filter(ActionItemModel.id == action_item_id).first()
 
     if not db_action_item:
         raise HTTPException(status_code=404, detail="Action item not found")
 
-    # Drop the opportunity <-> action item join rows (explicit: do not rely on FK enforcement)
-    refs_removed = purge_action_item_refs(db, action_item_id)
-    if refs_removed:
-        logger.info(f"Removed action item {action_item_id} from {refs_removed} opportunity link(s)")
-
-    db.delete(db_action_item)
+    delete_action_item_row(db, db_action_item)
     db.commit()
     return None
 
