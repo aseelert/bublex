@@ -18,7 +18,7 @@ Collection schema:
     - chunk_text: VARCHAR(8192)
     - embedding: FLOAT_VECTOR(1024), L2-normalised, metric IP (= cosine), as for notes
 
-``embed`` (text -> vector) is injectable, and so is the Milvus connection (``uri``/``alias``), so tests run
+``embed`` (text -> vector) is injectable, and so is the Milvus Lite file (``uri``, opened with ``MilvusClient``), so tests run
 against a temporary Milvus Lite file with fake vectors and never touch the real store or Ollama.
 """
 from __future__ import annotations
@@ -73,40 +73,41 @@ def default_chunks(text: str) -> List[str]:
 
 
 class DocumentVectors:
+    """Document passages in the vector store. ``uri`` is the Milvus Lite file (default: the notes store);
+    ``alias`` is kept for older callers and no longer used (MilvusClient keeps one client per file)."""
+
     def __init__(self, uri: Optional[str] = None, alias: str = "default", embed: Callable[[str], List[float]] = default_embed,
                  chunks: Callable[[str], List[str]] = default_chunks, dimension: int = MILVUS_EMBEDDING_DIMENSION):
         self.uri = uri or f"{MILVUS_DATA_PATH}/milvus_lite.db"
         self.alias, self.embed, self.chunks, self.dimension = alias, embed, chunks, dimension
-        self._collection = None
+        self._client = None
 
     # ── connection ───────────────────────────────────────────────────────────
-    def collection(self):
-        if self._collection is not None:
-            return self._collection
-        from pymilvus import Collection, CollectionSchema, DataType, FieldSchema, connections, utility
+    def client(self):
+        """The MilvusClient of the store, with the passages collection created and loaded."""
+        if self._client is not None:
+            return self._client
+        from pymilvus import DataType, MilvusClient
 
-        os.makedirs(os.path.dirname(self.uri) or ".", exist_ok=True)
-        if not connections.has_connection(self.alias):
-            connections.connect(alias=self.alias, uri=self.uri)
-        if utility.has_collection(COLLECTION, using=self.alias):
-            col = Collection(COLLECTION, using=self.alias)
-        else:
-            fields = [
-                FieldSchema(name="id", dtype=DataType.INT64, is_primary=True, auto_id=True),
-                FieldSchema(name="doc_key", dtype=DataType.VARCHAR, max_length=64),
-                FieldSchema(name="source", dtype=DataType.VARCHAR, max_length=16),
-                FieldSchema(name="account_id", dtype=DataType.INT64),
-                FieldSchema(name="chunk_index", dtype=DataType.INT64),
-                FieldSchema(name="title", dtype=DataType.VARCHAR, max_length=512),
-                FieldSchema(name="modified", dtype=DataType.VARCHAR, max_length=16),
-                FieldSchema(name="chunk_text", dtype=DataType.VARCHAR, max_length=8192),
-                FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=self.dimension),
-            ]
-            col = Collection(COLLECTION, CollectionSchema(fields, "Personal sources: document passages"), using=self.alias)
-            col.create_index("embedding", {"metric_type": VECTOR_METRIC, "index_type": "IVF_FLAT", "params": {"nlist": 128}})
-        col.load()
-        self._collection = col
-        return col
+        from app.services.milvus_service import ensure_loaded, get_client, ivf_index
+
+        client = get_client(self.uri)
+        if not client.has_collection(COLLECTION):
+            schema = MilvusClient.create_schema(auto_id=True, enable_dynamic_field=False,
+                                                description="Personal sources: document passages")
+            schema.add_field("id", DataType.INT64, is_primary=True, auto_id=True)
+            schema.add_field("doc_key", DataType.VARCHAR, max_length=64)
+            schema.add_field("source", DataType.VARCHAR, max_length=16)
+            schema.add_field("account_id", DataType.INT64)
+            schema.add_field("chunk_index", DataType.INT64)
+            schema.add_field("title", DataType.VARCHAR, max_length=512)
+            schema.add_field("modified", DataType.VARCHAR, max_length=16)
+            schema.add_field("chunk_text", DataType.VARCHAR, max_length=8192)
+            schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=self.dimension)
+            client.create_collection(COLLECTION, schema=schema, index_params=ivf_index(client))
+        ensure_loaded(client, self.uri, COLLECTION)
+        self._client = client
+        return client
 
     # ── writing ──────────────────────────────────────────────────────────────
     def replace(self, path: str, account_id: int, title: str, modified: str, text: str, source: str = "documents") -> int:
@@ -114,34 +115,38 @@ class DocumentVectors:
         key = doc_key(path)
         parts = [c for c in self.chunks(text) if c.strip()][:MAX_CHUNKS_PER_FILE]
         vectors = [normalize_vector(self.embed(f"{title}\n{c}")) for c in parts]  # all before deleting: Ollama may fail
-        col = self.collection()
-        col.delete(f"doc_key == {_quote(key)}")
+        client = self.client()
+        client.delete(COLLECTION, filter=f"doc_key == {_quote(key)}")
         if parts:
-            col.insert([[key] * len(parts), [source] * len(parts), [account_id] * len(parts), list(range(len(parts))),
-                        [title[:500]] * len(parts), [modified or ""] * len(parts), [c[:8000] for c in parts], vectors])
-        col.flush()
+            client.insert(COLLECTION, [
+                {"doc_key": key, "source": source, "account_id": account_id, "chunk_index": index, "title": title[:500],
+                 "modified": modified or "", "chunk_text": part[:8000], "embedding": vector}
+                for index, (part, vector) in enumerate(zip(parts, vectors))
+            ])
+        client.flush(COLLECTION)
         return len(parts)
 
     def remove(self, path: str) -> None:
-        col = self.collection()
-        col.delete(f"doc_key == {_quote(doc_key(path))}")
-        col.flush()
+        client = self.client()
+        client.delete(COLLECTION, filter=f"doc_key == {_quote(doc_key(path))}")
+        client.flush(COLLECTION)
 
     def keep_only(self, paths: List[str], source: str = "documents") -> int:
         """Delete the passages of every file of ``source`` not in ``paths`` (deleted or moved out of the folders)."""
-        col = self.collection()
+        client = self.client()
         keep = {doc_key(p) for p in paths}
         stale, offset = set(), 0
         while True:
-            rows = col.query(expr=f"chunk_index == 0 and source == {_quote(source)}", output_fields=["doc_key"], limit=1000, offset=offset)
+            rows = client.query(COLLECTION, filter=f"chunk_index == 0 and source == {_quote(source)}", output_fields=["doc_key"],
+                                limit=1000, offset=offset)
             stale |= {r["doc_key"] for r in rows if r["doc_key"] not in keep}
             if len(rows) < 1000:
                 break
             offset += 1000
         for key in stale:
-            col.delete(f"doc_key == {_quote(key)}")
+            client.delete(COLLECTION, filter=f"doc_key == {_quote(key)}")
         if stale:
-            col.flush()
+            client.flush(COLLECTION)
         return len(stale)
 
     # ── reading ──────────────────────────────────────────────────────────────
@@ -157,14 +162,14 @@ class DocumentVectors:
         return self._search(question, f"source == {_quote(source)}", limit, per_file)
 
     def _search(self, question: str, expr: str, limit: int, per_file: int) -> List[Dict[str, object]]:
-        col = self.collection()
-        hits = col.search(data=[normalize_vector(self.embed(query_text(question)))], anns_field="embedding",
-                          param={"metric_type": VECTOR_METRIC, "params": {"nprobe": 16}}, limit=limit * 4,
-                          expr=expr, output_fields=["doc_key", "account_id", "title", "modified", "chunk_text"])
+        client = self.client()
+        hits = client.search(COLLECTION, data=[normalize_vector(self.embed(query_text(question)))], anns_field="embedding",
+                             search_params={"metric_type": VECTOR_METRIC, "params": {"nprobe": 16}}, limit=limit * 4,
+                             filter=expr, output_fields=["doc_key", "account_id", "title", "modified", "chunk_text"])
         out, per = [], {}
         for hit in hits[0] if hits else []:
-            score = similarity_score(hit.distance)
-            ent = hit.entity
+            score = similarity_score(hit["distance"])
+            ent = hit.get("entity") or {}
             key = ent.get("doc_key")
             if score < MIN_SCORE or per.get(key, 0) >= per_file:
                 continue
@@ -176,6 +181,6 @@ class DocumentVectors:
         return out
 
     def count(self, account_id: Optional[int] = None, source: str = "documents") -> int:
-        col = self.collection()
+        client = self.client()
         expr = (f"account_id == {int(account_id)}" if account_id is not None else "chunk_index >= 0") + f" and source == {_quote(source)}"
-        return len(col.query(expr=expr, output_fields=["id"], limit=16384))
+        return len(client.query(COLLECTION, filter=expr, output_fields=["id"], limit=16384))

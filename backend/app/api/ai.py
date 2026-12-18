@@ -674,19 +674,12 @@ def milvus_debug(
     
     # Get all data from Milvus for this account
     try:
-        collection = milvus_service._ensure_collection()
-        collection.load()
-        
         if account_id is not None:
             expr = f"account_id == {account_id}"
         else:
             expr = "note_id >= 0"
-        
-        results = collection.query(
-            expr=expr,
-            output_fields=["note_id", "account_id", "title", "chunk_index"],
-            limit=100
-        )
+
+        results = milvus_service.query(expr, ["note_id", "account_id", "title", "chunk_index"], limit=100)
         
         logger.info(f"Milvus debug query returned {len(results)} chunks")
         

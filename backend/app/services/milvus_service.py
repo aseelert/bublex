@@ -55,24 +55,24 @@ Collection versioning:
     (admin endpoint POST /api/admin/search/rebuild-vectors) copies its rows over, normalizing
     the stored vectors, so no re-embedding (and no Ollama) is needed.
 
+Client:
+    All calls go through ``MilvusClient`` (the ORM-style ``connections`` / ``utility`` / ``Collection``
+    API is deprecated and removed in PyMilvus 3.1, issue #106). One client is kept per Milvus Lite
+    file (``get_client()``); a ``milvus_lite.db`` written by the ORM API opens unchanged, because both
+    APIs talk to the same Milvus Lite server and the collection schema and index are stored in the file.
+
 Chunking:
     Long notes are split into overlapping chunks (1200 chars, 200 overlap).
     Each chunk gets its own embedding and is stored as a separate row.
     The primary key is note_id * 10000 + chunk_index to ensure uniqueness.
 """
-from typing import List, Optional
+from typing import Dict, Iterable, List, Optional, Set
 import logging
 import math
 import os
+import threading
 
-from pymilvus import (
-    Collection,
-    CollectionSchema,
-    DataType,
-    FieldSchema,
-    connections,
-    utility,
-)
+from pymilvus import DataType, MilvusClient
 
 from app.config import (
     MILVUS_DATA_PATH,
@@ -84,12 +84,104 @@ from app.config import (
 logger = logging.getLogger(__name__)
 
 VECTOR_METRIC = "IP"  # inner product == cosine on normalized vectors
+INDEX_PARAMS = {"nlist": 128}
+SEARCH_PARAMS = {"metric_type": VECTOR_METRIC, "params": {"nprobe": 10}}
+QUERY_WINDOW = 16384  # Milvus Lite rejects a plain query() above this limit
 
 # Every column except the vector, in insert order (the vector is appended last).
 _COLUMNS = [
     "id", "account_id", "note_id", "chunk_index", "title", "chunk_text", "account_name",
     "account_persons", "assigned_persons", "tags", "opportunities", "created_at", "updated_at",
 ]
+
+# ── one MilvusClient per Milvus Lite file ────────────────────────────────────
+_CLIENTS: Dict[str, MilvusClient] = {}
+_LOADED: Set[tuple] = set()  # (uri, collection) already loaded in this process
+_CLIENTS_LOCK = threading.Lock()
+
+
+def lite_uri() -> str:
+    """Path of the Milvus Lite file (read at call time, so tests can point MILVUS_DATA_PATH elsewhere)."""
+    return f"{MILVUS_DATA_PATH}/milvus_lite.db"
+
+
+def get_client(uri: Optional[str] = None) -> MilvusClient:
+    """The shared MilvusClient for a Milvus Lite file (default: the notes store). Starts the local
+    Milvus Lite server for that file on first use; the folder is created when missing."""
+    uri = uri or lite_uri()
+    with _CLIENTS_LOCK:
+        client = _CLIENTS.get(uri)
+        if client is None:
+            os.makedirs(os.path.dirname(uri) or ".", exist_ok=True)
+            client = MilvusClient(uri=uri)
+            _CLIENTS[uri] = client
+        return client
+
+
+def close_clients(uri: Optional[str] = None) -> None:
+    """Close the cached client of one file (or of all files). Used by tests between temp stores."""
+    with _CLIENTS_LOCK:
+        for key in [uri] if uri else list(_CLIENTS):
+            client = _CLIENTS.pop(key, None)
+            for loaded in [k for k in _LOADED if k[0] == key]:
+                _LOADED.discard(loaded)
+            if client is not None:
+                try:
+                    client.close()
+                except Exception as exc:  # noqa: BLE001 - closing is best effort
+                    logger.debug("Closing the vector store client failed: %s", exc)
+
+
+def ensure_loaded(client: MilvusClient, uri: str, name: str) -> None:
+    """Load a collection once per process (a collection must be loaded before search and query)."""
+    key = (uri, name)
+    if key in _LOADED:
+        return
+    client.load_collection(name)
+    _LOADED.add(key)
+
+
+def forget_loaded(uri: str, name: str) -> None:
+    _LOADED.discard((uri, name))
+
+
+def field_names(fields: Iterable[dict]) -> Set[str]:
+    return {field["name"] for field in fields}
+
+
+def vector_dim(fields: Iterable[dict]) -> Optional[int]:
+    """The dimension of the vector field, from describe_collection()["fields"]."""
+    for field in fields:
+        if field.get("type") == DataType.FLOAT_VECTOR:
+            dim = (field.get("params") or {}).get("dim")
+            return int(dim) if dim is not None else None
+    return None
+
+
+def ivf_index(client: MilvusClient, metric: str = VECTOR_METRIC):
+    """IVF_FLAT index on the "embedding" field, as every vector collection of Bublex uses."""
+    index_params = client.prepare_index_params()
+    index_params.add_index(field_name="embedding", index_type="IVF_FLAT", metric_type=metric, params=dict(INDEX_PARAMS))
+    return index_params
+
+
+def columns_to_rows(names: List[str], columns: List[list]) -> List[dict]:
+    """Turn column lists (the ORM insert format) into the row dicts MilvusClient.insert() takes."""
+    return [dict(zip(names, values)) for values in zip(*columns)]
+
+
+def iter_rows(client: MilvusClient, name: str, expr: str, output_fields: List[str], batch_size: int = 1000):
+    """Yield every matching row. A plain query() is capped at 16384 rows in Milvus Lite, which would
+    silently truncate big collections; the iterator pages through all of them."""
+    iterator = client.query_iterator(name, batch_size=batch_size, filter=expr, output_fields=output_fields)
+    try:
+        while True:
+            page = iterator.next()
+            if not page:
+                break
+            yield from page
+    finally:
+        iterator.close()
 
 
 def normalize_vector(vector: List[float]) -> List[float]:
@@ -106,7 +198,10 @@ def similarity_score(inner_product: float) -> float:
 
 
 SCALAR_FILTER_FIELDS = ("is_archived", "is_personal")
-
+REQUIRED_FIELDS = {
+    "id", "account_id", "note_id", "chunk_index", "title", "chunk_text", "account_name", "account_persons",
+    "assigned_persons", "tags", "opportunities", "embedding", "created_at", "updated_at",
+}
 
 def build_filter_expr(account_ids=None, is_archived: Optional[bool] = None, is_personal: Optional[bool] = None) -> Optional[str]:
     """Milvus boolean expression for the scalar filters (None = no filter). Pure, so it can be tested."""
@@ -121,6 +216,15 @@ def build_filter_expr(account_ids=None, is_archived: Optional[bool] = None, is_p
     return " and ".join(parts) if parts else None
 
 
+def _hit_value(hit, key, default=None):
+    """Read a field of a search hit (a dict-like Hit in MilvusClient results)."""
+    try:
+        value = hit.get(key)
+    except AttributeError:
+        value = getattr(hit, key, None)
+    return default if value is None else value
+
+
 class MilvusService:
     """Service for Milvus vector database operations."""
 
@@ -129,133 +233,90 @@ class MilvusService:
     # then ignores the filters and the caller keeps filtering afterwards.
     supports_scalar_filters = True
 
-    @staticmethod
-    def _collection_has_flags(collection) -> bool:
-        names = {field.name for field in collection.schema.fields}
-        return all(name in names for name in SCALAR_FILTER_FIELDS)
+    def __init__(self):
+        """Initialize Milvus service (the connection is made on first use)."""
+        self.collection_name = MILVUS_COLLECTION_NAME
+        self.embedding_dimension = MILVUS_EMBEDDING_DIMENSION
+        self._schema_fields: Set[str] = set()
+
+    # ── connection and collection ────────────────────────────────────────────
+    def _connect_lite(self) -> MilvusClient:
+        """The client of the Milvus Lite file (connects on first use)."""
+        return get_client(lite_uri())
+
+    def _fields(self, name: Optional[str] = None) -> List[dict]:
+        return self._connect_lite().describe_collection(name or self.collection_name)["fields"]
+
+    def _has_flags(self) -> bool:
+        return all(name in self._schema_fields for name in SCALAR_FILTER_FIELDS)
 
     def rebuild_collection(self) -> None:
         """Drop and recreate the collection with the current schema (all vectors are gone; re-index afterwards)."""
-        collection = self._ensure_collection()
-        collection.drop()
+        self._ensure_collection()
+        self._drop(self.collection_name)
         self._create_collection()
 
     def has_scalar_filter_fields(self) -> bool:
         """True when the active collection has the is_archived / is_personal fields."""
         try:
-            collection = self._ensure_collection()
-            names = {field.name for field in collection.schema.fields}
-            return all(name in names for name in SCALAR_FILTER_FIELDS)
+            self._ensure_collection()
+            return self._has_flags()
         except Exception:  # noqa: BLE001 - unknown: behave as the old schema
             return False
 
-    def __init__(self):
-        """Initialize Milvus service."""
-        self.collection_name = MILVUS_COLLECTION_NAME
-        self.embedding_dimension = MILVUS_EMBEDDING_DIMENSION
-        self._connect()
+    def _drop(self, name: str) -> None:
+        client = self._connect_lite()
+        client.drop_collection(name)
+        forget_loaded(lite_uri(), name)
 
-    def _connect(self):
-        """Connect to Milvus."""
-        try:
-            # Try to connect to Milvus Lite (embedded)
-            # Milvus Lite automatically creates connection when needed
-            # We'll connect when collection is accessed
-            pass
-        except Exception:
-            # If connection fails, we'll create it when needed
-            pass
-
-    def _connect_lite(self):
-        """Ensure the default Milvus Lite connection exists."""
-        os.makedirs(MILVUS_DATA_PATH, exist_ok=True)
-        try:
-            connections.connect(
-                alias="default",
-                uri=f"{MILVUS_DATA_PATH}/milvus_lite.db",
-            )
-        except Exception as exc:  # noqa: BLE001 - best effort, but not silent
-            logger.warning("Could not pre-connect to the local vector store: %s", exc)
-
-    def _ensure_collection(self) -> Collection:
-        """Ensure collection exists, create if not."""
-        self._connect_lite()
-
-        if utility.has_collection(self.collection_name):
-            collection = Collection(self.collection_name)
-            embedding_field = next(
-                (field for field in collection.schema.fields if field.name == "embedding"),
-                None,
-            )
-            existing_dim = None
-            if embedding_field:
-                existing_dim = embedding_field.params.get("dim")
-            schema_fields = {field.name for field in collection.schema.fields}
-            required_fields = {
-                "id",
-                "account_id",
-                "note_id",
-                "chunk_index",
-                "title",
-                "chunk_text",
-                "account_name",
-                "account_persons",
-                "assigned_persons",
-                "tags",
-                "opportunities",
-                "embedding",
-                "created_at",
-                "updated_at",
-            }
+    def _ensure_collection(self) -> str:
+        """Ensure the collection exists (create it if not), is loaded, and return its name."""
+        client = self._connect_lite()
+        name = self.collection_name
+        if client.has_collection(name):
+            fields = self._fields(name)
+            existing_dim = vector_dim(fields)
+            schema_fields = field_names(fields)
             if existing_dim and existing_dim != self.embedding_dimension:
-                collection.drop()
+                self._drop(name)
                 return self._create_collection()
             # is_archived / is_personal are optional: an older collection keeps working without them
             # (filters are applied after the search) until the index is rebuilt, see rebuild_collection().
-            if not required_fields.issubset(schema_fields):
-                collection.drop()
+            if not REQUIRED_FIELDS.issubset(schema_fields):
+                self._drop(name)
                 return self._create_collection()
-            return collection
+            self._schema_fields = schema_fields
+            ensure_loaded(client, lite_uri(), name)
+            return name
         return self._create_collection()
 
-    def _create_collection(self) -> Collection:
-        """Create Milvus collection."""
-        # Define schema
-        fields = [
-            FieldSchema(name="id", dtype=DataType.INT64, is_primary=True, auto_id=False),
-            FieldSchema(name="account_id", dtype=DataType.INT64),
-            FieldSchema(name="note_id", dtype=DataType.INT64),
-            FieldSchema(name="chunk_index", dtype=DataType.INT64),
-            FieldSchema(name="title", dtype=DataType.VARCHAR, max_length=512),
-            FieldSchema(name="chunk_text", dtype=DataType.VARCHAR, max_length=8192),  # Increased for longer readable chunks
-            FieldSchema(name="account_name", dtype=DataType.VARCHAR, max_length=256),
-            FieldSchema(name="account_persons", dtype=DataType.VARCHAR, max_length=2048),
-            FieldSchema(name="assigned_persons", dtype=DataType.VARCHAR, max_length=1024),
-            FieldSchema(name="tags", dtype=DataType.VARCHAR, max_length=1024),
-            FieldSchema(name="opportunities", dtype=DataType.VARCHAR, max_length=2048),
-            FieldSchema(name="created_at", dtype=DataType.VARCHAR, max_length=64),  # ISO format timestamp
-            FieldSchema(name="updated_at", dtype=DataType.VARCHAR, max_length=64),  # ISO format timestamp
-            FieldSchema(name="is_archived", dtype=DataType.BOOL),  # scalar filter, see SCALAR_FILTER_FIELDS
-            FieldSchema(name="is_personal", dtype=DataType.BOOL),  # scalar filter (note of a personal account)
-            FieldSchema(
-                name="embedding",
-                dtype=DataType.FLOAT_VECTOR,
-                dim=self.embedding_dimension,
-            ),
-        ]
+    def _create_collection(self) -> str:
+        """Create the Milvus collection with its index (and load it)."""
+        client = self._connect_lite()
+        schema = MilvusClient.create_schema(auto_id=False, enable_dynamic_field=False, description="Notes embeddings collection")
+        schema.add_field("id", DataType.INT64, is_primary=True)
+        schema.add_field("account_id", DataType.INT64)
+        schema.add_field("note_id", DataType.INT64)
+        schema.add_field("chunk_index", DataType.INT64)
+        schema.add_field("title", DataType.VARCHAR, max_length=512)
+        schema.add_field("chunk_text", DataType.VARCHAR, max_length=8192)  # Increased for longer readable chunks
+        schema.add_field("account_name", DataType.VARCHAR, max_length=256)
+        schema.add_field("account_persons", DataType.VARCHAR, max_length=2048)
+        schema.add_field("assigned_persons", DataType.VARCHAR, max_length=1024)
+        schema.add_field("tags", DataType.VARCHAR, max_length=1024)
+        schema.add_field("opportunities", DataType.VARCHAR, max_length=2048)
+        schema.add_field("created_at", DataType.VARCHAR, max_length=64)  # ISO format timestamp
+        schema.add_field("updated_at", DataType.VARCHAR, max_length=64)  # ISO format timestamp
+        schema.add_field("is_archived", DataType.BOOL)  # scalar filter, see SCALAR_FILTER_FIELDS
+        schema.add_field("is_personal", DataType.BOOL)  # scalar filter (note of a personal account)
+        schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=self.embedding_dimension)
 
-        schema = CollectionSchema(fields, "Notes embeddings collection")
-        collection = Collection(self.collection_name, schema)
+        # create_collection with index params creates the index and loads the collection
+        client.create_collection(self.collection_name, schema=schema, index_params=ivf_index(client))
+        ensure_loaded(client, lite_uri(), self.collection_name)
+        self._schema_fields = field_names(self._fields())
 
-        # Create index
-        index_params = {
-            "metric_type": VECTOR_METRIC,
-            "index_type": "IVF_FLAT",
-            "params": {"nlist": 128},
-        }
-        collection.create_index("embedding", index_params)
-
-        if self.collection_name != MILVUS_LEGACY_COLLECTION_NAME and utility.has_collection(MILVUS_LEGACY_COLLECTION_NAME):
+        if self.collection_name != MILVUS_LEGACY_COLLECTION_NAME and client.has_collection(MILVUS_LEGACY_COLLECTION_NAME):
             logger.warning(
                 "Created empty collection %s next to the legacy L2 collection %s; run "
                 "POST /api/admin/search/rebuild-vectors to copy the existing embeddings over.",
@@ -263,7 +324,28 @@ class MilvusService:
                 MILVUS_LEGACY_COLLECTION_NAME,
             )
 
-        return collection
+        return self.collection_name
+
+    def query(self, expr: str, output_fields: List[str], limit: Optional[int] = None) -> List[dict]:
+        """Rows of the active collection matching a filter expression (creates the collection when missing)."""
+        name = self._ensure_collection()
+        kwargs = {"limit": min(int(limit), QUERY_WINDOW)} if limit is not None else {}
+        return list(self._connect_lite().query(name, filter=expr, output_fields=output_fields, **kwargs))
+
+    # ── writing ──────────────────────────────────────────────────────────────
+    def _insert_columns(self, names: List[str], columns: List[list]) -> None:
+        client = self._connect_lite()
+        client.insert(self.collection_name, columns_to_rows(names, columns))
+        client.flush(self.collection_name)
+
+    def _column_names(self) -> List[str]:
+        return _COLUMNS + (list(SCALAR_FILTER_FIELDS) if self._has_flags() else []) + ["embedding"]
+
+    def _delete(self, expr: str, flush: bool = True) -> None:
+        client = self._connect_lite()
+        client.delete(self.collection_name, filter=expr)
+        if flush:
+            client.flush(self.collection_name)
 
     def insert_embedding(
         self,
@@ -293,13 +375,11 @@ class MilvusService:
             created_at: Creation timestamp from SQLite (ISO format string)
             updated_at: Update timestamp from SQLite (ISO format string)
         """
-        collection = self._ensure_collection()
-        collection.load()
+        self._ensure_collection()
 
         # Delete existing embedding for this note if it exists
         try:
-            collection.delete(f'note_id == {note_id}')
-            collection.flush()
+            self._delete(f'note_id == {note_id}')
         except Exception as exc:  # noqa: BLE001 - best effort, but not silent
             logger.warning("Could not delete the previous vectors of note %s before re-indexing: %s", note_id, exc)
 
@@ -325,12 +405,11 @@ class MilvusService:
             [created_timestamp],  # created_at timestamp from SQLite
             [timestamp],  # updated_at timestamp from SQLite
         ]
-        if self._collection_has_flags(collection):
+        if self._has_flags():
             data += [[bool(is_archived)], [bool(is_personal)]]
         data.append([normalize_vector(embedding)])
 
-        collection.insert(data)
-        collection.flush()
+        self._insert_columns(self._column_names(), data)
 
     def insert_embeddings(
         self,
@@ -343,36 +422,31 @@ class MilvusService:
         is_personal: bool = False,
     ):
         """Insert embeddings for multiple chunks of a note (is_archived / is_personal: scalar search filters)."""
-        import logging
-        logger = logging.getLogger(__name__)
-        
         if not chunks:
             logger.warning(f"No chunks provided for note {note_id}")
             return
-        
+
         try:
-            collection = self._ensure_collection()
-            collection.load()  # Ensure collection is loaded before operations
-            
+            self._ensure_collection()
+
             # ALWAYS delete existing embeddings for this note first
             # This ensures embeddings are always regenerated, even if embedding_ready=True
             # This is critical for manual regenerate button and save button functionality
             delete_expr = f'note_id == {note_id}'
             try:
                 logger.info(f"Force deleting existing embeddings for note {note_id} before inserting new ones")
-                collection.delete(delete_expr)
-                collection.flush()  # Ensure deletion is committed before inserting new data
+                self._delete(delete_expr)  # flushed, so the deletion is committed before inserting new data
                 logger.info(f"Successfully deleted old embeddings for note {note_id}")
             except Exception as e:
                 # If delete fails (e.g., no existing data), continue with insert
                 # This is OK if embeddings don't exist yet
                 logger.debug(f"Delete expression '{delete_expr}' returned no results for note {note_id}: {e} (this is OK if no embeddings existed)")
-            
+
             # Use provided timestamps or current time
             from datetime import datetime
             timestamp = updated_at or datetime.utcnow().isoformat()
             created_timestamp = created_at or timestamp
-            
+
             data = [
                 [],  # 0: id
                 [],  # 1: account_id
@@ -391,22 +465,22 @@ class MilvusService:
                 [],  # 14: is_personal (only when the collection has the field)
                 [],  # 15: embedding
             ]
-            has_flags = self._collection_has_flags(collection)
-            
+            has_flags = self._has_flags()
+
             for chunk in chunks:
                 chunk_index = chunk.get("chunk_index", 0)
                 chunk_id = (note_id * 10000) + chunk_index
                 embedding = chunk.get("embedding", [])
-                
+
                 if not embedding:
                     logger.warning(f"Chunk {chunk_index} for note {note_id} has no embedding - skipping")
                     continue
-                
+
                 # Validate embedding dimension
                 if not isinstance(embedding, list) or len(embedding) != self.embedding_dimension:
                     logger.error(f"Chunk {chunk_index} for note {note_id} has invalid embedding: expected {self.embedding_dimension} dimensions, got {len(embedding) if isinstance(embedding, list) else 'not a list'}")
                     continue
-                
+
                 data[0].append(chunk_id)
                 data[1].append(account_id)
                 data[2].append(note_id)
@@ -426,19 +500,19 @@ class MilvusService:
 
             if not has_flags:
                 del data[13:15]  # old collection without the scalar filter fields
-            
+
             if not any(data[0]):  # Check if any chunks were added
                 logger.error(f"No valid chunks to insert for note {note_id}")
                 return
-            
+
             logger.info(f"Inserting {len(data[0])} chunks for note {note_id}")
-            collection.insert(data)
-            collection.flush()  # Ensure new data is committed
+            self._insert_columns(self._column_names(), data)  # flushed, so the new data is committed
             logger.info(f"Successfully inserted embeddings for note {note_id}")
-            
+
             # Verify insertion by querying back
-            verify_expr = f"note_id == {note_id}"
-            verify_results = collection.query(expr=verify_expr, output_fields=["id"], limit=1)
+            verify_results = self._connect_lite().query(
+                self.collection_name, filter=f"note_id == {note_id}", output_fields=["id"], limit=1,
+            )
             if not verify_results:
                 raise Exception(f"Insertion appeared to succeed but no chunks found for note {note_id} after insertion")
             logger.info(f"Verified: {len(verify_results)} chunk(s) found for note {note_id} after insertion")
@@ -454,13 +528,10 @@ class MilvusService:
             note_id: Note ID
         """
         try:
-            self._connect_lite()
-            if not utility.has_collection(self.collection_name):
+            client = self._connect_lite()
+            if not client.has_collection(self.collection_name):
                 return
-
-            collection = Collection(self.collection_name)
-            collection.delete(f'note_id == {note_id}')
-            collection.flush()
+            self._delete(f'note_id == {note_id}')
         except Exception:
             # Collection might not exist yet
             pass
@@ -470,42 +541,40 @@ class MilvusService:
         ids = [int(note_id) for note_id in note_ids]
         if not ids:
             return
-        # The first call after a start (or on a fresh install) has no connection yet.
-        self._connect_lite()
-        if not utility.has_collection(self.collection_name):
+        # The first call after a start (or on a fresh install) connects first.
+        client = self._connect_lite()
+        if not client.has_collection(self.collection_name):
             return
-        collection = Collection(self.collection_name)
         for start in range(0, len(ids), 200):
             chunk = ids[start:start + 200]
-            collection.delete(f"note_id in [{', '.join(str(i) for i in chunk)}]")
-        collection.flush()
+            self._delete(f"note_id in [{', '.join(str(i) for i in chunk)}]", flush=False)
+        client.flush(self.collection_name)
 
     def delete_stale_notes(self, valid_note_ids, batch_size: int = 200) -> List[int]:
         """Delete the chunks of every note id that is not in ``valid_note_ids`` (notes deleted from SQLite
         whose embeddings were left behind). Returns the removed note ids; does not create the collection."""
         valid = {int(i) for i in valid_note_ids}
-        self._connect_lite()
-        if not utility.has_collection(self.collection_name):
+        client = self._connect_lite()
+        if not client.has_collection(self.collection_name):
             return []
-        collection = Collection(self.collection_name)
-        collection.load()
-        stored = {row["note_id"] for row in self._iter_rows(collection, "note_id >= 0", ["note_id"])}
+        ensure_loaded(client, lite_uri(), self.collection_name)
+        stored = {row["note_id"] for row in iter_rows(client, self.collection_name, "note_id >= 0", ["note_id"])}
         stale = sorted(stored - valid)
         for start in range(0, len(stale), batch_size):
             batch = stale[start:start + batch_size]
-            collection.delete(f"note_id in [{','.join(str(n) for n in batch)}]")
+            self._delete(f"note_id in [{','.join(str(n) for n in batch)}]", flush=False)
         if stale:
-            collection.flush()
+            client.flush(self.collection_name)
         return stale
 
+    # ── reading ──────────────────────────────────────────────────────────────
     def has_embeddings(self, note_ids: List[int]) -> set:
         """Check which note IDs have embeddings stored."""
         if not note_ids:
             return set()
         try:
-            collection = self._ensure_collection()
             expr = f"note_id in [{','.join(str(note_id) for note_id in note_ids)}]"
-            results = collection.query(expr=expr, output_fields=["note_id"])
+            results = self.query(expr, ["note_id"])
             return {row["note_id"] for row in results if "note_id" in row}
         except Exception:
             return set()
@@ -539,15 +608,15 @@ class MilvusService:
             sort ascending keep working).
         """
         query_embedding = normalize_vector(query_embedding)
-        collection = self._ensure_collection()
-        collection.load()
+        name = self._ensure_collection()
+        client = self._connect_lite()
 
         ids = {int(i) for i in (account_ids or [])}
         if account_id is not None:
             ids.add(int(account_id))
 
         # Build filter expression (None = no filter)
-        has_flags = self._collection_has_flags(collection)
+        has_flags = self._has_flags()
         expr = build_filter_expr(
             ids,
             is_archived=is_archived if has_flags else None,
@@ -556,64 +625,47 @@ class MilvusService:
         if ids:
             try:
                 count_expr = f"account_id in [{','.join(str(i) for i in sorted(ids))}]"
-                count = collection.query(expr=count_expr, output_fields=["note_id"], limit=1)
+                count = client.query(name, filter=count_expr, output_fields=["note_id"], limit=1)
                 if not count:
                     return []
             except Exception as exc:  # noqa: BLE001 - best effort, but not silent
                 logger.debug("Account pre-check on the vector store failed: %s", exc)
 
-        # Build search parameters
-        search_params = {
-            "metric_type": VECTOR_METRIC,
-            "params": {"nprobe": 10},
-        }
-
+        search_kwargs = dict(data=[query_embedding], anns_field="embedding", search_params=SEARCH_PARAMS,
+                             limit=limit, filter=expr or "")
         try:
-            results = collection.search(
-                data=[query_embedding],
-                anns_field="embedding",
-                param=search_params,
-                limit=limit,
-                expr=expr,
-                output_fields=output_fields,
-            )
+            results = client.search(name, output_fields=output_fields, **search_kwargs)
         except Exception:
-            results = collection.search(
-                data=[query_embedding],
-                anns_field="embedding",
-                param=search_params,
-                limit=limit,
-                expr=expr,
-            )
+            results = client.search(name, **search_kwargs)
 
         # Format results
         formatted_results = []
         fallback_ids = []
         for hits in results:
             for hit in hits:
-                entity = getattr(hit, "entity", None)
-                note_id = hit.id
-                if entity and hasattr(entity, "get"):
-                    note_id = entity.get("note_id") or note_id
-                score = similarity_score(hit.distance)
+                entity = _hit_value(hit, "entity", {})
+                hit_id = _hit_value(hit, "id")
+                note_id = entity.get("note_id") or hit_id
+                score = similarity_score(_hit_value(hit, "distance", 0.0))
                 item = {
                     "note_id": note_id,
                     "score": score,
                     "distance": 1.0 - score,
                 }
                 if output_fields:
-                    if entity and hasattr(entity, "get") and any(entity.get(f) is not None for f in output_fields):
+                    if any(entity.get(f) is not None for f in output_fields):
                         for field in output_fields:
                             item[field] = entity.get(field)
                     else:
-                        fallback_ids.append(hit.id)
-                        item["id"] = hit.id
+                        fallback_ids.append(hit_id)
+                        item["id"] = hit_id
                 formatted_results.append(item)
 
         if output_fields and fallback_ids:
             try:
                 expr_ids = ",".join(str(value) for value in set(fallback_ids))
-                rows = collection.query(expr=f"id in [{expr_ids}]", output_fields=output_fields)
+                fields = list(dict.fromkeys(["id", *output_fields]))
+                rows = client.query(name, filter=f"id in [{expr_ids}]", output_fields=fields)
                 rows_by_id = {row.get("id", None): row for row in rows}
                 for item in formatted_results:
                     row = rows_by_id.get(item.get("note_id")) or rows_by_id.get(item.get("id"))
@@ -628,29 +680,23 @@ class MilvusService:
     def list_note_ids(self, account_id: Optional[int] = None) -> List[int]:
         """List note IDs stored in Milvus."""
         try:
-            collection = self._ensure_collection()
-            collection.load()  # Ensure collection is loaded
             expr = "note_id >= 0"
             if account_id is not None:
                 expr = f"account_id == {account_id}"
-            results = collection.query(expr=expr, output_fields=["note_id"])
+            results = self.query(expr, ["note_id"])
             # Get unique note IDs (since we may have multiple chunks per note)
-            note_ids = list(set([row["note_id"] for row in results if "note_id" in row]))
-            return note_ids
+            return list({row["note_id"] for row in results if "note_id" in row})
         except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
             logger.error(f"Error listing note IDs from Milvus: {e}")
             return []
 
     def list_titles(self, account_id: Optional[int] = None, exclude_account_ids: Optional[List[int]] = None) -> List[str]:
         """List note titles stored in Milvus (``exclude_account_ids``: leave out the notes of these accounts)."""
         try:
-            collection = self._ensure_collection()
             expr = "note_id >= 0"
             if account_id is not None:
                 expr = f"account_id == {account_id}"
-            results = collection.query(expr=expr, output_fields=["title", "account_id"])
+            results = self.query(expr, ["title", "account_id"])
             skip = {int(i) for i in (exclude_account_ids or [])}
             titles = [row["title"] for row in results if row.get("title") and row.get("account_id") not in skip]
             unique_titles = []
@@ -690,14 +736,10 @@ class MilvusService:
                 "opportunities",
                 "embedding",  # Always include embedding to get dimension
             ]
-        
+
         try:
-            collection = self._ensure_collection()
-            collection.load()
-            
-            expr = f"account_id == {account_id}"
-            results = collection.query(expr=expr, output_fields=output_fields)
-            
+            results = self.query(f"account_id == {account_id}", output_fields)
+
             # Format results similar to search results
             formatted_results = []
             for row in results:
@@ -708,100 +750,64 @@ class MilvusService:
                 for field in output_fields:
                     item[field] = row.get(field)
                 formatted_results.append(item)
-            
+
             return formatted_results
         except Exception as exc:  # noqa: BLE001 - best effort, but not silent
             logger.warning("Reading notes of an account from the vector store failed: %s", exc)
             return []
 
+    _DETAIL_FIELDS = [
+        "id",
+        "account_id",
+        "note_id",
+        "chunk_index",
+        "title",
+        "chunk_text",
+        "account_name",
+        "account_persons",
+        "assigned_persons",
+        "tags",
+        "opportunities",
+        "created_at",
+        "updated_at",
+        "embedding",  # Always include embedding to get dimension
+    ]
+
     def get_chunk_by_id(self, chunk_id: int, output_fields: Optional[List[str]] = None) -> Optional[dict]:
         """
         Get a single chunk by its ID (note_id * 10000 + chunk_index).
-        
+
         Args:
             chunk_id: The chunk ID (note_id * 10000 + chunk_index)
             output_fields: Optional list of fields to return
-            
+
         Returns:
             Dictionary with chunk data or None if not found
         """
-        if output_fields is None:
-            output_fields = [
-                "id",
-                "account_id",
-                "note_id",
-                "chunk_index",
-                "title",
-                "chunk_text",
-                "account_name",
-                "account_persons",
-                "assigned_persons",
-                "tags",
-                "opportunities",
-                "created_at",
-                "updated_at",
-                "embedding",  # Always include embedding to get dimension
-            ]
-        
         try:
-            collection = self._ensure_collection()
-            collection.load()
-            
-            expr = f"id == {chunk_id}"
-            results = collection.query(expr=expr, output_fields=output_fields)
-            
-            if results:
-                return results[0]
-            return None
+            results = self.query(f"id == {chunk_id}", output_fields or list(self._DETAIL_FIELDS))
+            return results[0] if results else None
         except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
             logger.error(f"Error getting chunk {chunk_id}: {e}")
             return None
 
     def get_chunks_for_note(self, note_id: int, output_fields: Optional[List[str]] = None) -> List[dict]:
         """
         Get all chunks for a specific note.
-        
+
         Args:
             note_id: The note ID
             output_fields: Optional list of fields to return
-            
+
         Returns:
             List of chunks for the note
         """
-        if output_fields is None:
-            output_fields = [
-                "id",
-                "account_id",
-                "note_id",
-                "chunk_index",
-                "title",
-                "chunk_text",
-                "account_name",
-                "account_persons",
-                "assigned_persons",
-                "tags",
-                "opportunities",
-                "created_at",
-                "updated_at",
-                "embedding",  # Always include embedding to get dimension
-            ]
-        
         try:
-            collection = self._ensure_collection()
-            collection.load()
-            
-            expr = f"note_id == {note_id}"
-            results = collection.query(expr=expr, output_fields=output_fields)
-            
+            results = self.query(f"note_id == {note_id}", output_fields or list(self._DETAIL_FIELDS))
             # Sort by chunk_index
             results.sort(key=lambda x: x.get("chunk_index", 0))
-            
             return results
         except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
             logger.error(f"Error getting chunks for note {note_id}: {e}")
             return []
 
@@ -813,78 +819,44 @@ class MilvusService:
     ) -> List[dict]:
         """
         Get all chunks from Milvus (for verification/debugging).
-        
+
         Args:
             limit: Maximum number of chunks to return
             output_fields: Optional list of fields to return
             account_id: Optional account ID to filter by
-            
+
         Returns:
             List of all chunks
         """
-        if output_fields is None:
-            output_fields = [
-                "id",
-                "account_id",
-                "note_id",
-                "chunk_index",
-                "title",
-                "chunk_text",
-                "account_name",
-                "account_persons",
-                "assigned_persons",
-                "tags",
-                "opportunities",
-                "created_at",
-                "updated_at",
-                "embedding",  # Always include embedding to get dimension
-            ]
-        
         try:
-            collection = self._ensure_collection()
-            collection.load()
-
             # Milvus Lite rejects `id >= 0` and limits above its 16384 query
             # window; `note_id >= 0` matches every chunk and works reliably.
             expr = "note_id >= 0"
             if account_id is not None:
                 expr = f"account_id == {account_id}"
-
-            results = collection.query(expr=expr, output_fields=output_fields, limit=min(limit, 16384))
-
-            return results
+            return self.query(expr, output_fields or list(self._DETAIL_FIELDS), limit=limit)
         except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
             logger.error(f"Error getting all chunks: {e}")
             return []
 
     def count_chunks(self, account_id: Optional[int] = None) -> int:
         """
         Count total number of chunks in Milvus.
-        
+
         Args:
             account_id: Optional account ID to filter by
-            
+
         Returns:
             Number of chunks
         """
         try:
-            collection = self._ensure_collection()
-            collection.load()
-
             # Milvus Lite rejects `id >= 0` and limits above its 16384 query
             # window; `note_id >= 0` matches every chunk and works reliably.
             expr = "note_id >= 0"
             if account_id is not None:
                 expr = f"account_id == {account_id}"
-
-            # Use query with limit to count (16384 = Milvus Lite max query window)
-            results = collection.query(expr=expr, output_fields=["id"], limit=16384)
-            return len(results)
+            return len(self.query(expr, ["id"], limit=QUERY_WINDOW))
         except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
             logger.error(f"Error counting chunks: {e}")
             return 0
 
@@ -893,19 +865,10 @@ class MilvusService:
         Delete all chunks from Milvus (for cleanup/rebuild).
         """
         try:
-            collection = self._ensure_collection()
-            collection.load()
-            
-            # Delete all chunks
-            collection.delete("id >= 0")
-            collection.flush()
-            
-            import logging
-            logger = logging.getLogger(__name__)
+            self._ensure_collection()
+            self._delete("id >= 0")
             logger.info("Deleted all chunks from Milvus")
         except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
             logger.error(f"Error deleting all chunks: {e}")
             raise
 
@@ -918,8 +881,7 @@ class MilvusService:
         if self.collection_name == MILVUS_LEGACY_COLLECTION_NAME:
             return False
         try:
-            self._connect_lite()
-            return utility.has_collection(MILVUS_LEGACY_COLLECTION_NAME)
+            return bool(self._connect_lite().has_collection(MILVUS_LEGACY_COLLECTION_NAME))
         except Exception:
             return False
 
@@ -935,35 +897,21 @@ class MilvusService:
             "legacy_chunks": 0,
         }
         try:
-            self._connect_lite()
-            if utility.has_collection(self.collection_name):
+            client = self._connect_lite()
+            if client.has_collection(self.collection_name):
                 status["exists"] = True
-                status["chunks"] = self._count(Collection(self.collection_name))
+                status["chunks"] = self._count(self.collection_name)
             if self.legacy_collection_exists():
                 status["legacy_exists"] = True
-                status["legacy_chunks"] = self._count(Collection(MILVUS_LEGACY_COLLECTION_NAME))
+                status["legacy_chunks"] = self._count(MILVUS_LEGACY_COLLECTION_NAME)
         except Exception as exc:
             status["error"] = str(exc)
         return status
 
-    @staticmethod
-    def _iter_rows(collection: Collection, expr: str, output_fields: List[str], batch_size: int = 1000):
-        """Yield every matching row. A plain query() is capped at 16384 rows in Milvus Lite, which would
-        silently truncate big collections; the iterator pages through all of them."""
-        iterator = collection.query_iterator(batch_size=batch_size, expr=expr, output_fields=output_fields)
-        try:
-            while True:
-                page = iterator.next()
-                if not page:
-                    break
-                yield from page
-        finally:
-            iterator.close()
-
-    @classmethod
-    def _count(cls, collection: Collection) -> int:
-        collection.load()
-        return sum(1 for _ in cls._iter_rows(collection, "note_id >= 0", ["note_id"]))
+    def _count(self, name: str) -> int:
+        client = self._connect_lite()
+        ensure_loaded(client, lite_uri(), name)
+        return sum(1 for _ in iter_rows(client, name, "note_id >= 0", ["note_id"]))
 
     def copy_legacy(self, drop_legacy: bool = False, batch_notes: int = 200) -> dict:
         """
@@ -977,13 +925,15 @@ class MilvusService:
         if not self.legacy_collection_exists():
             return result
 
-        legacy = Collection(MILVUS_LEGACY_COLLECTION_NAME)
-        legacy.load()
-        legacy_fields = {field.name for field in legacy.schema.fields}
+        client = self._connect_lite()
+        legacy = MILVUS_LEGACY_COLLECTION_NAME
+        ensure_loaded(client, lite_uri(), legacy)
+        legacy_schema = self._fields(legacy)
+        legacy_fields = field_names(legacy_schema)
         if "embedding" not in legacy_fields or "note_id" not in legacy_fields:
             logger.warning("Legacy collection has no usable schema; nothing to copy")
             return result
-        dim = next(f for f in legacy.schema.fields if f.name == "embedding").params.get("dim")
+        dim = vector_dim(legacy_schema)
         if dim and dim != self.embedding_dimension:
             raise ValueError(
                 f"Legacy collection has {dim}-dimensional vectors but {self.embedding_dimension} are expected; "
@@ -991,34 +941,32 @@ class MilvusService:
             )
         fields = [name for name in _COLUMNS if name in legacy_fields] + ["embedding"]
 
-        note_ids = sorted({row["note_id"] for row in self._iter_rows(legacy, "note_id >= 0", ["note_id"])})
-        collection = self._ensure_collection()
-        collection.load()
+        note_ids = sorted({row["note_id"] for row in iter_rows(client, legacy, "note_id >= 0", ["note_id"])})
+        name = self._ensure_collection()
         # Not has_embeddings(): it swallows errors and would report "nothing copied yet", duplicating chunks.
-        already = {row["note_id"] for row in self._iter_rows(collection, "note_id >= 0", ["note_id"])}
+        already = {row["note_id"] for row in iter_rows(client, name, "note_id >= 0", ["note_id"])}
 
         unusable = 0
         pending = [note_id for note_id in note_ids if note_id not in already]
         result["skipped_notes"] = len(note_ids) - len(pending)
         for start in range(0, len(pending), batch_notes):
             batch = pending[start:start + batch_notes]
-            rows = list(self._iter_rows(legacy, f"note_id in [{','.join(str(n) for n in batch)}]", fields, batch_size=500))
+            rows = list(iter_rows(client, legacy, f"note_id in [{','.join(str(n) for n in batch)}]", fields, batch_size=500))
             usable = [r for r in rows if r.get("embedding") is not None and len(r["embedding"]) == self.embedding_dimension]
             unusable += len(rows) - len(usable)
             rows = usable
             if not rows:
                 continue
             columns = []
-            for name in _COLUMNS:
-                default = 0 if name in ("id", "account_id", "note_id", "chunk_index") else ""
-                columns.append([r.get(name) if r.get(name) is not None else default for r in rows])
-            if self._collection_has_flags(collection):
+            for column in _COLUMNS:
+                default = 0 if column in ("id", "account_id", "note_id", "chunk_index") else ""
+                columns.append([r.get(column) if r.get(column) is not None else default for r in rows])
+            if self._has_flags():
                 # Unknown for copied rows: False never hides a note; the exact filter still runs after the search
                 # and a note is flagged correctly the next time it is indexed.
                 columns += [[False] * len(rows), [False] * len(rows)]
             columns.append([normalize_vector(list(r["embedding"])) for r in rows])
-            collection.insert(columns)
-            collection.flush()
+            self._insert_columns(self._column_names(), columns)
             result["copied_chunks"] += len(rows)
             result["copied_notes"] += len({r["note_id"] for r in rows})
 
@@ -1026,7 +974,7 @@ class MilvusService:
         if drop_legacy and unusable:
             logger.warning("Not dropping the legacy collection: %d chunks could not be copied", unusable)
         elif drop_legacy:
-            legacy.release()
-            utility.drop_collection(MILVUS_LEGACY_COLLECTION_NAME)
+            client.release_collection(legacy)
+            self._drop(legacy)
             result["legacy_dropped"] = True
         return result
