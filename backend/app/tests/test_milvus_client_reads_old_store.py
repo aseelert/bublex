@@ -5,6 +5,7 @@ and index the old ``MilvusService`` and ``DocumentVectors`` created. The ORM API
 warning into an error in this process, so it must not run here). Then the new MilvusClient code reads, searches,
 writes and deletes in that file.
 """
+import os
 import subprocess
 import sys
 import textwrap
@@ -59,7 +60,10 @@ _OLD_STORE = textwrap.dedent('''
 def old_store(tmp_path, monkeypatch):
     milvus_module.close_clients()
     path = tmp_path / "milvus_lite.db"
-    done = subprocess.run([sys.executable, "-c", _OLD_STORE, str(path), str(DIM)], capture_output=True, text=True, timeout=180)
+    # the child starts its own Milvus Lite server: it needs the writable HOME of the test run as well (conftest.py)
+    env = {**os.environ, "HOME": os.environ.get("BUBLEX_TEST_MILVUS_HOME") or os.environ.get("HOME", "")}
+    done = subprocess.run([sys.executable, "-c", _OLD_STORE, str(path), str(DIM)], capture_output=True, text=True,
+                          timeout=180, env=env)
     assert done.returncode == 0, done.stderr[-2000:]
     monkeypatch.setattr(milvus_module, "MILVUS_DATA_PATH", str(tmp_path))
     monkeypatch.setattr(milvus_module, "MILVUS_COLLECTION_NAME", "notes_embeddings_v2")

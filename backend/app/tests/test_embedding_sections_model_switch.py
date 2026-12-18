@@ -184,6 +184,12 @@ def fakes(monkeypatch):
     monkeypatch.setattr(vector_state, "configured_embedding_model", lambda: "new-model")
     # the background worker records the model on every note it indexes; keep it equal to the fake one
     monkeypatch.setattr(embedding_queue_module, "configured_embedding_model", lambda: "new-model")
+    # No background worker during these tests: _mark_indexed() drains the queue itself. drain() does not wait for a
+    # note the worker thread is indexing right now; that run then recorded "new-model" (or re-queued the note) after
+    # the test had set "old-model", and test_semantic_mode_also_falls_back_to_keywords_while_paused reached the vector
+    # side now and then. The worker starts again on the next enqueue after the test (autostart is restored).
+    monkeypatch.setattr(embedding_queue_module.embedding_queue, "autostart", False)
+    embedding_queue_module.embedding_queue.stop()
     with SessionLocal() as db:  # notes of earlier tests must not leave the index in "old model" state
         db.query(Note).filter(Note.embedding_model.isnot(None)).update({"embedding_model": "new-model"})
         db.commit()

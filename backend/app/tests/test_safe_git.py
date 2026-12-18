@@ -25,13 +25,16 @@ def fake_git(tmp_path, monkeypatch, script):
 
 def test_a_hanging_git_is_stopped_with_its_helpers(tmp_path, monkeypatch):
     # git starts a helper (like ssh or a credential helper) that keeps running and holds the output pipes
-    fake_git(tmp_path, monkeypatch, "sleep 47.31 &\nsleep 47.32\n")
+    # the sleep times carry this process id: suites that run at the same time (the factory runs several) start the
+    # same fake git, and a pattern without it found their helpers still running
+    marker = f"47.{os.getpid()}"
+    fake_git(tmp_path, monkeypatch, f"sleep {marker}1 &\nsleep {marker}2\n")
     started = time.time()
     result = safe_git.run_git("fetch", cwd=tmp_path, timeout=1)
     assert result.timed_out and not result.ok and result.returncode == safe_git.TIMED_OUT_RETURNCODE
     assert time.time() - started < 8, "the caller must not wait for the helper"
     time.sleep(0.3)
-    left = subprocess.run(["pgrep", "-f", "sleep 47.3"], capture_output=True, text=True).stdout.strip()
+    left = subprocess.run(["pgrep", "-f", f"^sleep {marker}[12]$"], capture_output=True, text=True).stdout.strip()
     assert left == "", "the helper process was left running"
 
 

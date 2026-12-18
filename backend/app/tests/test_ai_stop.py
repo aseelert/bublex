@@ -409,6 +409,9 @@ def test_stop_by_request_id_and_stop_everything(local_ollama):
     assert fake.gone.wait(WAIT)
 
     fake.gone.clear()
+    # forget the first request: otherwise the wait below is over at once, the stop comes while the second request is
+    # still connecting, and the model server never sees a connection that could be closed (failed under load)
+    fake.requests.clear()
     run = Run(lambda: client.post("/api/ai/generate-title", json=body))
     _running("title")
     assert _until(lambda: fake.requests)  # the request reached the model server
