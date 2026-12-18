@@ -6,7 +6,7 @@
  * and they travel in the request body only (never in the address).
  */
 import { apiClient } from './client';
-import type { AuthScriptToken, AuthSession, AuthStatus, AuthStatusWithCodes } from '../../types';
+import type { AuthScriptToken, AuthSession, AuthStatus, AuthStatusWithCodes, TotpSetup } from '../../types';
 
 /** What to show: the login screen, the first setup, or the app. Asked before the app renders, so it gives up after 5 s. */
 export const getAuthStatus = async (): Promise<AuthStatus> => {
@@ -20,8 +20,18 @@ export const setupFirstPassword = async (setupCode: string, password: string): P
   return response.data;
 };
 
+/**
+ * The password. With the second factor on, the answer is a 401 with `code: "second_factor_required"` and a
+ * login ticket (see `secondFactorTicket`); the code then goes to `logInWithCode`.
+ */
 export const logIn = async (password: string): Promise<AuthStatus> => {
   const response = await apiClient.post('/auth/login', { password });
+  return response.data;
+};
+
+/** The second step of the login: the ticket from `logIn` and the 6-digit code from the authenticator app. */
+export const logInWithCode = async (loginTicket: string, code: string): Promise<AuthStatus> => {
+  const response = await apiClient.post('/auth/login/code', { login_ticket: loginTicket, code });
   return response.data;
 };
 
@@ -85,4 +95,22 @@ export const deleteScriptToken = async (id: number): Promise<void> => {
 /** A new token for the calendar subscription address; calendars subscribed with the old address stop updating. */
 export const renewFeedToken = async (password: string): Promise<void> => {
   await apiClient.post('/auth/feed-token', { password });
+};
+
+/** Second factor, step 1: a new secret as QR code. The login does not change until `confirmTotp`. */
+export const startTotp = async (password: string): Promise<TotpSetup> => {
+  const response = await apiClient.post('/auth/totp/start', { password });
+  return response.data;
+};
+
+/** Second factor, step 2: one code from the authenticator app switches it on. */
+export const confirmTotp = async (code: string): Promise<AuthStatus> => {
+  const response = await apiClient.post('/auth/totp/confirm', { code });
+  return response.data;
+};
+
+/** Switch the second factor off; the password confirms it. */
+export const disableTotp = async (password: string): Promise<AuthStatus> => {
+  const response = await apiClient.post('/auth/totp/disable', { password });
+  return response.data;
 };

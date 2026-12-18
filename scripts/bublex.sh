@@ -11,7 +11,7 @@
 #   ./scripts/bublex.sh open                   open the web UI
 #   ./scripts/bublex.sh doctor [--json]        health check: Python/Node, ports, Ollama and models, then versions, disk, database integrity, migrations, index, backups
 #   ./scripts/bublex.sh update [--check] [--yes] [--no-restart]   back up, pull and restart (docs/getting-started/update.md)
-#   ./scripts/bublex.sh reset-password [--yes] forgot the login password: remove it and print a new setup code
+#   ./scripts/bublex.sh reset-password [--yes] forgot the login password or lost the phone: remove the password and the second factor, print a new setup code
 #
 # One Python environment: backend/venv on Python 3.11, created on demand. The macOS menu
 # app calls this same script (including `status --json`), so CLI and app always agree.
@@ -916,7 +916,7 @@ Commands:
   logs    [backend|frontend] [-f]
   open                        Open the web UI in the browser
   doctor  [--json]            Health check: Python/Node, ports, Ollama and models, then the backend checks (exit 1 when a check fails)
-  reset-password [--yes]      Forgot the login password: remove it, end every session, print a new setup code
+  reset-password [--yes]      Forgot the password or lost the phone: remove the password and the second factor, end every session, print a new setup code
   update  [--check] [--yes] [--no-restart]
                               Back up SQLite and Milvus, pull the new version, restart.
                               --check only shows the plan (exit 2 when blocked)

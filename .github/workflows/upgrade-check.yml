@@ -1,0 +1,42 @@
+name: Upgrade check
+
+# Every pull request that adds or changes a migration (or a model, which may need one) upgrades the database
+# snapshot of every release with the new code: same schema as a fresh install, integrity check, no lost rows,
+# migrations idempotent. See scripts/release/check_upgrade.py (issue #95).
+on:
+  pull_request:
+    paths:
+      - "backend/app/migrations/**"
+      - "backend/app/models/**"
+      - "backend/app/database.py"
+      - "backend/app/tests/fixtures/release_snapshots/**"
+      - "scripts/release/check_upgrade.py"
+      - "scripts/release/build_upgrade_snapshot.py"
+      - ".github/workflows/upgrade-check.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: upgrade-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    name: Upgrade every release snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Upgrade every snapshot and compare with a fresh install
+        run: python scripts/release/check_upgrade.py --python "$(command -v python)"
