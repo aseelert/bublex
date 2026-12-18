@@ -16,7 +16,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.api.personal_sources import obsidian_url  # noqa: E402
+from app.api import personal_sources as personal_sources_api  # noqa: E402
+from app.api.personal_sources import obsidian_url, obsidian_vault_known  # noqa: E402
 from app.database import SessionLocal, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.account import Account  # noqa: E402
@@ -160,14 +161,38 @@ def test_open_in_obsidian_only_inside_a_vault(tmp_path):
     assert obsidian_url(v / "Themes" / "Replication theme.md") is None
 
 
+def test_open_in_obsidian_says_whether_obsidian_knows_the_vault(tmp_path, monkeypatch):
+    """obsidian://open?path= only works for a vault Obsidian has opened before; otherwise Obsidian says "Vault not
+    found" (#102, tried by hand with a page name with spaces and umlauts). Bublex reads Obsidian's vault list."""
+    vault = tmp_path / "Kunden Wissen"
+    (vault / ".obsidian").mkdir(parents=True)
+    (vault / "wiki").mkdir()
+    page = vault / "wiki" / "Übersicht Lieferkette Nord.md"
+    page.write_text("# Übersicht Lieferkette Nord\n")
+    url = obsidian_url(page)
+    assert url.endswith("%C3%9Cbersicht%20Lieferkette%20Nord.md") and " " not in url and "Ü" not in url
+
+    config = tmp_path / "obsidian" / "obsidian.json"
+    monkeypatch.setattr(personal_sources_api, "obsidian_config_files", lambda: [config])
+    assert obsidian_vault_known(page) is None                       # Obsidian not installed: nothing to say
+    config.parent.mkdir()
+    config.write_text('{"vaults": {"a1": {"path": "%s", "ts": 1, "open": true}}}' % (tmp_path / "Other vault"))
+    assert obsidian_vault_known(page) is False                      # known vaults, but not this one
+    config.write_text('{"vaults": {"a1": {"path": "%s", "ts": 1}}}' % vault)
+    assert obsidian_vault_known(page) is True
+    config.write_text("not json")
+    assert obsidian_vault_known(page) is None
+
+
 def _mcp(name, arguments=None):
     r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments or {}}})
     assert r.status_code == 200, r.text
     return r.json()["result"]
 
 
-def test_rest_mcp_and_the_bubbler(world, tmp_path):
+def test_rest_mcp_and_the_bubbler(world, tmp_path, monkeypatch):
     db, _, (tall, pine, _) = world
+    monkeypatch.setattr(personal_sources_api, "obsidian_config_files", lambda: [tmp_path / "no-obsidian.json"])  # never the real one
     os.environ["BUBLEX_SOURCE_ROOTS"] = str(tmp_path)  # test folders live outside the home folder
     before = client.get("/api/personal-sources").json()  # other test files share this process and its settings file
     client.put("/api/admin/features/personal_sources", json={"enabled": False})
@@ -187,14 +212,17 @@ def test_rest_mcp_and_the_bubbler(world, tmp_path):
 
         page = client.get("/api/personal-sources/wiki/pages/Replication").json()
         assert page["obsidian_url"].startswith("obsidian://open?path=") and page["url"] == "/wiki/Replication"
-        assert client.get("/api/personal-sources/wiki/pages/Workshop").json()["obsidian_url"] is None
+        assert page["obsidian_vault_known"] is None                     # no Obsidian vault list on this test machine
+        workshop = client.get("/api/personal-sources/wiki/pages/Workshop").json()
+        assert workshop["obsidian_url"] is None and workshop["obsidian_vault_known"] is None
         assert client.get("/api/personal-sources/wiki/pages/Review", params={"account_id": tall.id}).status_code == 404
         theme = client.get("/api/personal-sources/wiki/pages/Replication%20theme", params={"account_id": tall.id}).json()
         assert PINECREST not in theme["markdown"] and "pilot" in theme["markdown"]
 
         hits = _mcp("bublex_search_wiki", {"query": "replication", "account_id": tall.id, "limit": 20})["structuredContent"]
         assert "Workshop" in titles(hits) and "Review" not in titles(hits) and all(p["snippet"] for p in hits["pages"])
-        assert "obsidian_url" not in _mcp("bublex_get_wiki_page", {"slug": "Replication"})["structuredContent"]
+        mcp_page = _mcp("bublex_get_wiki_page", {"slug": "Replication"})["structuredContent"]
+        assert "obsidian_url" not in mcp_page and "obsidian_vault_known" not in mcp_page
         assert _mcp("bublex_get_wiki_page", {"slug": "Review", "account_id": tall.id}).get("isError") is True
 
         # My AI Bubbler: the wiki tools are part of the local default while Personal sources is on

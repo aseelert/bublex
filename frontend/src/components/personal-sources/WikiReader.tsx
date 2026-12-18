@@ -45,6 +45,12 @@ export default function WikiReader({ page, onContentClick }: { page: WikiPage; o
             <PenLine className="w-4 h-4" /> Open in Obsidian <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         )}
+        {page.obsidian_url && page.obsidian_vault_known === false && (
+          <p className="bx-wiki-hint" role="note">
+            Obsidian does not know this vault yet, so it would answer &ldquo;Vault not found&rdquo;. Open the folder that holds
+            {' '}<code>.obsidian</code> once in Obsidian with <b>Open folder as vault</b>; then this button opens the page.
+          </p>
+        )}
       </header>
 
       {toc.length >= TOC_MIN && (

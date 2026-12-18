@@ -140,6 +140,24 @@ When the wiki folder is inside an Obsidian vault, a page in the Wiki has the but
 the same note in Obsidian, where you edit it. Bublex itself still writes nothing. Folders that are not a vault do not
 show the button.
 
+**Obsidian must know the vault.** The button hands Obsidian a link with the full path of the file
+(`obsidian://open?path=...`). Obsidian opens it only when the folder is one of its vaults, that is, a folder you
+opened in Obsidian before. For any other folder Obsidian shows *Vault not found*, even when the folder has its own
+`.obsidian` settings (for example a vault cloned from Git). Bublex reads Obsidian's list of vaults on this computer
+and, when the vault is not in it, says so under the button. Fix it once: in Obsidian choose **Open folder as vault**
+and pick the folder that holds `.obsidian` (not the `wiki/` folder inside it).
+
+**How it was checked (18.12.2026, Obsidian in Applications, macOS):**
+
+| Where | Page | Result |
+|---|---|---|
+| Mac app window | a page whose file name has spaces and a `ü` | The app hands the link to macOS, and Obsidian receives it with the full name (`%20` for a space, `%C3%BC` for `ü`). Obsidian answered *Vault not found* because that vault was not in its list. |
+| Link opened by macOS (`open obsidian://...`) | a note in a folder with spaces, in a vault Obsidian knows | The note opens in Obsidian. |
+| Link opened by macOS | a page whose file name has spaces and an `ä`, vault not in Obsidian's list | *Vault not found*. |
+| Browser | | Not clicked: the browser could not be driven for this check. The button is a plain link without a new tab; a browser asks once whether it may open Obsidian, then hands the link to macOS in the same way. |
+
+Spaces and umlauts in page names are no problem: the path is percent-encoded (UTF-8), and Obsidian decodes it.
+
 ## Knowledge folder or customer folder
 
 Bublex decides per wiki folder, by what is in it:
