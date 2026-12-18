@@ -266,3 +266,31 @@ html[data-layout="bubble"] .bx-providers > section > h4{font-size:15px}
 /* The manager report fills the window and has its own chat box in the lower right corner: keep a strip
    on the right edge free for the Bubbler button, so neither covers the other. */
 html[data-layout="bubble"] .mr-page{padding-right:76px}
+
+/* Resize by dragging an edge (components/ai/usePanelResize.ts): the left edge sets the width, the free
+   edge (top when the panel opens above the button, bottom when below it) the height. A thin line shows
+   while the pointer is over the panel and lights up in the accent colour on hover, focus and drag. */
+html[data-layout="bubble"] aside.bx-bubbler.is-resizing{transition:none;user-select:none}
+/* never under the dock (76 px, 176 px with labels), whatever the size */
+html[data-layout="bubble"] aside.bx-bubbler{max-width:calc(100vw - var(--bx-dock,76px) - 40px)}
+html[data-layout="bubble"] .bx-bubbler .bx-resize{position:absolute;z-index:5;touch-action:none;outline:none;background:transparent}
+html[data-layout="bubble"] .bx-bubbler .bx-resize::after{content:"";position:absolute;border-radius:2px;background:transparent;transition:background .15s,opacity .15s}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-w{left:0;top:30px;bottom:30px;width:8px;cursor:ew-resize}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-w::after{left:2px;top:50%;width:3px;height:56px;max-height:100%;transform:translateY(-50%)}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-h{left:30px;right:30px;height:8px;cursor:ns-resize}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-h.is-top{top:0}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-h.is-bottom{bottom:0}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-h::after{left:50%;width:56px;height:3px;transform:translateX(-50%)}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-h.is-top::after{top:2px}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-h.is-bottom::after{bottom:2px}
+html[data-layout="bubble"] .bx-bubbler:hover .bx-resize::after{background:var(--bx-line)}
+html[data-layout="bubble"] .bx-bubbler .bx-resize:is(:hover,:focus-visible,.is-on)::after{background:var(--bx-acc)}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-w:is(:hover,:focus-visible,.is-on)::after{top:0;height:100%;transform:none}
+html[data-layout="bubble"] .bx-bubbler .bx-resize-h:is(:hover,:focus-visible,.is-on)::after{left:0;width:100%;transform:none}
+/* focus shows as the full-length accent line, not as a frame (dark.css frames every [tabindex]) */
+:root[data-layout="bubble"] .bx-bubbler .bx-resize:focus-visible,:root[data-mode="dark"][data-layout="bubble"] .bx-bubbler .bx-resize:focus-visible{outline:none;box-shadow:none}
+/* the dark top bar of the Account Bubbler: a light line, so it shows on the gradient */
+html[data-layout="bubble"] aside.bx-acct:hover .bx-resize-h.is-top::after{background:rgba(255,255,255,.35)}
+html[data-layout="bubble"] aside.bx-acct .bx-resize-h.is-top:is(:hover,:focus-visible,.is-on)::after{background:#B7ADFF}
+/* the panel never reaches under the service chip when it opens downwards */
+html[data-layout="bubble"][data-service-chip][data-fab-half="top"] aside.bx-bubbler{max-height:calc(100vh - var(--bx-fab-top,20px) - 90px - var(--service-chip-space,56px))}

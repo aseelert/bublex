@@ -44,6 +44,8 @@ import VoiceLanguageMenu from './VoiceLanguageMenu';
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useDraggableFab } from './useDraggableFab';
+import { usePanelResize } from './usePanelResize';
+import { ACCOUNT_PANEL_SIZE_KEY, PANEL_SIZE_KEY } from '../../utils/agent/panelSize';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { DATA_CHANGED_EVENT, dataChangeFromSteps } from '../../utils/agent/dataChanged';
 import { getString, setString, appStorage } from '../../utils/storage';
@@ -138,6 +140,11 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
   const [declinedNote, setDeclinedNote] = useState<number | null>(null);
   const ctxSentRef = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
+  // Drag the left edge (width) or the free top/bottom edge (height); kept per device. While both Bubblers are
+  // stacked the height comes from the stack, so only the width can be dragged then.
+  const panelRef = useRef<HTMLElement>(null);
+  const stacked = bothOpen;
+  const resize = usePanelResize(panelRef, acct ? ACCOUNT_PANEL_SIZE_KEY : PANEL_SIZE_KEY, { active: open && !!status?.enabled, allowHeight: !stacked });
   const createdRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [filterText, setFilterText] = useState('');
@@ -392,7 +399,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
       )}
 
       {open && (
-        <aside data-ai-hide data-size={size} className={`bx-bubbler${acct ? ' bx-acct' : ''}${collapsed && bothOpen ? ' is-min' : ''}`}>
+        <aside ref={panelRef} data-ai-hide data-size={size} data-custom-size={resize.custom ? '1' : undefined} style={resize.style} className={`bx-bubbler${acct ? ' bx-acct' : ''}${collapsed && bothOpen ? ' is-min' : ''}${resize.resizing ? ' is-resizing' : ''}`}>
           <header className="bx-bh">
             <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true" className="bx-mark"><circle cx="17" cy="21" r="14" className="bx-mark-a" /><circle cx="29.5" cy="9.5" r="6.5" className="bx-mark-b" /><circle cx="12" cy="17" r="3.2" fill="#fff" /></svg>
             <h3 className="bx-title" title={acct ? `Every question in this chat is about ${accountName || 'this account'} only` : undefined}>
@@ -408,7 +415,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
             <button onClick={() => setView(view === 'history' ? 'chat' : 'history')} className={`bx-ic ${view === 'history' ? 'is-on' : ''}`} title="Chat history" aria-label="History"><History className="h-4 w-4" /></button>
             <button onClick={reset} disabled={busy} className="bx-ic disabled:opacity-40" title="New chat" aria-label="New chat"><SquarePen className="h-4 w-4" /></button>
             <button onClick={() => setView(view === 'settings' ? 'chat' : 'settings')} className={`bx-ic ${view === 'settings' ? 'is-on' : ''}`} title="Models, tools and system prompt" aria-label="Settings"><Settings className="h-4 w-4" /></button>
-            <button onClick={() => setSize(nextSize(size))} className="bx-ic" title={`Size: ${size} (click to change)`} aria-label="Change size">
+            <button onClick={() => { resize.reset(); setSize(nextSize(size)); }} className="bx-ic" title={resize.custom ? `Size: your own (drag the edge to change it; click for ${nextSize(size)})` : `Size: ${size} (click to change; or drag the edge)`} aria-label="Change size">
               {size === 'full' ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
             {bothOpen && (
@@ -654,6 +661,8 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
               </div>
             </>
           )}
+          <div {...resize.widthHandle} className={`bx-resize bx-resize-w${resize.resizing === 'w' ? ' is-on' : ''}`} />
+          {!stacked && <div {...resize.heightHandle} className={`bx-resize bx-resize-h is-${resize.heightEdge}${resize.resizing === 'h' ? ' is-on' : ''}`} />}
         </aside>
       )}
       {showPicker && (

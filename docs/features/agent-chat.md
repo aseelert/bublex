@@ -22,7 +22,7 @@
 
 More controls in the panel:
 
-- The **size** button switches between narrow, wide and full width.
+- The **size** button switches between narrow, wide and full width. You can also drag the edge of the panel, see [Make the panel bigger or smaller](#make-the-panel-bigger-or-smaller).
 - The **model** menu under the input picks the model: *On this computer* (Ollama) or *External*.
 - The **clock** lists earlier chats (kept in this browser, up to 30). The **pencil** starts a new chat; the bin deletes one chat.
 - The **eraser** clears the model's context in the current chat while keeping earlier messages visible. In long chats the assistant also reduces older tool results automatically. It reads long notes in sections as needed.
@@ -39,6 +39,10 @@ With [Voice notes](voice-notes.md) switched on and ready, a microphone appears i
 ### Move the button
 
 You can drag the button up and down the right edge. The place is remembered in this browser, and the panel opens above or below it. With the keyboard, focus the button and press **Alt+↑ / Alt+↓**; a double-click puts it back.
+
+### Make the panel bigger or smaller
+
+Drag the left edge of the panel to change its width, and the top edge (the bottom edge when the panel opens below the button) to change its height. A thin line shows where to grab when you point at the panel. The size is remembered on this device; the browser and the Mac app each keep their own. It stays between 320 px and 70 % of the window, and shrinks with the window when the window gets smaller. With the keyboard, press **Tab** until an edge is selected, then use the arrow keys (**Shift** for bigger steps), **Home** for the smallest and **End** for the largest size. Double-click an edge, or click the **size** button, to go back to the standard sizes. The Account Bubbler remembers its own size; while both Bubblers are open and stacked, only their width can be dragged.
 
 ## Choose the model
 
