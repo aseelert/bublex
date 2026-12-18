@@ -548,6 +548,8 @@ def test_the_reembed_job_can_be_stopped(monkeypatch):
     done = []
 
     def slow_upsert(note, account):
+        if not threading.current_thread().name.startswith("reembed-"):
+            return  # the background embedding queue may call it too; only the job's calls count
         done.append(note.id)
         if len(done) == 1:
             activity = client.get("/api/index/activity").json()
