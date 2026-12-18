@@ -614,6 +614,19 @@ def test_second_factor_can_be_switched_off_with_the_password(remote, store, monk
     assert remote.post("/api/auth/login", json={"password": PASSWORD}).status_code == 200
 
 
+def test_switching_the_second_factor_on_ends_the_other_browser_sessions(remote, store, monkeypatch):
+    """Owner decision on #96: like a new password, the second factor logs out every other browser; this one stays."""
+    now = _clock(monkeypatch)
+    _set_up(remote, store)
+    laptop = TestClient(app, follow_redirects=False)
+    laptop.no_mcp_token = True
+    assert laptop.post("/api/auth/login", json={"password": PASSWORD}).status_code == 200
+    assert laptop.get("/api/accounts").status_code == 200
+    _switch_on_totp(remote, now)
+    assert laptop.get("/api/accounts").status_code == 401      # logged in without the code: has to log in again
+    assert remote.get("/api/accounts").status_code == 200      # the browser that switched it on stays
+
+
 def test_tokens_are_not_affected_by_the_second_factor(remote, store, monkeypatch):
     now = _clock(monkeypatch)
     _set_up(remote, store)

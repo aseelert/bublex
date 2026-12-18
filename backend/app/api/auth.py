@@ -356,12 +356,15 @@ def totp_start(body: PasswordBody, request: Request):
 
 @router.post("/totp/confirm")
 def totp_confirm(body: CodeBody, request: Request):
-    """Step 2: one code from the authenticator app switches the second factor on."""
+    """Step 2: one code from the authenticator app switches the second factor on. Every other browser session ends
+    (as after a new password); this one, script tokens and the MCP token stay."""
     _slow_down(request)
     if not auth.confirm_totp(body.code):
         raise _wrong(request, "code")
     auth.limiter.succeeded(_ip(request))
-    logger.warning("Login: the second factor was switched on from %s", _ip(request))
+    # like a new password: browsers that logged in without the second factor have to log in again
+    ended = auth.delete_other_sessions(_token(request))
+    logger.warning("Login: the second factor was switched on from %s; %d other session(s) ended", _ip(request), ended)
     return _status(request)
 
 
