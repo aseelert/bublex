@@ -17,9 +17,24 @@ from sqlalchemy import text  # noqa: E402
 from app.database import SessionLocal, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 
+import pytest  # noqa: E402
+
 init_db()
 client = TestClient(app)
 _counter = [0]
+_created_accounts = []
+_created_other = []
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _clean_up_afterwards():
+    """The test database is shared by the whole suite: remove what this module made (1,000+ notes, personal and
+    archived accounts), so other modules that count rows or queries see the data they expect."""
+    yield
+    for path in _created_other:
+        client.delete(path)
+    for account_id in _created_accounts:
+        client.delete(f"/api/accounts/{account_id}")
 
 
 def _uniq():
@@ -30,6 +45,7 @@ def _uniq():
 def _account(name, **extra):
     r = client.post("/api/accounts", json={"name": name, **extra})
     assert r.status_code == 201, r.text
+    _created_accounts.append(r.json()["id"])
     return r.json()["id"]
 
 
@@ -223,8 +239,10 @@ def test_people_contacts_and_clusters_filter_by_account_and_cluster_accounts_sha
     acc = _account(f"Member {tag}")
     acc2 = _account(f"Member two {tag}")
     person = client.post("/api/persons", json={"name": f"Alex Morgan {tag}"}).json()["id"]
+    _created_other.append(f"/api/persons/{person}")
     _sql("INSERT INTO person_accounts (person_id, account_id) VALUES (:p, :a)", p=person, a=acc)
     cluster = client.post("/api/clusters", json={"name": f"Group {tag}", "account_ids": [acc, acc2]}).json()["id"]
+    _created_other.append(f"/api/clusters/{cluster}")
     for path in (f"/api/persons/{person}/archive", f"/api/clusters/{cluster}/archive"):
         assert client.post(path).status_code == 200
     # cluster: accounts is a list of {id, name} and account_count a number, in the paged and the old answer
@@ -253,6 +271,7 @@ def test_bulk_delete_cleans_up_like_the_single_delete():
     active = _note(acc, f"Active {tag}")
     act = _activity(acc, f"Old act {tag}")
     deal = client.post("/api/opportunities", json={"title": f"Deal {tag}", "link": f"https://x.example/{tag}", "account_id": acc}).json()["id"]
+    _created_other.append(f"/api/opportunities/{deal}")
     _sql("INSERT INTO opportunity_notes (opportunity_id, note_id) VALUES (:o, :n)", o=deal, n=gone)
     _sql("INSERT INTO opportunity_action_items (opportunity_id, action_item_id) VALUES (:o, :a)", o=deal, a=act)
     assert client.post(f"/api/notes/{linked}/links", json={"target_note_id": gone}).status_code in (200, 201)
