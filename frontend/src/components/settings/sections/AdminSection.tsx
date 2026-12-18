@@ -12,6 +12,7 @@ import {
   type MigrationStatus,
 } from '../../../services/api/admin.api';
 import { reindexNotes } from '../../../services/api/index-health.api';
+import { getMcpStatus, type McpStatus } from '../../../services/api/mcp.api';
 import { SectionHeader } from './SectionHeader';
 import { UpdateCheckCard } from './UpdateCheckCard';
 import { StoragePanel } from '../../common/StorageInfo';
@@ -45,6 +46,7 @@ const FEATURE_AREAS: { area: string; keys: (k: string) => boolean }[] = [
 const VECTOR_SWITCHES = ['ai', 'vector_store'];
 const areaOf = (key: string) => FEATURE_AREAS.find((a) => a.keys(key))?.area ?? 'Other';
 
+const mcpNum = (n: number) => n.toLocaleString('en-US');
 const formatWhen = (value?: string | null) => (value ? value.replace('T', ' ').slice(0, 19) + ' UTC' : '—');
 
 export function AdminSection() {
@@ -58,6 +60,9 @@ export function AdminSection() {
   const [onlyOn, setOnlyOn] = useState<'all' | 'on' | 'off'>('all');
   // Search by meaning switched on again (#114): offer the existing "Index missing" job in that row
   const [reindexOffer, setReindexOffer] = useState<{ key: string; message: string | null; busy: boolean } | null>(null);
+  // What the switches mean for assistants: the tools offered over MCP and what the tool list costs in tokens
+  const [mcp, setMcp] = useState<McpStatus | null>(null);
+  const [reconnectKey, setReconnectKey] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -71,12 +76,21 @@ export function AdminSection() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { getMcpStatus().then(setMcp).catch(() => setMcp(null)); }, []);
 
   const toggle = async (feature: FeatureFlag) => {
     setBusyKey(feature.key);
     try {
       const updated = await setFeatureFlag(feature.key, !feature.enabled);
       setFeatures(prev => prev.map(f => (f.key === updated.key ? updated : f)));
+      if ((updated.mcp_tools ?? 0) > 0) {
+        // the switch decides MCP tools: other switches' "offered" numbers and the totals change with it
+        setReconnectKey(updated.key);
+        getFeatureFlags().then(setFeatures).catch(() => undefined);
+        getMcpStatus().then(setMcp).catch(() => undefined);
+      } else {
+        setReconnectKey(null);
+      }
       window.dispatchEvent(new CustomEvent('feature-flags-changed'));
       setReindexOffer(VECTOR_SWITCHES.includes(updated.key) && updated.enabled ? { key: updated.key, message: null, busy: false } : null);
     } catch {
@@ -150,8 +164,24 @@ export function AdminSection() {
           {feature.issue && <span className="bz-chip bz-chip-soft">{feature.issue}</span>}
           {feature.requires_db && <span className="bz-chip bz-chip-sky">needs database change</span>}
           {feature.overridden && <span className="bz-chip bz-chip-butter">overridden (default: {feature.default ? 'on' : 'off'})</span>}
+          {(feature.mcp_tools ?? 0) > 0 && (
+            <span
+              className={`bz-chip bz-chip-mcp ${feature.mcp_tools_offered ? 'on' : ''}`}
+              data-testid={`feature-mcp-${feature.key}`}
+              title={
+                feature.mcp_tools_offered
+                  ? `Assistants are offered ${feature.mcp_tools_offered} of these tools now. Switched off, the tool list gets about ${mcpNum(feature.mcp_tokens ?? 0)} tokens shorter.`
+                  : `None of these tools is offered now. Switched on (with the other switches they need), the tool list gets about ${mcpNum(feature.mcp_tokens ?? 0)} tokens longer.`
+              }
+            >
+              {feature.mcp_tools} MCP {feature.mcp_tools === 1 ? 'tool' : 'tools'} · about {mcpNum(feature.mcp_tokens ?? 0)} tokens
+            </span>
+          )}
         </div>
         <small>{feature.description}</small>
+        {reconnectKey === feature.key && (
+          <small className="bz-reconnect" data-testid="feature-reconnect">Assistants read the tool list when they connect. Reconnect them (or start a new chat) to see this change.</small>
+        )}
         {reindexOffer?.key === feature.key && (
           <small className="block mt-1 text-apple-gray-700" data-testid="reindex-offer">
             Search by meaning is on: the notes written meanwhile are being indexed.{' '}
@@ -251,6 +281,13 @@ export function AdminSection() {
           <span className="bz-cnt">{features.filter((f) => f.enabled).length} of {features.length} on</span>
         </div>
         <p className="bz-sub">Turn newer features on or off. Defaults apply until you change a switch; switching back to the default clears the override.</p>
+        {mcp && mcp.tokens_offered != null && (
+          <p className="bz-sub bz-mcp-cost" data-testid="admin-mcp-cost">
+            Assistants (MCP clients and the AI Bubbler) are offered <b>{mcp.tools.length} tools, about {mcpNum(mcp.tokens_offered)} tokens</b> for the tool list.
+            {(mcp.hidden_tools?.length ?? 0) > 0 && <> Switches that are off keep {mcp.hidden_tools?.length} tools (about {mcpNum(mcp.tokens_hidden ?? 0)} tokens) out of it.</>}
+            {' '}A switch with tools shows how many it decides; a tool that needs two switches is counted at both.
+          </p>
+        )}
         <div className="bz-toolbar">
           <div className="bz-search">
             <Search className="w-4 h-4" />

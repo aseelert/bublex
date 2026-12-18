@@ -235,4 +235,17 @@ html[data-layout="bubble"] .bx-set-main .bz-tdata tbody{border-color:var(--bx-li
 html[data-layout="bubble"] .bx-set-main .bz-tdata tbody > tr{border-color:var(--bx-line)}
 html[data-layout="bubble"] .bx-set-main .bz-tdata > div:last-child{border-color:var(--bx-line) !important}
 html[data-layout="bubble"] .bx-set-main .bz-li-card .bz-pcard > button > span:nth-of-type(1) > span:nth-child(2){display:none}
-
+/* MCP tool list cost (Settings → MCP and Admin → Features): tools and tokens per switch, the tool list of a connection, call counts */
+html[data-layout="bubble"] .bx-set-main .bz-chip-mcp{background:var(--bx-soft);color:var(--bx-mute);white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bz-chip-mcp.on{background:var(--ai-tint);color:var(--ai-ink)}
+html[data-layout="bubble"] .bx-set-main .bz-frow .bz-tx small.bz-reconnect{color:var(--bx-ink2);font-weight:600;margin-top:4px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-cost b{color:var(--bx-ink);font-weight:700}
+html[data-layout="bubble"] .bx-set-main .bz-tiles + .bz-mcp-cost{margin:14px 0 0}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-usage{margin-top:10px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-list{margin:0 0 14px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-list .bz-seg{margin:4px 0 8px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-list .bz-sub b{color:var(--bx-ink);font-weight:700}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-usage{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-usage .bz-sub{flex:1 1 320px;margin:0}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-usage .bz-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:0}
+html[data-layout="bubble"] .bx-set-main .bz-tool-r .bz-tx small.bz-tool-meta{font-size:11.5px;color:var(--bx-mute);opacity:.85}

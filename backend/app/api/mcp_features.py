@@ -8,6 +8,14 @@ named for it; tools of the core (accounts, notes, activities, people, opportunit
 
 ``FLAGS_WITHOUT_TOOLS`` names the switches that have no MCP tool of their own, with the reason, so that
 ``test_mcp_features`` notices a new switch that was not decided.
+
+Every tool is decided too: it is either mapped to a switch here or named in ``ALWAYS_ON_TOOLS``. A new tool that is in
+neither fails ``test_every_tool_is_mapped_to_a_switch_or_always_on``, so nobody adds a tool to every client's list by
+accident.
+
+The switch ``mcp_admin_tools`` (on by default) is the one that is about MCP itself: it holds every delete tool (by
+kind) and the import and maintenance tools of ``mcp_common.ADMIN_SWITCH_TOOLS``. A tool of an optional feature that
+also deletes or imports needs both switches. bublex_get_sponsorship and the read-only status tools are never behind it.
 """
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
@@ -68,7 +76,67 @@ def _build() -> Dict[str, Tuple[str, ...]]:
         out[name] = ("ai",) + tuple(f for f in out.get(name, ()) if f != "ai")
     # Search by meaning (#114): re-indexing needs the vector store as well
     out["bublex_reindex_notes"] = out["bublex_reindex_notes"] + ("vector_store",)
+    # Delete, import and maintenance tools: one switch, named last so a refusal names the feature's own switch first
+    from app.api import mcp_common
+    from app.api.mcp import TOOLS, _tool_kind
+
+    for name in _names(TOOLS):
+        if _tool_kind(name) == "delete" or name in mcp_common.ADMIN_SWITCH_TOOLS:
+            out[name] = tuple(out.get(name, ())) + (ADMIN_SWITCH,)
     return out
+
+
+ADMIN_SWITCH = "mcp_admin_tools"
+
+# Tools that belong to no switch: what Bublex is for. Add a new tool here only when every assistant needs it;
+# otherwise map it to a switch above. Grouped as in docs/features/mcp-service.md.
+ALWAYS_ON_TOOLS = {
+    "find and overview": (
+        "bublex_find", "bublex_get_account_overview", "bublex_get_person_overview", "bublex_get_customer_overview",
+        "bublex_get_account", "bublex_get_meeting_brief", "bublex_get_account_timeline", "bublex_get_account_changes",
+        "bublex_get_account_impact", "bublex_get_opportunity_summary", "bublex_get_week_review", "bublex_get_cleanup",
+    ),
+    "notes": (
+        "bublex_list_notes", "bublex_get_note", "bublex_search_notes", "bublex_create_note", "bublex_update_note",
+        "bublex_bulk_update_notes", "bublex_merge_notes", "bublex_get_related_notes", "bublex_get_note_lineage",
+        "bublex_list_note_links", "bublex_create_note_link", "bublex_suggest_note_metadata",
+        "bublex_get_formatting_guide",
+        "bublex_list_note_templates", "bublex_create_note_template", "bublex_update_note_template",
+    ),
+    "activities": (
+        "bublex_list_action_items", "bublex_create_action_item", "bublex_create_action_items",
+        "bublex_update_action_item", "bublex_bulk_update_action_items", "bublex_list_recurring_action_items",
+        "bublex_create_recurring_action_item", "bublex_update_recurring_action_item",
+    ),
+    "accounts, people and contacts": (
+        "bublex_list_accounts", "bublex_create_account", "bublex_update_account", "bublex_set_account_health",
+        "bublex_list_people", "bublex_create_person", "bublex_update_person",
+        "bublex_list_customers", "bublex_create_customer", "bublex_update_customer",
+        "bublex_list_roles", "bublex_create_role", "bublex_update_role",
+        "bublex_list_clusters", "bublex_create_cluster", "bublex_update_cluster",
+        "bublex_archive", "bublex_restore", "bublex_find_merge_candidates", "bublex_merge_records",
+    ),
+    "opportunities, products and tags": (
+        "bublex_list_opportunities", "bublex_create_opportunity", "bublex_update_opportunity",
+        "bublex_list_product_highlights", "bublex_create_product_highlight", "bublex_update_product_highlight",
+        "bublex_list_tags", "bublex_get_product_heatmap",
+    ),
+    "reports and views": (
+        "bublex_get_manager_report_data", "bublex_get_statistics_insights", "bublex_export_data",
+        "bublex_list_saved_views", "bublex_create_saved_view", "bublex_update_saved_view",
+    ),
+    # Read-only, or stopping a running AI task: they must work while the delete and maintenance tools are off.
+    "status": (
+        "bublex_get_doctor", "bublex_get_storage_info", "bublex_get_index_health", "bublex_get_ai_activity",
+        "bublex_stop_ai_task", "bublex_list_backups", "bublex_get_attachment_storage", "bublex_get_auto_archive_status",
+    ),
+    # The plan and the note limit (app/sponsor.py): never behind a switch, see CLAUDE.md section 9.
+    "sponsorship": ("bublex_get_sponsorship",),
+}
+
+
+def always_on_names() -> Set[str]:
+    return {name for names in ALWAYS_ON_TOOLS.values() for name in names}
 
 
 AI_ONLY_TOOLS = (
@@ -113,9 +181,9 @@ FLAGS_WITHOUT_TOOLS = {
 
 
 def disabled_flags(db: Session) -> Set[str]:
-    from app.features import FEATURES, is_enabled
+    from app.features import list_features  # one query for all switches
 
-    return {f.key for f in FEATURES if not is_enabled(db, f.key)}
+    return {f["key"] for f in list_features(db) if not f["enabled"]}
 
 
 def blocked_by(name: str, off: Set[str]) -> Optional[str]:
@@ -146,3 +214,36 @@ def off_message(flag: str) -> str:
 
     label = next((f.label for f in FEATURES if f.key == flag), flag)
     return f"{label} is switched off (Settings → Admin → Features), so this tool is not available."
+
+
+# --------------------------------------------------------------------------- what the list costs
+
+
+_COSTS: Optional[Dict[str, int]] = None
+
+
+def tool_costs() -> Dict[str, int]:
+    """tool name -> about how many tokens its definition costs in tools/list (see ``mcp_common.spec_tokens``)."""
+    global _COSTS
+    if _COSTS is None:
+        from app.api import mcp_common
+        from app.api.mcp import TOOLS, _tool_kind
+
+        _COSTS = {t["name"]: mcp_common.spec_tokens(mcp_common.listed_spec(t, _tool_kind(t["name"]))) for t in TOOLS}
+    return _COSTS
+
+
+def switch_costs(db: Session) -> Dict[str, Dict[str, int]]:
+    """For each switch that has tools: how many tools need it (``mcp_tools``, ``mcp_tokens``) and how many of those
+    are offered right now (``mcp_tools_offered``; fewer when another switch they need is off). A tool that needs two
+    switches is counted for both, so the rows do not add up; the real totals are in ``/mcp/status``."""
+    costs, off = tool_costs(), disabled_flags(db)
+    out: Dict[str, Dict[str, int]] = {}
+    for name, flags in tool_features().items():
+        offered = not any(flag in off for flag in flags)
+        for flag in flags:
+            row = out.setdefault(flag, {"mcp_tools": 0, "mcp_tokens": 0, "mcp_tools_offered": 0})
+            row["mcp_tools"] += 1
+            row["mcp_tokens"] += costs.get(name, 0)
+            row["mcp_tools_offered"] += 1 if offered else 0
+    return out

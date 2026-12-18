@@ -12,6 +12,15 @@ export interface SnippetInput {
   required?: boolean;
   /** Tool names Bob is allowed to run without asking. */
   tools?: string[];
+  /** A shorter tool list: `core` (daily work) or `read` (read only). Default: everything that is switched on. */
+  toolset?: SnippetToolset;
+}
+
+export type SnippetToolset = 'all' | 'core' | 'read';
+
+/** The server URL with the tool-list choice: `?toolset=core` shortens what the client is offered, nothing else. */
+export function urlWithToolset(url: string, toolset: SnippetToolset = 'all'): string {
+  return toolset === 'all' ? url : `${url}${url.includes('?') ? '&' : '?'}toolset=${toolset}`;
 }
 
 export interface Snippets {
@@ -28,11 +37,13 @@ export function maskToken(token: string): string {
   return prefix + MASK_CHAR.repeat(12);
 }
 
-export function buildSnippets({ url, token, required = true, tools = [] }: SnippetInput): Snippets {
+export function buildSnippets({ url: baseUrl, token, required = true, tools = [], toolset = 'all' }: SnippetInput): Snippets {
   const bearer = required && token ? `Bearer ${token}` : null;
+  const url = urlWithToolset(baseUrl, toolset);
 
+  // a URL with "?" is quoted: an unquoted question mark is a file pattern in zsh
   const claudeCode =
-    `claude mcp add --transport http --scope user bublex ${url}` +
+    `claude mcp add --transport http --scope user bublex ${url.includes('?') ? `"${url}"` : url}` +
     (bearer ? ` --header "Authorization: ${bearer}"` : '');
 
   // Claude Desktop only starts local commands: the mcp-remote bridge connects it to the URL. The header

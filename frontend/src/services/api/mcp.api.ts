@@ -8,10 +8,20 @@ import { apiClient } from './client';
 
 export type McpToolKind = 'read' | 'write' | 'delete';
 
+export type McpToolset = 'read' | 'core';
+
 export interface McpTool {
   name: string;
   description: string;
   kind: McpToolKind;
+  /** About how many tokens the definition costs in the tool list (characters / 4). */
+  tokens?: number;
+  /** The short lists a client can ask for with ?toolset= that contain this tool. */
+  toolsets?: McpToolset[];
+  /** Calls counted on this computer (tool name and number only). */
+  calls?: number;
+  errors?: number;
+  last_used?: string | null;
 }
 
 export interface McpStatus {
@@ -23,11 +33,22 @@ export interface McpStatus {
   protocol_versions: string[];
   tools: McpTool[];
   /** Tools of switched-off features (Settings → Admin → Features): not offered. */
-  hidden_tools?: { name: string; feature: string }[];
+  hidden_tools?: { name: string; feature: string; feature_key?: string; tokens?: number }[];
+  /** About how many tokens the offered tool list costs a model, and how many the switched-off features save. */
+  tokens_offered?: number;
+  tokens_hidden?: number;
+  /** Since when calls are counted. */
+  usage_since?: string | null;
 }
 
 export const getMcpStatus = async (): Promise<McpStatus> => {
   const response = await apiClient.get<McpStatus>('/mcp/status');
+  return response.data;
+};
+
+/** Forget the call counts and start counting again. */
+export const resetMcpUsage = async (): Promise<{ usage_since: string }> => {
+  const response = await apiClient.post<{ usage_since: string }>('/mcp/usage/reset');
   return response.data;
 };
 

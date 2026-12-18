@@ -18,10 +18,16 @@ List envelope
     Every list tool returns ``{items, total, skip, has_more, next_skip, entity}`` plus tool specific extras.
 
 Annotations and toolsets
-    ``tools/list`` marks every tool with readOnlyHint / destructiveHint / idempotentHint (derived from the tool kind)
-    and can return a subset: ``?toolset=read|core|write|admin|all`` (comma separated to combine), header
-    ``X-Bublex-Toolset`` or ``params.toolset``. The default ``all`` is what existing clients get. ``tools/call``
-    is never restricted by the toolset.
+    ``tools/list`` marks every tool with readOnlyHint and destructiveHint, and the tools that change data also with
+    idempotentHint (derived from the tool kind), and can return a subset: ``?toolset=read|core|write|admin|all``
+    (comma separated to combine), header ``X-Bublex-Toolset`` or ``params.toolset``. The default ``all`` is what
+    existing clients get. ``tools/call`` is never restricted by the toolset: a toolset only shortens the list. What
+    is not offered at all is decided on the server, by the feature switches (``mcp_features``), among them
+    ``mcp_admin_tools`` for the tools in ``ADMIN_SWITCH_TOOLS`` and every delete tool.
+
+Size
+    ``listed_spec`` is the definition a client receives and ``spec_tokens`` its size as a rough token count
+    (characters / 4). Settings and Admin show these numbers, and ``test_mcp_quality`` keeps a budget.
 """
 from __future__ import annotations
 
@@ -264,12 +270,12 @@ FIELD_TOOLS = {
 }
 DETAIL_TOOLS = {"bublex_list_accounts", "bublex_list_notes", "bublex_list_action_items", "bublex_list_people", "bublex_list_customers"}
 
-# The read core (about 15 tools): what answers most questions.
+# The read core (about 16 tools): what answers most questions and prepares a call.
 READ_CORE = [
     "bublex_find", "bublex_get_account_overview", "bublex_get_person_overview", "bublex_get_customer_overview",
     "bublex_list_accounts", "bublex_list_people", "bublex_list_notes", "bublex_get_note", "bublex_search_notes",
     "bublex_list_action_items", "bublex_list_opportunities", "bublex_get_notifications",
-    "bublex_check_duplicates", "bublex_suggest_note_metadata", "bublex_get_note_lineage",
+    "bublex_check_duplicates", "bublex_suggest_note_metadata", "bublex_get_note_lineage", "bublex_get_meeting_brief",
 ]
 # Day-to-day writes on top of the read core.
 CORE_WRITE = [
@@ -288,6 +294,17 @@ ADMIN_TOOLS = {
     "bublex_import_personal_sources", "bublex_get_personal_sources", "bublex_get_account_matches", "bublex_delete_tag",
     "bublex_list_note_templates", "bublex_create_note_template", "bublex_update_note_template", "bublex_delete_note_template",
 }
+# Delete, import and maintenance: offered only while the switch ``mcp_admin_tools`` is on (Settings → Admin → Features).
+# Every delete tool belongs to it as well (by kind, see ``mcp_features``). Read-only status tools, stopping a running
+# AI task and bublex_get_sponsorship are NOT here: they stay reachable when the switch is off.
+ADMIN_SWITCH_TOOLS = {
+    "bublex_reindex_notes", "bublex_run_auto_archive", "bublex_restore_auto_archived",
+    "bublex_update_auto_archive_settings", "bublex_update_attachment_storage", "bublex_update_goal_settings",
+    "bublex_export_account", "bublex_import_account", "bublex_preview_account_import",
+    "bublex_preview_csv_import", "bublex_import_csv",
+    "bublex_create_webhook", "bublex_update_webhook", "bublex_test_webhook",
+}
+ADMIN_TOOLS |= ADMIN_SWITCH_TOOLS
 TOOLSETS = ("read", "core", "write", "admin", "all")
 
 # kind "write" tools that remove or replace data
@@ -304,11 +321,9 @@ def annotations_for(name: str, kind: str) -> Dict[str, Any]:
     """MCP tool annotations derived from the tool kind (read | write | delete)."""
     read = kind == "read"
     delete = kind == "delete"
-    out = {
-        "readOnlyHint": read,
-        "destructiveHint": delete or name in DESTRUCTIVE_WRITES,
-        "idempotentHint": read or delete or "_update_" in name or name in _IDEMPOTENT_WRITES,
-    }
+    out = {"readOnlyHint": read, "destructiveHint": delete or name in DESTRUCTIVE_WRITES}
+    if not read:  # the MCP spec gives idempotentHint a meaning only for tools that change something
+        out["idempotentHint"] = delete or "_update_" in name or name in _IDEMPOTENT_WRITES
     if name in OPEN_WORLD:  # reaches outside this computer (git remote, public feeds)
         out["openWorldHint"] = True
     return out
@@ -316,6 +331,22 @@ def annotations_for(name: str, kind: str) -> Dict[str, Any]:
 
 def is_admin_tool(name: str, kind: str) -> bool:
     return name in ADMIN_TOOLS or kind == "delete"
+
+
+def listed_spec(tool: Dict[str, Any], kind: str) -> Dict[str, Any]:
+    """One tool as tools/list sends it: with annotations, and without an empty ``required`` list."""
+    schema = tool.get("inputSchema") or {}
+    if "required" in schema and not schema["required"]:
+        schema = {k: v for k, v in schema.items() if k != "required"}
+    return {**tool, "inputSchema": schema, "annotations": annotations_for(tool["name"], kind)}
+
+
+def spec_tokens(spec: Dict[str, Any]) -> int:
+    """About how many tokens one listed tool costs a model: characters of the compact JSON / 4. An estimate (models
+    count differently), good for comparing tools and switches."""
+    import json
+
+    return -(-len(json.dumps(spec, separators=(",", ":"), ensure_ascii=False)) // 4)
 
 
 def toolset_names(spec: Optional[str], tools: List[Dict[str, Any]], kind_of: Callable[[str], str]) -> Set[str]:
@@ -343,20 +374,20 @@ def toolset_names(spec: Optional[str], tools: List[Dict[str, Any]], kind_of: Cal
 
 _ACCOUNT_PROP = {
     "type": "string",
-    "description": "Account name (or id). Alternative to account_id; must match exactly one account, otherwise the error lists the candidates.",
+    "description": "Account name or id, instead of account_id; must match one account.",
 }
 _ASSIGNEES_PROP = {
     "type": "array",
     "items": {"type": ["string", "integer"]},
-    "description": "People by name (or id), merged with assigned_person_ids; each name must match exactly one person.",
+    "description": "People by name or id, added to assigned_person_ids.",
 }
 _PERSON_NAMES_PROP = {
     "type": "array",
     "items": {"type": "string"},
-    "description": "People by name, merged with person_ids; each name must match exactly one person.",
+    "description": "People by name, added to person_ids.",
 }
-_FIELDS_PROP = {"type": "array", "items": {"type": "string"}, "description": "Return only these fields per row (id is always included)."}
-_DETAIL_PROP = {"type": "boolean", "default": False, "description": "Full rows with every field, including e-mail and phone of people. Default: compact rows."}
+_FIELDS_PROP = {"type": "array", "items": {"type": "string"}, "description": "Only these fields per row (id always)."}
+_DETAIL_PROP = {"type": "boolean", "default": False, "description": "Full rows with every field; default compact rows."}
 _SKIP_PROP = {"type": "integer", "minimum": 0, "default": 0}
 
 NEEDS_ACCOUNT: Set[str] = set()

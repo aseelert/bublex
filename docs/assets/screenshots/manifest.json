@@ -396,6 +396,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-admin-mcp-cost.png",
+   "title": "Admin, Features: the MCP tools and tokens every switch decides",
+   "doc": "docs/settings/admin.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-admin.png",
    "title": "Admin: features and system information",
    "doc": "docs/settings/admin.md",
@@ -490,6 +497,13 @@
    "file": "settings-linkedin.png",
    "title": "LinkedIn prompts and contacts",
    "doc": "docs/features/linkedin-outreach.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-mcp-tool-list.png",
+   "title": "MCP: choose the tool list of a connection (everything, daily work, read only)",
+   "doc": "docs/features/mcp-service.md",
    "layout": "bubble",
    "mode": "light"
   },

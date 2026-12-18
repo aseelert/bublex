@@ -2,7 +2,8 @@
 Admin API
 =========
 
-    GET  /api/admin/features              Feature registry with effective state
+    GET  /api/admin/features              Feature registry with effective state; each switch also says which MCP tools it decides:
+                                          mcp_tools, mcp_tokens (about, characters / 4) and mcp_tools_offered (offered right now)
     PUT  /api/admin/features/{key}        Enable/disable a feature
     GET  /api/admin/migrations            Migration history + expected-vs-applied audit + pre_migration_backup (status ok|unverified|failed|skipped, path, error)
     POST /api/admin/migrations/run        Retry pending/failed migrations
@@ -45,9 +46,19 @@ class FeatureUpdate(BaseModel):
     enabled: bool
 
 
+def _features_with_mcp(db: Session):
+    """The feature list, each switch with the MCP tools it decides: mcp_tools, mcp_tokens (about, characters / 4) and
+    mcp_tools_offered (how many of them assistants get right now). Switches without tools carry zeros."""
+    from app.api import mcp_features
+
+    costs = mcp_features.switch_costs(db)
+    none = {"mcp_tools": 0, "mcp_tokens": 0, "mcp_tools_offered": 0}
+    return [{**f, **costs.get(f["key"], none)} for f in features.list_features(db)]
+
+
 @router.get("/admin/features")
 def get_features(db: Session = Depends(get_db)):
-    return features.list_features(db)
+    return _features_with_mcp(db)
 
 
 @router.put("/admin/features/{key}")
@@ -59,7 +70,7 @@ def update_feature(key: str, update: FeatureUpdate, db: Session = Depends(get_db
     except Exception as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail=f"Feature flags are unavailable until migrations are applied: {exc}")
-    return next(f for f in features.list_features(db) if f["key"] == key)
+    return next(f for f in _features_with_mcp(db) if f["key"] == key)
 
 
 @router.get("/admin/migrations")
