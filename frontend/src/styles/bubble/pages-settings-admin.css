@@ -1,0 +1,35 @@
+/* Settings tabs (components/settings/SettingsTabs.tsx) and Admin: sub-tabs, Features per area, Migrations folding.
+   The tab bar builds on the bz-seg pill (pages-settings-ai-system.css); here: the count chip, the dimmed state
+   while a search spans all tabs, and the Admin pieces. */
+.bx-stabs{display:flex;flex-wrap:wrap;gap:4px}
+.bx-stabs > button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bx-stabs-n{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;font-size:11px;font-weight:700;background:rgba(0,0,0,.06)}
+
+html[data-layout="bubble"] .bx-set-main .bz-seg.bx-stabs{display:flex;width:max-content;max-width:100%;gap:2px;flex-wrap:wrap;border-radius:18px}
+html[data-layout="bubble"] .bx-set-main .bz-seg.bx-stabs > button{height:30px;padding:0 10px 0 12px;gap:6px}
+html[data-layout="bubble"] .bx-set-main .bz-seg.bx-stabs > button:focus-visible{outline:2px solid var(--bx-acc, #7c9cff);outline-offset:1px}
+html[data-layout="bubble"] .bx-set-main .bx-stabs-n{background:var(--bx-card);color:var(--bx-ink2);font:700 11px var(--bx-text);padding:0 6px}
+html[data-layout="bubble"] .bx-set-main .bx-stabs > button[aria-selected=true] .bx-stabs-n{background:var(--bx-soft);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-set-main .bx-stabs-n.is-warn,
+html[data-layout="bubble"] .bx-set-main .bx-stabs > button[aria-selected=true] .bx-stabs-n.is-warn{background:var(--bx-butter);color:var(--bx-butter-ink)}
+/* a search over all tabs decides the list: no tab looks chosen */
+html[data-layout="bubble"] .bx-set-main .bz-seg.bx-stabs.is-dimmed > button[aria-selected=true]{background:transparent;box-shadow:none;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-set-main .bz-seg.bx-stabs.is-dimmed{opacity:.75}
+
+/* Features: tab bar of areas under the toolbar, a soft frame for the main switch */
+html[data-layout="bubble"] .bx-set-main .bx-fs .bx-fs-tabs{margin:6px 0 4px}
+html[data-layout="bubble"] .bx-set-main .bx-fs-panel{margin-top:4px}
+html[data-layout="bubble"] .bx-set-main .bx-fs .bz-frow.bx-fs-master{background:var(--bx-soft);border-radius:14px;padding:12px 14px;margin:6px 0 4px;border-bottom:0}
+html[data-layout="bubble"] .bx-set-main .bx-fs .bz-chip.bx-fs-main{background:var(--bx-lilac);color:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .bx-set-main .bx-fs .bz-chip.bx-fs-tabchip{background:var(--bx-sky);color:var(--bx-sky-ink);border:0;cursor:pointer;margin:0}
+html[data-layout="bubble"] .bx-set-main .bx-fs .bz-chip.bx-fs-tabchip:hover{filter:brightness(.96)}
+html[data-layout="bubble"] .bx-set-main .bx-fs-hits{font:600 12px var(--bx-text);color:var(--bx-mute);margin:8px 0 0}
+html[data-layout="bubble"] .bx-set-main .bx-fs-n{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:9px;background:var(--bx-butter);color:var(--bx-butter-ink);font:700 10.5px var(--bx-text)}
+html[data-layout="bubble"] .bx-set-main .bx-fs-link{background:none;border:0;padding:0;margin:0;color:var(--bx-acc, #4f6bed);font:inherit;text-decoration:underline;cursor:pointer}
+
+/* Migrations: rows that need a look, the applied ones folded */
+html[data-layout="bubble"] .bx-set-main .bx-adm-h4{display:flex;align-items:center;gap:8px;font:700 11.5px var(--bx-text);color:var(--bx-mute);margin:0 0 8px}
+html[data-layout="bubble"] .bx-set-main .bx-adm-h4 span{color:var(--bx-butter-ink)}
+html[data-layout="bubble"] .bx-set-main .bx-adm-fold{display:flex;flex-direction:column;gap:10px}
+html[data-layout="bubble"] .bx-set-main .bx-adm-foldbtn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 13px;border-radius:15px;background:var(--bx-soft);color:var(--bx-ink);font:600 12.5px var(--bx-text);border:0;margin:0;cursor:pointer}
+html[data-layout="bubble"] .bx-set-main .bx-adm-foldbtn svg{transition:transform .15s}

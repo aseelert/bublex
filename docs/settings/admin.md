@@ -3,8 +3,19 @@
 **Settings → Admin & features** is the control room of your Bublex: whether a newer version exists and how to update,
 which optional features are switched on, and the history of database upgrades.
 
-![Settings, Admin: updates, feature switches and system information](../assets/screenshots/settings-admin.png)
-*Settings → Admin & features: updates at the top, then the feature switches and the migration history.*
+![Settings, Admin: the tabs Status, Features and Migrations, Status open](../assets/screenshots/settings-admin.png)
+*Settings → Admin & features opens on the tab Status: updates, Doctor and data storage.*
+
+The page has three tabs:
+
+| Tab | What is on it |
+| --- | --- |
+| **Status** | [Updates](#updates), the [Doctor](#doctor) and [Data storage](#data-storage). |
+| **Features** | The [feature switches](#feature-flags), one tab per area. The tab shows how many are on, for example *28 of 41*. |
+| **Migrations** | The [database migrations](#database-migrations). The tab shows how many need a look, otherwise how many are applied. |
+
+The open tab is part of the address (`?tab=features`), so a reload or a copied link opens the same tab. **Find a
+setting** in the Settings menu opens the right tab by itself: type *migrations*, *doctor* or *flags* and pick the hit.
 
 ## Updates
 
@@ -116,8 +127,25 @@ database is outside the data folder (because `DATABASE_URL` points elsewhere), t
 
 Feature flags switch optional or newer functions on and off. Each has a built-in default, so an installation that
 never opens this page behaves as described. A change takes effect at once: the app shows or hides the controls, and
-the backend refuses the matching requests (`403`) while a feature is off. The list is searchable and has an
-*All / On / Off* filter.
+the backend refuses the matching requests (`403`) while a feature is off.
+
+![Settings, Admin, Features: one tab per area with "on of total", the AI main switch on top](../assets/screenshots/settings-admin-features.png)
+*The tab Features: one tab per area, each with how many of its switches are on.*
+
+**How to find a switch:**
+
+1. Open **Settings → Admin & features → Features**.
+2. Pick an area tab: **AI**, **Notes & work**, **Goals**, **Capture**, **Sources**, **Connections** or
+   **Data & system**. Each tab says how many of its switches are on, for example *3 of 5*. In **AI** the main switch
+   **AI** is on top: the other AI switches have no effect while it is off.
+3. Or type in the search above the tabs. It looks through **all** tabs; every hit carries a small chip with its tab.
+   Click the chip to open that tab.
+4. Narrow the list with **All**, **On**, **Off** or **Changed from default** (the switches you changed; the number on
+   the button says how many). When the open tab has none, the line below names the tabs that do.
+
+Links from other pages (for example *Open Settings* on a switched-off page, or **Admin** next to a model setting) open
+this tab, the area tab that holds the switch, and fill the search with its name. The open area is part of the address
+too (`?area=goals`).
 
 A feature that is off also offers **no MCP tools**: its tools disappear from the tool list of connected assistants
 (Claude Code, Claude Desktop, Bob) and of the AI Bubbler, and a direct call answers that the feature is switched off.
@@ -194,7 +222,8 @@ when Bublex starts. This panel shows what happened:
 | **Script changed** | An applied migration differs from what ran. | The database may not match this version; ask for help. |
 | **Database is newer** | The database knows migrations this version does not. | Start the newer version again; never go back to older code with a newer database. |
 
-The panel also shows the backend and frontend version and whether they match.
+The tab **Migrations** shows the state, the backend and frontend version and whether they match. Below, migrations that
+need a look (pending, failed, changed or unknown) are listed open; the applied ones wait behind **Show all N applied**.
 
 **Your data is protected.** Before the first pending migration runs on an existing database, Bublex takes an online
 backup (checked with `integrity_check`) into `migration-backups/` next to it, named
@@ -254,7 +283,7 @@ and never changed. The result is one line per database, `ok` or `FAIL` with the 
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /api/admin/features`, `PUT /api/admin/features/{key}` | Feature list; `{"enabled": true|false}` |
+| `GET /api/admin/features`, `PUT /api/admin/features/{key}` | Feature list (each with `area`: `ai`, `notes`, `goals`, `capture`, `sources`, `connections` or `system`, the tab that holds it); `{"enabled": true|false}` |
 | `GET /api/admin/migrations`, `POST /api/admin/migrations/run` | Migration history (with `pre_migration_backup`: status, path, error); retry pending or failed |
 | `GET /api/admin/doctor` | Doctor: `{overall, checks: [{id, label, status, detail}], generated_at}` |
 | `GET /api/admin/version` | Version and git information |

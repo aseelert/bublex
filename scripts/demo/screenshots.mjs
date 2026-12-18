@@ -252,7 +252,15 @@ await shot('activities-private', 'Activities with Include private: personal acco
   await box.scrollIntoViewIfNeeded();
   await settle(p, 300);
 });
-await shot('cleanup', 'Clean-up: overdue activities and links without a note, fixed in one click', 'docs/features/today-and-notifications.md', (p) => go(p, '/cleanup', 1800));
+await shot('cleanup', 'Clean-up: one group at a time, with search, account filter and Show more', 'docs/features/cleanup.md', (p) => go(p, '/cleanup?group=overdue_activities', 1800));
+await shot('cleanup-bulk', 'Clean-up: overdue activities grouped by account, three selected for a bulk change', 'docs/features/cleanup.md', async (p) => {
+  await go(p, '/cleanup?group=overdue_activities', 1500);
+  await p.click('[data-testid="cleanup-by-account"]');
+  await settle(p, 900);
+  const boxes = p.locator('.cu-row .cu-check');
+  for (const i of [0, 1, 2]) await boxes.nth(i).click();
+  await settle(p, 400);
+});
 await shot('notifications', 'Notifications: what needs attention, with snooze and dismiss', 'docs/features/today-and-notifications.md', async (p) => {
   await go(p, '/home', 1500);
   await p.getByRole('button', { name: /Notifications/ }).first().click();
@@ -426,7 +434,7 @@ const SETTINGS = [
   ['backup', 'settings-backup', 'Backup and scheduler', 'docs/settings/backup.md'],
   ['import-export', 'settings-import-export', 'Import and export', 'docs/features/account-export-import.md'],
   ['archive', 'settings-archive', 'Archive: archived notes by month, with tabs, filters and Restore', 'docs/features/archive.md'],
-  ['admin', 'settings-admin', 'Admin: features and system information', 'docs/settings/admin.md'],
+  ['admin', 'settings-admin', 'Admin: the tabs Status, Features and Migrations, Status open', 'docs/settings/admin.md'],
   ['databases', 'settings-databases', 'Databases: browse the SQLite and Milvus data', 'docs/settings/debug-databases.md'],
 ];
 for (const [section, file, title, doc] of SETTINGS) {
@@ -441,9 +449,15 @@ await shot('settings-archive-select', 'Archive: archived activities by month, th
 });
 // What the MCP tool list costs: the tools and tokens on every feature switch, and the tool list of one connection.
 await shot('settings-admin-mcp-cost', 'Admin, Features: the MCP tools and tokens every switch decides', 'docs/settings/admin.md', async (p) => {
-  await go(p, settingsUrl('admin'), 1500);
+  await go(p, '/settings?section=admin&tab=features&area=ai', 1500);
   await p.locator('[data-testid="admin-mcp-cost"]').waitFor();
   await p.locator('#admin-features').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+});
+// Admin, tab Features: one tab per area with "on of total" (here Goals).
+await shot('settings-admin-features', 'Admin, Features: one tab per area, each with how many switches are on', 'docs/settings/admin.md', async (p) => {
+  await go(p, '/settings?section=admin&tab=features&area=goals', 1500);
+  await p.locator('[data-testid="admin-features-tabs"]').waitFor();
+  await p.locator('#admin-features-panel .bz-frow').first().waitFor();
 });
 // The three AI switches at the top of Settings → AI (the same flags as Admin → Features), opened by their link.
 await shot('settings-ai-switches', 'AI: the card "AI on or off" with the AI, search by meaning and external models switches', 'docs/settings/ai-ollama.md', async (p) => {

@@ -74,9 +74,16 @@
    "mode": "light"
   },
   {
+   "file": "cleanup-bulk.png",
+   "title": "Clean-up: overdue activities grouped by account, three selected for a bulk change",
+   "doc": "docs/features/cleanup.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "cleanup.png",
-   "title": "Clean-up: overdue activities and links without a note, fixed in one click",
-   "doc": "docs/features/today-and-notifications.md",
+   "title": "Clean-up: one group at a time, with search, account filter and Show more",
+   "doc": "docs/features/cleanup.md",
    "layout": "bubble",
    "mode": "light"
   },
@@ -403,8 +410,15 @@
    "mode": "light"
   },
   {
+   "file": "settings-admin-features.png",
+   "title": "Admin, Features: one tab per area, each with how many switches are on",
+   "doc": "docs/settings/admin.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-admin.png",
-   "title": "Admin: features and system information",
+   "title": "Admin: the tabs Status, Features and Migrations, Status open",
    "doc": "docs/settings/admin.md",
    "layout": "bubble",
    "mode": "light"
