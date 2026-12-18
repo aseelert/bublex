@@ -53,7 +53,7 @@ describe('LinkedInGate', () => {
     page({ page: true });
     expect(await screen.findByTestId('linkedin-off')).toBeTruthy();
     expect(screen.getByText(/LinkedIn outreach is switched off/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Open Settings/ }).getAttribute('href')).toBe('/settings?section=admin');
+    expect(screen.getByRole('link', { name: /Open Settings/ }).getAttribute('href')).toBe('/settings?section=admin&anchor=features&feature=linkedin_outreach');
     expect(screen.getByTestId('topnav')).toBeTruthy();
     expect(screen.queryByText('the real page')).toBeNull();
   });

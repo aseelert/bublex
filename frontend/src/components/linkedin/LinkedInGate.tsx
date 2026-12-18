@@ -4,6 +4,7 @@ import { Linkedin } from 'lucide-react';
 import { getFeatureFlags } from '../../services/api/admin.api';
 import AiBubbles from '../common/AiBubbles';
 import TopNav from '../common/TopNav';
+import { featuresLink } from '../../utils/settings/featuresLink';
 
 export const LINKEDIN_FLAG = 'linkedin_outreach';
 
@@ -57,7 +58,7 @@ function Notice() {
       <p className="text-sm text-apple-gray-600 mb-4">
         Your contacts and messages are kept. Switch <b>LinkedIn outreach</b> on again in Settings → Admin → Features.
       </p>
-      <Link to="/settings?section=admin" className="inline-block px-3 py-1.5 rounded-lg bg-apple-blue-600 text-white text-sm">Open Settings</Link>
+      <Link to={featuresLink(LINKEDIN_FLAG)} className="inline-block px-3 py-1.5 rounded-lg bg-apple-blue-600 text-white text-sm">Open Settings</Link>
     </div>
   );
 }
