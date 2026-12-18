@@ -49,7 +49,9 @@ const areaOf = (key: string) => FEATURE_AREAS.find((a) => a.keys(key))?.area ?? 
 const mcpNum = (n: number) => n.toLocaleString('en-US');
 const formatWhen = (value?: string | null) => (value ? value.replace('T', ' ').slice(0, 19) + ' UTC' : '—');
 
-export function AdminSection() {
+export interface AdminFeaturesTarget { key: string; scroll: boolean; feature: string }
+
+export function AdminSection({ target = null }: { target?: AdminFeaturesTarget | null } = {}) {
   const [features, setFeatures] = useState<FeatureFlag[]>([]);
   const [status, setStatus] = useState<MigrationStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +78,15 @@ export function AdminSection() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // A link to the Features card (#117): fill the search and scroll once the card has its rows
+  useEffect(() => { if (target) setFeatureQuery(target.feature); }, [target]);
+  const featuresReady = features.length > 0 || error !== null;
+  useEffect(() => {
+    if (!target?.scroll || !featuresReady) return;
+    const t = window.setTimeout(() => document.getElementById('admin-features')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    return () => window.clearTimeout(t);
+  }, [target, featuresReady]);
   useEffect(() => { getMcpStatus().then(setMcp).catch(() => setMcp(null)); }, []);
 
   const toggle = async (feature: FeatureFlag) => {

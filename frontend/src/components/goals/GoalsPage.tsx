@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { featuresLink } from '../../utils/settings/featuresLink';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Archive, ArchiveRestore, ArrowDown, ArrowUp, Building2, Check, ChevronDown, ChevronRight, ClipboardCheck, Copy, Download, ExternalLink, FileText, ListChecks, RefreshCw, FolderPlus, Link2, Pencil, Plus, Sparkles, Trash2, Trophy, X,
@@ -274,7 +275,9 @@ export default function GoalsPage() {
       setScan(await startGoalScan(year));
     } catch (err) {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      showToast(detail || 'The check could not start.', 'error');
+      // "Goals from notes is switched off (Settings → Admin → Features)": offer the Features card (#117)
+      const off = err && (err as { response?: { status?: number } }).response?.status === 403;
+      showToast(detail || 'The check could not start.', 'error', off ? 10000 : 5000, off ? { label: 'Open Features', onClick: () => navigate(featuresLink('goal_matching')) } : undefined);
     }
   };
   useEffect(() => {
@@ -302,7 +305,7 @@ export default function GoalsPage() {
             <span className="gl-empty-ic"><Trophy /></span>
             <p className="gl-empty-h">Goals is switched off</p>
             <p>Your goals and achievements are kept. Switch <b>Goals</b> on again in Settings → Admin → Features.</p>
-            <button type="button" className="gl-tool gl-sm" onClick={() => navigate('/settings?section=admin')}>Open Settings</button>
+            <button type="button" className="gl-tool gl-sm" onClick={() => navigate(featuresLink('goals'))}>Open Settings</button>
           </div>
         </div>
       </div>

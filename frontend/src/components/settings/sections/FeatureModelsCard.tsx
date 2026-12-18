@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { featuresLink } from '../../../utils/settings/featuresLink';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { getFeatureModels, saveFeatureModels } from '../../../services/api/ai-settings.api';
@@ -72,7 +73,7 @@ export function FeatureModelsCard() {
       {!data.enabled && (
         <p className="bz-sub">
           Only the local model is used. Turn on External models for AI features in{' '}
-          <Link to="/settings?section=admin">Admin</Link>.
+          <Link to={featuresLink('ai_external_features')}>Admin</Link>.
         </p>
       )}
       {data.enabled && anyExternal && (
