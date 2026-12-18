@@ -252,7 +252,15 @@ await shot('activities-private', 'Activities with Include private: personal acco
   await box.scrollIntoViewIfNeeded();
   await settle(p, 300);
 });
-await shot('cleanup', 'Clean-up: overdue activities and links without a note, fixed in one click', 'docs/features/today-and-notifications.md', (p) => go(p, '/cleanup', 1800));
+await shot('cleanup', 'Clean-up: one group at a time, with search, account filter and Show more', 'docs/features/cleanup.md', (p) => go(p, '/cleanup?group=overdue_activities', 1800));
+await shot('cleanup-bulk', 'Clean-up: overdue activities grouped by account, three selected for a bulk change', 'docs/features/cleanup.md', async (p) => {
+  await go(p, '/cleanup?group=overdue_activities', 1500);
+  await p.click('[data-testid="cleanup-by-account"]');
+  await settle(p, 900);
+  const boxes = p.locator('.cu-row .cu-check');
+  for (const i of [0, 1, 2]) await boxes.nth(i).click();
+  await settle(p, 400);
+});
 await shot('notifications', 'Notifications: what needs attention, with snooze and dismiss', 'docs/features/today-and-notifications.md', async (p) => {
   await go(p, '/home', 1500);
   await p.getByRole('button', { name: /Notifications/ }).first().click();

@@ -74,9 +74,16 @@
    "mode": "light"
   },
   {
+   "file": "cleanup-bulk.png",
+   "title": "Clean-up: overdue activities grouped by account, three selected for a bulk change",
+   "doc": "docs/features/cleanup.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "cleanup.png",
-   "title": "Clean-up: overdue activities and links without a note, fixed in one click",
-   "doc": "docs/features/today-and-notifications.md",
+   "title": "Clean-up: one group at a time, with search, account filter and Show more",
+   "doc": "docs/features/cleanup.md",
    "layout": "bubble",
    "mode": "light"
   },
