@@ -96,6 +96,16 @@ def backup_database(source_path: str, backup_dir: str, base_filename: str, passp
         return None
 
 
+def vector_store_in_use() -> bool:
+    """Is search by meaning on (#114)? Unknown (the app's settings cannot be read): yes, back the file up."""
+    try:
+        from app.services import vector_store
+
+        return vector_store.enabled()
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def backup_vector_store(source_path: str, backup_dir: str, base_filename: str, passphrase: Optional[str] = None) -> Optional[str]:
     """
     Best-effort backup of the Milvus Lite file.
@@ -185,6 +195,7 @@ def run_backup(
     sqlite_path: str = None,
     milvus_path: str = None,
     encrypt: bool = False,
+    include_vectors: Optional[bool] = None,
 ):
     """
     Run the backup process for both SQLite and Milvus databases.
@@ -199,6 +210,8 @@ def run_backup(
         sqlite_path: SQLite file to back up (optional, derived from the configured DATABASE_URL)
         milvus_path: Milvus Lite file to back up (optional, derived from the configured MILVUS_DATA_PATH)
         encrypt: write encrypted ``*.db.enc`` files; fails (no plain fallback) when no passphrase is available
+        include_vectors: back up the vector store file; None (default) = only while search by meaning is on (#114).
+            While it is off the vector file is left out without a warning (there is none, or it is not in use).
 
     Returns:
         tuple: (sqlite_backup_path, milvus_backup_path); an entry is None if that backup failed
@@ -242,8 +255,14 @@ def run_backup(
     extra = (passphrase,) if passphrase else ()  # plain backups keep the original 3-argument call
     sqlite_backup = backup_database(sqlite_path, final_backup_dir, "notes", *extra)
 
-    # Backup Milvus (best effort)
-    milvus_backup = backup_vector_store(milvus_path, final_backup_dir, "milvus_lite", *extra)
+    # Backup Milvus (best effort); left out quietly while search by meaning is off (#114)
+    if include_vectors is None:
+        include_vectors = vector_store_in_use()
+    if include_vectors:
+        milvus_backup = backup_vector_store(milvus_path, final_backup_dir, "milvus_lite", *extra)
+    else:
+        milvus_backup = None
+        logger.info("Search by meaning is off: the vector store is not part of this backup")
 
     # Attachments kept in a folder are part of the backup (zip next to the database copy)
     if sqlite_backup:
@@ -259,7 +278,7 @@ def run_backup(
     if milvus_backup:
         cleanup_old_backups(final_backup_dir, retention_days, "milvus_lite")
 
-    if sqlite_backup and milvus_backup:
+    if sqlite_backup and (milvus_backup or not include_vectors):
         logger.info("Backup completed successfully")
     elif sqlite_backup:
         logger.warning("SQLite backup completed; the vector store backup was skipped (it can be rebuilt)")

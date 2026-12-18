@@ -853,10 +853,14 @@ def _reindex_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
     from app.api.index_health import reindex_notes
 
+    from app.services.vector_store import VectorStoreOffError
+
     try:
         result = reindex_notes(scope=args.get("scope") or "failed", db=db)
     except HTTPException as exc:
         raise ValueError(str(exc.detail)) from exc
+    except VectorStoreOffError as exc:  # search by meaning off (#114): nothing to index into
+        raise ValueError(f"{exc} ({exc.reason})") from exc
     return dict(result)
 
 
@@ -1817,7 +1821,7 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_get_index_health",
-        "description": "Read-only: search-index health. Counts of indexed, pending, failed and never-indexed notes, the configured vs stored embedding model (mismatch means a reindex is advised), which model makes the vectors (embedding_provider ollama or openai; embedding_outside true means note text goes to that server), the background worker state and the most recent indexing errors.",
+        "description": "Read-only: search-index health. Counts of indexed, pending, failed and never-indexed notes, the configured vs stored embedding model (mismatch means a reindex is advised), which model makes the vectors (embedding_provider ollama or openai; embedding_outside true means note text goes to that server), the background worker state and the most recent indexing errors. vector_store says whether search by meaning is on: {enabled, reason, message}; reason ai_off (AI switched off), vector_store_off (switched off in Settings, Admin, Features) or vector_store_unavailable (the vector store could not be opened at start, detail has the error). While it is off nothing is indexed, saved notes wait as pending and search finds words only.",
         "inputSchema": _schema({}),
     },
     {
@@ -1903,7 +1907,7 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_reindex_notes",
-        "description": "Queue notes for background re-indexing and return immediately. scope: failed (default), missing (pending + failed + never indexed) or all. Use bublex_get_index_health to follow progress.",
+        "description": "Queue notes for background re-indexing and return immediately. scope: failed (default), missing (pending + failed + never indexed) or all. Use bublex_get_index_health to follow progress. Not offered while AI or search by meaning is switched off; while the vector store could not be opened it answers with the reason vector_store_unavailable.",
         "inputSchema": _schema({"scope": {"type": "string", "enum": ["failed", "missing", "all"], "default": "failed"}}),
     },
     {

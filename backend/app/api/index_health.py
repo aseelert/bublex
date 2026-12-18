@@ -39,6 +39,12 @@ finishes; the UI shows a banner. ``vector_filters_ready`` is false when the vect
 the scalar filter fields (is_archived, is_personal) existed; ``POST /api/index/reindex?scope=all`` recreates the
 collection with them (all vectors are rebuilt in the background, search is keyword-only meanwhile).
 
+Search by meaning (#114): ``vector_store`` is ``{enabled, reason, message, detail}``. Off (reason ``ai_off``,
+``vector_store_off`` or ``vector_store_unavailable``) means the vector store is not opened, nothing is embedded and saved
+notes only wait as ``pending``; the counts stay as they are, the UI shows "off" instead of them, and
+``POST /api/index/reindex`` answers 409 with the reason. Switched on again, the waiting notes are queued; Reindex
+missing catches the rest.
+
 Model mismatch: ``embedding_models_stored`` lists the models recorded on indexed notes;
 ``embedding_model_mismatch`` is true when any differs from the configured model, i.e.
 search mixes vectors of different models until "reindex all" is run.
@@ -81,6 +87,17 @@ class WorkerState(BaseModel):
     active_note_id: Optional[int] = None
 
 
+class VectorStoreState(BaseModel):
+    """Search by meaning on or off (#114, services/vector_store.py)."""
+
+    enabled: bool = True
+    # why it is off: ai_off (AI switched off) | vector_store_off (switched off in Settings, Admin, Features)
+    # | vector_store_unavailable (Milvus Lite could not be opened at start; the error is in ``detail``)
+    reason: Optional[str] = None
+    message: Optional[str] = None
+    detail: Optional[str] = None
+
+
 class IndexHealth(BaseModel):
     total_notes: int
     indexed: int
@@ -98,6 +115,7 @@ class IndexHealth(BaseModel):
     embedding_dimensions: int = 1024
     worker: WorkerState
     recent_errors: List[IndexErrorEntry]
+    vector_store: VectorStoreState = VectorStoreState()
 
 
 class OllamaRequest(BaseModel):
@@ -206,7 +224,11 @@ def _provider_fields() -> dict:
 
 @router.get("/index/health", response_model=IndexHealth)
 def get_index_health(db: Session = Depends(get_db)):
-    """Counts of indexed/pending/failed/unindexed notes plus embedding-model drift."""
+    """Counts of indexed/pending/failed/unindexed notes plus embedding-model drift, and whether search by meaning is
+    on (``vector_store``; while it is off the store is not opened and nothing is indexed, #114)."""
+    from app.services import vector_store
+
+    store = vector_store.state()
     configured = configured_embedding_model()
     stored = [
         row[0]
@@ -239,11 +261,12 @@ def get_index_health(db: Session = Depends(get_db)):
         "embedding_models_stored": stored,
         "embedding_model_mismatch": stale > 0,
         "vector_search_paused": stale > 0,
-        "vector_filters_ready": _filters_ready(),
+        "vector_filters_ready": _filters_ready() if store["enabled"] else True,
         "stale_model_notes": stale,
         **_provider_fields(),
         "worker": embedding_queue.stats(),
         "recent_errors": [{"note_id": r[0], "title": r[1], "error": r[2]} for r in errors],
+        "vector_store": store,
     }
 
 
@@ -298,7 +321,11 @@ def reindex_notes(
     scope: str = Query(default="failed", description="all | failed | missing (pending + failed + never indexed)"),
     db: Session = Depends(get_db),
 ):
-    """Queue notes for background re-indexing; returns immediately."""
+    """Queue notes for background re-indexing; returns immediately. 409 ``vector_store_off`` /
+    ``vector_store_unavailable`` while search by meaning is off (#114): switch it on first."""
+    from app.services import vector_store
+
+    vector_store.require()
     if scope == "all":
         query = db.query(NoteModel.id)
     elif scope == "failed":

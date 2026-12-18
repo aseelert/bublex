@@ -66,6 +66,8 @@ def _build() -> Dict[str, Tuple[str, ...]]:
     # touch the AI (search, promises, week review) keep working without it and leave the model part out.
     for name in AI_ONLY_TOOLS:
         out[name] = ("ai",) + tuple(f for f in out.get(name, ()) if f != "ai")
+    # Search by meaning (#114): re-indexing needs the vector store as well
+    out["bublex_reindex_notes"] = out["bublex_reindex_notes"] + ("vector_store",)
     return out
 
 

@@ -47,7 +47,9 @@ Similarity Thresholds:
       configured embedding model from SEARCH_SCORES_BY_MODEL (config.score_thresholds)
     - Team/person queries: SEARCH_MIN_SCORE_TEAM (more lenient)
     While the embedding model has changed and the index is not rebuilt, content questions use
-    the keyword index only (vector_state.vector_search_paused).
+    the keyword index only (vector_state.vector_search_paused). The same while search by meaning is off (#114,
+    services/vector_store.py): then Milvus is not asked at all; an account's notes and selected notes come from the
+    database.
     When even the best result scores below the threshold, no results are returned
 """
 import json
@@ -66,6 +68,7 @@ from app.config import score_thresholds
 from app.services.milvus_service import MilvusService
 from app.services.embedding_service import EmbeddingService
 from app.services.embedding_queue import configured_embedding_model
+from app.services import vector_store
 from app.services.vector_state import vector_search_paused
 
 logger = logging.getLogger(__name__)
@@ -385,6 +388,14 @@ class QueryService:
             # top 10 and above the score threshold ("Summarize" matched none of them).
             search_results = self._chunks_for_selected_notes(selected_note_ids)
             searched_tag = None
+        elif account_id is not None and (self._is_generic_everything_query(query) or is_tag_search) and not vector_store.enabled():
+            # Search by meaning off (#114): every note of the account from the database, in the same shape
+            search_results = self._note_chunks(
+                self.db.query(NoteModel).filter(NoteModel.account_id == account_id).order_by(NoteModel.created_at.desc()).limit(self.KEYWORD_LIMIT * 5).all()
+            )
+            if searched_tag:
+                wanted = searched_tag.lower()
+                search_results = [r for r in search_results if wanted in (r.get("tags") or "").lower()]
         elif account_id is not None and (self._is_generic_everything_query(query) or is_tag_search):
             # Get all notes for this account
             search_results = self.milvus_service.get_all_notes_for_account(
@@ -607,11 +618,13 @@ class QueryService:
                 return []
             cond = or_(*[or_(NoteModel.title.ilike(f"%{w}%"), NoteModel.content.ilike(f"%{w}%")) for w in words])
             ranked = [(r[0], 0.0) for r in self.db.query(NoteModel.id).filter(NoteModel.id.in_(ids), cond).limit(self.KEYWORD_LIMIT).all()]
+        notes = [self.db.query(NoteModel).filter(NoteModel.id == note_id).first() for note_id, _rank in ranked]
+        return self._note_chunks([n for n in notes if n is not None])
+
+    def _note_chunks(self, notes: List[NoteModel]) -> List[Dict]:
+        """One chunk-shaped row per note, from the database (the keyword fallback and search by meaning off, #114)."""
         out: List[Dict] = []
-        for note_id, _rank in ranked:
-            note = self.db.query(NoteModel).filter(NoteModel.id == note_id).first()
-            if not note:
-                continue
+        for note in notes:
             account = self.db.query(AccountModel).filter(AccountModel.id == note.account_id).first()
             text = re.sub(r"data:image/[^;]+;base64,[A-Za-z0-9+/=]{100,}", "[image]", note.content or "")
             out.append({
@@ -704,7 +717,11 @@ class QueryService:
         ]
         out: List[Dict] = []
         missing: List[int] = []
+        use_index = vector_store.enabled()  # off (#114): every selected note comes from the database
         for note_id in list(dict.fromkeys(selected_note_ids))[: self.SELECTED_NOTES_LIMIT]:
+            if not use_index:
+                missing.append(int(note_id))
+                continue
             try:
                 chunks = self.milvus_service.get_chunks_for_note(int(note_id), output_fields=fields)
             except Exception as e:  # index unavailable: fall back to the database

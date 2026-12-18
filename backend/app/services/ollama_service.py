@@ -442,7 +442,12 @@ class OllamaService:
         """
         import logging
         logger = logging.getLogger(__name__)
-        
+        from app.services import vector_store
+        from app.services.ai_switch import require_ai
+
+        require_ai()  # AI off (#94): the AI error first
+        vector_store.require()  # search by meaning off (#114): no embedding request
+
         # Validate text length - mxbai-embed-large has a token limit
         # The model has a context window, and token count matters more than character count
         # Conservative limit: 1500 characters to ensure we stay well within token limits

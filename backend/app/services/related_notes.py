@@ -7,6 +7,11 @@ archived notes, sensitive notes, notes of personal accounts (unless it is the sa
 A sensitive open note gets no suggestions at all (its text is never used as a query).
 Returns titles and metadata only, never note content.
 
+Search by meaning off (#114: AI off, the ``vector_store`` flag off, or Milvus Lite could not be opened at start): the
+vector store is not asked. The suggestions then come from words instead (``mode: "words"``): notes sharing tags with
+the open note, notes containing the words of its title and tags (the keyword index), and the same account as a small
+boost. An empty list then names the reason (``ai_off``, ``vector_store_off`` or ``vector_store_unavailable``).
+
 Each suggestion also says what it shares with the open note (``shared``): product names from
 Settings → Products that both notes mention, people assigned to both, and common tags. These are
 names, never text from the notes; sensitive notes are never suggested, so nothing of theirs is used.
@@ -70,15 +75,65 @@ def _shared_facts(db: Session, note: Note, others: List[Note]) -> Dict[int, List
     return out
 
 
-def _empty(note_id: int, reason: Optional[str]) -> Dict[str, Any]:
-    return {"note_id": note_id, "suggestions": [], "reason": reason}
+def _empty(note_id: int, reason: Optional[str], mode: str = "meaning") -> Dict[str, Any]:
+    return {"note_id": note_id, "suggestions": [], "reason": reason, "mode": mode}
+
+
+WORD_TAG_WEIGHT = 0.25  # per shared tag, at most two count
+WORD_TEXT_WEIGHT = 0.35  # the best keyword hit; less further down the ranking
+WORD_ACCOUNT_WEIGHT = 0.15  # the same account (only together with a shared tag or word)
+WORD_CANDIDATES = 40
+
+
+def _word_scores(db: Session, note: Note, same_account_only: bool) -> Dict[int, float]:
+    """Related by words while search by meaning is off: shared tags, the words of the title and tags (keyword index,
+    LIKE when it cannot answer) and the same account. Scores 0..1; a note needs a shared tag or word."""
+    from sqlalchemy import func
+
+    from app.services.fts_service import fts_search
+
+    scores: Dict[int, float] = {}
+    tags = sorted({t.tag_name.strip().lower() for t in note.tags if (t.tag_name or "").strip()})
+    if tags:
+        rows = (
+            db.query(NoteTag.note_id, func.count(NoteTag.tag_name))
+            .filter(func.lower(NoteTag.tag_name).in_(tags), NoteTag.note_id != note.id)
+            .group_by(NoteTag.note_id)
+            .all()
+        )
+        for nid, count in rows:
+            scores[nid] = scores.get(nid, 0.0) + WORD_TAG_WEIGHT * min(int(count), 2)
+    query = " ".join([note.title or ""] + tags).strip()
+    candidates = None
+    if same_account_only:
+        candidates = [row[0] for row in db.query(Note.id).filter(Note.account_id == note.account_id, Note.id != note.id)]
+    hits = fts_search(db, query, note_ids=candidates, limit=WORD_CANDIDATES) if query else []
+    if hits is None:  # no keyword index: the title words in title or content
+        words = [w for w in query.lower().split() if len(w) >= 4][:8]
+        hits = []
+        if words:
+            q = db.query(Note.id).filter(Note.id != note.id)
+            if same_account_only:
+                q = q.filter(Note.account_id == note.account_id)
+            q = q.filter(or_(*[Note.title.ilike(f"%{w}%") | Note.content.ilike(f"%{w}%") for w in words]))
+            hits = [(row[0], 0.0) for row in q.order_by(Note.updated_at.desc()).limit(WORD_CANDIDATES)]
+    ranked = [nid for nid, _ in hits if nid != note.id]
+    for position, nid in enumerate(ranked):
+        scores[nid] = scores.get(nid, 0.0) + WORD_TEXT_WEIGHT * (1.0 - position / max(len(ranked), 1))
+    if scores:
+        same = {row[0] for row in db.query(Note.id).filter(Note.id.in_(list(scores)), Note.account_id == note.account_id)}
+        for nid in same:
+            scores[nid] += WORD_ACCOUNT_WEIGHT
+    return {nid: min(round(score, 4), 0.99) for nid, score in scores.items() if score > 0}
 
 
 def find_related_notes(db: Session, note_id: int, limit: int = DEFAULT_LIMIT, same_account_only: bool = False) -> Dict[str, Any]:
     """Suggestions for ``note_id``: {note_id, suggestions: [{note_id, title, account_id, account_name, meeting_type, score, created_at}], reason}.
 
     ``reason`` explains an empty list: ``sensitive_note``, ``index_unavailable`` (embeddings not
-    ready), ``ai_off`` (AI is switched off), ``not_indexed`` (this note has no vectors yet) or ``None``. Raises LookupError for an unknown note.
+    ready), ``ai_off`` / ``vector_store_off`` / ``vector_store_unavailable`` (search by meaning is off and no note shares
+    tags or words), ``not_indexed`` (this note has no vectors yet) or ``None``. ``mode`` is ``meaning`` or ``words``
+    (search by meaning off, #114). Raises LookupError for an unknown note.
     """
     limit = max(1, min(int(limit), MAX_LIMIT))
     note = db.query(Note).filter(Note.id == note_id).first()
@@ -86,12 +141,17 @@ def find_related_notes(db: Session, note_id: int, limit: int = DEFAULT_LIMIT, sa
         raise LookupError(note_id)
     if note.is_sensitive:
         return _empty(note_id, "sensitive_note")
+    from app.services import vector_store
+
+    store_state = vector_store.state()
+    if not store_state["enabled"]:  # AI or search by meaning off (#94, #114): related by tags, account and words
+        best = _word_scores(db, note, same_account_only)
+        best.pop(note_id, None)
+        if not best:
+            return _empty(note_id, store_state["reason"], "words")
+        return _suggestions(db, note, best, limit, same_account_only, "words")
     if vector_search_paused(db):
         return _empty(note_id, "index_unavailable")
-    from app.services.ai_switch import ai_enabled
-
-    if not ai_enabled():  # AI switched off (#94): the index is paused, nothing is compared
-        return _empty(note_id, "ai_off")
 
     try:
         store = MilvusService()
@@ -120,7 +180,14 @@ def find_related_notes(db: Session, note_id: int, limit: int = DEFAULT_LIMIT, sa
     best = {nid: s for nid, s in best.items() if s >= thresholds["min"]}
     if not best:
         return _empty(note_id, None)
+    return _suggestions(db, note, best, limit, same_account_only, "meaning")
 
+
+def _suggestions(db: Session, note: Note, best: Dict[int, float], limit: int, same_account_only: bool,
+                 mode: str) -> Dict[str, Any]:
+    """The candidates in ``best`` (note id -> score) without linked, archived, sensitive and other customers' private
+    notes, best first, each with what it shares with the open note."""
+    note_id = note.id
     linked = {
         nid
         for row in db.query(NoteLink.source_note_id, NoteLink.target_note_id)
@@ -159,4 +226,8 @@ def find_related_notes(db: Session, note_id: int, limit: int = DEFAULT_LIMIT, sa
     shared = _shared_facts(db, note, [by_id[s["note_id"]] for s in suggestions])
     for s in suggestions:
         s["shared"] = shared.get(s["note_id"], [])
-    return {"note_id": note_id, "suggestions": suggestions, "reason": None}
+    if not suggestions and mode == "words":
+        from app.services import vector_store
+
+        return _empty(note_id, vector_store.reason(), mode)
+    return {"note_id": note_id, "suggestions": suggestions, "reason": None, "mode": mode}

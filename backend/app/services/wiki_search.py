@@ -8,7 +8,8 @@ Finds wiki pages for the Search page, My AI Bubbler and MCP. Two sides, like the
   "replic" finds "replication"). Every word when a page has them all, else at least half of them. A hit in the
   title comes first; index, log and home pages come after the pages they list.
 * **meaning**: the passages closest to the query in the vector store (built by a sync, see
-  ``document_vectors``). Used when the store and Ollama are available; without them the search is words only.
+  ``document_vectors``). Used when the store and Ollama are available; without them (or while search by meaning is
+  off, #114) the search is words only.
   Index pages are left out here, and a page found by meaning ranks before one that has only some of the words.
 
 Who may see a page:
@@ -219,8 +220,13 @@ def search(db: Session, cfg: Dict[str, Any], wiki: Wiki, query: str = "", *, acc
 
 
 def _passages(cfg: Dict[str, Any], wiki: Wiki, query: str, ctx: Any, limit: int) -> Optional[List[Dict[str, Any]]]:
-    """Passages by meaning as [{slug, score, text}], best first; None when there is no vector store to ask."""
+    """Passages by meaning as [{slug, score, text}], best first; None when there is no vector store to ask (also while
+    search by meaning is off, #114: then the wiki is searched by words only)."""
+    from app.services import vector_store
     from app.services.document_vectors import DocumentVectors, doc_key
+
+    if cfg.get("_document_vectors") is None and not vector_store.enabled():
+        return None
 
     by_key = {doc_key(str(wiki.page(s))): s for s in wiki.slugs("")}
     if ctx is not None:

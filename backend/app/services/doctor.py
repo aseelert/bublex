@@ -7,7 +7,8 @@
     disk       free space in the data folder
     database   ``PRAGMA integrity_check`` on the live file (read-only connection)
     migrations state of the migration history and the backup taken before the last migration run
-    index      notes by embedding status, and whether the vector index agrees with the database
+    index      notes by embedding status, and whether the vector index agrees with the database ("off", not an
+               error, while search by meaning is off, #114)
     backups    age of the newest backup and where the folder is
 
 ``verify_consistency(db)`` is the check after a restore: integrity_check plus a comparison of the notes in the
@@ -86,11 +87,15 @@ def _versions_checks() -> List[Dict[str, Any]]:
         checks.append(_check("ollama", "Ollama", "error", f"not reachable ({exc.__class__.__name__}): start Ollama or fix the URL in Settings, AI / Ollama"))
         return checks
     checks.append(_check("ollama", "Ollama", "ok", f"reachable at {ollama.base_url}, {len(models)} model(s)"))
-    missing = [name for name in {ollama.model, ollama.embedding_model} if name and ollama.resolve_model_name(name, models) is None]
+    from app.services import vector_store
+
+    needed = {ollama.model, ollama.embedding_model} if vector_store.enabled() else {ollama.model}  # no vectors (#114)
+    missing = [name for name in needed if name and ollama.resolve_model_name(name, models) is None]
     if missing:
         checks.append(_check("ollama_models", "Ollama models", "error", "missing: " + ", ".join(sorted(missing)) + " (ollama pull <name>)"))
     else:
-        checks.append(_check("ollama_models", "Ollama models", "ok", f"chat {ollama.model}, embeddings {ollama.embedding_model}: present"))
+        embeddings = f"embeddings {ollama.embedding_model}" if vector_store.enabled() else "embeddings not needed (search by meaning is off)"
+        checks.append(_check("ollama_models", "Ollama models", "ok", f"chat {ollama.model}, {embeddings}: present"))
     return checks
 
 
@@ -165,6 +170,22 @@ def verify_consistency(db: Session) -> Dict[str, Any]:
         "unindexed": count(Note.embedding_status.is_(None)),
     }
     index: Dict[str, Any] = {"readable": False, "notes_in_index": None, "missing_in_index": None, "orphans_in_index": None}
+    from app.services import vector_store
+
+    store = vector_store.state()
+    if not store["enabled"]:
+        # Search by meaning is off (#114): no search index is kept, so there is nothing to compare and nothing is wrong.
+        index.update(off=store["reason"], off_message=store["message"])
+        if store.get("detail"):
+            index["error"] = store["detail"]
+        # switched off on purpose: ok; could not be opened: a warning (says why), never an error
+        status = "error" if not integrity["ok"] else ("warning" if store["reason"] == vector_store.UNAVAILABLE else "ok")
+        summary = (f"Search by meaning is off ({store['reason']}): no search index is kept; {notes['total']} notes in the "
+                   "database, found by words")
+        if store["reason"] == vector_store.UNAVAILABLE:
+            summary += f". The vector store could not be opened at start: {store.get('detail') or 'unknown error'}"
+        return {"status": status, "summary": summary, "integrity": integrity, "notes": notes, "index": index,
+                "problems": problems, "vector_store": store, "checked_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S")}
     try:
         from app.services.milvus_service import MilvusService
 

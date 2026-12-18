@@ -389,9 +389,12 @@ def _documents(sync: Sync) -> None:
         return
     vectors = sync.config.get("_document_vectors")
     if vectors is None and not sync.dry_run:
-        from app.services.document_vectors import DocumentVectors
+        from app.services import vector_store
 
-        vectors = DocumentVectors()
+        if vector_store.enabled():  # off (#114): the files are read for word search, nothing is embedded
+            from app.services.document_vectors import DocumentVectors
+
+            vectors = DocumentVectors()
     rep = update_index(folders, lambda name: sync.account_for(name, name), DocumentIndex(Path(index_file)),
                        dry_run=sync.dry_run, vectors=vectors)
     sync.report["documents"] = rep
@@ -420,6 +423,12 @@ def _wiki_index(sync: Sync) -> None:
         return
     vectors = sync.config.get("_document_vectors")
     if vectors is None:
+        from app.services import vector_store
+
+        if not vector_store.enabled():  # off (#114): the wiki is searched by words; nothing is embedded or removed
+            rep["pages"] = len(wiki.slugs(""))
+            rep["off"] = vector_store.reason()
+            return
         from app.services.document_vectors import DocumentVectors
 
         vectors = DocumentVectors()

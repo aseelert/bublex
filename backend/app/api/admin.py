@@ -206,9 +206,13 @@ def rebuild_search_vectors(
     a background job (HTTP 202; poll ``GET /api/admin/search/rebuild-vectors/status``), first deleting the
     chunks of notes that no longer exist, and answers 409 while another job is running.
     """
-    from app.services import reindex_job
+    from app.services import reindex_job, vector_store
     from app.services.milvus_service import MilvusService
+    from app.services.ai_switch import require_ai
 
+    if mode == "reembed":
+        require_ai()  # AI off: 503 ai_off, as before
+    vector_store.require()  # search by meaning off (#114): 409 vector_store_off / vector_store_unavailable
     if mode == "copy":
         milvus = MilvusService()
         try:

@@ -275,7 +275,9 @@ def run_backup_now(db: Session = Depends(get_db)):
         db.commit()
 
         message = "Backup completed successfully"
-        if not milvus_backup:
+        from app.services import vector_store
+
+        if not milvus_backup and vector_store.enabled():  # off (#114): the vector file is left out on purpose, no note
             message += " (the vector store backup was skipped; it can be rebuilt from SQLite)"
         return BackupRunResponse(
             success=True,

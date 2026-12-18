@@ -75,6 +75,8 @@ Chunking:
     Each chunk gets its own embedding and is stored as a separate row.
     The primary key is note_id * 10000 + chunk_index to ensure uniqueness.
 """
+from __future__ import annotations
+
 from typing import Dict, Iterable, List, Optional, Set
 import logging
 import math
@@ -82,7 +84,12 @@ import os
 import threading
 import time
 
-from pymilvus import DataType, MilvusClient
+try:  # a host without pymilvus / milvus-lite still starts: search by meaning is then off (#114)
+    from pymilvus import DataType, MilvusClient
+    PYMILVUS_ERROR: Optional[str] = None
+except Exception as _exc:  # noqa: BLE001 - ImportError, or a broken native build of milvus-lite
+    DataType = MilvusClient = None  # type: ignore[assignment,misc]
+    PYMILVUS_ERROR = f"{type(_exc).__name__}: {_exc}"
 
 from app.config import (
     MILVUS_DATA_PATH,
@@ -118,11 +125,19 @@ def lite_uri() -> str:
 
 def get_client(uri: Optional[str] = None) -> MilvusClient:
     """The shared MilvusClient for a Milvus Lite file (default: the notes store). Starts the local
-    Milvus Lite server for that file on first use; the folder is created when missing."""
+    Milvus Lite server for that file on first use; the folder is created when missing.
+
+    The only place a MilvusClient is made. Raises ``vector_store.VectorStoreOffError`` while search by meaning is off
+    (#114), so nothing opens the store (and no ``milvus_lite.db`` is created) then."""
+    from app.services import vector_store
+
+    vector_store.require()
     uri = uri or lite_uri()
     with _CLIENTS_LOCK:
         client = _CLIENTS.get(uri)
         if client is None:
+            if MilvusClient is None:
+                raise RuntimeError(f"pymilvus is not installed or cannot be loaded ({PYMILVUS_ERROR})")
             os.makedirs(os.path.dirname(uri) or ".", exist_ok=True)
             client = MilvusClient(uri=uri)
             _CLIENTS[uri] = client
@@ -623,8 +638,12 @@ class MilvusService:
 
     # ── reading ──────────────────────────────────────────────────────────────
     def has_embeddings(self, note_ids: List[int]) -> set:
-        """Check which note IDs have embeddings stored."""
+        """Check which note IDs have embeddings stored (none while search by meaning is off, #114)."""
         if not note_ids:
+            return set()
+        from app.services import vector_store
+
+        if not vector_store.enabled():
             return set()
         try:
             expr = f"note_id in [{','.join(str(note_id) for note_id in note_ids)}]"
@@ -950,6 +969,13 @@ class MilvusService:
             "legacy_exists": False,
             "legacy_chunks": 0,
         }
+        from app.services import vector_store
+
+        current = vector_store.state()
+        if not current["enabled"]:  # off (#114): the store is not opened; say so instead of an error
+            status.update(enabled=False, off_reason=current["reason"], off_message=current["message"])
+            return status
+        status["enabled"] = True
         try:
             client = self._connect_lite()
             if client.has_collection(self.collection_name):

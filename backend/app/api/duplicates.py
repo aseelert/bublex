@@ -16,7 +16,9 @@ Endpoint:
 
 Response: ``{kind, enabled, matches[], semantic}``. ``enabled`` is false (and ``matches`` empty)
 when the ``duplicate_check`` feature flag is off. ``semantic`` is only set for notes: false means
-the embedding model was unreachable and only exact matches were checked. Note matches carry the
+the embedding model was unreachable and only exact matches were checked; ``semantic_off`` names the reason when
+search by meaning is off (``ai_off``, ``vector_store_off``, ``vector_store_unavailable``, #114): then title and text
+are compared and nothing is embedded. Note matches carry the
 title only, never the text, so sensitive notes do not leak.
 
 Related files:
@@ -52,6 +54,8 @@ class DuplicateCheckResponse(BaseModel):
     enabled: bool
     matches: List[Dict[str, Any]] = Field(default_factory=list)
     semantic: Optional[bool] = None
+    # notes only: why nothing was compared by meaning (ai_off | vector_store_off | vector_store_unavailable, #114)
+    semantic_off: Optional[str] = None
 
 
 @router.post("/duplicates/check", response_model=DuplicateCheckResponse)

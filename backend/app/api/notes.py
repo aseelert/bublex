@@ -1090,7 +1090,11 @@ def regenerate_note_embedding(note_id: int, db: Session = Depends(get_db)):
     
     This ALWAYS regenerates embeddings, even if embedding_ready=True.
     It will delete old embeddings and create new ones with the latest note data.
+    409 ``vector_store_off`` / ``vector_store_unavailable`` while search by meaning is off (#114).
     """
+    from app.services import vector_store
+
+    vector_store.require()
     note = (
         db.query(NoteModel)
         .options(
@@ -1466,6 +1470,9 @@ def get_milvus_chunks(
     - limit: Maximum number of chunks to return (default: 100)
     - show_embedding: If true, include full embedding vector (default: false)
     """
+    from app.services import vector_store
+
+    vector_store.require()  # search by meaning off (#114): 409, the store is not opened
     milvus_service = MilvusService()
     
     # Always include embedding in query to get dimension, but only return full vector if show_embedding=true
@@ -1543,6 +1550,9 @@ def get_milvus_stats(account_id: Optional[int] = None, db: Session = Depends(get
         - unique_notes: Number of unique notes with embeddings
         - unique_accounts: Number of unique accounts with embeddings
     """
+    from app.services import vector_store
+
+    vector_store.require()  # search by meaning off (#114): 409, the store is not opened
     milvus_service = MilvusService()
     
     total_chunks = milvus_service.count_chunks(account_id=account_id)
@@ -1577,6 +1587,9 @@ def delete_all_milvus_chunks(db: Session = Depends(get_db)):
     WARNING: This will delete all embeddings. Use with caution.
     Original data in SQLite is not affected.
     """
+    from app.services import vector_store
+
+    vector_store.require()  # search by meaning off (#114): 409, the store is not opened
     milvus_service = MilvusService()
     milvus_service.delete_all_chunks()
     return None

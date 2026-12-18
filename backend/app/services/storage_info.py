@@ -5,7 +5,8 @@ One read-only overview for the "which database am I on?" question before a migra
 - ``data_folder``  the folder that holds the data, and where that choice came from
   (``BUBLEX_DATA_DIR``, set by ``scripts/bublex.sh`` from ``database/data-location``, or the default ``<project>/database``)
 - ``database``     the live SQLite file: path, size, last change, readable/writable, migration state, note and account counts
-- ``search_index`` the Milvus Lite file (``<MILVUS_DATA_PATH>/milvus_lite.db``) and how many notes are indexed
+- ``search_index`` the Milvus Lite file (``<MILVUS_DATA_PATH>/milvus_lite.db``) and how many notes are indexed;
+  ``enabled`` / ``off_reason`` say whether search by meaning is on (#114; while off a notice says so)
 - ``backups``      the backup folder from Settings, Backup: readable/writable, last backup
 - ``code_folder``  the folder the backend runs from, version and commit
 
@@ -154,6 +155,13 @@ def storage_info(db: Session) -> Dict[str, Any]:
     search_index["folder"] = str(Path(where["search_index"]).parent)
     search_index["indexed_notes"] = _count(db, "SELECT count(*) FROM notes WHERE embedding_status = 'indexed'")
     search_index["not_indexed_notes"] = _count(db, "SELECT count(*) FROM notes WHERE embedding_status IS NULL OR embedding_status IN ('pending', 'failed')")
+    from app.services import vector_store
+
+    store = vector_store.state()  # search by meaning off (#114): no index is kept, nothing "waits" or "failed"
+    search_index["enabled"] = store["enabled"]
+    search_index["off_reason"] = store["reason"]
+    if not store["enabled"]:
+        search_index["not_indexed_notes"] = None
 
     backups = _probe(where["backups"], True)
     row = db.query(BackupSettings).filter(BackupSettings.id == 1).first()
@@ -173,7 +181,7 @@ def storage_info(db: Session) -> Dict[str, Any]:
     problems = []
     if database["status"] != "ok":
         problems.append(f"Database: {database['status'].replace('_', ' ')}")
-    if search_index["status"] not in ("ok", "missing"):
+    if search_index["status"] not in ("ok", "missing") and search_index["enabled"]:
         problems.append(f"Search index: {search_index['status'].replace('_', ' ')}")
     if backups["status"] != "ok" and backups["status"] != "missing":
         problems.append(f"Backups: {backups['status'].replace('_', ' ')}")
@@ -182,6 +190,8 @@ def storage_info(db: Session) -> Dict[str, Any]:
     notices = []  # worth knowing, not a fault
     if not database["in_data_folder"]:
         notices.append("The database is outside the data folder (DATABASE_URL points elsewhere)")
+    if not store["enabled"]:
+        notices.append(store["message"])
     overall = "ok" if not problems else ("error" if database["status"] in ("blocked", "missing") else "warning")
     return {
         "overall": overall,

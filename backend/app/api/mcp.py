@@ -171,7 +171,9 @@ TOOLS: List[Dict[str, Any]] = [
             "both), the similarity score, the matched words and a snippet around the hit; sensitive notes match "
             "but never show content. When no note contains the words and nothing is clearly similar by meaning, the result "
             "is empty with closest_available: true; repeat with relaxed: true to list the closest notes anyway. "
-            "While AI is switched off in Bublex the search finds words only and the result has words_only: 'ai_off'. "
+            "While search by meaning is off the search finds words only and the result says why in words_only: 'ai_off' "
+            "(AI is switched off), 'vector_store_off' (search by meaning switched off) or 'vector_store_unavailable' "
+            "(the vector store could not be opened at start). "
             "Filters: account, tags (all must match), note types, recently updated."
         ),
         "inputSchema": _schema(
@@ -881,9 +883,13 @@ def _search_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
            "relaxed": meta["relaxed"], "closest_available": meta["closest_available"]}
     if meta["closest_available"]:
         out["hint"] = "No note contains these words and nothing is clearly similar. Repeat with relaxed: true to list the closest notes by meaning."
-    if meta.get("words_only"):  # AI switched off (#94): words only, and the answer says so
+    if meta.get("words_only"):  # AI or search by meaning off (#94, #114): words only, and the answer says so
+        from app.services import vector_store
+
         out["words_only"] = meta["words_only"]
-        out["hint"] = "AI is switched off in Bublex: the search found words only, nothing by meaning."
+        out["hint"] = ("AI is switched off in Bublex: the search found words only, nothing by meaning."
+                       if meta["words_only"] == vector_store.AI_OFF else
+                       vector_store.MESSAGES.get(meta["words_only"], vector_store.MESSAGES[vector_store.SWITCHED_OFF]))
     return out
 
 
