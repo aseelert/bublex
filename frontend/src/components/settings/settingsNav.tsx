@@ -52,6 +52,7 @@ import {
 } from '../../services/api';
 import { getFeatureFlags } from '../../services/api/admin.api';
 import type { BackupSettings } from '../../types';
+import { countOpenOpportunities } from './openOpportunities';
 import { SectionHeader } from './sections/SectionHeader';
 import { SLOGAN } from '../common/CreditMarker';
 
@@ -125,7 +126,8 @@ export function useSettingsOverview(): OverviewData {
         if (n !== undefined) counts[id] = n;
       };
       put('accounts', acc); put('clusters', clu); put('persons', per); put('roles', rol);
-      put('customers', cus); put('product-highlights', hig); put('opportunities', opp);
+      put('customers', cus); put('product-highlights', hig);
+      if (opp.status === 'fulfilled') counts.opportunities = countOpenOpportunities(opp.value);
       setData({
         counts,
         backup: bak.status === 'fulfilled' ? bak.value : null,
@@ -333,10 +335,12 @@ interface OverviewProps {
   linkedInEnabled: boolean;
   status: Partial<Record<SettingsSection, SectionStatus>>;
   data: OverviewData;
+  /** The "N features off" chip opens the Features card, not the top of Admin. */
+  onOpenFeatures?: () => void;
 }
 
 /** Landing page of Settings: a card per group, each row shows the section's key number or status. */
-export function SettingsOverview({ onSelect, linkedInEnabled, status, data }: OverviewProps) {
+export function SettingsOverview({ onSelect, linkedInEnabled, status, data, onOpenFeatures }: OverviewProps) {
   const chips = (['ai', 'backup', 'admin'] as SettingsSection[]).filter((id) => status[id]);
   return (
     <div className="bx-so">
@@ -345,7 +349,7 @@ export function SettingsOverview({ onSelect, linkedInEnabled, status, data }: Ov
       {chips.length > 0 && (
         <div className="bx-so-chips" aria-label="Status">
           {chips.map((id) => (
-            <button key={id} type="button" className={`bx-so-chip tone-${status[id]!.tone}`} onClick={() => onSelect(id)}>
+            <button key={id} type="button" className={`bx-so-chip tone-${status[id]!.tone}`} onClick={() => (id === 'admin' && onOpenFeatures ? onOpenFeatures() : onSelect(id))}>
               <span className="bx-sn-dot" />
               {status[id]!.text}
             </button>
