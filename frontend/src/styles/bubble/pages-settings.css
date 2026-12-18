@@ -303,6 +303,8 @@ html[data-layout="bubble"] .bx-sn-card .bx-sn-lab{white-space:normal;line-height
 html[data-layout="bubble"] .bx-sn-crumb{color:var(--bx-mute);font-weight:500}
 @keyframes bx-card-flash{0%,60%{box-shadow:0 0 0 3px var(--bx-acc, #7c9cff)}100%{box-shadow:0 0 0 0 transparent}}
 .bx-card-flash{animation:bx-card-flash 2.2s ease-out}
+/* a card a link scrolls to (Find a setting, "AI on or off") keeps a little room above it */
+.bx-set-main :is(.bz-card, .rounded-xl){scroll-margin-top:16px}
 @media (prefers-reduced-motion:reduce){.bx-card-flash{animation:none;box-shadow:0 0 0 3px var(--bx-acc, #7c9cff)}}
 html[data-layout="bubble"] .bx-sn-row.is-enter{box-shadow:inset 0 0 0 1.5px var(--bx-acc, #7c9cff)}
 html[data-layout="bubble"] .bx-sn-row.is-enter::after{content:"\21B5";margin-left:auto;font-size:12px;color:var(--bx-mute)}

@@ -13,7 +13,9 @@ nothing leaves this computer). The user can add more, each with a URL, an API ke
 The local Ollama is built in (id ``local-ollama``) and is not a stored provider.
 
 Storage: a JSON file outside the database (``~/.bublex/agent_providers.json``, mode 600, override with
-``BUBLEX_AGENT_CONFIG``), so there is no schema change and a database backup never contains API keys.
+``BUBLEX_AGENT_CONFIG``), so there is no schema change. API keys are not in that file: they are in the secret store
+(``secret_store``: macOS Keychain or the system store, a private file where there is none), under the name
+``agent_provider_<id>``. ``migrate_keys`` moves keys of an older file once, at start (#144).
 API keys are never returned by the API: the UI only sees ``has_key``.
 
 An external provider receives the question and the tool results (note text the agent read). Sensitive notes
@@ -25,10 +27,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import logging
 import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from app import branding
+
+logger = logging.getLogger(__name__)
 
 LOCAL_ID = "local-ollama"
 BOB_ID = "bob"
@@ -90,11 +95,62 @@ def _slug(name: str) -> str:
     return slug or "provider"
 
 
-def list_providers() -> List[Dict[str, Any]]:
-    """Stored (external) providers with their keys. Internal use only; use ``public`` for the API."""
+def _secret_name(provider_id: str) -> str:
+    return f"agent_provider_{provider_id}"
+
+
+def _stored_key(provider_id: str) -> Optional[str]:
+    from app.services import secret_store
+
+    return secret_store.get_secret(config_path().parent, _secret_name(provider_id))
+
+
+def _raw_providers() -> List[Dict[str, Any]]:
     items = _read().get("providers")
     # an entry of a kind that no longer exists (for example a saved Ollama server) is ignored, not an error
     return [p for p in items if isinstance(p, dict) and p.get("id") and p.get("kind") in KINDS] if isinstance(items, list) else []
+
+
+def list_providers() -> List[Dict[str, Any]]:
+    """Stored (external) providers with their keys. Internal use only; use ``public`` for the API.
+    The key comes from the secret store; a key still in the file (not migrated yet) is used as a fallback."""
+    result = []
+    for p in _raw_providers():
+        key = _stored_key(p["id"]) or p.get("api_key") or ""
+        result.append({**p, "api_key": key})
+    return result
+
+
+def migrate_keys() -> int:
+    """Move API keys from the JSON file to the secret store: write, read back, then remove from the file. A key
+    that cannot be stored stays in the file (warning without the key). Safe to run again. Returns how many moved."""
+    from app.services import secret_store
+
+    moved = 0
+    with _lock:
+        data = _read()
+        items = data.get("providers")
+        if not isinstance(items, list):
+            return 0
+        folder = config_path().parent
+        for p in items:
+            if not isinstance(p, dict) or not p.get("api_key") or not p.get("id"):
+                continue
+            key, name = p["api_key"], _secret_name(str(p["id"]))
+            try:
+                secret_store.set_secret(folder, name, key)
+                ok = secret_store.get_secret(folder, name) == key
+            except Exception as exc:  # noqa: BLE001
+                ok = False
+                logger.warning("API key of provider %s could not be moved to the secret store (%s); it stays in the file", p["id"], type(exc).__name__)
+            if not ok:
+                logger.warning("API key of provider %s was not moved to the secret store; it stays in the file", p["id"])
+                continue
+            p.pop("api_key", None)
+            moved += 1
+        if moved:
+            _write(data)
+    return moved
 
 
 def get_provider(provider_id: Optional[str]) -> Optional[Dict[str, Any]]:
@@ -132,6 +188,14 @@ def _valid_expiry(value: Any) -> Optional[str]:
     return text
 
 
+def _store_key(provider_id: str, api_key: str, existing: Optional[Dict[str, Any]]) -> None:
+    """Write a key to the secret store, unless it is the one already stored."""
+    from app.services import secret_store
+
+    if existing is None or existing.get("api_key") != api_key or _stored_key(provider_id) != api_key:
+        secret_store.set_secret(config_path().parent, _secret_name(provider_id), api_key)
+
+
 def save_bob(payload: Dict[str, Any]) -> Dict[str, Any]:
     """The single Bob Shell entry (id ``bob``): API key and its expiry. An empty key keeps the stored one."""
     with _lock:
@@ -143,11 +207,12 @@ def save_bob(payload: Dict[str, Any]) -> Dict[str, Any]:
             raise ValueError("An API key is required for Bob (import the key file or paste the key)")
         if len(api_key) < 20 or any(ch.isspace() for ch in api_key):
             raise ValueError("That does not look like a Bob API key")
-        record = {"id": BOB_ID, "name": (payload.get("name") or "").strip() or "Bob Shell", "kind": "bob", "api_key": api_key,
+        record = {"id": BOB_ID, "name": (payload.get("name") or "").strip() or "Bob Shell", "kind": "bob",
                   "expires_at": _valid_expiry(payload["expires_at"]) if "expires_at" in payload else (existing or {}).get("expires_at")}
-        data["providers"] = [record] + [p for p in providers if p["id"] != BOB_ID]
+        _store_key(BOB_ID, api_key, existing)
+        data["providers"] = [record] + [p for p in _raw_providers() if p["id"] != BOB_ID]
         _write(data)
-    return public(record)
+    return public({**record, "api_key": api_key})
 
 
 def save_provider(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -176,20 +241,21 @@ def save_provider(payload: Dict[str, Any]) -> Dict[str, Any]:
         api_key = (payload.get("api_key") or "").strip() or (existing or {}).get("api_key", "")
         if not api_key:
             raise ValueError("An API key is required for this provider")
-        record = {"id": provider_id, "name": name, "kind": kind, "base_url": base_url, "model": model, "api_key": api_key}
-        providers = [record if p["id"] == provider_id else p for p in providers]
+        record = {"id": provider_id, "name": name, "kind": kind, "base_url": base_url, "model": model}
+        _store_key(provider_id, api_key, existing)
+        providers = [record if p["id"] == provider_id else p for p in _raw_providers()]
         if existing is None:
             providers.append(record)
         data["providers"] = providers
         _write(data)
-    return public(record)
+    return public({**record, "api_key": api_key})
 
 
 def delete_provider(provider_id: str) -> bool:
     with _lock:
         data = _read()
         providers = list_providers()
-        kept = [p for p in providers if p["id"] != provider_id]
+        kept = [p for p in _raw_providers() if p["id"] != provider_id]
         if len(kept) == len(providers):
             return False
         data["providers"] = kept
@@ -200,6 +266,9 @@ def delete_provider(provider_id: str) -> bool:
         if isinstance(default, dict) and default.get("provider_id") == provider_id:  # the global default goes back to local too
             data.pop("default_model", None)
         _write(data)
+        from app.services import secret_store
+
+        secret_store.delete_secret(config_path().parent, _secret_name(provider_id))  # after the file is saved
     return True
 
 

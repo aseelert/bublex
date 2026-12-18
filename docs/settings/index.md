@@ -17,12 +17,14 @@ sections by what you do with them:
 - **Sales** – opportunities and pipeline, product highlights.
 - **Work** – activities, calendar.
 - **Capture** – e-mail, voice notes, images, my sources.
-- **AI** – AI and prompts, LinkedIn, MCP.
-- **System** – backup, [security and login](security.md), import and export, archive, admin and features, [sponsorship](sponsorship.md), and a link to Clean-up.
+- **AI & connections** – AI and prompts, LinkedIn, MCP, [webhooks](../features/webhooks.md).
+- **Data** – [backup](backup.md), import and export, [archive](../features/archive.md), and a link to [Clean-up](../features/cleanup.md).
+- **Admin** – [security and login](security.md), [admin and features](admin.md), [sponsorship](sponsorship.md), about.
 - **Developer** – debug views and the database browsers.
 
 The search box at the top of the navigation (**Find a setting**) finds sections and also the settings inside them: type `monday`, `news feeds`, `whisper` or `passphrase` and the result reads, for example, *My sources › monday.com*. Press **Enter** (or click the result) to open the section, scroll to that card and see it flash briefly. The overview page shows one card per group with
-the key number or status of each section.
+the key number or status of each section; no card has more than five rows, so the cards of one row are about the same
+height. Hover a row to read a description that is cut off.
 
 Every section has the same header: a title (with a count where it lists records), one line of description and its
 main action on the right.
@@ -60,14 +62,18 @@ assistant create everything through [MCP](../features/mcp-service.md).
 | Capture | Voice notes | Switch on local speech-to-text and check the setup | [Voice notes](../features/voice-notes.md) |
 | Capture | Images | Every picture and file attached to notes | [Images and files](images.md) |
 | Capture | My sources | Wiki, documents, news feeds, monday.com (optional) | [My sources](../features/personal-sources.md) |
-| AI | AI & prompts | Ollama, models, external providers, models per feature, search index, prompts | [AI and models](ai-ollama.md), [Prompts](prompts.md) |
-| AI | LinkedIn | Outreach prompts and message templates | [LinkedIn outreach](../features/linkedin-outreach.md) |
-| AI | MCP | Server status, access token, client setup | [MCP service](../features/mcp-service.md) |
-| System | Backup | Daily backups, restore, encryption, attachment storage | [Backup and attachment storage](backup.md) |
-| System | Import / Export | Hand an account over as a file | [Account export and import](../features/account-export-import.md) |
-| System | Archive | Restore archived accounts, notes, activities and more | [Archive and restore](../features/archive.md) |
-| System | Admin & features | Updates, feature flags, database migrations | [Admin and feature flags](admin.md) |
-| System | Clean-up (link) | What is incomplete, fixed in one click | [Clean-up](../features/cleanup.md) |
+| AI & connections | AI & prompts | Ollama, models, external providers, models per feature, search index, prompts | [AI and models](ai-ollama.md), [Prompts](prompts.md) |
+| AI & connections | LinkedIn | Outreach prompts and message templates | [LinkedIn outreach](../features/linkedin-outreach.md) |
+| AI & connections | MCP | Server status, access token, client setup | [MCP service](../features/mcp-service.md) |
+| AI & connections | Webhooks | Call a URL when a note, activity or opportunity changes | [Webhooks](../features/webhooks.md) |
+| Data | Backup | Daily backups, restore, encryption, attachment storage | [Backup and attachment storage](backup.md) |
+| Data | Import / Export | Hand an account over as a file | [Account export and import](../features/account-export-import.md) |
+| Data | Archive | Restore archived accounts, notes, activities and more | [Archive and restore](../features/archive.md) |
+| Data | Clean-up (link) | What is incomplete, fixed in one click | [Clean-up](../features/cleanup.md) |
+| Admin | Security | Password, login, recovery codes, sessions, script tokens | [Security and login](security.md) |
+| Admin | Admin & features | Updates, feature flags, database migrations | [Admin and feature flags](admin.md) |
+| Admin | Sponsorship | Your plan, the note limit and the sponsor token | [Sponsorship](sponsorship.md) |
+| Admin | About | Version and build of this Bublex | – |
 | Developer | Debug | Backend log, browser console, API docs | [Databases and maintenance](debug-databases.md) |
 | Developer | Databases | Storage overview, compact, SQLite and vector browsers | [Databases and maintenance](debug-databases.md) |
 

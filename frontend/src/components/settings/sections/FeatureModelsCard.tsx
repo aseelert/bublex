@@ -21,7 +21,13 @@ export function FeatureModelsCard() {
     load();
     // A provider added or removed in "External AI providers" (or the Bubbler) changes the choices here
     window.addEventListener('agent-providers-changed', load);
-    return () => { window.clearTimeout(timer.current); window.removeEventListener('agent-providers-changed', load); };
+    // "External models for AI features" switched in the card "AI on or off" above (or in Admin)
+    window.addEventListener('feature-flags-changed', load);
+    return () => {
+      window.clearTimeout(timer.current);
+      window.removeEventListener('agent-providers-changed', load);
+      window.removeEventListener('feature-flags-changed', load);
+    };
   }, []);
 
   const persist = useCallback(async (featureId: string | null, provider_id: string | null, model: string | null) => {

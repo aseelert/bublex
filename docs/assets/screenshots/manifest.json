@@ -431,6 +431,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-ai-switches.png",
+   "title": "AI: the card \"AI on or off\" with the AI, search by meaning and external models switches",
+   "doc": "docs/settings/ai-ollama.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-appearance.png",
    "title": "Appearance: light, dark or system",
    "doc": "docs/features/workspace-layouts.md",

@@ -1,6 +1,7 @@
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { featuresLink, parseFeaturesTarget } from '../../utils/settings/featuresLink';
+import { isAiSwitchesTarget } from '../../utils/settings/aiSwitchesLink';
 import AiBubbles from '../common/AiBubbles';
 import LinkedInGate from '../linkedin/LinkedInGate';
 import { Settings, RefreshCw, Check, X, AlertCircle } from 'lucide-react';
@@ -133,6 +134,9 @@ function SettingsPage() {
   }, [location.search, location.key]);
   useEffect(() => { if (featuresTarget) setActiveSection('admin'); }, [featuresTarget, setActiveSection]);
   const openFeatures = () => navigate(featuresLink());
+  // The link to the card "AI on or off" (every greyed AI control leads there while AI is off): open AI, the section scrolls
+  const aiSwitchesTarget = useMemo(() => (isAiSwitchesTarget(location.search) ? location.key : null), [location.search, location.key]);
+  useEffect(() => { if (aiSwitchesTarget) setActiveSection('ai'); }, [aiSwitchesTarget, setActiveSection]);
 
   const overviewData = useSettingsOverview();
   const status = sectionStatuses(ollamaStatus ? ollamaStatus.connected : undefined, overviewData);
@@ -233,6 +237,7 @@ function SettingsPage() {
                 onResetPrompts={() => Promise.resolve(handleResetPrompts())}
                 autoSaveStatus={autoSaveStatus}
                 onOpenAdmin={() => setActiveSection('admin')}
+                focusSwitches={aiSwitchesTarget}
               />
             )}
 
