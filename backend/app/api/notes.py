@@ -87,10 +87,10 @@ from app.schemas.note import MetadataSuggestRequest, MetadataSuggestions, Note, 
 from app.services.metadata_suggestions import suggest_metadata
 from app.services.person_filter import PERSON_IDS_DESCRIPTION, person_ids_or_422
 from app.services.embedding_service import EmbeddingService
+from app.config import MILVUS_EMBEDDING_DIMENSION
 from app.services.fts_service import substring_filter
 from app.services.milvus_service import MilvusService
 from app.services.embedding_queue import embedding_queue, forget_notes, schedule_note_embedding
-from app.config import MILVUS_EMBEDDING_DIMENSION
 
 from app.services.archive_filter import exclude_archived_accounts, exclude_personal_accounts
 
@@ -403,6 +403,7 @@ def _upsert_note_embedding_impl(note: NoteModel, account: AccountModel):
     
     chunk_payloads = []
     failed_chunks = []
+    first_error = None  # the first reason a chunk failed, for the note's index error
     
     for index, chunk in enumerate(chunks):
         try:
@@ -435,9 +436,12 @@ def _upsert_note_embedding_impl(note: NoteModel, account: AccountModel):
                 failed_chunks.append(index)
                 continue
             
-            # Verify embedding dimension matches expected
-            if len(embedding) != MILVUS_EMBEDDING_DIMENSION:
-                logger.error(f"Embedding dimension mismatch for chunk {index} of note {note.id}: expected {MILVUS_EMBEDDING_DIMENSION}, got {len(embedding)}")
+            # Verify embedding dimension matches the index (1024 by default; another size with an outside model, #98)
+            expected_dim = getattr(milvus_service, "embedding_dimension", MILVUS_EMBEDDING_DIMENSION)
+            if len(embedding) != expected_dim:
+                logger.error(f"Embedding dimension mismatch for chunk {index} of note {note.id}: expected {expected_dim}, got {len(embedding)}")
+                first_error = first_error or (f"the model returned vectors of {len(embedding)} numbers, the index expects "
+                                              f"{expected_dim}; test the search index model again in Settings, AI")
                 failed_chunks.append(index)
                 continue
             
@@ -460,6 +464,7 @@ def _upsert_note_embedding_impl(note: NoteModel, account: AccountModel):
             })
         except Exception as e:
             logger.exception(f"Failed to generate embedding for chunk {index} of note {note.id}: {e}")
+            first_error = first_error or str(e)[:300]
             failed_chunks.append(index)
             continue
     
@@ -467,6 +472,8 @@ def _upsert_note_embedding_impl(note: NoteModel, account: AccountModel):
         error_msg = f"No valid embeddings generated for note {note.id} (title: {note.title[:50] if note.title else 'N/A'})"
         if failed_chunks:
             error_msg += f". Failed chunks: {failed_chunks} out of {len(chunks)} total chunks"
+        if first_error:  # the reason the user can act on (server refused the key, wrong vector size, ...)
+            error_msg += f". {first_error}"
         logger.error(error_msg)
         # Raise exception so caller knows embedding generation failed
         raise Exception(error_msg)

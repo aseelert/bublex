@@ -423,6 +423,8 @@ def _wiki_index(sync: Sync) -> None:
         from app.services.document_vectors import DocumentVectors
 
         vectors = DocumentVectors()
+    from app.services.document_folders import _embedded
+
     accounts: Dict[str, Optional[AccountModel]] = {}
 
     def account(name: Optional[str]) -> Optional[AccountModel]:
@@ -462,13 +464,13 @@ def _wiki_index(sync: Sync) -> None:
         rep["pages"] += 1
         acc_id = page_account(slug)
         seen = state.get(key)
-        if seen.get("stamp") == stamp and seen.get("account_id") == acc_id and seen.get("embedded"):
+        if seen.get("stamp") == stamp and seen.get("account_id") == acc_id and _embedded(vectors, seen.get("embedded")):
             rep["unchanged"] += 1
             continue
         try:
             rep["passages"] += vectors.replace(key, acc_id, wiki.title(slug), date.fromtimestamp(st.st_mtime).isoformat(),
                                                wiki.plain(wiki.text(slug)), source="wiki")
-            state.put(key, stamp=stamp, account_id=acc_id, embedded=True)
+            state.put(key, stamp=stamp, account_id=acc_id, embedded=getattr(vectors, "embedded_marker", True))
             rep["embedded"] += 1
         except Exception as exc:  # Ollama not running: try again next sync
             state.put(key, stamp=stamp, account_id=acc_id, embedded=False)

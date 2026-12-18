@@ -90,7 +90,7 @@ Switch it on again and Bublex indexes the notes that were written or changed mea
 
 - **Your text leaves the computer** for the features you route to an external provider. Switch the feature flag off to go back to Ollama everywhere; your choices are kept.
 - **No silent fallback.** If the chosen provider fails (wrong key, server down), you see a readable error. Nothing is sent to another provider.
-- **The search index always stays local.** Embeddings and the attachment digests inside a summary are always made by Ollama.
+- **The search index stays local by default.** Embeddings are made by Ollama unless you choose an OpenAI-compatible server in [Settings → AI → Search index model](../settings/ai-ollama.md#search-index-model); that server then receives the text of the indexed notes (never sensitive notes). The attachment digests inside a summary are always made by Ollama.
 - **Every prompt is editable.** See [Prompts](../settings/prompts.md). The connection, models and the search index status are in [Settings → AI](../settings/ai-ollama.md).
 - Sensitive notes only give their title to related summaries, and their sources show a lock.
 - **Streaming.** With the local Ollama the chat and the note summary show the text while it is written. A feature you route to Claude or another provider answers in one piece, so its text appears at once. If the model cannot be reached, the error shows in place of the answer.

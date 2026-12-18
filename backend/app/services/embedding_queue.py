@@ -62,13 +62,14 @@ _MAX_ERROR_CHARS = 500
 
 
 def configured_embedding_model() -> str:
-    """Embedding model new vectors are generated with (AI settings, else config default)."""
+    """Label of the model new vectors are made with: the Ollama embedding model (AI settings, else config default),
+    or ``<model> via <host>`` for an OpenAI-compatible server (Settings → AI → Search index model, #98)."""
     from app.config import OLLAMA_EMBEDDING_MODEL
 
     try:
-        from app.services.ollama_service import OllamaService
+        from app.services import embedding_provider
 
-        return OllamaService().embedding_model or OLLAMA_EMBEDDING_MODEL
+        return embedding_provider.model_id()
     except Exception:  # noqa: BLE001 - settings unreadable: fall back to the default
         return OLLAMA_EMBEDDING_MODEL
 

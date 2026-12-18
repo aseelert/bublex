@@ -75,7 +75,12 @@ class EmbeddingService:
         self.embedding_model = OLLAMA_EMBEDDING_MODEL
 
     def generate_embedding(self, text: str) -> List[float]:
-        """Generate embedding for text."""
+        """Generate embedding for text: with the local Ollama, or with the OpenAI-compatible server chosen in
+        Settings → AI → Search index model (``embedding_provider``, #98)."""
+        from app.services import embedding_provider
+
+        if embedding_provider.is_outside():
+            return embedding_provider.embed(text)
         try:
             return self.ollama_service.generate_embedding(text)
         except AiUnavailableError:

@@ -61,7 +61,10 @@ QUERY_PREFIX = {"mxbai-embed-large": "Represent this sentence for searching rele
 
 def query_text(question: str) -> str:
     from app.config import OLLAMA_EMBEDDING_MODEL
+    from app.services import embedding_provider
 
+    if embedding_provider.is_outside():  # the instruction belongs to the local mxbai model only (#98)
+        return question
     model = (OLLAMA_EMBEDDING_MODEL or "").split(":")[0]
     return QUERY_PREFIX.get(model, "") + question
 
@@ -72,15 +75,55 @@ def default_chunks(text: str) -> List[str]:
     return EmbeddingService.chunk_text(EmbeddingService.__new__(EmbeddingService), text)
 
 
+def collection_for_model() -> str:
+    """The passages collection of the configured embedding model. The local Ollama keeps ``personal_documents_v1``;
+    an outside model (#98) gets a collection of its own, so a search never compares vectors of two models."""
+    try:
+        from app.services import embedding_provider
+
+        if embedding_provider.is_outside():
+            label = embedding_provider.model_id()
+            return f"{COLLECTION}_{hashlib.sha1(label.encode('utf-8')).hexdigest()[:10]}"
+    except Exception:  # noqa: BLE001 - settings unreadable: the local default
+        pass
+    return COLLECTION
+
+
+def _configured_dimension() -> int:
+    try:
+        from app.services import embedding_provider
+
+        return int(embedding_provider.dimension())
+    except Exception:  # noqa: BLE001
+        return MILVUS_EMBEDDING_DIMENSION
+
+
 class DocumentVectors:
     """Document passages in the vector store. ``uri`` is the Milvus Lite file (default: the notes store);
-    ``alias`` is kept for older callers and no longer used (MilvusClient keeps one client per file)."""
+    ``alias`` is kept for older callers and no longer used (MilvusClient keeps one client per file).
+
+    ``collection`` and ``dimension`` default to the configured embedding model (``collection_for_model``).
+    ``embedded_marker`` is what the sync state stores for a file embedded into this collection: ``True`` for the
+    default collection (as before), the model label for an outside model, so a file is embedded again after the
+    model was switched (``is_embedded``)."""
 
     def __init__(self, uri: Optional[str] = None, alias: str = "default", embed: Callable[[str], List[float]] = default_embed,
-                 chunks: Callable[[str], List[str]] = default_chunks, dimension: int = MILVUS_EMBEDDING_DIMENSION):
+                 chunks: Callable[[str], List[str]] = default_chunks, dimension: Optional[int] = None,
+                 collection: Optional[str] = None):
         self.uri = uri or f"{MILVUS_DATA_PATH}/milvus_lite.db"
-        self.alias, self.embed, self.chunks, self.dimension = alias, embed, chunks, dimension
+        self.alias, self.embed, self.chunks = alias, embed, chunks
+        self.dimension = int(dimension) if dimension else _configured_dimension()
+        self.collection_name = collection or collection_for_model()
+        self.embedded_marker = True
+        if self.collection_name != COLLECTION:
+            from app.services import embedding_provider
+
+            self.embedded_marker = embedding_provider.model_id()
         self._client = None
+
+    def is_embedded(self, value) -> bool:
+        """Was a file with this sync-state value embedded into this collection (by this model)?"""
+        return value == self.embedded_marker
 
     # ── connection ───────────────────────────────────────────────────────────
     def client(self):
@@ -92,7 +135,7 @@ class DocumentVectors:
         from app.services.milvus_service import ensure_loaded, get_client, ivf_index
 
         client = get_client(self.uri)
-        if not client.has_collection(COLLECTION):
+        if not client.has_collection(self.collection_name):
             schema = MilvusClient.create_schema(auto_id=True, enable_dynamic_field=False,
                                                 description="Personal sources: document passages")
             schema.add_field("id", DataType.INT64, is_primary=True, auto_id=True)
@@ -104,8 +147,8 @@ class DocumentVectors:
             schema.add_field("modified", DataType.VARCHAR, max_length=16)
             schema.add_field("chunk_text", DataType.VARCHAR, max_length=8192)
             schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=self.dimension)
-            client.create_collection(COLLECTION, schema=schema, index_params=ivf_index(client))
-        ensure_loaded(client, self.uri, COLLECTION)
+            client.create_collection(self.collection_name, schema=schema, index_params=ivf_index(client))
+        ensure_loaded(client, self.uri, self.collection_name)
         self._client = client
         return client
 
@@ -116,24 +159,24 @@ class DocumentVectors:
         parts = [c for c in self.chunks(text) if c.strip()][:MAX_CHUNKS_PER_FILE]
         vectors = [normalize_vector(self.embed(f"{title}\n{c}")) for c in parts]  # all before deleting: Ollama may fail
         client = self.client()
-        client.delete(COLLECTION, filter=f"doc_key == {_quote(key)}")
+        client.delete(self.collection_name, filter=f"doc_key == {_quote(key)}")
         if parts:
-            client.insert(COLLECTION, [
+            client.insert(self.collection_name, [
                 {"doc_key": key, "source": source, "account_id": account_id, "chunk_index": index, "title": title[:500],
                  "modified": modified or "", "chunk_text": part[:8000], "embedding": vector}
                 for index, (part, vector) in enumerate(zip(parts, vectors))
             ])
-        client.flush(COLLECTION)
+        client.flush(self.collection_name)
         if parts:  # issue #97: a flushed insert is sometimes readable only a moment later
             from app.services.milvus_service import wait_until_visible
 
-            wait_until_visible(client, COLLECTION, f"doc_key == {_quote(key)}", len(parts))
+            wait_until_visible(client, self.collection_name, f"doc_key == {_quote(key)}", len(parts))
         return len(parts)
 
     def remove(self, path: str) -> None:
         client = self.client()
-        client.delete(COLLECTION, filter=f"doc_key == {_quote(doc_key(path))}")
-        client.flush(COLLECTION)
+        client.delete(self.collection_name, filter=f"doc_key == {_quote(doc_key(path))}")
+        client.flush(self.collection_name)
 
     def keep_only(self, paths: List[str], source: str = "documents") -> int:
         """Delete the passages of every file of ``source`` not in ``paths`` (deleted or moved out of the folders)."""
@@ -141,16 +184,16 @@ class DocumentVectors:
         keep = {doc_key(p) for p in paths}
         stale, offset = set(), 0
         while True:
-            rows = client.query(COLLECTION, filter=f"chunk_index == 0 and source == {_quote(source)}", output_fields=["doc_key"],
+            rows = client.query(self.collection_name, filter=f"chunk_index == 0 and source == {_quote(source)}", output_fields=["doc_key"],
                                 limit=1000, offset=offset)
             stale |= {r["doc_key"] for r in rows if r["doc_key"] not in keep}
             if len(rows) < 1000:
                 break
             offset += 1000
         for key in stale:
-            client.delete(COLLECTION, filter=f"doc_key == {_quote(key)}")
+            client.delete(self.collection_name, filter=f"doc_key == {_quote(key)}")
         if stale:
-            client.flush(COLLECTION)
+            client.flush(self.collection_name)
         return len(stale)
 
     # ── reading ──────────────────────────────────────────────────────────────
@@ -167,7 +210,7 @@ class DocumentVectors:
 
     def _search(self, question: str, expr: str, limit: int, per_file: int) -> List[Dict[str, object]]:
         client = self.client()
-        hits = client.search(COLLECTION, data=[normalize_vector(self.embed(query_text(question)))], anns_field="embedding",
+        hits = client.search(self.collection_name, data=[normalize_vector(self.embed(query_text(question)))], anns_field="embedding",
                              search_params={"metric_type": VECTOR_METRIC, "params": {"nprobe": 16}}, limit=limit * 4,
                              filter=expr, output_fields=["doc_key", "account_id", "title", "modified", "chunk_text"])
         out, per = [], {}
@@ -187,4 +230,4 @@ class DocumentVectors:
     def count(self, account_id: Optional[int] = None, source: str = "documents") -> int:
         client = self.client()
         expr = (f"account_id == {int(account_id)}" if account_id is not None else "chunk_index >= 0") + f" and source == {_quote(source)}"
-        return len(client.query(COLLECTION, filter=expr, output_fields=["id"], limit=16384))
+        return len(client.query(self.collection_name, filter=expr, output_fields=["id"], limit=16384))

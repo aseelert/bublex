@@ -232,6 +232,24 @@ REQUIRED_FIELDS = {
     "assigned_persons", "tags", "opportunities", "embedding", "created_at", "updated_at",
 }
 
+def configured_dimension() -> int:
+    """Numbers per vector of the configured embedding model (1024 unless an outside model is chosen, #98)."""
+    try:
+        from app.services import embedding_provider
+
+        return int(embedding_provider.dimension())
+    except Exception:  # noqa: BLE001 - settings unreadable: the default size
+        return MILVUS_EMBEDDING_DIMENSION
+
+
+def collection_for(dimension: int) -> str:
+    """The notes collection for a vector size: the default size keeps MILVUS_COLLECTION_NAME, any other size gets its
+    own collection (``<name>_d<size>``), so switching the model never drops or reshapes the existing index (#98)."""
+    if int(dimension) == MILVUS_EMBEDDING_DIMENSION:
+        return MILVUS_COLLECTION_NAME
+    return f"{MILVUS_COLLECTION_NAME}_d{int(dimension)}"
+
+
 def build_filter_expr(account_ids=None, is_archived: Optional[bool] = None, is_personal: Optional[bool] = None) -> Optional[str]:
     """Milvus boolean expression for the scalar filters (None = no filter). Pure, so it can be tested."""
     parts = []
@@ -263,9 +281,10 @@ class MilvusService:
     supports_scalar_filters = True
 
     def __init__(self):
-        """Initialize Milvus service (the connection is made on first use)."""
-        self.collection_name = MILVUS_COLLECTION_NAME
-        self.embedding_dimension = MILVUS_EMBEDDING_DIMENSION
+        """Initialize Milvus service (the connection is made on first use). The vector size follows the configured
+        embedding model (#98): 1024 uses the collection as before, any other size a collection of its own."""
+        self.embedding_dimension = configured_dimension()
+        self.collection_name = collection_for(self.embedding_dimension)
         self._schema_fields: Set[str] = set()
 
     # ── connection and collection ────────────────────────────────────────────

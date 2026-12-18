@@ -19,12 +19,28 @@ Endpoints:
     DELETE /api/ai-settings/delete-model - Remove model from Ollama
     GET  /api/ai-settings/feature-models - Which provider and model each AI feature uses
     PUT  /api/ai-settings/feature-models - Choose the provider and model per AI feature
+    GET  /api/ai-settings/embeddings   - Which model makes the vectors of the search index
+    PUT  /api/ai-settings/embeddings   - Local Ollama, or an OpenAI-compatible embeddings server (#98)
+
+Search index model (embeddings, #98):
+    By default the local Ollama makes the vectors (embedding model of these settings). PUT
+    {"provider": "openai", "base_url", "model", "api_key"?, "dimensions"?, "confirm_outside": true} chooses an
+    OpenAI-compatible server instead: it is tested with one short text first (its vector size is stored), and
+    ``confirm_outside`` must be true because that server receives the text of the indexed notes (sensitive notes
+    never), the search texts and the document and wiki passages. {"provider": "ollama"} goes back to the local
+    model. ``clear_key`` deletes the stored key. The key goes to the secret store and is never returned
+    (``has_key``). Address, model and size are stored in ~/.bublex/agent_providers.json (key embeddings): no
+    database change. 400 for a bad address or a missing confirmation, 502 when the test fails, 503 ai_off while AI
+    is switched off. GET and PUT answer {provider, outside, base_url, model, dimensions, request_dimensions,
+    has_key, key_stored_in, model_id, collection, stale_notes, reindex_needed}: after a switch the notes indexed
+    with the old model are counted (search uses words only meanwhile) and POST /api/index/reindex?scope=all
+    re-indexes them. No MCP tool (provider configuration with a key); bublex_get_index_health shows the model.
 
 Models per feature (feature-models):
     Every AI feature that writes text has an id: chat, title, summary, rewrite, activity_summary,
     activity_draft, manager_report, linkedin, playbooks, prompt_critique. Each can run on the local Ollama
     (optionally a specific local model) or on a provider of the assistant chat (Claude or an OpenAI-compatible
-    model through its API, Bob Shell). Embeddings always stay on Ollama.
+    model through its API, Bob Shell). Embeddings are chosen separately (see Search index model below).
     GET  returns {"enabled": bool, "features": [{id, label, description, provider_id, model}],
                   "providers": [{id, label, kind: ollama|openai|anthropic|bob, models: [str]}]}.
          "ollama" is always the first provider (models = the local models); the others come from the assistant
@@ -69,9 +85,10 @@ Singleton Pattern:
     Only one row exists (id=1). Created automatically on first access.
 """
 import json
+import logging
 from typing import Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -379,6 +396,100 @@ def put_feature_models(request: FeatureModelsUpdate, db: Session = Depends(get_d
         clean[fid] = {"provider_id": provider_id, "model": route.model}
     agent_providers.set_feature_models(clean)
     return _feature_models_response(db)
+
+
+class EmbeddingProviderUpdate(BaseModel):
+    provider: str = Field("ollama", description="ollama (local, default) or openai (an OpenAI-compatible server)")
+    base_url: str = ""
+    model: str = ""
+    api_key: Optional[str] = Field(None, description="Stored in the secret store; never returned")
+    clear_key: bool = False
+    dimensions: Optional[int] = Field(None, description="Ask the server for vectors of this size (text-embedding-3-*)")
+    confirm_outside: bool = Field(False, description="Must be true to choose an outside server: it receives note text")
+
+
+def embedding_status(db: Session) -> dict:
+    """The search index model and how many notes still carry vectors of another model."""
+    from app.services import embedding_provider
+    from app.services.milvus_service import collection_for
+    from app.services.vector_state import stale_model_notes
+
+    cfg = embedding_provider.config()
+    outside = embedding_provider.is_outside()
+    dimension = embedding_provider.dimension(cfg)
+    label = embedding_provider.model_id(cfg)
+    try:
+        stale = stale_model_notes(db, label)
+    except Exception:  # noqa: BLE001 - counts are a hint only
+        stale = 0
+    return {
+        "provider": "openai" if outside else "ollama",
+        "outside": outside,
+        "base_url": cfg["base_url"],
+        "model": cfg["model"],
+        "dimensions": dimension,
+        "request_dimensions": cfg["request_dimensions"],
+        "has_key": embedding_provider.has_key(),
+        "key_stored_in": embedding_provider.key_stored_in(),
+        "model_id": label,
+        "collection": collection_for(dimension),
+        "stale_notes": stale,
+        "reindex_needed": stale > 0,
+    }
+
+
+@router.get("/ai-settings/embeddings")
+def get_embedding_provider(db: Session = Depends(get_db)):
+    """Which model makes the vectors of the search index (local Ollama by default)."""
+    return embedding_status(db)
+
+
+@router.put("/ai-settings/embeddings")
+def put_embedding_provider(request: EmbeddingProviderUpdate, db: Session = Depends(get_db)):
+    """Choose the local Ollama or an OpenAI-compatible embeddings server (tested first; needs confirm_outside)."""
+    from app.services import embedding_provider
+    from app.services.ai_switch import require_ai
+
+    if request.provider not in embedding_provider.PROVIDERS:
+        raise HTTPException(status_code=422, detail="provider must be ollama or openai")
+    if request.provider == embedding_provider.OPENAI:
+        if not request.confirm_outside:
+            raise HTTPException(status_code=400, detail="Confirm that this server may receive the text of your notes (confirm_outside).")
+        require_ai()  # the test call is a model request: refused while AI is switched off (503 ai_off)
+        try:
+            base_url = embedding_provider._store().normalize_url("openai", request.base_url)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        if not request.model.strip():
+            raise HTTPException(status_code=400, detail="Name the embedding model, for example text-embedding-3-small")
+        key = None if request.clear_key else (request.api_key or embedding_provider.api_key())
+        trial = {"provider": "openai", "base_url": base_url, "model": request.model.strip(),
+                 "dimensions": request.dimensions, "request_dimensions": request.dimensions is not None}
+        try:
+            size = embedding_provider.test(trial, key)
+        except embedding_provider.EmbeddingProviderError as exc:
+            raise HTTPException(status_code=502, detail=str(exc))
+        try:
+            embedding_provider.save("openai", base_url=base_url, model=request.model, api_key_value=request.api_key,
+                                    clear_key=request.clear_key, dimensions=size,
+                                    request_dimensions=request.dimensions is not None)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+    else:
+        embedding_provider.save("ollama", clear_key=request.clear_key)
+    _after_embedding_switch()
+    return embedding_status(db)
+
+
+def _after_embedding_switch() -> None:
+    """Another model makes the vectors now: forget cached settings and clean up the active collection in the background
+    (vectors of deleted or sensitive notes). The notes of the old model are re-indexed on request (reindex scope all)."""
+    try:
+        from app.services.embedding_queue import embedding_queue
+
+        embedding_queue.startup_sweep()
+    except Exception:  # noqa: BLE001 - the next start sweeps again
+        logging.getLogger(__name__).exception("Could not sweep the search index after switching the embedding model")
 
 
 @router.post("/ai-settings/critique-prompt", response_model=CritiquePromptResponse)

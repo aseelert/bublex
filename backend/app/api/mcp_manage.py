@@ -1817,7 +1817,7 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_get_index_health",
-        "description": "Read-only: search-index health. Counts of indexed, pending, failed and never-indexed notes, the configured vs stored embedding model (mismatch means a reindex is advised), the background worker state and the most recent indexing errors.",
+        "description": "Read-only: search-index health. Counts of indexed, pending, failed and never-indexed notes, the configured vs stored embedding model (mismatch means a reindex is advised), which model makes the vectors (embedding_provider ollama or openai; embedding_outside true means note text goes to that server), the background worker state and the most recent indexing errors.",
         "inputSchema": _schema({}),
     },
     {

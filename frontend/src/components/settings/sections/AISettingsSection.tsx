@@ -24,6 +24,7 @@ import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
 import { PromptLibraryPanel } from './PromptLibraryPanel';
 import { SectionHeader } from './SectionHeader';
 import { IndexHealthCard } from './IndexHealthCard';
+import { EmbeddingProviderCard } from './EmbeddingProviderCard';
 import { FeatureModelsCard } from './FeatureModelsCard';
 import { AgentProvidersCard } from './AgentProvidersCard';
 import SmartTextarea from '../../common/SmartTextarea';
@@ -503,6 +504,9 @@ export function AISettingsSection({
           <AgentProvidersCard />
 
           <FeatureModelsCard />
+
+          {/* Which model makes the vectors: local Ollama or an OpenAI-compatible server (#98) */}
+          <EmbeddingProviderCard />
 
           {/* Background vector indexing status */}
           <IndexHealthCard />

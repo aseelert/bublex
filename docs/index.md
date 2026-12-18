@@ -92,6 +92,8 @@ Bublex is a notes app for people who look after customer accounts. Write down wh
 !!! tip "Your notes never leave your computer"
     Bublex runs completely on your own machine. Notes are stored in a local database, the search index is a local file, and the AI runs in [Ollama](https://ollama.com) on your computer. There is no cloud account, no telemetry and no API key needed.
 
+    That is the default. Only if you choose an outside AI provider yourself (for a feature, the AI Bubbler or the [search index model](settings/ai-ollama.md#search-index-model)) does the text it needs go to that provider.
+
 | | |
 |---|---|
 | :material-laptop: **Runs on your machine** | The app runs in your browser at `localhost`, or in its own window with the Mac app. |
