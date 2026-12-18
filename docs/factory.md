@@ -20,6 +20,9 @@ It is a tool for working on the Bublex code. The Bublex app itself does not use 
 - **Checks before a pull request leaves the Mac:** the TypeScript check, the vitest suite and the full backend test suite. A change that fails them after two tries goes to you with `needs-human`, not to GitHub.
 - **What it costs:** runs use your Claude plan, shared with your own sessions. The limits in `openfabriq/factory.yaml` stop a run at about 15 USD (list-price estimate) or 90 minutes, and the day at 150 USD.
 - **What agents can and cannot do:** they work in a fresh copy of the repository inside the container. They have no GitHub login and cannot push; the engine writes only what each automation allows. They never see your real database, your `~/.bublex` folder or the Bublex instance on ports 8000 and 5173. Browser checks run against the demo instance with fictional data.
+- **Four runs at a time.** More issues wait in the queue. A restart of the container waits for running runs to finish (up to 90 minutes).
+- **Wiki:** a map of the code in `wiki/`, written by an agent and opened as a pull request. Ask for it or update it with **Generate the wiki** on the studio's Wiki page.
+- **Learning:** every Monday at 08:00 the factory reads the runs that went wrong and proposes the missing rule for its agents and skills as a pull request. You decide by merging.
 - **Only your account starts work:** labels and comments from other accounts are ignored.
 - **The rules live in the repository:** `openfabriq/` holds the agents, automations, skills and checks. A change to it takes effect after it is merged and the container is restarted.
 - **Stop it any time:** `docker compose -p ibmas-openfabriq -f docker/factory/compose.yml down`. Runs in progress get two minutes to finish.

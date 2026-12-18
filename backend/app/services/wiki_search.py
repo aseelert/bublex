@@ -12,6 +12,10 @@ Finds wiki pages for the Search page, My AI Bubbler and MCP. Two sides, like the
   off, #114) the search is words only.
   Index pages are left out here, and a page found by meaning ranks before one that has only some of the words.
 
+Every hit has a short ``snippet``; the best hit also has a longer ``passage`` (up to ``PASSAGE_CHARS``) and
+``whole_page`` (True when that passage is the whole page). My AI Bubbler opens the page with
+``bublex_get_wiki_page`` when the passage is not the whole page and does not hold the full answer (issue #99).
+
 Who may see a page:
 
 * **all** (no ``account_id``): every page of the wiki, except those about a personal account unless
@@ -40,6 +44,9 @@ from app.services.personal_sources import META_PAGES, Wiki, fold, match_account,
 logger = logging.getLogger(__name__)
 
 SNIPPET_CHARS = 280
+# the best hit carries a longer passage (``passage``), so a short page often answers the question as it is;
+# ``whole_page`` says when that passage is the whole page and there is nothing more to read
+PASSAGE_CHARS = 1500
 MAX_LIMIT = 50
 
 
@@ -62,6 +69,12 @@ def _snippet(body: str, query_words: List[str], size: int = SNIPPET_CHARS) -> st
         start = space + 1 if 0 <= space < start + 30 else start
     cut = flat[start:start + size].strip()
     return ("… " if start else "") + cut + (" …" if start + size < len(flat) else "")
+
+
+def best_passage(body: str, words: List[str]) -> Dict[str, Any]:
+    """The longer passage of the best hit: ``passage`` and ``whole_page`` (True when it is the whole page)."""
+    passage = _snippet(body, words, PASSAGE_CHARS)
+    return {"passage": passage, "whole_page": not passage.startswith("… ") and not passage.endswith(" …")}
 
 
 def _folded(wiki: Wiki, slug: str) -> Tuple[str, str, str]:
@@ -216,6 +229,10 @@ def search(db: Session, cfg: Dict[str, Any], wiki: Wiki, query: str = "", *, acc
     order = {"title": 0, "words": 1, "meaning": 2, "some_words": 3}
     hits.sort(key=lambda h: order[h["match"]])
     pages = [row(h["slug"], **{k: v for k, v in h.items() if k != "slug"}) for h in hits]
+    if pages:
+        best = pages[0]["slug"]
+        body = _folded(wiki, best)[2]
+        pages[0].update(best_passage(shown(best, body) if shown else body, query_words(query)))
     return {"found": True, "query": query, "pages": pages[:limit], "total": len(pages), "meaning": meaning}
 
 

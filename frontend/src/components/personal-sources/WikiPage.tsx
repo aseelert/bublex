@@ -5,6 +5,7 @@ import WikiBubble from './WikiBubble';
 import { usePersonalSourcesEnabled } from './usePersonalSourcesEnabled';
 import PersonalSourcesLayout from './PersonalSourcesLayout';
 import { card, errorText, isPlainLeftClick, plural } from './shared';
+import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 
 /** The wiki page to show when none is chosen: the index, else the standing analysis, else the first page. */
 export function homeSlug(pages: WikiPageRef[]): string | null {
@@ -37,6 +38,8 @@ export default function WikiPage() {
   const [syncing, setSyncing] = useState(false);
   const [syncNote, setSyncNote] = useState('');
   const [reload, setReload] = useState(0);
+  // "Notes that name it" lists the notes of personal accounts only when this is on
+  const [includePrivate, setIncludePrivate] = useIncludePrivate('wiki');
 
   // Each effect ignores responses that arrive after it was superseded (new query, new page) or the page closed.
   useEffect(() => {
@@ -87,11 +90,15 @@ export default function WikiPage() {
     if (!enabled || !current) return;
     let cancelled = false;
     setError('');
-    getWikiPage(current)
-      .then((p) => { if (!cancelled) { setPage(p); main.current?.scrollTo({ top: 0 }); } })
+    getWikiPage(current, { include_private: includePrivate })
+      .then((p) => {
+        if (cancelled) return;
+        // the same page again (Include private switched): keep the reading position
+        setPage((old) => { if (old?.slug !== p.slug) main.current?.scrollTo({ top: 0 }); return p; });
+      })
       .catch(() => { if (!cancelled) { setPage(null); setError(`No wiki page "${current}".`); } });
     return () => { cancelled = true; };
-  }, [enabled, current]);
+  }, [enabled, current, includePrivate]);
 
   // Wiki links are plain /wiki/<slug> anchors in the markdown: open them inside the app instead of reloading the page.
   const onContentClick = (e: MouseEvent<HTMLDivElement>) => {
@@ -112,7 +119,8 @@ export default function WikiPage() {
       )}
       {enabled && (
         <WikiBubble found={found} all={all} hits={hits} query={query} setQuery={setQuery} current={current} page={page} error={error}
-          status={status} syncing={syncing} syncNote={syncNote} onSync={syncNow} onContentClick={onContentClick} mainRef={main} />
+          status={status} syncing={syncing} syncNote={syncNote} onSync={syncNow} onContentClick={onContentClick} mainRef={main}
+          includePrivate={includePrivate} onIncludePrivate={setIncludePrivate} />
       )}
     </PersonalSourcesLayout>
   );

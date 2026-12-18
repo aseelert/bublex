@@ -5,6 +5,7 @@ import type { AuthStatus } from '../../types';
 const api = vi.hoisted(() => ({
   getAuthStatus: vi.fn(),
   logIn: vi.fn(),
+  logInWithCode: vi.fn(),
   recoverPassword: vi.fn(),
   setupFirstPassword: vi.fn(),
 }));
@@ -68,6 +69,40 @@ describe('AuthGate', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Wrong password.');
     expect(api.logIn).toHaveBeenCalledWith('not the password');
     expect(screen.queryByTestId('app')).toBeNull();
+  });
+
+  it('asks for the code of the authenticator app after a right password', async () => {
+    api.getAuthStatus.mockResolvedValue(status({ login_required: true, reason: 'remote', password_set: true }));
+    api.logIn.mockRejectedValue({ response: { status: 401, data: { code: 'second_factor_required', login_ticket: 'ticket-1', detail: 'Enter the 6-digit code from your authenticator app.' }, headers: {} } });
+    api.logInWithCode.mockRejectedValueOnce({ response: { status: 401, data: { detail: 'Wrong code.' }, headers: {} } });
+    render(<AuthGate><App /></AuthGate>);
+    fireEvent.change(await screen.findByTestId('login-password'), { target: { value: 'correct horse battery' } });
+    fireEvent.submit(screen.getByTestId('login-form'));
+    const field = (await screen.findByTestId('login-code')) as HTMLInputElement;
+    expect(field.getAttribute('autocomplete')).toBe('one-time-code');
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(field, { target: { value: '123 456' } });
+    expect(field.value).toBe('123456');
+    fireEvent.submit(screen.getByTestId('code-form'));
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong code.');
+    expect(api.logInWithCode).toHaveBeenCalledWith('ticket-1', '123456');
+    expect(screen.queryByTestId('app')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Lost your phone? Use a recovery code' }));
+    expect(screen.getByTestId('recover-form')).toBeTruthy();
+  });
+
+  it('goes back to the password when the code step has ended', async () => {
+    api.getAuthStatus.mockResolvedValue(status({ login_required: true, reason: 'remote', password_set: true }));
+    api.logIn.mockRejectedValue({ response: { status: 401, data: { code: 'second_factor_required', login_ticket: 'ticket-1', detail: 'Enter the code.' }, headers: {} } });
+    api.logInWithCode.mockRejectedValueOnce({ response: { status: 401, data: { code: 'login_ticket_expired', detail: 'The login took too long or was started elsewhere. Enter the password again.' }, headers: {} } });
+    render(<AuthGate><App /></AuthGate>);
+    fireEvent.change(await screen.findByTestId('login-password'), { target: { value: 'correct horse battery' } });
+    fireEvent.submit(screen.getByTestId('login-form'));
+    fireEvent.change(await screen.findByTestId('login-code'), { target: { value: '123456' } });
+    fireEvent.submit(screen.getByTestId('code-form'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Enter the password again.');
+    expect(screen.getByTestId('login-form')).toBeTruthy();
+    expect(screen.queryByTestId('code-form')).toBeNull();
   });
 
   it('switches to the recovery form and back', async () => {

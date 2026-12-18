@@ -10,7 +10,8 @@ Flow (``run``): send the transcript and tool schemas to the provider; if the mod
 read tools and feed the results back, until it answers or reaches the turn budget. A **write** tool (create / update)
 is never run directly: the loop stops with ``status = needs_confirmation`` and the pending calls; the client
 shows them and calls again with ``approved`` true or false. The transcript is neutral and travels with the
-client, so the server keeps no state.
+client, so the server keeps no state. When the model answers after a wiki search whose best passage was only part of
+the page, and it did not open a page, it is asked once to open it (``WIKI_CHECK_PROMPT``, issue #99).
 
 Transcript items:  {role: user|assistant|tool, content, tool_calls?: [{id, name, arguments}], tool_call_id?, name?}
 Providers (see ``agent_providers``): local Ollama (``/api/chat``), OpenAI-compatible, Anthropic.
@@ -635,9 +636,27 @@ def system_prompt(scope: str = "local") -> str:
 
 WIKI_PROMPT = ("\n\nWIKI: the user keeps a wiki with general knowledge (products, features, standard answers, methods). "
                "For a question about what something is, how it works or how to answer a customer, call bublex_search_wiki "
-               "and read the best page with bublex_get_wiki_page before you answer; name the page you used and link it "
-               "with its url, like [Page title](/wiki/...). The wiki is background knowledge: what happened with a "
-               "customer is in the notes and activities, not in the wiki.")
+               "first. The passage in a search result is only an excerpt of the page: unless the best hit says whole_page "
+               "true, open that page with bublex_get_wiki_page before you answer, and answer from the page, not from the "
+               "passage (details such as steps, conditions, limits and prices are often further down). Name the page you "
+               "used and link it with its url, like [Page title](/wiki/...). The wiki is background knowledge: what "
+               "happened with a customer is in the notes and activities, not in the wiki.")
+
+# Sent once in a run when the model answers after a wiki search without opening a page whose passage was cut
+# (issue #99: a local model answered from the short passage and left out a detail further down the page).
+WIKI_CHECK_PROMPT = ("\n\nWIKI CHECK: you searched the wiki but did not open a page, and the passage of the best hit is only "
+                     "part of the page \"{slug}\". Call bublex_get_wiki_page with slug \"{slug}\" now and answer from the "
+                     "whole page. Only if the passage already holds the complete answer, give your answer again without a tool.")
+
+
+def _cut_wiki_hit(text: str) -> Optional[str]:
+    """The slug of the best hit of a bublex_search_wiki result when its passage is not the whole page, else None."""
+    try:
+        pages = json.loads(text).get("pages") or []
+    except (ValueError, AttributeError):
+        return None
+    best = pages[0] if pages and isinstance(pages[0], dict) else {}
+    return str(best["slug"]) if best.get("slug") and not best.get("whole_page") else None
 
 
 def wiki_prompt(scope: str = "local") -> str:
@@ -680,6 +699,9 @@ def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]],
     activity_feature = "account_bubbler" if ACCOUNT_SCOPE.get() is not None else "bubbler"
     activity_provider = (provider.get("name") or provider.get("id")) if provider.get("external") else "Ollama"
 
+    # the wiki check (WIKI_CHECK_PROMPT): a search whose best passage was cut, a page read, the one reminder sent
+    wiki_state: Dict[str, Any] = {"cut": None, "read": False, "reminded": False}
+
     def execute(call: Dict[str, Any], *, internal: bool = False, declined: bool = False) -> Tuple[str, bool]:
         _check_stopped()
         name, args = call["name"], call["arguments"]
@@ -695,6 +717,10 @@ def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]],
         else:
             text, ok = run_tool(db, name, args, scope=scope)
         step.update(ok=ok, result=text, **({"declined": True} if declined else {}))
+        if ok and name == "bublex_search_wiki":
+            wiki_state["cut"] = wiki_state["cut"] or _cut_wiki_hit(text)
+        elif ok and name == "bublex_get_wiki_page":
+            wiki_state["read"] = True
         if not internal:
             transcript.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": text})
         if on_step:
@@ -746,11 +772,19 @@ def run(db: Session, provider: Dict[str, Any], transcript: List[Dict[str, Any]],
             execute(call, declined=write and not approved)
 
         declined_now = any(step.get("declined") for step in steps)
+        prompt = system
         for n in range(MAX_STEPS[scope]):
             # A declined write gets an answer with no tools, so it cannot be proposed again immediately.
-            reply = request([] if declined_now and n == 0 else specs)
+            reply = request([] if declined_now and n == 0 else specs, prompt)
+            prompt = system
             calls = reply["tool_calls"]
             if not calls:
+                if (wiki_state["cut"] and not wiki_state["read"] and not wiki_state["reminded"]
+                        and any(s["name"] == "bublex_get_wiki_page" for s in specs) and n + 1 < MAX_STEPS[scope]):
+                    # answered from a cut passage: ask once to open the page (the draft answer is not kept)
+                    wiki_state["reminded"] = True
+                    prompt = system + WIKI_CHECK_PROMPT.replace("{slug}", wiki_state["cut"])
+                    continue
                 return answer("done", reply["content"] or "The model returned no answer.")
             transcript.append({"role": "assistant", "content": reply["content"], "tool_calls": calls,
                                **{key: reply[key] for key in ("anthropic_origin", "anthropic_blocks") if key in reply}})

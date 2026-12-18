@@ -248,10 +248,12 @@ enum BublexServer {
             guard let server = base ?? ServerSettings.remoteBase else { return nil }
             return TokenStore.read(RemoteLogic.origin(server))
         }
-        let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".bublex/local-api.token")
-        guard let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
-        let token = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return token.hasPrefix("bbl_") && token.count >= 40 ? token : nil
+        // ~/.bublex/local-api.token (or the old ~/.synaptik): written by Bublex when a login is set up. The token
+        // is only put into the Authorization header; it is never logged or shown.
+        for file in NotificationLogic.helperTokenFiles(home: FileManager.default.homeDirectoryForCurrentUser) {
+            if let token = NotificationLogic.helperToken(try? String(contentsOf: file, encoding: .utf8)) { return token }
+        }
+        return nil
     }
 
     static func request(_ path: String, timeout: TimeInterval = 10, base: URL? = nil) -> URLRequest? {
@@ -265,9 +267,7 @@ enum BublexServer {
 
     /// Text for a request that was refused because nobody is signed in.
     static var signInHint: String {
-        ServerSettings.isRemote
-            ? "Sign in under Settings > Server, so the menu bar may talk to your Bublex."
-            : "Bublex asks for a login. Restart Bublex once, so the app can read its helper token."
+        NotificationLogic.Problem.loginRequired.text(remote: ServerSettings.isRemote)
     }
 }
 

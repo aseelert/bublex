@@ -134,9 +134,10 @@ def test_the_example_wiki_of_the_demo_reads_as_documented():
     """scripts/demo/example_wiki/Knowledge is what the docs and the folder-check screenshot show."""
     folder = Path(__file__).resolve().parents[3] / "scripts" / "demo" / "example_wiki" / "Knowledge"
     rep = Wiki(folder).check()
-    assert (rep["pages"], rep["account_pages"], rep["for_every_account"]) == (10, 0, 10)
-    assert rep["folders"] == [{"name": "Knowledge", "pages": 10, "extra": False, "kind": "knowledge"}]
-    assert (rep["links"]["total"], rep["links"]["found"]) == (24, 23) and rep["links"]["examples"][0]["link"] == "Sizing guide"
+    assert (rep["pages"], rep["account_pages"], rep["for_every_account"]) == (11, 0, 11)
+    assert rep["folders"] == [{"name": "Knowledge", "pages": 11, "extra": False, "kind": "knowledge"}]
+    assert (rep["links"]["total"], rep["links"]["found"]) == (28, 27) and rep["links"]["examples"][0]["link"] == "Sizing guide"
+    assert rep["links"]["files"] == 1  # the diagram on the Stream Hub page (attachments/)
     assert rep["same_name"]["examples"] == [{"name": "index", "pages": ["index", "guide/index"]}]
 
 

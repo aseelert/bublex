@@ -39,6 +39,12 @@ MDLINK = re.compile(r"(!?)\[([^\]\n]*)\]\(\s*(<[^>\n]+>|[^)\s]+)(?:\s+\"[^\"\n]*
 CODE = re.compile(r"^(```|~~~).*?^\1[^\n]*$|`[^`\n]+`", re.S | re.M)
 # what a link to a file that is no page ends with (pictures, documents, Obsidian's own files)
 FILE_ENDINGS = re.compile(r"\.(png|jpe?g|gif|svg|webp|bmp|pdf|base|canvas|xlsx?|pptx?|docx?|csv|json|ya?ml|txt|html?|mp[34]|mov|wav|zip)$", re.I)
+# pictures the wiki reader shows from inside the wiki folders (served read-only, see ``Wiki.picture_file``)
+PICTURE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+                 ".webp": "image/webp", ".svg": "image/svg+xml", ".bmp": "image/bmp", ".avif": "image/avif"}
+MAX_PICTURE_BYTES = 20_000_000
+# the size Obsidian writes after the bar of a picture embed (![[diagram.png|300]]): no alt text
+PICTURE_SIZE = re.compile(r"^\d+(x\d+)?$")
 # pages that list or log the others; they are shown in the reader but are no knowledge of their own
 META_PAGES = {"index", "log", "home", "readme", "welcome"}
 # the properties (frontmatter keys) Bublex reads; everything else is left alone
@@ -110,6 +116,7 @@ class Wiki:
                         self._tails.setdefault("/".join(parts[k:]), []).append(slug)
                     if i:
                         self._extra.add(slug)
+        self._pictures: Optional[Dict[str, List[Tuple[int, str]]]] = None  # path end in lower case -> (folder, path)
         self._texts: Dict[str, str] = {}
         self._titles: Dict[str, str] = {}
         self._resolved: Dict[Tuple[str, str, int, bool], Optional[str]] = {}
@@ -193,6 +200,67 @@ class Wiki:
                     or next((h for h in hits if self._origin[h] == origin), hits[0])
         return None
 
+    # ── pictures ─────────────────────────────────────────────────────────────
+    def picture_file(self, root: int, rel: str) -> Optional[Path]:
+        """The picture file at ``rel`` below wiki folder number ``root`` (0 = the main folder), or None. Refused:
+        anything that leaves the folder ("..", an absolute path, a link that points outside), hidden files and
+        folders, files that are no picture, and pictures over 20 MB. Only reads; used to serve the reader's pictures."""
+        if not isinstance(root, int) or not 0 <= root < len(self._roots) or not self._roots[root]:
+            return None
+        rel = (rel or "").replace("\\", "/")
+        parts = rel.split("/")
+        if not rel or rel.startswith("/") or any(p in ("", ".", "..") or p.startswith(".") or ":" in p or "\x00" in p for p in parts):
+            return None
+        if Path(rel).suffix.lower() not in PICTURE_TYPES:
+            return None
+        try:
+            base = self._roots[root].resolve(strict=True)
+            file = (base / rel).resolve(strict=True)
+            file.relative_to(base)  # a link inside the folder that points outside is refused too
+            if file.suffix.lower() not in PICTURE_TYPES or not file.is_file() or file.stat().st_size > MAX_PICTURE_BYTES:
+                return None
+        except (OSError, ValueError, RuntimeError):
+            return None
+        return file
+
+    def _picture_index(self) -> Dict[str, List[Tuple[int, str]]]:
+        if self._pictures is None:
+            self._pictures = {}
+            for i, root in enumerate(self._roots):
+                if not (root and root.is_dir()):
+                    continue
+                for p in sorted(root.rglob("*"), key=lambda p: (len(p.relative_to(root).parts), str(p))):
+                    rel = p.relative_to(root)
+                    if p.suffix.lower() not in PICTURE_TYPES or any(part.startswith(".") for part in rel.parts) or not p.is_file():
+                        continue
+                    parts = rel.as_posix().lower().split("/")
+                    for k in range(len(parts)):
+                        self._pictures.setdefault("/".join(parts[k:]), []).append((i, rel.as_posix()))
+        return self._pictures
+
+    def picture(self, target: str, source: Optional[str] = None) -> Optional[Tuple[int, str]]:
+        """(folder number, path below it) of the picture a link names, or None. Read like the pages: from the folder
+        of the page the link is on, then from the top of its wiki folder, then by file name (the way Obsidian finds
+        ``![[diagram.png]]`` anywhere in the vault): the one next to the page, else in the same wiki folder."""
+        t = (target or "").strip().replace("\\", "/")
+        if Path(t).suffix.lower() not in PICTURE_TYPES:
+            return None
+        origin = self._origin.get(source, 0) if source else 0
+        folder = posixpath.dirname(self._rel.get(source, "")) if source else ""
+        tries = [] if t.startswith("/") else [posixpath.normpath(posixpath.join(folder, t))]
+        tries.append(posixpath.normpath(t.lstrip("/")))
+        for rel in tries:
+            if not rel.startswith("..") and self.picture_file(origin, rel):
+                return origin, rel
+        parts = [p for p in posixpath.normpath(t.lstrip("/")).lower().split("/") if p not in ("", ".", "..")]
+        index = self._picture_index()
+        for k in range(len(parts)):
+            hits = index.get("/".join(parts[k:]))
+            if hits:
+                return next((h for h in hits if h[0] == origin and posixpath.dirname(h[1]) == folder), None) \
+                    or next((h for h in hits if h[0] == origin), hits[0])
+        return None
+
     def links(self, text: str, source: Optional[str] = None) -> List[Dict[str, Any]]:
         """Every link to a page or a file in a text, in reading order: ``target`` as written, ``slug`` (the page, or
         None), ``part`` (the heading or block after "#"), ``label``, ``embed`` ("!" in front), ``kind`` ("page", or
@@ -238,16 +306,21 @@ class Wiki:
         name = self.title(link["slug"]) if link["slug"] else posixpath.basename(link["target"])
         return f"{name} › {link['part']}" if link["part"] and link["slug"] else name
 
-    def _rewrite(self, text: str, source: Optional[str], page: Callable[[Dict[str, Any]], str]) -> str:
+    def _rewrite(self, text: str, source: Optional[str], page: Callable[[Dict[str, Any]], str],
+                 file: Optional[Callable[[Dict[str, Any]], Optional[str]]] = None) -> str:
         """The text without frontmatter, every page link replaced by ``page(link)`` and every link to a local file
-        that cannot be opened here by its name. Web links and pictures from the web stay as they are."""
+        by ``file(link)`` or, when that gives nothing, by its name. Web links and pictures from the web stay as they are."""
         head = re.match(r"^---\n.*?\n---\n", text or "", re.S)
         body, out, pos = (text or "")[head.end():] if head else (text or ""), [], 0
         for link in self.links(body, source):
             if link["start"] < pos:
                 continue  # a link inside the label of another one
             out.append(body[pos:link["start"]])
-            out.append(page(link) if link["kind"] == "page" else self._shown(link) if link["wiki"] or link["embed"] else link["label"] or link["target"])
+            if link["kind"] == "page":
+                out.append(page(link))
+            else:
+                out.append((file(link) if file else None)
+                           or (self._shown(link) if link["wiki"] or link["embed"] else link["label"] or link["target"]))
             pos = link["end"]
         return "".join(out + [body[pos:]]).strip()
 
@@ -406,12 +479,25 @@ class Wiki:
     def pages(self) -> List[Dict[str, str]]:
         return [{"slug": s, "title": self.title(s), "type": self.page_type(s)} for s in sorted(self._pages)]
 
-    def linked(self, text: str, href: Callable[[str], str], source: Optional[str] = None) -> str:
-        """Markdown with page links turned into markdown links to ``href(page)`` (missing pages stay plain text)."""
+    def linked(self, text: str, href: Callable[[str], str], source: Optional[str] = None,
+               picture_href: Optional[Callable[[int, str], str]] = None) -> str:
+        """Markdown with page links turned into markdown links to ``href(page)`` (missing pages stay plain text).
+        With ``picture_href``, an embedded picture inside the wiki folders (``![[diagram.png]]``, ``![alt](img/a.png)``)
+        becomes a markdown picture of ``picture_href(folder number, path)``; other files keep their name."""
         def page(link: Dict[str, Any]) -> str:
             shown = self._shown(link)
             return f"[{shown.replace('[', '(').replace(']', ')')}]({href(link['slug'])})" if link["slug"] else shown
-        return self._rewrite(text, source, page)
+
+        def file(link: Dict[str, Any]) -> Optional[str]:
+            if not (picture_href and link["embed"]):
+                return None
+            hit = self.picture(link["target"], source)
+            if not hit:
+                return None
+            label = link["label"] if link["label"] and not PICTURE_SIZE.match(link["label"]) else posixpath.splitext(posixpath.basename(hit[1]))[0]
+            return f"![{label.replace('[', '(').replace(']', ')')}]({picture_href(*hit)})"
+
+        return self._rewrite(text, source, page, file)
 
     def backlinks(self, slug: str) -> List[Dict[str, str]]:
         if self._linked_from is None:  # built once per Wiki: every page's links, inverted
@@ -548,17 +634,33 @@ def belongs_to(value: Optional[str], account_name: str, slug: Optional[str], ali
     return not value.startswith("acct-") and match_account(value, [account_name], aliases, name_of=lambda a: a) is not None
 
 
-def match_account(title: str, accounts: List[Any], aliases: Optional[Dict[str, Any]] = None, name_of=lambda a: a.name) -> Optional[Any]:
-    """Best Bublex account for a wiki/ledger account name: the shortest account whose words contain the name's
-    words or the other way round. ``aliases`` (from the configuration, e.g. {"uc": ["umbrella"]}) treats short
-    forms as the same word, in both directions."""
-    stop = {"group", "account", "ag", "gmbh", "se", "the", "mbh", "inc", "ltd", "llc", "corp", "plc", "sa", "spa", "bv", "nv"}
+# words left out when names are compared (legal forms and filler)
+NAME_STOP = {"group", "account", "ag", "gmbh", "se", "the", "mbh", "inc", "ltd", "llc", "corp", "plc", "sa", "spa", "bv", "nv"}
+
+
+def alias_words(aliases: Optional[Dict[str, Any]] = None) -> Dict[str, set]:
+    """{"uc": ["umbrella"]} as word -> the words it stands for, in both directions."""
     alias: Dict[str, set] = {}
     for short, longs in (aliases or {}).items():
         for long in ([longs] if isinstance(longs, str) else longs or []):
             alias.setdefault(short.lower(), set()).add(str(long).lower())
             alias.setdefault(str(long).lower(), set()).add(short.lower())
-    want = set(fold(re.sub(r"\(.*?\)", "", title))) - stop
+    return alias
+
+
+def name_words(name: str) -> set:
+    """The words of a name that count when names are compared (without the part in brackets and legal forms)."""
+    return set(fold(re.sub(r"\(.*?\)", "", name or ""))) - NAME_STOP
+
+
+def match_account(title: str, accounts: List[Any], aliases: Optional[Dict[str, Any]] = None, name_of=lambda a: a.name) -> Optional[Any]:
+    """Best Bublex account for a wiki/ledger account name: the shortest account whose words contain the name's
+    words or the other way round. ``aliases`` (from the configuration, e.g. {"uc": ["umbrella"]}) treats short
+    forms as the same word, in both directions. The same rules match product names and tags to wiki page titles
+    (``services/wiki_topics.py``)."""
+    stop = NAME_STOP
+    alias = alias_words(aliases)
+    want = name_words(title)
     best = None
     for acc in accounts:
         have = set(fold(name_of(acc))) - stop

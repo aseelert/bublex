@@ -1,5 +1,6 @@
 """The wiki in the Search page and My AI Bubbler: pages by words and by meaning, the pages of a personal account
 stay hidden, and for one account only pages that may be used for it are found or read. Made-up data only."""
+import json
 import os
 import sys
 import tempfile
@@ -16,7 +17,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.api.personal_sources import obsidian_url  # noqa: E402
+from app.api import personal_sources as personal_sources_api  # noqa: E402
+from app.api.personal_sources import obsidian_url, obsidian_vault_known  # noqa: E402
 from app.database import SessionLocal, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.account import Account  # noqa: E402
@@ -160,14 +162,38 @@ def test_open_in_obsidian_only_inside_a_vault(tmp_path):
     assert obsidian_url(v / "Themes" / "Replication theme.md") is None
 
 
+def test_open_in_obsidian_says_whether_obsidian_knows_the_vault(tmp_path, monkeypatch):
+    """obsidian://open?path= only works for a vault Obsidian has opened before; otherwise Obsidian says "Vault not
+    found" (#102, tried by hand with a page name with spaces and umlauts). Bublex reads Obsidian's vault list."""
+    vault = tmp_path / "Kunden Wissen"
+    (vault / ".obsidian").mkdir(parents=True)
+    (vault / "wiki").mkdir()
+    page = vault / "wiki" / "Übersicht Lieferkette Nord.md"
+    page.write_text("# Übersicht Lieferkette Nord\n")
+    url = obsidian_url(page)
+    assert url.endswith("%C3%9Cbersicht%20Lieferkette%20Nord.md") and " " not in url and "Ü" not in url
+
+    config = tmp_path / "obsidian" / "obsidian.json"
+    monkeypatch.setattr(personal_sources_api, "obsidian_config_files", lambda: [config])
+    assert obsidian_vault_known(page) is None                       # Obsidian not installed: nothing to say
+    config.parent.mkdir()
+    config.write_text('{"vaults": {"a1": {"path": "%s", "ts": 1, "open": true}}}' % (tmp_path / "Other vault"))
+    assert obsidian_vault_known(page) is False                      # known vaults, but not this one
+    config.write_text('{"vaults": {"a1": {"path": "%s", "ts": 1}}}' % vault)
+    assert obsidian_vault_known(page) is True
+    config.write_text("not json")
+    assert obsidian_vault_known(page) is None
+
+
 def _mcp(name, arguments=None):
     r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments or {}}})
     assert r.status_code == 200, r.text
     return r.json()["result"]
 
 
-def test_rest_mcp_and_the_bubbler(world, tmp_path):
+def test_rest_mcp_and_the_bubbler(world, tmp_path, monkeypatch):
     db, _, (tall, pine, _) = world
+    monkeypatch.setattr(personal_sources_api, "obsidian_config_files", lambda: [tmp_path / "no-obsidian.json"])  # never the real one
     os.environ["BUBLEX_SOURCE_ROOTS"] = str(tmp_path)  # test folders live outside the home folder
     before = client.get("/api/personal-sources").json()  # other test files share this process and its settings file
     client.put("/api/admin/features/personal_sources", json={"enabled": False})
@@ -187,14 +213,17 @@ def test_rest_mcp_and_the_bubbler(world, tmp_path):
 
         page = client.get("/api/personal-sources/wiki/pages/Replication").json()
         assert page["obsidian_url"].startswith("obsidian://open?path=") and page["url"] == "/wiki/Replication"
-        assert client.get("/api/personal-sources/wiki/pages/Workshop").json()["obsidian_url"] is None
+        assert page["obsidian_vault_known"] is None                     # no Obsidian vault list on this test machine
+        workshop = client.get("/api/personal-sources/wiki/pages/Workshop").json()
+        assert workshop["obsidian_url"] is None and workshop["obsidian_vault_known"] is None
         assert client.get("/api/personal-sources/wiki/pages/Review", params={"account_id": tall.id}).status_code == 404
         theme = client.get("/api/personal-sources/wiki/pages/Replication%20theme", params={"account_id": tall.id}).json()
         assert PINECREST not in theme["markdown"] and "pilot" in theme["markdown"]
 
         hits = _mcp("bublex_search_wiki", {"query": "replication", "account_id": tall.id, "limit": 20})["structuredContent"]
         assert "Workshop" in titles(hits) and "Review" not in titles(hits) and all(p["snippet"] for p in hits["pages"])
-        assert "obsidian_url" not in _mcp("bublex_get_wiki_page", {"slug": "Replication"})["structuredContent"]
+        mcp_page = _mcp("bublex_get_wiki_page", {"slug": "Replication"})["structuredContent"]
+        assert "obsidian_url" not in mcp_page and "obsidian_vault_known" not in mcp_page
         assert _mcp("bublex_get_wiki_page", {"slug": "Review", "account_id": tall.id}).get("isError") is True
 
         # My AI Bubbler: the wiki tools are part of the local default while Personal sources is on
@@ -236,3 +265,124 @@ def test_ranking_word_starts_and_clean_passages(world):
     # pages hold all the words: an extra page by meaning must be clearly similar
     weak = Vectors([(wiki.page("Lineage"), 0.48, "Shows where a figure comes from.")])
     assert "Lineage" not in titles(found(db, wiki, "replication", weak, limit=20))
+
+
+# ── My AI Bubbler opens the page when the passage does not hold the full answer (issue #99) ─────────────────
+
+from contextlib import contextmanager  # noqa: E402
+
+
+@contextmanager
+def wiki_configured(tmp_path):
+    """Personal sources on, the test folders as the wiki; afterwards the switch and folders as they were. The server
+    keeps a wiki for a minute per configuration: it is dropped here, so a page written between two uses is read."""
+    from app.api import personal_sources as api
+
+    os.environ["BUBLEX_SOURCE_ROOTS"] = str(tmp_path)
+    before = client.get("/api/personal-sources").json()
+    api._wiki_cache.clear()
+    try:
+        assert client.put("/api/admin/features/personal_sources", json={"enabled": True}).status_code == 200
+        cfg = {"wiki": {"path": str(tmp_path / "notes"), "extra_paths": [str(tmp_path / "vault" / "wiki")]}}
+        assert client.put("/api/personal-sources", json=cfg).status_code == 200
+        yield
+    finally:
+        wiki = (before.get("config") or {}).get("wiki") or {}
+        restored = client.put("/api/personal-sources", json={"wiki": {"path": wiki.get("path", ""), "extra_paths": wiki.get("extra_paths", [])}})
+        if restored.status_code != 200:  # the folders of an earlier test file are gone or outside the allowed roots
+            client.put("/api/personal-sources", json={"wiki": {"path": "", "extra_paths": []}})
+        client.put("/api/admin/features/personal_sources", json={"enabled": bool(before.get("enabled"))})
+        api._wiki_cache.clear()
+
+
+LONG_DETAIL = "The link between the two sites must carry at least 10 Gbit per second."
+
+
+def long_page(tmp_path):
+    """A knowledge page whose answer is spread over the page: the detail stands far below the first match."""
+    filler = " ".join(f"Replication step {i} keeps the second site in step with the first one." for i in range(60))
+    (tmp_path / "vault" / "wiki" / "features" / "Replication setup.md").write_text(
+        f"---\ntype: feature\n---\n# Replication setup\n\nReplication setup needs a second site.\n\n{filler}\n\n## Limits\n\n{LONG_DETAIL}\n")
+
+
+def scripted(monkeypatch, replies):
+    """A fake model: each call returns the next reply (a dict or a function of the transcript)."""
+    seen = []
+
+    def turn(provider, system, transcript, specs):
+        seen.append({"system": system, "transcript": list(transcript), "tools": [s["name"] for s in specs]})
+        reply = replies.pop(0)
+        return reply(transcript) if callable(reply) else reply
+
+    monkeypatch.setitem(agent_service._TURNS, "ollama", turn)
+    return seen
+
+
+def bubbler(db, question):
+    from app.services.agent_service import resolve_provider
+
+    return agent_service.run(db, resolve_provider(None, "fake", db), [{"role": "user", "content": question}])
+
+
+def test_passage_of_the_best_hit_and_whole_page(world, tmp_path):
+    db, wiki, _ = world
+    res = found(db, wiki, "lineage")
+    best = res["pages"][0]
+    assert best["title"] == "Lineage" and best["whole_page"] is True and "table by table" in best["passage"]
+    assert "passage" not in res["pages"][1]                                              # only the best hit
+    long_page(tmp_path)
+    wiki = Wiki(wiki.folder, extra_folders=[tmp_path / "vault" / "wiki"])
+    best = found(db, wiki, "replication setup")["pages"][0]
+    assert best["title"] == "Replication setup" and best["whole_page"] is False and LONG_DETAIL not in best["passage"]
+    assert len(best["passage"]) > len(best["snippet"]) and found(db, wiki, "")["pages"][0].get("passage") is None
+
+
+def test_bubbler_opens_the_page_when_the_passage_is_cut(world, tmp_path, monkeypatch):
+    db, _, _ = world
+    long_page(tmp_path)
+
+    def from_page(transcript):
+        page = next(t["content"] for t in reversed(transcript) if t["role"] == "tool" and t["name"] == "bublex_get_wiki_page")
+        assert LONG_DETAIL in page
+        return {"content": f"Replication needs a second site. {LONG_DETAIL} See [Replication setup](/wiki/Replication%20setup).", "tool_calls": []}
+
+    seen = scripted(monkeypatch, [
+        {"content": "", "tool_calls": [{"id": "s1", "name": "bublex_search_wiki", "arguments": {"query": "replication setup"}}]},
+        {"content": "Replication needs a second site.", "tool_calls": []},                     # from the passage only
+        {"content": "", "tool_calls": [{"id": "p1", "name": "bublex_get_wiki_page", "arguments": {"slug": "Replication setup"}}]},
+        from_page,
+    ])
+    with wiki_configured(tmp_path):
+        out = bubbler(db, "What does replication need?")
+    assert [s["tool"] for s in out["steps"]] == ["bublex_search_wiki", "bublex_get_wiki_page"]
+    assert out["status"] == "done" and LONG_DETAIL in out["answer"]
+    assert "WIKI:" in seen[0]["system"] and "whole_page" in seen[0]["system"]
+    search = json.loads(out["steps"][0]["result"])
+    assert search["pages"][0]["whole_page"] is False and "bublex_get_wiki_page" in search["next_step"]
+    # the reminder went with the one request after the answer from the passage, and only with that one
+    assert ["WIKI CHECK" in s["system"] for s in seen] == [False, False, True, False]
+    assert 'slug "Replication setup"' in seen[2]["system"]
+    # the draft answer from the passage is not kept in the conversation
+    assert not any(t["role"] == "assistant" and t.get("content") == "Replication needs a second site." for t in out["transcript"])
+
+
+def test_bubbler_is_not_reminded_when_the_passage_is_the_whole_page_or_the_page_was_read(world, tmp_path, monkeypatch):
+    db, _, _ = world
+    seen = scripted(monkeypatch, [
+        {"content": "", "tool_calls": [{"id": "s1", "name": "bublex_search_wiki", "arguments": {"query": "lineage"}}]},
+        {"content": "Lineage shows where a figure comes from.", "tool_calls": []},
+    ])
+    with wiki_configured(tmp_path):
+        out = bubbler(db, "What is lineage?")
+    assert out["status"] == "done" and len(seen) == 2 and [s["tool"] for s in out["steps"]] == ["bublex_search_wiki"]
+    assert "next_step" not in json.loads(out["steps"][0]["result"])
+
+    long_page(tmp_path)
+    seen = scripted(monkeypatch, [
+        {"content": "", "tool_calls": [{"id": "s1", "name": "bublex_search_wiki", "arguments": {"query": "replication setup"}}]},
+        {"content": "Short answer.", "tool_calls": []},
+        {"content": "Short answer again.", "tool_calls": []},       # the model keeps its answer: asked once, then accepted
+    ])
+    with wiki_configured(tmp_path):
+        out = bubbler(db, "What does replication need?")
+    assert out["status"] == "done" and out["answer"] == "Short answer again." and len(seen) == 3

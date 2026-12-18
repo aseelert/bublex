@@ -70,6 +70,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     private var timerInterval: Double = 0
 
     private var headerItem = NSMenuItem()
+    /// "Not signed in": the menu bar's own requests (notifications, capture) are refused for want of a login.
+    private var signInItem = NSMenuItem()
+    private var menuSignedOut = false
+    private var lastLocalAccessCheck = Date.distantPast
     private var backendRow: StatusRow!
     private var frontendRow: StatusRow!
     private var mcpRow: StatusRow!
@@ -149,7 +153,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         UNUserNotificationCenter.current().delegate = self
         notificationPoller.onOpen = { [weak self] route in self?.openRoute(route) }
         CaptureService.shared.onOpenRoute = { [weak self] route in self?.openRoute(route) }
-        if notificationPoller.enabled { notificationPoller.requestAuthorization() }
+        notificationPoller.onLoginRequired = { [weak self] refused in self?.setMenuSignedOut(refused) }
+        CaptureService.shared.onLoginRequired = { [weak self] in self?.setMenuSignedOut(true) }
+        if notificationPoller.enabled { notificationPoller.requestAuthorization() } else { NotificationPoller.refreshPermission() }
         notificationPoller.start()
 
         scheduleTimer()
@@ -244,6 +250,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         // A short menu for daily use: status, open, restart. Details and per-service controls live in submenus.
         headerItem.isEnabled = false
         menu.addItem(headerItem)
+        signInItem = item("Not signed in: notifications and capture are paused", #selector(showSignInHelp))
+        signInItem.image = dot(.systemOrange)
+        signInItem.isHidden = true
+        menu.addItem(signInItem)
         menu.addItem(.separator())
 
         openUIItem = item("Open Bublex", #selector(openBublexWindow), "o")
@@ -279,7 +289,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
 
         notificationsItem = item("Notifications: on", #selector(toggleNotifications))
         let testItem = item("Test notification", #selector(testNotification))
-        menu.addItem(submenuItem("Desktop Notifications", [notificationsItem, testItem]))
+        let prefsItem = item("Status and Settings…", #selector(openNotificationPreferences))
+        let logItem = item("Show App Log", #selector(showAppLog))
+        menu.addItem(submenuItem("Desktop Notifications", [notificationsItem, testItem, .separator(), prefsItem, logItem]))
         refreshNotificationsItem()
 
         // Per-service controls are kept for troubleshooting, out of the way.
@@ -346,6 +358,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     func updateMenu() {
         // Starting, stopping, logs and the local services only exist when Bublex runs on this Mac.
         let remote = ServerSettings.isRemote
+        signInItem.isHidden = !(remote ? remoteState == .connected(.signedOut) : menuSignedOut)
         [restartAllItem, startAllItem, stopAllItem, actionsSeparator, troubleshootingItem, pythonItem,
          frontendRow.headline, frontendRow.detail, ollamaRow.headline, ollamaRow.detail].forEach { $0.isHidden = remote }
         if remote {
@@ -537,6 +550,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
             refreshRemote(force: force)
             return
         }
+        checkLocalAccess(force: force)
         guard !fetching, let manager = processManager else { return }
         fetching = true
         manager.fetchStatus { [weak self] status, error in
@@ -555,6 +569,46 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
                 }
             }
         }
+    }
+
+    /// Bublex on this Mac with "Require login" on: does it take the app's helper token? Asked when the menu
+    /// opens, at most every 30 seconds. Says only "signed in or not"; the token itself is never shown or logged.
+    private func checkLocalAccess(force: Bool) {
+        guard force, Date().timeIntervalSince(lastLocalAccessCheck) >= Self.remoteCheckInterval,
+              let base = BublexServer.localBase else { return }
+        lastLocalAccessCheck = Date()
+        Task { @MainActor [weak self] in
+            let state = await RemoteClient.check(base)
+            guard let self = self, !ServerSettings.isRemote else { return }
+            switch state {
+            case .connected(.signedOut): self.setMenuSignedOut(true)
+            case .connected: self.setMenuSignedOut(false)
+            default: break   // backend stopped or still starting: keep what is known
+            }
+        }
+    }
+
+    private func setMenuSignedOut(_ signedOut: Bool) {
+        if signedOut && !menuSignedOut { AppLog.write("Menu bar: Bublex asks for a login and did not accept the app's token.") }
+        guard signedOut != menuSignedOut else { return }
+        menuSignedOut = signedOut
+        updateMenu()
+    }
+
+    /// The "Not signed in" line: what to do.
+    @objc func showSignInHelp() {
+        if ServerSettings.isRemote {
+            openPreferences(tab: "server")
+            return
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "The menu bar is not signed in"
+        alert.informativeText = BublexServer.signInHint
+            + "\n\nThe Bublex window logs in like a browser and is not affected. Desktop notifications and capture from the menu bar wait until Bublex accepts the app again."
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Show App Log")
+        if alert.runModal() == .alertSecondButtonReturn { AppLog.reveal() }
     }
 
     /// Asks the server on the other machine how it is: at most every 30 seconds, and whenever the menu opens.
@@ -588,6 +642,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
 
     /// Forget what was known about the server and load the window again.
     private func reconnect() {
+        menuSignedOut = false
+        lastLocalAccessCheck = .distantPast
         status = nil
         statusError = nil
         remoteState = .unknown
@@ -910,6 +966,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     }
 
     @objc func testNotification() { notificationPoller.sendTest() }
+    @objc func openNotificationPreferences() { openPreferences(tab: "general") }
+    @objc func showAppLog() { AppLog.reveal() }
 
     /// Opens the window at a path inside the app (a notification click).
     func openRoute(_ route: String) {

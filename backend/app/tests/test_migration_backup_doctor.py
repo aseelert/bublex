@@ -295,3 +295,14 @@ def test_doctor_mcp_tool():
     finally:
         db.close()
     assert out["overall"] in ("ok", "warning", "error") and out["checks"]
+
+
+def test_doctor_does_not_ask_for_node_when_the_built_web_interface_is_served(monkeypatch):
+    """Found on a Synology (#103): the container serves the built web interface, so a missing Node is no warning."""
+    monkeypatch.setattr(doctor, "_node_version", lambda: None)
+    monkeypatch.setenv("BUBLEX_SERVE_FRONTEND", "1")
+    node = next(c for c in client.get("/api/admin/doctor").json()["checks"] if c["id"] == "node")
+    assert node["status"] == "ok" and "not needed" in node["detail"]
+    monkeypatch.delenv("BUBLEX_SERVE_FRONTEND", raising=False)
+    node = next(c for c in client.get("/api/admin/doctor").json()["checks"] if c["id"] == "node")
+    assert node["status"] == "warning"

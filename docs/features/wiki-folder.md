@@ -96,7 +96,68 @@ Also good to know about links:
 - A link with a folder must fit the folder: `[[features/Lineage]]` does not open a page `Lineage` in another folder.
 - A link to a page that does not exist is shown as plain text. The check lists these links.
 - A link inside code (`` `[[Page]]` `` or a code block) is an example, not a link.
-- Pictures and other files in the folder cannot be shown in Bublex; you see their name instead. Pictures from the web show.
+- Pictures inside the wiki folders are shown in the Wiki, as wide as the text at most (see [Pictures](#pictures)).
+  Other files (PDF, slides, spreadsheets) show their name. Pictures from the web show.
+
+## Pictures
+
+A page in the **Wiki** shows the pictures it embeds, when the picture file is inside one of your wiki folders.
+
+![Wiki: the Stream Hub page of the example wiki with its diagram, as wide as the text](../assets/screenshots/wiki-page-picture.png)
+*A page of the example wiki with a picture from its `attachments/` folder.*
+
+| Written in the page | Where Bublex looks for the file |
+|---|---|
+| `![[diagram.png]]` (Obsidian) | Next to the page, then anywhere in the same wiki folder by its file name, the way Obsidian finds it. |
+| `![[diagram.png\|300]]` | The same; the size after the bar is ignored, the picture fits the text column. |
+| `![The flow](img/flow.png)` (MkDocs, GitHub, plain markdown) | From the folder of the page, then from the top of the wiki folder. |
+
+- Bublex shows PNG, JPEG, GIF, WebP, SVG, BMP and AVIF files up to 20 MB. A picture is never wider than the text;
+  a small one keeps its size.
+- **Only files inside the wiki folders are shown.** A picture in a hidden folder (`.obsidian`, `.git`), outside the
+  folder you chose, or reached through a link that points outside, is not shown: you see its file name. In an
+  Obsidian vault with `raw/`, `wiki/` and `output/`, keep the pictures of the wiki pages inside `wiki/` (Obsidian:
+  *Settings → Files and links → Default location for new attachments*).
+- Pictures are read when you open the page; nothing is copied into Bublex and nothing is written to the folder.
+- Search, My AI Bubbler and the account answers read the text of a page; for them a picture is its name.
+
+## Products and tags open their wiki page
+
+Notes name products (the pills of Settings → Product highlights) and carry tags. When your wiki has a page for that
+product or topic, Bublex links the two.
+
+![Wiki: the Nimbus Data Platform page lists the notes that name the product](../assets/screenshots/wiki-notes-that-name-it.png)
+*The page of a product in the example wiki, with the notes of the example data that name it.*
+
+1. Open a note. A product pill in the text with a wiki page has a dotted underline: click it to open the page.
+2. In the note's **Tags** and **Keywords** tiles, a tag or product with a wiki page shows a small book. Click the
+   name to open the page; the remove and *Add as tag* buttons work as before.
+3. On the wiki page, **Notes that name it** lists the notes that name the product or carry the tag, newest first,
+   with their account and date. The first eight show; **Show all** shows up to 50. Click a note to open it.
+4. **Include private** next to the heading also lists the notes of [personal accounts](sensitive-notes.md).
+
+How Bublex finds the page:
+
+- **By the page title**, with the same rules as account names: upper and lower case, accents and small differences do
+  not matter, and the words of one may contain the words of the other (the tag `nimbus-data-platform` finds the page
+  *Nimbus Data Platform*; the tag `pricing` finds *A 1 Pricing model*). The same words beat a longer title, and a
+  title with every word of the name beats a more general one: the product *Kafka Connect* opens *Kafka Connect setup*
+  rather than *Kafka*, and *Kafka* only when there is no such page. Short forms set under `account_aliases` in the
+  settings file count too. A tag made only of numbers or single letters, such as `2026`, never opens a page.
+- **Product, feature and topic pages come first** when two pages fit equally well.
+- **Only pages about no single account.** An account page, a person page, a page in a customer's folder and a page of
+  a personal account are never the page of a product or tag. Index, log and home pages are left out too.
+- It works for any markdown folder: the title is the first heading, else `title:`, else the file name.
+
+Which notes are listed:
+
+- Notes whose title or text names the product (as a whole word, like the pills), notes with the tag, and notes with a
+  tag equal to the product name.
+- Archived notes and notes of archived accounts are left out; notes of personal accounts only with **Include private**.
+- A **sensitive note** is found only by its title and tags, never by its text, and only its title is shown (with a lock).
+
+Bublex still writes nothing into the wiki folder. The links are worked out when you open a note or a page (the list of
+products and tags with a page is kept for a minute).
 
 ## Find wiki pages in Search
 
@@ -128,6 +189,15 @@ filters (tags, note type, time) do not apply to wiki pages, and a search by filt
 for example *How is Stream Hub priced?* It searches the wiki, reads the best page and names the page it used, with a
 link that opens it in the Wiki.
 
+- **It reads the whole page, not only the passage.** A search result shows a passage of each page. When the answer is
+  spread over a page (steps, conditions, limits, prices further down), the passage is not enough, so the Bubbler opens
+  the page before it answers. The best hit comes with a longer passage; when that passage is the whole page, there is
+  nothing more to read and the Bubbler answers at once.
+- **A second look when a model skips the page.** Small local models sometimes answer from the passage alone. When the
+  Bubbler answers after a wiki search without opening a page, and the passage was only part of that page, Bublex asks
+  the model once to open the page and answer again. You see both steps (*Searching the wiki*, *Reading a wiki page*)
+  under the answer. This happens at most once per question.
+
 - The local model gets two more tools for this in its starting set: **Searching the wiki** and **Reading a wiki
   page**. If you chose your own tools under the gear → **Tools**, tick these two there.
 - **On an account page** the Bubbler only finds and reads pages that may be used for that account: its own pages,
@@ -139,6 +209,24 @@ link that opens it in the Wiki.
 When the wiki folder is inside an Obsidian vault, a page in the Wiki has the button **Open in Obsidian**. It opens
 the same note in Obsidian, where you edit it. Bublex itself still writes nothing. Folders that are not a vault do not
 show the button.
+
+**Obsidian must know the vault.** The button hands Obsidian a link with the full path of the file
+(`obsidian://open?path=...`). Obsidian opens it only when the folder is one of its vaults, that is, a folder you
+opened in Obsidian before. For any other folder Obsidian shows *Vault not found*, even when the folder has its own
+`.obsidian` settings (for example a vault cloned from Git). Bublex reads Obsidian's list of vaults on this computer
+and, when the vault is not in it, says so under the button. Fix it once: in Obsidian choose **Open folder as vault**
+and pick the folder that holds `.obsidian` (not the `wiki/` folder inside it).
+
+**How it was checked (18.12.2026, Obsidian in Applications, macOS):**
+
+| Where | Page | Result |
+|---|---|---|
+| Mac app window | a page whose file name has spaces and a `ü` | The app hands the link to macOS, and Obsidian receives it with the full name (`%20` for a space, `%C3%BC` for `ü`). Obsidian answered *Vault not found* because that vault was not in its list. |
+| Link opened by macOS (`open obsidian://...`) | a note in a folder with spaces, in a vault Obsidian knows | The note opens in Obsidian. |
+| Link opened by macOS | a page whose file name has spaces and an `ä`, vault not in Obsidian's list | *Vault not found*. |
+| Browser | | Not clicked: the browser could not be driven for this check. The button is a plain link without a new tab; a browser asks once whether it may open Obsidian, then hands the link to macOS in the same way. |
+
+Spaces and umlauts in page names are no problem: the path is percent-encoded (UTF-8), and Obsidian decodes it.
 
 ## Knowledge folder or customer folder
 
@@ -181,11 +269,23 @@ then only topic pages and pages that name the account are used, also from a know
   while Personal sources is off.
 - `GET /api/personal-sources/wiki/search?q=&account_ids=&account_id=&include_private=&limit=`: pages by words and by
   meaning, each with `match` (`title`, `words`, `meaning`, `some_words`), `snippet`, `score`, `account_id`, `account`,
-  `every_account`, `path` and `url`. `account_ids` narrows to these accounts and the general pages; `account_id`
+  `every_account`, `path` and `url`. The best hit also has `passage` (up to 1,500 characters) and `whole_page` (true
+  when the passage is the whole page); `bublex_search_wiki` adds `next_step` when it is not. `account_ids` narrows to these accounts and the general pages; `account_id`
   returns only pages that may be used for that account (and `pages/{slug}?account_id=` answers `404` for any other
   page and leaves out the lines about other customers).
+- `GET /api/personal-sources/wiki/topics`: the products and tags in use whose name matches a general wiki page,
+  each with `name`, `slug`, `title`, `url` (products also `is_competitor`). `GET .../wiki/pages/{slug}?include_private=`
+  has `named_in`: `products`, `tags`, `notes` (`id`, `title`, `date`, `account_id`, `account_name`, `is_sensitive`,
+  `via`, newest first, at most 50) and `total`; with `account_id` only that account's notes.
+  MCP: `bublex_get_wiki_topics`, and `named_in` on `bublex_get_wiki_page` (at most 20 notes; `include_private`;
+  My AI Bubbler uses the **Include private** switch of the chat, never the model's choice).
+- `GET /api/personal-sources/wiki/files/{folder}/{path}`: a picture inside wiki folder number `folder` (0 = the wiki
+  folder, 1 and up = the folders under **More wiki folders**), read-only. A path that leaves the folder, a hidden file,
+  a file that is no picture or a picture over 20 MB answers `404`. The page's `markdown` points its pictures here;
+  `bublex_get_wiki_page` returns the same markdown, so an MCP client sees each picture's address. Pictures are not an
+  MCP tool of their own (binary files).
 - `GET /api/personal-sources` has `status.wiki.pages`.
 - MCP: `bublex_check_wiki`, `bublex_search_wiki` (`query`, `account_id`, `include_private`, `limit`),
-  `bublex_get_wiki_page` (`slug`, `account_id`), `bublex_get_account_wiki`.
+  `bublex_get_wiki_page` (`slug`, `account_id`, `include_private`), `bublex_get_wiki_topics`, `bublex_get_account_wiki`.
 - Feature flag: `personal_sources_knowledge_pages` (on).
 - No database change.

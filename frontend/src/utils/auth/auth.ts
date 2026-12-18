@@ -75,6 +75,35 @@ export function retryAfterSeconds(error: unknown): number {
   return m ? Number(m[1]) : 0;
 }
 
+/**
+ * The login ticket of a "password right, now the code" answer (401 with `code: "second_factor_required"`),
+ * or null for any other answer.
+ */
+export function secondFactorTicket(error: unknown): string | null {
+  const response = (error as ErrorLike | null | undefined)?.response;
+  if (!response || response.status !== 401) return null;
+  const data = response.data as { code?: unknown; login_ticket?: unknown } | null | undefined;
+  if (!data || data.code !== 'second_factor_required' || typeof data.login_ticket !== 'string' || !data.login_ticket) return null;
+  return data.login_ticket;
+}
+
+/** The code step ended (too slow, five wrong codes, or another address): the password must be entered again. */
+export function loginTicketEnded(error: unknown): boolean {
+  const response = (error as ErrorLike | null | undefined)?.response;
+  if (!response || response.status !== 401) return false;
+  return (response.data as { code?: unknown } | null | undefined)?.code === 'login_ticket_expired';
+}
+
+/** Only the digits of a typed code ("123 456" -> "123456"), at most 6. */
+export function cleanTotpCode(value: string): string {
+  return value.replace(/\D/g, '').slice(0, 6);
+}
+
+/** The key of the authenticator app in groups of four, easier to type by hand. */
+export function groupSecret(secret: string): string {
+  return secret.replace(/\s/g, '').replace(/(.{4})(?=.)/g, '$1 ');
+}
+
 /** Why a new password cannot be sent yet, in the user's words; null when it is fine. */
 export function passwordProblem(password: string, repeat: string, minLength: number): string | null {
   if (password.length < minLength) return `The password needs at least ${minLength} characters.`;

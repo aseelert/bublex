@@ -24,15 +24,19 @@ export interface ProductHighlight {
   is_competitor: boolean;
 }
 
+/** Class of a product pill whose product has a wiki page (Personal sources); a click opens the page. */
+export const WIKI_LINKED_CLASS = 'has-wiki';
+
 /**
  * Highlights product names in markdown content with color-coded styling.
  * own products are highlighted in blue, competitor products in red.
  *
  * @param content - The markdown content to process
  * @param productHighlights - Array of product highlight objects
+ * @param linked - Lower-case names of the products that have a wiki page: their pills get WIKI_LINKED_CLASS
  * @returns Content with product names wrapped in styled spans
  */
-export function highlightProductNames(content: string, productHighlights: ProductHighlight[]): string {
+export function highlightProductNames(content: string, productHighlights: ProductHighlight[], linked?: Set<string>): string {
   if (!content || productHighlights.length === 0) {
     return content;
   }
@@ -53,7 +57,9 @@ export function highlightProductNames(content: string, productHighlights: Produc
     const regex = new RegExp(`\\b(${escapedName})\\b`, 'gi');
     
     // Replace with styled span - use different class for competitors
-    const className = highlight.is_competitor ? 'product-highlight-competitor' : 'product-highlight';
+    // a product with a wiki page (`linked`, lower-case names) gets `has-wiki`: a click opens its page
+    const base = highlight.is_competitor ? 'product-highlight-competitor' : 'product-highlight';
+    const className = linked?.has(highlight.product_name.trim().toLowerCase()) ? `${base} ${WIKI_LINKED_CLASS}` : base;
     result = result.replace(regex, `<span class="${className}">$1</span>`);
   });
 

@@ -35,9 +35,19 @@ Endpoints:
                                                          goes to (set in account_map, by name, never, or none)
 * ``GET  /api/personal-sources/wiki/pages?q=``           every wiki page (slug, title, type), or the pages matching ``q``
 * ``GET  /api/personal-sources/wiki/search?q=&account_id=&account_ids=&include_private=&limit=``  pages by words and by
-  meaning with a passage each (Search page, My AI Bubbler); ``account_id`` = only pages usable for that account
+  meaning with a passage each (Search page, My AI Bubbler); ``account_id`` = only pages usable for that account;
+  the best hit also has ``passage`` (up to 1,500 characters) and ``whole_page`` (issue #99)
 * ``GET  /api/personal-sources/wiki/pages/{slug}``       one page: markdown whose wiki links point to ``/wiki/<slug>``,
-                                                         the pages that link to it, and the matching account id
+                                                         the pages that link to it, and the matching account id; its
+                                                         pictures inside the wiki folders point to ``wiki/files/...``;
+                                                         inside an Obsidian vault also ``obsidian_url`` and
+                                                         ``obsidian_vault_known`` (does Obsidian know that vault:
+                                                         true / false, null when Obsidian's vault list is not there)
+* ``GET  /api/personal-sources/wiki/topics``              the products and tags whose name matches a general wiki page
+                                                         (``services/wiki_topics``); the page's ``named_in`` lists the
+                                                         notes that name it (``include_private`` for personal accounts)
+* ``GET  /api/personal-sources/wiki/files/{root}/{path}`` a picture inside wiki folder ``root`` (0 = main), read-only;
+                                                         a path that leaves the folder, hidden and other files: 404
 
 The configuration is a small JSON file next to the database (``database/personal_sources.json``,
 gitignored), so this feature needs no database change. ``PERSONAL_SOURCES_CONFIG`` overrides the path.
@@ -53,6 +63,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
@@ -62,7 +73,7 @@ from app.features import is_enabled
 from app.services import secret_store
 from app.models.account import Account as AccountModel
 from app.models.customer import Customer as CustomerModel
-from app.services.personal_sources import split_extra, belongs_to, PresalesLoop, Wiki, bob_tasks, expand, match_account
+from app.services.personal_sources import PICTURE_TYPES, split_extra, belongs_to, PresalesLoop, Wiki, bob_tasks, expand, match_account
 from app.services.personal_sources_sync import SOURCES, run_sync
 from app import branding
 
@@ -574,12 +585,59 @@ def obsidian_url(path: Any) -> Optional[str]:
     return None
 
 
-def wiki_page(db: Session, slug: str, for_account: Optional[int] = None) -> Dict[str, Any]:
+def obsidian_config_files() -> List[Any]:
+    """Where Obsidian keeps its list of vaults on this computer: macOS, then Linux (``obsidian.json``)."""
+    from pathlib import Path
+
+    home = Path.home()
+    return [home / "Library" / "Application Support" / "obsidian" / "obsidian.json", home / ".config" / "obsidian" / "obsidian.json"]
+
+
+def obsidian_vault_known(path: Any) -> Optional[bool]:
+    """Does Obsidian on this computer know a vault that holds this file? ``obsidian://open?path=`` only opens a note
+    of a vault Obsidian has opened before; for any other folder Obsidian answers "Vault not found" (#102).
+    True or False from Obsidian's own vault list, None when that list is not there (Obsidian not installed, a
+    container) or cannot be read. Only reads the list; nothing is written."""
+    import json
+    from pathlib import Path
+
+    try:
+        file = Path(path).resolve()
+    except OSError:
+        return None
+    for config in obsidian_config_files():
+        try:
+            data = json.loads(Path(config).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        vaults = data.get("vaults") if isinstance(data, dict) else None
+        if not isinstance(vaults, dict):
+            continue
+        for vault in vaults.values():
+            folder = vault.get("path") if isinstance(vault, dict) else None
+            if not isinstance(folder, str) or not folder:
+                continue
+            try:
+                if file.is_relative_to(Path(folder).expanduser().resolve()):
+                    return True
+            except OSError:
+                continue
+        return False
+    return None
+
+
+def wiki_page(db: Session, slug: str, for_account: Optional[int] = None, include_private: bool = False,
+              notes_limit: int = 50) -> Dict[str, Any]:
     """One wiki page with links that open other wiki pages (``/wiki/<slug>``), its backlinks and,
     for an account page, the matching Bublex account. A page that shares its file name with another one is
     known by its path below the wiki folder (``topics/Kafka``). With ``for_account`` (the Account Bubbler, MCP)
     the page must be one that may be used for that account, a page about no single account comes without its
-    lines about other customers, and only such pages are listed as backlinks."""
+    lines about other customers, and only such pages are listed as backlinks.
+
+    ``named_in``: the products and tags whose wiki page this is and the notes that name them (``services/wiki_topics``);
+    notes of personal accounts only with ``include_private``, with ``for_account`` only that account's notes."""
+    from app.services.wiki_topics import notes_naming
+
     cfg = load_config()
     wiki = _wiki(cfg)
     if not wiki.page(slug):
@@ -596,7 +654,8 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None) -> Dict
         return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
                 "markdown": ctx.page_text(slug), "url": f"/wiki/{quote(slug, safe='')}",
                 "backlinks": [b for b in wiki.backlinks(slug) if ctx.relevant(b["slug"], "")],
-                "account_id": account.id if wiki.is_account(slug) else None}
+                "account_id": account.id if wiki.is_account(slug) else None,
+                "named_in": notes_naming(db, cfg, wiki, slug, account_id=account.id, limit=notes_limit)}
     account_id = None
     if wiki.is_account(slug):
         mapped = (cfg.get("account_map") or {}).get(slug)
@@ -607,11 +666,26 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None) -> Dict
         else:
             hit = match_account(wiki.title(slug), db.query(AccountModel).all(), cfg.get("account_aliases"))
             account_id = hit.id if hit else None
+    link = obsidian_url(wiki.page(slug))
     return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
             # page names often have spaces ("Kim Lee"): an encoded link stays a markdown link
-            "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug),
+            "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug, picture_href=picture_url),
             "backlinks": wiki.backlinks(slug), "account_id": account_id, "url": f"/wiki/{quote(slug, safe='')}",
-            "obsidian_url": obsidian_url(wiki.page(slug))}
+            "obsidian_url": link, "obsidian_vault_known": obsidian_vault_known(wiki.page(slug)) if link else None,
+            "named_in": notes_naming(db, cfg, wiki, slug, include_private=include_private, limit=notes_limit)}
+
+
+def wiki_topics(db: Session) -> Dict[str, Any]:
+    """The products and tags that have a wiki page (``services/wiki_topics``)."""
+    from app.services import wiki_topics as service
+
+    cfg = load_config()
+    return service.topics(db, cfg, _wiki(cfg))
+
+
+def picture_url(root: int, rel: str) -> str:
+    """The address of a picture inside wiki folder ``root`` (0 = the main folder) for the reader."""
+    return f"/api/personal-sources/wiki/files/{root}/{quote(rel)}"
 
 
 def source_accounts(cfg: Dict[str, Any], wiki: Wiki, loop: PresalesLoop) -> List[Tuple[str, str, str]]:
@@ -695,15 +769,39 @@ def get_wiki_search(q: str = Query("", max_length=200), account_id: Optional[int
         raise HTTPException(status_code=404, detail=str(exc))
 
 
+@router.get("/personal-sources/wiki/topics")
+def get_wiki_topics(db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """The products (Settings -> Product highlights) and tags in use whose name matches the title of a general wiki
+    page (the rules of account names): a product pill or tag with a match opens that page."""
+    _require_enabled(db)
+    return wiki_topics(db)
+
+
 @router.get("/personal-sources/wiki/pages/{slug:path}")
-def get_wiki_page(slug: str, account_id: Optional[int] = None, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def get_wiki_page(slug: str, account_id: Optional[int] = None, include_private: bool = False,
+                  db: Session = Depends(get_db)) -> Dict[str, Any]:
     """One wiki page. ``account_id``: only when the page may be used for that account (else 404), without the
-    lines about other customers."""
+    lines about other customers. ``named_in`` lists the notes that name the page's product or tag; notes of personal
+    accounts only with ``include_private``."""
     _require_enabled(db)
     try:
-        return wiki_page(db, slug, for_account=account_id)
+        return wiki_page(db, slug, for_account=account_id, include_private=include_private)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/personal-sources/wiki/files/{root}/{path:path}")
+def get_wiki_file(root: int, path: str, db: Session = Depends(get_db)) -> FileResponse:
+    """A picture from inside a wiki folder (``root``: 0 = the main folder, n = the n-th extra folder), read-only.
+    Anything outside the folder, hidden files, files that are no picture and pictures over 20 MB answer 404."""
+    _require_enabled(db)
+    file = _wiki(load_config()).picture_file(root, path)
+    if file is None:
+        raise HTTPException(status_code=404, detail="No picture with this path inside the wiki folders")
+    return FileResponse(file, media_type=PICTURE_TYPES[file.suffix.lower()], headers={
+        "Cache-Control": "private, max-age=60", "X-Content-Type-Options": "nosniff",
+        # an SVG opened on its own must not run scripts on Bublex's address
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox"})
 
 
 def _account_or_404(db: Session, account_id: int) -> AccountModel:
