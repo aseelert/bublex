@@ -37,7 +37,10 @@ Endpoints:
 * ``GET  /api/personal-sources/wiki/search?q=&account_id=&account_ids=&include_private=&limit=``  pages by words and by
   meaning with a passage each (Search page, My AI Bubbler); ``account_id`` = only pages usable for that account
 * ``GET  /api/personal-sources/wiki/pages/{slug}``       one page: markdown whose wiki links point to ``/wiki/<slug>``,
-                                                         the pages that link to it, and the matching account id
+                                                         the pages that link to it, and the matching account id; its
+                                                         pictures inside the wiki folders point to ``wiki/files/...``
+* ``GET  /api/personal-sources/wiki/files/{root}/{path}`` a picture inside wiki folder ``root`` (0 = main), read-only;
+                                                         a path that leaves the folder, hidden and other files: 404
 
 The configuration is a small JSON file next to the database (``database/personal_sources.json``,
 gitignored), so this feature needs no database change. ``PERSONAL_SOURCES_CONFIG`` overrides the path.
@@ -53,6 +56,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
@@ -62,7 +66,7 @@ from app.features import is_enabled
 from app.services import secret_store
 from app.models.account import Account as AccountModel
 from app.models.customer import Customer as CustomerModel
-from app.services.personal_sources import split_extra, belongs_to, PresalesLoop, Wiki, bob_tasks, expand, match_account
+from app.services.personal_sources import PICTURE_TYPES, split_extra, belongs_to, PresalesLoop, Wiki, bob_tasks, expand, match_account
 from app.services.personal_sources_sync import SOURCES, run_sync
 from app import branding
 
@@ -609,9 +613,14 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None) -> Dict
             account_id = hit.id if hit else None
     return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
             # page names often have spaces ("Kim Lee"): an encoded link stays a markdown link
-            "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug),
+            "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug, picture_href=picture_url),
             "backlinks": wiki.backlinks(slug), "account_id": account_id, "url": f"/wiki/{quote(slug, safe='')}",
             "obsidian_url": obsidian_url(wiki.page(slug))}
+
+
+def picture_url(root: int, rel: str) -> str:
+    """The address of a picture inside wiki folder ``root`` (0 = the main folder) for the reader."""
+    return f"/api/personal-sources/wiki/files/{root}/{quote(rel)}"
 
 
 def source_accounts(cfg: Dict[str, Any], wiki: Wiki, loop: PresalesLoop) -> List[Tuple[str, str, str]]:
@@ -704,6 +713,20 @@ def get_wiki_page(slug: str, account_id: Optional[int] = None, db: Session = Dep
         return wiki_page(db, slug, for_account=account_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/personal-sources/wiki/files/{root}/{path:path}")
+def get_wiki_file(root: int, path: str, db: Session = Depends(get_db)) -> FileResponse:
+    """A picture from inside a wiki folder (``root``: 0 = the main folder, n = the n-th extra folder), read-only.
+    Anything outside the folder, hidden files, files that are no picture and pictures over 20 MB answer 404."""
+    _require_enabled(db)
+    file = _wiki(load_config()).picture_file(root, path)
+    if file is None:
+        raise HTTPException(status_code=404, detail="No picture with this path inside the wiki folders")
+    return FileResponse(file, media_type=PICTURE_TYPES[file.suffix.lower()], headers={
+        "Cache-Control": "private, max-age=60", "X-Content-Type-Options": "nosniff",
+        # an SVG opened on its own must not run scripts on Bublex's address
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox"})
 
 
 def _account_or_404(db: Session, account_id: int) -> AccountModel:

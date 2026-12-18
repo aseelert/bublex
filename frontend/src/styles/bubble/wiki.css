@@ -90,8 +90,10 @@ html[data-layout="bubble"] .bx-wiki-prose blockquote{margin:0 0 1em;padding:8px 
 html[data-layout="bubble"] .bx-wiki-prose table{width:100%;border-collapse:separate;border-spacing:0;margin:0 0 1em;font-size:14px;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--bx-line)}
 html[data-layout="bubble"] .bx-wiki-prose :is(th,td){padding:7px 12px;text-align:left;border-bottom:1px solid var(--bx-line)}
 html[data-layout="bubble"] .bx-wiki-prose th{background:var(--bx-soft);font-weight:700;color:var(--bx-ink2)}
+/* pictures from the wiki folder (issue #101): never wider than the text column; a picture alone on its line is a block */
+html[data-layout="bubble"] .bx-wiki-prose img{max-width:100%;height:auto;vertical-align:middle;border-radius:10px}
+html[data-layout="bubble"] .bx-wiki-prose p > img:only-child{display:block;margin:.4em 0;border:1px solid var(--bx-line);background:#fff}
 html[data-layout="bubble"] .bx-wiki-prose hr{border:0;border-top:1px solid var(--bx-line);margin:1.5em 0}
-html[data-layout="bubble"] .bx-wiki-prose img{max-width:100%;border-radius:12px}
 
 /* plays and checklists */
 html[data-layout="bubble"] .bx-wiki-play-intro{color:var(--bx-ink2);font-size:15px;line-height:1.6;margin-bottom:12px}

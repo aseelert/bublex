@@ -96,7 +96,27 @@ Also good to know about links:
 - A link with a folder must fit the folder: `[[features/Lineage]]` does not open a page `Lineage` in another folder.
 - A link to a page that does not exist is shown as plain text. The check lists these links.
 - A link inside code (`` `[[Page]]` `` or a code block) is an example, not a link.
-- Pictures and other files in the folder cannot be shown in Bublex; you see their name instead. Pictures from the web show.
+- Pictures inside the wiki folders are shown in the Wiki, as wide as the text at most (see [Pictures](#pictures)).
+  Other files (PDF, slides, spreadsheets) show their name. Pictures from the web show.
+
+## Pictures
+
+A page in the **Wiki** shows the pictures it embeds, when the picture file is inside one of your wiki folders.
+
+| Written in the page | Where Bublex looks for the file |
+|---|---|
+| `![[diagram.png]]` (Obsidian) | Next to the page, then anywhere in the same wiki folder by its file name, the way Obsidian finds it. |
+| `![[diagram.png\|300]]` | The same; the size after the bar is ignored, the picture fits the text column. |
+| `![The flow](img/flow.png)` (MkDocs, GitHub, plain markdown) | From the folder of the page, then from the top of the wiki folder. |
+
+- Bublex shows PNG, JPEG, GIF, WebP, SVG, BMP and AVIF files up to 20 MB. A picture is never wider than the text;
+  a small one keeps its size.
+- **Only files inside the wiki folders are shown.** A picture in a hidden folder (`.obsidian`, `.git`), outside the
+  folder you chose, or reached through a link that points outside, is not shown: you see its file name. In an
+  Obsidian vault with `raw/`, `wiki/` and `output/`, keep the pictures of the wiki pages inside `wiki/` (Obsidian:
+  *Settings → Files and links → Default location for new attachments*).
+- Pictures are read when you open the page; nothing is copied into Bublex and nothing is written to the folder.
+- Search, My AI Bubbler and the account answers read the text of a page; for them a picture is its name.
 
 ## Find wiki pages in Search
 
@@ -194,6 +214,11 @@ then only topic pages and pages that name the account are used, also from a know
   when the passage is the whole page); `bublex_search_wiki` adds `next_step` when it is not. `account_ids` narrows to these accounts and the general pages; `account_id`
   returns only pages that may be used for that account (and `pages/{slug}?account_id=` answers `404` for any other
   page and leaves out the lines about other customers).
+- `GET /api/personal-sources/wiki/files/{folder}/{path}`: a picture inside wiki folder number `folder` (0 = the wiki
+  folder, 1 and up = the folders under **More wiki folders**), read-only. A path that leaves the folder, a hidden file,
+  a file that is no picture or a picture over 20 MB answers `404`. The page's `markdown` points its pictures here;
+  `bublex_get_wiki_page` returns the same markdown, so an MCP client sees each picture's address. Pictures are not an
+  MCP tool of their own (binary files).
 - `GET /api/personal-sources` has `status.wiki.pages`.
 - MCP: `bublex_check_wiki`, `bublex_search_wiki` (`query`, `account_id`, `include_private`, `limit`),
   `bublex_get_wiki_page` (`slug`, `account_id`), `bublex_get_account_wiki`.

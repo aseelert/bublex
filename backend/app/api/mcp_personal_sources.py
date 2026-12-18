@@ -31,6 +31,7 @@ ENDPOINTS_NOT_IN_MCP = {
     "POST /personal-sources/schedule/run": "runs the pre-sync commands from the settings file; a person starts that",
     "POST /personal-sources/accounts/{account_id}/playbook (save=true)": "storing model output as a note is a person's decision",
     "GET /personal-sources/accounts/{account_id}/news?refresh=true": "an assistant reads the cache; it does not make Bublex fetch feeds",
+    "GET /personal-sources/wiki/files/{root}/{path:path}": "picture files (binary) for the wiki reader; bublex_get_wiki_page names each picture with its address",
 }
 ENDPOINT_TOOLS = {
     "GET /personal-sources": "get_personal_sources",
