@@ -246,9 +246,13 @@ from contextlib import contextmanager  # noqa: E402
 
 @contextmanager
 def wiki_configured(tmp_path):
-    """Personal sources on, the test folders as the wiki; afterwards the switch and folders as they were."""
+    """Personal sources on, the test folders as the wiki; afterwards the switch and folders as they were. The server
+    keeps a wiki for a minute per configuration: it is dropped here, so a page written between two uses is read."""
+    from app.api import personal_sources as api
+
     os.environ["BUBLEX_SOURCE_ROOTS"] = str(tmp_path)
     before = client.get("/api/personal-sources").json()
+    api._wiki_cache.clear()
     try:
         assert client.put("/api/admin/features/personal_sources", json={"enabled": True}).status_code == 200
         cfg = {"wiki": {"path": str(tmp_path / "notes"), "extra_paths": [str(tmp_path / "vault" / "wiki")]}}
@@ -256,8 +260,11 @@ def wiki_configured(tmp_path):
         yield
     finally:
         wiki = (before.get("config") or {}).get("wiki") or {}
-        client.put("/api/personal-sources", json={"wiki": {"path": wiki.get("path", ""), "extra_paths": wiki.get("extra_paths", [])}})
+        restored = client.put("/api/personal-sources", json={"wiki": {"path": wiki.get("path", ""), "extra_paths": wiki.get("extra_paths", [])}})
+        if restored.status_code != 200:  # the folders of an earlier test file are gone or outside the allowed roots
+            client.put("/api/personal-sources", json={"wiki": {"path": "", "extra_paths": []}})
         client.put("/api/admin/features/personal_sources", json={"enabled": bool(before.get("enabled"))})
+        api._wiki_cache.clear()
 
 
 LONG_DETAIL = "The link between the two sites must carry at least 10 Gbit per second."
