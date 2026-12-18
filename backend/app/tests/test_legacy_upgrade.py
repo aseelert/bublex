@@ -26,7 +26,8 @@ def _schema(db_path):
     try:
         return {
             table: sorted(row[1] for row in conn.execute(f"PRAGMA table_info({table})"))
-            for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            # SQLite's own tables (sqlite_stat1 from PRAGMA optimize, sqlite_sequence) differ between SQLite versions
+            for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
         }
     finally:
         conn.close()

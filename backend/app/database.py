@@ -211,6 +211,12 @@ def init_db():
 
     # Schema/data upgrades run as tracked migrations (app/migrations); history is
     # visible in Settings → Admin.
+    # A keyword index made by a newer SQLite (a database brought from a Mac into Docker, a restore, the example
+    # data) may have a tokenizer this build cannot open; note writes in the migrations would fail on it. It is
+    # removed here and rebuilt by ensure_fts_at_startup below. Never raises.
+    from app.services.fts_service import drop_unreadable_fts_at_startup
+    drop_unreadable_fts_at_startup(engine)
+
     from app.migrations import run_migrations
     migration_result = run_migrations(engine)
 
