@@ -44,7 +44,7 @@ What you can do:
 1. **Link**: Bublex creates a normal link of type *related*. The note moves up into the linked notes; × there removes the link again.
 2. **Hide**: the suggestion disappears for this note, and the next one moves up. A message offers **Undo**. Hidden suggestions are remembered in this browser or app window only. **n hidden** next to *Suggested* shows them all again.
 
-When there is nothing to suggest, the tile says why: no similar notes, the search index is not ready yet, or this note is not indexed yet (it is, a moment after you save it).
+When there is nothing to suggest, the tile says why: no similar notes, the search index is not ready yet, AI is switched off (Settings → Admin → Features → AI), or this note is not indexed yet (it is, a moment after you save it).
 
 Good to know:
 

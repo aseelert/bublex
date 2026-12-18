@@ -163,7 +163,7 @@ export default function AccountBrief({ account }: { account: Account }) {
 
   return (
     <>
-      <button ref={btnRef} type="button" className="abr-open" onClick={() => setOpen(true)} title="One-page brief before you meet them" aria-haspopup="dialog">
+      <button data-ai-control ref={btnRef} type="button" className="abr-open" onClick={() => setOpen(true)} title="One-page brief before you meet them" aria-haspopup="dialog">
         <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Brief
       </button>
       {open && createPortal(

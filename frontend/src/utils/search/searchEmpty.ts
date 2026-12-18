@@ -19,3 +19,7 @@ export function emptyKind(resultCount: number, closestAvailable: boolean, relaxe
   if (resultCount > 0) return 'none';
   return closestAvailable && !relaxed ? 'closest' : 'plain';
 }
+
+/** Shown on the Search page while AI is switched off (feature flag `ai`): the backend then searches by words only. */
+export const AI_OFF_SEARCH_TEXT =
+  'AI is switched off, so search finds words only, nothing by meaning. Switch it on in Settings, Admin, Features, AI.';

@@ -16,6 +16,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
 from app.services.ai_activity import AiStopped
+from app.services.ai_status import AiDisabledError
 from app.sponsor import NoteLimitReached
 from app import branding
 from app.services.account_look import normalize_hex, normalize_icon_name
@@ -170,6 +171,7 @@ TOOLS: List[Dict[str, Any]] = [
             "both), the similarity score, the matched words and a snippet around the hit; sensitive notes match "
             "but never show content. When no note contains the words and nothing is clearly similar by meaning, the result "
             "is empty with closest_available: true; repeat with relaxed: true to list the closest notes anyway. "
+            "While AI is switched off in Bublex the search finds words only and the result has words_only: 'ai_off'. "
             "Filters: account, tags (all must match), note types, recently updated."
         ),
         "inputSchema": _schema(
@@ -879,6 +881,9 @@ def _search_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
            "relaxed": meta["relaxed"], "closest_available": meta["closest_available"]}
     if meta["closest_available"]:
         out["hint"] = "No note contains these words and nothing is clearly similar. Repeat with relaxed: true to list the closest notes by meaning."
+    if meta.get("words_only"):  # AI switched off (#94): words only, and the answer says so
+        out["words_only"] = meta["words_only"]
+        out["hint"] = "AI is switched off in Bublex: the search found words only, nothing by meaning."
     return out
 
 
@@ -1792,6 +1797,14 @@ def _call_tool(params: Dict[str, Any]) -> Dict[str, Any]:
     except AiStopped as stopped:  # the user stopped the AI call this tool was waiting for
         db.rollback()
         return mcp_common.tool_error_result(str(stopped))
+    except AiDisabledError as off:  # AI is switched off in Bublex (#94): nothing was sent to a model
+        db.rollback()
+        text = str(off)
+        return {
+            "content": [{"type": "text", "text": text}],
+            "structuredContent": {"error": off.code, "message": text},
+            "isError": True,
+        }
     except NoteLimitReached as full:  # the free note limit (app/sponsor.py): nothing was written, retrying does not help
         db.rollback()
         text = str(full)

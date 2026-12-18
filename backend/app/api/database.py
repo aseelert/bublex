@@ -608,56 +608,44 @@ async def get_milvus_collections():
         List of collections with metadata
     """
     try:
-        from pymilvus import connections, utility, Collection, DataType
-        import os
-        from ..config import MILVUS_DATA_PATH
-        
-        # Connect to Milvus Lite
-        os.makedirs(MILVUS_DATA_PATH, exist_ok=True)
-        try:
-            connections.connect(
-                alias="default",
-                uri=f"{MILVUS_DATA_PATH}/milvus_lite.db",
-            )
-        except Exception:
-            pass  # Already connected
-        
+        from pymilvus import DataType
+        from ..services.milvus_service import ensure_loaded, get_client, lite_uri
+
+        client = get_client()  # the Milvus Lite file of the notes store
         collections = []
-        collection_names = utility.list_collections()
-        
+        collection_names = client.list_collections()
+
         for name in collection_names:
-            collection = Collection(name)
-            collection.load()
-            
+            ensure_loaded(client, lite_uri(), name)
+
             # Get statistics
-            stats = collection.num_entities
-            
+            stats = client.get_collection_stats(name).get("row_count", 0)
+
             # Get schema info
-            schema = collection.schema
             fields = []
             dimension = None
-            
-            for field in schema.fields:
+
+            for field in client.describe_collection(name)["fields"]:
                 field_info = {
-                    "name": field.name,
-                    "type": str(field.dtype),
-                    "is_primary": field.is_primary
+                    "name": field["name"],
+                    "type": str(field["type"]),
+                    "is_primary": bool(field.get("is_primary", False)),
                 }
-                
+
                 # Get vector dimension
-                if field.dtype == DataType.FLOAT_VECTOR:
-                    dimension = field.params.get("dim")
+                if field["type"] == DataType.FLOAT_VECTOR:
+                    dimension = (field.get("params") or {}).get("dim")
                     field_info["dimension"] = dimension
-                
+
                 fields.append(field_info)
-            
+
             collections.append({
                 "name": name,
                 "num_entities": stats,
                 "dimension": dimension,
                 "fields": fields
             })
-        
+
         return {"collections": collections}
     
     except HTTPException:
@@ -688,65 +676,37 @@ async def get_milvus_collection_data(
     if page * limit > MILVUS_MAX_WINDOW:
         raise HTTPException(status_code=400, detail=f"page * limit must not exceed {MILVUS_MAX_WINDOW}")
     try:
-        from pymilvus import connections, utility, Collection, DataType
-        import os
-        from ..config import MILVUS_DATA_PATH
-        
-        # Connect to Milvus Lite
-        os.makedirs(MILVUS_DATA_PATH, exist_ok=True)
-        try:
-            connections.connect(
-                alias="default",
-                uri=f"{MILVUS_DATA_PATH}/milvus_lite.db",
-            )
-        except Exception:
-            pass  # Already connected
-        
+        from pymilvus import DataType
+        from ..services.milvus_service import ensure_loaded, get_client, lite_uri
+
+        client = get_client()  # the Milvus Lite file of the notes store
+
         # Check if collection exists
-        if not utility.has_collection(collection_name):
+        if not client.has_collection(collection_name):
             raise HTTPException(status_code=404, detail=f"Collection '{collection_name}' not found")
-        
-        collection = Collection(collection_name)
-        collection.load()
-        
+
+        ensure_loaded(client, lite_uri(), collection_name)
+
         # Get schema
         schema_fields = []
-        for field in collection.schema.fields:
-            field_info = {"name": field.name, "type": str(field.dtype)}
-            if field.dtype == DataType.FLOAT_VECTOR:
-                field_info["dimension"] = field.params.get("dim")
+        for field in client.describe_collection(collection_name)["fields"]:
+            field_info = {"name": field["name"], "type": str(field["type"])}
+            if field["type"] == DataType.FLOAT_VECTOR:
+                field_info["dimension"] = (field.get("params") or {}).get("dim")
             schema_fields.append(field_info)
-        
+
         # Build query
         offset = (page - 1) * limit
-        
-        # Query with filter if note_id provided
-        if note_id is not None:
-            expr = f"note_id == {note_id}"
-        else:
-            expr = ""
-        
+
+        # Query with filter if note_id provided; otherwise a filter that matches every row
+        expr = f"note_id == {note_id}" if note_id is not None else "id >= 0"
+
         # Get total count
-        total_entities = collection.num_entities
-        
+        total_entities = client.get_collection_stats(collection_name).get("row_count", 0)
+
         # Query data
-        if expr:
-            results = collection.query(
-                expr=expr,
-                output_fields=["*"],
-                limit=limit,
-                offset=offset
-            )
-        else:
-            # For queries without filter, we need to use a different approach
-            # Query all with a dummy expression that's always true
-            results = collection.query(
-                expr="id >= 0",
-                output_fields=["*"],
-                limit=limit,
-                offset=offset
-            )
-        
+        results = client.query(collection_name, filter=expr, output_fields=["*"], limit=limit, offset=offset)
+
         # Process results - truncate embeddings for display
         processed_results = []
         for entity in results:

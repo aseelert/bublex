@@ -184,7 +184,7 @@ export interface RelatedSuggestion {
 export interface RelatedNotes {
   note_id: number;
   suggestions: RelatedSuggestion[];
-  /** Why the list is empty: sensitive_note | index_unavailable | not_indexed | null */
+  /** Why the list is empty: sensitive_note | index_unavailable | ai_off | not_indexed | null */
   reason: string | null;
 }
 

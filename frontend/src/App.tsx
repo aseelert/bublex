@@ -40,6 +40,7 @@ import { isKeptFor, lastUrlFor, loadTabs, saveTabs, tabSpecFor, visitTab, type P
 import { markVisited, startedAsFreshProfile } from './utils/onboarding/firstRun';
 import MainPage from './components/MainPage';
 import AgentChat from './components/ai/AgentChat';
+import AiSwitchSync from './components/common/AiSwitchSync';
 import BubblerNudge from './components/ai/BubblerNudge';
 import { initializeLayout } from './utils/layout/layoutManager';
 import { LayoutProvider } from './contexts/LayoutContext';
@@ -211,6 +212,7 @@ function App() {
               <SkipLink />
               <AccountMaskGuard />
               <AppStatus />
+              <AiSwitchSync />
               <StarterDataDialog />
               <UpdateProgressDialog />
               <RoutedPages />

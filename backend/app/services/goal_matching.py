@@ -562,12 +562,12 @@ def _run() -> None:
 
 def schedule_if_goals(db: Session, note_id: int, kind: str = "note") -> bool:
     """Called after a note is saved or an activity is completed: queue it only when an active goal exists and the flags
-    ``goals``, ``goal_matching`` and ``goal_match_on_save`` are on."""
+    ``goals``, ``goal_matching``, ``goal_match_on_save`` and ``ai`` (#94) are on."""
     try:
         from app.features import is_enabled
 
         # off by default (flag goal_match_on_save): the year review looks through everything in one run instead
-        if is_enabled(db, "goal_match_on_save") and has_active_goals(db) and _enabled(db):
+        if is_enabled(db, "goal_match_on_save") and is_enabled(db, "ai") and has_active_goals(db) and _enabled(db):
             schedule(note_id, kind=kind)
             return True
     except Exception:  # a goals problem must never break saving

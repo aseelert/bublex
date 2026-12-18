@@ -34,7 +34,7 @@ const STATE_BADGE: Record<MigrationState, { label: string; cls: string; Icon: ty
 
 /** Area of a feature switch, so the long list reads in groups. Unknown keys land in "Other". */
 const FEATURE_AREAS: { area: string; keys: (k: string) => boolean }[] = [
-  { area: 'AI & prompts', keys: (k) => ['ai_activity_from_note', 'prompt_management', 'transcript_context', 'agent_chat'].includes(k) },
+  { area: 'AI & prompts', keys: (k) => ['ai', 'ai_activity_from_note', 'prompt_management', 'transcript_context', 'agent_chat', 'ai_external_features'].includes(k) },
   { area: 'Notes & work', keys: (k) => ['related_note_stacks', 'accountless_activities', 'duplicate_check', 'today_digest'].includes(k) },
   { area: 'Capture', keys: (k) => ['email_capture', 'email_watcher', 'voice_notes', 'calendar_ics'].includes(k) },
   { area: 'Sources & outreach', keys: (k) => k.startsWith('personal_sources') || k === 'linkedin_outreach' },

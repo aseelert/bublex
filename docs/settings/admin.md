@@ -126,6 +126,7 @@ change; a running client keeps its old tool list. Your data is kept while a feat
 
 | Feature | Default | What it controls |
 | --- | --- | --- |
+| **AI** (`ai`) | On | One switch for every AI function. Off: no request goes to Ollama or to an outside provider, the AI buttons, the model pills and the AI Bubbler are hidden, search finds words only, new and changed notes wait for the search index, and the API and MCP answer AI calls with the error `ai_off`. Notes, activities, word search, export and backup work as before. Switched on again, the notes written meanwhile are indexed. See [AI in your notes](../features/ai-services.md#use-bublex-without-ai). |
 | **AI activity from note** (`ai_activity_from_note`) | On | The button that drafts a follow-up activity from a note. |
 | **Related-note stacks** (`related_note_stacks`) | On | Notes joined by a strong link (follows, blocks, duplicate) show as one stack in the notes list that opens into their thread; *related* and *references* links do not group. Also lets assistants stack and unstack notes over MCP (`bublex_stack_note`, `bublex_unstack_note`). Off: only notes you stacked by hand are grouped, and the MCP stack tools are hidden. |
 | **Activities without an account** (`accountless_activities`) | On | Activities that belong to no customer (stored on *General Activities*). |

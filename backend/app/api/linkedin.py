@@ -487,7 +487,8 @@ def delete_contact(contact_id: int, db: Session = Depends(get_db)):
 def update_contact_info(contact_id: int, payload: ContactInfoUpdate, db: Session = Depends(get_db)):
     """Save pasted info about a contact and summarize it into a TL;DR with the local LLM.
 
-    Nothing is saved if the summary fails, so the info and its TL;DR always match.
+    Nothing is saved if the summary fails, so the info and its TL;DR always match. While AI is switched off
+    (feature flag ``ai``) the info is saved without a TL;DR.
     """
     contact = _get_contact(db, contact_id)
     info = (payload.info or "").strip()
@@ -501,6 +502,13 @@ def update_contact_info(contact_id: int, payload: ContactInfoUpdate, db: Session
     who = contact.name + (f" ({contact.title})" if contact.title else "") + (f", {account.name}" if account else "")
     excerpt = info if len(info) <= MAX_INFO_CHARS else info[:MAX_INFO_CHARS].rstrip() + " …"
     prompt = CONTACT_TLDR_PROMPT.replace("{contact}", who).replace("{info}", excerpt)
+    from app.services.ai_switch import ai_enabled
+
+    if not ai_enabled():  # AI switched off (#94): keep the info, no TL;DR
+        contact.info, contact.info_tldr, contact.info_updated_at = info, None, func.now()
+        db.commit()
+        db.refresh(contact)
+        return contact
     try:
         tldr = _clean_generated(complete(prompt, feature="linkedin"))
     except Exception as e:

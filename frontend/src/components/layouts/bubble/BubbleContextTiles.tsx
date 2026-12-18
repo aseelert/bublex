@@ -666,7 +666,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
             { icon: <ImageIcon className="w-4 h-4" />, label: 'Attachments', count: images.length, color: '#059669' },
             { icon: <Sparkles className="w-4 h-4" />, label: summary ? 'Summary' : 'Summarize', count: null, color: summary ? '#2563eb' : '#6b7280' },
           ].map(({ icon, label, count, color }) => (
-            <div key={label} className="relative group">
+            <div key={label} className="relative group" data-ai-control={label === 'Summarize' || label === 'Summary' ? '' : undefined}>
               <button
                 onClick={label === 'Summarize' || label === 'Summary' ? handleSummarize : () => onSideCollapsedChange(false)}
                 title={label === 'Summarize' || label === 'Summary' ? (summarizing ? 'Summarizing… click to stop' : label) : label}
@@ -1064,7 +1064,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
       {/* AI SUMMARY */}
       {/* keeps the grid cell while the tile floats above the other cards */}
       {summaryExpanded && <div className="t-ai-ph" aria-hidden="true" />}
-      <section className={`bento-tile t-ai${summaryExpanded ? ' t-ai-expanded' : ''}${summarySize === 1 ? ' t-ai-tall' : ''}${closedCls('ai')}`}>
+      <section data-ai-control className={`bento-tile t-ai${summaryExpanded ? ' t-ai-expanded' : ''}${summarySize === 1 ? ' t-ai-tall' : ''}${closedCls('ai')}`}>
         <div className="bento-thead">
           <span className="bento-ticon ai"><Sparkles className="w-4 h-4" /></span>
           <h3 className="bento-tlabel">
@@ -1081,7 +1081,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           {!summarizing && <SummaryContext items={summaryContext} blurred={!!note.is_sensitive && !revealed} />}
         </div>
         <div className="bx-ai-actions">
-          <button
+          <button data-ai-control
             className="bento-genbtn bento-genbtn-primary"
             onClick={handleSummarize}
             title={summarizing ? 'Click to stop' : aiStatus.state === 'down' ? 'Generate summary (Ollama is offline)' : summary ? 'Regenerate summary' : 'Generate summary'}
@@ -1091,7 +1091,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
             <Sparkles className={`w-3.5 h-3.5${summarizing ? ' ai-spinning' : ''}`} /><span className="bento-btn-lbl">{summarizing ? 'Stop' : summary ? 'Again' : 'Generate'}</span>
           </button>
           {featureEnabled('ai_activity_from_note') && (
-          <button
+          <button data-ai-control
             className="bento-genbtn"
             onClick={() => window.dispatchEvent(new CustomEvent('note-draft-activity', { detail: { noteId: note.id } }))}
             disabled={drafting}

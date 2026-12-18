@@ -97,10 +97,11 @@ class ToolsBody(BaseModel):
 
 @router.get("/agent/status")
 def status(db: Session = Depends(get_db)):
-    enabled = features.is_enabled(db, "agent_chat")
+    ai_on = features.is_enabled(db, "ai")  # one switch for all AI (#94): off hides the Bubbler and contacts no model
+    enabled = features.is_enabled(db, "agent_chat") and ai_on
     ollama = OllamaService()
     try:
-        connected = ollama.health_check()
+        connected = ollama.health_check() if ai_on else False
         models = ollama.list_models() if connected else []
     except Exception:  # noqa: BLE001
         connected, models = False, []
@@ -108,6 +109,7 @@ def status(db: Session = Depends(get_db)):
 
     return {
         "enabled": enabled,
+        "ai_enabled": ai_on,
         "mcp_connected": bool(TOOL_HANDLERS) and bool(agent_service.tool_specs("local")),
         "tool_count": len(agent_service.tool_specs("local")),
         "tool_counts": {"local": len(agent_service.tool_specs("local")), "external": len(agent_service.tool_specs("external"))},

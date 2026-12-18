@@ -5,6 +5,8 @@ import { searchNotesWithMeta, getAllTags, getProductHighlights, getUserPreferenc
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import VectorPauseBanner from '../common/VectorPauseBanner';
+import { useAiEnabled } from '../../hooks/useAiEnabled';
+import { AI_OFF_SEARCH_TEXT } from '../../utils/search/searchEmpty';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useAccountsQuery } from '../../hooks/queries/useAccountsQuery';
 import type { SearchResult, MeetingType } from '../../types';
@@ -63,6 +65,7 @@ export const SEARCH_MAX_CHARS = MAX_QUERY_LENGTH;
 function SearchView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const aiOn = useAiEnabled(); // AI switched off: words only, and the page says so
   const [query, setQuery] = useState(() => clampQuery(searchParams.get('q') ?? ''));
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -526,6 +529,11 @@ function SearchView() {
                 Find anything across your accounts by words, meaning or tag. Results appear while you type.
               </p>
               <VectorPauseBanner className="mb-4" />
+              {!aiOn && (
+                <div role="status" data-testid="search-words-only" className="mb-4 rounded-xl border border-apple-gray-200 bg-apple-gray-50 px-4 py-3 text-sm text-apple-gray-700">
+                  {AI_OFF_SEARCH_TEXT}
+                </div>
+              )}
 
               <div className="sv-field sv-sticky flex items-center gap-2 p-1.5 bg-surface rounded-2xl border border-apple-gray-200 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
                 <Search className="w-5 h-5 text-apple-gray-400 ml-3 flex-shrink-0" />
