@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import AiBubbles from '../common/AiBubbles';
+import LinkedInGate from '../linkedin/LinkedInGate';
 import { Settings, RefreshCw, Check, X, AlertCircle } from 'lucide-react';
 import {
   AdminSection,
@@ -188,7 +189,7 @@ function SettingsPage() {
             {activeSection === 'about' && <AboutSection />}
             {activeSection === 'security' && <SecuritySection />}
             {activeSection === 'mcp' && <McpSection />}
-            {activeSection === 'linkedin' && <LinkedInSection />}
+            {activeSection === 'linkedin' && <LinkedInGate><LinkedInSection /></LinkedInGate>}
             {activeSection === 'webhooks' && <WebhooksSection onMessage={setMessage} />}
             {activeSection === 'import-export' && <ImportExportSection accounts={accounts} onOpenAdmin={() => setActiveSection('admin')} />}
             {activeSection === 'statistics' && <StatisticsDashboard />}
