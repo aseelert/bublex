@@ -20,12 +20,31 @@ export interface McpTool {
   topic_feature?: string | null;
   /** About how many tokens the definition costs in the tool list (characters / 4). */
   tokens?: number;
+  /** Every assistant needs it: it cannot be turned off in Settings → MCP → Tools. */
+  required?: boolean;
+  /** The place in the server's tool list (one order across tools, deselected_tools and hidden_tools). */
+  order?: number;
   /** The short lists a client can ask for with ?toolset= that contain this tool. */
   toolsets?: McpToolset[];
   /** Calls counted on this computer (tool name and number only). */
   calls?: number;
   errors?: number;
   last_used?: string | null;
+}
+
+export interface McpHiddenTool {
+  name: string;
+  /** Label and key of the switched-off feature that hides the tool. */
+  feature: string;
+  feature_key?: string;
+  tokens?: number;
+  topic?: string;
+  topic_feature?: string | null;
+  description?: string;
+  kind?: McpToolKind;
+  order?: number;
+  /** Also turned off by hand: it stays off when the feature is switched on again. */
+  deselected?: boolean;
 }
 
 export interface McpStatus {
@@ -37,10 +56,13 @@ export interface McpStatus {
   protocol_versions: string[];
   tools: McpTool[];
   /** Tools of switched-off features (Settings → Admin → Features): not offered. */
-  hidden_tools?: { name: string; feature: string; feature_key?: string; tokens?: number; topic?: string }[];
-  /** About how many tokens the offered tool list costs a model, and how many the switched-off features save. */
+  hidden_tools?: McpHiddenTool[];
+  /** Switched on, but turned off by hand in Settings → MCP → Tools: not offered, a call is refused. */
+  deselected_tools?: McpTool[];
+  /** About how many tokens the offered tool list costs a model, how many the switched-off features save and how many the tools turned off by hand. */
   tokens_offered?: number;
   tokens_hidden?: number;
+  tokens_deselected?: number;
   /** Since when calls are counted. */
   usage_since?: string | null;
 }
@@ -73,5 +95,23 @@ export const getMcpSettings = async (): Promise<McpSettings> => {
 /** Replaces the token: the old one stops working at once and every MCP client must be updated. */
 export const regenerateMcpToken = async (): Promise<McpSettings> => {
   const response = await apiClient.post<McpSettings>('/mcp-settings/regenerate-token');
+  return response.data;
+};
+
+/** The tools turned off by hand in Settings → MCP → Tools. `required` can never be turned off. */
+export interface McpToolSelection {
+  off: string[];
+  required: string[];
+  customized: boolean;
+}
+
+export const getMcpToolSelection = async (): Promise<McpToolSelection> => {
+  const response = await apiClient.get<McpToolSelection>('/mcp-settings/tools');
+  return response.data;
+};
+
+/** Replaces the choice: `off` are not offered to MCP clients or the AI Bubbler, and a call to them is refused. `[]` is "Reset to default". */
+export const setMcpToolSelection = async (off: string[]): Promise<McpToolSelection> => {
+  const response = await apiClient.put<McpToolSelection>('/mcp-settings/tools', { off });
   return response.data;
 };

@@ -240,3 +240,113 @@ def test_status_groups_every_tool_by_topic():
     assert tools["bublex_import_csv"]["topic"] == mcp_features.MAINTENANCE_TOPIC
     for t in tools.values():  # a topic that stands for a switch names a real switch
         assert t["topic_feature"] is None or t["topic_feature"] in labels
+
+
+# ---------------------------------------------------------------- tools turned off by hand (Settings → MCP → Tools)
+
+
+def _pick_off(names):
+    return client.put("/api/mcp-settings/tools", json={"off": list(names)})
+
+
+def test_a_tool_turned_off_by_hand_is_not_listed_and_a_call_is_refused():
+    assert client.get("/api/mcp-settings/tools").json() == {
+        "off": [], "required": list(mcp_features.REQUIRED_TOOLS), "customized": False}
+    assert "bublex_list_tags" in _listed()
+    body = _pick_off(["bublex_list_tags", "bublex_get_week_review"]).json()
+    try:
+        assert body["off"] == ["bublex_get_week_review", "bublex_list_tags"] and body["customized"] is True
+        assert client.get("/api/mcp-settings/tools").json()["off"] == body["off"]  # stored, read back by a new session
+        listed = _listed()
+        assert "bublex_list_tags" not in listed and "bublex_get_week_review" not in listed
+        assert "bublex_list_notes" in listed
+        assert "bublex_list_tags" not in client.get("/mcp").json()["tools"]  # the metadata follows the choice too
+        rpc = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()
+        assert "bublex_list_tags" not in {t["name"] for t in rpc["result"]["tools"]}
+        out = _call("bublex_list_tags")
+        assert out["isError"] and "Settings → MCP → Tools" in out["content"][0]["text"]
+        assert _call("synaptik_list_tags")["isError"]  # the old name is no way around it
+        from app.services import agent_service
+        for scope in ("local", "external"):
+            assert "bublex_list_tags" not in agent_service.active_tool_names(scope)
+        db = SessionLocal()
+        try:
+            assert agent_service.run_tool(db, "bublex_list_tags", {}, scope="external")[1] is False
+        finally:
+            db.close()
+        status = client.get("/api/mcp/status").json()
+        off_rows = {t["name"]: t for t in status["deselected_tools"]}
+        assert set(off_rows) == {"bublex_list_tags", "bublex_get_week_review"}
+        assert off_rows["bublex_list_tags"]["topic"] and off_rows["bublex_list_tags"]["description"]
+        assert "bublex_list_tags" not in {t["name"] for t in status["tools"]}
+        assert status["tokens_deselected"] == sum(t["tokens"] for t in status["deselected_tools"]) > 0
+        assert status["tokens_offered"] == sum(t["tokens"] for t in status["tools"])
+        # the switches page does not list these rows as switches
+        assert not any(f["key"].startswith(mcp_features.TOOL_OFF_PREFIX) for f in client.get("/api/admin/features").json())
+    finally:
+        assert _pick_off([]).json() == {"off": [], "required": list(mcp_features.REQUIRED_TOOLS), "customized": False}
+    # Reset to default offers everything again
+    assert "bublex_list_tags" in _listed() and not _call("bublex_list_tags").get("isError")
+    assert client.get("/api/mcp/status").json()["deselected_tools"] == []
+
+
+def test_the_choice_narrows_every_toolset():
+    """A toolset (?toolset=read|core) is a further filter on top of the choice: a tool turned off is in none of them."""
+    def listed(url="/mcp", headers=None):
+        rpc = client.post(url, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, headers=headers or {}).json()
+        return {t["name"] for t in rpc["result"]["tools"]}
+
+    read_before = listed("/mcp?toolset=read")
+    assert "bublex_list_notes" in read_before and "bublex_create_note" in listed(headers={"X-Bublex-Toolset": "core"})
+    _pick_off(["bublex_list_notes", "bublex_create_note"])
+    try:
+        assert listed("/mcp?toolset=read") == read_before - {"bublex_list_notes"}
+        core = listed(headers={"X-Bublex-Toolset": "core"})
+        assert "bublex_create_note" not in core and "bublex_list_notes" not in core and "bublex_find" in core
+        assert "bublex_list_notes" not in listed("/mcp?toolset=all")
+        status = client.get("/api/mcp/status").json()
+        assert not any("read" in t["toolsets"] and t["name"] == "bublex_list_notes" for t in status["tools"])
+    finally:
+        _pick_off([])
+
+
+def test_required_and_unknown_tools_are_refused_and_old_names_are_accepted():
+    for name in mcp_features.REQUIRED_TOOLS:
+        response = _pick_off([name])
+        assert response.status_code == 422 and "cannot be turned off" in response.json()["detail"]
+    response = _pick_off(["bublex_no_such_tool"])
+    assert response.status_code == 422 and "Unknown tool" in response.json()["detail"]
+    assert client.get("/api/mcp-settings/tools").json()["off"] == []  # a refused change keeps the old choice
+    try:
+        assert _pick_off(["synaptik_list_tags", "bublex_list_tags"]).json()["off"] == ["bublex_list_tags"]
+        status = client.get("/api/mcp/status").json()
+        rows = {t["name"]: t for t in status["tools"]}
+        assert rows["bublex_find"]["required"] is True and rows["bublex_list_notes"]["required"] is False
+    finally:
+        _pick_off([])
+    # every required tool exists and is behind no switch, so it is always offered
+    names = {t["name"] for t in mcp_api.TOOLS}
+    for name in mcp_features.REQUIRED_TOOLS:
+        assert name in names and name not in mcp_features.tool_features()
+
+
+def test_a_switched_off_feature_wins_and_the_hand_made_choice_survives_it():
+    _pick_off(["bublex_list_goals"])
+    _flag("goals", False)
+    try:
+        status = client.get("/api/mcp/status").json()
+        hidden = {t["name"]: t for t in status["hidden_tools"]}
+        assert "bublex_list_goals" in hidden and hidden["bublex_list_goals"]["description"]
+        assert hidden["bublex_list_goals"]["deselected"] is True and hidden["bublex_get_goal"]["deselected"] is False
+        every = status["tools"] + status["deselected_tools"] + status["hidden_tools"]
+        assert sorted(t["order"] for t in every) == list(range(len(mcp_api.TOOLS)))
+        assert "bublex_list_goals" not in {t["name"] for t in status["deselected_tools"]}
+        assert "switched off" in _call("bublex_list_goals")["content"][0]["text"]  # the switch is named first
+    finally:
+        _flag("goals", True)
+    try:
+        assert "bublex_list_goals" not in _listed()  # switched on again, the tool stays off by hand
+        assert "bublex_list_goals" in {t["name"] for t in client.get("/api/mcp/status").json()["deselected_tools"]}
+    finally:
+        _pick_off([])
+    assert "bublex_list_goals" in _listed()

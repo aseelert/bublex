@@ -68,18 +68,16 @@ Configurable Settings:
     - rewrite_prompt_en: English prompt for AI rewrite feature
     - summary_prompt: Prompt template for AI summarization
 
-Recommended Models:
-    - gemma3:27b: #1 — Best DE+EN quality, long context, M4 Max optimised
-    - qwen3:30b: #2 — Excellent DE+EN, long context
-    - gpt-oss:20b: #3 — Great EN, very fast on M4 Max
-    - gemma4: #4 — Google next-gen, top DE+EN quality
-    - glm5: #5 — Strong DE+EN, long context
-    - jobautomation/OpenEuroLLM-German: #6 — Specialised German model
-    - deepseek-r1:32b: #7 — Strong reasoning, good EN
-    - mistral-small3.2: #8 — Fast, good EN
-    - qwen2.5:14b: #9 — Excellent DE+EN, fast
-    - llama3.3:70b: #10 — Top multilingual, slow
-    - mxbai-embed-large: Required for embeddings
+Recommended Models (GET /api/ai-settings/recommended-models, checked against ollama.com/library on 18.12.2026):
+    Chat models, every one can call tools (the AI Bubbler needs that):
+    - gemma4:26b #1, qwen3.8:27b #2, gemma4:31b #3, muse-glimmer:30b, gpt-oss:20b, mistral-small3.2:24b (32/24 GB Macs)
+    - gemma4:12b, qwen3.5:9b, gemma4:e4b (16 GB Macs), qwen3.5:4b (8 GB Macs)
+    Embedding models: mxbai-embed-large (required default), bge-m3 (optional, also 1024 numbers, re-indexes all notes)
+    Each entry: name (exact Ollama tag), label, kind ("chat" or "embedding"), size (download), context, min_ram_gb,
+    tools, aliases (other tags of the same download, for the Installed badge), description, rank, medal and the
+    1-5 ratings de/en/summary/long_context/speed with an overall mark. The ratings are an estimate from the model
+    makers' statements and the model size, not a measurement. No MCP tool (ai-settings is admin only, see
+    test_mcp_parity NOT_EXPOSED).
 
 Related Files:
     - app/models/ai_settings.py: AISettings model with default prompts
@@ -631,26 +629,97 @@ class ModelPullStatus(BaseModel):
     model_config = {"protected_namespaces": ()}
 
 
-# Recommended models for the app — ranked by DE/EN quality on Apple M4 Max
-# ratings: 1–5 (maps to filled stars; partial via .5 not used, so integers only)
+# Recommended models for Settings -> AI -> Models -> Download models.
+# Checked against https://ollama.com/library on 18.12.2026: every name is an existing tag, the size is the download
+# size shown there (a range when Ollama ships more than one build), context and "tools" come from the same pages.
+# Ranked for Bublex: German and English text, summaries of long notes and tool calling for the AI Bubbler, on an
+# Apple silicon Mac. Ratings (1-5) are an estimate from the makers' statements and the model size, not a benchmark.
+# min_ram_gb is the Mac memory the model fits in with room for the app and a long note in context.
+class RecommendedModel(BaseModel):
+    """One row of the Download models card."""
+    name: str                       # exact Ollama tag, pulled as is
+    label: str
+    kind: str = "chat"              # "chat" or "embedding"
+    size: str                       # download size from ollama.com
+    context: Optional[str] = None   # context window from ollama.com, e.g. "256K"
+    min_ram_gb: Optional[int] = None
+    tools: bool = False             # Ollama lists the "tools" capability: the AI Bubbler can use it
+    aliases: List[str] = Field(default_factory=list)  # other tags of the same download (Installed badge)
+    description: str
+    rank: Optional[int] = None
+    medal: str = ""
+    de: Optional[int] = None
+    en: Optional[int] = None
+    summary: Optional[int] = None
+    long_context: Optional[int] = None
+    speed: Optional[int] = None
+    overall: Optional[str] = None
+
+    model_config = {"protected_namespaces": ()}
+
+
+class RecommendedModelsResponse(BaseModel):
+    models: List[RecommendedModel]
+
+
+def _chat(name, label, size, context, min_ram_gb, rank, description, de, en, summary, long_context, speed, overall,
+          medal="", aliases=()):
+    return {"name": name, "label": label, "kind": "chat", "size": size, "context": context, "min_ram_gb": min_ram_gb,
+            "tools": True, "aliases": list(aliases), "description": description, "rank": rank, "medal": medal,
+            "de": de, "en": en, "summary": summary, "long_context": long_context, "speed": speed, "overall": overall}
+
+
+def _embedding(name, label, size, context, description):
+    return {"name": name, "label": label, "kind": "embedding", "size": size, "context": context, "min_ram_gb": None,
+            "tools": False, "aliases": [], "description": description, "rank": None, "medal": "",
+            "de": None, "en": None, "summary": None, "long_context": None, "speed": None, "overall": None}
+
+
 RECOMMENDED_MODELS = [
-    {"name": "gemma3:27b",                       "label": "Gemma 3 27B",           "size": "17GB",  "description": "Best DE+EN quality, long context, great speed on M4 Max", "rank": 1,  "medal": "🥇", "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 4, "overall": "10/10"},
-    {"name": "qwen3:30b",                        "label": "Qwen 3 30B",            "size": "19GB",  "description": "Excellent DE+EN, long context, top reasoning",              "rank": 2,  "medal": "🥈", "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 4, "overall": "9.9/10"},
-    {"name": "gpt-oss:20b",                      "label": "GPT-OSS 20B",           "size": "12GB",  "description": "Outstanding EN quality, very fast on M4 Max",              "rank": 3,  "medal": "🥉", "de": 4, "en": 5, "summary": 5, "long_context": 4, "speed": 5, "overall": "9.8/10"},
-    {"name": "gemma4",                           "label": "Gemma 4",               "size": "~17GB", "description": "Google next-gen, top DE+EN quality & long context",        "rank": 4,  "medal": "",   "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 4, "overall": "9.7/10"},
-    {"name": "glm5",                             "label": "GLM-5",                 "size": "~20GB", "description": "Strong DE+EN, excellent long context (if available)",       "rank": 5,  "medal": "",   "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 4, "overall": "9.7/10"},
-    {"name": "jobautomation/OpenEuroLLM-German", "label": "OpenEuroLLM-German",    "size": "~9GB",  "description": "Specialised European German model",                        "rank": 6,  "medal": "",   "de": 5, "en": 3, "summary": 4, "long_context": 4, "speed": 4, "overall": "9.4/10"},
-    {"name": "deepseek-r1:32b",                  "label": "DeepSeek-R1 32B",       "size": "20GB",  "description": "Strong reasoning, excellent EN, long context",             "rank": 7,  "medal": "",   "de": 4, "en": 5, "summary": 4, "long_context": 5, "speed": 4, "overall": "9.3/10"},
-    {"name": "mistral-small3.2",                 "label": "Mistral Small 3.2",     "size": "~15GB", "description": "Fast EN, very good speed on M4 Max",                      "rank": 8,  "medal": "",   "de": 4, "en": 5, "summary": 4, "long_context": 4, "speed": 5, "overall": "9.2/10"},
-    {"name": "qwen2.5:14b",                      "label": "Qwen 2.5 14B",          "size": "9.0GB", "description": "Excellent DE+EN, fast on M4 Max",                         "rank": 9,  "medal": "",   "de": 5, "en": 5, "summary": 4, "long_context": 4, "speed": 5, "overall": "9.1/10"},
-    {"name": "llama3.3:70b",                     "label": "Llama 3.3 70B",         "size": "43GB",  "description": "Top multilingual quality, slow (large model)",             "rank": 10, "medal": "",   "de": 5, "en": 5, "summary": 5, "long_context": 5, "speed": 2, "overall": "9.0/10"},
-    {"name": "mxbai-embed-large",                "label": "mxbai-embed-large",     "size": "0.7GB", "description": "Embeddings model (required)",                              "rank": None, "medal": "", "de": None, "en": None, "summary": None, "long_context": None, "speed": None, "overall": None},
+    # Macs with 32 GB or more
+    _chat("gemma4:26b", "Gemma 4 26B", "16–19 GB", "256K", 32, 1,
+          "Best fit: natural German and English, long notes, tool calling. Mixture of experts (4B active), so it answers fast.",
+          5, 5, 5, 5, 5, "9.5/10", medal="🥇"),
+    _chat("qwen3.8:27b", "Qwen 3.8 27B", "18–19 GB", "256K", 32, 2,
+          "Newest (Dec 2026), strongest at multi-step work with tools. Dense and thinks first, so slower.",
+          4, 5, 5, 5, 3, "9.3/10", medal="🥈"),
+    _chat("gemma4:31b", "Gemma 4 31B", "19–20 GB", "256K", 32, 3,
+          "Gemma 4 at full size: top German and English, slower than the 26B.",
+          5, 5, 5, 5, 3, "9.2/10", medal="🥉"),
+    _chat("muse-glimmer:30b", "Muse Glimmer 30B", "18 GB", "128K", 32, 4,
+          "Meta's model for local agents, 100+ languages, reliable tool use.",
+          4, 5, 4, 4, 4, "8.8/10"),
+    _chat("gpt-oss:20b", "GPT-OSS 20B", "14 GB", "128K", 24, 5,
+          "Very fast, strongest in English; German is correct but plainer.",
+          3, 5, 4, 4, 5, "8.6/10"),
+    _chat("mistral-small3.2:24b", "Mistral Small 3.2 24B", "15 GB", "128K", 24, 6,
+          "European model with natural German; from 2025, still a solid all-rounder.",
+          5, 4, 4, 4, 3, "8.4/10"),
+    # Macs with 16 GB
+    _chat("gemma4:12b", "Gemma 4 12B", "7.7–8.0 GB", "256K", 16, 7,
+          "Best choice for a 16 GB Mac: good German, long context, tools.",
+          4, 4, 4, 5, 4, "8.2/10"),
+    _chat("qwen3.5:9b", "Qwen 3.5 9B", "6.6–7.6 GB", "256K", 16, 8,
+          "Small and quick, 201 languages, long context.",
+          4, 4, 4, 5, 5, "8.0/10"),
+    _chat("gemma4:e4b", "Gemma 4 E4B", "6.6–9.5 GB", "128K", 16, 9,
+          "The tag gemma4 (gemma4:latest) is this model. Light, fine for titles and short summaries.",
+          4, 4, 3, 4, 5, "7.6/10", aliases=("gemma4", "gemma4:latest")),
+    # Macs with 8 GB
+    _chat("qwen3.5:4b", "Qwen 3.5 4B", "3.3–4.0 GB", "256K", 8, 10,
+          "For an 8 GB Mac: short texts and simple lookups.",
+          3, 4, 3, 4, 5, "7.0/10"),
+    # Embedding models: the index stores 1024 numbers per note, both models below give 1024.
+    _embedding("mxbai-embed-large", "mxbai-embed-large", "670 MB", "512",
+               "Embeddings model (required): the default for search by meaning."),
+    _embedding("bge-m3", "BGE-M3", "1.2 GB", "8K",
+               "Optional: better for German notes, also 1024 numbers per note. Switching re-indexes all notes."),
 ]
 
 
-@router.get("/ai-settings/recommended-models")
+@router.get("/ai-settings/recommended-models", response_model=RecommendedModelsResponse)
 def get_recommended_models():
-    """Get list of recommended models for download."""
+    """Recommended models for the Download models card (chat models first, then embedding models)."""
     return {"models": RECOMMENDED_MODELS}
 
 

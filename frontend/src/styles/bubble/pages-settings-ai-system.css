@@ -300,11 +300,30 @@ html[data-layout="bubble"] .bx-set-main .bz-tool-r.is-open .bz-tool-d{white-spac
 html[data-layout="bubble"] .bx-set-main .bz-tool-meta{font:500 11.5px var(--bx-text);color:var(--bx-mute);white-space:nowrap}
 html[data-layout="bubble"] .bx-set-main .bz-tool-r .bz-kind{height:20px;padding:0 8px;font-size:10.5px;justify-self:end}
 html[data-layout="bubble"] .bx-set-main .bz-tool-more{align-self:flex-start;margin-top:8px}
+/* Settings → MCP → Tools: the hand-made choice (a checkbox per tool and per topic) */
+html[data-layout="bubble"] .bx-set-main .bz-mcp-choice{margin:-4px 0 12px;font-size:12px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-choice b{font:600 11.5px ui-monospace,Menlo,monospace;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-summary .bz-pill{height:28px}
+html[data-layout="bubble"] .bx-set-main .bz-tool-cb{flex:none;width:16px;height:16px;margin:0;accent-color:var(--bx-acc);cursor:pointer}
+html[data-layout="bubble"] .bx-set-main .bz-tool-cb:disabled{cursor:not-allowed;opacity:.55}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-cb{margin-left:8px}
+html[data-layout="bubble"] .bx-set-main .bz-tool-line{display:flex;align-items:center;gap:6px;min-width:0}
+html[data-layout="bubble"] .bx-set-main .bz-tool-line > .bz-tool-r{flex:1;min-width:0}
+html[data-layout="bubble"] .bx-set-main .bz-tool-line.is-off .bz-tool-n,
+html[data-layout="bubble"] .bx-set-main .bz-tool-line.is-switched-off .bz-tool-n{color:var(--bx-mute);font-weight:600}
+html[data-layout="bubble"] .bx-set-main .bz-tool-line.is-off .bz-tool-r .bz-kind,
+html[data-layout="bubble"] .bx-set-main .bz-tool-line.is-switched-off .bz-tool-r .bz-kind{opacity:.5}
+html[data-layout="bubble"] .bx-set-main .bz-tool-line.is-switched-off .bz-tool-d{opacity:.7}
+html[data-layout="bubble"] .bx-set-main .bz-tool-req{font-weight:700;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-set-main .bz-tool-why{flex:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11.5px var(--bx-text);color:var(--bx-acc-ink, var(--bx-ink2));padding:0 4px}
+html[data-layout="bubble"] .bx-set-main .bz-tool-why:hover{text-decoration:underline}
 @container (max-width:720px){
   html[data-layout="bubble"] .bx-set-main .bz-tool-r{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
   html[data-layout="bubble"] .bx-set-main .bz-tool-d{grid-column:1 / -1;grid-row:2}
   html[data-layout="bubble"] .bx-set-main .bz-tool-meta{grid-column:1 / -1;grid-row:3}
   html[data-layout="bubble"] .bx-set-main .bz-tgroup-m{display:none}
+  html[data-layout="bubble"] .bx-set-main .bz-tool-line{flex-wrap:wrap}
+  html[data-layout="bubble"] .bx-set-main .bz-tool-why{flex-basis:100%;max-width:none;padding-left:30px}
 }
 /* the Ollama name of a downloadable model wraps instead of pushing Download out of the card (1280 px) */
 html[data-layout="bubble"] .bx-set-main .bz-ai-download code.bz-model-tag{display:inline-block;max-width:170px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}

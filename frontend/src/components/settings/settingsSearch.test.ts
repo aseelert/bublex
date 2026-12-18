@@ -74,7 +74,15 @@ describe('card → tab map', () => {
     expect(cardTab('sc-doctor')).toEqual({ section: 'admin', tab: 'status' });
     expect(cardTab('sc-updates')).toEqual({ section: 'admin', tab: 'status' });
     expect(cardTab('sc-data-storage')).toEqual({ section: 'admin', tab: 'status' });
-    expect(cardTab('sc-monday')).toBeNull(); // a section without tabs
+    expect(cardTab('sc-backup-now')).toBeNull(); // a section without tabs
     expect(cardTab('nope')).toBeNull();
+  });
+  it('knows where the My sources cards live', () => {
+    expect(cardTab('sc-monday')).toEqual({ section: 'my-sources', tab: 'trackers' });
+    expect(cardTab('sc-markdown-wiki')).toEqual({ section: 'my-sources', tab: 'wiki' });
+    expect(cardTab('sc-news-feeds')).toEqual({ section: 'my-sources', tab: 'news' });
+    expect(cardTab('sc-account-matches')).toEqual({ section: 'my-sources', tab: 'accounts' });
+    expect(cardTab('sc-sources-schedule')).toEqual({ section: 'my-sources', tab: 'sync' });
+    expect(cardTab('sc-sources-features')).toEqual({ section: 'my-sources', tab: 'overview' });
   });
 });

@@ -133,6 +133,9 @@ export const REGISTRY = {
   'bublex.agent.open': view,
   'bublex.agent.size': view,
   'bublex.agent.account.size': view,
+  // Width/height set by dragging the panel edge, JSON {w, h} in px (utils/agent/panelSize.ts)
+  'bublex.agent.panelSize': view,
+  'bublex.agent.account.panelSize': view,
   'bublex.agent.provider': v1,
   'bublex.agent.voiceLang': v1,
   'bublex.agent.fabBottom': view,

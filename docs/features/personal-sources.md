@@ -5,13 +5,39 @@ public news feeds, an activity ledger, tasks in Bob Shell. **My sources** lets B
 them to the account page: an overview, plays, answers to questions and ready-made playbooks. Every source is
 optional, and Bublex **only reads** them. It never changes your files and never creates accounts.
 
-![Settings, My sources: feature switches, folders, news feeds and the sync schedule](../assets/screenshots/settings-my-sources.png)
-*Settings → My sources: choose your folders and feeds, preview and sync.*
+![Settings, My sources: the tabs and the Overview with one tile per source](../assets/screenshots/settings-my-sources-overview.png)
+*Settings → My sources opens on **Overview**: one tile per source says what is found, the tabs hold the setup.*
 
 !!! info "Switch it on first"
     My sources is off by default. Switch on **Personal sources** in Settings → Admin → Features (or in the
     **Features** card at the top of Settings → My sources). While it is off, the pages, menu items and the Wiki card
     are hidden.
+
+## The tabs of Settings → My sources
+
+The section is split into tabs, so each source has its own page. A tab shows a small count when its source is set up
+(for example the number of wiki pages) and **check** in yellow when something needs a look (a folder not found, a
+switch that is off).
+
+| Tab | What is on it |
+|---|---|
+| **Overview** | *Sources at a glance*: one tile per source (Wiki, Documents, PreSales Loop, Bob Shell, monday.com, News feeds, Playbooks) with what was found. Click a tile to open its tab. Below: the **Features** switches of My sources. |
+| **Wiki** | The wiki folder, more wiki folders, *Advanced: plays and org chart*, and the folder check. |
+| **Documents** | The document folders. |
+| **Loop & tasks** | The PreSales Loop folder, Bob Shell tasks and monday.com (token, your name, boards). |
+| **Playbooks** | Skill folders, your team and role, and which skills are shown as playbooks. |
+| **News** | The news feeds and Google News for accounts. |
+| **Accounts** | Which Bublex account each account name in your sources belongs to. |
+| **Sync** | Who gets new activities, **Save**, **Preview**, **Sync now** with the report, and the **Schedule**. |
+
+The open tab is part of the address (`/settings?section=my-sources&tab=news`), so a reload or a link keeps it. Links
+from other pages open the right tab: *Manage feeds in My sources* opens **News**, the Wiki page opens **Wiki**, the
+PreSales Loop page opens **Loop & tasks**. *Find a setting* (for example "monday") opens the tab that holds the card.
+
+**Unsaved changes.** Folders and news feeds are saved the moment you change them. The other fields (plays file, org
+chart, Bob Shell, team and role, playbooks, monday.com, schedule, owner) wait for **Save**. While such a change waits,
+the bar under the tabs turns yellow with a **Save** button and the **Sync** tab shows *unsaved*, on every tab, so a
+change is not lost behind another tab.
 
 ## Quick start
 
@@ -34,12 +60,12 @@ A folder of markdown notes about your customers is enough to start.
       Next actions.md               1. Send the recap to [[Priya Nair]].
     ```
 
-4. In **Settings → My sources → Markdown wiki**, choose the folder (for example `~/Notes`). The status line says how
+4. In **Settings → My sources**, tab **Wiki**, choose the folder (for example `~/Notes`). The status line says how
    many pages, account pages and people pages were found, and the **folder check** below shows what Bublex reads:
    pages, links that work, and what a sync would do. See [The wiki folder](wiki-folder.md).
-5. Click **Preview** and read the report: *matched* shows which source account went to which Bublex account,
+5. On the tab **Sync**, click **Preview** and read the report: *matched* shows which source account went to which Bublex account,
    *skipped* the ones that matched nothing.
-6. **Match the accounts** that did not match by name (see below), then click **Sync now**.
+6. **Match the accounts** that did not match by name on the tab **Accounts** (see below), then click **Sync now** on **Sync**.
 7. Open an account: the overview and the Wiki card show what was found, and *Ask about the account* answers from it.
 
 ## The sources
@@ -55,7 +81,8 @@ A folder of markdown notes about your customers is enough to start.
 
 **Choosing folders.** Folders are shown as chips. Click **Choose folder…** to browse, or type a path and press Enter.
 The **x** removes a chip; *not found* marks a folder that does not exist. Folders and news feeds are saved as soon as
-you change them; the other fields are saved with **Save**, **Preview** or **Sync now**.
+you change them; the other fields are saved with **Save** (in the bar under the tabs while a change waits, and on the
+tab **Sync**), **Preview** or **Sync now**.
 
 **Document folders** need no structure. Without an account, each subfolder is an account
 (`…/Customers/Bluefield Energy/…` belongs to *Bluefield Energy*); with an account, everything in the folder belongs to
@@ -85,7 +112,7 @@ queries are sent; nothing changes in monday.com.
 
 ## Match the accounts
 
-**Settings → My sources → Accounts** lists every account name the sources mention, with the Bublex account it goes
+**Settings → My sources**, tab **Accounts**, lists every account name the sources mention, with the Bublex account it goes
 to: *Automatic* (by name), an account you pick, or *Don't sync*. **Show only unmatched** lists what still needs a
 choice; **Save matches** keeps it. Under *Advanced: name aliases*, one line per short name lets it match the long one,
 for example `ar = acme retail`. Bublex never creates accounts: create a missing one first.

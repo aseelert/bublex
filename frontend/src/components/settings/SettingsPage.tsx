@@ -251,6 +251,7 @@ function SettingsPage() {
                 onCreateAccount={handleCreateAccount}
                 onUpdateAccount={handleUpdateAccount}
                 onAccountChanged={handleAccountLifecycleChanged}
+                onOpenPeople={() => selectSection('persons')}
               />
             )}
 
@@ -364,6 +365,7 @@ function SettingsPage() {
                         ? 'debug-frontend'
                         : 'debug-monitoring'
                 }
+                onSelectSubsection={selectSection}
               />
             )}
 

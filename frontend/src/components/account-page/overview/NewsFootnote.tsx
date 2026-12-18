@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { plural } from '../../personal-sources/shared';
+import { sourcesSettingsLink } from '../../../utils/settings/sourcesTabs';
 
 /**
  * The line under an account's news: how many feeds, when they were fetched and a link to manage them. The feed
@@ -11,7 +12,7 @@ export default function NewsFootnote({ sources, fetchedAt, errors }: { sources?:
     <p className="mt-2 text-[11px] text-apple-gray-400" data-testid="news-footnote">
       News from {plural((sources ?? []).length, 'public feed')}, fetched {fetchedAt.slice(0, 16).replace('T', ' ')} UTC, matched on this computer.
       {failed > 0 && ` ${plural(failed, 'feed')} not reachable.`}{' '}
-      <Link to="/settings?section=my-sources" className="underline hover:text-primary">Manage feeds in My sources</Link>
+      <Link to={sourcesSettingsLink('news')} className="underline hover:text-primary">Manage feeds in My sources</Link>
     </p>
   );
 }

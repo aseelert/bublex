@@ -6,6 +6,10 @@ A switched-off feature (Settings → Admin → Features) offers no MCP tools: th
 the AI Bubbler's tool list, and a direct ``tools/call`` answers "switched off". A tool listed here needs every flag
 named for it; tools of the core (accounts, notes, activities, people, opportunities, ...) are not tied to a switch.
 
+On top of the switches the user can turn single tools off by hand (Settings → MCP → Tools, "hand-picked tools" at the
+end of this module): a tool turned off is left out the same way and a call is refused, also for the AI Bubbler.
+``REQUIRED_TOOLS`` cannot be turned off.
+
 ``FLAGS_WITHOUT_TOOLS`` names the switches that have no MCP tool of their own, with the reason, so that
 ``test_mcp_features`` notices a new switch that was not decided.
 
@@ -209,6 +213,22 @@ def enabled_tool_names(names: Sequence[str], db: Optional[Session] = None) -> Li
     return [n for n in names if blocked_by(n, off) is None]
 
 
+def offered_tool_names(names: Sequence[str], db: Optional[Session] = None) -> List[str]:
+    """``names`` without the tools of switched-off features and without the tools turned off by hand: what MCP clients
+    and the AI Bubbler are offered."""
+    own = db is None
+    if own:
+        from app.database import SessionLocal
+
+        db = SessionLocal()
+    try:
+        off, picked_off = disabled_flags(db), deselected_tools(db)
+    finally:
+        if own:
+            db.close()
+    return [n for n in names if blocked_by(n, off) is None and n not in picked_off]
+
+
 def off_message(flag: str) -> str:
     from app.features import FEATURES
 
@@ -295,3 +315,66 @@ def tool_topic(name: str, labels: Dict[str, str]) -> Tuple[str, Optional[str]]:
     if flags == ("ai",):
         return _TOPIC_HOME["ai"], None
     return MAINTENANCE_TOPIC, None
+
+
+# --------------------------------------------------------------------------- hand-picked tools (Settings → MCP → Tools)
+#
+# The user can turn single tools off on top of the switches. Only the tools turned off are stored, so a tool added by a
+# later version is offered until the user turns it off too, and "Reset to default" just forgets the rows.
+# They live in the table of the feature switches (``feature_flags``, migration 0002) as rows ``mcp_tool_off:<tool>``
+# with ``enabled = 0``: no database change, and the choice travels with the database (backup, restore, starter).
+# ``app.features`` reads only the keys of its own registry, so these rows never show up as a switch.
+
+TOOL_OFF_PREFIX = "mcp_tool_off:"
+
+# Tools that cannot be turned off by hand. bublex_find turns a name into an id: almost every other tool needs an id, so
+# an assistant without it cannot reach an account, person or note by name. bublex_get_sponsorship tells an assistant
+# why creating a note is refused at the free note limit; like every plan tool it is never behind a switch (CLAUDE.md
+# section 9). A feature switch still decides as before (neither is behind one).
+REQUIRED_TOOLS = ("bublex_find", "bublex_get_sponsorship")
+
+
+class ToolSelectionError(ValueError):
+    pass
+
+
+def deselected_tools(db: Session) -> Set[str]:
+    """The tools the user turned off by hand (empty when the table is missing, like the switches)."""
+    from sqlalchemy import text
+
+    try:
+        rows = db.execute(
+            text("SELECT key FROM feature_flags WHERE key LIKE :prefix AND enabled = 0"), {"prefix": TOOL_OFF_PREFIX + "%"}
+        ).all()
+    except Exception:  # table not created yet (migration pending)
+        db.rollback()
+        return set()
+    return {key[len(TOOL_OFF_PREFIX):] for (key,) in rows}
+
+
+def set_deselected_tools(db: Session, names: Sequence[str]) -> List[str]:
+    """Replace the tools turned off by hand with ``names`` (an empty list restores the default: every tool offered).
+    Raises ToolSelectionError for an unknown tool or a tool of ``REQUIRED_TOOLS``. Old synaptik_* names are accepted."""
+    from sqlalchemy import text
+
+    from app import branding
+    from app.api.mcp import TOOLS
+
+    known = {t["name"] for t in TOOLS}
+    wanted = sorted({branding.canonical_tool_name(str(n)) for n in names})
+    unknown = [n for n in wanted if n not in known]
+    if unknown:
+        raise ToolSelectionError(f"Unknown tool: {', '.join(unknown)}")
+    required = [n for n in wanted if n in REQUIRED_TOOLS]
+    if required:
+        raise ToolSelectionError(f"Every assistant needs {', '.join(required)}; it cannot be turned off.")
+    db.execute(text("DELETE FROM feature_flags WHERE key LIKE :prefix"), {"prefix": TOOL_OFF_PREFIX + "%"})
+    for name in wanted:
+        db.execute(text("INSERT INTO feature_flags (key, enabled) VALUES (:key, 0)"), {"key": TOOL_OFF_PREFIX + name})
+    db.commit()
+    return wanted
+
+
+def deselected_message(name: str) -> str:
+    return (f"{name} is turned off in Settings → MCP → Tools, so it is not offered to assistants. "
+            "Turn it on there to use it.")
