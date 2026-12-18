@@ -149,7 +149,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         UNUserNotificationCenter.current().delegate = self
         notificationPoller.onOpen = { [weak self] route in self?.openRoute(route) }
         CaptureService.shared.onOpenRoute = { [weak self] route in self?.openRoute(route) }
-        if notificationPoller.enabled { notificationPoller.requestAuthorization() }
+        if notificationPoller.enabled { notificationPoller.requestAuthorization() } else { NotificationPoller.refreshPermission() }
         notificationPoller.start()
 
         scheduleTimer()
@@ -279,7 +279,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
 
         notificationsItem = item("Notifications: on", #selector(toggleNotifications))
         let testItem = item("Test notification", #selector(testNotification))
-        menu.addItem(submenuItem("Desktop Notifications", [notificationsItem, testItem]))
+        let prefsItem = item("Status and Settings…", #selector(openNotificationPreferences))
+        let logItem = item("Show App Log", #selector(showAppLog))
+        menu.addItem(submenuItem("Desktop Notifications", [notificationsItem, testItem, .separator(), prefsItem, logItem]))
         refreshNotificationsItem()
 
         // Per-service controls are kept for troubleshooting, out of the way.
@@ -910,6 +912,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     }
 
     @objc func testNotification() { notificationPoller.sendTest() }
+    @objc func openNotificationPreferences() { openPreferences(tab: "general") }
+    @objc func showAppLog() { AppLog.reveal() }
 
     /// Opens the window at a path inside the app (a notification click).
     func openRoute(_ route: String) {

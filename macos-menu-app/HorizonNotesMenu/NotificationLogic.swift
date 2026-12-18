@@ -5,8 +5,8 @@ import Foundation
 ///
 /// The app reads the same digest as the Today page (`GET /api/notifications`, active items only; the
 /// server already hides dismissed and snoozed ones) and turns the items it has not announced yet into
-/// ONE grouped notification. Only titles are used, which the server already masks for sensitive notes
-/// and personal accounts.
+/// ONE grouped notification. Only titles are used: the server keeps note content out of the digest, and
+/// the title of an activity of a personal account is replaced here by "Private activity", as on the Today page.
 struct DigestItem: Decodable, Equatable {
     let key: String
     let kind: String
@@ -17,12 +17,14 @@ struct DigestItem: Decodable, Equatable {
     let entityId: Int?
     let accountId: Int?
     let state: String?
+    let isPersonal: Bool?
 
     enum CodingKeys: String, CodingKey {
         case key, kind, severity, title, subtitle, state
         case entityType = "entity_type"
         case entityId = "entity_id"
         case accountId = "account_id"
+        case isPersonal = "is_personal"
     }
 }
 
@@ -38,6 +40,14 @@ enum NotificationLogic {
     ]
 
     static let maxStoredKeys = 500
+
+    /// What the Today page shows instead of the title of an activity of a personal account.
+    static let privateTitle = "Private activity"
+
+    /// The line a notification shows for an item.
+    static func displayTitle(_ item: DigestItem) -> String {
+        item.isPersonal == true ? privateTitle : item.title
+    }
 
     /// True when `hour` (0-23) lies in the quiet window. A window that wraps midnight (22 to 7) works;
     /// start == end means no quiet hours.
@@ -84,7 +94,7 @@ enum NotificationLogic {
         guard !items.isEmpty else { return nil }
         let limit = max(1, maxLines)
         let shown = Array(items.prefix(limit))
-        var lines = shown.map { $0.title }
+        var lines = shown.map(displayTitle)
         if items.count > shown.count { lines.append("+ \(items.count - shown.count) more") }
         let title: String
         if items.count == 1 {
@@ -110,5 +120,108 @@ enum NotificationLogic {
     static func safeRoute(_ route: String?) -> String {
         guard let route = route, route.hasPrefix("/"), !route.hasPrefix("//"), !route.contains("://") else { return "/today" }
         return route
+    }
+
+    // MARK: - Why nothing is shown
+
+    /// macOS permission for Bublex notifications, as `UNAuthorizationStatus` reports it.
+    enum Permission: String, Equatable {
+        case notDetermined, denied, authorized, provisional, ephemeral, unknown
+
+        /// True when macOS takes a notification from Bublex at all.
+        var canPost: Bool { self == .authorized || self == .provisional || self == .ephemeral }
+
+        var text: String {
+            switch self {
+            case .authorized: return "Allowed"
+            case .provisional: return "Allowed, delivered quietly to Notification Center"
+            case .ephemeral: return "Allowed for now"
+            case .denied: return "Not allowed. Switch Bublex on under System Settings > Notifications."
+            case .notDetermined: return "Not asked yet. Send a test notification and allow it when macOS asks."
+            case .unknown: return "Unknown"
+            }
+        }
+    }
+
+    /// Why a look at the digest did not give a list.
+    enum Problem: Equatable {
+        case loginRequired
+        case digestOff
+        case unreachable(String)
+        case badAnswer
+        case answered(Int, String?)
+
+        /// `remote`: the app is set to a Bublex on another machine (Settings > Server).
+        func text(remote: Bool) -> String {
+            switch self {
+            case .loginRequired:
+                return remote
+                    ? "Not signed in. Sign in under Settings > Server."
+                    : "Not signed in: Bublex asks for a login and did not take the helper token. Restart Bublex once, so it writes ~/.bublex/local-api.token again."
+            case .digestOff:
+                return "The Today digest is switched off in Bublex (Settings > Admin > Features)."
+            case .unreachable(let why):
+                return why.isEmpty ? "Bublex did not answer." : "Bublex did not answer: \(why)"
+            case .badAnswer:
+                return "Bublex answered, but not with the Today digest. The app and Bublex may not fit together; update both."
+            case .answered(let code, let detail):
+                if let detail = detail, !detail.isEmpty { return "Bublex answered \(code): \(detail)" }
+                return "Bublex answered \(code)."
+            }
+        }
+    }
+
+    /// The answer to `GET /api/notifications` -> nil when it can be used, else the reason.
+    static func problem(statusCode: Int, json: [String: Any]?, decoded: Bool) -> Problem? {
+        let detail = json?["detail"] as? String
+        switch statusCode {
+        case 200: return decoded ? nil : .badAnswer
+        case 401 where json?["code"] as? String == "login_required": return .loginRequired
+        case 403 where (detail ?? "").localizedCaseInsensitiveContains("Today digest"): return .digestOff
+        default: return .answered(statusCode, detail)
+        }
+    }
+
+    /// The last look at the digest, as the preferences show it.
+    enum Outcome: Equatable {
+        case announced(Int)
+        case nothingNew(Int)
+        case quietHours
+        case switchedOff
+        case notAllowed(Permission)
+        case notDelivered(String)
+        case failed(Problem)
+
+        var ok: Bool {
+            switch self {
+            case .announced, .nothingNew, .quietHours, .switchedOff: return true
+            default: return false
+            }
+        }
+
+        func text(remote: Bool) -> String {
+            switch self {
+            case .announced(let count): return count == 1 ? "1 new item announced." : "\(count) new items announced."
+            case .nothingNew(let count):
+                return count == 0 ? "Nothing in the digest to announce." : "Nothing new: the \(count) item(s) in the digest were announced before."
+            case .quietHours: return "Quiet hours: nothing was checked."
+            case .switchedOff: return "Desktop notifications are switched off in the app."
+            case .notAllowed(let permission): return "Items waiting, but macOS does not take notifications from Bublex: \(permission.text)"
+            case .notDelivered(let why): return "macOS refused the notification: \(why)"
+            case .failed(let problem): return problem.text(remote: remote)
+            }
+        }
+    }
+
+    /// Keys to remember after a run in which macOS did NOT take the notification: only what was known before
+    /// and is still in the feed. The waiting items stay new, so they are announced once notifications work.
+    static func rememberedWithoutDelivery(seen: Set<String>, feed: [DigestItem]) -> [String] {
+        remembered(seen: seen, announced: [], feed: feed)
+    }
+
+    /// A line for the app log that never carries a token: anything that looks like one is cut.
+    static func logSafe(_ text: String) -> String {
+        let pattern = "(?i)(bearer\\s+)?\\b(bbl|bbx)_[A-Za-z0-9_\\-]+"
+        return text.replacingOccurrences(of: pattern, with: "[token]", options: .regularExpression)
     }
 }

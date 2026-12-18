@@ -502,3 +502,22 @@ def test_snooze_until_undone_and_limits():
         assert svc.restore(db, ["account:999:stale:2026-01-01"])["restored"] == 1
     finally:
         db.close()
+
+
+def test_mac_app_reads_every_field_it_needs_and_only_known_kinds():
+    """The Mac app (macos-menu-app/HorizonNotesMenu/NotificationLogic.swift) decodes the feed rows itself: a
+    missing field or a renamed kind would make it silent (#105)."""
+    import re
+    from pathlib import Path
+
+    swift = (Path(__file__).resolve().parents[3] / "macos-menu-app" / "HorizonNotesMenu" / "NotificationLogic.swift").read_text()
+    allowed = re.search(r"allowedKinds: Set<String> = \[(.*?)\]", swift, re.S).group(1)
+    kinds = set(re.findall(r'"([a-z_]+)"', allowed))
+    assert kinds and kinds <= set(svc.KINDS), kinds - set(svc.KINDS)
+    account = _account("Bluefield Energy Mac app")
+    _activity(account, "Send the offer", due=0)
+    rows = client.get("/api/notifications?status=active&limit=200").json()["notifications"]
+    row = next(r for r in rows if r["kind"] == "activity_due_today" and r["title"] == "Send the offer")
+    for field in ("key", "kind", "severity", "title", "subtitle", "entity_type", "entity_id", "account_id", "state", "is_personal"):
+        assert field in row, field
+    assert isinstance(row["title"], str) and isinstance(row["key"], str) and row["state"] == "active"

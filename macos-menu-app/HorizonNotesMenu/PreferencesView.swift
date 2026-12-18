@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Bublex preferences: two tabs in the standard macOS grouped-form style.
@@ -18,6 +19,10 @@ struct PreferencesView: View {
     @AppStorage("desktopQuietStart") private var desktopQuietStart = 22
     @AppStorage("desktopQuietEnd") private var desktopQuietEnd = 7
     @AppStorage("desktopMaxItems") private var desktopMaxItems = 5
+    @AppStorage(NotificationPoller.lastCheckAtKey) private var lastCheckAt = 0.0
+    @AppStorage(NotificationPoller.lastCheckTextKey) private var lastCheckText = ""
+    @AppStorage(NotificationPoller.lastCheckOKKey) private var lastCheckOK = true
+    @AppStorage(NotificationPoller.permissionKey) private var permissionRaw = NotificationLogic.Permission.unknown.rawValue
     @AppStorage(ServerSettings.modeKey) private var serverMode = "local"
     @AppStorage("preferencesTab") private var tab = "general"
 
@@ -33,7 +38,7 @@ struct PreferencesView: View {
                 .tabItem { Label("Server", systemImage: "server.rack") }
                 .tag("server")
         }
-        .frame(width: 520, height: 560)
+        .frame(width: 520, height: 640)
         .fileImporter(isPresented: $showingPathPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let url = urls.first { projectPath = url.path }
         }
@@ -62,10 +67,11 @@ struct PreferencesView: View {
                     .disabled(!desktopNotifications)
                 Stepper("At most \(desktopMaxItems) titles per notification", value: $desktopMaxItems, in: 1...10)
                     .disabled(!desktopNotifications)
+                notificationStatus
             } header: {
                 Text("Today digest")
             } footer: {
-                Text("Overdue and due activities, quiet accounts and stale opportunities, checked every 15 minutes. Same start and end hour turns quiet hours off.")
+                Text("Overdue and due activities, quiet accounts and stale opportunities, checked every 15 minutes. Same start and end hour turns quiet hours off. No banner although macOS allows it? A Focus (Do Not Disturb, Work, …) holds back the banners of apps it does not allow; they still land in Notification Center. Add Bublex to the Focus's allowed apps.")
                     .foregroundStyle(.secondary)
             }
             Section("Appearance") {
@@ -75,6 +81,43 @@ struct PreferencesView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Why a notification shows or not: the macOS permission and the last look at the digest.
+    @ViewBuilder private var notificationStatus: some View {
+        let permission = NotificationLogic.Permission(rawValue: permissionRaw) ?? .unknown
+        LabeledContent("macOS permission") {
+            Label(permission.text, systemImage: permission.canPost ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(permission.canPost ? Color.green : Color.orange)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        LabeledContent("Last check") {
+            if lastCheckAt > 0 {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(Date(timeIntervalSince1970: lastCheckAt), format: .dateTime.day().month().hour().minute())
+                        .monospacedDigit()
+                    Text(lastCheckText)
+                        .foregroundStyle(lastCheckOK ? Color.secondary : Color.orange)
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text("Not yet (the first check runs 20 seconds after the app starts)").foregroundStyle(.secondary)
+            }
+        }
+        HStack {
+            Button("Check Now") { NotificationCenter.default.post(name: .bublexCheckNotificationsNow, object: nil) }
+                .disabled(!desktopNotifications)
+                .help("Reads the digest now, also in quiet hours.")
+            Spacer()
+            Button("Notification Settings…") { NotificationPoller.openNotificationSettings() }
+            Button("Focus…") { NotificationPoller.openFocusSettings() }
+                .help("System Settings > Focus: allow Bublex in a Focus so its banners show.")
+        }
+        .onAppear { NotificationPoller.refreshPermission() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            NotificationPoller.refreshPermission()
+        }
     }
 
     // MARK: Server

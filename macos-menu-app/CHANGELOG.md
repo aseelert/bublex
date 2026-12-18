@@ -6,6 +6,7 @@
 - **Bublex on another machine (2.1)**: Settings → Server → *On another machine*. The app connects to a container, NAS or server (https; plain http only for this Mac), accepts a self-signed certificate only after the fingerprint was compared and trusted (this Mac itself: without asking), and pins its public key. *Sign In* stores a script token in the Keychain (service `<bundle id>.server-token`) and logs the window in; *Sign Out* ends it on the server. Menu, splash and logs follow the mode. Rules: `RemoteLogic.swift` (check with `./Tests/remote_logic_check.sh`); network, Keychain and trust: `ServerConnection.swift`.
 
 ### Fixed
+- **Desktop notifications (2.2, #105)**: an item counted as announced even when macOS did not show it (no permission, or macOS refused it), so it was never announced again; it now waits for the next check. Settings → General shows the macOS permission, the time and result of the last check, **Check Now**, **Notification Settings…** and **Focus…**. A failed check writes its reason to `~/Library/Logs/Bublex/mac-app.log` (`AppLog`, tokens are cut). Activities of a personal account show as *Private activity*. Menu: **Desktop Notifications → Status and Settings…, Show App Log**.
 - **Build**: `CaptureService.swift` shared its project ids with `NotificationLogic.swift`; the project did not build.
 - **Require login on this Mac**: notifications and capture send the local helper token (`~/.bublex/local-api.token`).
 
