@@ -48,7 +48,7 @@ When no note contains your words, the closest notes by meaning are shown with a 
 - **Meaning search** only lists notes that are about as close as the best hit. When even the best hit is a weak match (for a word no note uses), at most eight notes are shown. Meaning search works across languages only partly: an English query finds German notes only when they are very close; search the German word to be sure.
 - Meaning search only covers notes that are **indexed** (vectorized). New and changed notes are indexed in the background after saving. Attached files join the index only when you switch on **Vectorize** for them, see [Attachments](attachments.md).
 - If the local AI (Ollama) or the vector store is not running, Hybrid search keeps working on words alone, and Semantic search falls back to full text.
-- With **AI** switched off (Settings → Admin → Features) every search finds words only, and the Search page says so. See [Use Bublex without AI](ai-services.md#use-bublex-without-ai).
+- With **AI** or **Search by meaning** switched off (Settings → Admin → Features) every search finds words only, and the Search page says so. See [Search without meaning](#search-without-meaning) and [Use Bublex without AI](ai-services.md#use-bublex-without-ai).
 - **After you change the embedding model**, vectors of the old model cannot be compared with your question. Until **Reindex all** has finished, search and the AI chat use **words only** and a banner above the search field says so. Meaning search comes back by itself when the last note is re-indexed.
 - Renaming or deleting an account, a person or a tag, and archiving a note, queue the affected notes for re-indexing in the background.
 - Archived notes and archived accounts are left out unless you switch on **Include archived**.
@@ -60,9 +60,28 @@ When no note contains your words, the closest notes by meaning are shown with a 
   above the notes lists the wiki pages that match your text, by words and by meaning. See
   [The wiki folder](wiki-folder.md#find-wiki-pages-in-search).
 
+## Search without meaning
+
+Search by meaning needs the vector store (Milvus Lite) and an embedding model. On a computer without AI, for example a NAS, you can run Bublex without both: **Settings → Admin → Features → Search by meaning (vector store)**.
+
+1. Open **Settings → Admin** and find **Search by meaning (vector store)** in the group *AI & prompts*.
+2. Switch it off. The change takes effect at once.
+
+While it is off:
+
+- **Search finds words only.** One line above the results says so. *Semantic* searches by words as well.
+- **Nothing opens the vector store and nothing asks for an embedding.** No `milvus_lite.db` file is created, and no note text goes to Ollama or to an outside embeddings server.
+- **Notes are not indexed.** A saved note is not queued and is never shown as *failed*; the index markers and *Regenerate embedding* are hidden.
+- **Related notes** are suggested from shared tags and words (*Shares tags or words*, no percentage). The **duplicate check** compares title and text. The **AI chat**, the **account brief**, the **Manager report** and the **wiki** use the note text and words instead of the index.
+- **Backups** leave the vector file out without a warning. **Settings → AI → Search index** and the **Doctor** say *Off*, not an error.
+
+It is also off while **AI** is switched off, and when the vector store cannot be opened when Bublex starts (for example a missing or broken `milvus-lite` package). Bublex then keeps running with word search and says why in the log, in the Search index card and in the Doctor.
+
+Switch it on again and Bublex indexes the notes that were written or changed meanwhile, in the background. The switch row offers **Index missing notes too** (the same as **Index missing** in Settings → AI → Search index) for notes that were never indexed.
+
 ## For administrators and API users
 
-`GET /api/search` takes `query`, `search_type` (`hybrid`, `fulltext`, `semantic`), `sort` (`relevance`, `newest`), `account_ids`, `tags`, `meeting_types`, `updated_within_days`, `include_archived`, `include_private`, `relaxed` and `limit`; `query` is at most 200 characters. When nothing contains the words and no meaning hit is plausible the list is empty and the response header `X-Search-Closest-Available: true` is set; the same request with `relaxed=true` returns the closest notes. Each result adds `snippet`, `match` (`keyword`, `meaning`, `both`, `filter`), `score`, `matched_terms`, `meeting_type`, `meeting_date`, `is_archived` and `is_sensitive`; sensitive notes have an empty `content` and `snippet`.
+`GET /api/search` takes `query`, `search_type` (`hybrid`, `fulltext`, `semantic`), `sort` (`relevance`, `newest`), `account_ids`, `tags`, `meeting_types`, `updated_within_days`, `include_archived`, `include_private`, `relaxed` and `limit`; `query` is at most 200 characters. When nothing contains the words and no meaning hit is plausible the list is empty and the response header `X-Search-Closest-Available: true` is set; the same request with `relaxed=true` returns the closest notes. Each result adds `snippet`, `match` (`keyword`, `meaning`, `both`, `filter`), `score`, `matched_terms`, `meeting_type`, `meeting_date`, `is_archived` and `is_sensitive`; sensitive notes have an empty `content` and `snippet`. When the search found words only, the headers `X-Search-Mode: words` and `X-Search-Reason` say why: `ai_off`, `vector_store_off` or `vector_store_unavailable`. `GET /api/index/health` reports search by meaning in `vector_store` (`enabled`, `reason`, `message`, `detail`); while it is off `POST /api/index/reindex`, `POST /api/notes/{id}/embedding` and the vector store pages answer `409` with `error` set to the reason.
 
 MCP: `bublex_search_notes` runs the same search (default `hybrid`; arguments `search_type`, `sort`, `meeting_types`, `updated_within_days`, `tags`, `account_id`) and returns compact rows with `match`, `score`, `matched_terms` and `snippet` (none for sensitive notes). `bublex_list_notes` with `query` stays a simple substring filter.
 
