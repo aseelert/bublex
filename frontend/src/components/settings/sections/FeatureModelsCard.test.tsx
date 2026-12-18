@@ -49,7 +49,7 @@ describe('FeatureModelsCard', () => {
     renderCard();
     expect(await screen.findByText(/Only the local model is used/)).toBeTruthy();
     expect((screen.getByLabelText('Summary provider') as HTMLSelectElement).disabled).toBe(true);
-    expect(screen.getByRole('link', { name: 'Admin' }).getAttribute('href')).toBe('/settings?section=admin');
+    expect(screen.getByRole('link', { name: 'Admin' }).getAttribute('href')).toBe('/settings?section=admin&anchor=features&feature=ai_external_features');
   });
 
   it('saves on change and warns about external providers', async () => {

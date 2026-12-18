@@ -22,11 +22,15 @@ import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 
+export interface ToastAction { label: string; onClick: () => void }
+
 interface ToastProps {
   id: string;
   message: string;
   type: ToastType;
   duration?: number;
+  /** An optional button next to the text (for example "Open Features"). */
+  action?: ToastAction;
   onClose: (id: string) => void;
 }
 
@@ -34,13 +38,14 @@ interface ToastProps {
 let toastId = 0;
 const toastListeners: Array<(toast: ToastProps) => void> = [];
 
-export function showToast(message: string, type: ToastType = 'info', duration = 5000) {
+export function showToast(message: string, type: ToastType = 'info', duration = 5000, action?: ToastAction) {
   const id = `toast-${++toastId}`;
   const toast: ToastProps = {
     id,
     message,
     type,
     duration,
+    action,
     onClose: () => {
       toastListeners.forEach(listener => listener({ ...toast, message: '', type: 'info' }));
     },
@@ -49,7 +54,7 @@ export function showToast(message: string, type: ToastType = 'info', duration = 
   toastListeners.forEach(listener => listener(toast));
 }
 
-function Toast({ id, message, type, duration = 5000, onClose }: ToastProps) {
+function Toast({ id, message, type, duration = 5000, action, onClose }: ToastProps) {
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
@@ -111,6 +116,11 @@ function Toast({ id, message, type, duration = 5000, onClose }: ToastProps) {
       <div className="flex items-start gap-3">
         <Icon className={`w-5 h-5 ${iconColor} flex-shrink-0 mt-0.5`} />
         <p className="flex-1 text-sm font-medium">{message}</p>
+        {action && (
+          <button type="button" className="text-sm font-semibold underline flex-shrink-0" onClick={() => { action.onClick(); handleClose(); }}>
+            {action.label}
+          </button>
+        )}
         <button
           onClick={handleClose}
           className={`${textColor} hover:opacity-70 transition-opacity flex-shrink-0`}

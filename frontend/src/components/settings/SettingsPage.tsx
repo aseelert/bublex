@@ -1,5 +1,6 @@
-import { Navigate } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { featuresLink, parseFeaturesTarget } from '../../utils/settings/featuresLink';
 import AiBubbles from '../common/AiBubbles';
 import { Settings, RefreshCw, Check, X, AlertCircle } from 'lucide-react';
 import {
@@ -122,6 +123,16 @@ function SettingsPage() {
     formatBytes,
   } = useSettingsPage();
   const linkedInEnabled = useFeatureFlags()('linkedin_outreach');
+  // Links to "Settings → Admin → Features" (#117): open Admin, then AdminSection scrolls to the card
+  const location = useLocation();
+  const navigate = useNavigate();
+  const featuresTarget = useMemo(() => {
+    const t = parseFeaturesTarget(location.search);
+    return t ? { ...t, key: location.key } : null;
+  }, [location.search, location.key]);
+  useEffect(() => { if (featuresTarget) setActiveSection('admin'); }, [featuresTarget, setActiveSection]);
+  const openFeatures = () => navigate(featuresLink());
+
   const overviewData = useSettingsOverview();
   const status = sectionStatuses(ollamaStatus ? ollamaStatus.connected : undefined, overviewData);
   const selectSection = (id: SettingsSection) => {
@@ -181,10 +192,10 @@ function SettingsPage() {
             <PanelErrorBoundary panel="settings section" resetKey={activeSection}>
             <Suspense fallback={<AiBubbles variant="field" label="Loading…" />}>
             {activeSection === 'overview' && (
-              <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} />
+              <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} onOpenFeatures={openFeatures} />
             )}
             {activeSection === 'appearance' && <AppearanceSection />}
-            {activeSection === 'admin' && <AdminSection />}
+            {activeSection === 'admin' && <AdminSection target={featuresTarget} />}
             {activeSection === 'about' && <AboutSection />}
             {activeSection === 'security' && <SecuritySection />}
             {activeSection === 'mcp' && <McpSection />}
@@ -268,10 +279,7 @@ function SettingsPage() {
             {activeSection === 'calendar' && <CalendarSection accounts={accounts} persons={persons} onMessage={setMessage} />}
 
             {activeSection === 'email-capture' && <EmailCaptureSection accounts={accounts} onMessage={setMessage} />}
-            {activeSection === 'my-sources' && <MySourcesSection onMessage={setMessage} onOpenFeatures={() => {
-              setActiveSection('admin');
-              window.setTimeout(() => document.getElementById('admin-features')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-            }} />}
+            {activeSection === 'my-sources' && <MySourcesSection onMessage={setMessage} onOpenFeatures={openFeatures} />}
 
             {activeSection === 'opportunities' && (
               <OpportunitiesSection
