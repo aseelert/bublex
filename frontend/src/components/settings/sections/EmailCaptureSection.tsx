@@ -224,7 +224,7 @@ export function EmailCaptureSection({ accounts, onMessage }: EmailCaptureSection
       <div className="bx-cs-board space-y-6">
 
       <div className={`${card} bx-cs-card bx-cs-c7`}>
-        <h3 className="text-base font-semibold text-apple-gray-900 mb-4">Import an e-mail</h3>
+        <h3 id="sc-import-email" className="text-base font-semibold text-apple-gray-900 mb-4">Import an e-mail</h3>
         <div className="space-y-4">
           <div
             role="button"
@@ -382,7 +382,7 @@ export function EmailCaptureSection({ accounts, onMessage }: EmailCaptureSection
       </div>
 
       <div className={`${card} bx-cs-card bx-cs-c5`}>
-        <h3 className="text-base font-semibold text-apple-gray-900 mb-1">Folder watcher</h3>
+        <h3 id="sc-folder-watcher" className="text-base font-semibold text-apple-gray-900 mb-1">Folder watcher</h3>
         <p className="text-xs text-apple-gray-500 mb-4">
           Optional. Every few minutes the .eml files in a folder are imported (for example a folder your mail app saves to). Imported and duplicate files move to a{' '}
           <code>processed</code> subfolder, files that fail to <code>failed</code>. Contacts are never assigned automatically.
@@ -463,7 +463,7 @@ export function EmailCaptureSection({ accounts, onMessage }: EmailCaptureSection
 
       {status.recent.length > 0 && (
         <div className={`${card} bx-cs-card bx-cs-c12`}>
-          <h3 className="text-base font-semibold text-apple-gray-900 mb-3">Recent e-mails</h3>
+          <h3 id="sc-recent-emails" className="text-base font-semibold text-apple-gray-900 mb-3">Recent e-mails</h3>
           <ul className="space-y-1 bx-cs-links">
             {status.recent.map((r) => (
               <li key={r.id} className="text-sm text-apple-gray-800">

@@ -89,7 +89,7 @@ export function EmbeddingProviderCard() {
 
   return (
     <div className="bz-card bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5" data-testid="embedding-provider-card" data-ai-control>
-      <h3 className="text-base font-semibold text-apple-gray-900 mb-1 flex items-center gap-2">
+      <h3 id="sc-embedding-model" className="text-base font-semibold text-apple-gray-900 mb-1 flex items-center gap-2">
         <Binary className="w-4 h-4 text-apple-gray-400" /> Search index model
       </h3>
       <p className="text-xs text-apple-gray-500 mb-3">{status ? embeddingSummary(status) : 'Loading…'}</p>

@@ -4,7 +4,7 @@
  * One list of section metadata (label, hint, icon) drives the left-hand navigation, its search box
  * and the overview landing page. Section ids, order and groups come from `sectionData.ts`.
  */
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
@@ -40,6 +40,7 @@ import {
   Sparkles, Grid3x3, Heart, Archive as ArchiveIcon } from 'lucide-react';
 import type { SettingsSection } from './useSettingsPage';
 import { SETTINGS_NAV_GROUPS } from './sectionData';
+import { searchCards, scrollToCard, type SettingsCard } from './settingsSearch';
 import {
   getAccounts,
   getClusters,
@@ -174,6 +175,30 @@ export function sectionStatuses(
 
 const CLEANUP_HINT = 'Notes without people, incomplete contacts, overdue activities: tidy them in one click';
 
+type SearchResult = { kind: 'section'; section: SettingsSection } | { kind: 'card'; card: SettingsCard };
+
+/**
+ * What Enter opens for a query: a section whose name matches, else the first matching card, else a
+ * section that matches by its hint or group. Null when nothing matches.
+ */
+export function searchSettingsOrder(query: string, linkedInEnabled: boolean): SearchResult | null {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  const ids = SETTINGS_NAV_GROUPS.flatMap((g) => [...g.ids]).filter((id) => (id === 'linkedin' ? linkedInEnabled : true)) as SettingsSection[];
+  const byName = ids.find((id) => SECTION_META[id]?.label.toLowerCase().includes(q));
+  if (byName) return { kind: 'section', section: byName };
+  const card = searchCards(q, { linkedInEnabled })[0];
+  if (card) return { kind: 'card', card };
+  for (const g of SETTINGS_NAV_GROUPS) {
+    const hit = g.ids.find((id) => {
+      const m = SECTION_META[id];
+      return !!m && (id !== 'linkedin' || linkedInEnabled) && `${m.label} ${m.hint} ${g.label}`.toLowerCase().includes(q);
+    });
+    if (hit) return { kind: 'section', section: hit as SettingsSection };
+  }
+  return null;
+}
+
 const GROUP_TINTS = ['sky', 'lilac', 'mint', 'butter', 'peach', 'sky', 'lilac', 'peach'] as const;
 
 interface NavProps {
@@ -217,7 +242,16 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
       })).filter((g) => g.items.length > 0),
     [q, linkedInEnabled],
   );
-  const firstMatch = groups[0]?.items[0];
+  const cardHits = useMemo(() => searchCards(q, { linkedInEnabled }), [q, linkedInEnabled]);
+  const target = useMemo(() => searchSettingsOrder(query, linkedInEnabled), [query, linkedInEnabled]);
+  const stopScroll = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopScroll.current?.(), []);
+
+  const openCard = (card: SettingsCard) => {
+    open(card.section);
+    stopScroll.current?.();
+    stopScroll.current = scrollToCard(card.id);
+  };
 
   const open = (id: SettingsSection) => {
     if (id === 'debug') {
@@ -248,8 +282,11 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
           data-testid="settings-nav-search"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && firstMatch) {
-              open(firstMatch);
+            if (e.key === 'Enter') {
+              const r = target;
+              if (!r) return;
+              if (r.kind === 'card') openCard(r.card);
+              else open(r.section);
               setQuery('');
             } else if (e.key === 'Escape') setQuery('');
           }}
@@ -270,7 +307,25 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
           <span className="bx-sn-ico tint-acc"><LayoutGrid className="w-4 h-4" /></span>
           <span className="bx-sn-lab">Overview</span>
         </button>
-        {groups.length === 0 && <p className="bx-sn-none">No section matches “{query}”.</p>}
+        {groups.length === 0 && cardHits.length === 0 && <p className="bx-sn-none">No setting matches “{query}”.</p>}
+        {cardHits.length > 0 && (
+          <div className="bx-sn-group" data-testid="settings-nav-cards">
+            <div className="bx-sn-glabel">Settings inside sections</div>
+            {cardHits.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`bx-sn-row bx-sn-card ${target?.kind === 'card' && target.card.id === c.id ? 'is-enter' : ''}`}
+                onClick={() => { openCard(c); setQuery(''); }}
+                data-testid={`settings-nav-card-${c.id}`}
+              >
+                <span className="bx-sn-lab">
+                  {SECTION_META[c.section]?.label ?? c.section}<span className="bx-sn-crumb"> › {c.title}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         {groups.map((group) => (
           <div key={group.label} className="bx-sn-group">
             <div className="bx-sn-glabel">{group.label}</div>
@@ -285,7 +340,7 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
                 <div key={id}>
                   <button
                     type="button"
-                    className={`bx-sn-row ${isActive(id) ? 'is-active' : ''}`}
+                    className={`bx-sn-row ${isActive(id) ? 'is-active' : ''} ${target?.kind === 'section' && target.section === id ? 'is-enter' : ''}`}
                     onClick={() => open(id)}
                     title={st ? `${m.hint}. ${st.text}` : m.hint}
                     data-testid={`settings-nav-${id}`}

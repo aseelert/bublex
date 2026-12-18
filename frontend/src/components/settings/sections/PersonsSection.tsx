@@ -198,7 +198,7 @@ export function PersonsSection({
       {/* New Person Form */}
       {showNewPersonForm && (
         <div className="bx-sheet bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-4">
-          <h3 className="text-base font-semibold text-apple-gray-900 mb-4">New Person</h3>
+          <h3 id="sc-new-person" className="text-base font-semibold text-apple-gray-900 mb-4">New Person</h3>
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <input

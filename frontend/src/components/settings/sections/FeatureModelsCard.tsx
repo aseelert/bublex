@@ -66,7 +66,7 @@ export function FeatureModelsCard() {
   return (
     <div className="bz-card bz-ai-feature-models" data-testid="feature-models-card">
       <div className="bz-card-h">
-        <h3>Models per feature</h3>
+        <h3 id="sc-models-per-feature">Models per feature</h3>
         {saved && <span className="bz-status" role="status"><Check className="w-3.5 h-3.5" /> Saved</span>}
         {error && <span className="bz-status bz-status-off" role="alert">{error}</span>}
       </div>
