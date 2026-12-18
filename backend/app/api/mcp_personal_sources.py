@@ -120,8 +120,13 @@ def _search_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
     _require(db)
     account_id = args.get("account_id")
-    return wiki_search(db, str(args.get("query") or ""), account_id=int(account_id) if account_id else None,
-                       include_private=bool(args.get("include_private")), limit=int(args.get("limit") or 8))
+    found = wiki_search(db, str(args.get("query") or ""), account_id=int(account_id) if account_id else None,
+                        include_private=bool(args.get("include_private")), limit=int(args.get("limit") or 8))
+    best = (found.get("pages") or [{}])[0]
+    if found.get("query") and best.get("slug") and not best.get("whole_page"):
+        found["next_step"] = (f"The passages are excerpts. If the passage does not hold the full answer, open the page with "
+                              f"bublex_get_wiki_page (slug \"{best['slug']}\") before you answer.")
+    return found
 
 
 def _check_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:

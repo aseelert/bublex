@@ -128,6 +128,15 @@ filters (tags, note type, time) do not apply to wiki pages, and a search by filt
 for example *How is Stream Hub priced?* It searches the wiki, reads the best page and names the page it used, with a
 link that opens it in the Wiki.
 
+- **It reads the whole page, not only the passage.** A search result shows a passage of each page. When the answer is
+  spread over a page (steps, conditions, limits, prices further down), the passage is not enough, so the Bubbler opens
+  the page before it answers. The best hit comes with a longer passage; when that passage is the whole page, there is
+  nothing more to read and the Bubbler answers at once.
+- **A second look when a model skips the page.** Small local models sometimes answer from the passage alone. When the
+  Bubbler answers after a wiki search without opening a page, and the passage was only part of that page, Bublex asks
+  the model once to open the page and answer again. You see both steps (*Searching the wiki*, *Reading a wiki page*)
+  under the answer. This happens at most once per question.
+
 - The local model gets two more tools for this in its starting set: **Searching the wiki** and **Reading a wiki
   page**. If you chose your own tools under the gear → **Tools**, tick these two there.
 - **On an account page** the Bubbler only finds and reads pages that may be used for that account: its own pages,
@@ -181,7 +190,8 @@ then only topic pages and pages that name the account are used, also from a know
   while Personal sources is off.
 - `GET /api/personal-sources/wiki/search?q=&account_ids=&account_id=&include_private=&limit=`: pages by words and by
   meaning, each with `match` (`title`, `words`, `meaning`, `some_words`), `snippet`, `score`, `account_id`, `account`,
-  `every_account`, `path` and `url`. `account_ids` narrows to these accounts and the general pages; `account_id`
+  `every_account`, `path` and `url`. The best hit also has `passage` (up to 1,500 characters) and `whole_page` (true
+  when the passage is the whole page); `bublex_search_wiki` adds `next_step` when it is not. `account_ids` narrows to these accounts and the general pages; `account_id`
   returns only pages that may be used for that account (and `pages/{slug}?account_id=` answers `404` for any other
   page and leaves out the lines about other customers).
 - `GET /api/personal-sources` has `status.wiki.pages`.
