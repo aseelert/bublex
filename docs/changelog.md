@@ -45,6 +45,7 @@ Changes since release **v2.4.0** (2026-12-17, the commit tagged `v2.4.0`).
 
 ### Fixed
 
+- **LinkedIn page at 1280 px (#122).** At 1280 px and narrower, History no longer covers the end of the middle column; step 3 Language and step 4 Generate (with the model pill) stay visible and the page scrolls. CSS only. No API or MCP change. No database change, no feature flag.
 - **Links to "Settings → Admin → Features" now land on the Features card (#117).** The "N features off" chip in the Settings overview, the Wiki, PreSales Loop, Today, Home, Goals and AI settings links, and My sources all open Admin scrolled to the Features card, with the search filled in for the feature they are about (`/settings?section=admin&anchor=features&feature=goals`). The "Goals from notes is switched off" message gets an "Open Features" button. Admin without these parameters opens at the top as before. No API or MCP change. No database change, no feature flag.
 
 - **MCP: three places that did not follow the feature switches.** `bublex_get_update_status` was marked as a tool that changes data, because its name contains "update"; it is read-only and now says so (`readOnlyHint: true`), so an assistant no longer asks for a confirmation before it. `GET /mcp` listed the names of all tools, also those of switched-off features; it now lists what `tools/list` offers. With **Related-note stacks** off, `bublex_create_note_link` could still stack notes with `link_type: "stacked"`; it now answers that the feature is switched off (stacking by hand in the app is unchanged). No database change.
