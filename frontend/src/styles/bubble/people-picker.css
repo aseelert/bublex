@@ -1,0 +1,64 @@
+/* Bubble layout: "People on this account" in Settings → Accounts (components/settings/AccountPeoplePicker.tsx).
+   Chosen people as sky chips on top, a search pill, then everybody grouped by role in one framed list.
+   Colours come from the --bx-* tokens, so dark mode follows bubble/dark.css. */
+
+html[data-layout="bubble"] .bx-pp{display:flex;flex-direction:column;gap:8px;min-width:0;font-family:var(--bx-text)}
+
+/* head: label, count, Clear */
+html[data-layout="bubble"] .bx-pp-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+html[data-layout="bubble"] .bx-pp-label{display:inline-flex;align-items:center;gap:6px;font:700 12.5px var(--bx-text);color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-pp-count{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;background:var(--bx-soft);color:var(--bx-mute);font:600 12px var(--bx-text)}
+html[data-layout="bubble"] .bx-pp-count.is-on{background:var(--bx-lilac);color:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-clear{height:24px;padding:0 10px;border:0;background:transparent;color:var(--bx-mute);font:600 12px var(--bx-text);cursor:pointer}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-clear:hover{background:var(--bx-soft);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-pp-hint{margin:-2px 0 0;font-size:12.5px;line-height:1.45;color:var(--bx-mute)}
+
+/* chosen people */
+html[data-layout="bubble"] .bx-pp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+html[data-layout="bubble"] .bx-pp-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:30px;padding:0 4px 0 4px;border-radius:15px;
+  background:var(--bx-sky);color:var(--bx-sky-ink);font-size:12.5px;min-width:0}
+html[data-layout="bubble"] .bx-pp-chip > div:first-child{box-shadow:0 0 0 2px var(--bx-card)}
+html[data-layout="bubble"] .bx-pp-chipname{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html[data-layout="bubble"] .bx-pp-chiprole{opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12rem}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-x{display:grid;place-items:center;flex:none;width:22px;height:22px;padding:0;border:0;border-radius:50%;
+  background:transparent;color:inherit;cursor:pointer;opacity:.7}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-x:hover{opacity:1;background:var(--bx-card)}
+html[data-layout="bubble"] .bx-pp :is(.bx-pp-x,.bx-pp-clear,.bx-pp-gbtn,.bx-pp-link,.bx-pp-sclear):focus-visible{outline:2px solid var(--bx-acc);outline-offset:1px}
+
+/* search */
+html[data-layout="bubble"] .bx-pp-search{position:relative}
+html[data-layout="bubble"] .bx-pp-sicon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--bx-mute);pointer-events:none}
+html[data-layout="bubble"] .bx-pp-search > input{width:100%}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-sclear{position:absolute;right:9px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:22px;height:22px;
+  padding:0;border:0;border-radius:50%;background:transparent;color:var(--bx-mute);cursor:pointer}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-sclear:hover{background:var(--bx-line);color:var(--bx-ink)}
+
+/* the list: one framed box, scrolls inside when long (the frame shows where it ends) */
+html[data-layout="bubble"] .bx-pp-list{max-height:min(320px,42vh);overflow-y:auto;border-radius:16px;background:var(--bx-card);border:1px solid var(--bx-line);
+  padding:0 0 6px;scrollbar-gutter:stable}
+html[data-layout="bubble"] .bx-pp-group + .bx-pp-group{border-top:1px solid var(--bx-line)}
+html[data-layout="bubble"] .bx-pp-ghead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px 6px 14px;
+  background:var(--bx-card);border-radius:15px 15px 0 0}
+html[data-layout="bubble"] .bx-pp-group + .bx-pp-group .bx-pp-ghead{border-radius:0}
+html[data-layout="bubble"] .bx-pp-dot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--bx-faint)}
+html[data-layout="bubble"] .bx-pp-gname{font:700 12px var(--bx-text);letter-spacing:.02em;text-transform:uppercase;color:var(--bx-ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout="bubble"] .bx-pp-gcount{font:600 12px var(--bx-text);color:var(--bx-mute);flex:none}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-gbtn{margin-left:auto;flex:none;height:26px;padding:0 11px;border:0;background:var(--bx-soft);color:var(--bx-ink2);
+  font:600 12px var(--bx-text);cursor:pointer;white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-gbtn:hover{background:var(--bx-acc2);color:var(--bx-acc-ink)}
+
+html[data-layout="bubble"] .bx-pp-row{display:flex;align-items:center;gap:10px;min-height:38px;margin:0 6px;padding:4px 8px;border-radius:12px;cursor:pointer;color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-pp-row:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-pp-row.is-on{background:var(--bx-lilac)}
+html[data-layout="bubble"] .bx-pp-row.is-active{box-shadow:inset 0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .bx-pp-check{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--bx-faint);color:#fff}
+html[data-layout="bubble"] .bx-pp-row.is-on .bx-pp-check{background:var(--bx-lilac-ink);box-shadow:none;color:var(--bx-lilac)}
+html[data-layout="bubble"] .bx-pp-name{font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout="bubble"] .bx-pp-row.is-on .bx-pp-name{color:var(--bx-lilac-ink)}
+
+/* empty states and footer */
+html[data-layout="bubble"] .bx-pp-none{padding:18px 14px;text-align:center;font-size:13px;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-pp-empty{padding:16px;border-radius:16px;background:var(--bx-soft);font-size:13px;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-pp-foot{font-size:12px;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-set-main .bx-pp .bx-pp-link{display:inline;height:auto;min-height:0;padding:0;border:0;border-radius:4px;background:none;color:var(--bx-acc);
+  font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}

@@ -43,7 +43,12 @@ ollama list                     # both should be listed
 ```
 
 !!! tip "Choosing a writing model"
-    `llama3.2` is small and quick. Larger models such as `qwen2.5` give better results for mixed German and English notes. Pull any model you like and pick it later in **Settings → AI & prompts**. Keep `mxbai-embed-large` as the search model unless you know why you want another one: if you change it, all notes have to be indexed again.
+    `llama3.2` is small and quick. For mixed German and English notes a newer model gives much better results:
+    `gemma4:26b` (about 17 GB) on a Mac with 32 GB or more, `gemma4:12b` (about 8 GB) or `qwen3.5:9b` (about 7 GB)
+    with 16 GB, `qwen3.5:4b` (about 4 GB) with 8 GB. All of them can call tools, which My AI Bubbler needs. Pull any
+    model you like and pick it later in **Settings → AI & prompts**; the card **Download models** there lists them
+    with sizes. Keep `mxbai-embed-large` as the search model unless you know why you want another one: if you change
+    it, all notes have to be indexed again.
 
 You can also use Claude or an OpenAI-compatible service with your own API key instead of the local model, for some or all AI features. That is optional and off by default; see [AI in your notes](../features/ai-services.md).
 
@@ -51,8 +56,8 @@ You can also use Claude or an OpenAI-compatible service with your own API key in
 
 | | Recommendation |
 |---|---|
-| **Memory** | 16 GB recommended. 8 GB runs the app, but local AI models need room. |
-| **Disk** | A few GB. Models are 1 to 5 GB each (`llama3.2` about 2 GB, `mxbai-embed-large` about 670 MB), plus the Python and Node packages. |
+| **Memory** | 16 GB recommended, 32 GB for the best local models. 8 GB runs the app with a small model. |
+| **Disk** | A few GB plus the models: `llama3.2` about 2 GB, `mxbai-embed-large` about 670 MB, the recommended writing models 4 to 20 GB each. Plus the Python and Node packages. |
 | **Graphics** | Optional. On Apple Silicon Ollama uses the graphics chip automatically, which makes answers much faster. |
 
 !!! warning "Keep Ollama running"

@@ -389,6 +389,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-account-people.png",
+   "title": "Accounts: people on an account, chosen ones on top, everybody grouped by role",
+   "doc": "docs/settings/accounts-clusters.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-accounts.png",
    "title": "Accounts",
    "doc": "docs/settings/accounts-clusters.md",

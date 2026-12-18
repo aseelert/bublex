@@ -90,27 +90,49 @@ test again.
 Both lists show only the models installed in the connected Ollama.
 
 !!! tip "Good choices"
-    For mixed German and English notes, `qwen2.5:7b` or `qwen2.5:14b` give strong results. `llama3.1:8b` is a
-    balanced default; `llama3.2:3b` and `mistral:7b` are faster but lighter.
+    For mixed German and English notes on a Mac with 32 GB or more, `gemma4:26b` is the best fit: natural German,
+    long notes and tool calling, and fast because only a small part of it works per word. With 16 GB take
+    `gemma4:12b` or `qwen3.5:9b`; with 8 GB `qwen3.5:4b`. The default `llama3.2` is small and quick but lighter.
+    The full list with sizes is under [Download models](#download-models).
 
 ## Download models
 
 The card **Download models** is at the bottom of the tab **Models**.
 
-- **Custom pull:** type any Ollama model name (for example `qwen2.5:14b`) and click **Pull**.
-- **Recommended list:** each model with its size and a one-line description and a **Download** button. Installed
-  models get a green *Installed* badge and a bin to remove them.
+- **Custom pull:** type any Ollama model name (for example `gemma4:26b`) and click **Pull**.
+- **Recommended list:** grouped by the Mac memory a model needs, each with its download size, context window,
+  a one-line description, five star ratings (German, English, summaries, long notes, speed) and a **Download**
+  button. A **Tools** chip marks models that can call tools, which [My AI Bubbler](../features/ai-services.md)
+  needs; every recommended chat model can. Installed models get a green *Installed* badge and a bin to remove them.
+  Only the exact tag counts as installed (`gemma4:e4b` installed does not mark `gemma4:26b`); `gemma4` and
+  `gemma4:latest` are the same download as `gemma4:e4b`.
 
-| Model | Size | Notes |
-| --- | --- | --- |
-| `llama3.1:8b` | 4.7 GB | Good balance of quality and speed, multilingual |
-| `llama3.2:3b` | 2.0 GB | Fast and light, good for simple tasks |
-| `qwen2.5:14b` | 9.0 GB | Excellent for German and English |
-| `qwen2.5:7b` | 4.7 GB | Good multilingual support, fast |
-| `mistral:7b` | 4.1 GB | Very fast, good for English |
-| `gemma2:9b` | 5.4 GB | Good quality |
-| `gpt-oss:20b` | 12 GB | Large, high quality for complex tasks |
-| `mxbai-embed-large` | 0.7 GB | Embedding model (**required** for search) |
+The list was checked against the [Ollama library](https://ollama.com/library) on 18.12.2026. The stars are an
+estimate from the makers' statements and the model size, not a measurement on your notes.
+
+| Model | Download | Context | Mac memory | Why |
+| --- | --- | --- | --- | --- |
+| `gemma4:26b` 🥇 | 16 to 19 GB | 256K | 32 GB+ | Best fit: natural German and English, long notes, tools; fast (4B active parameters) |
+| `qwen3.8:27b` 🥈 | 18 to 19 GB | 256K | 32 GB+ | Newest (December 2026), strongest at multi-step work with tools; slower, thinks first |
+| `gemma4:31b` 🥉 | 19 to 20 GB | 256K | 32 GB+ | Gemma 4 at full size, top quality, slower than the 26B |
+| `muse-glimmer:30b` | 18 GB | 128K | 32 GB+ | Meta's model for local agents, 100+ languages |
+| `gpt-oss:20b` | 14 GB | 128K | 24 GB+ | Very fast, strongest in English, plainer German |
+| `mistral-small3.2:24b` | 15 GB | 128K | 24 GB+ | European model with natural German, from 2025 |
+| `gemma4:12b` | 7.7 to 8.0 GB | 256K | 16 GB+ | Best choice for a 16 GB Mac |
+| `qwen3.5:9b` | 6.6 to 7.6 GB | 256K | 16 GB+ | Small and quick, 201 languages |
+| `gemma4:e4b` | 6.6 to 9.5 GB | 128K | 16 GB+ | Light; the same download as `gemma4` |
+| `qwen3.5:4b` | 3.3 to 4.0 GB | 256K | 8 GB+ | Short texts and simple lookups |
+| `mxbai-embed-large` | 670 MB | 512 | any | Embedding model (**required** for search, the default) |
+| `bge-m3` | 1.2 GB | 8K | any | Optional embedding model, better for German notes |
+
+Sizes are ranges where Ollama ships more than one build of the tag. Larger models such as `qwen4:35b-a3b` (37 GB)
+need a Mac with 48 GB or more and are not in the list; pull them by name if you have one.
+
+!!! warning "Changing the embedding model"
+    The search index stores 1024 numbers per note. `mxbai-embed-large` and `bge-m3` both give 1024, so either works,
+    but switching re-indexes every note: until that is done, search and the chat use keywords only (see
+    [Search index](#search-index)). Embedding models with another size (for example `embeddinggemma-2`, 768) do not
+    fit the local index.
 
 Big downloads over a slow line may time out; start the pull again and Ollama continues where it stopped.
 
