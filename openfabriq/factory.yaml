@@ -1,0 +1,33 @@
+# The Bublex software factory: issues in, reviewed pull requests out, a person merges.
+# Engine: openfabriq (https://github.com/openfabriq/openfabriq), run on the owner's Mac in Docker:
+# docker/factory/compose.yml. How to use it: docs/factory.md.
+name: Bublex factory
+description: From a labeled issue to a checked, reviewed pull request. One agent builds test first, a second reviews it as a sceptic before the pull request opens, and the owner merges.
+repository: aseelert/bublex
+maintainers: [aseelert] # only this account's labels and comments start work
+model: sonnet # default model; the reviewer overrides it with opus
+timezone: Europe/Berlin
+
+# Run in every fresh checkout before the agent starts: the backend virtualenv and the frontend packages,
+# from the lockfile. Same versions as CI (.github/workflows/ci.yml): Python 3.11, npm ci.
+setup: scripts/setup.sh
+
+commands: # the project's commands, by name (scripts/... are files of openfabriq/scripts/)
+  backend: scripts/backend-tests.sh # the full pytest suite on temp databases, about 5 minutes
+  typecheck: scripts/frontend.sh typecheck # tsc --noEmit
+  frontend: scripts/frontend.sh test # vitest run
+  build: scripts/frontend.sh build # vite build into a temp folder: frontend/dist is never changed
+  public: scripts/public-check.sh # no real names, employer hosts, keys or e-mail addresses. Not a check yet:
+  # main itself has 3 old findings (frontend/dist/jspdf and a test address), so it would refuse every run.
+  # Agents run it and must add no new finding.
+
+# What the engine runs itself before a pull request may leave the machine.
+checks: [typecheck, frontend, backend]
+
+limits:
+  usd_per_run: 15 # an estimate on the Claude subscription (list prices); the plan's quota is the real limit
+  usd_per_day: 150
+  minutes_per_run: 90 # includes setup (pip + npm ci, about 5 minutes) and the review rounds
+  review_rounds: 3 # rounds of review and rework before a person takes over
+
+answer_mentions: true # "@openfabriq do X" in a comment on the factory's own pull request sends the implementer back
