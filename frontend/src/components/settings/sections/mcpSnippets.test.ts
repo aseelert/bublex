@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSnippets, maskToken } from './mcpSnippets';
+import { buildSnippets, maskToken, urlWithToolset } from './mcpSnippets';
 
 const URL = 'http://localhost:8000/mcp';
 const TOKEN = 'syn_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
@@ -35,6 +35,15 @@ describe('buildSnippets', () => {
       alwaysAllow: ['bublex_find'],
       disabled: false,
     });
+  });
+
+  it('adds the tool-list choice to the URL and quotes it for the shell', () => {
+    const core = buildSnippets({ url: URL, token: TOKEN, toolset: 'core' });
+    expect(core.claudeCode).toContain(`bublex "${URL}?toolset=core" --header`);
+    expect(JSON.parse(core.claudeDesktop).mcpServers.bublex.args[2]).toBe(`${URL}?toolset=core`);
+    expect(JSON.parse(core.bob).mcpServers.bublex.url).toBe(`${URL}?toolset=core`);
+    expect(buildSnippets({ url: URL, token: TOKEN, toolset: 'all' }).claudeCode).toContain(`bublex ${URL} --header`);
+    expect(urlWithToolset(`${URL}?x=1`, 'read')).toBe(`${URL}?x=1&toolset=read`);
   });
 
   it('never contains the real token when built with the masked one', () => {

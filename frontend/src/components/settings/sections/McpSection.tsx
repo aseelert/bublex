@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
-import { getMcpSettings, getMcpStatus, regenerateMcpToken, type McpSettings, type McpStatus, type McpToolKind } from '../../../services/api/mcp.api';
+import { getMcpSettings, getMcpStatus, regenerateMcpToken, resetMcpUsage, type McpSettings, type McpStatus, type McpTool, type McpToolKind } from '../../../services/api/mcp.api';
 import { SectionHeader } from './SectionHeader';
-import { buildSnippets, maskToken } from './mcpSnippets';
+import { buildSnippets, maskToken, type SnippetToolset } from './mcpSnippets';
 import { confirmDialog } from '../../common/confirmDialog';
 
 const FALLBACK_URL = 'http://localhost:8000/mcp';
@@ -51,6 +51,25 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 }
 
 type Client = 'claude-code' | 'claude-desktop' | 'bob';
+type ToolOrder = 'default' | 'used' | 'size';
+
+/** The tool lists a connection can ask for. `all` is every tool that is switched on. */
+const TOOL_LISTS: { id: SnippetToolset; label: string; hint: string }[] = [
+  { id: 'all', label: 'Everything', hint: 'every tool that is switched on' },
+  { id: 'core', label: 'Daily work', hint: 'find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities' },
+  { id: 'read', label: 'Read only', hint: 'find, read and search; nothing is changed' },
+];
+
+const num = (n: number) => n.toLocaleString('en-US');
+/** DD.MM.YYYY from an ISO time. */
+const day = (iso?: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+};
+const inList = (tool: McpTool, list: SnippetToolset) => list === 'all' || (tool.toolsets ?? []).includes(list);
+const tokensOf = (tools: McpTool[]) => tools.reduce((sum, t) => sum + (t.tokens ?? 0), 0);
 const EXAMPLE_QUESTIONS = [
   'What are the latest notes and activities for Lena and Alexander?',
   'For which accounts is Lena assigned?',
@@ -63,6 +82,8 @@ const EXAMPLE_QUESTIONS = [
 export function McpSection() {
   const [client, setClient] = useState<Client>('claude-code');
   const [toolFilter, setToolFilter] = useState<'all' | McpToolKind>('all');
+  const [toolList, setToolList] = useState<SnippetToolset>('all');
+  const [order, setOrder] = useState<ToolOrder>('default');
   const [status, setStatus] = useState<McpStatus | null>(null);
   const [error, setError] = useState(false);
   const [settings, setSettings] = useState<McpSettings | null>(null);
@@ -77,15 +98,17 @@ export function McpSection() {
   }, []);
 
   const url = status?.endpoint ?? FALLBACK_URL;
-  const allTools = useMemo(() => (status?.tools ?? []).map((t) => t.name), [status]);
+  // Bob's alwaysAllow and the counts follow the tool list chosen for the connection
+  const listTools = useMemo(() => (status?.tools ?? []).filter((t) => inList(t, toolList)), [status, toolList]);
+  const allTools = useMemo(() => listTools.map((t) => t.name), [listTools]);
 
   const token = settings?.token ?? null;
   const required = settings?.token_required ?? true;
   // What is shown hides the token until "Reveal"; what the Copy buttons copy always has the real one.
-  const real = useMemo(() => buildSnippets({ url, token, required, tools: allTools }), [url, token, required, allTools]);
+  const real = useMemo(() => buildSnippets({ url, token, required, tools: allTools, toolset: toolList }), [url, token, required, allTools, toolList]);
   const shown = useMemo(
-    () => (token && !revealed ? buildSnippets({ url, token: maskToken(token), required, tools: allTools }) : real),
-    [url, token, revealed, required, allTools, real]
+    () => (token && !revealed ? buildSnippets({ url, token: maskToken(token), required, tools: allTools, toolset: toolList }) : real),
+    [url, token, revealed, required, allTools, toolList, real]
   );
 
   const copyToken = async () => {
@@ -118,11 +141,34 @@ export function McpSection() {
     }
   };
 
+  const resetUsage = async () => {
+    const ok = await confirmDialog({
+      title: 'Reset the call counts?',
+      message: 'The number of calls and the last use of every tool are forgotten, and counting starts again from now. Nothing else changes.',
+      confirmLabel: 'Reset counts',
+    });
+    if (!ok) return;
+    try {
+      await resetMcpUsage();
+      setStatus(await getMcpStatus());
+    } catch {
+      setError(true);
+    }
+  };
+
   const claudeCode = shown.claudeCode;
   const claudeDesktop = shown.claudeDesktop;
   const bob = shown.bob;
 
-  const tools = (status?.tools ?? []).filter((t) => toolFilter === 'all' || t.kind === toolFilter);
+  const tools = (status?.tools ?? [])
+    .filter((t) => toolFilter === 'all' || t.kind === toolFilter)
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) =>
+      order === 'used' ? (b.t.calls ?? 0) - (a.t.calls ?? 0) || a.i - b.i : order === 'size' ? (b.t.tokens ?? 0) - (a.t.tokens ?? 0) || a.i - b.i : a.i - b.i
+    )
+    .map(({ t }) => t);
+  const hiddenTools = status?.hidden_tools ?? [];
+  const totalCalls = (status?.tools ?? []).reduce((sum, t) => sum + (t.calls ?? 0), 0);
   const countOf = (k: McpToolKind) => (status?.tools ?? []).filter((t) => t.kind === k).length;
   return (
     <div className="bz-mcp space-y-5">
@@ -157,6 +203,13 @@ export function McpSection() {
                 <div className="bz-tile bz-tile-butter"><b>{status ? countOf('write') : '–'}</b><small>Create / update</small></div>
                 <div className="bz-tile bz-tile-peach"><b>{status ? countOf('delete') : '–'}</b><small>Delete</small></div>
               </div>
+              {status && status.tokens_offered != null && (
+                <p className="bz-sub bz-mcp-cost" data-testid="mcp-token-cost">
+                  The tool list costs a model about <b>{num(status.tokens_offered)} tokens</b> each time an assistant loads all of it.
+                  {hiddenTools.length > 0 && <> Switched-off features keep {hiddenTools.length} more {hiddenTools.length === 1 ? 'tool' : 'tools'} (about {num(status.tokens_hidden ?? 0)} tokens) out of it.</>}
+                  {' '}Which tools are offered is decided in Settings → Admin → Features: every switch there shows its tools and tokens.
+                </p>
+              )}
             </>
           )}
         </div>
@@ -205,6 +258,26 @@ export function McpSection() {
             ))}
           </div>
         </div>
+        <div className="bz-mcp-list" data-testid="mcp-tool-list-choice">
+          <div className="bz-lbl">Tool list for this connection</div>
+          <div className="bz-seg" role="group" aria-label="Tool list for this connection">
+            {TOOL_LISTS.map(({ id, label }) => {
+              const count = (status?.tools ?? []).filter((t) => inList(t, id)).length;
+              return (
+                <button key={id} type="button" aria-pressed={toolList === id} className={toolList === id ? 'on' : ''} onClick={() => setToolList(id)}>
+                  {label}{status ? ` (${count})` : ''}
+                </button>
+              );
+            })}
+          </div>
+          <p className="bz-sub">
+            {status ? <><b>{listTools.length} tools, about {num(tokensOf(listTools))} tokens</b>: </> : null}
+            {TOOL_LISTS.find((l) => l.id === toolList)?.hint}.
+            {' '}A shorter list saves tokens with every request and helps small models pick the right tool.
+            It only shortens what the assistant is offered: a tool that is switched on can still be called by name.
+            To take the delete, import and maintenance tools away from every assistant, switch them off in Settings → Admin → Features.
+          </p>
+        </div>
         {client === 'claude-code' && (
           <ol className="space-y-3">
             <Step n={1}>
@@ -244,8 +317,8 @@ export function McpSection() {
               <p>Add the server:</p>
               <CodeBlock code={bob} copyText={real.bob} label="Bob MCP config" />
               <p className="text-xs text-apple-gray-500">
-                <code>alwaysAllow</code> lists all {allTools.length || 'available'} tools, so Bob runs them without asking, including create, update and delete.
-                Remove the delete tools from the list if you want Bob to confirm those first.
+                <code>alwaysAllow</code> lists the {allTools.length || 'available'} tools of the tool list chosen above, so Bob runs them without asking{toolList === 'read' ? '' : ', including the ones that create, update or delete'}.
+                Remove tools from the list if you want Bob to confirm those first.
                 For a single project instead, put the same block in <code>.bob/mcp.json</code> in that project.
               </p>
             </Step>
@@ -274,6 +347,20 @@ export function McpSection() {
           </div>
         </div>
         {hiddenNote(status)}
+        <div className="bz-mcp-usage" data-testid="mcp-usage">
+          <p className="bz-sub">
+            {totalCalls > 0 ? `${num(totalCalls)} ${totalCalls === 1 ? 'call' : 'calls'} counted` : 'No calls counted yet'}
+            {day(status?.usage_since) ? ` since ${day(status?.usage_since)}` : ''}. Only the tool name and a number are kept, on this computer; never what was asked, and nothing is sent anywhere.
+          </p>
+          <div className="bz-actions">
+            <div className="bz-seg" role="group" aria-label="Order tools">
+              {([['default', 'By topic'], ['used', 'Most used'], ['size', 'Largest']] as [ToolOrder, string][]).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={order === id} className={order === id ? 'on' : ''} onClick={() => setOrder(id)}>{label}</button>
+              ))}
+            </div>
+            <button type="button" className="bz-pill" onClick={resetUsage} disabled={totalCalls === 0}>Reset counts</button>
+          </div>
+        </div>
         <div className="bz-note bz-note-warn">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <div>
@@ -288,7 +375,16 @@ export function McpSection() {
             const meta = KIND_META[tool.kind];
             return (
               <div key={tool.name} className="bz-list-r bz-tool-r">
-                <div className="bz-tx"><b className="font-mono">{tool.name}</b><small>{tool.description}</small></div>
+                <div className="bz-tx">
+                  <b className="font-mono">{tool.name}</b>
+                  <small>{tool.description}</small>
+                  {tool.tokens != null && (
+                    <small className="bz-tool-meta">
+                      about {num(tool.tokens)} tokens · {tool.calls ? `${num(tool.calls)} ${tool.calls === 1 ? 'call' : 'calls'}, last ${day(tool.last_used)}` : 'not used yet'}
+                      {tool.errors ? ` · ${num(tool.errors)} failed` : ''}
+                    </small>
+                  )}
+                </div>
                 <span className={`bz-kind bz-kind-${tool.kind}`} title={meta.hint}>{meta.label}</span>
               </div>
             );
@@ -307,7 +403,7 @@ function hiddenNote(status: McpStatus | null) {
   const features = [...new Set(hidden.map((t) => t.feature).filter(Boolean))].sort();
   return (
     <p className="text-xs text-apple-gray-500" data-testid="mcp-hidden-tools">
-      {hidden.length} {hidden.length === 1 ? 'tool is' : 'tools are'} hidden because {features.length === 1 ? 'its feature is' : 'their features are'} switched off
+      {hidden.length} {hidden.length === 1 ? 'tool' : 'tools'}{status?.tokens_hidden ? ` (about ${num(status.tokens_hidden)} tokens)` : ''} {hidden.length === 1 ? 'is' : 'are'} hidden because {features.length === 1 ? 'its feature is' : 'their features are'} switched off
       in Settings → Admin → Features: {features.join(', ')}.
     </p>
   );

@@ -48,7 +48,8 @@ mcp_api._refresh_embedding = lambda *args, **kwargs: False
 client = TestClient(app)
 
 # Tool list budget: tools/list is sent to the model on every session. Raise it on purpose, never by accident.
-MAX_TOOLS_LIST_BYTES = 128_300  # raised on purpose: bublex_get_wiki_topics and named_in / include_private on bublex_get_wiki_page (+0.5 KB, 18.12.2026, #100; 182 bytes are left); bublex_get_sponsorship (+0.4 KB, 17.12.2026; 111 bytes are left); bublex_search_wiki by words and meaning, with account_id on it and on bublex_get_wiki_page (+0.3 KB, 17.12.2026); bublex_check_wiki, the folder check of the markdown wiki (+0.3 KB, 17.12.2026); bublex_stop_ai_task and the pointer to it in bublex_get_ai_activity (+0.7 KB, 17.12.2026; 26 bytes were left); the six year-review tools of the goals (with scope, mode and strictness) and bublex_copy_goals (+4.5 KB, 17.12.2026); account look on bublex_create_account (+0.5 KB, 15.12.2026); merged PRs (webhooks, history, timeline, merge/export, bulk, doctor, statistics insights), the goal tools and goal settings (+6.5 KB); bublex_draft_goal_achievement and the goal model setting (+0.4 KB)
+MAX_TOOLS_LIST_BYTES = 124_800  # 18.12.2026: lowered from 128,300 after the trims (no empty "required", no idempotentHint on read tools, shorter shared argument texts); the list was 123,759 bytes then. Earlier raises: sponsorship, wiki search and check, stop_ai_task, the year-review tools of the goals, account look, webhooks, history, timeline, merge/export, bulk, doctor, statistics insights, goal tools and settings
+MAX_CORE_TOOLSET_BYTES = 40_000  # ?toolset=core: about 10,000 tokens, what the model vendors name as a comfortable tool list
 MAX_DESCRIPTION_CHARS = 400
 MAX_READ_TOOLSET_BYTES = 22_000
 
@@ -135,15 +136,28 @@ def test_every_tool_has_annotations_derived_from_its_kind():
     for tool in tools:
         kind = mcp_api._tool_kind(tool["name"])
         a = tool["annotations"]
-        assert set(a) >= {"readOnlyHint", "destructiveHint", "idempotentHint"}, tool["name"]
+        assert set(a) >= {"readOnlyHint", "destructiveHint"}, tool["name"]
         assert a["readOnlyHint"] is (kind == "read"), tool["name"]
         assert a["destructiveHint"] is (kind == "delete" or tool["name"] == "bublex_merge_notes"), tool["name"]
-        if kind == "read":
-            assert a["idempotentHint"] is True and a["destructiveHint"] is False
+        if kind == "read":  # idempotentHint only means something for a tool that changes data, so read tools leave it out
+            assert a["destructiveHint"] is False and "idempotentHint" not in a, tool["name"]
+        else:
+            assert isinstance(a["idempotentHint"], bool), tool["name"]
+        assert tool["inputSchema"].get("required") != [], tool["name"]  # an empty list is left out
     by = {t["name"]: t["annotations"] for t in tools}
     assert by["bublex_delete_note"]["destructiveHint"] is True
     assert by["bublex_create_note"]["readOnlyHint"] is False and by["bublex_create_note"]["idempotentHint"] is False
     assert by["bublex_update_note"]["idempotentHint"] is True
+    assert by["bublex_get_update_status"]["readOnlyHint"] is True  # "_update_" in a get tool is not an update
+
+
+def test_a_name_that_starts_like_a_read_is_a_read():
+    for tool in mcp_api.TOOLS:
+        name = tool["name"]
+        if name.startswith(("bublex_get_", "bublex_list_", "bublex_find", "bublex_search_", "bublex_check_", "bublex_preview_")):
+            assert mcp_api._tool_kind(name) == "read", name
+        if "_delete_" in name:
+            assert mcp_api._tool_kind(name) == "delete", name
 
 
 def test_toolsets_narrow_tools_list_and_default_is_all():
@@ -173,6 +187,8 @@ def test_tools_list_size_budget():
     assert len(longest["description"]) <= MAX_DESCRIPTION_CHARS, longest["name"]
     read = _post("tools/list", url="/mcp?toolset=read")["result"]["tools"]
     assert len(json.dumps(read, separators=(",", ":"))) <= MAX_READ_TOOLSET_BYTES
+    core = _post("tools/list", url="/mcp?toolset=core")["result"]["tools"]
+    assert len(json.dumps(core, separators=(",", ":"))) <= MAX_CORE_TOOLSET_BYTES
     # formatting rules moved to the guide, the create/update tools only point to it
     by = {t["name"]: t["description"] for t in tools}
     assert "bublex_get_formatting_guide" in by["bublex_create_note"] and "bublex_get_formatting_guide" in by["bublex_update_note"]

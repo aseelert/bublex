@@ -13,6 +13,12 @@ export interface FeatureFlag {
   overridden: boolean;
   requires_db: boolean;
   issue?: string | null;
+  /** MCP tools that need this switch (0 for a switch without tools). */
+  mcp_tools?: number;
+  /** About how many tokens those tools cost in the tool list (characters / 4). */
+  mcp_tokens?: number;
+  /** How many of them assistants are offered right now (fewer while another switch they need is off). */
+  mcp_tools_offered?: number;
 }
 
 export type MigrationState = 'applied' | 'pending' | 'failed' | 'drift' | 'unknown';

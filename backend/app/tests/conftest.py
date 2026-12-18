@@ -12,6 +12,7 @@ os.environ["MILVUS_DATA_PATH"] = tempfile.mkdtemp(prefix="bublex_test_milvus_")
 os.environ["BUBLEX_AGENT_CONFIG"] = os.path.join(tempfile.mkdtemp(prefix="bublex_test_agent_"), "agent_providers.json")
 os.environ.setdefault("DATABASE_URL", "sqlite:///" + os.path.join(tempfile.mkdtemp(prefix="bublex_test_db_"), "notes.db"))  # modules imported early never touch database/
 os.environ["OLLAMA_BASE_URL"] = "http://127.0.0.1:9"
+os.environ["BUBLEX_MCP_USAGE_FILE"] = os.path.join(tempfile.mkdtemp(prefix="bublex_test_mcp_usage_"), "mcp_usage.json")  # the call counter never writes into the real data folder
 # Sponsorship: tests never read the real token file and never call a token page. The whole suite shares one database
 # and creates far more notes than the free limit, so it runs as a sponsor: with a key pair made here for this run
 # (the real private key is not in the repository) and a token signed with it. test_sponsor.py takes that away again

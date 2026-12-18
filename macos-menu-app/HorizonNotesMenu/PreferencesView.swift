@@ -247,13 +247,36 @@ struct PreferencesView: View {
                     Label("This Bublex has no password yet. Open the Bublex window and set one with the setup code from the server's log, then sign in here.",
                           systemImage: "key.fill").foregroundStyle(.orange)
                 default:
-                    LabeledContent("Password") {
-                        HStack(spacing: 6) {
-                            SecureField("", text: $remote.password, prompt: Text("Your Bublex password"))
-                                .labelsHidden()
-                                .onSubmit { Task { await remote.signIn() } }
-                            Button("Sign In") { Task { await remote.signIn() } }
-                                .disabled(remote.busy || remote.password.isEmpty)
+                    if remote.askingCode {
+                        // The password was right; the server asks for the code from the authenticator app (#109).
+                        LabeledContent("Code") {
+                            HStack(spacing: 6) {
+                                TextField("", text: $remote.code, prompt: Text("6 digits"))
+                                    .labelsHidden()
+                                    .font(.system(.body, design: .monospaced))
+                                    .textContentType(.oneTimeCode)
+                                    .autocorrectionDisabled()
+                                    .onChange(of: remote.code) { _, typed in
+                                        let digits = RemoteLogic.codeDigits(typed)
+                                        if digits != typed { remote.code = digits }
+                                    }
+                                    .onSubmit { Task { await remote.submitCode() } }
+                                Button("Sign In") { Task { await remote.submitCode() } }
+                                    .disabled(remote.busy || !RemoteLogic.codeComplete(remote.code))
+                                Button("Cancel") { remote.cancelSignIn() }
+                                    .disabled(remote.busy)
+                            }
+                        }
+                        Text(RemoteLogic.codePrompt).foregroundStyle(.secondary)
+                    } else {
+                        LabeledContent("Password") {
+                            HStack(spacing: 6) {
+                                SecureField("", text: $remote.password, prompt: Text("Your Bublex password"))
+                                    .labelsHidden()
+                                    .onSubmit { Task { await remote.signIn() } }
+                                Button("Sign In") { Task { await remote.signIn() } }
+                                    .disabled(remote.busy || remote.password.isEmpty)
+                            }
                         }
                     }
                     if let message = remote.signInMessage {
@@ -263,7 +286,7 @@ struct PreferencesView: View {
             } header: {
                 Text("Menu bar: notifications and capture")
             } footer: {
-                Text("Signing in once logs the window in and lets the menu bar show notifications, capture notes and copy the MCP command. The password is not stored. The Mac keeps a token in your Keychain; you can end it here or in Bublex under Settings > Security.")
+                Text("Signing in once logs the window in and lets the menu bar show notifications, capture notes and copy the MCP command. With the code from an authenticator app on, the code is asked after the password. The password and the code are not stored. The Mac keeps a token in your Keychain; you can end it here or in Bublex under Settings > Security.")
                     .foregroundStyle(.secondary)
             }
         }
