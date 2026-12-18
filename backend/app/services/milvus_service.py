@@ -61,6 +61,15 @@ Client:
     file (``get_client()``); a ``milvus_lite.db`` written by the ORM API opens unchanged, because both
     APIs talk to the same Milvus Lite server and the collection schema and index are stored in the file.
 
+Read after write (issue #97):
+    In Milvus Lite a row is sometimes not visible to query() or search() right after insert() and
+    flush() return; one more round trip later it is. Consistency level ``Strong`` does not change
+    that (measured: 21 misses in 180 reads with Strong, 7 without, 15 without the delete before the
+    insert). So every insert waits until its rows can be read (``wait_until_visible``, at most
+    ``VISIBLE_TIMEOUT`` seconds, normally one or two extra queries of about a millisecond). Without
+    the wait the check after insert_embeddings() failed now and then, and the embedding queue
+    marked a note "failed" and embedded it again 30 seconds later although its vectors were stored.
+
 Chunking:
     Long notes are split into overlapping chunks (1200 chars, 200 overlap).
     Each chunk gets its own embedding and is stored as a separate row.
@@ -71,6 +80,7 @@ import logging
 import math
 import os
 import threading
+import time
 
 from pymilvus import DataType, MilvusClient
 
@@ -87,6 +97,7 @@ VECTOR_METRIC = "IP"  # inner product == cosine on normalized vectors
 INDEX_PARAMS = {"nlist": 128}
 SEARCH_PARAMS = {"metric_type": VECTOR_METRIC, "params": {"nprobe": 10}}
 QUERY_WINDOW = 16384  # Milvus Lite rejects a plain query() above this limit
+VISIBLE_TIMEOUT = 5.0  # seconds an insert waits until its rows can be read (issue #97)
 
 # Every column except the vector, in insert order (the vector is appended last).
 _COLUMNS = [
@@ -168,6 +179,24 @@ def ivf_index(client: MilvusClient, metric: str = VECTOR_METRIC):
 def columns_to_rows(names: List[str], columns: List[list]) -> List[dict]:
     """Turn column lists (the ORM insert format) into the row dicts MilvusClient.insert() takes."""
     return [dict(zip(names, values)) for values in zip(*columns)]
+
+
+def wait_until_visible(client: MilvusClient, name: str, expr: str, expected: int,
+                       timeout: Optional[float] = None) -> bool:
+    """Wait until ``expr`` matches at least ``expected`` rows (issue #97: in Milvus Lite a flushed insert is
+    sometimes readable only a moment later). True when visible; False after ``timeout`` (logged, not raised)."""
+    timeout = VISIBLE_TIMEOUT if timeout is None else timeout
+    deadline = time.monotonic() + timeout
+    delay = 0.005
+    while True:
+        rows = client.query(name, filter=expr, output_fields=["id"], limit=max(1, min(int(expected), QUERY_WINDOW)))
+        if len(rows) >= min(expected, QUERY_WINDOW):
+            return True
+        if time.monotonic() >= deadline:
+            logger.warning("Vector store: %s row(s) for %s in %s not readable after %.1fs", expected, expr, name, timeout)
+            return False
+        time.sleep(delay)
+        delay = min(delay * 2, 0.2)
 
 
 def iter_rows(client: MilvusClient, name: str, expr: str, output_fields: List[str], batch_size: int = 1000):
@@ -334,9 +363,15 @@ class MilvusService:
 
     # ── writing ──────────────────────────────────────────────────────────────
     def _insert_columns(self, names: List[str], columns: List[list]) -> None:
+        """Insert rows, flush, and wait until they can be read (see "Read after write" above)."""
         client = self._connect_lite()
-        client.insert(self.collection_name, columns_to_rows(names, columns))
+        rows = columns_to_rows(names, columns)
+        client.insert(self.collection_name, rows)
         client.flush(self.collection_name)
+        ids = sorted({int(row["id"]) for row in rows})
+        if ids:
+            probe = ids if len(ids) <= 1000 else [ids[0], ids[-1]]  # one request: the rows become readable together
+            wait_until_visible(client, self.collection_name, f"id in [{','.join(str(i) for i in probe)}]", len(probe))
 
     def _column_names(self) -> List[str]:
         return _COLUMNS + (list(SCALAR_FILTER_FIELDS) if self._has_flags() else []) + ["embedding"]

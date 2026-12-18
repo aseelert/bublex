@@ -124,6 +124,10 @@ class DocumentVectors:
                 for index, (part, vector) in enumerate(zip(parts, vectors))
             ])
         client.flush(COLLECTION)
+        if parts:  # issue #97: a flushed insert is sometimes readable only a moment later
+            from app.services.milvus_service import wait_until_visible
+
+            wait_until_visible(client, COLLECTION, f"doc_key == {_quote(key)}", len(parts))
         return len(parts)
 
     def remove(self, path: str) -> None:
