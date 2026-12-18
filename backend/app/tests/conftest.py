@@ -44,6 +44,38 @@ def _sponsor_the_test_run():
 
 _sponsor_the_test_run()
 
+# Milvus Lite's server keeps its mmap files in $HOME/.cache/milvus. When it cannot write there it starts anyway, and
+# then every create_collection fails with 'Assert "init_flag_ == true" => Mmap manager has not been init'. The
+# openfabriq factory runs this suite in a sandbox where everything outside the worktree and TMPDIR is read-only, the
+# home folder included, so every test that made a real Milvus Lite collection failed there. The Milvus Lite servers of
+# the test run (and the child processes that start one themselves, see test_milvus_client_reads_old_store.py) get a
+# temporary HOME; the test process keeps its own.
+os.environ["BUBLEX_TEST_MILVUS_HOME"] = tempfile.mkdtemp(prefix="bublex_test_milvus_home_")
+
+
+def _milvus_lite_servers_get_a_writable_home():
+    try:
+        import milvus_lite.server as lite_server
+    except Exception:  # noqa: BLE001 - no milvus-lite: the vector store tests skip or fail on their own
+        return
+    import subprocess
+    import types
+
+    real_popen = subprocess.Popen
+
+    def popen(*args, env=None, **kwargs):
+        env = dict(os.environ if env is None else env)
+        env["HOME"] = os.environ["BUBLEX_TEST_MILVUS_HOME"]
+        return real_popen(*args, env=env, **kwargs)
+
+    patched = types.ModuleType("subprocess")
+    patched.__dict__.update(subprocess.__dict__)
+    patched.Popen = popen
+    lite_server.subprocess = patched  # only milvus_lite.server sees it; subprocess itself stays untouched
+
+
+_milvus_lite_servers_get_a_writable_home()
+
 import gc  # noqa: E402
 import sqlite3  # noqa: E402
 import sys  # noqa: E402
