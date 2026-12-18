@@ -190,7 +190,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
 
       {groups && groups.accounts.length > 0 && (
         <div className="arc-group">
-          <h3>Accounts <span className="bx-count">{groups.accounts.length}</span></h3>
+          <h3 id="sc-archived-accounts">Accounts <span className="bx-count">{groups.accounts.length}</span></h3>
           <div className="arc-list">
             {groups.accounts.map((a) => (
               <div key={a.id} className="arc-row">
@@ -220,7 +220,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
       {groups && simpleGroup('Clusters / groups', groups.clusters)}
       {notes.length > 0 && (
         <div className="arc-group">
-          <h3>Notes <span className="bx-count">{notes.length}</span></h3>
+          <h3 id="sc-archived-notes">Notes <span className="bx-count">{notes.length}</span></h3>
           <div className="arc-list">
             {notes.map((n) => (
               <div key={`note-${n.id}`} className="arc-row">
@@ -243,7 +243,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
       )}
       {activities.length > 0 && (
         <div className="arc-group">
-          <h3>Activities <span className="bx-count">{activities.length}</span></h3>
+          <h3 id="sc-archived-activities">Activities <span className="bx-count">{activities.length}</span></h3>
           <div className="arc-list">
             {activities.map((a) => (
               <div key={`act-${a.id}`} className="arc-row">

@@ -81,7 +81,7 @@ export function RolesSection({
       {/* New Role Form */}
       {showNewRoleForm && (
         <div className="bx-sheet bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-6">
-          <h3 className="text-base font-semibold text-apple-gray-900 mb-4">Create New Role</h3>
+          <h3 id="sc-new-role" className="text-base font-semibold text-apple-gray-900 mb-4">Create New Role</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-apple-gray-700 mb-2">

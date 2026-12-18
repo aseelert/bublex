@@ -53,7 +53,7 @@ export function IndexHealthCard() {
 
   return (
     <div className="bz-index bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-      <h3 className="text-base font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
+      <h3 id="sc-search-index" className="text-base font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
         <Database className="w-4 h-4 text-apple-gray-400" /> Search Index
         {summary && (
           <span className={`ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${LEVEL_STYLE[summary.level]}`}>

@@ -93,14 +93,14 @@ export function ImportExportSection({ accounts, onOpenAdmin }: ImportExportSecti
       {enabled && (
         <>
           <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5 bz-card">
-            <h3 className="text-base font-semibold text-apple-gray-900 mb-3 flex items-center gap-2 bz-h3">
+            <h3 id="sc-import-account-file" className="text-base font-semibold text-apple-gray-900 mb-3 flex items-center gap-2 bz-h3">
               <PackageOpen className="w-4 h-4" /> Import an account file
             </h3>
             <ImportPanel accounts={accounts.map((a) => ({ id: a.id, name: a.name }))} />
           </div>
 
           <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5 bz-card">
-            <h3 className="text-base font-semibold text-apple-gray-900 mb-1">Export an account</h3>
+            <h3 id="sc-export-account" className="text-base font-semibold text-apple-gray-900 mb-1">Export an account</h3>
             <p className="text-sm text-apple-gray-600 mb-3">
               Exporting is done on the account itself: open the account page and use the <strong>Export &amp; import</strong> card.
             </p>

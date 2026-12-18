@@ -177,7 +177,7 @@ export function BackupSettingsSection({
 
       <div className="bz-ai-board">
         <div className="bz-card">
-          <div className="bz-card-h"><h3>Schedule</h3></div>
+          <div className="bz-card-h"><h3 id="sc-backup-schedule">Schedule</h3></div>
           <div className="bz-srow">
             <div className="bz-tx"><b>Automated backups</b><small>Enable or disable scheduled daily backups</small></div>
             <button
@@ -214,7 +214,7 @@ export function BackupSettingsSection({
         </div>
 
         <div className="bz-card">
-          <div className="bz-card-h"><h3>Back up now</h3></div>
+          <div className="bz-card-h"><h3 id="sc-backup-now">Back up now</h3></div>
           <p className="bz-sub">Run a backup immediately without waiting for the scheduled time.</p>
           <div className="bz-tiles bz-tiles-2">
             <div className="bz-tile bz-tile-mint">
@@ -239,7 +239,7 @@ export function BackupSettingsSection({
 
       <div className="bz-card">
         <div className="bz-card-h">
-          <h3>Available backups</h3>
+          <h3 id="sc-available-backups">Available backups</h3>
           <span className="bz-cnt">{backupFiles.length}</span>
           <button type="button" onClick={onLoadAvailableBackups} disabled={loadingBackups} className="bz-pill bz-push">
             <RefreshCw className={`w-3.5 h-3.5 ${loadingBackups ? 'animate-spin' : ''}`} /> Refresh
@@ -268,7 +268,7 @@ export function BackupSettingsSection({
 
       {safetyCopies.length > 0 && (
         <div className="bz-card">
-          <div className="bz-card-h"><h3>Safety copies (undo a restore)</h3><span className="bz-cnt">{safetyCopies.length}</span></div>
+          <div className="bz-card-h"><h3 id="sc-safety-copies">Safety copies (undo a restore)</h3><span className="bz-cnt">{safetyCopies.length}</span></div>
           <p className="bz-sub">Before every restore the database as it was is saved here. Restoring one of these puts that state back. They are not deleted automatically.</p>
           <div className="bz-blist">{safetyCopies.map(renderBackupRow)}</div>
         </div>
@@ -281,7 +281,7 @@ export function BackupSettingsSection({
       <AttachmentStorageCard />
 
       <div className="bz-card">
-        <div className="bz-card-h"><h3>About backups</h3></div>
+        <div className="bz-card-h"><h3 id="sc-about-backups">About backups</h3></div>
         <ul className="bz-bullets">
           <li>Backups include both SQLite (notes.db) and Milvus (milvus_lite.db) databases</li>
           <li>Restore replaces the database with a verified backup after saving the current one as a safety copy</li>

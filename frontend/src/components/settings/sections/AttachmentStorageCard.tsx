@@ -84,7 +84,7 @@ export function AttachmentStorageCard() {
     <section className="stg-card" aria-label="Attachment storage">
       <header className="stg-head">
         <span className="stg-ico"><Paperclip className="w-4 h-4" /></span>
-        <h3>Attachment storage</h3>
+        <h3 id="sc-attachment-storage">Attachment storage</h3>
         <span className="stg-sub">{status.in_database} in the database ({formatBytes(status.in_database_bytes)}), {status.in_folder} in the folder ({formatBytes(status.in_folder_bytes)})</span>
       </header>
 
