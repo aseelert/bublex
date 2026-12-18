@@ -20,6 +20,7 @@ from app.api import mcp as mcp_api  # noqa: E402
 from app.database import SessionLocal, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services import goal_matching  # noqa: E402
+from app.services import goals as svc_goals  # noqa: E402
 
 init_db()
 client = TestClient(app)
@@ -216,6 +217,28 @@ def test_export_markdown_and_mcp_tools():
         assert h["bublex_delete_goal"](db, {"goal_id": made["id"]})["deleted"] is True
     finally:
         db.close()
+
+
+def test_reading_goals_takes_no_write_lock_without_a_preferences_row():
+    import sqlite3
+
+    from sqlalchemy import text
+
+    db = SessionLocal()
+    try:
+        db.execute(text("DELETE FROM user_preferences"))
+        db.commit()
+        assert svc_goals.tool_link(db) == {"tool_url": None, "tool_label": None}
+        other = sqlite3.connect(db.get_bind().url.database, timeout=0, isolation_level=None)
+        try:
+            other.execute("BEGIN IMMEDIATE")  # "database is locked" if the read above had started to write
+            other.execute("ROLLBACK")
+        finally:
+            other.close()
+        assert db.execute(text("SELECT count(*) FROM user_preferences")).scalar() == 0  # a read creates nothing
+    finally:
+        db.close()
+    assert client.get("/api/goals", params={"year": 2026}).status_code == 200
 
 
 def test_goal_tool_link_is_optional_http_only_and_unescaped():
