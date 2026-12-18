@@ -47,5 +47,60 @@ check(NotificationLogic.safeRoute("https://evil.example/x") == "/today", "absolu
 check(NotificationLogic.safeRoute("//evil.example") == "/today", "protocol-relative refused")
 check(NotificationLogic.safeRoute("/accounts/3") == "/accounts/3", "app path accepted")
 
+// personal accounts: the title is masked as on the Today page (#105)
+let personal = try! JSONDecoder().decode(DigestItem.self, from: Data("""
+{"key":"activity:9:overdue:2026-12-01","kind":"activity_overdue","severity":"error","title":"Dentist","subtitle":"Me","entity_type":"activity","entity_id":9,"account_id":2,"state":"active","is_personal":true}
+""".utf8))
+check(NotificationLogic.displayTitle(personal) == "Private activity", "personal activity title is masked")
+check(NotificationLogic.message(for: [personal], maxLines: 5)!.body == "Private activity", "masked title in the message body")
+check(NotificationLogic.displayTitle(item("p")) == "T p", "other titles are shown")
+
+// the real digest answer decodes (fields as GET /api/notifications sends them, extra fields ignored)
+let real = """
+{"enabled":true,"generated_at":"2026-12-18T07:00:00","thresholds":{},"counts":{},"total":1,"truncated":false,
+ "notifications":[{"key":"activity:75:due_today:2026-12-18","kind":"activity_due_today","severity":"warning","title":"Send the offer",
+ "subtitle":"Acme Retail · due today","entity_type":"activity","entity_id":75,"account_id":4,"account_name":"Acme Retail",
+ "timestamp":"2026-12-18T00:00:00","date":"2026-12-18","days":0,"can_complete":true,"is_personal":false,"state":"active",
+ "snoozed_until":null,"dismissed_at":null}]}
+"""
+let decodedReal = try? JSONDecoder().decode(DigestResponse.self, from: Data(real.utf8))
+check(decodedReal?.notifications.count == 1 && decodedReal?.notifications.first?.isPersonal == false, "real digest answer decodes")
+
+// why a check gave nothing (#105, #104)
+check(NotificationLogic.problem(statusCode: 200, json: [:], decoded: true) == nil, "200 with a digest is fine")
+check(NotificationLogic.problem(statusCode: 200, json: [:], decoded: false) == .badAnswer, "200 without a digest is a bad answer")
+check(NotificationLogic.problem(statusCode: 401, json: ["detail": "Login required.", "code": "login_required"], decoded: false) == .loginRequired, "401 login_required")
+check(NotificationLogic.problem(statusCode: 403, json: ["detail": "The Today digest is switched off (Settings → Admin → Features)."], decoded: false) == .digestOff, "403 digest off")
+check(NotificationLogic.problem(statusCode: 500, json: nil, decoded: false) == .answered(500, nil), "other status")
+check(NotificationLogic.Problem.loginRequired.text(remote: false).contains("local-api.token"), "local login hint names the token file")
+check(NotificationLogic.Problem.loginRequired.text(remote: true).contains("Settings > Server"), "remote login hint names Settings > Server")
+check(!NotificationLogic.Outcome.failed(.loginRequired).ok && NotificationLogic.Outcome.nothingNew(3).ok, "outcome ok flags")
+// only a real answer changes the menu's "Not signed in" line (#104)
+check(NotificationLogic.Outcome.failed(.loginRequired).signedIn == false, "a refused token: not signed in")
+check(NotificationLogic.Outcome.announced(1).signedIn == true && NotificationLogic.Outcome.nothingNew(0).signedIn == true, "an answer: signed in")
+check(NotificationLogic.Outcome.failed(.digestOff).signedIn == true, "digest off answered without refusing the token")
+check(NotificationLogic.Outcome.quietHours.signedIn == nil && NotificationLogic.Outcome.switchedOff.signedIn == nil, "no request: nothing known")
+check(NotificationLogic.Outcome.failed(.unreachable("down")).signedIn == nil, "Bublex down: nothing known")
+check(NotificationLogic.Outcome.notAllowed(.denied).text(remote: false).contains("System Settings > Notifications"), "denied permission says where to switch it on")
+check(NotificationLogic.Permission.authorized.canPost && NotificationLogic.Permission.provisional.canPost, "authorized and provisional may post")
+check(!NotificationLogic.Permission.denied.canPost && !NotificationLogic.Permission.notDetermined.canPost, "denied and not asked may not post")
+
+// items stay new when macOS did not take the notification (#105)
+let waiting = NotificationLogic.rememberedWithoutDelivery(seen: ["a", "gone"], feed: [item("a"), item("b")])
+check(waiting == ["a"], "undelivered items are not remembered as announced")
+check(NotificationLogic.fresh([item("a"), item("b")], seen: Set(waiting)).map { $0.key } == ["b"], "and are announced on the next check")
+
+// helper token on this Mac (#104): read, validated, never logged
+let home = URL(fileURLWithPath: "/Users/alex")
+check(NotificationLogic.helperTokenFiles(home: home).map { $0.path } == ["/Users/alex/.bublex/local-api.token", "/Users/alex/.synaptik/local-api.token"], "token file places")
+let good = "bbl_" + String(repeating: "x", count: 43)
+check(NotificationLogic.helperToken(good + "\n") == good, "token read, newline trimmed")
+check(NotificationLogic.helperToken("bbl_short") == nil, "too short is refused")
+check(NotificationLogic.helperToken("bbx_" + String(repeating: "x", count: 43)) == nil, "a script token in the file is not taken")
+check(NotificationLogic.helperToken(nil) == nil && NotificationLogic.helperToken("bbl_" + String(repeating: "x", count: 20) + " " + String(repeating: "y", count: 20)) == nil, "missing or broken file")
+let line = NotificationLogic.logSafe("Authorization: Bearer \(good) and bbx_ABCdef-123_x")
+check(!line.contains(good) && !line.contains("bbx_ABC") && line.contains("[token]"), "tokens never reach the log")
+check(NotificationLogic.logSafe("Capture: /api/x answered 401") == "Capture: /api/x answered 401", "plain lines unchanged")
+
 if failures > 0 { print("\(failures) check(s) failed"); exit(1) }
 print("all checks passed")

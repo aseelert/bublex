@@ -39,7 +39,10 @@ Endpoints:
   the best hit also has ``passage`` (up to 1,500 characters) and ``whole_page`` (issue #99)
 * ``GET  /api/personal-sources/wiki/pages/{slug}``       one page: markdown whose wiki links point to ``/wiki/<slug>``,
                                                          the pages that link to it, and the matching account id; its
-                                                         pictures inside the wiki folders point to ``wiki/files/...``
+                                                         pictures inside the wiki folders point to ``wiki/files/...``;
+                                                         inside an Obsidian vault also ``obsidian_url`` and
+                                                         ``obsidian_vault_known`` (does Obsidian know that vault:
+                                                         true / false, null when Obsidian's vault list is not there)
 * ``GET  /api/personal-sources/wiki/topics``              the products and tags whose name matches a general wiki page
                                                          (``services/wiki_topics``); the page's ``named_in`` lists the
                                                          notes that name it (``include_private`` for personal accounts)
@@ -582,6 +585,47 @@ def obsidian_url(path: Any) -> Optional[str]:
     return None
 
 
+def obsidian_config_files() -> List[Any]:
+    """Where Obsidian keeps its list of vaults on this computer: macOS, then Linux (``obsidian.json``)."""
+    from pathlib import Path
+
+    home = Path.home()
+    return [home / "Library" / "Application Support" / "obsidian" / "obsidian.json", home / ".config" / "obsidian" / "obsidian.json"]
+
+
+def obsidian_vault_known(path: Any) -> Optional[bool]:
+    """Does Obsidian on this computer know a vault that holds this file? ``obsidian://open?path=`` only opens a note
+    of a vault Obsidian has opened before; for any other folder Obsidian answers "Vault not found" (#102).
+    True or False from Obsidian's own vault list, None when that list is not there (Obsidian not installed, a
+    container) or cannot be read. Only reads the list; nothing is written."""
+    import json
+    from pathlib import Path
+
+    try:
+        file = Path(path).resolve()
+    except OSError:
+        return None
+    for config in obsidian_config_files():
+        try:
+            data = json.loads(Path(config).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        vaults = data.get("vaults") if isinstance(data, dict) else None
+        if not isinstance(vaults, dict):
+            continue
+        for vault in vaults.values():
+            folder = vault.get("path") if isinstance(vault, dict) else None
+            if not isinstance(folder, str) or not folder:
+                continue
+            try:
+                if file.is_relative_to(Path(folder).expanduser().resolve()):
+                    return True
+            except OSError:
+                continue
+        return False
+    return None
+
+
 def wiki_page(db: Session, slug: str, for_account: Optional[int] = None, include_private: bool = False,
               notes_limit: int = 50) -> Dict[str, Any]:
     """One wiki page with links that open other wiki pages (``/wiki/<slug>``), its backlinks and,
@@ -622,11 +666,12 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None, include
         else:
             hit = match_account(wiki.title(slug), db.query(AccountModel).all(), cfg.get("account_aliases"))
             account_id = hit.id if hit else None
+    link = obsidian_url(wiki.page(slug))
     return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
             # page names often have spaces ("Kim Lee"): an encoded link stays a markdown link
             "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug, picture_href=picture_url),
             "backlinks": wiki.backlinks(slug), "account_id": account_id, "url": f"/wiki/{quote(slug, safe='')}",
-            "obsidian_url": obsidian_url(wiki.page(slug)),
+            "obsidian_url": link, "obsidian_vault_known": obsidian_vault_known(wiki.page(slug)) if link else None,
             "named_in": notes_naming(db, cfg, wiki, slug, include_private=include_private, limit=notes_limit)}
 
 

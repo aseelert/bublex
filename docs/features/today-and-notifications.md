@@ -79,12 +79,14 @@ The [Bublex Mac app](../getting-started/install-macos.md#the-bublex-mac-app) can
 2. Click the Bublex icon in the menu bar. **Desktop Notifications** shows **Notifications: on** (the default) or **off**; click it to switch. **Test notification** sends one right away, also in quiet hours.
 3. In the app's **Settings, General** set the quiet hours (default 22:00 to 07:00; the same start and end hour turns them off) and how many titles one notification may list (default 5, then "+ N more").
 4. Click a notification: one item opens its account or opportunity, several open Today.
+5. **Settings, General** also shows whether macOS allows Bublex notifications and when the app last checked, with the result. Nothing shows up? See [No notifications?](../getting-started/install-macos.md#no-notifications).
 
 Good to know:
 
 - While the app runs it checks every 15 minutes and posts **one grouped notification** for items it has not announced yet. An item is announced once; it comes back only when its key changes (see above).
 - Overdue and due activities, quiet accounts, stale opportunities and (when your backup is old) the backup warning are announced. Index problems and update notices stay in the bell.
-- Dismissed and snoozed items are not announced. Only titles are shown; sensitive notes never show content.
+- An item counts as announced only when macOS took the notification. Without the permission the items wait and come with the first check after you allowed notifications.
+- Dismissed and snoozed items are not announced. Only titles are shown; sensitive notes never show content, and an activity of a personal account shows as *Private activity*, as on the Today page.
 - The app reads the digest on your own computer (`localhost`) only. Nothing is sent anywhere. Nothing is checked while the app is closed or the backend is stopped, and nothing is announced when the Today digest is switched off.
 
 ### Switching it off

@@ -215,7 +215,7 @@ Besides start and stop, the Mac app has a **Capture** submenu:
 - **Capture Clipboard as Note** (also **Control-Option-Command-B**): the text on the clipboard, a mail or a calendar invitation, becomes a note. See [E-mail capture](../features/email-capture.md).
 - **Create Meeting Note from Next Event**: reads your Mac calendar and creates the note for the next event. macOS asks once for calendar access. See [Calendar](../features/calendar.md).
 
-Both work only with the Bublex running on this Mac. After updating from an older app, install the new app once (`./macos-menu-app/quick-build.sh --install`).
+Both work with the Bublex on this Mac or, after **Sign In** in the settings, with a Bublex on another machine. With **Require login** on they sign in with the token file `~/.bublex/local-api.token`, like the scripts; when Bublex does not take it, the menu says **Not signed in: notifications and capture are paused** and a capture tells you the same. After updating from an older app, install the new app once (`./macos-menu-app/quick-build.sh --install`).
 
 ### Use a copy from someone else
 
@@ -256,6 +256,24 @@ Once **Bublex.app** is in Applications and running, the Bublex icon sits in the 
 In the app window, ⌘R reloads, ⌘[ and ⌘] go back and forward, and ⌘W hides the window while Bublex keeps running in the menu bar. Downloads ask where to save; links to other websites open in your default browser.
 
 **Remove it:** delete `/Applications/Bublex.app` and, if you added it, remove it from the Login Items. Your data is not touched.
+
+### No notifications?
+
+The app checks the [Today digest](../features/today-and-notifications.md#desktop-notifications-mac-app) every 15 minutes and announces each item once. Open **Settings… → General** (or the menu **Desktop Notifications → Status and Settings…**). Under **Today digest** you see:
+
+- **macOS permission**: *Allowed*, *Not allowed* or *Not asked yet*. **Notification Settings…** opens System Settings at Bublex. Switch on **Allow notifications** and choose **Banners** or **Alerts**.
+- **Last check**: when the app last looked and what came out, for example *Nothing new*, *Quiet hours*, *Not signed in* or *Bublex did not answer*. **Check Now** looks right away, also in quiet hours.
+
+Then go through this list:
+
+1. **Send a test.** Menu **Desktop Notifications → Test notification**. If macOS asks, choose **Allow**. The last check then says whether macOS took it.
+2. **A Focus is on.** When a Focus (Do Not Disturb, Work, Sleep, …) is active, macOS holds back the banners of every app the Focus does not allow. The notification still lands in Notification Center (click the date in the menu bar). Add **Bublex** to the allowed apps of that Focus: **Focus…** in the settings opens the right place. Bublex does not send "time-sensitive" notifications that get through a Focus by themselves: the ready-made app is not signed by Apple, which that needs.
+3. **Nothing new.** Each item is announced once. An item that was already announced comes back only when it changes (for example an activity that becomes overdue). Items that macOS did not take (no permission) are not counted as announced; they come with the next check after you allowed notifications.
+4. **Quiet hours.** Between 22:00 and 07:00 (the default) nothing is checked. Change the hours in **Settings… → General**; the same start and end hour turns quiet hours off.
+5. **Switched off.** **Desktop Notifications → Notifications: on** in the menu, and **Settings → Admin → Features → Today digest** in Bublex.
+6. **Not signed in.** With **Require login** on, the menu shows **Not signed in: notifications and capture are paused** when Bublex does not take the app's token. See [Security and login](../settings/security.md).
+
+The app writes the reason of every failed check to its own log, `~/Library/Logs/Bublex/mac-app.log` (menu **Desktop Notifications → Show App Log**). Tokens are never written there.
 
 ## If something goes wrong
 
