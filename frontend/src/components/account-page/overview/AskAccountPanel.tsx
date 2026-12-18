@@ -123,7 +123,7 @@ export default function AskAccountPanel({ accountName, topic, q }: { accountName
   const answered = turns.some((t) => t.answer && !t.pending);
 
   return (
-    <div className="bx-ask-panel rounded-xl border border-apple-gray-200 bg-apple-gray-50 p-4">
+    <div data-ai-control className="bx-ask-panel rounded-xl border border-apple-gray-200 bg-apple-gray-50 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-xs uppercase tracking-wide text-apple-gray-500 flex items-center gap-1.5 mr-auto">
           <MessageCircleQuestion className="w-4 h-4 text-primary" aria-hidden="true" /> Ask about {accountName}

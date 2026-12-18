@@ -7,6 +7,9 @@ import tempfile
 os.environ.setdefault("BUBLEX_UPDATE_CHECK_NETWORK", "off")
 os.environ["BUBLEX_SECRET_STORE"] = "file"
 os.environ["MILVUS_DATA_PATH"] = tempfile.mkdtemp(prefix="bublex_test_milvus_")
+# The AI provider file (external providers, routes, the search index model of #98) and the secrets next to it: never the
+# real ~/.bublex/agent_providers.json. Tests that need their own file set BUBLEX_AGENT_CONFIG themselves.
+os.environ["BUBLEX_AGENT_CONFIG"] = os.path.join(tempfile.mkdtemp(prefix="bublex_test_agent_"), "agent_providers.json")
 os.environ.setdefault("DATABASE_URL", "sqlite:///" + os.path.join(tempfile.mkdtemp(prefix="bublex_test_db_"), "notes.db"))  # modules imported early never touch database/
 os.environ["OLLAMA_BASE_URL"] = "http://127.0.0.1:9"
 # Sponsorship: tests never read the real token file and never call a token page. The whole suite shares one database

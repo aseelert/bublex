@@ -43,7 +43,8 @@ flowchart LR
     Vectors of note text (and of files you chose to add) for search by meaning and AI answers. It is a cache: it can always be rebuilt from the database.
 
     - **Default:** `database/unstructured/milvus_data/` (change with `MILVUS_DATA_PATH`)
-    - **Collection:** `notes_embeddings_v2`, cosine similarity, 1024 dimensions (matches `mxbai-embed-large`)
+    - **Collection:** `notes_embeddings_v2`, cosine similarity, 1024 dimensions (matches `mxbai-embed-large`); a model with another vector size, chosen in Settings → AI → Search index model, writes into `notes_embeddings_v2_d<size>`
+    - **Access:** through `MilvusClient` of PyMilvus 2.6 (`milvus-lite` stays on 2.x, which reads the existing `milvus_lite.db`). An index written by an older Bublex opens unchanged; nothing has to be rebuilt.
 
 === "AI models (Ollama)"
 

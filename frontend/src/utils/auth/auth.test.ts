@@ -1,16 +1,20 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
+  cleanTotpCode,
   errorDetail,
   formatAuthTime,
+  groupSecret,
   isAuthStatus,
   isAuthUrl,
   isLoginRequired,
+  loginTicketEnded,
   passwordProblem,
   recoveryCodesLeftLabel,
   recoveryCodesText,
   retryAfterSeconds,
   screenFor,
+  secondFactorTicket,
   userAgentLabel,
 } from './auth';
 import type { AuthStatus } from '../../types';
@@ -204,5 +208,44 @@ describe('recoveryCodesLeftLabel', () => {
     expect(recoveryCodesLeftLabel(8)).toBe('8 of 8 left');
     expect(recoveryCodesLeftLabel(0)).toBe('0 of 8 left');
     expect(recoveryCodesLeftLabel(null)).toBe('No recovery codes yet');
+  });
+});
+
+describe('secondFactorTicket', () => {
+  it('reads the ticket of a "now the code" answer', () => {
+    const err = { response: { status: 401, data: { code: 'second_factor_required', login_ticket: 't-1', detail: 'Enter the code' } } };
+    expect(secondFactorTicket(err)).toBe('t-1');
+  });
+
+  it('is null for a wrong password, other answers and no answer', () => {
+    expect(secondFactorTicket({ response: { status: 401, data: { detail: 'Wrong password.' } } })).toBeNull();
+    expect(secondFactorTicket({ response: { status: 429, data: { code: 'second_factor_required', login_ticket: 't' } } })).toBeNull();
+    expect(secondFactorTicket({ response: { status: 401, data: { code: 'second_factor_required', login_ticket: '' } } })).toBeNull();
+    expect(secondFactorTicket(new Error('network'))).toBeNull();
+    expect(secondFactorTicket(null)).toBeNull();
+  });
+});
+
+describe('cleanTotpCode', () => {
+  it('keeps only six digits', () => {
+    expect(cleanTotpCode('123 456')).toBe('123456');
+    expect(cleanTotpCode(' 12-34-56-78')).toBe('123456');
+    expect(cleanTotpCode('abc')).toBe('');
+  });
+});
+
+describe('groupSecret', () => {
+  it('splits the key into groups of four', () => {
+    expect(groupSecret('ABCDEFGHIJKLMNOP')).toBe('ABCD EFGH IJKL MNOP');
+    expect(groupSecret('ABCDEF')).toBe('ABCD EF');
+  });
+});
+
+describe('loginTicketEnded', () => {
+  it('is true only for the "enter the password again" answer of the code step', () => {
+    expect(loginTicketEnded({ response: { status: 401, data: { code: 'login_ticket_expired', detail: 'Enter the password again.' } } })).toBe(true);
+    expect(loginTicketEnded({ response: { status: 401, data: { detail: 'Wrong code.' } } })).toBe(false);
+    expect(loginTicketEnded({ response: { status: 429, data: { code: 'login_ticket_expired' } } })).toBe(false);
+    expect(loginTicketEnded(new Error('network'))).toBe(false);
   });
 });

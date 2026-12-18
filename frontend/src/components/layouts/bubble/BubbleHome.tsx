@@ -131,7 +131,7 @@ export default function BubbleHome() {
   const [question, setQuestion] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const fileKind = useRef<CaptureKind>('email');
-  const assistantOn = flags('agent_chat');
+  const assistantOn = flags('agent_chat') && flags('ai'); // the Bubbler needs AI on (one switch for all AI)
   const [cloud, setCloud] = useState<HTMLDivElement | null>(null);
   const [cloudW, setCloudW] = useState(0);
   const [cloudFitH, setCloudFitH] = useState(0);

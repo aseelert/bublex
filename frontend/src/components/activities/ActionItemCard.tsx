@@ -310,7 +310,7 @@ function ActionItemCard({
             className="act-actions flex flex-col items-center justify-start gap-0.5"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
+            <button data-ai-control
               onClick={handleSummarize}
               disabled={isSummarizing}
               className="p-1.5 rounded hover:bg-apple-gray-100 text-apple-gray-500 hover:text-primary transition-colors disabled:opacity-50"

@@ -421,6 +421,9 @@ def apply_customers(call: Dict[str, Any], chosen: List[Dict[str, Any]], execute:
 def _post(url: str, *, optional_params: Tuple[str, ...] = (), **kwargs: Any) -> Dict[str, Any]:
     """One provider request. Inside a run that can be stopped (the Bubbler stream, or any request tracked in
     ``ai_activity``) a stop closes the connection, so the provider stops writing, and raises AgentStopped."""
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # AI switched off: nothing is sent to a provider
     try:
         stop = _STOP.get()
         if stop is None:
@@ -858,6 +861,9 @@ def _get(client: httpx.Client, url: str, **kwargs: Any) -> Dict[str, Any]:
 
 def list_models(provider: Dict[str, Any]) -> List[str]:
     """Model names the provider offers (discovery): Anthropic and OpenAI-compatible ``/models``, Ollama ``/api/tags``."""
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # AI switched off: no request to the provider
     kind, base = provider["kind"], provider["base_url"]
     with httpx.Client(timeout=30.0) as client:
         if kind == "anthropic":

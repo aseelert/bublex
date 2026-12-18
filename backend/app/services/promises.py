@@ -315,7 +315,11 @@ def find_promises(db, note, today: Optional[date] = None, use_model: bool = True
     candidates = parse_structured_lines(content, base)
     ai_used = False
     ai_error: Optional[str] = None
-    if use_model and content.strip():
+    from app.services.ai_switch import ai_enabled
+
+    if use_model and content.strip() and not ai_enabled():  # AI switched off (#94): the deterministic part only
+        ai_error = "AI is switched off; only checkboxes and next steps were read."
+    elif use_model and content.strip():
         try:
             candidates += _ask_model(note, [p.name for p in people], [c.name for c in customers], base, today)
             ai_used = True

@@ -8,6 +8,10 @@ no probe is made then. Nothing is stored.
 ``AiUnavailableError`` is what the Ollama client raises when the server cannot be reached.
 The API turns it into ``503`` with ``{"error": "ai_unavailable", "detail": "..."}``; the
 detail never contains the raw exception text.
+
+``AiDisabledError`` (a kind of ``AiUnavailableError``) is raised instead while AI is switched off
+(feature flag ``ai``, see ``ai_switch``): ``503`` with ``{"error": "ai_off", ...}``. Then no probe
+is made either; the status says ``reason: "ai_off"``.
 """
 from __future__ import annotations
 
@@ -38,9 +42,25 @@ class AiUnavailableError(Exception):
         super().__init__(message)
 
 
+OFF_CODE = "ai_off"
+OFF_MESSAGE = "AI is switched off (Settings, Admin, Features, AI). Search finds words only."
+
+
+class AiDisabledError(AiUnavailableError):
+    """AI is switched off (feature flag ``ai``): nothing is sent to a model. Raised before any request."""
+
+    code = OFF_CODE
+
+    def __init__(self, message: str = OFF_MESSAGE):
+        super().__init__(message)
+
+
 def _probe() -> bool:
+    from app.services.ai_switch import ai_enabled
     from app.services.ollama_service import OllamaService
 
+    if not ai_enabled():  # switched off: no request to Ollama, not even a probe
+        return False
     try:
         base_url = OllamaService().base_url
         with httpx.Client(base_url=base_url, timeout=PROBE_TIMEOUT_SECONDS) as client:
@@ -50,8 +70,13 @@ def _probe() -> bool:
 
 
 def get_status(force: bool = False) -> Dict[str, Any]:
-    """``{"reachable": bool, "reason": "ai_unavailable"|None, "message": str|None, "checked_at": epoch}``."""
+    """``{"reachable": bool, "reason": "ai_unavailable"|"ai_off"|None, "message": str|None, "checked_at": epoch}``.
+    While AI is switched off nothing is probed: ``reachable`` is false, ``reason`` is ``ai_off``, ``enabled`` false."""
     global _cache, _cached_at
+    from app.services.ai_switch import ai_enabled
+
+    if not ai_enabled():
+        return {"reachable": False, "reason": OFF_CODE, "message": OFF_MESSAGE, "checked_at": time.time(), "enabled": False}
     now = time.monotonic()
     with _lock:
         if not force and _cache is not None and now - _cached_at < CACHE_SECONDS:
@@ -62,6 +87,7 @@ def get_status(force: bool = False) -> Dict[str, Any]:
         "reason": None if reachable else ERROR_CODE,
         "message": None if reachable else MESSAGE,
         "checked_at": time.time(),
+        "enabled": True,
     }
     with _lock:
         _cache, _cached_at = result, time.monotonic()

@@ -62,6 +62,7 @@ Before a screen share, open **Filters** and switch on **Mask account names** (th
 - Masking only changes the screen. Exports, backups, copied text and the data used by AI features and MCP keep the real names.
 - [Saved views](saved-views.md) never include *Mask account names*, so applying a view cannot reveal names during a screen share.
 - Backups always include personal accounts.
+- **An outside search index model.** If you choose an OpenAI-compatible server for the search index (Settings → AI → [Search index model](../settings/ai-ollama.md#search-index-model)), that server receives the text of the notes that are indexed. Sensitive notes are never indexed, so their text is never sent. Notes of personal accounts are indexed and sent like other notes: mark such a note sensitive if its text must stay on this computer.
 
 ## For API and MCP users
 

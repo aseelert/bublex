@@ -216,6 +216,9 @@ def rebuild_search_vectors(
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc))
 
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # re-embedding sends every note to the model: refused while AI is switched off (503 ai_off)
     try:
         job = reindex_job.start_reembed()
     except reindex_job.JobAlreadyRunning as exc:

@@ -208,7 +208,10 @@ class OllamaService:
         return default_value
 
     def _get_client(self) -> httpx.Client:
-        """Get HTTP client for Ollama."""
+        """Get HTTP client for Ollama (refused while AI is switched off, see ``ai_switch``)."""
+        from app.services.ai_switch import require_ai
+
+        require_ai()
         return httpx.Client(base_url=self.base_url, timeout=self.timeout)
 
     def _post(self, path: str, payload: dict, *, stop=None, timeout: Optional[float] = None) -> httpx.Response:

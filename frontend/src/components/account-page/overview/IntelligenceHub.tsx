@@ -129,7 +129,7 @@ export default function IntelligenceHub({ account, data, loadFailed, ask, askRef
               </ul>
             )}
             <div className="bx-going-actions">
-              <button type="button" onClick={onSuggest} disabled={ask.busy}
+              <button data-ai-control type="button" onClick={onSuggest} disabled={ask.busy}
                 title="Asks the chat below for 3-5 next actions from what's going on, open and overdue activities and the news"
                 className="bg-primary rounded-lg inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" /> Suggest next actions

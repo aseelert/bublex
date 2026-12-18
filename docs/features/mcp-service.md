@@ -168,6 +168,12 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
   in `tools/list`, not offered to the AI Bubbler, and a call answers that the feature is switched off. Settings → MCP
   lists how many tools are hidden. Refresh the MCP client after switching a feature on or off.
 
+- **AI switched off.** With **AI** off (Settings → Admin → Features) the tools that only call a model are hidden
+  (`bublex_ask_account`, `bublex_run_playbook`, `bublex_summarize_meeting`, `bublex_generate_linkedin_outreach`,
+  `bublex_check_note_goals`, `bublex_scan_goals`, `bublex_draft_goal_achievement`, `bublex_start_goal_review`,
+  `bublex_reindex_notes`). `bublex_search_notes` finds words only and says so with `words_only: "ai_off"`. Any other
+  tool that would need the model answers with an error whose `structuredContent.error` is `ai_off`, at once.
+
 - **No duplicates by accident.** The create tools for accounts, people, contacts, roles, clusters, product
   highlights, note templates, opportunities and note links return the existing record with `created: false` when
   the name (for contacts: the e-mail; for opportunities: the link) already exists. Pass `allow_duplicate: true` on

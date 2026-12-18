@@ -15,6 +15,9 @@ const api = vi.hoisted(() => ({
   endOtherAuthSessions: vi.fn(),
   renewFeedToken: vi.fn(),
   logOut: vi.fn(),
+  startTotp: vi.fn(),
+  confirmTotp: vi.fn(),
+  disableTotp: vi.fn(),
 }));
 vi.mock('../../../services/api/auth.api', () => api);
 
@@ -57,6 +60,33 @@ describe('SecuritySection', () => {
     expect(await screen.findByTestId('recovery-codes')).toBeTruthy();
     expect(api.setOwnerPassword).toHaveBeenCalledWith('a long enough password', undefined);
     expect(screen.getByText('CCCCC-DDDDD')).toBeTruthy();
+  });
+
+  it('sets up the code from an authenticator app: password, QR code, one confirmed code', async () => {
+    api.getAuthStatus.mockResolvedValue(status({ totp_enabled: false }));
+    api.startTotp.mockResolvedValue({ secret: 'ABCDEFGHIJKLMNOP', otpauth_uri: 'otpauth://totp/Bublex:owner?secret=ABCDEFGHIJKLMNOP', qr_svg: 'data:image/svg+xml;utf8,<svg/>' });
+    api.confirmTotp.mockRejectedValueOnce({ response: { status: 401, data: { detail: 'Wrong code.' }, headers: {} } });
+    api.confirmTotp.mockResolvedValueOnce(status({ totp_enabled: true, totp_enabled_at: now }));
+    render(<SecuritySection />);
+    const card = await screen.findByTestId('security-totp');
+    expect(card.textContent).toContain('Off');
+    fireEvent.click(screen.getByRole('button', { name: 'Set up' }));
+    fireEvent.change(screen.getByTestId('confirm-password'), { target: { value: 'correct horse battery' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByTestId('totp-setup')).toBeTruthy();
+    expect(api.startTotp).toHaveBeenCalledWith('correct horse battery');
+    expect(screen.getByTestId('totp-secret').textContent).toBe('ABCD EFGH IJKL MNOP');
+    expect((screen.getByAltText('QR code for the authenticator app') as HTMLImageElement).src).toContain('data:image/svg+xml');
+    const field = screen.getByTestId('totp-code') as HTMLInputElement;
+    fireEvent.change(field, { target: { value: '111111' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Switch on' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong code.');
+    fireEvent.change(field, { target: { value: '222 222' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Switch on' }));
+    await waitFor(() => expect(screen.queryByTestId('totp-setup')).toBeNull());
+    expect(api.confirmTotp).toHaveBeenLastCalledWith('222222');
+    expect(screen.getByTestId('security-totp').textContent).toContain('On since');
+    expect(screen.getByRole('button', { name: 'Switch off' })).toBeTruthy();
   });
 
   it('lists sessions and tokens, and counts the recovery codes', async () => {

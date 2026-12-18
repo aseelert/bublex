@@ -43,7 +43,7 @@ A pull request is ready to merge when:
 
 - the checklist in the pull request template is ticked;
 - the docs and `docs/changelog.md` describe what users will notice;
-- a change to the database layout, or to a built-in default that is stored in the database, comes with a numbered migration that keeps existing data and user edits (see [Admin](settings/admin.md#database-migrations));
+- a change to the database layout, or to a built-in default that is stored in the database, comes with a numbered migration that keeps existing data and user edits (see [Admin](settings/admin.md#database-migrations)), and `python3 scripts/release/check_upgrade.py` upgrades the database of every release without a problem (the *Upgrade check* job runs it on such pull requests);
 - nothing in code, tests, docs or screenshots comes from real customers or real people.
 
 !!! note "The built web interface is committed"

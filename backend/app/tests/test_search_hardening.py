@@ -140,18 +140,10 @@ def test_raw_sql_note_with_data_uri_never_gets_the_raw_blob_indexed():
 
 @pytest.fixture
 def lite(tmp_path, monkeypatch):
-    from pymilvus import connections
-
-    try:
-        connections.disconnect("default")
-    except Exception:  # noqa: BLE001
-        pass
+    milvus_module.close_clients()
     monkeypatch.setattr(milvus_module, "MILVUS_DATA_PATH", str(tmp_path))
     yield MilvusService()
-    try:
-        connections.disconnect("default")
-    except Exception:  # noqa: BLE001
-        pass
+    milvus_module.close_clients()
 
 
 def _chunk(index, vector):
