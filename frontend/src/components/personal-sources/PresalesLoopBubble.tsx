@@ -13,8 +13,9 @@ import {
   type EntryFilters, type GroupBy, type RangeKey,
 } from './presalesTimeline';
 import BxSelect from '../common/BxSelect';
+import { sourcesSettingsLink } from '../../utils/settings/sourcesTabs';
 
-const SETTINGS_SOURCES = '/settings?section=my-sources';
+const SETTINGS_SOURCES = sourcesSettingsLink('trackers');
 const RANGES: { key: RangeKey; label: string }[] = [{ key: 'week', label: 'This week' }, { key: '30', label: 'Last 30 days' }, { key: 'all', label: 'All' }];
 
 interface Props {
@@ -32,7 +33,7 @@ interface Props {
 const SETUP_STEPS = [
   { n: 1, title: 'Switch the feature on', text: 'Personal sources and PreSales Loop, in Settings → Admin → Features.', to: featuresLink('personal_sources'), cta: 'Open Features' },
   { n: 2, title: 'Point to your ledger folder', text: 'Choose the folder of your PreSales Loop in Settings → My sources.', to: SETTINGS_SOURCES, cta: 'Open My sources' },
-  { n: 3, title: 'Sync', text: 'Sync now reads the ledger. Entries show up here, notes and activities in your accounts.', to: SETTINGS_SOURCES, cta: 'Open sync' },
+  { n: 3, title: 'Sync', text: 'Sync now reads the ledger. Entries show up here, notes and activities in your accounts.', to: sourcesSettingsLink('sync'), cta: 'Open sync' },
 ];
 
 function EmptyState({ off }: { off: boolean }) {

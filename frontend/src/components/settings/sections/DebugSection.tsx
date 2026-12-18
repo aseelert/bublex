@@ -1,277 +1,135 @@
-import { useEffect, useState, useRef } from 'react';
+/**
+ * Settings → Debug: the backend log, the frontend console and the FastAPI docs, in the Bubble design.
+ * The three parts are sub-sections of the navigation (debug-monitoring, debug-frontend, debug-docs); the tab bar
+ * on top switches between them as well. Both logs use LogViewer (search, level chips, Copy, Download, own scroll box).
+ * The backend stream lives here, so it keeps running while another tab is open.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ExternalLink, Play, Square } from 'lucide-react';
 import { getDebugLogs, clearDebugLogs, type LogMessage } from '../../../services/api';
 import { FrontendDebugView } from '../../dev-tools/FrontendDebugView';
+import { LogViewer } from '../../dev-tools/LogViewer';
+import { SettingsTabs, SettingsTabPanel } from '../SettingsTabs';
 import { SectionHeader } from './SectionHeader';
 
 export type DebugSubsection = 'debug-monitoring' | 'debug-docs' | 'debug-frontend';
 
 interface DebugSectionProps {
   activeSubsection: DebugSubsection;
+  /** Opens another part (the same as the sub-items of Debug in the navigation). */
+  onSelectSubsection?: (id: DebugSubsection) => void;
 }
 
-export function DebugSection({ activeSubsection }: DebugSectionProps) {
+const BACKEND_LEVELS = ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'] as const;
+const DOCS_URL = 'http://localhost:8000/docs';
+
+export function DebugSection({ activeSubsection, onSelectSubsection }: DebugSectionProps) {
   const [logs, setLogs] = useState<LogMessage[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [eventSource, setEventSource] = useState<EventSource | null>(null);
-  const [autoScroll, setAutoScroll] = useState(true);
-  const [logLevelFilter, setLogLevelFilter] = useState<Set<string>>(
-    new Set(['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'])
-  );
-  const [allLogs, setAllLogs] = useState<LogMessage[]>([]);
-  const logsEndRef = useRef<HTMLDivElement>(null);
+  const sourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
-    const filtered = allLogs.filter((log) => logLevelFilter.has(log.level));
-    setLogs(filtered);
-  }, [logLevelFilter, allLogs]);
-
-  useEffect(() => {
-    if (autoScroll && logsEndRef.current) {
-      logsEndRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [logs, autoScroll]);
-
-  const loadRecentLogs = async () => {
-    try {
-      const data = await getDebugLogs(100);
-      setAllLogs(data.logs);
-    } catch (error) {
-      console.error('Failed to load logs:', error);
-    }
-  };
-
-  useEffect(() => {
-    loadRecentLogs();
+    let alive = true;
+    getDebugLogs(100)
+      .then((data) => { if (alive) setLogs(data.logs); })
+      .catch((error) => console.error('Failed to load logs:', error))
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
   }, []);
 
-  const toggleLogLevel = (level: string) => {
-    setLogLevelFilter((prev) => {
-      const newFilter = new Set(prev);
-      if (newFilter.has(level)) newFilter.delete(level);
-      else newFilter.add(level);
-      return newFilter;
-    });
-  };
+  const stopStreaming = useCallback(() => {
+    sourceRef.current?.close();
+    sourceRef.current = null;
+    setIsStreaming(false);
+  }, []);
 
   const startStreaming = () => {
-    if (eventSource) eventSource.close();
+    sourceRef.current?.close();
     const es = new EventSource('/api/debug/logs/stream');
+    sourceRef.current = es;
     setIsStreaming(true);
     es.onmessage = (event) => {
       try {
         const log: LogMessage = JSON.parse(event.data);
-        setAllLogs((prev) => [...prev, log].slice(-1000));
+        setLogs((prev) => [...prev, log].slice(-1000));
       } catch (error) {
         console.error('Failed to parse log:', error);
       }
     };
     es.onerror = () => {
-      setIsStreaming(false);
       es.close();
+      if (sourceRef.current === es) sourceRef.current = null;
+      setIsStreaming(false);
     };
-    setEventSource(es);
   };
 
-  const stopStreaming = () => {
-    if (eventSource) {
-      eventSource.close();
-      setEventSource(null);
-    }
-    setIsStreaming(false);
-  };
+  useEffect(() => () => sourceRef.current?.close(), []);
 
   const handleClearLogs = async () => {
     try {
       await clearDebugLogs();
-      setAllLogs([]);
       setLogs([]);
     } catch (error) {
       console.error('Failed to clear logs:', error);
     }
   };
 
-  const getLevelColor = (level: string): string => {
-    const colors: Record<string, string> = {
-      DEBUG: 'text-apple-gray-500',
-      INFO: 'text-info',
-      WARNING: 'text-warning',
-      ERROR: 'text-warning',
-      CRITICAL: 'text-error',
-    };
-    return colors[level] || 'text-apple-gray-700';
-  };
-
-  const getLevelBg = (level: string): string => {
-    const colors: Record<string, string> = {
-      DEBUG: 'bg-apple-gray-100',
-      INFO: 'bg-info-light',
-      WARNING: 'bg-warning-light',
-      ERROR: 'bg-warning-light',
-      CRITICAL: 'bg-error-light',
-    };
-    return colors[level] || 'bg-apple-gray-50';
-  };
-
-  useEffect(() => {
-    return () => {
-      if (eventSource) eventSource.close();
-    };
-  }, [eventSource]);
-
-  const logLevels = ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'];
+  const tabs = [
+    { id: 'debug-monitoring', label: 'Backend monitoring', count: isStreaming ? 'live' : undefined, title: 'The backend log, live' },
+    { id: 'debug-frontend', label: 'Frontend console', title: 'The browser console messages' },
+    { id: 'debug-docs', label: 'FastAPI docs', title: 'The interactive API documentation' },
+  ];
 
   return (
-    <div className="bz-debug space-y-8">
+    <div className="bz-debug space-y-5">
       <SectionHeader title="Debug" description="Backend logs, the frontend console and the FastAPI docs, for troubleshooting." />
-
-      {activeSubsection === 'debug-monitoring' && (
-        <div className="space-y-4">
-          <div className="bz-dtitle flex items-center gap-3">
-            <div className="w-2 h-2 bg-primary rounded-full" />
-            <h3 className="text-lg font-semibold text-apple-gray-900">Backend Monitoring</h3>
-          </div>
-          <div className="bz-dcard bg-surface rounded-xl shadow-sm border border-apple-gray-200 overflow-hidden">
-            <div className="p-4 border-b border-apple-gray-200 bg-apple-gray-50">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h4 className="text-base font-medium text-apple-gray-900">Server Logs Streaming</h4>
-                  <p className="text-sm text-apple-gray-600 mt-1">
-                    {isStreaming ? (
-                      <span className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-success-light0 rounded-full animate-pulse" />
-                        Streaming active - {logs.length} log messages captured
-                      </span>
-                    ) : (
-                      'Click "Start Stream" to begin monitoring Python logger output in real-time'
-                    )}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={isStreaming ? stopStreaming : startStreaming}
-                    className={`px-4 py-2 text-sm font-medium rounded-lg flex items-center gap-2 ${
-                      isStreaming ? 'bg-error text-white hover:bg-error-hover' : 'bg-success text-white hover:bg-success-hover'
-                    }`}
-                  >
-                    {isStreaming ? (
-                      <>
-                        <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
-                        Stop Stream
-                      </>
-                    ) : (
-                      <>
-                        <div className="w-2 h-2 bg-white rounded-full" />
-                        Start Stream
-                      </>
-                    )}
-                  </button>
-                  <button
-                    onClick={handleClearLogs}
-                    className="px-4 py-2 text-sm font-medium bg-apple-gray-100 text-apple-gray-700 rounded-lg hover:bg-apple-gray-200"
-                  >
-                    Clear Logs
-                  </button>
-                  <label className="flex items-center gap-2 text-sm text-apple-gray-600">
-                    <input
-                      type="checkbox"
-                      checked={autoScroll}
-                      onChange={(e) => setAutoScroll(e.target.checked)}
-                      className="rounded"
-                    />
-                    Auto-scroll
-                  </label>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 pt-3 border-t border-apple-gray-200">
-                <span className="text-sm font-medium text-apple-gray-700">Filter by level:</span>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {logLevels.map((level) => (
-                    <button
-                      key={level}
-                      onClick={() => toggleLogLevel(level)}
-                      className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
-                        logLevelFilter.has(level)
-                          ? `${getLevelBg(level)} ${getLevelColor(level)}`
-                          : 'bg-apple-gray-200 text-apple-gray-600 hover:bg-apple-gray-300'
-                      }`}
-                    >
-                      {level}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="bz-logs h-[calc(100vh-500px)] min-h-[500px] overflow-y-auto bg-apple-gray-900 font-mono text-xs">
-              {logs.length === 0 ? (
-                <div className="p-8 text-center text-apple-gray-400">
-                  {logLevelFilter.size === 0
-                    ? 'No log levels selected. Enable at least one level to see logs.'
-                    : 'No logs yet. Start streaming to see Python logger output.'}
-                </div>
-              ) : (
-                <div className="p-4 space-y-1">
-                  {logs.map((log, index) => (
-                    <div
-                      key={`${log.timestamp}-${index}`}
-                      className={`p-2 rounded border-l-4 ${
-                        log.level === 'ERROR' || log.level === 'CRITICAL'
-                          ? 'bg-error-dark border-error'
-                          : log.level === 'WARNING'
-                            ? 'bg-warning-dark border-warning'
-                            : 'bg-apple-gray-800 border-apple-gray-600'
-                      } hover:bg-opacity-80`}
-                    >
-                      <div className="flex items-start gap-2 flex-wrap">
-                        <span className={`px-2 py-0.5 rounded text-xs font-semibold ${getLevelBg(log.level)} ${getLevelColor(log.level)}`}>
-                          {log.level}
-                        </span>
-                        <span className="text-apple-gray-400 text-xs">{new Date(log.timestamp).toLocaleTimeString()}</span>
-                        {log.logger && <span className="text-apple-gray-500 text-xs">{log.logger}</span>}
-                        {log.module && (
-                          <span className="text-apple-gray-500 text-xs">
-                            {log.module}.{log.funcName}:{log.lineno}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-1 text-apple-gray-300 whitespace-pre-wrap break-words">{log.message}</div>
-                    </div>
-                  ))}
-                  <div ref={logsEndRef} />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      {onSelectSubsection && (
+        <SettingsTabs label="Debug" idPrefix="debug" tabs={tabs} active={activeSubsection} onChange={(id) => onSelectSubsection(id as DebugSubsection)} />
       )}
 
-      {activeSubsection === 'debug-frontend' && <FrontendDebugView />}
+      <SettingsTabPanel idPrefix="debug" active={activeSubsection} className="space-y-5">
+        {activeSubsection === 'debug-monitoring' && (
+          <LogViewer
+            id="backend"
+            title="Backend log"
+            subtitle={isStreaming
+              ? 'New lines of the Python logger appear as they are written. Filter by level or search; Copy and Download take the lines shown.'
+              : 'The latest lines of the Python logger. Start the stream to follow new ones live; tip: start it, repeat what misbehaves, then show only ERROR and WARNING.'}
+            live={isStreaming}
+            liveLabel="Streaming"
+            idleLabel="Not streaming"
+            levels={BACKEND_LEVELS}
+            logs={logs}
+            loading={loading}
+            onClear={handleClearLogs}
+            filePrefix="bublex-backend-log"
+            emptyText="No log lines yet. Start the stream to see the Python logger output."
+            actions={isStreaming ? (
+              <button type="button" className="bz-pill bz-pill-danger" onClick={stopStreaming}><Square className="w-3.5 h-3.5" /> Stop stream</button>
+            ) : (
+              <button type="button" className="bz-pill bz-pill-pri" onClick={startStreaming}><Play className="w-3.5 h-3.5" /> Start stream</button>
+            )}
+          />
+        )}
 
-      {activeSubsection === 'debug-docs' && (
-        <div className="space-y-4">
-          <div className="bz-dtitle flex items-center gap-3">
-            <div className="w-2 h-2 bg-primary rounded-full" />
-            <h3 className="text-lg font-semibold text-apple-gray-900">FastAPI Docs</h3>
-          </div>
-          <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-            <h4 className="text-base font-medium text-apple-gray-900 mb-4">FastAPI Interactive Documentation</h4>
-            <p className="text-sm text-apple-gray-600 mb-4">
-              Use this interactive documentation to test API endpoints directly. You can see request/response schemas,
-              test endpoints with parameters, and view error responses.
+        {activeSubsection === 'debug-frontend' && <FrontendDebugView />}
+
+        {activeSubsection === 'debug-docs' && (
+          <section className="bz-card bz-docscard bg-surface rounded-xl border border-apple-gray-200 p-4" aria-label="FastAPI docs">
+            <div className="bz-card-h flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-semibold text-apple-gray-900">FastAPI docs</h3>
+              <a className="bz-pill bz-push" href={DOCS_URL} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-3.5 h-3.5" /> Open in a new tab</a>
+            </div>
+            <p className="bz-sub text-sm text-apple-gray-600">
+              Every endpoint with its request and response schema. Try a call with <b>Try it out</b>; the backend must be running.
             </p>
-            <div
-              className="border border-apple-gray-300 rounded-lg overflow-hidden"
-              style={{ height: 'calc(100vh - 450px)', minHeight: '600px' }}
-            >
-              <iframe
-                src="http://localhost:8000/docs"
-                className="w-full h-full border-0"
-                title="FastAPI Documentation"
-                allow="fullscreen"
-              />
+            <div className="bz-docsframe border border-apple-gray-300 rounded-lg overflow-hidden">
+              <iframe src={DOCS_URL} className="w-full h-full border-0" title="FastAPI Documentation" allow="fullscreen" />
             </div>
-          </div>
-        </div>
-      )}
+          </section>
+        )}
+      </SettingsTabPanel>
     </div>
   );
 }

@@ -11,7 +11,7 @@ describe('MissingSources', () => {
   it('says what is missing and links to My sources for a source', () => {
     render(<MemoryRouter><MissingSources missing={['wiki', 'org_chart', 'job_titles', 'unknown']} /></MemoryRouter>);
     expect(screen.getByRole('note').textContent).toMatch(/no wiki folder · no org chart · no job titles/);
-    expect(screen.getByRole('link', { name: 'Settings → My sources' }).getAttribute('href')).toBe('/settings?section=my-sources');
+    expect(screen.getByRole('link', { name: 'Settings → My sources' }).getAttribute('href')).toBe('/settings?section=my-sources&tab=wiki');
   });
 
   it('has no settings link when only contacts are missing', () => {

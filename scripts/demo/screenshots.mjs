@@ -485,6 +485,28 @@ await shot('settings-wiki-folder-check', 'My sources: the folder check of a mark
     await setFlag('personal_sources', false);
   }
 }, { element: '[data-testid="wiki-card"]' });
+// Settings → My sources in tabs: the Overview with one tile per source and a count on the tabs. Personal sources are
+// off in the example data: switched on with the example wiki and one made-up feed for this picture only, then put back.
+await shot('settings-my-sources-overview', 'My sources: the tabs and the Overview with one tile per source', 'docs/features/personal-sources.md', async (p) => {
+  await setFlag('personal_sources', true);
+  await putSources({ wiki: { enabled: true, path: resolve(here, 'example_wiki', 'Knowledge') }, news: { feeds: [{ name: 'Retail weekly', url: 'https://example.org/retail.rss', accounts: ['*'] }] } });
+  try {
+    await go(p, settingsUrl('my-sources'), 1800);
+    await p.getByTestId('sources-overview').waitFor({ timeout: 15000 });
+    await p.locator('[data-testid="source-tile-playbooks"]').waitFor();
+    await settle(p, 600);
+  } finally {
+    await putSources({ wiki: { enabled: false, path: '' }, news: { feeds: [] } });
+    await setFlag('personal_sources', false);
+  }
+});
+// Settings → Debug: the backend log, searched for the API requests (no paths of the machine in the picture).
+await shot('settings-debug', 'Debug: the backend log with search, level chips, Copy and Download', 'docs/settings/debug-databases.md', async (p) => {
+  await go(p, settingsUrl('debug'), 1500);
+  await p.getByTestId('backend-logline').first().waitFor({ timeout: 15000 });
+  await p.getByLabel('Search the backend log').fill('GET /api');
+  await settle(p, 500);
+});
 // Search with the wiki pages above the notes, on the same example wiki (switched on for this picture only).
 await shot('search-wiki-pages', 'Search: wiki pages above the notes', 'docs/features/wiki-folder.md', async (p) => {
   await setFlag('personal_sources', true);
