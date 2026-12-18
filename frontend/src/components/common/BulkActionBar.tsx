@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Archive, ArchiveRestore, ArrowRightLeft, CalendarDays, CheckCheck, CircleDot, Tag, UserPlus, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowRightLeft, CalendarDays, CheckCheck, CircleDot, Tag, Trash2, UserPlus, X } from 'lucide-react';
 import type { Account, ActionItemStatus, Person } from '../../types';
 import { countLabel } from '../../utils/selection/selection';
 
@@ -10,6 +10,7 @@ import { countLabel } from '../../utils/selection/selection';
  * bulk actions (archive, tag, assign, status, due date, move). It only collects the choice and calls back; the
  * list does the optimistic update, the API call (`POST .../bulk`) and the Undo toast. Esc clears the selection.
  * Which actions show depends on `kind`: notes have tags and no status/due date, activities the opposite.
+ * Every action is shown only when its callback is given: the Archive page passes only Restore and Delete permanently.
  */
 export interface BulkBarProps {
   kind: 'notes' | 'activities';
@@ -18,20 +19,22 @@ export interface BulkBarProps {
   count: number;
   allInView: boolean;
   busy: boolean;
-  persons: Person[];
-  accounts: Account[];
+  persons?: Person[];
+  accounts?: Account[];
   tagOptions?: string[];
   /** Extra buttons that belong to the list (for notes: Merge, Stack). */
   extra?: ReactNode;
   onToggleAll: () => void;
   onClear: () => void;
-  onArchive: () => void;
+  onArchive?: () => void;
   onUnarchive?: () => void;
+  /** Permanent delete (the list asks first with a dialog). */
+  onDelete?: () => void;
   onTag?: (tag: string, remove: boolean) => void;
-  onAssign: (personId: number, remove: boolean) => void;
+  onAssign?: (personId: number, remove: boolean) => void;
   onStatus?: (status: ActionItemStatus) => void;
   onDueDate?: (due: string | null) => void;
-  onMove: (accountId: number) => void;
+  onMove?: (accountId: number) => void;
 }
 
 type Pop = 'tag' | 'assign' | 'status' | 'due' | 'move' | null;
@@ -72,19 +75,26 @@ export default function BulkActionBar(p: BulkBarProps) {
         <CheckCheck className="w-4 h-4" /><span className="bulk-lbl">{p.allInView ? 'Deselect all' : 'Select all'}</span>
       </button>
       {p.extra}
-      <button type="button" className="alc-btn" disabled={disabled} onClick={p.onArchive} title="Archive the selected rows (you can undo it)">
-        <Archive className="w-4 h-4" /><span className="bulk-lbl">Archive</span>
-      </button>
+      {p.onArchive && (
+        <button type="button" className="alc-btn" disabled={disabled} onClick={p.onArchive} title="Archive the selected rows (you can undo it)">
+          <Archive className="w-4 h-4" /><span className="bulk-lbl">Archive</span>
+        </button>
+      )}
       {p.onUnarchive && (
         <button type="button" className="alc-btn" disabled={disabled} onClick={p.onUnarchive} title="Restore the selected archived rows">
           <ArchiveRestore className="w-4 h-4" /><span className="bulk-lbl">Restore</span>
         </button>
       )}
       {p.onTag && btn('tag', <Tag className="w-4 h-4" />, 'Tag')}
-      {btn('assign', <UserPlus className="w-4 h-4" />, 'Assign')}
+      {p.onAssign && btn('assign', <UserPlus className="w-4 h-4" />, 'Assign')}
       {p.onStatus && btn('status', <CircleDot className="w-4 h-4" />, 'Status')}
       {p.onDueDate && btn('due', <CalendarDays className="w-4 h-4" />, 'Due date')}
-      {btn('move', <ArrowRightLeft className="w-4 h-4" />, 'Move')}
+      {p.onMove && btn('move', <ArrowRightLeft className="w-4 h-4" />, 'Move')}
+      {p.onDelete && (
+        <button type="button" className="alc-btn bulk-del" disabled={disabled} onClick={p.onDelete} title="Delete the selected rows for good (asks first)">
+          <Trash2 className="w-4 h-4" /><span className="bulk-lbl">Delete permanently</span>
+        </button>
+      )}
       <button type="button" className="nm-bar-x" onClick={p.onClear} aria-label="Clear selection (Esc)" title="Clear selection (Esc)"><X className="w-4 h-4" /></button>
 
       {pop && (
@@ -101,10 +111,10 @@ export default function BulkActionBar(p: BulkBarProps) {
             <>
               <select className="bulk-input" autoFocus aria-label="Person" value={personId} onChange={(e) => setPersonId(e.target.value)}>
                 <option value="">Choose a person…</option>
-                {p.persons.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                {(p.persons ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
               </select>
-              <button type="button" className="alc-btn alc-btn-pri" disabled={!personId} onClick={() => done(() => p.onAssign(Number(personId), false))}>Assign</button>
-              <button type="button" className="alc-btn" disabled={!personId} onClick={() => done(() => p.onAssign(Number(personId), true))}>Unassign</button>
+              <button type="button" className="alc-btn alc-btn-pri" disabled={!personId} onClick={() => done(() => p.onAssign?.(Number(personId), false))}>Assign</button>
+              <button type="button" className="alc-btn" disabled={!personId} onClick={() => done(() => p.onAssign?.(Number(personId), true))}>Unassign</button>
             </>
           )}
           {pop === 'status' && STATUSES.map((s) => (
@@ -121,9 +131,9 @@ export default function BulkActionBar(p: BulkBarProps) {
             <>
               <select className="bulk-input" autoFocus aria-label="Target account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
                 <option value="">Move to account…</option>
-                {[...p.accounts].sort((a, b) => a.name.localeCompare(b.name)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                {[...(p.accounts ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
-              <button type="button" className="alc-btn alc-btn-pri" disabled={!accountId} onClick={() => done(() => p.onMove(Number(accountId)))}>Move</button>
+              <button type="button" className="alc-btn alc-btn-pri" disabled={!accountId} onClick={() => done(() => p.onMove?.(Number(accountId)))}>Move</button>
             </>
           )}
         </div>

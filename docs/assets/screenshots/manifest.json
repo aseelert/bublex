@@ -431,9 +431,16 @@
    "mode": "light"
   },
   {
+   "file": "settings-archive-select.png",
+   "title": "Archive: archived activities by month, three selected to restore or delete",
+   "doc": "docs/features/archive.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-archive.png",
-   "title": "Archive: restore archived accounts, notes and more",
-   "doc": "docs/settings/admin.md",
+   "title": "Archive: archived notes by month, with tabs, filters and Restore",
+   "doc": "docs/features/archive.md",
    "layout": "bubble",
    "mode": "light"
   },

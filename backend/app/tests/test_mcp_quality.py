@@ -275,6 +275,7 @@ LIST_CALLS = {
     "bublex_list_opportunities": {}, "bublex_list_backups": {}, "bublex_list_note_links": {"note_id": None},
     "bublex_list_recurring_action_items": {}, "bublex_list_product_highlights": {}, "bublex_list_note_templates": {},
     "bublex_list_saved_views": {}, "bublex_list_webhooks": {}, "bublex_list_goals": {}, "bublex_list_goal_suggestions": {}, "bublex_search_notes": {"query": "Compact"},
+    "bublex_list_archive": {"kind": "notes"},
 }
 
 
