@@ -152,6 +152,18 @@ def test_a_real_database_is_copied_and_never_written(tmp_path):
     assert check_upgrade.row_counts(copy)["accounts"] == 3 and check_upgrade.row_counts(original)["accounts"] == 2
 
 
+def test_a_path_with_hash_or_question_mark_copies_the_named_file(tmp_path):
+    """A plain ``file:<path>?mode=ro`` URI cuts the path at "#": it opened (and created) another, empty file and
+    the check passed on that. The copy must come from the file that was named, read-only."""
+    folder = tmp_path / "backup #1?"
+    folder.mkdir()
+    original = _db(folder / "notes.db", BASE)
+    copy = tmp_path / "copy.db"
+    check_upgrade.copy_database(original, copy)
+    assert check_upgrade.row_counts(copy)["accounts"] == 2
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["backup #1?", "copy.db"]   # nothing else was created
+
+
 def test_the_last_release_upgrades_to_the_current_code():
     """The real check on the newest snapshot: every migration added since the last release is applied, compared with
     a fresh install, checked for lost rows and run a second time."""

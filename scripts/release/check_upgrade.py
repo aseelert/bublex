@@ -284,7 +284,8 @@ def restore_sql(sql_file: Path, target: Path) -> None:
 
 def copy_database(original: Path, target: Path) -> None:
     """A consistent copy through SQLite's online backup, with the original opened read-only."""
-    source = sqlite3.connect(f"file:{original}?mode=ro", uri=True)
+    # as_uri() escapes "#", "?" and "%": a plain f"file:{path}" would cut the path at "#" and copy another file.
+    source = sqlite3.connect(f"{original.resolve().as_uri()}?mode=ro", uri=True)
     try:
         dest = sqlite3.connect(target)
         try:
