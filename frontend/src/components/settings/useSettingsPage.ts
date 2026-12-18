@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { SECTION_LISTS } from './sectionData';
+import { sectionFromSearch } from './sectionUrl';
 import { sameModel } from '../../utils/models';
 import { archiveWithUndo } from '../archive/archiveWithUndo';
 import {
@@ -89,20 +90,8 @@ export type SettingsSection =
   | 'security'
   | 'import-export';
 
-/** Sections other screens may link to with /settings?section=... (for example the AI status chip). */
-const DEEP_LINK_SECTIONS: readonly SettingsSection[] = [
-  'statistics', 'products', 'archive', 'appearance', 'clusters', 'accounts', 'roles', 'persons', 'customers',
-  'activities', 'opportunities', 'product-highlights', 'images',
-  'email-capture', 'calendar', 'voice-notes', 'my-sources',
-  'ai', 'linkedin', 'webhooks', 'mcp', 'import-export', 'backup', 'security', 'admin', 'sponsorship', 'about', 'debug', 'databases',
-];
-
 function initialSection(): SettingsSection {
-  const requested = new URLSearchParams(window.location.search).get('section');
-  const found = DEEP_LINK_SECTIONS.find(section => section === requested);
-  if (found) return found;
-  // Settings opens on the overview.
-  return 'overview';
+  return sectionFromSearch(window.location.search);
 }
 
 /** The URL id of a section: the sub-pages of Debug and Databases share their parent's link. */
@@ -150,7 +139,7 @@ export function useSettingsPage() {
   const [images, setImages] = useState<ImageInfo[]>([]);
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
   const [debugExpanded, setDebugExpanded] = useState(false);
-  const [databasesExpanded, setDatabasesExpanded] = useState(false);
+  const [databasesExpanded, setDatabasesExpanded] = useState(() => activeSection.startsWith('databases'));
 
   const [backupSettings, setBackupSettings] = useState<BackupSettings | null>(null);
   const [runningBackup, setRunningBackup] = useState(false);
