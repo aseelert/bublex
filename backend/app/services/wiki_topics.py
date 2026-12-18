@@ -7,8 +7,9 @@ exactly that product or topic. This module finds that page and, the other way ro
 
 * **Which page.** A product name or a tag is matched to the *title* of a wiki page with the rules account names use
   (``match_account``): the words of one contain the words of the other, upper and lower case, accents, legal forms and
-  the ``account_aliases`` of the settings do not matter; the same words beat a longer title, then the shortest title
-  wins, and product, feature and topic pages come before other pages. Works for any markdown folder: the title is the
+  the ``account_aliases`` of the settings do not matter; the same words beat a longer title, a title that holds every
+  word of the name beats one that holds only some of them (product *Kafka Connect*: the page *Kafka Connect setup*
+  before a page *Kafka*), then the shortest title wins, and product, feature and topic pages come before other pages. Works for any markdown folder: the title is the
   first heading, else ``title:``, else the file name.
 * **Only general pages.** A page about one account (an account or person page, or a page that belongs to one
   customer by its property, folder or links) is never the page of a product or tag, so a customer's page and a
@@ -68,7 +69,11 @@ def match_names(wiki: Wiki, pages: List[str], names: List[str], aliases: Optiona
         words = want | {a for w in want for a in alias.get(w, set())}
         # a page can only fit when it shares a word (or an alias of one): look at those pages only
         candidates = sorted({s for w in words for s in index.get(w, [])}, key=order.get)
-        hit = match_account(name, candidates, aliases, name_of=wiki.title)
+        # a title that holds every word of the name ("Kafka Connect setup") is about it; one that holds only some of
+        # them (a page "Kafka" or "Data") is the fallback, even when its title is shorter
+        whole = [s for s in candidates if want <= set(fold(wiki.title(s))) - NAME_STOP]
+        hit = (match_account(name, whole, aliases, name_of=wiki.title) if whole else None) \
+            or match_account(name, candidates, aliases, name_of=wiki.title)
         if hit:
             out[name] = hit
     return out

@@ -122,6 +122,19 @@ def test_products_and_tags_find_their_page_by_the_rules_of_account_names(world):
     assert pricing == {"pricing": "A 1 Pricing model", "Stream Hub Pricing": "Stream Hub pricing"}
 
 
+def test_a_title_with_every_word_of_the_name_beats_a_shorter_generic_page(tmp_path):
+    """Review of #100: product "Kafka Connect" opens "Kafka Connect setup", not the shorter, more general "Kafka";
+    without such a page the general one is still the fallback."""
+    k = tmp_path / "knowledge"
+    write(k / "Kafka.md", "# Kafka\n\nThe event log.\n")
+    write(k / "Kafka Connect setup.md", "# Kafka Connect setup\n\nConnectors.\n")
+    write(k / "Data.md", "# Data\n\nGeneral.\n")
+    wiki = Wiki(k)
+    pages = ["Data", "Kafka", "Kafka Connect setup"]
+    assert wiki_topics.match_names(wiki, pages, ["Kafka Connect", "Kafka", "Nimbus Data Platform", "Kafka Streams"]) == {
+        "Kafka Connect": "Kafka Connect setup", "Kafka": "Kafka", "Nimbus Data Platform": "Data", "Kafka Streams": "Kafka"}
+
+
 def test_the_page_lists_the_notes_within_what_the_user_may_see(world):
     db, wiki, acc, n = world
     named = wiki_topics.notes_naming(db, {}, wiki, "Stream Hub")

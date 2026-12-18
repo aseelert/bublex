@@ -140,8 +140,10 @@ How Bublex finds the page:
 
 - **By the page title**, with the same rules as account names: upper and lower case, accents and small differences do
   not matter, and the words of one may contain the words of the other (the tag `nimbus-data-platform` finds the page
-  *Nimbus Data Platform*; the tag `pricing` finds *A 1 Pricing model*). The same words beat a longer title. Short
-  forms set under `account_aliases` in the settings file count too.
+  *Nimbus Data Platform*; the tag `pricing` finds *A 1 Pricing model*). The same words beat a longer title, and a
+  title with every word of the name beats a more general one: the product *Kafka Connect* opens *Kafka Connect setup*
+  rather than *Kafka*, and *Kafka* only when there is no such page. Short forms set under `account_aliases` in the
+  settings file count too.
 - **Product, feature and topic pages come first** when two pages fit equally well.
 - **Only pages about no single account.** An account page, a person page, a page in a customer's folder and a page of
   a personal account are never the page of a product or tag. Index, log and home pages are left out too.
