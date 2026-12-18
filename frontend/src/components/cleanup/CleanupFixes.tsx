@@ -3,10 +3,13 @@
  * ====================================
  * Each finding has a small control that changes the data in place with the existing APIs (note, customer,
  * person, opportunity and activity updates). `onFixed` tells the page the finding is gone; `onFail` shows why not.
+ * `CleanupBulkBar` is the floating bar for the selected rows of one group (same look as the notes and activities
+ * lists' BulkActionBar, with the clean-up actions: Done, +1 week, Archive, Add person, Ignore / Stop ignoring).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Archive, Check, Clock, ExternalLink, Link2, UserPlus } from 'lucide-react';
+import { Archive, Check, CheckCheck, Clock, ExternalLink, EyeOff, Link2, Undo2, UserPlus, X } from 'lucide-react';
+import type { Person } from '../../types';
 import {
   archiveOpportunity,
   getAccountNotes,
@@ -22,7 +25,7 @@ import {
 import type { CleanupFix, CleanupItem } from '../../services/api/cleanup.api';
 import type { OpportunityStage } from '../../types';
 import { STAGES } from '../../utils/opportunity/pipeline';
-import { addDaysIso } from '../../utils/cleanup/cleanup';
+import { addDaysIso, rowsLabel, type BulkAction } from '../../utils/cleanup/cleanup';
 
 export interface FixProps {
   item: CleanupItem;
@@ -300,5 +303,86 @@ function OpenLink({ href }: { href: string }) {
     <a className="cu-pill cu-open" href={href} target="_blank" rel="noreferrer" title={href} onClick={(e) => e.stopPropagation()}>
       <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> {sf ? 'Open in Salesforce' : 'Open link'}
     </a>
+  );
+}
+
+
+// ---------------------------------------------------------------- bulk bar
+
+export interface CleanupBulkBarProps {
+  count: number;
+  actions: BulkAction[];
+  busy: boolean;
+  allShown: boolean;
+  /** Matching findings not loaded yet ("Select all 315"). */
+  more: number;
+  persons: Person[] | null;
+  onToggleShown: () => void;
+  onSelectAll: () => void;
+  onClear: () => void;
+  onAction: (action: BulkAction, personId?: number) => void;
+  onNeedPersons: () => void;
+}
+
+export function CleanupBulkBar(p: CleanupBulkBarProps) {
+  const [pop, setPop] = useState(false);
+  const [query, setQuery] = useState('');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!pop) return;
+    const away = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setPop(false); };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [pop]);
+  const disabled = p.busy || p.count === 0;
+  const people = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (p.persons ?? []).filter((x) => !q || x.name.toLowerCase().includes(q)).slice(0, 40);
+  }, [p.persons, query]);
+  const btn = (action: BulkAction, icon: ReactNode, label: string, title: string, primary = false) => (
+    <button type="button" className={`alc-btn${primary ? ' alc-btn-pri' : ''}`} disabled={disabled} title={title} onClick={() => p.onAction(action)}>
+      {icon}<span className="bulk-lbl">{label}</span>
+    </button>
+  );
+  return (
+    <div className="nm-bar bulk-bar bulk-fixed cu-bulk" role="toolbar" aria-label="Selected findings" ref={ref} data-testid="cleanup-bulk-bar"
+      onKeyDown={(e) => { if (e.key === 'Escape') { if (pop) setPop(false); else p.onClear(); e.stopPropagation(); } }}>
+      <b className="bulk-count" aria-live="polite">{rowsLabel(p.count)}</b>
+      <button type="button" className="alc-btn" onClick={p.onToggleShown} aria-pressed={p.allShown} title="Select or deselect every row shown">
+        <CheckCheck className="w-4 h-4" /><span className="bulk-lbl">{p.allShown ? 'Deselect shown' : 'Select shown'}</span>
+      </button>
+      {p.more > 0 && (
+        <button type="button" className="alc-btn" disabled={p.busy} onClick={p.onSelectAll} title="Load the rest of the list and select every matching finding">
+          <span className="bulk-lbl-keep">Select all {p.count + p.more}</span>
+        </button>
+      )}
+      {p.actions.includes('done') && btn('done', <Check className="w-4 h-4" />, 'Done', 'Mark the selected activities completed (you can undo it)', true)}
+      {p.actions.includes('week') && btn('week', <Clock className="w-4 h-4" />, '+1 week', 'Move the due date of the selected activities to one week from today')}
+      {p.actions.includes('archive') && btn('archive', <Archive className="w-4 h-4" />, 'Archive', 'Archive the selected activities (you can undo it)')}
+      {p.actions.includes('assign') && (
+        <button type="button" className="alc-btn alc-btn-pri" aria-expanded={pop} aria-haspopup="true" disabled={disabled}
+          onClick={() => { p.onNeedPersons(); setPop((v) => !v); }} title="Add one colleague to every selected note">
+          <UserPlus className="w-4 h-4" /><span className="bulk-lbl">Add person</span>
+        </button>
+      )}
+      {p.actions.includes('ignore') && btn('ignore', <EyeOff className="w-4 h-4" />, 'Ignore', 'Hide the selected findings in this browser (you can undo it)')}
+      {p.actions.includes('restore') && btn('restore', <Undo2 className="w-4 h-4" />, 'Stop ignoring', 'Show the selected findings again', true)}
+      <button type="button" className="nm-bar-x" onClick={p.onClear} aria-label="Clear selection (Esc)" title="Clear selection (Esc)"><X className="w-4 h-4" /></button>
+      {pop && (
+        <div className="bulk-pop cu-bulk-pop" role="dialog" aria-label="Add a colleague to the selected notes">
+          <input className="bulk-input" autoFocus placeholder={p.persons ? 'Search colleagues' : 'Loading...'} value={query}
+            onChange={(e) => setQuery(e.target.value)} aria-label="Search colleagues" />
+          <div className="cu-chips">
+            {people.map((x) => (
+              <button key={x.id} type="button" className="cu-chip is-person" disabled={p.busy}
+                onClick={() => { setPop(false); p.onAction('assign', x.id); }}>
+                {x.name}{x.title ? <small> {x.title}</small> : null}
+              </button>
+            ))}
+            {p.persons && people.length === 0 && <span className="cu-none">No match.</span>}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

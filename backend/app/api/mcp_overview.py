@@ -881,7 +881,10 @@ def _get_cleanup(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     """The Clean-up page as compact rows (titles only; note content is never included)."""
     from app.api.cleanup import build_cleanup
 
-    result = build_cleanup(db, group=args.get("group"), limit=_clamp(args.get("limit"), 25, 100), include_private=bool(args.get("include_private")))
+    account_id = args.get("account_id")
+    result = build_cleanup(db, group=args.get("group"), limit=_clamp(args.get("limit"), 25, 100), include_private=bool(args.get("include_private")),
+                           offset=max(0, int(args.get("offset") or 0)), q=args.get("search") or None,
+                           account_id=account_id if isinstance(account_id, int) else None, sort=args.get("sort") or "default")
     for group in result["groups"]:
         group["items"] = [
             {"type": i["type"], "id": i["id"], "title": i["title"], "account": i["account_name"], "account_id": i["account_id"],
@@ -904,7 +907,8 @@ OVERVIEW_TOOLS.append(
             "fixes). Fix with the normal tools: bublex_update_note (people), bublex_update_customer / bublex_update_person, "
             "bublex_update_opportunity (note_ids, stage, archived), bublex_update_action_item. Sensitive notes appear with their "
             "title only. Groups: overdue_activities, notes_without_people, contacts_missing_info, duplicate_contacts, "
-            "opportunities_without_note, links_without_stage, unreadable_files, people_without_title."
+            "opportunities_without_note, links_without_stage, unreadable_files, people_without_title. Page a big group with "
+            "group + offset (`truncated` says more follow); narrow it with search or account_id."
         ),
         "inputSchema": _schema(
             {
@@ -913,6 +917,10 @@ OVERVIEW_TOOLS.append(
                     "opportunities_without_note", "links_without_stage", "unreadable_files", "people_without_title"],
                     "description": "Only this group"},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25, "description": "Items per group"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Skip this many findings per group (paging)"},
+                "search": {"type": "string", "description": "Only findings whose title, account or detail contains this"},
+                "account_id": {"type": "integer", "description": "Only findings of this account"},
+                "sort": {"type": "string", "enum": ["default", "account"], "default": "default", "description": "account = by account name"},
                 "include_private": {"type": "boolean", "default": False, "description": "Also tidy up personal (private) accounts; left out by default."},
             }
         ),
