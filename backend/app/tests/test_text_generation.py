@@ -9,12 +9,15 @@ if os.path.exists(_DB_PATH):
 os.environ["DATABASE_URL"] = f"sqlite:///{_DB_PATH}"
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
+import json  # noqa: E402
+
+import httpx  # noqa: E402
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.database import init_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.services import agent_providers, text_generation  # noqa: E402
+from app.services import agent_providers, ai_http, text_generation  # noqa: E402
 from app.services.ollama_service import OllamaService  # noqa: E402
 
 init_db()
@@ -320,3 +323,99 @@ def test_provider_config_file_is_private_from_creation(cfg):
     path = agent_providers.config_path()
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert not path.with_suffix(".tmp").exists()
+
+
+# ---- streaming for Claude and OpenAI-compatible providers (#113, part 2) --------------------------------
+
+def _sse(*events):
+    return ("".join(f"data: {json.dumps(e)}\n\n" if isinstance(e, dict) else f"data: {e}\n\n" for e in events)).encode()
+
+
+def _fake_stream(monkeypatch, body, status=200, seen=None):
+    def handler(request):
+        if seen is not None:
+            seen.append((str(request.url), json.loads(request.content), dict(request.headers)))
+        return httpx.Response(status, content=body)
+
+    monkeypatch.setattr(ai_http, "_transport", httpx.MockTransport(handler))
+
+
+def test_claude_route_streams_piece_by_piece(monkeypatch):
+    pid = _provider("anthropic", "claude-x")["id"]
+    client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})
+    agent_providers.set_feature_models({"summary": {"provider_id": pid, "model": None}})
+    seen = []
+    _fake_stream(monkeypatch, _sse(
+        {"type": "message_start"}, {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": "hmm"}},
+        {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "Hel"}},
+        {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "lo"}}, {"type": "message_stop"}), seen=seen)
+    assert list(text_generation.complete_stream("Summarize", feature="summary")) == ["Hel", "lo"]
+    url, body, headers = seen[0]
+    assert url == f"{GATEWAY}/v1/messages" and body["stream"] is True and "tools" not in body
+    assert body["messages"] == [{"role": "user", "content": "Summarize"}] and headers["x-api-key"] == "sk-secret-key"
+
+
+def test_openai_route_streams_piece_by_piece(monkeypatch):
+    pid = _provider("openai", "gpt-x")["id"]
+    client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})
+    agent_providers.set_default_model(pid, None)  # also through the global default
+    seen = []
+    _fake_stream(monkeypatch, _sse({"choices": [{"delta": {"role": "assistant"}}]}, {"choices": [{"delta": {"content": "A"}}]},
+                                  {"choices": [{"delta": {"content": "B"}}]}, "[DONE]"), seen=seen)
+    assert "".join(text_generation.complete_stream("Rewrite", feature="rewrite")) == "AB"
+    assert seen[0][0] == f"{GATEWAY}/v1/chat/completions" and seen[0][1]["stream"] is True
+
+
+def test_stream_retries_without_an_optional_key_the_server_refuses(monkeypatch):
+    pid = _provider("openai", "gpt-5-x")["id"]
+    client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})
+    agent_providers.set_feature_models({"chat": {"provider_id": pid, "model": None}})
+    calls = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if "reasoning_effort" in body:
+            return httpx.Response(400, json={"error": {"message": "Unsupported parameter: reasoning_effort"}})
+        return httpx.Response(200, content=_sse({"choices": [{"delta": {"content": "ok"}}]}, "[DONE]"))
+
+    monkeypatch.setattr(ai_http, "_transport", httpx.MockTransport(handler))
+    assert "".join(text_generation.complete_stream("q", feature="chat")) == "ok"
+    assert len(calls) == 2 and "reasoning_effort" not in calls[1]
+
+
+def test_stream_errors_are_readable_and_empty_answers_too(monkeypatch):
+    pid = _provider("anthropic")["id"]
+    client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})
+    agent_providers.set_feature_models({"summary": {"provider_id": pid, "model": None}})
+    _fake_stream(monkeypatch, b'{"error": "bad key"}', status=401)
+    with pytest.raises(text_generation.TextGenerationError, match="401"):
+        list(text_generation.complete_stream("x", feature="summary"))
+    _fake_stream(monkeypatch, _sse({"type": "error", "error": {"message": "overloaded"}}))
+    with pytest.raises(text_generation.TextGenerationError, match="overloaded"):
+        list(text_generation.complete_stream("x", feature="summary"))
+    _fake_stream(monkeypatch, _sse({"type": "message_stop"}))
+    with pytest.raises(text_generation.TextGenerationError, match="empty answer"):
+        list(text_generation.complete_stream("x", feature="summary"))
+
+
+def test_stop_raises_ai_stopped_and_gives_no_partial_text(monkeypatch):
+    from app.services import ai_activity
+
+    pid = _provider("anthropic")["id"]
+    client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})
+    agent_providers.set_feature_models({"summary": {"provider_id": pid, "model": None}})
+    _fake_stream(monkeypatch, _sse({"type": "content_block_delta", "delta": {"type": "text_delta", "text": "a"}},
+                                  {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "b"}}, {"type": "message_stop"}))
+    gen = text_generation.complete_stream("x", feature="summary")
+    assert next(gen) == "a"
+    assert ai_activity.cancel(everything=True)  # the user clicks Stop (or the X on the indicator)
+    with pytest.raises(ai_activity.AiStopped):
+        list(gen)
+    assert ai_activity.snapshot()["active"] == []
+
+
+def test_bob_shell_still_answers_in_one_piece(monkeypatch):
+    monkeypatch.setattr(text_generation, "resolve", lambda feature: text_generation.Route({"kind": "bob", "name": "Bob"}, None, "Bob"))
+    monkeypatch.setattr(text_generation, "complete", lambda *a, **k: "whole answer")
+    assert list(text_generation.complete_stream("x", feature="summary")) == ["whole answer"]

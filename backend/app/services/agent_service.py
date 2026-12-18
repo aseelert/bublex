@@ -27,7 +27,7 @@ from contextvars import ContextVar
 from copy import deepcopy
 from datetime import date
 from threading import Event
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 
 import httpx
 from sqlalchemy.orm import Session
@@ -483,7 +483,8 @@ def _ollama_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[st
     return {"content": message.get("content") or "", "tool_calls": calls}
 
 
-def _openai_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _openai_request(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]]) -> Tuple[str, Dict[str, Any], Dict[str, str], Tuple[str, ...]]:
+    """URL, JSON body, headers and optional body keys (dropped on a "not supported" answer) of one OpenAI-compatible turn."""
     messages: List[Dict[str, Any]] = [{"role": "system", "content": system}]
     for item in transcript:
         if item["role"] == "assistant" and item.get("tool_calls"):
@@ -502,15 +503,20 @@ def _openai_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[st
     if _GPT_REASONING.match(provider["model"]) and "-chat-latest" not in provider["model"]:
         body["reasoning_effort"] = "medium"
     headers = {"Authorization": f"Bearer {provider.get('api_key', '')}"} if provider.get("api_key") else {}
-    data = _post(f"{provider['base_url']}/chat/completions", json=body, headers=headers,
-                 optional_params=("reasoning_effort",) if "reasoning_effort" in body else ())
+    return f"{provider['base_url']}/chat/completions", body, headers, ("reasoning_effort",) if "reasoning_effort" in body else ()
+
+
+def _openai_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    url, body, headers, optional = _openai_request(provider, system, transcript, specs)
+    data = _post(url, json=body, headers=headers, optional_params=optional)
     message = (data.get("choices") or [{}])[0].get("message") or {}
     calls = [{"id": c.get("id") or f"call_{uuid.uuid4().hex[:8]}", "name": (c.get("function") or {}).get("name", ""), "arguments": _args((c.get("function") or {}).get("arguments"))}
              for c in message.get("tool_calls") or []]
     return {"content": message.get("content") or "", "tool_calls": calls}
 
 
-def _anthropic_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]], max_tokens: int = 4096) -> Dict[str, Any]:
+def _anthropic_request(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]], max_tokens: int = 4096) -> Tuple[str, Dict[str, Any], Dict[str, str], Tuple[str, ...]]:
+    """URL, JSON body, headers and optional body keys of one Claude turn (see ``_openai_request``)."""
     messages: List[Dict[str, Any]] = []
     model = provider["model"]
     effort = _CLAUDE_EFFORT.match(model)
@@ -543,13 +549,81 @@ def _anthropic_turn(provider: Dict[str, Any], system: str, transcript: List[Dict
     if _CLAUDE_ADAPTIVE_4.match(model):
         body["thinking"] = {"type": "adaptive"}
     headers = {"x-api-key": provider.get("api_key", ""), "anthropic-version": "2023-06-01"}
-    data = _post(f"{provider['base_url']}/v1/messages", json=body, headers=headers,
-                 optional_params=tuple(key for key in ("output_config", "thinking") if key in body))
+    return f"{provider['base_url']}/v1/messages", body, headers, tuple(key for key in ("output_config", "thinking") if key in body)
+
+
+def _anthropic_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], specs: List[Dict[str, Any]], max_tokens: int = 4096) -> Dict[str, Any]:
+    origin = [provider.get("id"), provider["model"]]
+    url, body, headers, optional = _anthropic_request(provider, system, transcript, specs, max_tokens)
+    data = _post(url, json=body, headers=headers, optional_params=optional)
     blocks = data.get("content") or []
     text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
     calls = [{"id": b["id"], "name": b["name"], "arguments": b.get("input") or {}} for b in blocks if b.get("type") == "tool_use"]
     replay = {"anthropic_origin": origin, "anthropic_blocks": blocks} if calls and any(b["type"] in ("thinking", "redacted_thinking") for b in blocks) else {}
     return {"content": text, "tool_calls": calls, **replay}
+
+
+def _sse_events(lines: Iterator[str]) -> Iterator[Dict[str, Any]]:
+    """The JSON payloads of a server-sent-events answer (``data: {...}`` lines); ``[DONE]`` ends it."""
+    for line in lines:
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if data == "[DONE]":
+            return
+        try:
+            event = json.loads(data)
+        except ValueError:
+            continue
+        if isinstance(event, dict):
+            yield event
+
+
+def stream_text(provider: Dict[str, Any], system: str, transcript: List[Dict[str, Any]], max_tokens: int = 16000,
+                stop: Optional[Event] = None) -> Iterator[str]:
+    """Yield the answer of a Claude or OpenAI-compatible provider piece by piece (``stream: true``, no tools).
+
+    A set ``stop`` flag or closing the generator closes the connection, so the provider stops writing; the flag
+    raises ``ai_activity.AiStopped``. Provider and network errors raise AgentError. Like ``_post``, a request that is
+    refused because of an optional key (``reasoning_effort``, ``thinking``, ...) is sent again without it."""
+    kind = provider["kind"]
+    if kind == "anthropic":
+        url, body, headers, optional = _anthropic_request(provider, system, transcript, [], max_tokens)
+    elif kind == "openai":
+        url, body, headers, optional = _openai_request(provider, system, transcript, [])
+    else:
+        raise AgentError(f"{provider.get('name') or kind} cannot stream.")
+    body["stream"] = True
+    while True:
+        try:
+            lines = ai_http.post_lines(url, stop=stop, timeout=HTTP_TIMEOUT, json=body, headers=headers)
+            for event in _sse_events(lines):
+                if kind == "anthropic":
+                    if event.get("type") == "error":
+                        raise AgentError(f"The provider answered an error: {str((event.get('error') or {}).get('message') or event)[:300]}")
+                    delta = event.get("delta") or {}
+                    text = delta.get("text") if event.get("type") == "content_block_delta" and delta.get("type") == "text_delta" else ""
+                    if event.get("type") == "message_stop":
+                        return
+                else:
+                    if event.get("error"):
+                        raise AgentError(f"The provider answered an error: {str(event['error'])[:300]}")
+                    text = ((event.get("choices") or [{}])[0].get("delta") or {}).get("content") or ""
+                if text:
+                    yield text
+            return
+        except httpx.HTTPStatusError as exc:
+            detail = exc.response.text[:300]
+            lower = detail.lower()
+            retry = exc.response.status_code in (400, 422) and any(key in lower for key in optional) \
+                and re.search(r"unsupported|not support|unknown|unrecognized|extra inputs|unexpected", lower)
+            if retry:
+                body = {key: value for key, value in body.items() if key not in optional}
+                optional = ()
+                continue
+            raise AgentError(f"The provider answered {exc.response.status_code}: {detail}") from exc
+        except httpx.HTTPError as exc:
+            raise AgentError(f"Could not reach {url}: {exc}") from exc
 
 
 def bob_workspace() -> None:
