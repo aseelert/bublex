@@ -3,15 +3,21 @@
 **Settings → Images** shows every picture and file you pasted or uploaded into a note, grouped by account. Use it to
 see what takes up space, which note a file belongs to, and to clean up files you no longer need.
 
-![Settings, Images: pictures and files grouped by account, with size and note](../assets/screenshots/settings-images.png)
-*Settings → Images: everything attached to notes, grouped by account, with the unused files on top.*
+![Settings, Images: thumbnails grouped by account, the first accounts open](../assets/screenshots/settings-images.png)
+*Settings → Images: everything attached to notes as thumbnails, one foldable group per account.*
 
 ## How to use it
 
 1. Open **Settings → Images**. At the top you see how many files there are and how much space they take.
-2. Files are grouped by the account of their note, alphabetically. Each group shows its count and size.
-3. Each file shows a thumbnail (or a file icon), its name, size, type and the note it belongs to.
-4. To remove a file, click the **bin**. A spinner shows while it is deleted.
+2. Files are grouped by the account of their note, alphabetically, with *Orphaned (no account)* last. Each group
+   shows its count and size. The first three accounts are open; click a group's header to open or fold it, or use
+   **Open all** / **Fold all**. Bublex remembers which groups you opened or folded on this device.
+3. Each file is a thumbnail (or a file icon with its type) with its name, size, type and the note it belongs to. A
+   group shows 12 files and **Show 12 more** / **Show all**; after 12 accounts **Show more accounts** lists the rest.
+4. The **search** box matches account, file and note names and opens every group with a hit. **All**, **With
+   account** and **Orphaned** filter by account.
+5. To remove a file, point at it (or move to it with **Tab**) and click the **bin**. A spinner shows while it is
+   deleted.
 
 !!! tip "Find wasted space"
     The group **Orphaned (no account)** collects files whose note has no account or that belong to no note at all.
