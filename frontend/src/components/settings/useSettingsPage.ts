@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { SECTION_LISTS } from './sectionData';
 import { sectionFromSearch } from './sectionUrl';
-import { sameModel } from '../../utils/models';
+import { findInstalledModel, sameModel } from '../../utils/models';
 import { archiveWithUndo } from '../archive/archiveWithUndo';
 import {
   getAISettings,
@@ -517,26 +517,19 @@ export function useSettingsPage() {
     });
   }, []);
 
-  const isModelInstalled = useCallback(
-    (modelName: string): boolean => {
-      if (!ollamaStatus?.available_models) return false;
-      const available = ollamaStatus.available_models;
-      return (
-        available.includes(modelName) ||
-        available.includes(`${modelName}:latest`) ||
-        available.some((m) => m.startsWith(modelName.split(':')[0] + ':'))
-      );
-    },
-    [ollamaStatus]
-  );
-
+  // Installed = the exact tag, with or without ":latest", or an alias of the same download (utils/models).
   const getInstalledModelName = useCallback(
     (modelName: string): string | null => {
       if (!ollamaStatus?.available_models) return null;
-      const baseName = modelName.split(':')[0];
-      return ollamaStatus.available_models.find((m) => m.startsWith(baseName + ':')) || null;
+      const aliases = recommendedModels.find((m) => m.name === modelName)?.aliases ?? [];
+      return findInstalledModel(modelName, aliases, ollamaStatus.available_models);
     },
-    [ollamaStatus]
+    [ollamaStatus, recommendedModels]
+  );
+
+  const isModelInstalled = useCallback(
+    (modelName: string): boolean => getInstalledModelName(modelName) !== null,
+    [getInstalledModelName]
   );
 
   const handleCreateAccount = useCallback(
