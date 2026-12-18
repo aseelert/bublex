@@ -13,6 +13,8 @@
 @import './bubble/pages-settings-ai-system.css';
 @import './bubble/pages-settings-admin.css';
 @import './bubble/pages-settings-lists.css';
+@import './bubble/pages-settings-sources.css';
+@import './bubble/pages-settings-debug.css';
 @import './bubble/people-picker.css';
 @import './bubble/pages-account-sources.css';
 @import './bubble/opportunities.css';

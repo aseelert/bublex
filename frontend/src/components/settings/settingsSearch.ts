@@ -13,6 +13,7 @@
 import type { SettingsSection } from './useSettingsPage';
 import { requestSettingsTab } from '../../utils/settings/settingsTabs';
 import { AI_TAB_IDS } from '../../utils/settings/aiSettingsTabs';
+import { SOURCES_TAB_IDS } from '../../utils/settings/sourcesTabs';
 
 export interface SettingsCard {
   id: string;
@@ -28,6 +29,7 @@ export const SECTION_TABS: Partial<Record<SettingsSection, readonly string[]>> =
   admin: ['status', 'features', 'migrations'],
   ai: AI_TAB_IDS,
   mcp: ['connect', 'tools'],
+  'my-sources': SOURCES_TAB_IDS,
 };
 
 export const SETTINGS_CARDS: SettingsCard[] = [
@@ -71,17 +73,18 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-mcp-connect', section: 'mcp', tab: 'connect', title: "Connect a client", keywords: 'claude code cursor snippet toolset' },
   { id: 'sc-mcp-try-asking', section: 'mcp', tab: 'connect', title: "Try asking", keywords: 'examples prompts' },
   { id: 'sc-mcp-tools', section: 'mcp', tab: 'tools', title: "Available tools", keywords: 'tool list usage calls tokens topics search' },
-  { id: 'sc-sources-features', section: 'my-sources', title: "Features", keywords: 'sources switches' },
-  { id: 'sc-sources-schedule', section: 'my-sources', title: "Schedule", keywords: 'sync interval' },
-  { id: 'sc-markdown-wiki', section: 'my-sources', title: "Markdown wiki", keywords: 'obsidian folder notes' },
-  { id: 'sc-document-folders', section: 'my-sources', title: "Document folders", keywords: 'pdf docx files reference' },
-  { id: 'sc-presales-loop', section: 'my-sources', title: "PreSales Loop", keywords: 'loop export' },
-  { id: 'sc-bob-shell', section: 'my-sources', title: "Bob Shell", keywords: 'tasks agent command line' },
-  { id: 'sc-playbooks', section: 'my-sources', title: "Playbooks (skills)", keywords: 'skills prompts' },
-  { id: 'sc-monday', section: 'my-sources', title: "monday.com", keywords: 'boards api token' },
-  { id: 'sc-news-feeds', section: 'my-sources', title: "News feeds", keywords: 'rss atom headlines' },
-  { id: 'sc-sources-sync', section: 'my-sources', title: "Sync", keywords: 'refresh now' },
-  { id: 'sc-account-matches', section: 'my-sources', title: "Account matches", keywords: 'aliases names mapping' },
+  { id: 'sc-sources-overview', section: 'my-sources', tab: 'overview', title: "Sources at a glance", keywords: 'status found pages entries tasks overview' },
+  { id: 'sc-sources-features', section: 'my-sources', tab: 'overview', title: "Features", keywords: 'sources switches' },
+  { id: 'sc-sources-schedule', section: 'my-sources', tab: 'sync', title: "Schedule", keywords: 'sync interval' },
+  { id: 'sc-markdown-wiki', section: 'my-sources', tab: 'wiki', title: "Markdown wiki", keywords: 'obsidian folder notes' },
+  { id: 'sc-document-folders', section: 'my-sources', tab: 'documents', title: "Document folders", keywords: 'pdf docx files reference' },
+  { id: 'sc-presales-loop', section: 'my-sources', tab: 'trackers', title: "PreSales Loop", keywords: 'loop export' },
+  { id: 'sc-bob-shell', section: 'my-sources', tab: 'trackers', title: "Bob Shell", keywords: 'tasks agent command line' },
+  { id: 'sc-playbooks', section: 'my-sources', tab: 'playbooks', title: "Playbooks (skills)", keywords: 'skills prompts' },
+  { id: 'sc-monday', section: 'my-sources', tab: 'trackers', title: "monday.com", keywords: 'boards api token' },
+  { id: 'sc-news-feeds', section: 'my-sources', tab: 'news', title: "News feeds", keywords: 'rss atom headlines' },
+  { id: 'sc-sources-sync', section: 'my-sources', tab: 'sync', title: "Sync", keywords: 'refresh now' },
+  { id: 'sc-account-matches', section: 'my-sources', tab: 'accounts', title: "Account matches", keywords: 'aliases names mapping' },
   { id: 'sc-password', section: 'security', title: "Password", keywords: 'change set login' },
   { id: 'sc-require-login', section: 'security', title: "Require login", keywords: 'sign in' },
   { id: 'sc-recovery-codes', section: 'security', title: "Recovery codes", keywords: 'forgot lost' },

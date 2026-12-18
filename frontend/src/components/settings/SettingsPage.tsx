@@ -365,6 +365,7 @@ function SettingsPage() {
                         ? 'debug-frontend'
                         : 'debug-monitoring'
                 }
+                onSelectSubsection={selectSection}
               />
             )}
 

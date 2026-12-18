@@ -60,12 +60,31 @@ To rebuild the index use **Reindex all** in [AI and models](ai-ollama.md#search-
 
 ## Debug
 
-- **Backend monitoring:** a live view of the backend log. **Start stream**, filter by level (`DEBUG` to `CRITICAL`),
-  auto-scroll, **Clear**. Each line shows level, time, logger and the place in the code. Tip: start the stream, repeat
-  what misbehaves, then filter to `ERROR` and `WARNING`.
-- **Frontend console:** the browser's console messages in the same kind of view, without opening developer tools.
-- **FastAPI docs:** the interactive API documentation (`http://localhost:8000/docs`) inside Settings, to browse every
-  endpoint and try calls. The backend must be running.
+![Settings, Debug: the backend log searched for API requests, with level chips, Copy and Download](../assets/screenshots/settings-debug.png)
+*Settings → Debug, Backend monitoring: the latest lines of the backend log, searched for `GET /api`.*
+
+Debug has three tabs, the same as the three sub-items of **Debug** in the Settings menu: **Backend monitoring**,
+**Frontend console** and **FastAPI docs**. Both logs work the same way:
+
+- **Start stream** (backend) or **Start capture** and **Start stream** (frontend) follow new lines live; the pill next
+  to the title says *Streaming*, *Capturing* or *Not streaming*. The backend stream keeps running while you look at
+  another tab, and the tab shows *live*.
+- **Search** finds words in the message, the logger and the place in the code (all words must match).
+- **Level chips** (`DEBUG` to `CRITICAL`, or `LOG` to `DEBUG` in the browser) show how many lines of each level are in
+  the buffer; click one to hide or show it, **All levels** shows all again.
+- **Auto-scroll** follows new lines inside the log box only (the page stays where it is). It pauses by itself when you
+  scroll up to read; click it to follow again.
+- **Copy** and **Download** take the lines shown, so filter first to share only what matters. The download is a
+  text file such as `bublex-backend-log-2026-12-18-0915.log`.
+- **Clear** empties the buffer on the server and in the view.
+- Each line shows time, level, the message and, on the right, the logger and the place in the code. The time,
+  logger and level that the backend writes at the start of each message are not repeated; Copy and Download keep
+  the full line.
+
+Tip: start the stream, repeat what misbehaves, then show only `ERROR` and `WARNING`.
+
+**FastAPI docs** shows the interactive API documentation (`http://localhost:8000/docs`) inside Settings, to browse
+every endpoint and try calls; **Open in a new tab** opens it in its own window. The backend must be running.
 
 ## For API and MCP users
 

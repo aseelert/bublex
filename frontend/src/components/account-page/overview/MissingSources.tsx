@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { sourcesSettingsLink } from '../../../utils/settings/sourcesTabs';
 
 const TEXT: Record<string, string> = {
   wiki: 'no wiki folder',
@@ -16,7 +17,7 @@ export default function MissingSources({ missing }: { missing?: string[] }) {
   return (
     <p className="text-xs text-apple-gray-500" role="note">
       Not set up yet: {items.map((m) => TEXT[m]).join(' · ')}.
-      {sources && <> <Link to="/settings?section=my-sources" className="text-primary hover:underline">Settings → My sources</Link></>}
+      {sources && <> <Link to={sourcesSettingsLink('wiki')} className="text-primary hover:underline">Settings → My sources</Link></>}
     </p>
   );
 }

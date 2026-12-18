@@ -17,7 +17,7 @@ an account.
 
 ## How to use it
 
-1. Open **Settings → My sources → Markdown wiki**. With no folder chosen, **What a wiki folder looks like** is open
+1. Open **Settings → My sources**, tab **Wiki** (card *Markdown wiki*). With no folder chosen, **What a wiki folder looks like** is open
    and shows two example folders and the link forms that work.
 2. Click **Choose folder…** and pick the folder with the pages. Choose the folder with the pages only, not one that also
    holds customer files (in an Obsidian vault with `raw/`, `wiki/` and `output/`, choose `wiki/`).
