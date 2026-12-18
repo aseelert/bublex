@@ -258,9 +258,6 @@ def delete_provider(provider_id: str) -> bool:
         kept = [p for p in _raw_providers() if p["id"] != provider_id]
         if len(kept) == len(providers):
             return False
-        from app.services import secret_store
-
-        secret_store.delete_secret(config_path().parent, _secret_name(provider_id))
         data["providers"] = kept
         routes = data.get("feature_models")
         if isinstance(routes, dict):  # a feature routed to the deleted provider goes back to the local default
@@ -269,6 +266,9 @@ def delete_provider(provider_id: str) -> bool:
         if isinstance(default, dict) and default.get("provider_id") == provider_id:  # the global default goes back to local too
             data.pop("default_model", None)
         _write(data)
+        from app.services import secret_store
+
+        secret_store.delete_secret(config_path().parent, _secret_name(provider_id))  # after the file is saved
     return True
 
 
