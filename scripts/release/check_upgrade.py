@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -273,11 +274,50 @@ class Result:
         return not self.problems
 
 
-def restore_sql(sql_file: Path, target: Path) -> None:
+# The keyword index tokenizers of the backend, best first (backend/app/services/fts_service.py, _TOKENIZERS).
+FTS_TOKENIZERS = ("trigram case_sensitive 0 remove_diacritics 1", "trigram case_sensitive 0")
+_FTS_CREATE = re.compile(r"^(CREATE VIRTUAL TABLE (\S+) USING fts5\(.*?tokenize\s*=\s*')([^']*)(')", re.MULTILINE)
+
+
+def _tokenizer_works(conn: sqlite3.Connection, tokenizer: str) -> bool:
+    try:
+        conn.execute(f"CREATE VIRTUAL TABLE temp.tokenizer_probe USING fts5(x, tokenize = '{tokenizer}')")
+    except sqlite3.OperationalError:
+        return False
+    conn.execute("DROP TABLE temp.tokenizer_probe")
+    return True
+
+
+def portable_sql(sql: str, conn: sqlite3.Connection) -> Tuple[str, List[str]]:
+    """The snapshot SQL with every FTS5 tokenizer this SQLite cannot construct replaced by the best one it can.
+
+    A snapshot made on a newer SQLite names ``remove_diacritics``, which needs SQLite 3.45; on 3.40 (Debian
+    bookworm, the Docker image) the restore would stop at the CREATE VIRTUAL TABLE. The backend does the same
+    for a database file (``fts_service.drop_unreadable_fts`` and ``ensure_fts``). Returns the SQL and a note per
+    replaced tokenizer."""
+    notes: List[str] = []
+
+    def replace(match: "re.Match[str]") -> str:
+        wanted = match.group(3)
+        if _tokenizer_works(conn, wanted):
+            return match.group(0)
+        usable = next((t for t in FTS_TOKENIZERS if t != wanted and _tokenizer_works(conn, t)), None)
+        if usable is None:
+            return match.group(0)      # nothing better: the restore fails and says why
+        notes.append(f"{match.group(2)}: tokenizer '{wanted}' is not available in SQLite {sqlite3.sqlite_version}, restored with '{usable}'")
+        return match.group(1) + usable + match.group(4)
+
+    return _FTS_CREATE.sub(replace, sql), notes
+
+
+def restore_sql(sql_file: Path, target: Path) -> List[str]:
+    """Restore a snapshot into ``target``. Returns notes about what had to be adapted to this SQLite."""
     conn = sqlite3.connect(target)
     try:
-        conn.executescript(sql_file.read_text(encoding="utf-8"))
+        sql, notes = portable_sql(sql_file.read_text(encoding="utf-8"), conn)
+        conn.executescript(sql)
         conn.commit()
+        return notes
     finally:
         conn.close()
 
@@ -393,7 +433,8 @@ def main(argv=None) -> int:
             folder.mkdir()
             db_path = folder / "notes.db"
             if original is None:
-                restore_sql(source, db_path)
+                for note in restore_sql(source, db_path):
+                    print(f"note: {name}: {note}")
                 results.append(check_database(name, db_path, fresh_schema, python, folder, args.strict, args.rerun_all))
                 continue
             stamp = (original.stat().st_size, original.stat().st_mtime_ns)

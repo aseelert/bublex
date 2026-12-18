@@ -30,6 +30,13 @@ is recorded as applied either way, ``ensure_fts_at_startup`` re-checks on every 
 migrated on a build without FTS5 gets its index as soon as the build supports it. ``fts_status``
 describes the state for the admin/health output.
 
+A database made on a newer SQLite can carry a tokenizer this build cannot construct (``remove_diacritics``
+needs 3.45; Debian bookworm and the official Docker image have 3.40): every read of ``notes_fts`` and every
+note write (through the triggers) then fails with "error in tokenizer constructor", and even ``DROP TABLE``
+fails. ``drop_unreadable_fts`` removes such an index (schema entry, internal tables, triggers) before the
+migrations run, and ``ensure_fts`` rebuilds it with the best tokenizer this build has. The index is derived
+from the notes, so no note data is touched.
+
 Index content is *cleaned* first (``clean_for_index``): inline ``data:`` URIs (base64 images), very
 long unbroken tokens and control characters are dropped, otherwise one pasted screenshot would add
 megabytes of useless trigrams. ``rebuild_fts`` and the ORM hook (``sync_note_content``) use the same
@@ -146,6 +153,69 @@ def fts_supported(conn) -> bool:
     return True
 
 
+_SHADOW_TABLES = tuple(f"{FTS_TABLE}_{part}" for part in ("data", "idx", "content", "docsize", "config"))
+# Errors that mean "this SQLite cannot open the table at all" (tokenizer or FTS5 module missing), as opposed to
+# a busy or locked database, which must never cause the index to be dropped.
+_UNREADABLE_MARKERS = ("tokenize", "no such module")
+
+
+def _unreadable_reason(conn) -> Optional[str]:
+    """The error when ``notes_fts`` exists but this SQLite cannot open it, else None."""
+    if not fts_exists(conn):
+        return None
+    try:
+        conn.execute(text(f"SELECT 1 FROM {FTS_TABLE} LIMIT 0"))
+    except OperationalError as exc:
+        message = str(getattr(exc, "orig", exc))
+        if any(marker in message.lower() for marker in _UNREADABLE_MARKERS):
+            return message
+    return None
+
+
+def drop_unreadable_fts(conn) -> bool:
+    """Remove ``notes_fts`` when this SQLite build cannot open it (for example a tokenizer option written by a
+    newer SQLite). Returns True when it was removed; ``ensure_fts`` then creates and fills it again.
+
+    ``DROP TABLE`` cannot be used: it has to construct the tokenizer first and fails the same way. So the schema
+    entry of the virtual table is deleted with ``writable_schema`` (the schema version is bumped so every
+    connection reloads the schema), and its internal tables, now ordinary tables, are dropped. The sync triggers
+    go too, so note writes keep working even when this build cannot create the index again. All in the caller's
+    transaction; notes and tags are not touched.
+    """
+    reason = _unreadable_reason(conn)
+    if reason is None:
+        return False
+    sqlite_version = conn.execute(text("SELECT sqlite_version()")).scalar()
+    logger.warning(
+        "The keyword index (%s) cannot be opened by SQLite %s (%s); it was probably made by a newer SQLite. "
+        "Removing it so it is rebuilt from the notes (no note is changed).",
+        FTS_TABLE, sqlite_version, reason,
+    )
+    schema_version = int(conn.execute(text("PRAGMA schema_version")).scalar() or 0)
+    conn.execute(text("PRAGMA writable_schema = ON"))
+    try:
+        conn.execute(text("DELETE FROM sqlite_master WHERE type = 'table' AND name = :n"), {"n": FTS_TABLE})
+        conn.execute(text(f"PRAGMA schema_version = {schema_version + 1}"))
+    finally:
+        conn.execute(text("PRAGMA writable_schema = OFF"))
+    for table in _SHADOW_TABLES:
+        conn.execute(text(f"DROP TABLE IF EXISTS {table}"))
+    for trigger in _TRIGGERS:
+        conn.execute(text(f"DROP TRIGGER IF EXISTS {trigger}"))
+    return True
+
+
+def drop_unreadable_fts_at_startup(engine) -> bool:
+    """``drop_unreadable_fts`` in its own transaction, before the migrations run (a migration that writes notes
+    would otherwise fail in the triggers). Never raises; ``ensure_fts_at_startup`` rebuilds the index later."""
+    try:
+        with engine.begin() as conn:
+            return drop_unreadable_fts(conn)
+    except Exception as exc:  # noqa: BLE001 - startup must go on; search falls back to LIKE matching
+        logger.warning("Could not repair the keyword index: %s", exc)
+        return False
+
+
 def fts_status(conn) -> dict:
     """Describe the keyword index for the admin/health output. Never raises."""
     status = {
@@ -211,14 +281,15 @@ def ensure_fts(conn) -> bool:
     """
     if not (_table_exists(conn, "notes") and _table_exists(conn, "note_tags")):
         return False
-    created = False
+    drop_unreadable_fts(conn)  # an index this SQLite cannot open is removed here and created again below
+    created = None
     if not _table_exists(conn, FTS_TABLE):
         for tokenizer in _TOKENIZERS:
             try:
                 conn.execute(text(
                     f"CREATE VIRTUAL TABLE notes_fts USING fts5(title, content, tags, tokenize = '{tokenizer}')"
                 ))
-                created = True
+                created = tokenizer
                 break
             except OperationalError as exc:
                 logger.warning("FTS5 table creation with tokenizer '%s' failed: %s", tokenizer, exc)
@@ -227,7 +298,8 @@ def ensure_fts(conn) -> bool:
             return False
     _sync_triggers(conn)
     if created:
-        rebuild_fts(conn)
+        indexed = rebuild_fts(conn)
+        logger.info("Built the keyword index for %d notes with tokenizer '%s'", indexed, created)
     return True
 
 
