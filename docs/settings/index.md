@@ -47,7 +47,7 @@ assistant create everything through [MCP](../features/mcp-service.md).
 
 | Group | Section | What you do there | Page |
 | --- | --- | --- | --- |
-| Workspace | Appearance | Light, dark or system | [Home and workspace](../features/workspace-layouts.md) |
+| Workspace | Appearance | Light, dark or system; which tiles show next to a note | [Home and workspace](../features/workspace-layouts.md), [Hide a tile](../features/insights-rail.md#hide-a-tile) |
 | Workspace | Statistics | Notes, activities and usage at a glance | [Statistics](../features/statistics.md) |
 | Your accounts | Clusters | Group accounts by region, industry or segment | [Accounts and clusters](accounts-clusters.md) |
 | Your accounts | Accounts | Create accounts, icon and colour, team, personal accounts | [Accounts and clusters](accounts-clusters.md) |

@@ -143,3 +143,29 @@ describe('a disabled control under the pointer', () => {
     expect(disabledControlAt(document, 100, 100)).toBeNull();
   });
 });
+
+describe('a greyed tile with parts that keep working (Hide and fold of the AI summary tile)', () => {
+  let go: ReturnType<typeof vi.fn>;
+  let remove: () => void;
+  beforeEach(() => {
+    document.body.innerHTML = `<section id="ai-tile" data-ai-control><span data-ai-exempt><button id="hide">Hide</button></span>
+      <button id="gen" data-ai-control>Generate</button><p id="body">No summary yet</p></section>`;
+    document.documentElement.dataset.ai = 'off';
+    go = vi.fn();
+    remove = installAiOffGuard(go);
+  });
+  afterEach(() => { remove(); delete document.documentElement.dataset.ai; });
+
+  it('the exempt part runs and is not disabled; the rest still opens the switch', () => {
+    const ran: string[] = [];
+    $('hide').addEventListener('click', () => ran.push('hide'));
+    $('hide').click();
+    expect(ran).toEqual(['hide']);
+    expect(go).not.toHaveBeenCalled();
+    expect($('ai-tile').hasAttribute('aria-disabled')).toBe(false);
+    expect($('ai-tile').getAttribute('title')).toBe(AI_OFF_TITLE);
+    expect($('gen').getAttribute('aria-disabled')).toBe('true');
+    $('body').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+});

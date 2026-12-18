@@ -132,6 +132,13 @@ console.log(`Photographing ${BASE} (API ${API}) -> ${OUT}`);
 // ---------------------------------------------------------------- Home, notes, notes editor
 await shot('home', 'Home: today at a glance, capture tiles and the account bubbles', 'docs/features/index.md', (p) => go(p, '/home', 1800));
 await shot('home-notes', 'Notes workspace: accounts, notes, the open note and its context', 'docs/features/notes-editor.md', (p) => go(p, noteUrl(acme, workshop), 1800));
+// Hide a context tile: the pointer on the AI summary tile shows the eye (hide on every note) next to the fold arrow.
+await shot('note-tile-hide', 'The AI summary tile with Hide this tile and the fold arrow (pointer on the tile)', 'docs/features/insights-rail.md', async (p) => {
+  await go(p, noteUrl(acme, workshop), 1800);
+  await p.locator('.bento-side .t-ai .bento-thide').hover();
+}, { clip: async (p) => { const b = await p.locator('.bento-side').boundingBox(); return { x: b.x - 8, y: b.y - 8, width: b.width + 16, height: 300 }; } });
+await shot('settings-note-tiles', 'Settings, Appearance: which tiles show next to a note', 'docs/features/insights-rail.md',
+  (p) => go(p, settingsUrl('appearance'), 1500), { element: '[data-testid="note-tiles-card"]' });
 await shot('notes-stack', 'Notes list with related notes stacked under their parent', 'docs/features/notes-editor.md',
   (p) => go(p, noteUrl(acme, workshop), 1500), { clip: { x: 344, y: 10, width: 340, height: 880 } });
 await shot('note-stack-frame', 'A stack of notes: notes put under a note, in a frame, opened', 'docs/features/note-lineage.md', withoutRelatedGroups(async (p) => {

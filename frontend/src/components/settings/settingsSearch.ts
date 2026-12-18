@@ -42,6 +42,7 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-models-per-feature', section: 'ai', tab: 'features', title: "Models per feature", keywords: 'default provider route' },
   { id: 'sc-embedding-model', section: 'ai', tab: 'index', title: "Search index model", keywords: 'embeddings vectors outside server' },
   { id: 'sc-search-index', section: 'ai', tab: 'index', title: "Search index", keywords: 'milvus reindex health vectors' },
+  { id: 'sc-note-tiles', section: 'appearance', title: "Tiles next to a note", keywords: 'ai summary hide show context tiles note panel right side action items people tags attachments' },
   { id: 'sc-auto-archive', section: 'activities', title: "Auto-archive", keywords: 'archive finished completed activities' },
   { id: 'sc-auto-archive-last-run', section: 'activities', title: "Last run", keywords: 'auto-archive undo' },
   { id: 'sc-today-notifications', section: 'activities', title: "Today & notifications", keywords: 'reminders overdue' },

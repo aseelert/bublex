@@ -11,7 +11,7 @@ Each tile has **+ Add** and a remove button (shown when you point at an entry). 
 
 | Tile | What it holds | What you can do |
 | --- | --- | --- |
-| **AI Summary** | A summary of the note written by the AI, shown as a speech bubble. | Generate it, stop it while it runs, enlarge it. Also **Activity** to draft a follow-up activity. See [AI features in notes](ai-services.md). |
+| **AI Summary** | A summary of the note written by the AI, shown as a speech bubble. | Generate it, stop it while it runs, enlarge it. Also **Activity** to draft a follow-up activity. See [AI features in notes](ai-services.md). Don't need it? [Hide it](#hide-a-tile). |
 | **Action items** | The activities linked to this note, with a progress bar. | Create a new one, link an existing one, or unlink one (the activity itself stays). **Find promises** collects every commitment in the note; see [Promises](promises.md). |
 | **Related notes** | Notes linked to this one (follows, blocks, references, related, duplicate). | Link another note, open a linked one, remove a link. See [Related notes, lineage and merge](note-lineage.md). |
 | **People** | Your team on this note and the customer contacts. | Add from the account's list, create someone new in place, click a name for details. |
@@ -26,6 +26,27 @@ Each tile has **+ Add** and a remove button (shown when you point at an entry). 
 - Every tile has an arrow in its header that folds it to the header.
 - The arrow in the breadcrumb row (top right) folds the whole column to a thin strip with one icon and count per tile. Click again to open it.
 - Your choices are remembered.
+
+### Hide a tile
+
+Don't need a tile, for example the **AI summary**? Hide it, and it is gone on every note. The tiles below move up, so no gap is left.
+
+![The AI summary tile with Hide this tile and the fold arrow](../assets/screenshots/note-tile-hide.png)
+*Point at a tile: the crossed-out eye hides it, the arrow folds it.*
+
+1. Point at the tile. A crossed-out eye appears next to the fold arrow in its header.
+2. Click the eye. The tile disappears on every note, and a message offers **Undo** for a few seconds.
+3. To show it again, open **Settings → Appearance → Tiles next to a note** and switch it on (for the summary: **Show AI summary next to notes**).
+
+![Settings, Appearance: Tiles next to a note](../assets/screenshots/settings-note-tiles.png)
+*One switch per tile. Hiding a tile with the eye turns its switch off.*
+
+Good to know:
+
+- Only the tile is hidden. Summaries can still be made with the summary button in the note toolbar, through the API and through MCP. Action items, links, people, tags and files stay on the note.
+- While AI is switched off, the AI summary tile stays greyed out as before (a click on it opens the switch), but its eye and fold arrow keep working.
+- The choice is saved on this computer, per browser and per Mac app window, like folded tiles. **Reset view** shows every tile again.
+- If you hide every tile, the column shows one line with a link to the switches.
 
 ### Open more of the account
 

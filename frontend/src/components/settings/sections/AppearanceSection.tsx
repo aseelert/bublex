@@ -2,10 +2,12 @@ import { resolveMode } from '../../../utils/layout/layoutManager';
 import { useLayoutContext } from '../../../contexts/LayoutContext';
 import ModeToggle from '../../common/ModeToggle';
 import { SectionHeader } from './SectionHeader';
+import { NOTE_TILES, setTileHidden, useHiddenNoteTiles } from '../../../utils/notes/noteTiles';
 
 /**
  * Appearance settings: light, dark, or follow the system. Bubble is the only layout;
  * the preview shows it in the chosen look. Stored on this device (utils/layout/layoutManager.ts).
+ * Below it, which context tiles show next to a note (stored on this device, utils/notes/noteTiles.ts).
  */
 export function AppearanceSection() {
   const { mode, setMode } = useLayoutContext();
@@ -27,6 +29,49 @@ export function AppearanceSection() {
           </div>
         </div>
       </div>
+
+      <NoteTilesCard />
+    </div>
+  );
+}
+
+/** One switch per context tile next to a note; "Hide this tile" in a tile header turns the same switch off. */
+function NoteTilesCard() {
+  const hidden = useHiddenNoteTiles();
+  const shownCount = NOTE_TILES.filter((t) => !hidden.has(t.key)).length;
+  return (
+    <div className="bz-card max-w-4xl mt-6" id="appearance-note-tiles" data-testid="note-tiles-card">
+      <div className="bz-card-h">
+        <h3 id="sc-note-tiles">Tiles next to a note</h3>
+        <span className="bz-cnt">{shownCount} of {NOTE_TILES.length} shown</span>
+      </div>
+      <p className="bz-sub">
+        Choose which tiles show on the right of an open note. A hidden tile is gone on every note; what it shows stays
+        (summaries can still be made from the note toolbar, the API and MCP). Saved on this device; Reset view shows all again.
+      </p>
+      {NOTE_TILES.map((t) => {
+        const on = !hidden.has(t.key);
+        const label = t.key === 'ai' ? 'Show AI summary next to notes' : `Show ${t.label.toLowerCase()}`;
+        return (
+          <div key={t.key} className="bz-frow" data-testid={`note-tile-row-${t.key}`}>
+            <div className="bz-tx">
+              <b>{label}</b>
+              <small>{t.hint}</small>
+            </div>
+            <span className={`bz-onoff ${on ? 'on' : ''}`}>{on ? 'On' : 'Off'}</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={on}
+              aria-label={label}
+              onClick={() => setTileHidden(t.key, on)}
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${on ? 'bg-primary' : 'bg-apple-gray-300'}`}
+            >
+              <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }
