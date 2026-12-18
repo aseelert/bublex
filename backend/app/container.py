@@ -48,6 +48,14 @@ def in_container() -> bool:
     return (branding.env("INSTALL", "") or "").strip().lower() == "docker"
 
 
+PODMAN_MARKER = Path("/run/.containerenv")    # Podman writes this file into every container; Docker writes /.dockerenv
+
+
+def engine() -> str:
+    """``podman`` or ``docker``: the command the owner types on the host, for the texts that show one."""
+    return "podman" if PODMAN_MARKER.exists() else "docker"
+
+
 # ------------------------------------------------------------------ storage check
 
 def storage_problem(folder: Path) -> Optional[str]:

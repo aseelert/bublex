@@ -303,8 +303,13 @@ def test_setup_page_is_told_where_the_code_is_but_never_the_code(remote, store, 
         assert auth.setup_code_command() == "cat ~/'My Notes/setup-code.txt'"
         patch.setattr(auth, "db_path", lambda: Path("/data/config/auth.db"))
         assert auth.setup_code_command() == "cat /data/config/setup-code.txt"
+        from app import container
+        patch.setattr(container, "PODMAN_MARKER", store / "containerenv")     # not there: Docker
         patch.setenv("BUBLEX_INSTALL", "docker")
         assert auth.setup_code_command() == "docker compose exec bublex cat /data/config/setup-code.txt"
+        (store / "containerenv").write_text("engine=\"podman-5.8.2\"\n")
+        assert auth.setup_code_command() == "podman compose exec bublex cat /data/config/setup-code.txt"   # #103
+        (store / "containerenv").unlink()
         assert auth.setup_code_path() == "/data/config/setup-code.txt"               # the path inside the container
         patch.setenv("HOME", "/data/config")                                         # as in the image
         assert auth.setup_code_path() == "/data/config/setup-code.txt"

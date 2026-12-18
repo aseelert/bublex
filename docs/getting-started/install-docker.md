@@ -3,11 +3,11 @@
 Bublex can run in one container: on your own computer with Docker Desktop, OrbStack or Podman, or on a home server or NAS. The container holds the program. Your data stays outside it, in two folders you choose.
 
 !!! note "Status"
-    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and started once on the same Mac, not on a real NAS. Not tried yet: Podman, Synology, QNAP, Windows and the Ollama container file. The Mac app as a window for a container was tried on the same Mac, against a self-signed container reached as `localhost` and under another name; not yet against a real NAS.
+    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and started once on the same Mac, not on a real NAS. Not tried yet: Podman, Synology, QNAP, Windows, a data or backup folder on a network share, and the Ollama container file. The Mac app as a window for a container was tried on the same Mac, against a self-signed container reached as `localhost` and under another name; not yet against a real NAS. What was tried and what not is listed in [What was tried](#what-was-tried).
 
 ## What you need
 
-- Docker with Compose (`docker compose version` answers), or Podman with `podman compose`.
+- Docker with Compose (`docker compose version` answers), or Podman with `podman compose` (not tried yet, see [Podman](#podman)).
 - The Bublex folder (a `git clone` of the repository).
 - About 2 GB of disk space for the build; the finished image has about 1 GB.
 - For the AI functions: [Ollama](requirements.md), on the same machine or another one.
@@ -251,11 +251,36 @@ docker save bublex:local | gzip > bublex-image.tar.gz
 
 On the NAS, load `bublex-image.tar.gz` as an image and start a container from it with the two folders and the port.
 
+## Podman
+
+The same `compose.yaml` is meant for Podman. **Not tried yet** (see [What was tried](#what-was-tried)); these are the differences we know of:
+
+- Start it with `podman compose up -d --build`. `podman compose` hands the file to a compose program: `docker-compose` when it is installed, otherwise `podman-compose`. On a Mac, start the Podman machine first (`podman machine start`).
+- Read the setup code with `podman compose logs bublex | grep "Setup code"` or `podman exec bublex cat /data/config/setup-code.txt`. The setup page notices Podman and shows the `podman compose` command. In [Everyday commands](#everyday-commands) and in Settings → Admin replace `docker` with `podman`, for example `podman exec -it bublex python -m app.auth_cli reset-password`.
+- **Health:** Podman drops the `HEALTHCHECK` of an image it builds in its own format (OCI), which is what `podman-compose` and `podman build` do. `compose.yaml` therefore repeats the health check, so `podman ps` shows `healthy` as well. Without Compose, start the container with `--health-cmd "python -m app.container health"`, or build with `podman build --format docker`.
+- **Ollama on the host:** the line `host.docker.internal:host-gateway` in `compose.yaml` needs Podman 5.3 or newer. With an older Podman remove the `extra_hosts` lines and set `OLLAMA_BASE_URL=http://host.containers.internal:11434`.
+- **Rootless Podman** (the normal case) maps the users of the container to a range of your own user. Named volumes (the default) just work. With your own folders (`BUBLEX_DATA`), the files in them belong to that range on the host, not to your user; that is expected. On a Mac the folders must be under `/Users`, which the Podman machine shares.
+- **After a restart of the computer** Podman does not start containers by itself, also with `restart: unless-stopped`: on a Mac run `podman machine start`, then `podman compose up -d`; on Linux enable `podman-restart.service` for your user.
+
+## What was tried
+
+| What | Result |
+|---|---|
+| Docker (OrbStack) on a Mac with Apple Silicon, Docker volumes and folders on the Mac | Works: build, start check, setup code and login, HTTPS in the three ways (Caddy with its own authority, not with Let's Encrypt) |
+| Image for Intel/AMD (`amd64`), built and started on the same Mac | Starts and answers; not tried on such a machine |
+| `compose.yaml` and the three extra files (`compose.tls.yaml`, `compose.caddy.yaml`, `compose.ollama.yaml`), read by Compose 2.40 | Valid (18.12.2026) |
+| **Podman** (5.8 on a Mac) | **Not tried** (18.12.2026): the Podman machine on the test Mac could not start (its disk image and its SSH key were missing), and making a new one downloads the Podman machine image (about 1 GB), which was not done without the owner's OK. So login, HTTPS, backup and the search index were not checked with Podman. |
+| **Synology, QNAP or another NAS** | **Not tried**: no NAS was reachable. |
+| **Data or backup folder on a network share (SMB, NFS)** | **Not tried**: no share of a NAS was mounted on the test Mac. The start check that refuses a data folder without working file locks is covered by the automatic tests only. Keep the data folder on a local disk; the backup folder may be a share. |
+| Windows | Not tried |
+
+If you run Bublex on Podman or on a NAS, a short note in an [issue](https://github.com/aseelert/bublex/issues) helps: which system, what worked, what did not.
+
 ## Good to know
 
 - **What is in the image:** the backend, the built web interface and the Python packages, on Debian, for Intel/AMD (`amd64`) and ARM (`arm64`) processors. No data.
 - **Not root:** the container starts as root only to make the two folders belong to `PUID:PGID`, then runs Bublex as that user without any extra rights.
-- **Health:** Docker shows the container as `healthy` when `http://localhost:8000/health` answers.
+- **Health:** Docker shows the container as `healthy` when `http://localhost:8000/health` answers. The check is in the image and, for Podman, in `compose.yaml` too.
 - **MCP:** the address is `http(s)://<machine>:8000/mcp` with the token from Settings → MCP.
 - **The Mac app** can be the window for a container: see [Use the Mac app with a container](#use-the-mac-app-with-a-container).
 - **Fonts:** the web interface loads its font from Google Fonts when the browser is online; offline it uses the system font.

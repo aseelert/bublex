@@ -579,7 +579,7 @@ def setup_code_command() -> str:
     from app import container
 
     if container.in_container():
-        return f"docker compose exec bublex cat {shlex.quote(str(path))}"
+        return f"{container.engine()} compose exec bublex cat {shlex.quote(str(path))}"
     try:
         return "cat ~/" + shlex.quote(str(path.relative_to(Path.home())))   # no user name in what a stranger may read
     except ValueError:
