@@ -77,7 +77,6 @@ from sqlalchemy.orm import Session, joinedload, object_session, selectinload
 
 from app.api.note_versions import snapshot_before_update
 from app.database import get_db
-from app.api.opportunities import purge_note_refs
 from app.models.account import Account as AccountModel
 from app.models.note import Note as NoteModel, NoteAssignment, NoteTag
 from app.models.note_image import NoteImage as NoteImageModel
@@ -1396,48 +1395,20 @@ def merge_notes_endpoint(request: MergeRequest, db: Session = Depends(get_db)):
 
 @router.delete("/notes/{note_id}", status_code=204)
 def delete_note(note_id: int, db: Session = Depends(get_db)):
-    """Delete a note."""
+    """Delete a note with its attachments, note links and opportunity links (app/services/permanent_delete.py)."""
+    from app.services import permanent_delete
+
     db_note = db.query(NoteModel).filter(NoteModel.id == note_id).first()
 
     if not db_note:
         raise HTTPException(status_code=404, detail="Note not found")
 
     # The audit note of an account import documents where the data came from: it stays.
-    from app.services.audit_note import is_audit_note, AUDIT_NOTE_DELETE_MESSAGE
-    if is_audit_note(db, note_id):
-        raise HTTPException(status_code=409, detail=AUDIT_NOTE_DELETE_MESSAGE)
+    blocker = permanent_delete.note_delete_blocker(db, note_id)
+    if blocker:
+        raise HTTPException(status_code=409, detail=blocker)
 
-    # Delete images associated with this note
-    # Note: Images are automatically deleted via CASCADE in the database
-    # But we explicitly delete them here for clarity and logging
-    images_count = db.query(NoteImageModel).filter(NoteImageModel.note_id == note_id).count()
-    if images_count > 0:
-        logger.info(f"Deleting {images_count} image(s) for note {note_id}")
-        from app.services import attachment_store
-        attachment_store.delete_for_notes(db, [note_id])
-
-    # Delete note links in both directions. NoteLink is a first-class model that
-    # is NOT ORM-cascaded, and its source/target FKs are NOT NULL with SQLite's
-    # foreign_keys PRAGMA off — so without this, deleting a linked note raises
-    # "NOT NULL constraint failed: note_links.source_note_id".
-    from app.models.note_link import NoteLink as NoteLinkModel
-    links_deleted = (
-        db.query(NoteLinkModel)
-        .filter(
-            (NoteLinkModel.source_note_id == note_id)
-            | (NoteLinkModel.target_note_id == note_id)
-        )
-        .delete(synchronize_session=False)
-    )
-    if links_deleted:
-        logger.info(f"Deleting {links_deleted} note link(s) for note {note_id}")
-
-    # Drop the opportunity <-> note join rows (explicit: do not rely on FK enforcement)
-    refs_removed = purge_note_refs(db, note_id)
-    if refs_removed:
-        logger.info(f"Removed note {note_id} from {refs_removed} opportunity link(s)")
-
-    db.delete(db_note)
+    permanent_delete.delete_note_row(db, db_note)
     db.commit()
     # After the commit, so an indexing run that is in flight notices the note is gone and
     # removes the vectors it writes late. Also drops the note from the embedding queue.

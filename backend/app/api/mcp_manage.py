@@ -547,6 +547,26 @@ def _get_account_impact(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return impact
 
 
+def _list_archive(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    """bublex_list_archive: the paged archive of api/archive.py (app/services/archive_browse.py)."""
+    from app.services import archive_browse
+
+    include_private = bool(args.get("include_private"))
+    if not args.get("kind"):
+        return {"archive": [], "total": 0, "skip": 0, "counts": archive_browse.kind_counts(db, include_private)}
+    try:
+        skip = max(0, int(args.get("skip") or 0))
+        limit = max(1, min(100, int(args.get("limit") or 50)))
+    except (TypeError, ValueError):
+        raise ValueError("skip and limit must be integers")
+    page = archive_browse.browse(
+        db, args["kind"], q=args.get("query"), account_id=args.get("account_id"), date_from=args.get("from"),
+        date_to=args.get("to"), source=args.get("archived_by"), include_private=include_private,
+        offset=skip, limit=limit, with_facets=False,
+    )
+    return {"archive": page["items"], "total": page["total"], "skip": skip, "kind": page["kind"], "counts": page["counts"]}
+
+
 # ------------------------------------------------------------------------ opportunities
 
 
@@ -1775,6 +1795,23 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
         "inputSchema": _schema({"account_id": _POSITIVE_ID}, ["account_id"]),
     },
     {
+        "name": "bublex_list_archive",
+        "description": (
+            "Archived items of one kind, filtered, newest first, with counts per kind (no kind: counts only). "
+            "from/to: YYYY-MM-DD. Titles only."
+        ),
+        "inputSchema": _schema({
+            "kind": {"type": "string", "enum": ["accounts", "people", "contacts", "clusters", "notes", "activities"]},
+            "query": {"type": "string"},
+            "account_id": _POSITIVE_ID,
+            "from": {"type": "string"},
+            "to": {"type": "string"},
+            "archived_by": {"type": "string", "enum": ["auto", "manual"]},
+            "include_private": {"type": "boolean"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50},
+        }),
+    },
+    {
         "name": "bublex_delete_cluster",
         "description": "Delete a cluster. Its accounts are kept.",
         "inputSchema": _schema({"cluster_id": _POSITIVE_ID}, ["cluster_id"]),
@@ -2393,6 +2430,7 @@ MANAGE_HANDLERS = {
     "bublex_archive": _archive,
     "bublex_restore": _restore,
     "bublex_get_account_impact": _get_account_impact,
+    "bublex_list_archive": _list_archive,
     "bublex_list_opportunities": _list_opportunities,
     "bublex_get_opportunity_summary": _opportunity_summary,
     "bublex_get_auto_archive_status": _auto_archive_status,
