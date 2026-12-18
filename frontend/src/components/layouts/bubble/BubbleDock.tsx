@@ -190,9 +190,12 @@ export default function BubbleDock(p: Props) {
             {p.updateDot && <span className="bx-dock-update" title="A new version is available" />}
           </Link>
           <span className="bx-me-card">
-            <b>Made by Alexander Seelert</b>
-            <i>Where notes become answers</i>
-            {p.versionLabel && <em title={p.versionTitle}>Build {p.versionLabel}</em>}
+            {/* the name, slogan and build open About, like the avatar itself */}
+            <Link to="/settings?section=about" className="bx-me-head" title={p.versionTitle}>
+              <b>Made by Alexander Seelert</b>
+              <i>Where notes become answers</i>
+              {p.versionLabel && <em>Build {p.versionLabel}</em>}
+            </Link>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
             <a href={DOCS_URL} target="_blank" rel="noopener noreferrer">Documentation (GitHub Pages)</a>
             <Link to="/settings?section=about">About and version</Link>
