@@ -141,6 +141,9 @@ Good to know:
   the database and never in a backup. It is only sent to the server it was entered for: if you change the address to
   another server, enter that server's key; without one the old key is deleted, never sent to the new server. Address, model and vector size are stored in the private AI settings file
   (`~/.bublex/agent_providers.json`).
+- **API keys of the AI providers** (Claude, OpenAI-compatible, Bob Shell) are kept the same way: in the system credential
+  store, not in `agent_providers.json`. Keys saved by an older version are moved there at the first start; deleting a
+  provider deletes its key.
 - **Other vector sizes get their own index.** The default size (1024) keeps the existing index. A model with another size
   writes into an index of its own, so switching never deletes the old vectors; switching back and re-indexing brings
   you to where you were.

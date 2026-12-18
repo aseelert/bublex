@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.4.0** (2026-12-17, the commit tagged `v2.4.0`).
 
+### Changed
+
+- **AI provider API keys move to the system credential store (#144).** The keys of Claude, OpenAI-compatible providers and Bob Shell are no longer written to `~/.bublex/agent_providers.json`; they go to the macOS Keychain (Windows Credential Manager, Linux Secret Service), or, where there is none, to a private file in the `secrets` folder next to it (owner-only). At the first start after the update the existing keys are copied to the store, checked by reading them back, and then removed from the file; a key that cannot be stored stays in the file (warning in the log, never the key) and is tried again at the next start. Deleting a provider deletes its key. No change in the app for the user, the API never returns a key (`has_key` as before). No MCP change. **No database change**, no migration script, no feature flag.
+
 ### Added
 
 - **Streaming and Stop for Claude and OpenAI-compatible providers (#113, part 2).** The assistant chat and the note summary now show the text word by word also when the feature runs on Claude or an OpenAI-compatible server (before, only the local Ollama streamed and a provider answered in one piece). **Stop**, leaving the note or the X on the AI indicator closes the connection to the provider, which stops writing; no partial text is kept. Errors (wrong key, server down, empty answer) stay readable and there is still no fallback to another provider. Bob Shell still answers in one piece. If a server refuses an optional setting (`reasoning_effort`, `thinking`), the request is sent again without it, as before. No API shape change (the streaming endpoints were already there), no MCP change (MCP returns finished results), no database change, no new flag.

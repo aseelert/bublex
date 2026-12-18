@@ -15,7 +15,7 @@ How Bublex fits in
   the review card, exactly like the other models. The user's global Bob config is never touched.
 * The user's other Bob MCP servers stay enabled (the user chose that); their tools run without the review card.
 * Bob's own file, shell and browser tools are switched off (``--disable-tool-groups``): only MCP remains.
-* The API key lives in ``~/.bublex/agent_providers.json`` (see agent_providers) and is handed to Bob through the
+* The API key lives in the secret store (see agent_providers) and is handed to Bob through the
   ``BOBSHELL_API_KEY`` environment variable of the child process; it is scrubbed from everything returned.
 * ``--accept-license`` is never passed: the license has to be accepted in Bob itself.
 
