@@ -13,6 +13,8 @@ export interface FeatureFlag {
   overridden: boolean;
   requires_db: boolean;
   issue?: string | null;
+  /** The tab of Settings → Admin → Features that holds the switch (ai, notes, goals, capture, sources, connections, system). */
+  area?: string;
   /** MCP tools that need this switch (0 for a switch without tools). */
   mcp_tools?: number;
   /** About how many tokens those tools cost in the tool list (characters / 4). */

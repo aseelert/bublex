@@ -123,6 +123,29 @@ def test_feature_flags_defaults_overrides_and_reset():
     assert client.put("/api/admin/features/nope", json={"enabled": True}).status_code == 404
 
 
+def test_every_feature_has_a_known_area():
+    """Settings → Admin → Features shows one tab per area: a feature without a known area would land in "Other"."""
+    from app.features import AREAS, FEATURES
+
+    assert [f.key for f in FEATURES if f.area not in AREAS] == []
+    assert {f.area for f in FEATURES} == set(AREAS)  # no empty tab either
+    listed = client.get("/api/admin/features").json()
+    assert all(f["area"] in AREAS for f in listed)
+    assert next(f for f in listed if f["key"] == "ai")["area"] == "ai"
+    assert next(f for f in listed if f["key"] == "goal_review")["area"] == "goals"
+
+
+def test_frontend_knows_every_feature_area():
+    """The tab labels live in the frontend (featureAreas.ts); a new area here needs a tab there."""
+    from app.features import AREAS
+
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "frontend", "src", "utils", "settings", "featureAreas.ts")
+    source = open(path, encoding="utf-8").read()
+    for area_id, label in AREAS.items():
+        assert f"id: '{area_id}'" in source, area_id
+        assert f"label: '{label}'" in source, label
+
+
 def test_disabled_features_are_enforced_by_the_api():
     note = client.post(
         f"/api/accounts/{client.post('/api/accounts', json={'name': 'Flag Acct'}).json()['id']}/notes",
