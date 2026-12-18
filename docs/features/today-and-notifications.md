@@ -1,6 +1,6 @@
 # Today and the bell
 
-The **Today** page answers one question: *what needs me now?* It collects late and upcoming activities, accounts that have gone quiet, opportunities nobody has checked for a while, and notes that did not make it into the search index. The **bell** in the dock is the quick way to work these items off. Everything is calculated on your computer from your own data.
+The **Today** page answers one question: *what needs me now?* It collects late and upcoming activities, accounts that have gone quiet, opportunities nobody has checked for a while, and notes that did not make it into the search index. Work these items off right on the page. (The separate bell was removed from the dock; it only appears when the *Today digest* flag is off.) Everything is calculated on your computer from your own data.
 
 ![The Today page with the example data](../assets/screenshots/today.png)
 *Today: overdue, due this week, quiet accounts and stale opportunities.*
@@ -32,7 +32,9 @@ The **Today** page answers one question: *what needs me now?* It collects late a
 
 Change the three limits in [Settings → Activities](../settings/activities.md).
 
-### The bell
+### The bell (only without Today)
+
+With the *Today digest* flag on, there is no bell: the **Today** icon carries the badge. The text below describes the bell used when the flag is off.
 
 ![The bell with what needs attention](../assets/screenshots/notifications.png)
 *The bell lists only what needs action, with snooze and dismiss.*

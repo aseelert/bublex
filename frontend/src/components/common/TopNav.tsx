@@ -158,7 +158,8 @@ function TopNavInner({ filters, onFiltersChange }: TopNavProps) {
         <>
           <AiActivityIndicator />
           <FilterMenu filters={filters || localFilters} onFiltersChange={onFiltersChange || handleLocalFiltersChange} />
-          <NotificationCenter />
+          {/* With Today on, the Today page and its dock badge replace the bell. */}
+          {!todayEnabled && <NotificationCenter />}
           <ModeQuickToggle />
         </>
       }

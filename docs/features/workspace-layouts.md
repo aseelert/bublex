@@ -101,14 +101,14 @@ A card with a filter shows it in a small label at its bottom right, so a filtere
 
 ### The dock
 
-A slim column of round buttons on the left is the dock. From top to bottom: Home, Notes, Today, Activities, Opportunities, Search, Manager report and the optional pages (Wiki, PreSales Loop, LinkedIn), then **Filters**, the **bell**, the light/dark button, **Settings** and the version. Hover a button to see its name; popups open next to the dock.
+A slim column of round buttons on the left is the dock. From top to bottom: Home, Notes, Today, Activities, Opportunities, Search, Manager report and the optional pages (Wiki, PreSales Loop, LinkedIn), then **Filters**, the light/dark button, **Settings** and the version. Hover a button to see its name; popups open next to the dock.
 
 - Badges show counts: overdue activities, opportunities not checked for a while, notifications.
 - While the AI works, a round button with rising bubbles appears above Filters. It says what runs: the AI feature and where it runs (*Goals · Claude*, *Note summary · Ollama*, *Bubbler · ChatGPT*), the search index (*Search index · 12 notes*), or *2 AI tasks* when several run at once. Violet bubbles mean the AI is writing, blue bubbles mean only the search index is being built, both colours mean both. Point at it (or focus it with the keyboard) for a small card with every task, its provider and model, how long it has been running and since when. Click it for Settings → AI. With *reduce motion* switched on in your system the bubbles stand still. The small **X** on its corner stops what runs, see [Stop what the AI is doing](#stop-what-the-ai-is-doing).
 
   ![The AI indicator in the dock with its details card](../assets/screenshots/ai-activity-dock.png)
 - In the Bublex Mac app the dock also has a **Refresh** button.
-- **Home, Today, Activities and Notifications** are four different things: **Home** is your dashboard (the cards you choose, with the greeting); **Today** is the page of what needs you now (overdue, due this week, quiet accounts); **Activities** are all your to-dos as a list, board or calendar; the **bell** (Notifications) is the inbox of the same reminders, where you tick off, snooze or dismiss them. Point at a dock button to read this.
+- **Home, Today and Activities** are three different things: **Home** is your dashboard (the cards you choose, with the greeting); **Today** is the page of what needs you now (overdue, due this week, quiet accounts); **Activities** are all your to-dos as a list, board or calendar; there you also tick off, snooze or dismiss reminders. Point at a dock button to read this.
 - **Customize the dock**: the button with the list icon (above the labels toggle) opens **Your dock**. Move items up or down with the arrows, hide what you do not use with the eye, or **Reset to the standard dock**. Home always stays. The choice is saved in this window.
 
 #### Stop what the AI is doing
