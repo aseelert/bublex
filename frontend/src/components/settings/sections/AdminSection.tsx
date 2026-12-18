@@ -275,20 +275,20 @@ export function AdminSection({ target = null }: { target?: AdminFeaturesTarget |
       <div className="bz-card bz-admin-updates"><UpdateCheckCard /></div>
 
       <div className="bz-card" id="admin-doctor">
-        <div className="bz-card-h"><h3>Doctor</h3></div>
+        <div className="bz-card-h"><h3 id="sc-doctor">Doctor</h3></div>
         <p className="text-xs text-apple-gray-500 mb-2">Versions, Ollama and its models, free disk space, database integrity, migrations, search index and backup age. In a terminal: <code>./scripts/bublex.sh doctor</code>.</p>
         <DoctorCard />
       </div>
 
       <div className="bz-card bz-admin-storage" id="admin-storage">
-        <div className="bz-card-h"><h3>Data storage</h3></div>
+        <div className="bz-card-h"><h3 id="sc-data-storage">Data storage</h3></div>
         <p className="text-xs text-apple-gray-500 mb-2">The database, search index and backup folder this Bublex uses right now. Check it before a migration, an update or a restore.</p>
         <StoragePanel />
       </div>
 
       <div className="bz-card" id="admin-features">
         <div className="bz-card-h">
-          <h3>Features</h3>
+          <h3 id="sc-feature-switches">Features</h3>
           <span className="bz-cnt">{features.filter((f) => f.enabled).length} of {features.length} on</span>
         </div>
         <p className="bz-sub">Turn newer features on or off. Defaults apply until you change a switch; switching back to the default clears the override.</p>
@@ -333,7 +333,7 @@ export function AdminSection({ target = null }: { target?: AdminFeaturesTarget |
 
       <div className="bz-card">
         <div className="bz-card-h">
-          <h3>Database migrations</h3>
+          <h3 id="sc-migrations">Database migrations</h3>
           <button type="button" onClick={load} className="bz-pill" title="Refresh"><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
         </div>
         <p className="bz-sub">

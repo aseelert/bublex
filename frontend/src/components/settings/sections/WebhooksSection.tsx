@@ -84,7 +84,7 @@ export function WebhooksSection({ onMessage }: Props) {
       {data?.enabled && (
         <>
           <div className={card}>
-            <h3 className="text-sm font-semibold text-apple-gray-900 mb-3">New webhook</h3>
+            <h3 id="sc-new-webhook" className="text-sm font-semibold text-apple-gray-900 mb-3">New webhook</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <input className={input} placeholder="Name" aria-label="Webhook name" value={name} onChange={(e) => setName(e.target.value)} />
               <input className={input} placeholder="https://… or http://localhost:9000/hook" aria-label="Webhook URL" value={url} onChange={(e) => setUrl(e.target.value)} />

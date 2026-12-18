@@ -21,7 +21,7 @@ sections by what you do with them:
 - **System** – backup, [security and login](security.md), import and export, archive, admin and features, [sponsorship](sponsorship.md), and a link to Clean-up.
 - **Developer** – debug views and the database browsers.
 
-A search box at the top of the navigation finds a section by name. The overview page shows one card per group with
+The search box at the top of the navigation (**Find a setting**) finds sections and also the settings inside them: type `monday`, `news feeds`, `whisper` or `passphrase` and the result reads, for example, *My sources › monday.com*. Press **Enter** (or click the result) to open the section, scroll to that card and see it flash briefly. The overview page shows one card per group with
 the key number or status of each section.
 
 Every section has the same header: a title (with a count where it lists records), one line of description and its

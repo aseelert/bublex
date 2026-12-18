@@ -164,7 +164,7 @@ export function ActivitiesSection({ onMessage }: ActivitiesSectionProps) {
 
       <div className="bx-cs-board space-y-6">
         <div className="bx-cs-card bx-cs-c7 bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-          <h3 className="text-base font-semibold text-apple-gray-900 mb-4">Auto-archive</h3>
+          <h3 id="sc-auto-archive" className="text-base font-semibold text-apple-gray-900 mb-4">Auto-archive</h3>
 
           <div className="space-y-4 bx-cs-rows">
             <div className="bx-cs-row flex items-center justify-between gap-4">
@@ -246,7 +246,7 @@ export function ActivitiesSection({ onMessage }: ActivitiesSectionProps) {
         </div>
 
         <div className="bx-cs-card bx-cs-c5 bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-          <h3 className="text-base font-semibold text-apple-gray-900 mb-4">Last run</h3>
+          <h3 id="sc-auto-archive-last-run" className="text-base font-semibold text-apple-gray-900 mb-4">Last run</h3>
           <div className="bx-cs-tiles">
             <div className="bx-cs-tile is-mint">
               <b>{lastCount}</b>
@@ -295,7 +295,7 @@ export function ActivitiesSection({ onMessage }: ActivitiesSectionProps) {
         </div>
 
         <div className="bx-cs-card bx-cs-c12 bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-          <h3 className="text-base font-semibold text-apple-gray-900 mb-1">Today &amp; notifications</h3>
+          <h3 id="sc-today-notifications" className="text-base font-semibold text-apple-gray-900 mb-1">Today &amp; notifications</h3>
           <p className="text-xs text-apple-gray-500 mb-4">
             When the Today page and the notification bell point out an account, an opportunity or an activity. Takes effect at the next reload of the list.
           </p>
@@ -328,7 +328,7 @@ export function ActivitiesSection({ onMessage }: ActivitiesSectionProps) {
         </div>
 
         <div className="bx-cs-card bx-cs-c12 bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-          <h3 className="text-base font-semibold text-apple-gray-900 mb-1">Desktop notifications</h3>
+          <h3 id="sc-desktop-notifications" className="text-base font-semibold text-apple-gray-900 mb-1">Desktop notifications</h3>
           <p className="text-xs text-apple-gray-500 mb-3">
             The Bublex Mac app can show the items above as native macOS notifications while it runs. It checks every 15 minutes and posts
             one grouped notification for items it has not announced yet. Dismissed and snoozed items stay quiet, and only titles are shown

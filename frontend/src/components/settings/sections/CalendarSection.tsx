@@ -172,7 +172,7 @@ export function CalendarSection({ accounts, persons, onMessage }: CalendarSectio
       <div className="bx-cs-board space-y-6">
 
       <div className={`${card} bx-cs-card bx-cs-c7`}>
-        <h3 className="text-base font-semibold text-apple-gray-900 mb-1">Calendar feed</h3>
+        <h3 id="sc-calendar-feed" className="text-base font-semibold text-apple-gray-900 mb-1">Calendar feed</h3>
         <p className="text-xs text-apple-gray-500 mb-4">
           Subscribe once and your calendar shows the open activities with a due date (at most {info.feed_limit}). Time zone: {info.timezone} ({info.timezone_from}). Single activities and
           notes have an <CalendarPlus className="inline w-3 h-3" /> button on the activity card and the note view.
@@ -248,7 +248,7 @@ export function CalendarSection({ accounts, persons, onMessage }: CalendarSectio
       </div>
 
       <div className={`${card} bx-cs-card bx-cs-c5`}>
-        <h3 className="text-base font-semibold text-apple-gray-900 mb-1">Import an event</h3>
+        <h3 id="sc-import-event" className="text-base font-semibold text-apple-gray-900 mb-1">Import an event</h3>
         <p className="text-xs text-apple-gray-500 mb-4">Drop an .ics file (an invitation saved from Outlook or Apple Mail) or paste its text to create a meeting note with the date, place and description.</p>
         <div className="space-y-4">
           <div

@@ -83,7 +83,7 @@ export function ProductHighlightsSection({
       {/* New Highlight Form */}
       {showNewHighlightForm && (
         <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-6">
-          <h3 className="text-base font-semibold text-apple-gray-900 mb-4">Add New Product Name</h3>
+          <h3 id="sc-new-product-name" className="text-base font-semibold text-apple-gray-900 mb-4">Add New Product Name</h3>
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-apple-gray-700 mb-2">

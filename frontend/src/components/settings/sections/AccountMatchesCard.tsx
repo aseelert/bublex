@@ -79,7 +79,7 @@ export default function AccountMatchesCard({ savedMap, aliases, refreshKey, onSa
   return (
     <div className={card}>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><Link2 className="w-4 h-4 text-apple-gray-400" /> Accounts</h3>
+        <h3 id="sc-account-matches" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><Link2 className="w-4 h-4 text-apple-gray-400" /> Accounts</h3>
         {matches && rows.length > 0 && (
           <span className="text-xs text-apple-gray-500" data-testid="match-counts">{counts.matched} matched · {counts.unmatched} unmatched · {counts.skipped} not synced</span>
         )}

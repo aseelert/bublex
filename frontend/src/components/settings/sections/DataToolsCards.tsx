@@ -76,7 +76,7 @@ export function MergeDuplicatesCard({ onChanged }: { onChanged?: () => void }) {
 
   return (
     <div className={CARD}>
-      <h3 className={H3}><GitMerge className="w-4 h-4" /> Merge duplicates</h3>
+      <h3 id="sc-merge-duplicates" className={H3}><GitMerge className="w-4 h-4" /> Merge duplicates</h3>
       <p className="text-sm text-apple-gray-600 mb-3">
         Records with the same name or e-mail are listed. Pick the one to keep; everything attached to the others (notes, activities, opportunities, team) moves to it.
       </p>
@@ -178,7 +178,7 @@ export function CsvImportWizardCard({ onChanged }: { onChanged?: () => void }) {
 
   return (
     <div className={CARD}>
-      <h3 className={H3}><FileSpreadsheet className="w-4 h-4" /> Import accounts and people from CSV</h3>
+      <h3 id="sc-import-csv" className={H3}><FileSpreadsheet className="w-4 h-4" /> Import accounts and people from CSV</h3>
       <p className="text-sm text-apple-gray-600 mb-3">
         Choose a CSV file, then say which column is the account name, region and so on, and which columns hold people (with their role). Nothing is written until you click Import.
       </p>
@@ -254,7 +254,7 @@ export function ExportDataCard() {
 
   return (
     <div className={CARD}>
-      <h3 className={H3}><Download className="w-4 h-4" /> Export notes or accounts</h3>
+      <h3 id="sc-export-notes" className={H3}><Download className="w-4 h-4" /> Export notes or accounts</h3>
       <p className="text-sm text-apple-gray-600 mb-3">
         Sensitive notes are exported as placeholders only: no title, text, tags or people. Personal accounts are left out.
       </p>
