@@ -354,6 +354,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
                 <button
                   type="button"
                   className="bxe-mini"
+                  data-vector-control
                   onClick={logic.handleRegenerateEmbedding}
                   disabled={logic.isEmbedding}
                   title={logic.isEmbedding ? 'Regenerating embedding…' : 'Regenerate embedding'}

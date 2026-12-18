@@ -6,7 +6,7 @@ import IncludePrivateChip from '../common/IncludePrivateChip';
 import AiBubbles from '../common/AiBubbles';
 import VectorPauseBanner from '../common/VectorPauseBanner';
 import { useAiEnabled } from '../../hooks/useAiEnabled';
-import { AI_OFF_SEARCH_TEXT } from '../../utils/search/searchEmpty';
+import { AI_OFF_SEARCH_TEXT, wordsOnlyText } from '../../utils/search/searchEmpty';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useAccountsQuery } from '../../hooks/queries/useAccountsQuery';
 import type { SearchResult, MeetingType } from '../../types';
@@ -71,6 +71,8 @@ function SearchView() {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [closestAvailable, setClosestAvailable] = useState(false);
+  // why the last search found words only (search by meaning off, #114); shown once above the results
+  const [wordsOnly, setWordsOnly] = useState<string | null>(null);
   const [relaxed, setRelaxed] = useState(false);
   // the search as it was submitted, for the wiki pages above the notes
   const [wikiSearch, setWikiSearch] = useState<{ query: string; run: number; accountIds: number[] }>({ query: '', run: 0, accountIds: [] });
@@ -247,10 +249,11 @@ function SearchView() {
       if (updatedWithinDays) params.updated_within_days = updatedWithinDays;
       if (selectedTags.length > 0) params.tags = selectedTags.join(',');
 
-      const { results: searchResults, closestAvailable: closest } = await searchNotesWithMeta(params);
+      const { results: searchResults, closestAvailable: closest, wordsOnly: words } = await searchNotesWithMeta(params);
       if (seq !== searchSeq.current) return; // a newer search superseded this one
       setResults(searchResults);
       setClosestAvailable(closest);
+      setWordsOnly(words);
     } catch (error) {
       if (seq !== searchSeq.current) return;
       console.error('Search failed:', error);
@@ -529,9 +532,9 @@ function SearchView() {
                 Find anything across your accounts by words, meaning or tag. Results appear while you type.
               </p>
               <VectorPauseBanner className="mb-4" />
-              {!aiOn && (
+              {(!aiOn || wordsOnly) && (
                 <div role="status" data-testid="search-words-only" className="mb-4 rounded-xl border border-apple-gray-200 bg-apple-gray-50 px-4 py-3 text-sm text-apple-gray-700">
-                  {AI_OFF_SEARCH_TEXT}
+                  {!aiOn ? AI_OFF_SEARCH_TEXT : wordsOnlyText(wordsOnly)}
                 </div>
               )}
 

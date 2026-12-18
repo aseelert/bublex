@@ -28,6 +28,8 @@ const LIMIT = 5;
 export default function RelatedSuggestions({ noteId, accountId, isSensitive, onLinked, onOpen, refreshKey }: Props) {
   const [items, setItems] = useState<RelatedSuggestion[] | null>(null);
   const [reason, setReason] = useState<string | null>(null);
+  // "words" while search by meaning is off (#114): found by shared tags and words, no similarity to show
+  const [mode, setMode] = useState<string>('meaning');
   const [failed, setFailed] = useState(false);
   const [dismissed, setDismissed] = useState<number[]>(() => getDismissed(noteId));
   const [busy, setBusy] = useState<number | null>(null);
@@ -45,7 +47,7 @@ export default function RelatedSuggestions({ noteId, accountId, isSensitive, onL
     // ask for a few more than shown, so hidden suggestions leave room for the next ones
     // only notes of the same account: a suggestion from another customer is noise here
     getRelatedNotes(noteId, LIMIT * 2, true)
-      .then(d => { if (active) { setItems(d.suggestions.filter(s => s.account_id === accountId)); setReason(d.reason); } })
+      .then(d => { if (active) { setItems(d.suggestions.filter(s => s.account_id === accountId)); setReason(d.reason); setMode(d.mode ?? 'meaning'); } })
       .catch(() => { if (active) { setItems([]); setFailed(true); } });
     return () => { active = false; };
   }, [noteId, accountId, isSensitive, reload, refreshKey]);
@@ -104,7 +106,7 @@ export default function RelatedSuggestions({ noteId, accountId, isSensitive, onL
         <ul className="bx-sugg-list">
           {shown.map(s => {
             const pct = scorePercent(s.score);
-            const why = suggestionReason(s, accountId);
+            const why = suggestionReason(s, accountId, mode);
             return (
               <li key={s.note_id} className="bx-sugg-card" data-testid="related-suggestion">
                 <div className="bx-sugg-top">
@@ -114,9 +116,11 @@ export default function RelatedSuggestions({ noteId, accountId, isSensitive, onL
                     </button>
                     <small className="bx-sugg-why">{why}{s.created_at ? ` · ${germanDate(s.created_at)}` : ''}</small>
                   </span>
-                  <span className="bx-sugg-score" title={`Similarity ${pct} % (how close the meaning is)`} aria-label={`Similarity ${pct} percent`}>
-                    {pct}%
-                  </span>
+                  {mode !== 'words' && (
+                    <span className="bx-sugg-score" title={`Similarity ${pct} % (how close the meaning is)`} aria-label={`Similarity ${pct} percent`}>
+                      {pct}%
+                    </span>
+                  )}
                 </div>
                 {s.shared && s.shared.length > 0 && (
                   <div className="bx-sugg-shared" aria-label="Shared with this note">

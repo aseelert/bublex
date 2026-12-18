@@ -233,7 +233,15 @@ export interface StorageInfo {
     accounts: number | null;
     journal_mode: string | null;
   };
-  search_index: StorageItem & { folder: string; indexed_notes: number | null; not_indexed_notes: number | null };
+  search_index: StorageItem & {
+    folder: string;
+    indexed_notes: number | null;
+    not_indexed_notes: number | null;
+    /** Search by meaning on (#114); false: no index is kept. Absent on an older backend. */
+    enabled?: boolean;
+    /** ai_off | vector_store_off | vector_store_unavailable */
+    off_reason?: string | null;
+  };
   backups: StorageItem & { enabled: boolean; encrypted: boolean; last_backup_at: string | null };
   code_folder: StorageItem & { version: string; git_commit: string | null; git_branch: string | null };
   can_reveal: boolean;
