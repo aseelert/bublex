@@ -177,10 +177,12 @@ The [Bublex Mac app](install-macos.md#the-bublex-mac-app) can show a Bublex that
     A container on this Mac (`localhost`) needs no such step. With your own certificate or Caddy with a public certificate there is nothing to compare either.
 4. The window opens and asks for the Bublex password, like a browser.
 5. For the menu bar (desktop notifications, quick capture, **Copy Claude Code Command**) enter the password once under **Menu bar: notifications and capture** and click **Sign In**. The app does not keep the password. It keeps a token in your Mac's Keychain, and the window is logged in at the same time. You see the token in Bublex under **Settings → Security** as *Mac app (name of your Mac)*. **Sign Out** ends it on the server and removes it from the Keychain.
+6. If the server asks for a [code from an authenticator app](../settings/security.md#a-code-from-an-authenticator-app-second-step), a **Code** field takes the place of the password after you click **Sign In**. Open the authenticator app, type the 6-digit code for Bublex and click **Sign In** again. **Cancel** goes back to the password.
 
 Good to know:
 
 - If the server later shows another certificate, the app stops and says so. Trust the new one only if you set the server up again yourself. A renewed self-signed certificate keeps its key, so the app goes on without asking.
+- With the code from an authenticator app on: a wrong code shows **Wrong code.** and you can type the next one. Too many wrong tries are slowed down as on the login page, and the app shows the server's text (*Too many wrong tries. Try again in 30 seconds.*). If you take longer than 5 minutes, or five codes in a row are wrong, the app asks for the password again. Each code works once: if you just used a code in the browser, wait for the next one. The app does not keep the code, and it holds the password in memory only until the code step ends.
 - When the server does not answer, the window says why and tries again by itself every two seconds.
 - The menu shows **Connected to** with the server name. Start, Stop, Restart and the logs are hidden: they belong to the machine that runs Bublex.
 - Back to a Bublex on this Mac: **Settings… → Server → On this Mac**. The address and the trusted certificate are kept.
