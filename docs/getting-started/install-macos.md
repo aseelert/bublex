@@ -267,7 +267,7 @@ The app checks the [Today digest](../features/today-and-notifications.md#desktop
 Then go through this list:
 
 1. **Send a test.** Menu **Desktop Notifications → Test notification**. If macOS asks, choose **Allow**. The last check then says whether macOS took it.
-2. **A Focus is on.** When a Focus (Do Not Disturb, Work, Sleep, …) is active, macOS holds back the banners of every app the Focus does not allow. The notification still lands in Notification Center (click the date in the menu bar). Add **Bublex** to the allowed apps of that Focus: **Focus…** in the settings opens the right place.
+2. **A Focus is on.** When a Focus (Do Not Disturb, Work, Sleep, …) is active, macOS holds back the banners of every app the Focus does not allow. The notification still lands in Notification Center (click the date in the menu bar). Add **Bublex** to the allowed apps of that Focus: **Focus…** in the settings opens the right place. Bublex does not send "time-sensitive" notifications that get through a Focus by themselves: the ready-made app is not signed by Apple, which that needs.
 3. **Nothing new.** Each item is announced once. An item that was already announced comes back only when it changes (for example an activity that becomes overdue). Items that macOS did not take (no permission) are not counted as announced; they come with the next check after you allowed notifications.
 4. **Quiet hours.** Between 22:00 and 07:00 (the default) nothing is checked. Change the hours in **Settings… → General**; the same start and end hour turns quiet hours off.
 5. **Switched off.** **Desktop Notifications → Notifications: on** in the menu, and **Settings → Admin → Features → Today digest** in Bublex.
