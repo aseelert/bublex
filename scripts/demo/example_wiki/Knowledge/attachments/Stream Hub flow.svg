@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="220" viewBox="0 0 720 220" font-family="Helvetica, Arial, sans-serif">
+  <rect width="720" height="220" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#5b6b86"/>
+    </marker>
+  </defs>
+  <g font-size="15" text-anchor="middle">
+    <rect x="30" y="40" width="160" height="56" rx="14" fill="#e3f0ff" stroke="#8fb5e8"/>
+    <text x="110" y="74" fill="#1f3b63">Plants and shops</text>
+    <rect x="30" y="124" width="160" height="56" rx="14" fill="#e3f0ff" stroke="#8fb5e8"/>
+    <text x="110" y="158" fill="#1f3b63">Apps</text>
+    <rect x="280" y="82" width="160" height="56" rx="14" fill="#ece6ff" stroke="#a996e8"/>
+    <text x="360" y="116" fill="#3b2a73" font-weight="bold">Stream Hub</text>
+    <rect x="530" y="40" width="160" height="56" rx="14" fill="#e4f6ec" stroke="#86c9a2"/>
+    <text x="610" y="74" fill="#1d4d33">Data Catalog</text>
+    <rect x="530" y="124" width="160" height="56" rx="14" fill="#e4f6ec" stroke="#86c9a2"/>
+    <text x="610" y="158" fill="#1d4d33">Second site</text>
+  </g>
+  <g stroke="#5b6b86" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M190 68 L278 100"/>
+    <path d="M190 152 L278 120"/>
+    <path d="M440 100 L528 68"/>
+    <path d="M440 120 L528 152"/>
+  </g>
+  <g font-size="12" fill="#5b6b86" text-anchor="middle">
+    <text x="484" y="72">lineage</text>
+    <text x="484" y="160">replication</text>
+  </g>
+</svg>

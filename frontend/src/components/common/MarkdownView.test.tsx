@@ -38,6 +38,7 @@ describe('MarkdownView legitimate content', () => {
     expect(out).toContain('class="date-highlight"');
     expect(out).toContain('class="email-highlight"');
     expect(out).toContain('class="blur-sm select-none"');
+    expect(html('<span class="product-highlight has-wiki evil">Stream Hub</span>')).toContain('class="product-highlight has-wiki"');
     expect(out).toContain('30.06.2027');
   });
 

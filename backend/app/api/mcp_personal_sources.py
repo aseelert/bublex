@@ -12,7 +12,8 @@ feature flag ``personal_sources`` is off.
 * ``bublex_get_account_wiki``         the wiki page, people and plays for one account
 * ``bublex_check_wiki``               what Bublex reads in the wiki folders: pages, links found and missing, notes
 * ``bublex_search_wiki``              search the wiki by words and meaning (a passage per page), or list its pages
-* ``bublex_get_wiki_page``            one wiki page with links, backlinks and the matching account
+* ``bublex_get_wiki_page``            one wiki page with links, backlinks, the matching account and the notes naming it
+* ``bublex_get_wiki_topics``         the products and tags that have a wiki page
 * ``bublex_get_account_brief``        the account overview (what's going on, topics, plays, organisation)
 * ``bublex_ask_account``              a question about an account, answered by the local model
 * ``bublex_list_playbooks`` / ``bublex_run_playbook``   the playbook skills (``run`` never saves a note)
@@ -31,6 +32,7 @@ ENDPOINTS_NOT_IN_MCP = {
     "POST /personal-sources/schedule/run": "runs the pre-sync commands from the settings file; a person starts that",
     "POST /personal-sources/accounts/{account_id}/playbook (save=true)": "storing model output as a note is a person's decision",
     "GET /personal-sources/accounts/{account_id}/news?refresh=true": "an assistant reads the cache; it does not make Bublex fetch feeds",
+    "GET /personal-sources/wiki/files/{root}/{path:path}": "picture files (binary) for the wiki reader; bublex_get_wiki_page names each picture with its address",
 }
 ENDPOINT_TOOLS = {
     "GET /personal-sources": "get_personal_sources",
@@ -41,6 +43,7 @@ ENDPOINT_TOOLS = {
     "GET /personal-sources/wiki/search": "search_wiki",
     "GET /personal-sources/wiki/pages/{slug:path}": "get_wiki_page",
     "GET /personal-sources/wiki/check": "check_wiki",
+    "GET /personal-sources/wiki/topics": "get_wiki_topics",
     "GET /personal-sources/accounts/{account_id}/overview": "get_account_brief",
     "POST /personal-sources/accounts/{account_id}/ask": "ask_account",
     "GET /personal-sources/playbooks": "list_playbooks",
@@ -120,8 +123,13 @@ def _search_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
     _require(db)
     account_id = args.get("account_id")
-    return wiki_search(db, str(args.get("query") or ""), account_id=int(account_id) if account_id else None,
-                       include_private=bool(args.get("include_private")), limit=int(args.get("limit") or 8))
+    found = wiki_search(db, str(args.get("query") or ""), account_id=int(account_id) if account_id else None,
+                        include_private=bool(args.get("include_private")), limit=int(args.get("limit") or 8))
+    best = (found.get("pages") or [{}])[0]
+    if found.get("query") and best.get("slug") and not best.get("whole_page"):
+        found["next_step"] = (f"The passages are excerpts. If the passage does not hold the full answer, open the page with "
+                              f"bublex_get_wiki_page (slug \"{best['slug']}\") before you answer.")
+    return found
 
 
 def _check_wiki(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -136,9 +144,17 @@ def _get_wiki_page(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
     _require(db)
     account_id = args.get("account_id")
-    page = wiki_page(db, str(args["slug"]), for_account=int(account_id) if account_id else None)
+    page = wiki_page(db, str(args["slug"]), for_account=int(account_id) if account_id else None,
+                     include_private=bool(args.get("include_private")), notes_limit=20)
     page.pop("obsidian_url", None)  # a link for the person at the screen, of no use to a model
     return page
+
+
+def _get_wiki_topics(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.personal_sources import wiki_topics
+
+    _require(db)
+    return wiki_topics(db)
 
 
 PERSONAL_SOURCES_TOOLS: List[Dict[str, Any]] = [
@@ -292,8 +308,13 @@ PERSONAL_SOURCES_TOOLS += [
     },
     {
         "name": "bublex_get_wiki_page",
-        "description": "One page of the personal wiki as markdown (links to other pages as /wiki/<slug>), its file path, the pages linking to it, and the matching account id.",
-        "inputSchema": _schema({"slug": {"type": "string", "minLength": 1}, "account_id": {"type": "integer"}}, ["slug"]),
+        "description": "One page of the personal wiki as markdown (links to other pages as /wiki/<slug>), its file path, the pages linking to it, the matching account id, and named_in: the notes that name its product or tag (titles only).",
+        "inputSchema": _schema({"slug": {"type": "string", "minLength": 1}, "account_id": {"type": "integer"}, "include_private": {"type": "boolean"}}, ["slug"]),
+    },
+    {
+        "name": "bublex_get_wiki_topics",
+        "description": "The products and note tags that have a wiki page (name matched to a page title): name, slug, title, url.",
+        "inputSchema": _schema({}),
     },
     {
         "name": "bublex_check_wiki",
@@ -312,6 +333,7 @@ PERSONAL_SOURCES_HANDLERS = {
     "bublex_search_wiki": _search_wiki,
     "bublex_get_wiki_page": _get_wiki_page,
     "bublex_check_wiki": _check_wiki,
+    "bublex_get_wiki_topics": _get_wiki_topics,
     "bublex_get_personal_sources": _get_personal_sources,
     "bublex_get_account_matches": _get_account_matches,
     "bublex_import_personal_sources": _import_personal_sources,

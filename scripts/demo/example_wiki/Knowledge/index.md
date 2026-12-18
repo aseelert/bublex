@@ -6,6 +6,7 @@ Everything we know about our products, one page per topic.
 
 - [[products/Stream Hub]]: event streaming
 - [[products/Data Catalog]]: find and describe data
+- [[products/Nimbus Data Platform]]: lakehouse on object storage
 
 ## Features
 

@@ -1,11 +1,13 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, type MouseEvent } from 'react';
 import { X, Edit, Copy, Calendar, MapPin, Database, Car, FileText, MapPinned, StickyNote, Handshake, Network, ShieldAlert, Eye, EyeOff, Mail, CalendarPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import MarkdownView from '../common/MarkdownView';
 import MdLink from '../common/MdLink';
 import type { Note, SalesforceOpportunity, Account } from '../../types';
 import { getProductHighlights, getAccounts, type ProductHighlight } from '../../services/api';
-import { highlightProductNames } from '../../utils/formatting';
+import { highlightProductNames, WIKI_LINKED_CLASS } from '../../utils/formatting';
+import { linkedProductNames, topicFor, useWikiTopics } from '../personal-sources/wikiTopics';
+import { isPlainLeftClick, wikiHref } from '../personal-sources/shared';
 import { highlightDates } from '../../utils/formatting';
 import { highlightEmails } from '../../utils/formatting';
 import { highlightLinks } from '../../utils/formatting';
@@ -126,6 +128,16 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
   const [showDependencyView, setShowDependencyView] = useState(false);
   const navigate = useNavigate();
   const [productHighlights, setProductHighlights] = useState<ProductHighlight[]>([]);
+  // products with a wiki page (Personal sources): their pill in the text opens the page
+  const wikiTopics = useWikiTopics();
+  const openProductPage = (e: MouseEvent<HTMLDivElement>) => {
+    const pill = (e.target as HTMLElement).closest(`.${WIKI_LINKED_CLASS}`);
+    const topic = pill && isPlainLeftClick(e) ? topicFor(wikiTopics, 'products', pill.textContent) : undefined;
+    if (topic) {
+      e.preventDefault();
+      navigate(wikiHref(topic.slug));
+    }
+  };
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Standalone reveal state used only when no `masked` prop is provided.
   // Session-only, defaults to masked for sensitive notes, never persisted.
@@ -373,7 +385,7 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
           const { protectedContent, codeBlocks } = protectCodeBlocks(note.content);
           
           // Apply product highlighting, date highlighting, email highlighting, link highlighting, and account name masking to non-code content
-          let processedContent = highlightProductNames(protectedContent, productHighlights);
+          let processedContent = highlightProductNames(protectedContent, productHighlights, linkedProductNames(wikiTopics));
           
           // Apply date highlighting
           processedContent = highlightDates(processedContent);
@@ -399,6 +411,7 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
               }`}
               aria-hidden={isMasked || undefined}
               style={{ fontSize: '13px' }}
+              onClick={openProductPage}
             >
               <style>{`
                 /* First level list uses disc bullets */
@@ -413,6 +426,12 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
                 .product-highlight {
                   font-weight: bold;
                   color: var(--color-highlight-product);
+                }
+                /* A product with a wiki page: a click opens the page */
+                .note-content .has-wiki {
+                  cursor: pointer;
+                  text-decoration: underline dotted;
+                  text-underline-offset: 3px;
                 }
                 /* Competitor product highlight styling (red text only) */
                 .product-highlight-competitor {
