@@ -28,7 +28,8 @@ Search index model (embeddings, #98):
     OpenAI-compatible server instead: it is tested with one short text first (its vector size is stored), and
     ``confirm_outside`` must be true because that server receives the text of the indexed notes (sensitive notes
     never), the search texts and the document and wiki passages. {"provider": "ollama"} goes back to the local
-    model. ``clear_key`` deletes the stored key. The key goes to the secret store and is never returned
+    model. ``clear_key`` deletes the stored key. The stored key is reused only for the same host: a new address without
+    a new key is tested without a key, and the old key is deleted. The key goes to the secret store and is never returned
     (``has_key``). Address, model and size are stored in ~/.bublex/agent_providers.json (key embeddings): no
     database change. 400 for a bad address or a missing confirmation, 502 when the test fails, 503 ai_off while AI
     is switched off. GET and PUT answer {provider, outside, base_url, model, dimensions, request_dimensions,
@@ -462,7 +463,13 @@ def put_embedding_provider(request: EmbeddingProviderUpdate, db: Session = Depen
             raise HTTPException(status_code=400, detail=str(exc))
         if not request.model.strip():
             raise HTTPException(status_code=400, detail="Name the embedding model, for example text-embedding-3-small")
-        key = None if request.clear_key else (request.api_key or embedding_provider.api_key())
+        # The stored key belongs to the stored server: it is reused only for the same host, never sent to a new one.
+        # A new host without a new key is tested without a key, and the old key is deleted when it is saved.
+        same_host = embedding_provider._host(embedding_provider.config()["base_url"]) == embedding_provider._host(base_url)
+        stored_key = embedding_provider.api_key() if same_host else None
+        # "" (not None) means "no key": embed() reads the stored key only when it gets None
+        key = "" if request.clear_key else (request.api_key or stored_key or "")
+        clear_key = request.clear_key or (not same_host and not request.api_key)
         trial = {"provider": "openai", "base_url": base_url, "model": request.model.strip(),
                  "dimensions": request.dimensions, "request_dimensions": request.dimensions is not None}
         try:
@@ -471,7 +478,7 @@ def put_embedding_provider(request: EmbeddingProviderUpdate, db: Session = Depen
             raise HTTPException(status_code=502, detail=str(exc))
         try:
             embedding_provider.save("openai", base_url=base_url, model=request.model, api_key_value=request.api_key,
-                                    clear_key=request.clear_key, dimensions=size,
+                                    clear_key=clear_key, dimensions=size,
                                     request_dimensions=request.dimensions is not None)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))

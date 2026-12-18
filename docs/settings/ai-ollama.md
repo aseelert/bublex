@@ -137,7 +137,8 @@ Good to know:
 
 - **The key is kept safe.** It goes to the system credential store (macOS Keychain, Windows Credential Manager, Linux
   Secret Service) or, where there is none, to a private file next to the AI settings. It is never shown again, never in
-  the database and never in a backup. Address, model and vector size are stored in the private AI settings file
+  the database and never in a backup. It is only sent to the server it was entered for: if you change the address to
+  another server, enter that server's key; without one the old key is deleted, never sent to the new server. Address, model and vector size are stored in the private AI settings file
   (`~/.bublex/agent_providers.json`).
 - **Other vector sizes get their own index.** The default size (1024) keeps the existing index. A model with another size
   writes into an index of its own, so switching never deletes the old vectors; switching back and re-indexing brings

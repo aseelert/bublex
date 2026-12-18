@@ -185,7 +185,8 @@ def save(provider: str, *, base_url: str = "", model: str = "", api_key_value: O
 # ── making a vector ──────────────────────────────────────────────────────────
 
 def embed(text: str, cfg: Optional[Dict[str, Any]] = None, key: Optional[str] = None) -> List[float]:
-    """One vector from the outside server (``POST <base>/embeddings``). Refused while AI is switched off."""
+    """One vector from the outside server (``POST <base>/embeddings``). Refused while AI is switched off.
+    ``key=None`` uses the stored key; ``""`` sends no key."""
     import httpx
 
     from app.services import ai_activity, ai_http

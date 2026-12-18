@@ -106,6 +106,21 @@ def test_choosing_a_server_tests_it_stores_the_key_safely_and_uses_it(server, pr
     assert cleared["has_key"] is False
 
 
+def test_the_stored_key_is_never_sent_to_another_server(server):
+    assert _choose_server().status_code == 200
+    again = _choose_server(api_key=None)  # same server, no new key: the stored key is used
+    assert again.status_code == 200 and server.requests[-1]["auth"] == f"Bearer {KEY}" and again.json()["has_key"]
+    other = "https://other-embeddings.example.org/v1"
+    moved = _choose_server(base_url=other, api_key=None)  # another server without a key of its own
+    assert moved.status_code == 200, moved.text
+    assert server.requests[-1]["url"] == f"{other}/embeddings" and server.requests[-1]["auth"] is None
+    assert moved.json()["has_key"] is False  # the old key was deleted, not kept for the new server
+    assert all(r["auth"] is None for r in server.requests if r["url"].startswith(other))
+    assert _choose_server().status_code == 200  # back to the first server with its key
+    cleared = _choose_server(api_key=None, clear_key=True)  # "clear the key" really tests and saves without one
+    assert cleared.status_code == 200 and server.requests[-1]["auth"] is None and cleared.json()["has_key"] is False
+
+
 def test_a_failing_server_is_not_saved(provider_file, monkeypatch):
     monkeypatch.setattr(ai_http, "_transport", httpx.MockTransport(lambda r: httpx.Response(401, json={"error": "bad key"})))
     response = _choose_server()
