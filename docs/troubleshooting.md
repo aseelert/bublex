@@ -83,7 +83,9 @@ Read the log first: `docker compose logs bublex`.
 
 ## Bublex asks for a login, or a script gets 401 "Login required"
 
-- **I forgot the password.** Use a recovery code on the login page, or run `./scripts/bublex.sh reset-password` on the computer where Bublex runs. All ways are in [Security and login](settings/security.md#if-you-forget-the-password).
+- **I forgot the password.** Use a recovery code on the login page, or run `./scripts/bublex.sh reset-password` on the computer where Bublex runs. All ways are in [Security and login](settings/security.md#if-you-forget-the-password-or-lose-your-phone).
+- **I lost the phone with the authenticator app.** On the code step choose **Lost your phone? Use a recovery code**; a recovery code, the reset command and the `RESET_PASSWORD` file also switch the code off. See [Security and login](settings/security.md#if-you-forget-the-password-or-lose-your-phone).
+- **The code from the authenticator app is refused.** Check that the phone's clock is set automatically (a code is valid for 30 seconds, one step either way), and wait for the next code: each code works once. After five wrong codes, or after 5 minutes, the login asks for the password again.
 - **It asks for a setup code.** Bublex was opened from another computer and has no password yet. The code is in the Bublex log (`Setup code: ...`) and in `~/.bublex/setup-code.txt`.
 - **A script or `curl` gets `401` with `"code": "login_required"`.** Create a script token in Settings → Security and send it as `Authorization: Bearer <token>`.
 - **It asks although I am on the same computer.** The switch **Require login** is on, or the request goes through a proxy or uses another host name than `localhost`.

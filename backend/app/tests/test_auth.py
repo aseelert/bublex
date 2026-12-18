@@ -574,7 +574,8 @@ def test_login_with_the_second_factor(remote, store, monkeypatch):
     now[0] += 30
     late = TestClient(app, follow_redirects=False).post("/api/auth/login", json={"password": PASSWORD}).json()["login_ticket"]
     now[0] += auth.LOGIN_TICKET_SECONDS + 1
-    assert TestClient(app, follow_redirects=False).post("/api/auth/login/code", json={"login_ticket": late, "code": _code(secret, now[0])}).status_code == 401
+    ended = TestClient(app, follow_redirects=False).post("/api/auth/login/code", json={"login_ticket": late, "code": _code(secret, now[0])})
+    assert ended.status_code == 401 and ended.json()["code"] == "login_ticket_expired"    # the login page asks for the password again
 
 
 def test_wrong_codes_are_slowed_down_like_wrong_passwords(remote, store, monkeypatch):

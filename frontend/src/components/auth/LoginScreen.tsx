@@ -5,7 +5,7 @@ import PasswordField from './PasswordField';
 import ResetPasswordHelp from './ResetPasswordHelp';
 import { useRetryWait } from './useRetryWait';
 import { logIn, logInWithCode, recoverPassword } from '../../services/api/auth.api';
-import { cleanTotpCode, errorDetail, passwordProblem, retryAfterSeconds, secondFactorTicket } from '../../utils/auth/auth';
+import { cleanTotpCode, errorDetail, loginTicketEnded, passwordProblem, retryAfterSeconds, secondFactorTicket } from '../../utils/auth/auth';
 import type { AuthStatus } from '../../types';
 
 interface LoginScreenProps {
@@ -70,6 +70,11 @@ export default function LoginScreen({ status, onLoggedIn }: LoginScreenProps) {
       onLoggedIn();
     } catch (err) {
       setOtp('');
+      if (loginTicketEnded(err)) {
+        // Too slow or five wrong codes: back to the password, with the reason under it.
+        setTicket(null);
+        setMode('login');
+      }
       fail(err, 'Could not log in. Please try again.');
     }
   };

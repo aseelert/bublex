@@ -8,6 +8,7 @@ import {
   isAuthStatus,
   isAuthUrl,
   isLoginRequired,
+  loginTicketEnded,
   passwordProblem,
   recoveryCodesLeftLabel,
   recoveryCodesText,
@@ -237,5 +238,14 @@ describe('groupSecret', () => {
   it('splits the key into groups of four', () => {
     expect(groupSecret('ABCDEFGHIJKLMNOP')).toBe('ABCD EFGH IJKL MNOP');
     expect(groupSecret('ABCDEF')).toBe('ABCD EF');
+  });
+});
+
+describe('loginTicketEnded', () => {
+  it('is true only for the "enter the password again" answer of the code step', () => {
+    expect(loginTicketEnded({ response: { status: 401, data: { code: 'login_ticket_expired', detail: 'Enter the password again.' } } })).toBe(true);
+    expect(loginTicketEnded({ response: { status: 401, data: { detail: 'Wrong code.' } } })).toBe(false);
+    expect(loginTicketEnded({ response: { status: 429, data: { code: 'login_ticket_expired' } } })).toBe(false);
+    expect(loginTicketEnded(new Error('network'))).toBe(false);
   });
 });

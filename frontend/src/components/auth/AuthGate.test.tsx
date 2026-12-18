@@ -91,6 +91,20 @@ describe('AuthGate', () => {
     expect(screen.getByTestId('recover-form')).toBeTruthy();
   });
 
+  it('goes back to the password when the code step has ended', async () => {
+    api.getAuthStatus.mockResolvedValue(status({ login_required: true, reason: 'remote', password_set: true }));
+    api.logIn.mockRejectedValue({ response: { status: 401, data: { code: 'second_factor_required', login_ticket: 'ticket-1', detail: 'Enter the code.' }, headers: {} } });
+    api.logInWithCode.mockRejectedValueOnce({ response: { status: 401, data: { code: 'login_ticket_expired', detail: 'The login took too long or was started elsewhere. Enter the password again.' }, headers: {} } });
+    render(<AuthGate><App /></AuthGate>);
+    fireEvent.change(await screen.findByTestId('login-password'), { target: { value: 'correct horse battery' } });
+    fireEvent.submit(screen.getByTestId('login-form'));
+    fireEvent.change(await screen.findByTestId('login-code'), { target: { value: '123456' } });
+    fireEvent.submit(screen.getByTestId('code-form'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Enter the password again.');
+    expect(screen.getByTestId('login-form')).toBeTruthy();
+    expect(screen.queryByTestId('code-form')).toBeNull();
+  });
+
   it('switches to the recovery form and back', async () => {
     api.getAuthStatus.mockResolvedValue(status({ login_required: true, reason: 'switch', password_set: true }));
     render(<AuthGate><App /></AuthGate>);

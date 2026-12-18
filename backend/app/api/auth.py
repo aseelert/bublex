@@ -10,7 +10,8 @@ Open while a login is required (the login page needs them):
     POST /api/auth/setup        first password, with the setup code            {setup_code, password}
     POST /api/auth/login        {password, code?} -> session cookie; with the second factor on and no code:
                                 401 {code: "second_factor_required", login_ticket}
-    POST /api/auth/login/code   {login_ticket, code} -> session cookie (the second step of the login)
+    POST /api/auth/login/code   {login_ticket, code} -> session cookie (the second step of the login); an ended
+                                ticket: 401 {code: "login_ticket_expired"}, the password is asked again
     POST /api/auth/recover      new password with a recovery code; also removes the second factor
                                 {recovery_code, password}
     POST /api/auth/logout       ends this session
@@ -184,6 +185,7 @@ def setup(body: SetupBody, request: Request, response: Response):
 
 
 SECOND_FACTOR_TEXT = "Enter the 6-digit code from your authenticator app."
+TICKET_ENDED_TEXT = "The login took too long or was started elsewhere. Enter the password again."
 
 
 @router.post("/login")
@@ -217,7 +219,8 @@ def login_code(body: LoginCodeBody, request: Request, response: Response):
     """The second step of the login: the ticket from ``/login`` and the code from the authenticator app."""
     _slow_down(request)
     if not auth.login_ticket_valid(body.login_ticket, _ip(request)):
-        raise HTTPException(status_code=401, detail="The login took too long or was started elsewhere. Enter the password again.")
+        # Expired, used, ended after five wrong codes, or from another address: the login page goes back to the password.
+        return JSONResponse(status_code=401, content={"detail": TICKET_ENDED_TEXT, "code": "login_ticket_expired"})
     if not auth.verify_totp(body.code):
         auth.login_ticket_failed(body.login_ticket)
         raise _wrong(request, "code")

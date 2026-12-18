@@ -87,6 +87,13 @@ export function secondFactorTicket(error: unknown): string | null {
   return data.login_ticket;
 }
 
+/** The code step ended (too slow, five wrong codes, or another address): the password must be entered again. */
+export function loginTicketEnded(error: unknown): boolean {
+  const response = (error as ErrorLike | null | undefined)?.response;
+  if (!response || response.status !== 401) return false;
+  return (response.data as { code?: unknown } | null | undefined)?.code === 'login_ticket_expired';
+}
+
 /** Only the digits of a typed code ("123 456" -> "123456"), at most 6. */
 export function cleanTotpCode(value: string): string {
   return value.replace(/\D/g, '').slice(0, 6);
