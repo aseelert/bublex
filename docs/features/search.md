@@ -71,7 +71,7 @@ While it is off:
 
 - **Search finds words only.** One line above the results says so. *Semantic* searches by words as well.
 - **Nothing opens the vector store and nothing asks for an embedding.** No `milvus_lite.db` file is created, and no note text goes to Ollama or to an outside embeddings server.
-- **Notes are not indexed.** A saved note is not queued and is never shown as *failed*; the index markers and *Regenerate embedding* are hidden.
+- **Notes are not indexed.** A saved note is not queued and is never shown as waiting or *failed* (no index row in *Needs attention*); the index markers and *Regenerate embedding* are hidden.
 - **Related notes** are suggested from shared tags and words (*Shares tags or words*, no percentage). The **duplicate check** compares title and text. The **AI chat**, the **account brief**, the **Manager report** and the **wiki** use the note text and words instead of the index.
 - **Backups** leave the vector file out without a warning. **Settings → AI → Search index** and the **Doctor** say *Off*, not an error.
 

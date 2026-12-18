@@ -46,7 +46,7 @@ FEATURES: List[Feature] = [
     Feature(
         key="vector_store",
         label="Search by meaning (vector store)",
-        description="Keep the vector store (Milvus Lite) and ask the embedding model for vectors, so search, the AI chat, related notes, the duplicate check, the account brief and the wiki also find notes by meaning. Off (also while AI is off, or when Milvus Lite cannot be opened at start): Milvus is never opened and no embedding is requested, search finds words only and says so, related notes use tags, account and words, the duplicate check compares title and text, notes are not queued for the index, backups leave the vector file out, and Index health and the Doctor say off. Switched on again, the notes written meanwhile are indexed; Reindex missing in Settings, AI catches the rest.",
+        description="Keep the vector store (Milvus Lite) and ask the embedding model for vectors, so search, the AI chat, related notes, the duplicate check, the account brief and the wiki also find notes by meaning. Off (also while AI is off, or when Milvus Lite cannot be opened at start): Milvus is never opened and no embedding is requested, search finds words only and says so, related notes use tags, account and words, the duplicate check compares title and text, notes are not queued for the index, backups leave the vector file out, and Index health and the Doctor say off. Switched on again, the notes written meanwhile are indexed; Index missing in Settings, AI, Search index catches the rest.",
         default=True,
         requires_db=False,
         issue="#114",

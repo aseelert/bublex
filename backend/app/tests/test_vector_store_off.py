@@ -206,6 +206,14 @@ def test_nothing_opens_milvus_or_embeds_while_off(store_off):
         assert response.json()["error"] == "vector_store_off", path
     assert "bublex_reindex_notes" not in {t["name"] for t in mcp_api._listed_tools()}
 
+    # no "waiting for the search index" or "index failed" notification while off
+    from datetime import date
+
+    from app.services import notifications
+
+    with SessionLocal() as db:
+        assert notifications._index_candidates(db, date.today()) == []
+
     # deleting a note works and leaves Milvus closed
     assert client.delete(f"/api/notes/{second_id}").status_code == 204
 
@@ -384,3 +392,16 @@ def test_off_then_on_then_reindex_finds_by_meaning(tmp_path, monkeypatch):
     hits = {row["note_id"]: row["match"] for row in found.json()}
     assert hits.get(note_id) == "meaning", found.json()
     milvus_service.close_clients()
+
+
+def test_switching_off_empties_the_index_queue(monkeypatch):
+    queue = eq.EmbeddingQueue(indexer=lambda note, account: None, autostart=False)
+    monkeypatch.setattr(eq, "embedding_queue", queue)
+    monkeypatch.setattr(queue, "startup_sweep", lambda: None)
+    queue.enqueue([987654])
+    assert queue.stats()["queued"] == 1
+    _flag(False)
+    try:
+        assert queue.stats()["queued"] == 0 and queue.stats()["retrying"] == 0
+    finally:
+        _flag(True)

@@ -60,7 +60,8 @@ export function summarizeServiceHealth(input: {
     });
   }
 
-  if (index) {
+  // Search by meaning off (#114): no index is kept, so nothing is "stopped", "failed" or "changed"
+  if (index && index.vector_store?.enabled !== false) {
     if (index.worker && !index.worker.worker_running && (index.pending > 0 || index.worker.queued > 0)) {
       issues.push({
         key: 'index-worker',

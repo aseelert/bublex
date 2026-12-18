@@ -185,7 +185,15 @@ def switched(on: bool) -> None:
     try the store again and index what was written meanwhile (the embedding sweep)."""
     reset_cache()
     if not on:
+        # nothing may wait in the queue (or show as "indexing"); the notes stay pending in the database
+        try:
+            from app.services import embedding_queue as eq
+
+            eq.embedding_queue.clear_waiting()
+        except Exception:  # noqa: BLE001
+            logger.debug("Could not clear the index queue", exc_info=True)
         return
+
     def run() -> None:
         try:
             if _unavailable is not None:

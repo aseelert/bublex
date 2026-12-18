@@ -5,6 +5,7 @@ import { summarizeIndexHealth, vectorStoreOff, vectorStoreOffText } from './inde
 import { wordsOnlyText, AI_OFF_SEARCH_TEXT } from '../search/searchEmpty';
 import { emptyText, suggestionReason } from '../notes/relatedDismissed';
 import { vectorStoreEnabled, VECTOR_STORE_FLAG } from '../../hooks/useVectorStore';
+import { summarizeServiceHealth } from '../health/appHealth';
 
 const base: IndexHealth = {
   total_notes: 10,
@@ -57,6 +58,12 @@ describe('search by meaning off (#114)', () => {
     expect(suggestionReason(s, 1)).toMatch(/match$/);
     expect(emptyText('vector_store_off', false)).toMatch(/Search by meaning is off/);
     expect(emptyText('vector_store_unavailable', false)).toMatch(/not available/);
+  });
+
+  it('raises no index alarm (failed, stopped) while it is off', () => {
+    const off = { ...base, vector_store: { enabled: false, reason: 'vector_store_off', message: 'off' } };
+    expect(summarizeServiceHealth({ ollama: { connected: true }, index: off })).toEqual([]);
+    expect(summarizeServiceHealth({ ollama: { connected: true }, index: base }).map(i => i.key)).toContain('index-failed');
   });
 
   it('is on only when AI, the switch and the backend all say so', () => {

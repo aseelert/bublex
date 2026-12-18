@@ -19,6 +19,7 @@ Kinds (``kind``) and when they appear:
                           checked for more than ``stale_opportunity_days`` days or never    (warning)
     index_failed          note whose search-index job failed (at most 20 are listed)       (error)
     index_pending         notes are pending but the indexing worker has nothing queued     (warning)
+                          (neither index row while search by meaning is off, #114)
     backup_stale          the newest backup is older than 2 days (or none exists), the backup folder is on the same
                           disk as the database, or the backup before the last migration failed        (warning)
     update_available      the update check (feature flag ``update_check``) found newer commits
@@ -259,8 +260,11 @@ def _opportunity_candidates(db: Session, today: date, stale_days: int) -> List[D
 
 
 def _index_candidates(db: Session, today: date) -> List[Dict[str, Any]]:
+    from app.services import vector_store
     from app.services.embedding_queue import FAILED, PENDING, embedding_queue
 
+    if not vector_store.enabled():  # search by meaning off (#114): no index is kept, so nothing waits or failed
+        return []
     out = []
     failed = (
         db.query(NoteModel.id, NoteModel.title, NoteModel.is_sensitive, NoteModel.embedding_error, NoteModel.account_id, AccountModel.name)
