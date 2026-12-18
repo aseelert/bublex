@@ -440,6 +440,13 @@ const SETTINGS = [
 for (const [section, file, title, doc] of SETTINGS) {
   await shot(file, title, doc, (p) => go(p, settingsUrl(section), 1800));
 }
+// Accounts, edit form: the people of an account as chips on top, below a search and everybody grouped by role.
+await shot('settings-account-people', 'Accounts: people on an account, chosen ones on top, everybody grouped by role', 'docs/settings/accounts-clusters.md', async (p) => {
+  await go(p, settingsUrl('accounts'), 1500);
+  await p.getByRole('button', { name: 'Edit account Acme Retail', exact: true }).first().click({ force: true });
+  await p.locator('.bx-ll-edit [data-testid="account-people-picker"]').waitFor();
+  await p.mouse.move(0, 0); // no hover on a row
+}, { element: '.bx-ll-edit [data-testid="account-people-picker"]' });
 // The archive at scale: one tab, grouped by month, rows selected for Restore or Delete permanently in one go.
 await shot('settings-archive-select', 'Archive: archived activities by month, three selected to restore or delete', 'docs/features/archive.md', async (p) => {
   await go(p, `${settingsUrl('archive')}&tab=activities`, 1800);
