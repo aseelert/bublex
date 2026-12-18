@@ -185,4 +185,5 @@ nav:
       - How Bublex works: architecture.md
       - Troubleshooting: troubleshooting.md
       - Contributing: contributing.md
+      - The factory (agents on issues): factory.md
       - Changelog: changelog.md

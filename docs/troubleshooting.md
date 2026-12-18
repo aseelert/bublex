@@ -60,7 +60,7 @@ Bublex's AI features need a running **Ollama** instance with both a chat model a
 Then open **Settings → AI & prompts** and click **Test**. It checks the Ollama address, the writing model and the search model one by one.
 
 !!! warning "Embedding model must match the dimension"
-    Milvus Lite is configured for a **1024-dimension** vector (`mxbai-embed-large`). If you switch to an embedding model with a different dimension, existing vectors won't match — you'll need to re-index. Keep the embedding model consistent.
+    The search index uses **1024-dimension** vectors by default (`mxbai-embed-large`). A model with another size (chosen in **Settings → AI → Search index model**) gets an index of its own; after any change of the embedding model run **Reindex all**. Until it is done, search finds words only.
 
 **Custom Ollama location?** Override the base URL via the `OLLAMA_BASE_URL` environment variable, or set it in **Settings → AI & prompts** (stored in the database).
 

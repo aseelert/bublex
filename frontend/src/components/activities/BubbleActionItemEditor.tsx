@@ -334,7 +334,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
             onInsertText={(text) => s.setDescription((current) => appendTranscript(current, text))}
           />
           <div className="bxe-rec" ref={rewriteRef}>
-            <button
+            <button data-ai-control
               type="button"
               className="bxe-btn"
               onClick={s.onRewrite}
@@ -396,7 +396,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
                 placeholder="Activity title"
                 required
               />
-              <button
+              <button data-ai-control
                 type="button"
                 className="bxe-btn"
                 onClick={s.onGenerateTitle}

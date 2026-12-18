@@ -136,7 +136,9 @@ def score_thresholds(model_name: str = "") -> dict:
     another. Models without an entry in SEARCH_SCORES_BY_MODEL get the global values
     (SEARCH_MIN_SCORE, SEARCH_MIN_SCORE_TEAM, SEARCH_MEANING_MARGIN), which are the safe default.
     """
-    row = _scores_by_model().get(_model_key(model_name), {})
+    table = _scores_by_model()
+    # an outside embeddings model is labelled "<model> via <host>" (#98): its cut-offs are set under the bare model name
+    row = table.get(_model_key(model_name)) or table.get(_model_key((model_name or "").split(" via ", 1)[0]), {})
     return {
         "min": row.get("min", SEARCH_MIN_SCORE),
         "team": row.get("team", SEARCH_MIN_SCORE_TEAM),

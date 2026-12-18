@@ -1,0 +1,74 @@
+# docker/factory/compose.yml - the openfabriq engine (one container on the owner's Mac) for bublex and the other repositories below.
+#
+# What it does: every minute it reads the bublex issues and pull requests on GitHub. An issue the owner labels
+# `ready-for-agent` gets an implementer (Claude Code, on the owner's Claude subscription) in a fresh checkout,
+# a reviewer reads the change, and a pull request opens. A person merges. The rules are the folder
+# `openfabriq/` on main (cloned and applied at each start), see docs/factory.md.
+#
+# A compose project of its OWN: it never touches the Bublex app (ports 8000/5173) or its database.
+#   docker compose -p ibmas-openfabriq -f docker/factory/compose.yml build
+#   docker compose -p ibmas-openfabriq -f docker/factory/compose.yml up -d
+#   docker compose -p ibmas-openfabriq -f docker/factory/compose.yml logs -f
+#   docker compose -p ibmas-openfabriq -f docker/factory/compose.yml down      # stop (the volume stays)
+#
+# ENGINE SOURCE - pinned to an exact upstream commit (a tag can be moved, a commit cannot):
+#   openfabriq d2d77fc2c05ec8bf8673a08734c75394deae5410 (main of 2026-12-18, version 0.3.0 + three fixes).
+#   Built with upstream's own docker/Dockerfile (multi-arch: works on Apple silicon). To update, change the
+#   commit AND the image tag below in a reviewed PR.
+#
+# SECRETS - not in this file and not in the repository. They live in ~/.config/ibmas-openfabriq/engine.env
+#   (mode 600, written by the owner, template: docker/factory/engine.env.example). Docker passes them as
+#   environment variables, so `docker inspect openfabriq` shows them to anyone who can use Docker on
+#   this Mac. Inside the container, the engine's sandbox (bubblewrap) keeps them away from the agents.
+#
+# STUDIO - the web page with the board of runs: http://127.0.0.1:4310 (this Mac only, never the network).
+#   The first time, open the address with ?token=... that `logs` prints.
+name: ibmas-openfabriq
+
+services:
+  engine:
+    build:
+      context: https://github.com/openfabriq/openfabriq.git#d2d77fc2c05ec8bf8673a08734c75394deae5410
+      dockerfile: docker/Dockerfile
+      args:
+        # Debian packages the bublex checks need: a Python virtualenv for the backend (python3 is 3.11, as in CI).
+        APT_PACKAGES: python3-venv python3-pip python3-dev build-essential
+    image: ibmas-openfabriq:0.3.0-d2d77fc
+    container_name: ibmas-openfabriq
+    # Not started by Docker on its own after a reboot or a crash: start it when you want the factory to work.
+    restart: "no"
+    init: true
+    # SIGINT = finish the runs that are going, then stop. Give them two minutes.
+    stop_signal: SIGINT
+    stop_grace_period: 2m
+    env_file:
+      - path: ${HOME}/.config/ibmas-openfabriq/engine.env
+        required: true
+    environment:
+      # Every repository the GitHub App openfabriq-factory-mac is installed on (checked 2026-12-18). The engine
+      # runs a repository only once its main branch has an openfabriq/ folder; the others are skipped at start
+      # with "was not applied" in the log. Add a repository: install the app on it, add it here, restart.
+      OPENFABRIQ_REPOSITORIES: aseelert/bublex,aseelert/kaptial_uebersicht_immo,aseelert/ibmas-confluent-docker-all-in-one,aseelert/ibmas-bublex-wall,aseelert/ibmas-manufacturing-lakehouse-ikc,aseelert/ibmas-watsonxdata-dbt
+      # Two runs at a time: each run installs the backend and the frontend in its own checkout.
+      OPENFABRIQ_MAX_RUNS: "2"
+    volumes:
+      # Queue, run history, clones, the applied factory and the engine's tokens.
+      - engine-data:/home/factory/.openfabriq
+    ports:
+      - "127.0.0.1:4310:4311"
+    # bubblewrap (the agents' sandbox) needs these three (upstream, measured); no --privileged.
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+      - systempaths=unconfined
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 8g
+    cpus: 6.0
+    pids_limit: 4096
+    shm_size: 512m
+
+volumes:
+  engine-data:
+    name: ibmas-openfabriq_engine-data

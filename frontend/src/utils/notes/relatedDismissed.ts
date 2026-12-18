@@ -54,6 +54,7 @@ export function emptyText(reason: string | null, anyDismissed: boolean): string 
     case 'sensitive_note': return 'No suggestions for a sensitive note.';
     case 'index_unavailable': return 'The search index is not ready yet.';
     case 'not_indexed': return 'This note is not indexed yet. Suggestions follow once it is.';
+    case 'ai_off': return 'AI is switched off, so similar notes are not suggested.';
     default: return anyDismissed ? 'No more suggestions. You hid the others.' : 'No similar notes found.';
   }
 }

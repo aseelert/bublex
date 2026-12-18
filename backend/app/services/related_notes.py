@@ -78,7 +78,7 @@ def find_related_notes(db: Session, note_id: int, limit: int = DEFAULT_LIMIT, sa
     """Suggestions for ``note_id``: {note_id, suggestions: [{note_id, title, account_id, account_name, meeting_type, score, created_at}], reason}.
 
     ``reason`` explains an empty list: ``sensitive_note``, ``index_unavailable`` (embeddings not
-    ready), ``not_indexed`` (this note has no vectors yet) or ``None``. Raises LookupError for an unknown note.
+    ready), ``ai_off`` (AI is switched off), ``not_indexed`` (this note has no vectors yet) or ``None``. Raises LookupError for an unknown note.
     """
     limit = max(1, min(int(limit), MAX_LIMIT))
     note = db.query(Note).filter(Note.id == note_id).first()
@@ -88,6 +88,10 @@ def find_related_notes(db: Session, note_id: int, limit: int = DEFAULT_LIMIT, sa
         return _empty(note_id, "sensitive_note")
     if vector_search_paused(db):
         return _empty(note_id, "index_unavailable")
+    from app.services.ai_switch import ai_enabled
+
+    if not ai_enabled():  # AI switched off (#94): the index is paused, nothing is compared
+        return _empty(note_id, "ai_off")
 
     try:
         store = MilvusService()

@@ -100,9 +100,54 @@ as ChatGPT, or Bob Shell) and model:
 
 Set them in **Models per feature**, or click the model label next to an AI button where you use it. An external
 provider needs the feature switch **External models for AI features** (off by default); the text of that feature is
-then sent to the provider. Not in this list, on purpose: the **search index** (embeddings) always runs on the local
-Ollama, voice notes are transcribed on this computer, and the **AI Bubbler** chooses its own provider in its panel. See
+then sent to the provider. Not in this list, on purpose: the **search index** (embeddings) has its own choice (see
+[Search index model](#search-index-model) below), voice notes are transcribed on this computer, and the **AI Bubbler**
+chooses its own provider in its panel. See
 [AI features in notes](../features/ai-services.md#choose-the-model-per-feature).
+
+## Search index model
+
+The search index turns notes into vectors so search and the AI chat can find notes by meaning. By default the local
+Ollama makes these vectors with the embedding model chosen above, and nothing leaves your computer. If you have no
+Ollama, or a better embedding model on another server, you can use an **OpenAI-compatible embeddings server** instead
+(OpenAI, a company gateway, LM Studio or a similar server that offers `/v1/embeddings`).
+
+!!! warning "This sends the text of your notes to that server"
+    With an outside server, Bublex sends it the text of **every note that is indexed**, every search that looks for
+    meaning, the duplicate check before a new note, and the passages of your document folders and wiki. **Sensitive
+    notes are never sent**: they are never indexed at all. Notes of personal accounts are indexed like other notes, so
+    they are sent too; mark a note sensitive to keep it out. Only choose a server you trust with that text. A server
+    that does not answer within 5 seconds is skipped, and the search falls back to words. The local Ollama stays the default; this is your
+    choice and needs a ticked confirmation.
+
+1. Open **Settings → AI & prompts** and find the card **Search index model**.
+2. Choose **OpenAI-compatible server**.
+3. Enter the **Address** (for example `https://api.openai.com/v1`; `http://` only for a server on this computer), the
+   **Model** (for example `text-embedding-3-small`) and your **API key**.
+4. Optional: **Vector size**. Leave it empty to use the model's own size. Models such as `text-embedding-3-small` can
+   make shorter vectors on request (for example 1024).
+5. Tick **I understand: this server receives the text of my notes** and click **Test and save**. Bublex sends one short
+   test text, reads the vector size and saves the settings only when the test works.
+6. The card now says how many notes were indexed with the old model. Click **Re-index all notes**. Until they are done,
+   search and the AI chat find words only; Bublex never compares vectors of two different models.
+
+To go back, choose **Local Ollama (default)** and click **Use the local Ollama**, then re-index again. **Delete the stored
+key** removes the key.
+
+Good to know:
+
+- **The key is kept safe.** It goes to the system credential store (macOS Keychain, Windows Credential Manager, Linux
+  Secret Service) or, where there is none, to a private file next to the AI settings. It is never shown again, never in
+  the database and never in a backup. It is only sent to the server it was entered for: if you change the address to
+  another server, enter that server's key; without one the old key is deleted, never sent to the new server. Address, model and vector size are stored in the private AI settings file
+  (`~/.bublex/agent_providers.json`).
+- **Other vector sizes get their own index.** The default size (1024) keeps the existing index. A model with another size
+  writes into an index of its own, so switching never deletes the old vectors; switching back and re-indexing brings
+  you to where you were.
+- **Documents and wiki pages** are indexed again with the new model at the next sync of My sources.
+- **Relevance cut-offs stay per model.** `SEARCH_SCORES_BY_MODEL` takes the model name, for example
+  `{"text-embedding-3-small": {"min": 0.3}}`.
+- **With AI switched off** (Settings → Admin → Features → AI) nothing is sent to the server and it cannot be tested.
 
 ## Search index
 
@@ -139,12 +184,20 @@ embedding model the stored vectors came from, and a warning when that differs fr
 ## Good to know
 
 - AI settings are stored in the database, so they survive restarts without environment variables.
-- Embeddings and the file digests inside a summary always stay on the local Ollama.
+- Embeddings stay on the local Ollama unless you choose an outside server in [Search index model](#search-index-model).
+  The file digests inside a summary always stay on the local Ollama.
 - A model that "thinks" (reasoning models) is asked to answer without hidden thinking, so answers are not empty.
 
 ## For API and MCP users
 
 - REST: `/api/ai-settings`, `GET` / `PUT /api/ai-settings/feature-models`, `/api/agent/providers`.
+- REST: `GET` / `PUT /api/ai-settings/embeddings` reads and sets the search index model. `PUT` takes `provider`
+  (`ollama` or `openai`), `base_url`, `model`, `api_key`, `dimensions`, `clear_key` and `confirm_outside` (must be
+  `true` for `openai`); it tests the server first (`502` with the reason when that fails, `400` for a bad address or a
+  missing confirmation). The answer has `provider`, `outside`, `dimensions`, `has_key` (never the key), `model_id`,
+  `collection`, `stale_notes` and `reindex_needed`. `GET /api/index/health` adds `embedding_provider`,
+  `embedding_outside` and `embedding_dimensions`. No MCP tool sets it (a key is involved); `bublex_get_index_health`
+  shows which model makes the vectors.
 - REST: `GET /api/index/activity` lists every model request in flight in `ollama.active` (also Claude,
   OpenAI-compatible and Bob) with `kind`, `feature`, `feature_label`, `provider`, `model`, `started_at`, `seconds`
   and `title` (for example "Goals · Claude"); `index.embedding_model` is the model of the last indexing request.

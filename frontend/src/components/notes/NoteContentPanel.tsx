@@ -502,7 +502,7 @@ function NoteContentPanel({
 
             {/* Primary Actions - Icon Only */}
             <div className="flex items-center gap-1.5 flex-shrink-0">
-              <button
+              <button data-ai-control
                 onClick={handleSummarize}
                 className={`p-2 rounded-lg transition-colors ${
                   isSummarizing
@@ -518,7 +518,7 @@ function NoteContentPanel({
               </button>
               {!tightHeader && <PromptSelector application="summary" variant="icon" />}
               {featureEnabled('ai_activity_from_note') && !tightHeader && (
-              <button
+              <button data-ai-control
                 onClick={handleDraftActivity}
                 disabled={isDraftingActivity}
                 className={`p-2 rounded-lg transition-colors ${
@@ -571,7 +571,7 @@ function NoteContentPanel({
                     />
                     <div className="absolute right-0 mt-1 w-48 rounded-lg shadow-lg border border-apple-gray-200 py-1 z-20" style={{ backgroundColor: 'var(--color-bg-primary)' }}>
                       {tightHeader && featureEnabled('ai_activity_from_note') && (
-                        <button
+                        <button data-ai-control
                           onClick={() => { handleDraftActivity(); setShowMoreMenu(false); }}
                           disabled={isDraftingActivity}
                           className="w-full px-4 py-2 text-left text-sm text-apple-gray-700 hover:bg-apple-gray-50 flex items-center gap-2 disabled:opacity-50"

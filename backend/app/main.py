@@ -274,10 +274,13 @@ app = FastAPI(
 
 @app.exception_handler(AiUnavailableError)
 async def ai_unavailable_handler(request, exc: AiUnavailableError):
-    """The local AI (Ollama) cannot be reached: 503 with a stable code and a short reason, never the raw exception."""
+    """The local AI (Ollama) cannot be reached, or AI is switched off (``AiDisabledError``, error ``ai_off``, issue
+    #94): 503 with a stable code and a short reason, never the raw exception."""
+    off = isinstance(exc, ai_status.AiDisabledError)
+    message = ai_status.OFF_MESSAGE if off else ai_status.MESSAGE
     return JSONResponse(
         status_code=503,
-        content={"error": ai_status.ERROR_CODE, "detail": ai_status.MESSAGE, "message": ai_status.MESSAGE},
+        content={"error": ai_status.OFF_CODE if off else ai_status.ERROR_CODE, "detail": message, "message": message},
     )
 
 
@@ -357,6 +360,10 @@ async def database_busy_handler(request: Request, exc: OperationalError):
 from app.middleware.ai_scope import AiScopeMiddleware
 app.add_middleware(AiScopeMiddleware)
 
+# AI switched off (feature flag "ai", issue #94): AI routes answer 503 ai_off at once (middleware/ai_switch_guard.py)
+from app.middleware.ai_switch_guard import AiSwitchGuardMiddleware
+app.add_middleware(AiSwitchGuardMiddleware)
+
 
 @app.middleware("http")
 async def pause_during_restore(request: Request, call_next):
@@ -385,7 +392,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Total-Count", "X-Search-Closest-Available"],
+    expose_headers=["X-Total-Count", "X-Search-Closest-Available", "X-Search-Mode", "X-Search-Reason"],
 )
 
 # Request logging middleware (must be after CORS)

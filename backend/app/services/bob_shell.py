@@ -392,6 +392,9 @@ def _live_turn(api_key: str, args: List[str], write_kind: Any, on_step: Callable
 
 def run_turn(api_key: str, prompt: str, write_kind: Any = None, *, on_step: Optional[Callable] = None, stop: Optional[Event] = None) -> Dict[str, Any]:
     """One chat turn through ``bob run``. Raises BobError with a user-facing message when Bob fails."""
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # AI switched off: Bob is not started
     workspace_dir().mkdir(parents=True, exist_ok=True)
     args = [*_base_args("stream-json", MAX_TURNS), prompt]
     if stop is not None:  # a run the user can stop: the process is killed when the flag is set

@@ -40,6 +40,7 @@ describe('relatedDismissed', () => {
   it('explains an empty list', () => {
     expect(emptyText('not_indexed', false)).toMatch(/not indexed/);
     expect(emptyText('index_unavailable', false)).toMatch(/not ready/);
+    expect(emptyText('ai_off', false)).toMatch(/AI is switched off/);
     expect(emptyText(null, true)).toMatch(/hid/);
     expect(emptyText(null, false)).toBe('No similar notes found.');
   });

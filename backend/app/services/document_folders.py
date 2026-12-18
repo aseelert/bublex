@@ -89,6 +89,12 @@ class DocumentIndex:
         return sorted(files, key=lambda f: f.get("modified") or "", reverse=True)
 
 
+def _embedded(vectors, value) -> bool:
+    """Was the file embedded by the model ``vectors`` uses now? (an older DocumentVectors double: any true value)"""
+    check = getattr(vectors, "is_embedded", None)
+    return check(value) if callable(check) else bool(value)
+
+
 def update_index(folders: List[Dict[str, Any]], account_of: Callable[[str], Optional[Any]], index: DocumentIndex,
                  extract: Callable[[Path], Optional[str]] = _extract, dry_run: bool = False, vectors=None) -> Dict[str, Any]:
     """Scan the folders; read new or changed files. ``account_of(name)`` returns the Bublex account or None.
@@ -104,7 +110,7 @@ def update_index(folders: List[Dict[str, Any]], account_of: Callable[[str], Opti
             return
         try:
             report["passages"] += vectors.replace(key, entry["account_id"], entry["title"], entry["modified"], text)
-            entry["embedded"] = True
+            entry["embedded"] = getattr(vectors, "embedded_marker", True)  # the model label for an outside model (#98)
             report["embedded"] += 1
         except Exception as exc:  # Ollama or the vector store not available: keep the file, embed next time
             entry["embedded"] = False
@@ -143,7 +149,7 @@ def update_index(folders: List[Dict[str, Any]], account_of: Callable[[str], Opti
             if prev and prev.get("stamp") == stamp and prev.get("account_id") == acc.id:
                 files[key] = prev
                 report["unchanged"] += 1
-                if vectors is not None and not prev.get("embedded"):
+                if vectors is not None and not _embedded(vectors, prev.get("embedded")):
                     text = _safe(extract, f) if not dry_run else None
                     if text:
                         embed(key, prev, text)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAiEnabled } from '../../hooks/useAiEnabled';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import {
@@ -41,6 +42,7 @@ export default function BubblerNudge() {
   const lastLine = useRef<string | null>(null);
   const lastInputAt = useRef(Date.now());
   const [enabled, setEnabled] = useState(nudgesEnabled);
+  const aiOn = useAiEnabled(); // AI switched off: the Bubbler is hidden, so is its nudge
 
   // Any keyboard or pointer use counts as "busy"
   useEffect(() => {
@@ -99,7 +101,7 @@ export default function BubblerNudge() {
     return () => window.clearTimeout(timer);
   }, [enabled]);
 
-  if (!enabled || !line || !pos) return null;
+  if (!aiOn || !enabled || !line || !pos) return null;
   return createPortal(
     <div className="bx-nudge-bubble" role="status" style={{ right: pos.right, bottom: pos.bottom }}>
       <button type="button" className="bx-nudge-text" onClick={() => { setLine(null); launcher()?.click(); }}>{line}</button>

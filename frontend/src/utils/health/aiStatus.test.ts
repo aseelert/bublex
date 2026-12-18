@@ -26,6 +26,22 @@ describe('summarizeAiStatus', () => {
   });
 });
 
+describe('AI switched off (feature flag ai)', () => {
+  it('shows AI off, not an alarm, while the switch is off', () => {
+    const s = summarizeAiStatus({ ...base, ai: { reachable: false, reason: 'ai_off', message: 'AI is switched off', checked_at: 1 } });
+    expect(s.state).toBe('off');
+    expect(s.label).toBe('AI off');
+  });
+  it('turns the 503 ai_off answer into one clear sentence', () => {
+    const err = { response: { status: 503, data: { error: 'ai_off', detail: 'AI is switched off' } } };
+    const info = describeAiError(err, 'summarize this note');
+    expect(info.kind).toBe('off');
+    expect(info.message).toContain('AI is switched off');
+    expect(info.message).toContain('summarize this note');
+    expect(isAiUnavailableError(err)).toBe(false);
+  });
+});
+
 describe('describeAiError', () => {
   it('recognises the 503 ai_unavailable shape', () => {
     const err = { response: { status: 503, data: { error: 'ai_unavailable', detail: 'Ollama is not reachable' } } };
