@@ -89,13 +89,14 @@ function ModelPopover({ feature, anchor, onClose }: { feature: string; anchor: R
 
   const current = data?.features.find((f) => f.id === feature);
   const label = current?.label ?? feature;
-  const currentProvider = current?.provider_id ?? 'ollama';
+  const currentProvider = (data?.enabled ? current?.effective_provider_id : null) ?? current?.provider_id ?? 'ollama';
 
   const choose = async (providerId: string, modelName: string | null) => {
     if (!data || busy) return;
     const routes: FeatureModelRoutes = {};
     for (const f of data.features) routes[f.id] = { provider_id: f.provider_id, model: f.model };
-    routes[feature] = { provider_id: providerId === 'ollama' ? null : providerId, model: modelName };
+    // an explicit 'ollama' keeps this feature local even when a global default provider is set
+    routes[feature] = { provider_id: providerId, model: modelName };
     setBusy(true);
     try {
       setData(await saveFeatureModels(routes));
@@ -172,7 +173,7 @@ function ModelPopover({ feature, anchor, onClose }: { feature: string; anchor: R
             <div style={{ fontWeight: 700, fontSize: 12, opacity: 0.75 }}>{p.label}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
               {options.map((m) => {
-                const selected = currentProvider === p.id && (current?.model ?? null) === m;
+                const selected = currentProvider === p.id && ((data?.enabled ? current?.effective_model : null) ?? current?.model ?? null) === m;
                 return (
                   <button key={m ?? '__default'} type="button" role="radio" aria-checked={selected} disabled={busy} style={chip(selected)}
                     onClick={() => void choose(p.id, m)}>

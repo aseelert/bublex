@@ -106,7 +106,7 @@ active", pull `main` in the main checkout and restart the services, and tell the
 
 ## 7. Product rules worth remembering
 
-- Local-first: nothing is sent to an outside service; keep AI calls on Ollama. The exceptions, each off by default and switched on by the user: the outside AI features (`ai_external_features`), an outside embeddings server (Settings, AI, #98; it receives the text of indexed notes, never sensitive notes) and the sponsor token refresh (section 9: only the token, only to the configured token page, can be switched off). A new outside call needs the owner's word and the same opt-in pattern.
+- Local-first: nothing is sent to an outside service; keep AI calls on Ollama. The exceptions, each off by default and switched on by the user: the outside AI features (`ai_external_features`; one global default provider for all features or a provider per feature, local Ollama stays the default), an outside embeddings server (Settings, AI, #98; it receives the text of indexed notes, never sensitive notes) and the sponsor token refresh (section 9: only the token, only to the configured token page, can be switched off). A new outside call needs the owner's word and the same opt-in pattern.
 - Sensitive notes must not leak content through new surfaces (search snippets, MCP, reports, AI context, exports).
 - Deleting or archiving must keep dependent data consistent (links, join rows, embeddings, opportunity refs).
 - Anything that archives or deletes automatically must be reversible and show what it did.

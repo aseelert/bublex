@@ -55,9 +55,11 @@ export function useFeatureModel(featureId: string): FeatureModelInfo {
 
   if (cache) {
     const f = cache.features.find((x) => x.id === featureId);
-    const p = f?.provider_id ? cache.providers.find((x) => x.id === f.provider_id) : undefined;
+    const providerId = cache.enabled ? (f?.effective_provider_id ?? f?.provider_id) : f?.provider_id;
+    const modelName = cache.enabled ? (f?.effective_model ?? f?.model ?? null) : (f?.model ?? null);
+    const p = providerId ? cache.providers.find((x) => x.id === providerId) : undefined;
     if (cache.enabled && f && p && p.kind !== 'ollama') {
-      return { provider: p.label, model: f.model, external: true, ready: true };
+      return { provider: p.label, model: modelName, external: true, ready: true };
     }
     const ollama = p ?? cache.providers.find((x) => x.kind === 'ollama');
     return { provider: ollama?.label ?? 'Ollama', model: (cache.enabled ? f?.model : null) ?? f?.model ?? localModel, external: false, ready: true };

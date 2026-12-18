@@ -197,6 +197,7 @@ The container uses the Ollama of the machine it runs on, at `http://host.docker.
 - **Linux, NAS:** Ollama must listen on more than `127.0.0.1` (start it with `OLLAMA_HOST=0.0.0.0`).
 - **Ollama on another machine:** set `OLLAMA_BASE_URL=http://that-machine:11434` in `.env`.
 - **Podman:** the host is called `host.containers.internal`; set `OLLAMA_BASE_URL=http://host.containers.internal:11434`.
+- **No Ollama at all (a NAS without a strong CPU or graphics card):** let a provider write the text instead. Add Claude or an OpenAI-compatible server under **Settings → AI & prompts → External AI providers**, switch on **Settings → Admin → Features → External models for AI features**, then choose it once under **Settings → AI → Models per feature → Default for all features**. The text of the notes that go into a request leaves your network, see [Choose the model per feature](../features/ai-services.md#choose-the-model-per-feature).
 - **Ollama in a container too:** `docker compose -f compose.yaml -f docker/compose.ollama.yaml up -d --build`. The file shows how to pull the two models. Without a graphics card in the container this is slow.
 
 Without Ollama Bublex works; only the AI functions wait. On a NAS without AI, switch **AI** (or only **Search by meaning (vector store)**) off in Settings → Admin → Features: Bublex then runs without the vector store and finds notes by words, see [Search without meaning](../features/search.md#search-without-meaning).

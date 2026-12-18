@@ -13,7 +13,10 @@ no database change and API keys never reach the database or a backup.
 
 Rules
 -----
-* The routes only apply while the feature flag ``ai_external_features`` is on (default off). With the flag off
+* A feature without a route of its own uses the global default (``agent_providers.get_default_model``, #113): the
+  local Ollama unless the user chose a provider for all features, for example on a NAS. A route always wins; a route
+  to ``ollama`` keeps one feature local.
+* The routes and the default only apply while the feature flag ``ai_external_features`` is on (default off). With the flag off
   every feature uses the local Ollama exactly as before; a route to Ollama with a specific local model still applies.
 * A provider call is a single answer without tools. On failure ``TextGenerationError`` is raised with a readable
   message (the API answers 502); there is never a silent fallback to another provider.
@@ -97,6 +100,10 @@ def resolve(feature: str) -> Route:
         raise ValueError(f"Unknown AI feature: {feature}")
     route = agent_providers.get_feature_models().get(feature) or {}
     provider_id, model = route.get("provider_id"), route.get("model")
+    if not provider_id and not model:
+        # no route of its own: the global default applies (the local Ollama unless the user chose another)
+        default = agent_providers.get_default_model()
+        provider_id, model = default["provider_id"], default["model"]
     if _is_local(provider_id) or not external_enabled():
         # flag off: external routes are ignored; a local model choice still applies
         return Route(None, model if _is_local(provider_id) else None, "Ollama")
