@@ -186,10 +186,56 @@ enum RemoteLogic {
         return String(full.prefix(80))
     }
 
+    /// The two steps of a sign-in: the password, then (with the authenticator code on at the server) the code.
+    enum SignInStep: Equatable {
+        case password
+        case code
+    }
+
+    /// What the server answered to the password (`POST /api/auth/login`) or the code (`POST /api/auth/login/code`).
+    enum LoginAnswer: Equatable {
+        case signedIn                              // 200: the session cookie is set
+        case needsCode(ticket: String, seconds: Int) // the password was right; now the code from the authenticator app
+        case passwordAgain(String)                 // the ticket ended (too slow, five wrong codes, a restart)
+        case refused(String)                       // wrong password or code, slowed down, no answer
+    }
+
+    static let codeLength = 6
+    static let codePrompt = "Open your authenticator app and enter the 6-digit code for Bublex."
+    static let ticketEndedText = "The code was not entered in time. Enter the password again."
+
+    /// What the user typed into the code field: digits only, at most six (spaces and dashes are dropped).
+    static func codeDigits(_ text: String) -> String {
+        String(text.filter { ("0"..."9").contains($0) }.prefix(codeLength))
+    }
+
+    static func codeComplete(_ text: String) -> Bool {
+        text.count == codeLength && codeDigits(text) == text
+    }
+
+    /// The server's answer to a step of the sign-in. A server without the authenticator code never sends
+    /// `second_factor_required`, so it signs in after the password as before.
+    static func loginAnswer(statusCode: Int, json: [String: Any]?, step: SignInStep) -> LoginAnswer {
+        if statusCode == 200 { return .signedIn }
+        let code = json?["code"] as? String
+        let detail = json?["detail"] as? String
+        if statusCode == 401, code == "login_ticket_expired" {
+            let said = (detail ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return .passwordAgain(said.isEmpty ? ticketEndedText : said)
+        }
+        if statusCode == 401, step == .password, code == "second_factor_required",
+           let ticket = json?["login_ticket"] as? String, !ticket.isEmpty, ticket.count <= 200 {
+            let seconds = (json?["ticket_seconds"] as? Int).map { min(max($0, 30), 3600) } ?? 300
+            return .needsCode(ticket: ticket, seconds: seconds)
+        }
+        return .refused(signInProblem(statusCode: statusCode, detail: detail, step: step))
+    }
+
     /// A readable line for a refused sign-in.
-    static func signInProblem(statusCode: Int, detail: String?) -> String {
+    static func signInProblem(statusCode: Int, detail: String?, step: SignInStep = .password) -> String {
         let said = (detail ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         switch statusCode {
+        case 401 where step == .code: return said.isEmpty || said == "Login required." ? "Wrong code." : said
         case 401: return said.isEmpty || said == "Login required." ? "Wrong password." : said
         case 429: return said.isEmpty ? "Too many wrong tries. Wait a moment and try again." : said
         case 400, 422: return said.isEmpty ? "The server did not accept this request." : said

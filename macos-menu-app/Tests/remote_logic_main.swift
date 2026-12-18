@@ -88,6 +88,24 @@ check(RemoteLogic.signInProblem(statusCode: 401, detail: "Wrong password.") == "
 check(RemoteLogic.signInProblem(statusCode: 429, detail: "Too many wrong tries. Try again in 30 seconds.").contains("30 seconds"), "slow down")
 check(RemoteLogic.signInProblem(statusCode: 0, detail: nil).contains("did not answer") && RemoteLogic.signInProblem(statusCode: 500, detail: nil).contains("500"), "no answer or error")
 
+// Signing in with the code from an authenticator app (#109)
+let ticketJSON: [String: Any] = ["detail": "Enter the 6-digit code from your authenticator app.", "code": "second_factor_required", "login_ticket": "abc-123", "ticket_seconds": 300]
+check(RemoteLogic.loginAnswer(statusCode: 200, json: ["authenticated": true], step: .password) == .signedIn, "a server without the code signs in after the password, as before")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ticketJSON, step: .password) == .needsCode(ticket: "abc-123", seconds: 300), "the password was right: ask for the code")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ["code": "second_factor_required", "login_ticket": "t"], step: .password) == .needsCode(ticket: "t", seconds: 300), "no ticket_seconds: five minutes")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ["code": "second_factor_required", "detail": "Enter the code."], step: .password) == .refused("Enter the code."), "no ticket: the server's text, no code field")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ["code": "second_factor_required", "login_ticket": String(repeating: "x", count: 201)], step: .password) == .refused("Wrong password."), "a ticket longer than the server takes is not used")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ["detail": "Wrong password."], step: .password) == .refused("Wrong password."), "wrong password stays wrong password")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ["detail": "Wrong code."], step: .code) == .refused("Wrong code."), "wrong code")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: nil, step: .code) == .refused("Wrong code.") && RemoteLogic.signInProblem(statusCode: 401, detail: nil, step: .code) == "Wrong code.", "wrong code without a text")
+check(RemoteLogic.loginAnswer(statusCode: 429, json: ["detail": "Too many wrong tries. Try again in 60 seconds."], step: .code) == .refused("Too many wrong tries. Try again in 60 seconds."), "slow down at the code step: the server's text")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ["detail": "The login took too long or was started elsewhere. Enter the password again.", "code": "login_ticket_expired"], step: .code) == .passwordAgain("The login took too long or was started elsewhere. Enter the password again."), "ended ticket: the password again")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ["code": "login_ticket_expired"], step: .code) == .passwordAgain(RemoteLogic.ticketEndedText), "ended ticket without a text")
+check(RemoteLogic.loginAnswer(statusCode: 401, json: ticketJSON, step: .code) == .refused("Enter the 6-digit code from your authenticator app."), "a second ticket at the code step is not followed")
+check(RemoteLogic.loginAnswer(statusCode: 0, json: nil, step: .code) == .refused("The server did not answer."), "no answer at the code step")
+check(RemoteLogic.codeDigits(" 123 456 ") == "123456" && RemoteLogic.codeDigits("12-34-56-78") == "123456" && RemoteLogic.codeDigits("abc") == "", "the code field keeps six digits")
+check(RemoteLogic.codeComplete("123456") && !RemoteLogic.codeComplete("12345") && !RemoteLogic.codeComplete("12345a") && !RemoteLogic.codeComplete("1234567"), "a complete code")
+
 // MCP
 check(RemoteLogic.mcpAddress(base) == "https://nas.lan:8000/mcp", "MCP address")
 check(RemoteLogic.claudeCommand(mcpAddress: "https://nas.lan:8000/mcp", token: "abc") == "claude mcp add --transport http --scope user bublex https://nas.lan:8000/mcp --header \"Authorization: Bearer abc\"", "command with token")

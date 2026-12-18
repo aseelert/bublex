@@ -291,55 +291,50 @@ enum RemoteClient {
         }
     }
 
-    struct SignIn {
-        let ok: Bool
-        let message: String
+    enum SignInResult {
+        case signedIn
+        case needsCode(seconds: Int)    // the password was right; the server waits for the authenticator code
+        case wrongCode(String)          // the code was refused; the same ticket may be tried again
+        case passwordAgain(String)      // the ticket ended: start again with the password
+        case failed(String)
     }
 
-    /// Signs in with the password once: the server gives a token for the menu bar (kept in the Keychain) and
-    /// a session for the window. The password itself is not kept anywhere.
-    static func signIn(_ base: URL, password: String) async -> SignIn {
-        let configuration = URLSessionConfiguration.ephemeral   // its own cookie jar, in memory only
-        configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
-        let session = URLSession(configuration: configuration, delegate: BublexServer.trustDelegate, delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-
-        func post(_ path: String, _ body: [String: String]) async -> (code: Int, json: [String: Any]?) {
-            guard let url = RemoteLogic.url(base, path) else { return (0, nil) }
-            var request = URLRequest(url: url, timeoutInterval: 15)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.setValue(BublexServer.userAgent, forHTTPHeaderField: "User-Agent")
-            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
-            guard let (data, response) = try? await session.data(for: request) else { return (0, nil) }
-            return ((response as? HTTPURLResponse)?.statusCode ?? 0, (try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
-        }
-
-        let login = await post("/api/auth/login", ["password": password])
-        guard login.code == 200 else {
-            return SignIn(ok: false, message: RemoteLogic.signInProblem(statusCode: login.code, detail: login.json?["detail"] as? String))
-        }
+    /// The last part of a sign-in, after the server set the session cookie: a token for the menu bar (kept in the
+    /// Keychain) and the session for the window. `POST /api/auth/tokens` asks for the password once more.
+    static func finishSignIn(_ base: URL, password: String, session: URLSession) async -> SignInResult {
         let name = RemoteLogic.tokenName(computer: Host.current().localizedName)
-        let made = await post("/api/auth/tokens", ["password": password, "name": name])
+        let made = await post(base, "/api/auth/tokens", ["password": password, "name": name], session: session)
         guard made.code == 201, let token = made.json?["token"] as? String, !token.isEmpty else {
-            return SignIn(ok: false, message: RemoteLogic.signInProblem(statusCode: made.code, detail: made.json?["detail"] as? String))
+            return .failed(RemoteLogic.signInProblem(statusCode: made.code, detail: made.json?["detail"] as? String))
         }
 
         let account = RemoteLogic.origin(base)
         let old = TokenStore.read(account)
         guard TokenStore.save(token, account: account) else {
             await revoke(token, at: base)
-            return SignIn(ok: false, message: "The Keychain did not take the token. Nothing was changed.")
+            return .failed("The Keychain did not take the token. Nothing was changed.")
         }
         if let old = old, old != token { await revoke(old, at: base) }
 
         // Hand the session to the window, so it does not ask for the password again.
-        let cookies = (configuration.httpCookieStorage?.cookies(for: base) ?? []).filter { $0.name == "bublex_session" }
+        let cookies = (session.configuration.httpCookieStorage?.cookies(for: base) ?? []).filter { $0.name == "bublex_session" }
         await MainActor.run {
             let store = WKWebsiteDataStore.default().httpCookieStore
             cookies.forEach { store.setCookie($0) }
         }
-        return SignIn(ok: true, message: "Signed in.")
+        return .signedIn
+    }
+
+    /// A JSON POST of the sign-in on its own session (its cookie jar carries the login to the next step).
+    static func post(_ base: URL, _ path: String, _ body: [String: String], session: URLSession) async -> (code: Int, json: [String: Any]?) {
+        guard let url = RemoteLogic.url(base, path) else { return (0, nil) }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(BublexServer.userAgent, forHTTPHeaderField: "User-Agent")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        guard let (data, response) = try? await session.data(for: request) else { return (0, nil) }
+        return ((response as? HTTPURLResponse)?.statusCode ?? 0, (try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
     }
 
     /// Ends a token at the server (`POST /api/auth/logout` with the token as bearer).
@@ -369,6 +364,80 @@ enum RemoteClient {
     }
 }
 
+/// One sign-in, from the password to the token, on its own cookie jar in memory. With the code from an
+/// authenticator app switched on at the server, the password is answered with a short-lived ticket and the flow
+/// waits for the code (`POST /api/auth/login/code` on the same session). Until then it holds the password in
+/// memory, because the token request asks for it once more; it is never written anywhere, and `end()` (or the
+/// end of the sign-in) drops it. The code is sent once and not kept.
+@MainActor
+final class SignInFlow {
+    let base: URL
+    private let session: URLSession
+    private var password: String?
+    private var ticket: String?
+
+    init(base: URL, password: String) {
+        self.base = base
+        self.password = password
+        let configuration = URLSessionConfiguration.ephemeral   // its own cookie jar, in memory only
+        configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
+        session = URLSession(configuration: configuration, delegate: BublexServer.trustDelegate, delegateQueue: nil)
+    }
+
+    deinit { session.finishTasksAndInvalidate() }
+
+    var waitingForCode: Bool { ticket != nil && password != nil }
+
+    func end() {
+        password = nil
+        ticket = nil
+        session.finishTasksAndInvalidate()
+    }
+
+    /// Step 1: the password.
+    func start() async -> RemoteClient.SignInResult {
+        guard let password = password else { return .passwordAgain(RemoteLogic.ticketEndedText) }
+        let login = await RemoteClient.post(base, "/api/auth/login", ["password": password], session: session)
+        switch RemoteLogic.loginAnswer(statusCode: login.code, json: login.json, step: .password) {
+        case .signedIn:
+            return await finish(password)
+        case .needsCode(let ticket, let seconds):
+            self.ticket = ticket
+            return .needsCode(seconds: seconds)
+        case .passwordAgain(let text), .refused(let text):
+            end()
+            return .failed(text)
+        }
+    }
+
+    /// Step 2, only with the authenticator code on: the code with the ticket from step 1.
+    func submit(code: String) async -> RemoteClient.SignInResult {
+        guard let ticket = ticket, let password = password else {
+            end()
+            return .passwordAgain(RemoteLogic.ticketEndedText)
+        }
+        let answer = await RemoteClient.post(base, "/api/auth/login/code", ["login_ticket": ticket, "code": code], session: session)
+        switch RemoteLogic.loginAnswer(statusCode: answer.code, json: answer.json, step: .code) {
+        case .signedIn:
+            self.ticket = nil
+            return await finish(password)
+        case .passwordAgain(let text):
+            end()
+            return .passwordAgain(text)
+        case .refused(let text):
+            return .wrongCode(text)
+        case .needsCode:   // never at this step; the ticket stays and the code may be typed again
+            return .wrongCode(RemoteLogic.signInProblem(statusCode: 401, detail: nil, step: .code))
+        }
+    }
+
+    private func finish(_ password: String) async -> RemoteClient.SignInResult {
+        let result = await RemoteClient.finishSignIn(base, password: password, session: session)
+        end()
+        return result
+    }
+}
+
 // MARK: - Settings model
 
 /// State of Settings > Server for another machine.
@@ -381,7 +450,11 @@ final class ServerPrefsModel: ObservableObject {
     @Published var certificateChanged = false
     @Published var busy = false
     @Published var password = ""
+    @Published var code = ""
+    @Published private(set) var askingCode = false
     @Published var signInMessage: String?
+    private var flow: SignInFlow?          // a sign-in that waits for the code from the authenticator app
+    private var flowTimeout: Task<Void, Never>?
 
     var base: URL? { ServerSettings.remoteBase }
 
@@ -396,7 +469,10 @@ final class ServerPrefsModel: ObservableObject {
             problem = nil
             let clean = RemoteLogic.origin(url)
             draft = clean
-            if ServerSettings.address != clean { UserDefaults.standard.set(clean, forKey: ServerSettings.addressKey) }
+            if ServerSettings.address != clean {
+                cancelSignIn()
+                UserDefaults.standard.set(clean, forKey: ServerSettings.addressKey)
+            }
             await check()
         }
     }
@@ -408,6 +484,7 @@ final class ServerPrefsModel: ObservableObject {
         busy = false
         guard base == self.base else { return }
         state = result
+        if let flow = flow, flow.base != base || result != .connected(.signedOut) { cancelSignIn() }
         untrusted = result == .certificateNotTrusted ? ServerTrust.Untrusted.shared.last(for: base) : nil
         certificateChanged = untrusted != nil && ServerSettings.trustedKeyHash(for: base) != nil
     }
@@ -418,19 +495,71 @@ final class ServerPrefsModel: ObservableObject {
         await check()
     }
 
+    /// Step 1: the password. With the code from an authenticator app on at the server, the code field follows.
     func signIn() async {
-        guard let base = base, !password.isEmpty else { return }
-        busy = true
-        let result = await RemoteClient.signIn(base, password: password)
+        guard let base = base, !password.isEmpty, !busy else { return }
+        cancelSignIn()
+        let flow = SignInFlow(base: base, password: password)
+        self.flow = flow
         password = ""
+        busy = true
+        let result = await flow.start()
         busy = false
-        signInMessage = result.ok ? nil : result.message
-        await check()
-        if result.ok { NotificationCenter.default.post(name: .bublexServerChanged, object: nil) }
+        await handle(result, from: flow)
+    }
+
+    /// Step 2: the 6-digit code, sent with the ticket of step 1 on the same session.
+    func submitCode() async {
+        guard let flow = flow, flow.waitingForCode, RemoteLogic.codeComplete(code), !busy else { return }
+        let typed = code
+        code = ""
+        busy = true
+        let result = await flow.submit(code: typed)
+        busy = false
+        await handle(result, from: flow)
+    }
+
+    /// Back to the password; the password held for the code step is dropped.
+    func cancelSignIn() {
+        flowTimeout?.cancel()
+        flowTimeout = nil
+        flow?.end()
+        flow = nil
+        askingCode = false
+        code = ""
+    }
+
+    private func handle(_ result: RemoteClient.SignInResult, from flow: SignInFlow) async {
+        let current = flow === self.flow
+        switch result {
+        case .needsCode(let seconds):
+            guard current else { flow.end(); return }
+            askingCode = true
+            signInMessage = nil
+            flowTimeout?.cancel()
+            // The server forgets the ticket after these seconds; the password is not kept longer either.
+            flowTimeout = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(seconds) * 1_000_000_000)
+                guard !Task.isCancelled, let self = self, self.flow === flow, !self.busy else { return }
+                self.cancelSignIn()
+                self.signInMessage = RemoteLogic.ticketEndedText
+            }
+        case .wrongCode(let text):
+            if current { signInMessage = text }
+        case .passwordAgain(let text), .failed(let text):
+            if current { cancelSignIn(); signInMessage = text }
+        case .signedIn:
+            if current { cancelSignIn() }
+            signInMessage = nil
+            await check()
+            NotificationCenter.default.post(name: .bublexServerChanged, object: nil)
+        }
+        if case .failed = result, current { await check() }
     }
 
     func signOut() async {
         guard let base = base else { return }
+        cancelSignIn()
         busy = true
         await RemoteClient.signOut(base)
         busy = false

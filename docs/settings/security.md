@@ -57,7 +57,7 @@ From then on the login page asks for the password and then for the code. Other b
 
 **Switch off** (with your password) brings back the login with the password only. To move to a new phone, switch the code off and set it up again with a new QR code.
 
-Not affected by the code: script tokens, the [MCP token](../features/mcp-service.md#the-access-token), the calendar feed address and the helper token of `./scripts/bublex.sh`. They keep working as before. The Mac app's **Sign In** to a Bublex on another machine cannot ask for the code yet: create a script token there instead, or sign in before you switch the code on (the token it gets keeps working).
+Not affected by the code: script tokens, the [MCP token](../features/mcp-service.md#the-access-token), the calendar feed address and the helper token of `./scripts/bublex.sh`. They keep working as before. The Mac app's **Sign In** to a Bublex on another machine asks for the code after the password, like the login page (Mac app 2.3 or newer); the token it gets is not affected by the code afterwards. See [Use the Mac app with a container](../getting-started/install-docker.md#use-the-mac-app-with-a-container).
 
 ### Sessions
 
