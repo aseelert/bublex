@@ -35,7 +35,8 @@ Endpoints:
                                                          goes to (set in account_map, by name, never, or none)
 * ``GET  /api/personal-sources/wiki/pages?q=``           every wiki page (slug, title, type), or the pages matching ``q``
 * ``GET  /api/personal-sources/wiki/search?q=&account_id=&account_ids=&include_private=&limit=``  pages by words and by
-  meaning with a passage each (Search page, My AI Bubbler); ``account_id`` = only pages usable for that account
+  meaning with a passage each (Search page, My AI Bubbler); ``account_id`` = only pages usable for that account;
+  the best hit also has ``passage`` (up to 1,500 characters) and ``whole_page`` (issue #99)
 * ``GET  /api/personal-sources/wiki/pages/{slug}``       one page: markdown whose wiki links point to ``/wiki/<slug>``,
                                                          the pages that link to it, and the matching account id; its
                                                          pictures inside the wiki folders point to ``wiki/files/...``

@@ -283,6 +283,10 @@ export interface WikiSearchHit extends WikiPageRef {
   /** Why it matched; absent when the pages are only listed. */
   match?: 'title' | 'words' | 'some_words' | 'meaning';
   snippet?: string;
+  /** Only on the best hit: a longer passage (up to 1,500 characters) of the page. */
+  passage?: string;
+  /** Only on the best hit: true when `passage` is the whole page. */
+  whole_page?: boolean;
   /** Similarity 0..1, for a match by meaning. */
   score?: number;
   /** The Bublex account the page is about, when it is about one. */
