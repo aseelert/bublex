@@ -38,9 +38,10 @@ services:
     # Not started by Docker on its own after a reboot or a crash: start it when you want the factory to work.
     restart: "no"
     init: true
-    # SIGINT = finish the runs that are going, then stop. Give them two minutes.
+    # SIGINT = finish the runs that are going, then stop. A run may take up to minutes_per_run (90), so a
+    # restart waits for them instead of killing them after Docker's default 10 seconds.
     stop_signal: SIGINT
-    stop_grace_period: 2m
+    stop_grace_period: 90m
     env_file:
       - path: ${HOME}/.config/ibmas-openfabriq/engine.env
         required: true
@@ -49,8 +50,8 @@ services:
       # runs a repository only once its main branch has an openfabriq/ folder; the others are skipped at start
       # with "was not applied" in the log. Add a repository: install the app on it, add it here, restart.
       OPENFABRIQ_REPOSITORIES: aseelert/bublex,aseelert/kaptial_uebersicht_immo,aseelert/ibmas-confluent-docker-all-in-one,aseelert/ibmas-bublex-wall,aseelert/ibmas-manufacturing-lakehouse-ikc,aseelert/ibmas-watsonxdata-dbt
-      # Two runs at a time: each run installs the backend and the frontend in its own checkout.
-      OPENFABRIQ_MAX_RUNS: "2"
+      # Four runs at a time (owner, 2026-12-18): each installs the backend and the frontend in its own checkout.
+      OPENFABRIQ_MAX_RUNS: "4"
     volumes:
       # Queue, run history, clones, the applied factory and the engine's tokens.
       - engine-data:/home/factory/.openfabriq
@@ -64,7 +65,7 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    mem_limit: 8g
+    mem_limit: 12g # four runs, each up to about 2 GB (tsc, vitest, pytest)
     cpus: 6.0
     pids_limit: 4096
     shm_size: 512m
