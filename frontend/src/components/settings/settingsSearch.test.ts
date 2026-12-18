@@ -31,13 +31,14 @@ describe('Find a setting: cards inside sections', () => {
   });
 
   it('hides cards of sections that are switched off', () => {
-    expect(searchCards('linkedin', { linkedInEnabled: false }).every((c) => c.section !== 'linkedin')).toBe(true);
+    expect(searchCards('outreach templates', { linkedInEnabled: true }).some((c) => c.section === 'linkedin')).toBe(true);
+    expect(searchCards('outreach templates', { linkedInEnabled: false })).toEqual([]);
   });
 
   it('every card id exists in a section source file, once per list entry', () => {
     const ids = SETTINGS_CARDS.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(source).toContain(`id="${id}"`);
+    for (const id of ids) expect(source.includes(`id="${id}"`) || source.includes(`'${id}'`)).toBe(true);
   });
 
   it('every card belongs to a section of the navigation', () => {

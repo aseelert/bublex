@@ -88,6 +88,9 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-new-person', section: 'persons', title: "New person", keywords: 'add colleague' },
   { id: 'sc-new-product-name', section: 'product-highlights', title: "Add new product name", keywords: 'pill highlight' },
   { id: 'sc-new-role', section: 'roles', title: "Create new role", keywords: 'add job' },
+  { id: 'sc-linkedin-prompts', section: 'linkedin', title: 'Prompts', keywords: 'linkedin outreach drafts messages' },
+  { id: 'sc-linkedin-templates', section: 'linkedin', title: 'Templates', keywords: 'linkedin outreach message templates' },
+  { id: 'sc-linkedin-product-tags', section: 'linkedin', title: 'Product tags', keywords: 'linkedin outreach products' },
 ];
 
 /** Cards that match every word of the query (title, keywords, id). Sections switched off are left out. */

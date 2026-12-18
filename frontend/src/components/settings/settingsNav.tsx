@@ -241,6 +241,7 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
     [q, linkedInEnabled],
   );
   const cardHits = useMemo(() => searchCards(q, { linkedInEnabled }), [q, linkedInEnabled]);
+  const target = useMemo(() => searchSettingsOrder(query, linkedInEnabled), [query, linkedInEnabled]);
   const stopScroll = useRef<(() => void) | null>(null);
   useEffect(() => () => stopScroll.current?.(), []);
 
@@ -280,7 +281,7 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
-              const r = searchSettingsOrder(query, linkedInEnabled);
+              const r = target;
               if (!r) return;
               if (r.kind === 'card') openCard(r.card);
               else open(r.section);
@@ -312,7 +313,7 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
               <button
                 key={c.id}
                 type="button"
-                className="bx-sn-row bx-sn-card"
+                className={`bx-sn-row bx-sn-card ${target?.kind === 'card' && target.card.id === c.id ? 'is-enter' : ''}`}
                 onClick={() => { openCard(c); setQuery(''); }}
                 data-testid={`settings-nav-card-${c.id}`}
               >
@@ -337,7 +338,7 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
                 <div key={id}>
                   <button
                     type="button"
-                    className={`bx-sn-row ${isActive(id) ? 'is-active' : ''}`}
+                    className={`bx-sn-row ${isActive(id) ? 'is-active' : ''} ${target?.kind === 'section' && target.section === id ? 'is-enter' : ''}`}
                     onClick={() => open(id)}
                     title={st ? `${m.hint}. ${st.text}` : m.hint}
                     data-testid={`settings-nav-${id}`}
