@@ -159,7 +159,7 @@ export default function PromisesCard({ noteId, accountId, initial = null, quickF
             {data && !data.ai_used && !loading && !data.ai_error ? 'From checkboxes and next steps only.' : data?.ai_error ?? ''}
           </span>
           {data && !data.ai_used && (
-            <button className="pr-btn" onClick={() => load(true)} disabled={asking || saving}>
+            <button data-ai-control className="pr-btn" onClick={() => load(true)} disabled={asking || saving}>
               {asking ? <AiBubbles label="Asking the AI" /> : <Sparkles className="w-3.5 h-3.5" />}{asking ? 'Asking the AI…' : 'Also ask the AI'}
             </button>
           )}

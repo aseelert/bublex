@@ -126,6 +126,7 @@ change; a running client keeps its old tool list. Your data is kept while a feat
 
 | Feature | Default | What it controls |
 | --- | --- | --- |
+| **AI** (`ai`) | On | One switch for every AI function. Off: no request goes to Ollama or to an outside provider, the AI buttons, the model pills and the AI Bubbler are hidden, search finds words only, new and changed notes wait for the search index, and the API and MCP answer AI calls with the error `ai_off`. Notes, activities, word search, export and backup work as before. Switched on again, the notes written meanwhile are indexed. See [AI in your notes](../features/ai-services.md#use-bublex-without-ai). |
 | **AI activity from note** (`ai_activity_from_note`) | On | The button that drafts a follow-up activity from a note. |
 | **Related-note stacks** (`related_note_stacks`) | On | Notes joined by a strong link (follows, blocks, duplicate) show as one stack in the notes list that opens into their thread; *related* and *references* links do not group. Also lets assistants stack and unstack notes over MCP (`bublex_stack_note`, `bublex_unstack_note`). Off: only notes you stacked by hand are grouped, and the MCP stack tools are hidden. |
 | **Activities without an account** (`accountless_activities`) | On | Activities that belong to no customer (stored on *General Activities*). |
@@ -187,6 +188,24 @@ made (for example the disk is full), Bublex still starts and applies the migrati
 migrations card shows *Backup before the last migration run: FAILED*, and the Today page and the bell show a warning.
 Take a backup by hand in that case. Migrations only add; they never rewrite your notes, accounts, people, activities
 or files.
+
+### How every release is checked
+
+Before a release, every older database must upgrade safely. The repository keeps one small database per release,
+with fictional example data only, and `scripts/release/check_upgrade.py` upgrades each of them with the new code. It
+fails when a migration is missing (the upgraded database looks different from a new installation), when a migration
+does not survive a second run, or when a table loses rows. It also checks the database with `integrity_check`. The
+check runs for every change that adds a migration.
+
+You can check a **copy** of your own database the same way, before you update (from the Bublex folder):
+
+```bash
+python3 scripts/release/check_upgrade.py --no-snapshots --database ~/Desktop/notes-copy.db
+```
+
+Take the copy from a backup, or with `sqlite3 database/structured/notes.db ".backup '$HOME/Desktop/notes-copy.db'"`.
+The check copies the file once more into a temporary folder and works only there; the file you name is opened read-only
+and never changed. The result is one line per database, `ok` or `FAIL` with the reason.
 
 ### If a migration failed
 

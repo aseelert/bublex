@@ -12,6 +12,9 @@ milvus-lite>=2.4.0,<3.0.0
 schedule>=1.2.0,<2.0.0
 Pillow>=10.2.0,<11.0.0
 cryptography>=44.0.0,<51.0.0  # encrypted backups (AES-256-GCM, scrypt); run ./scripts/bublex.sh setup after pulling
+# Second factor of the login (#96): TOTP codes (RFC 6238) and the QR code for the authenticator app. Both pure Python.
+pyotp>=2.9.0,<3.0.0
+segno>=1.6.0,<2.0.0
 
 # Text extraction from attached files (for optional vectorization)
 pypdf>=6.0.0,<7.0.0  # PDF text extraction

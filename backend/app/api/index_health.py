@@ -93,6 +93,9 @@ class IndexHealth(BaseModel):
     vector_search_paused: bool = False
     vector_filters_ready: bool = True
     stale_model_notes: int
+    embedding_provider: str = "ollama"  # "openai": an OpenAI-compatible server makes the vectors (#98)
+    embedding_outside: bool = False  # true: note text is sent to that server
+    embedding_dimensions: int = 1024
     worker: WorkerState
     recent_errors: List[IndexErrorEntry]
 
@@ -190,6 +193,17 @@ def _filters_ready() -> bool:
         return True
 
 
+def _provider_fields() -> dict:
+    try:
+        from app.services import embedding_provider
+
+        outside = embedding_provider.is_outside()
+        return {"embedding_provider": "openai" if outside else "ollama", "embedding_outside": outside,
+                "embedding_dimensions": embedding_provider.dimension()}
+    except Exception:  # noqa: BLE001 - settings unreadable: the local default
+        return {}
+
+
 @router.get("/index/health", response_model=IndexHealth)
 def get_index_health(db: Session = Depends(get_db)):
     """Counts of indexed/pending/failed/unindexed notes plus embedding-model drift."""
@@ -227,6 +241,7 @@ def get_index_health(db: Session = Depends(get_db)):
         "vector_search_paused": stale > 0,
         "vector_filters_ready": _filters_ready(),
         "stale_model_notes": stale,
+        **_provider_fields(),
         "worker": embedding_queue.stats(),
         "recent_errors": [{"note_id": r[0], "title": r[1], "error": r[2]} for r in errors],
     }

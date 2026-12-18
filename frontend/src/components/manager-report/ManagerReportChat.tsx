@@ -268,7 +268,7 @@ export default function ManagerReportChat({
   );
 
   return (
-    <div className="mr-chat flex-1 flex flex-col bg-surface h-full">
+    <div data-ai-control className="mr-chat flex-1 flex flex-col bg-surface h-full">
       {/* Header */}
       <div className="px-6 py-3.5 border-b border-apple-gray-200 flex items-center justify-between">
         <div className="flex items-center gap-3">

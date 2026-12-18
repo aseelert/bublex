@@ -378,7 +378,7 @@ export default function GoalsPage() {
           )}
         </div>
 
-        <p className="gl-how">
+        <p data-ai-control className="gl-how">
           <Sparkles aria-hidden="true" />
           {flag('goal_match_on_save')
             ? <span>When you save a note or complete an activity, the AI checks it against the goals of its year (all but dropped ones). Matches wait in <b>To review</b>; most notes count for no goal. Sensitive notes are never checked.</span>

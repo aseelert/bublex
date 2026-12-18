@@ -60,7 +60,7 @@ Bublex's AI features need a running **Ollama** instance with both a chat model a
 Then open **Settings → AI & prompts** and click **Test**. It checks the Ollama address, the writing model and the search model one by one.
 
 !!! warning "Embedding model must match the dimension"
-    Milvus Lite is configured for a **1024-dimension** vector (`mxbai-embed-large`). If you switch to an embedding model with a different dimension, existing vectors won't match — you'll need to re-index. Keep the embedding model consistent.
+    The search index uses **1024-dimension** vectors by default (`mxbai-embed-large`). A model with another size (chosen in **Settings → AI → Search index model**) gets an index of its own; after any change of the embedding model run **Reindex all**. Until it is done, search finds words only.
 
 **Custom Ollama location?** Override the base URL via the `OLLAMA_BASE_URL` environment variable, or set it in **Settings → AI & prompts** (stored in the database).
 
@@ -83,7 +83,9 @@ Read the log first: `docker compose logs bublex`.
 
 ## Bublex asks for a login, or a script gets 401 "Login required"
 
-- **I forgot the password.** Use a recovery code on the login page, or run `./scripts/bublex.sh reset-password` on the computer where Bublex runs. All ways are in [Security and login](settings/security.md#if-you-forget-the-password).
+- **I forgot the password.** Use a recovery code on the login page, or run `./scripts/bublex.sh reset-password` on the computer where Bublex runs. All ways are in [Security and login](settings/security.md#if-you-forget-the-password-or-lose-your-phone).
+- **I lost the phone with the authenticator app.** On the code step choose **Lost your phone? Use a recovery code**; a recovery code, the reset command and the `RESET_PASSWORD` file also switch the code off. See [Security and login](settings/security.md#if-you-forget-the-password-or-lose-your-phone).
+- **The code from the authenticator app is refused.** Check that the phone's clock is set automatically (a code is valid for 30 seconds, one step either way), and wait for the next code: each code works once. After five wrong codes, or after 5 minutes, the login asks for the password again.
 - **It asks for a setup code.** Bublex was opened from another computer and has no password yet. The code is in the Bublex log (`Setup code: ...`) and in `~/.bublex/setup-code.txt`.
 - **A script or `curl` gets `401` with `"code": "login_required"`.** Create a script token in Settings → Security and send it as `Authorization: Bearer <token>`.
 - **It asks although I am on the same computer.** The switch **Require login** is on, or the request goes through a proxy or uses another host name than `localhost`.

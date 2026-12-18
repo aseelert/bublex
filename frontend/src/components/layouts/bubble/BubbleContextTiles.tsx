@@ -3,7 +3,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useCancelableRequest } from '../../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../../utils/ai/aiStop';
 import AiStopButton from '../../common/AiStopButton';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { topicFor, useWikiTopics } from '../../personal-sources/wikiTopics';
+import { wikiHref } from '../../personal-sources/shared';
+import type { WikiTopic } from '../../../services/api/personal-sources.api';
 import ReactMarkdown from 'react-markdown';
 import MdLink from '../../common/MdLink';
 import remarkGfm from 'remark-gfm';
@@ -13,7 +16,7 @@ import {
   FileText, FileSpreadsheet, File as FileIcon, Trash2,
   Building2,
   ListPlus, LayoutList,
-  Mic, Maximize2, Minimize2, ExternalLink, ChevronDown, Handshake,
+  Mic, Maximize2, Minimize2, ExternalLink, ChevronDown, Handshake, BookOpen,
 } from 'lucide-react';
 import { getLinkIconInfo } from '../../../utils/ui';
 import { getActionItems, createActionItem, updateActionItem } from '../../../services/api/action-items.api';
@@ -126,6 +129,16 @@ interface Props {
 
 const SIDE_TILE_KEYS = ['actions', 'related', 'links', 'team', 'customers', 'tags', 'keywords', 'attachments', 'ai'] as const;
 type SideTileKey = (typeof SIDE_TILE_KEYS)[number];
+
+/** The text of a tag or keyword chip; with a wiki page for it, a link that opens the page. */
+function WikiChipLabel({ name, topic }: { name: string; topic?: WikiTopic }) {
+  if (!topic) return <>{name}</>;
+  return (
+    <Link to={wikiHref(topic.slug)} className="bento-tag-wiki" title={`Open the wiki page "${topic.title}"`}>
+      <BookOpen className="w-3 h-3" aria-hidden="true" />{name}
+    </Link>
+  );
+}
 
 export default function BubbleContextTiles({ note, accountId, onNavigateToActivity, onNoteUpdate, onOpenOpportunity, notePanel, onSideChange, sideCollapsed, onSideCollapsedChange, sidePanel, onOpenAccountSection }: Props) {
   const navigate = useNavigate();
@@ -376,6 +389,9 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   }, [showNewPerson, roles.length]);
 
   const doneCount = useMemo(() => actionItems.filter(a => a.status === 'completed').length, [actionItems]);
+
+  // products and tags with a wiki page (Personal sources): their chip opens the page
+  const wikiTopics = useWikiTopics();
 
   // keywords = product-highlight dictionary terms found in this note
   const matchedKeywords = useMemo(() => {
@@ -666,7 +682,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
             { icon: <ImageIcon className="w-4 h-4" />, label: 'Attachments', count: images.length, color: '#059669' },
             { icon: <Sparkles className="w-4 h-4" />, label: summary ? 'Summary' : 'Summarize', count: null, color: summary ? '#2563eb' : '#6b7280' },
           ].map(({ icon, label, count, color }) => (
-            <div key={label} className="relative group">
+            <div key={label} className="relative group" data-ai-control={label === 'Summarize' || label === 'Summary' ? '' : undefined}>
               <button
                 onClick={label === 'Summarize' || label === 'Summary' ? handleSummarize : () => onSideCollapsedChange(false)}
                 title={label === 'Summarize' || label === 'Summary' ? (summarizing ? 'Summarizing… click to stop' : label) : label}
@@ -999,7 +1015,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           )}
           <div className="bento-tbody bento-tagcloud">
             {tags.length === 0 ? <p className="bento-empty-line">No tags</p> : tags.map(t => (
-              <span key={t} className="bento-tag">{t}<button className="bento-tagx" onClick={() => removeTag(t)} title="Remove tag"><X className="w-2.5 h-2.5" /></button></span>
+              <span key={t} className="bento-tag"><WikiChipLabel name={t} topic={topicFor(wikiTopics, 'tags', t)} /><button className="bento-tagx" onClick={() => removeTag(t)} title="Remove tag"><X className="w-2.5 h-2.5" /></button></span>
             ))}
           </div>
         </section>
@@ -1014,7 +1030,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           </div>
           <div className="bento-tbody bento-tagcloud">
             {matchedKeywords.length === 0 ? <p className="bento-empty-line">No keywords detected</p> : matchedKeywords.map(k => (
-              <span key={k.id} className={`bento-tag ${k.is_competitor ? 'comp' : ''}`}>{k.product_name}
+              <span key={k.id} className={`bento-tag ${k.is_competitor ? 'comp' : ''}`}><WikiChipLabel name={k.product_name} topic={topicFor(wikiTopics, 'products', k.product_name)} />
                 <button className="bento-tagx promote" onClick={() => promoteKeyword(k.product_name)} title="Add as tag"><Plus className="w-2.5 h-2.5" /></button>
               </span>
             ))}
@@ -1064,7 +1080,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
       {/* AI SUMMARY */}
       {/* keeps the grid cell while the tile floats above the other cards */}
       {summaryExpanded && <div className="t-ai-ph" aria-hidden="true" />}
-      <section className={`bento-tile t-ai${summaryExpanded ? ' t-ai-expanded' : ''}${summarySize === 1 ? ' t-ai-tall' : ''}${closedCls('ai')}`}>
+      <section data-ai-control className={`bento-tile t-ai${summaryExpanded ? ' t-ai-expanded' : ''}${summarySize === 1 ? ' t-ai-tall' : ''}${closedCls('ai')}`}>
         <div className="bento-thead">
           <span className="bento-ticon ai"><Sparkles className="w-4 h-4" /></span>
           <h3 className="bento-tlabel">
@@ -1081,7 +1097,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
           {!summarizing && <SummaryContext items={summaryContext} blurred={!!note.is_sensitive && !revealed} />}
         </div>
         <div className="bx-ai-actions">
-          <button
+          <button data-ai-control
             className="bento-genbtn bento-genbtn-primary"
             onClick={handleSummarize}
             title={summarizing ? 'Click to stop' : aiStatus.state === 'down' ? 'Generate summary (Ollama is offline)' : summary ? 'Regenerate summary' : 'Generate summary'}
@@ -1091,7 +1107,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
             <Sparkles className={`w-3.5 h-3.5${summarizing ? ' ai-spinning' : ''}`} /><span className="bento-btn-lbl">{summarizing ? 'Stop' : summary ? 'Again' : 'Generate'}</span>
           </button>
           {featureEnabled('ai_activity_from_note') && (
-          <button
+          <button data-ai-control
             className="bento-genbtn"
             onClick={() => window.dispatchEvent(new CustomEvent('note-draft-activity', { detail: { noteId: note.id } }))}
             disabled={drafting}

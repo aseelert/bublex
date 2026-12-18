@@ -282,39 +282,47 @@ def test_admin_search_status_and_fts_rebuild(monkeypatch):
 
 @pytest.fixture
 def lite(tmp_path, monkeypatch):
-    from pymilvus import connections
-
-    try:
-        connections.disconnect("default")
-    except Exception:  # noqa: BLE001
-        pass
+    milvus_module.close_clients()
     monkeypatch.setattr(milvus_module, "MILVUS_DATA_PATH", str(tmp_path))
     yield MilvusService()
-    try:
-        connections.disconnect("default")
-    except Exception:  # noqa: BLE001
-        pass
+    milvus_module.close_clients()
+
+
+_LEGACY_COLUMNS = list(milvus_module._COLUMNS) + ["embedding"]
+
+
+class _LegacyCollection:
+    """The pre-change collection, written through MilvusClient: column lists in, rows out."""
+
+    name = "notes_embeddings"
+
+    def __init__(self, client):
+        self.client = client
+
+    def insert(self, columns):
+        self.client.insert(self.name, milvus_module.columns_to_rows(_LEGACY_COLUMNS, columns))
+
+    def flush(self):
+        self.client.flush(self.name)
 
 
 def _legacy_collection():
     """Create the pre-change collection exactly as the old code did: L2 metric, un-normalized vectors."""
-    from pymilvus import Collection, CollectionSchema, DataType, FieldSchema, connections
+    from pymilvus import DataType, MilvusClient
 
-    connections.connect(alias="default", uri=f"{milvus_module.MILVUS_DATA_PATH}/milvus_lite.db")
-    varchar = lambda name, n: FieldSchema(name=name, dtype=DataType.VARCHAR, max_length=n)  # noqa: E731
-    fields = [
-        FieldSchema(name="id", dtype=DataType.INT64, is_primary=True, auto_id=False),
-        FieldSchema(name="account_id", dtype=DataType.INT64),
-        FieldSchema(name="note_id", dtype=DataType.INT64),
-        FieldSchema(name="chunk_index", dtype=DataType.INT64),
-        varchar("title", 512), varchar("chunk_text", 8192), varchar("account_name", 256),
-        varchar("account_persons", 2048), varchar("assigned_persons", 1024), varchar("tags", 1024),
-        varchar("opportunities", 2048), varchar("created_at", 64), varchar("updated_at", 64),
-        FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=DIM),
-    ]
-    legacy = Collection("notes_embeddings", CollectionSchema(fields))
-    legacy.create_index("embedding", {"metric_type": "L2", "index_type": "IVF_FLAT", "params": {"nlist": 128}})
-    return legacy
+    client = milvus_module.get_client()
+    schema = MilvusClient.create_schema(auto_id=False, enable_dynamic_field=False)
+    schema.add_field("id", DataType.INT64, is_primary=True)
+    for name in ("account_id", "note_id", "chunk_index"):
+        schema.add_field(name, DataType.INT64)
+    for name, length in (("title", 512), ("chunk_text", 8192), ("account_name", 256), ("account_persons", 2048),
+                         ("assigned_persons", 1024), ("tags", 1024), ("opportunities", 2048), ("created_at", 64),
+                         ("updated_at", 64)):
+        schema.add_field(name, DataType.VARCHAR, max_length=length)
+    schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=DIM)
+    client.create_collection("notes_embeddings", schema=schema,
+                             index_params=milvus_module.ivf_index(client, metric="L2"))
+    return _LegacyCollection(client)
 
 
 def test_startup_tolerates_the_legacy_collection_and_copy_carries_it_over(lite):

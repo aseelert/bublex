@@ -46,7 +46,7 @@ NOT_EXPOSED = {
     "ai": "interactive chat/summary calls run in the UI against local Ollama",
     "user-preferences": "per-user UI state",
     "images": "binary uploads are not suited to MCP",
-    "ai-settings": "model and prompt configuration is admin only; the per-feature provider routes (feature-models) are provider configuration and stay out of MCP",
+    "ai-settings": "model and prompt configuration is admin only; the per-feature provider routes (feature-models) and the search index model (embeddings, with its API key) are provider configuration and stay out of MCP; bublex_get_index_health shows which model makes the vectors",
     "prompts": "prompt library is admin configuration",
     "debug": "diagnostics",
     "database": "database administration",

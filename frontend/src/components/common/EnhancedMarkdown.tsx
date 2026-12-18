@@ -300,6 +300,10 @@ function EnhancedMarkdown({ content, className = '' }: EnhancedMarkdownProps) {
             }
             return <input type={type} {...props} />;
           },
+          // Pictures load when they come into view and never break the layout while they load
+          img({ node, ...props }: any) {
+            return <img loading="lazy" decoding="async" {...props} alt={props.alt ?? ''} />;
+          },
           // Blockquote styling
           blockquote({ children }) {
             return (

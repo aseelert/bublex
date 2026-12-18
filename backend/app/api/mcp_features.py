@@ -62,7 +62,18 @@ def _build() -> Dict[str, Tuple[str, ...]]:
         "bublex_unstack_note": ("related_note_stacks",),
         "bublex_get_update_status": ("update_check",),
     })
+    # One switch for all AI (#94): tools that only call a model are offered while "ai" is on. Other tools that
+    # touch the AI (search, promises, week review) keep working without it and leave the model part out.
+    for name in AI_ONLY_TOOLS:
+        out[name] = ("ai",) + tuple(f for f in out.get(name, ()) if f != "ai")
     return out
+
+
+AI_ONLY_TOOLS = (
+    "bublex_check_note_goals", "bublex_scan_goals", "bublex_draft_goal_achievement", "bublex_start_goal_review",
+    "bublex_generate_linkedin_outreach", "bublex_run_playbook", "bublex_ask_account", "bublex_summarize_meeting",
+    "bublex_reindex_notes",
+)
 
 
 _MAP: Optional[Dict[str, Tuple[str, ...]]] = None

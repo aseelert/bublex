@@ -271,7 +271,7 @@ function AnalyseStep({ run, year, scan, onScan, starting, onStart, onNext, accou
             <span className="gl-hint">{STRICTNESS_LEVELS.find((l) => l.value === strictness)?.hint}</span>
           </div>
           <div className="gl-yr-start-row">
-            <button type="button" className="gl-pri" onClick={onStart} disabled={starting} data-testid="goal-review-start">
+            <button data-ai-control type="button" className="gl-pri" onClick={onStart} disabled={starting} data-testid="goal-review-start">
               {starting ? <AiBubbles variant="dots" label="Starting" /> : run ? <RefreshCw /> : <Sparkles />}
               {run ? 'Analyse again' : 'Start analysis'}
             </button>

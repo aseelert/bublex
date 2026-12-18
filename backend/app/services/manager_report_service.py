@@ -179,16 +179,15 @@ class ManagerReportService:
         if use_milvus and past_notes:
             try:
                 milvus = MilvusService()
-                collection = milvus._ensure_collection()
                 note_ids = [note.id for note in past_notes if not note.is_sensitive]
                 
                 # Get full content from Milvus (all chunks for each note)
                 for note_id in note_ids:
                     try:
-                        results = collection.query(
-                            expr=f"note_id == {note_id}",
-                            output_fields=["note_id", "chunk_index", "chunk_text"],
-                            limit=100  # Get all chunks
+                        results = milvus.query(
+                            f"note_id == {note_id}",
+                            ["note_id", "chunk_index", "chunk_text"],
+                            limit=100,  # Get all chunks
                         )
                         if results:
                             # Combine all chunks in order

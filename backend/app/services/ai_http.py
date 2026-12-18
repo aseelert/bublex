@@ -49,6 +49,9 @@ async def _until_done_or_stopped(task: "asyncio.Task", stopped) -> bool:
 
 def post(url: str, *, stop: Optional[threading.Event] = None, timeout: Any = 300.0, **kwargs: Any) -> httpx.Response:
     """POST and return the response (body read). With ``stop``: raises AiStopped as soon as the flag is set."""
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # AI switched off: no request leaves the app
     if stop is None:
         stop = threading.Event()  # never set: the same code path with or without a flag
     if stop.is_set():
@@ -81,6 +84,9 @@ def post(url: str, *, stop: Optional[threading.Event] = None, timeout: Any = 300
 def post_lines(url: str, *, stop: Optional[threading.Event] = None, timeout: Any = 300.0, **kwargs: Any) -> Iterator[str]:
     """POST and yield the lines of the streamed answer. A set ``stop`` flag or closing this generator closes the
     connection; a set flag raises AiStopped (also when it is set while the last line arrives)."""
+    from app.services.ai_switch import require_ai
+
+    require_ai()  # AI switched off: no request leaves the app
     if stop is not None and stop.is_set():
         raise AiStopped()
     out: "queue.Queue" = queue.Queue()

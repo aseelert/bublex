@@ -38,7 +38,16 @@ services:
     volumes:
       - ${BUBLEX_DATA:-bublex-data}:/data
       - ${BUBLEX_BACKUPS:-bublex-backups}:/backups
+    # The same health check as in the Dockerfile. Repeated here because Podman ignores HEALTHCHECK in images it
+    # builds in its own (OCI) format, for example with podman-compose; Docker uses either one.
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.container", "health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
     extra_hosts:
+      # "host-gateway" needs Docker 20.10+ or Podman 5.3+.
       - "host.docker.internal:host-gateway"
     security_opt:
       - no-new-privileges:true

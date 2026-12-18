@@ -625,6 +625,20 @@
    "doc": "docs/features/today-and-notifications.md",
    "layout": "bubble",
    "mode": "light"
+  },
+  {
+   "file": "wiki-notes-that-name-it.png",
+   "title": "Wiki: the notes that name the product of a page",
+   "doc": "docs/features/wiki-folder.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "wiki-page-picture.png",
+   "title": "Wiki: a page with a picture from the wiki folder",
+   "doc": "docs/features/wiki-folder.md",
+   "layout": "bubble",
+   "mode": "light"
   }
  ]
 }

@@ -361,7 +361,7 @@ class RelatedSuggestion(BaseModel):
 class RelatedNotes(BaseModel):
     note_id: int
     suggestions: List[RelatedSuggestion]
-    reason: Optional[str] = None  # sensitive_note | index_unavailable | not_indexed | null
+    reason: Optional[str] = None  # sensitive_note | index_unavailable | ai_off | not_indexed | null
 
 
 @router.get("/notes/{note_id}/related", response_model=RelatedNotes)

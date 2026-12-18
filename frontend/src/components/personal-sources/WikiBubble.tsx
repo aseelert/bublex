@@ -23,6 +23,9 @@ export interface WikiBubbleProps {
   onSync: () => void;
   onContentClick: (e: MouseEvent<HTMLDivElement>) => void;
   mainRef: RefObject<HTMLDivElement>;
+  /** "Include private" of the Wiki: the notes of personal accounts under "Notes that name it". */
+  includePrivate?: boolean;
+  onIncludePrivate?: (on: boolean) => void;
 }
 
 const EXAMPLE = `---
@@ -140,7 +143,8 @@ export default function WikiBubble(p: WikiBubbleProps) {
 
             <main ref={p.mainRef} className="bx-wiki-main">
               {p.error && <div className="bx-wiki-error" role="alert">{p.error}</div>}
-              {p.page && <WikiReader key={p.page.slug} page={p.page} onContentClick={p.onContentClick} />}
+              {p.page && <WikiReader key={p.page.slug} page={p.page} onContentClick={p.onContentClick}
+                includePrivate={p.includePrivate} onIncludePrivate={p.onIncludePrivate} />}
               {!p.page && !p.error && p.all && p.all.length === 0 && (
                 <div className="bx-wiki-none big">The folder is set but holds no markdown pages yet ({plural(0, 'page')}).</div>
               )}

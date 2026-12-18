@@ -145,3 +145,48 @@ export const saveFeatureModels = async (routes: FeatureModelRoutes): Promise<Fea
   const response = await apiClient.put('/ai-settings/feature-models', { routes });
   return response.data;
 };
+
+// ── Search index model (embeddings): local Ollama or an OpenAI-compatible server (#98) ──
+
+export type EmbeddingProviderKind = 'ollama' | 'openai';
+
+export interface EmbeddingProviderStatus {
+  provider: EmbeddingProviderKind;
+  /** True when an outside server makes the vectors: it receives the text of the notes that are indexed. */
+  outside: boolean;
+  base_url: string;
+  model: string;
+  /** Numbers per vector (1024 for the local default). */
+  dimensions: number;
+  request_dimensions: boolean;
+  has_key: boolean;
+  key_stored_in: string;
+  /** Label of the vectors the configured model makes, e.g. "text-embedding-3-small via api.openai.com". */
+  model_id: string;
+  collection: string;
+  /** Indexed notes whose vectors come from another model: search uses words only until they are re-indexed. */
+  stale_notes: number;
+  reindex_needed: boolean;
+}
+
+export interface EmbeddingProviderUpdate {
+  provider: EmbeddingProviderKind;
+  base_url?: string;
+  model?: string;
+  api_key?: string;
+  clear_key?: boolean;
+  /** Ask the server for vectors of this size (models such as text-embedding-3-* can shorten them). */
+  dimensions?: number | null;
+  /** Must be true to choose an outside server: it receives the text of your notes. */
+  confirm_outside?: boolean;
+}
+
+export const getEmbeddingProvider = async (): Promise<EmbeddingProviderStatus> => {
+  const response = await apiClient.get('/ai-settings/embeddings');
+  return response.data;
+};
+
+export const saveEmbeddingProvider = async (update: EmbeddingProviderUpdate): Promise<EmbeddingProviderStatus> => {
+  const response = await apiClient.put('/ai-settings/embeddings', update, { timeout: 90000 });
+  return response.data;
+};

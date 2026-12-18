@@ -1,7 +1,10 @@
-import { useRef, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Building2, FileText, ListChecks, PenLine, Target, User } from 'lucide-react';
+import { ArrowUpRight, Building2, FileText, ListChecks, Lock, PenLine, Target, User } from 'lucide-react';
 import EnhancedMarkdown from '../common/EnhancedMarkdown';
+import IncludePrivateChip from '../common/IncludePrivateChip';
+import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
+import { formatDateDe } from '../../utils/products/heatmap';
 import type { WikiPage } from '../../services/api';
 import { plural, wikiHref } from './shared';
 import { KIND_LABEL, TOC_MIN, classifyPage, extractToc, parseChecklist, parsePlay, stripLeadingTitle, type WikiKind } from './wikiIndex';
@@ -10,10 +13,23 @@ export const KIND_ICON: Record<WikiKind, typeof FileText> = {
   account: Building2, person: User, play: Target, actions: ListChecks, other: FileText,
 };
 
+/** Notes listed under "Notes that name it" before "Show all". */
+const NAMED_FIRST = 8;
+
 const singular: Record<WikiKind, string> = { account: 'Account', person: 'Person', play: 'Play', actions: 'Next actions', other: 'Page' };
 
 /** The reader card of the Bubble wiki: header, table of contents, the page in note typography, pages that mention it. */
-export default function WikiReader({ page, onContentClick }: { page: WikiPage; onContentClick: (e: MouseEvent<HTMLDivElement>) => void }) {
+export default function WikiReader({ page, onContentClick, includePrivate = false, onIncludePrivate }: {
+  page: WikiPage;
+  onContentClick: (e: MouseEvent<HTMLDivElement>) => void;
+  /** Also list the notes of personal accounts under "Notes that name it". */
+  includePrivate?: boolean;
+  onIncludePrivate?: (on: boolean) => void;
+}) {
+  const named = page.named_in;
+  const [allNotes, setAllNotes] = useState(false);
+  const shownNotes = named ? (allNotes ? named.notes : named.notes.slice(0, NAMED_FIRST)) : [];
+  const names = named ? [...named.products.map((n) => ({ n, kind: 'Product' })), ...named.tags.map((n) => ({ n, kind: 'Tag' }))] : [];
   const body = useRef<HTMLDivElement>(null);
   const kind = classifyPage(page);
   const markdown = stripLeadingTitle(page.markdown, page.title);
@@ -104,6 +120,46 @@ export default function WikiReader({ page, onContentClick }: { page: WikiPage; o
             <EnhancedMarkdown content={markdown} />
           </div>
         </details>
+      )}
+
+      {named && names.length > 0 && (
+        <section className="bx-wiki-named" aria-label="Notes that name it" data-testid="wiki-named-in">
+          <div className="bx-wiki-named-head">
+            <h2>Notes that name it <span>{named.total}</span></h2>
+            {onIncludePrivate && (
+              <IncludePrivateChip value={includePrivate} onChange={onIncludePrivate} title="Also list the notes of personal accounts" />
+            )}
+          </div>
+          <div className="bx-wiki-named-what">
+            {names.map(({ n, kind }) => (
+              <span key={`${kind}-${n}`} className={`bx-wiki-named-name k-${kind.toLowerCase()}`} title={`${kind} with this wiki page`}>{n}</span>
+            ))}
+          </div>
+          {named.notes.length === 0 ? (
+            <p className="bx-wiki-named-empty">No note names it yet.</p>
+          ) : (
+            <ul>
+              {shownNotes.map((n) => (
+                <li key={n.id}>
+                  <Link to={`/?account=${n.account_id}&note=${n.id}`} title={n.is_sensitive ? 'Sensitive note: only its title is shown' : `Found by ${n.via.join(', ')}`}>
+                    {n.is_sensitive && <Lock className="w-3.5 h-3.5 bx-wiki-named-lock" aria-label="Sensitive" />}
+                    <span className="bx-wiki-named-title">{n.title}</span>
+                    <span className={`bx-wiki-named-acct ${ACCOUNT_NAME_CLASS}`}>{n.account_name}</span>
+                    {n.date && <span className="bx-wiki-named-date">{formatDateDe(n.date)}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {named.notes.length > NAMED_FIRST && (
+            <button type="button" className="bx-wiki-named-toggle" onClick={() => setAllNotes((v) => !v)} aria-expanded={allNotes}>
+              {allNotes ? 'Show fewer' : `Show all ${named.notes.length}`}
+            </button>
+          )}
+          {allNotes && named.total > named.notes.length && (
+            <p className="bx-wiki-named-more">The newest {named.notes.length} of {named.total} notes.</p>
+          )}
+        </section>
       )}
 
       {page.backlinks.length > 0 && (

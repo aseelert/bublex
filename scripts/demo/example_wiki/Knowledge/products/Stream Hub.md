@@ -7,6 +7,8 @@ updated: 2026-12-01
 
 Stream Hub moves events between systems in real time. It runs on your own servers or as a managed service.
 
+![[Stream Hub flow.svg]]
+
 ## What it does
 
 | Need | Answer |

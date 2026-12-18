@@ -80,7 +80,7 @@ export default function PlaybooksPanel({ account, topics, onContinue, continueBu
   const contacts = (account.assigned_customers ?? []).filter((c) => `${c.name} ${c.title ?? ''}`.toLowerCase().includes(pb.filter.toLowerCase()));
 
   return (
-    <div ref={ref} className="bx-pb rounded-xl border border-apple-gray-200 p-4 scroll-mt-4">
+    <div data-ai-control ref={ref} className="bx-pb rounded-xl border border-apple-gray-200 p-4 scroll-mt-4">
       <h3 className="text-xs uppercase tracking-wide text-apple-gray-500 mb-2 flex items-center gap-1.5"><BookMarked className="w-3.5 h-3.5" /> Playbooks <AiModelPill feature="playbooks" className="normal-case tracking-normal" /></h3>
       <div className="flex flex-wrap gap-1.5">
         {pb.playbooks.map((p) => (

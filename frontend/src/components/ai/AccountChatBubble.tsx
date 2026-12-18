@@ -111,7 +111,7 @@ export default function AccountChatBubble(p: Props) {
   const sendDisabled = p.loading || !p.input.trim() || p.rangeHasNoNotes || voice.phase !== 'idle';
 
   return (
-    <aside data-size={size} className="bx-bubbler bx-acchat" aria-label="AI Assistant">
+    <aside data-ai-control data-size={size} className="bx-bubbler bx-acchat" aria-label="AI Assistant">
       <header className="bx-bh">
         <svg width="26" height="26" viewBox="0 0 40 40" aria-hidden="true" className="bx-mark"><circle cx="17" cy="21" r="14" className="bx-mark-a" /><circle cx="29.5" cy="9.5" r="6.5" className="bx-mark-b" /><circle cx="12" cy="17" r="3.2" fill="#fff" /></svg>
         <h3 className="bx-title">AI Assistant</h3>

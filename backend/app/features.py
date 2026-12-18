@@ -36,6 +36,14 @@ class Feature:
 
 FEATURES: List[Feature] = [
     Feature(
+        key="ai",
+        label="AI",
+        description="One switch for every AI function: summaries, rewrite, titles, the AI Bubbler, playbooks, goal checks, the manager report chat, search by meaning and the search index, on the local Ollama and on outside providers alike. Off: no request goes to a model, the AI buttons, model pills and the Bubbler are hidden, search finds words only, new and changed notes wait for the index, and the API and MCP answer AI calls with the error ai_off. Notes, activities, word search, export and backup work as before. Switched on again, the notes written meanwhile are indexed.",
+        default=True,
+        requires_db=False,
+        issue="#94",
+    ),
+    Feature(
         key="ai_activity_from_note",
         label="AI activity from note",
         description="Icon next to AI Summary that drafts a follow-up activity from a note.",
@@ -352,3 +360,7 @@ def set_enabled(db: Session, key: str, enabled: bool) -> None:
         db.execute(text("DELETE FROM feature_flags WHERE key = :key"), {"key": key})
         db.execute(text("INSERT INTO feature_flags (key, enabled) VALUES (:key, :enabled)"), {"key": key, "enabled": enabled})
     db.commit()
+    if key == "ai":  # one switch for all AI: forget the cached state, re-queue the index when switched on
+        from app.services import ai_switch
+
+        ai_switch.switched(enabled)

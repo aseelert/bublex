@@ -23,6 +23,10 @@ export interface IndexHealth {
   /** False when the vector collection predates the scalar filter fields; Reindex all recreates it. */
   vector_filters_ready: boolean;
   stale_model_notes: number;
+  /** Which model makes the vectors (#98): "openai" = an OpenAI-compatible server, which receives note text. */
+  embedding_provider?: 'ollama' | 'openai';
+  embedding_outside?: boolean;
+  embedding_dimensions?: number;
   worker: {
     worker_running: boolean;
     queued: number;

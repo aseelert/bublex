@@ -71,9 +71,19 @@ def _versions_checks() -> List[Dict[str, Any]]:
         _check("bublex", "Bublex", "ok", f"{info.get('version')} ({info.get('git_commit') or 'no git commit'}, {info.get('git_branch') or 'no branch'})"),
         _check("python", "Python", "ok", f"{platform.python_version()} ({platform.system()} {platform.machine()})"),
     ]
-    node = _node_version()
-    checks.append(_check("node", "Node.js", "ok" if node else "warning", node or "not found (only needed to run the web UI from source)"))
+    from app import frontend_static
 
+    node = _node_version()
+    if not node and frontend_static.enabled():  # single-port mode and the container serve the built web UI: no Node
+        checks.append(_check("node", "Node.js", "ok", "not needed: this install serves the built web interface"))
+    else:
+        checks.append(_check("node", "Node.js", "ok" if node else "warning", node or "not found (only needed to run the web UI from source)"))
+
+    from app.services.ai_switch import ai_enabled
+
+    if not ai_enabled():  # AI switched off (#94): Ollama is not contacted, and that is fine
+        checks.append(_check("ollama", "Ollama", "ok", "AI is switched off (Settings, Admin, Features, AI): Ollama is not contacted"))
+        return checks
     try:
         ollama = OllamaService()
         models = ollama.list_models()

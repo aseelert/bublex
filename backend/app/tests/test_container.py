@@ -314,3 +314,15 @@ def test_compose_keeps_data_outside_and_listens_locally_by_default():
     assert ignore[0].startswith("#") or "*" in ignore
     assert "*" in ignore and "!backend/" in ignore and "backend/venv" in ignore and "frontend/node_modules" in ignore
     assert "!database/" not in ignore   # the data folder of a checkout never goes into an image
+
+
+def test_compose_repeats_the_health_check_of_the_image():
+    """Podman ignores HEALTHCHECK in images it builds in OCI format (podman-compose, podman build), so compose.yaml
+    carries the same check; the two must not drift apart (#103)."""
+    compose = (ROOT / "compose.yaml").read_text()
+    dockerfile = (ROOT / "Dockerfile").read_text()
+    assert 'CMD ["python", "-m", "app.container", "health"]' in dockerfile
+    assert 'test: ["CMD", "python", "-m", "app.container", "health"]' in compose
+    for setting in ("interval", "timeout", "start-period", "retries"):
+        value = dockerfile.split(f"--{setting}=", 1)[1].split()[0]
+        assert f"{setting.replace('-', '_')}: {value}" in compose, setting

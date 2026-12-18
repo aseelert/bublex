@@ -26,6 +26,7 @@ export const ALLOWED_CLASSES = [
   'select-none',
   'product-highlight',
   'product-highlight-competitor',
+  'has-wiki',
   'date-highlight',
   'email-highlight',
   'link-highlight',

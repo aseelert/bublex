@@ -461,6 +461,35 @@ await shot('search-wiki-pages', 'Search: wiki pages above the notes', 'docs/feat
     await setFlag('personal_sources', false);
   }
 });
+// A wiki page with a picture from the wiki folder (issue #101), on the same example wiki.
+await shot('wiki-page-picture', 'Wiki: a page with a picture from the wiki folder', 'docs/features/wiki-folder.md', async (p) => {
+  await setFlag('personal_sources', true);
+  await putSources({ wiki: { enabled: true, path: resolve(here, 'example_wiki', 'Knowledge') } });
+  try {
+    await go(p, `/wiki/${encodeURIComponent('Stream Hub')}`, 1500);
+    await p.locator('.bx-wiki-prose img').first().waitFor({ timeout: 15000 });
+    await settle(p, 600);
+  } finally {
+    await putSources({ wiki: { enabled: false, path: '' } });
+    await setFlag('personal_sources', false);
+  }
+});
+// The page of a product lists the notes that name it (issue #100): Nimbus Data Platform is a product of the example
+// data and has a page in the example wiki.
+await shot('wiki-notes-that-name-it', 'Wiki: the notes that name the product of a page', 'docs/features/wiki-folder.md', async (p) => {
+  await setFlag('personal_sources', true);
+  await putSources({ wiki: { enabled: true, path: resolve(here, 'example_wiki', 'Knowledge') } });
+  try {
+    await go(p, `/wiki/${encodeURIComponent('Nimbus Data Platform')}`, 1500);
+    const named = p.getByTestId('wiki-named-in');
+    await named.waitFor({ timeout: 15000 });
+    await named.scrollIntoViewIfNeeded();
+    await settle(p, 600);
+  } finally {
+    await putSources({ wiki: { enabled: false, path: '' } });
+    await setFlag('personal_sources', false);
+  }
+});
 await shot('settings-ai-connection', 'AI connection and models (local Ollama)', 'docs/settings/ai-ollama.md', async (p) => {
   await go(p, settingsUrl('ai'), 1800);
 }, { clip: { x: 0, y: 0, width: 1440, height: 900 } });

@@ -27,12 +27,11 @@ def vectors(tmp_path, monkeypatch):
     import app.config as config
 
     monkeypatch.setattr(config, "OLLAMA_EMBEDDING_MODEL", "fake-words")  # no query instruction on word-hash vectors
-    vec = DocumentVectors(uri=str(tmp_path / "milvus" / "docs.db"), alias=f"docs-{tmp_path.name}", embed=fake_embed,
-                          chunks=fake_chunks, dimension=DIM)
+    vec = DocumentVectors(uri=str(tmp_path / "milvus" / "docs.db"), embed=fake_embed, chunks=fake_chunks, dimension=DIM)
     yield vec
-    from pymilvus import connections
+    from app.services.milvus_service import close_clients
 
-    connections.disconnect(vec.alias)
+    close_clients(vec.uri)
 
 
 ACCOUNTS = {"Acme Motors": SimpleNamespace(id=1, name="Acme Motors"), "Globex": SimpleNamespace(id=2, name="Globex")}
@@ -65,7 +64,7 @@ def test_failed_embedding_is_retried_next_run(tmp_path, vectors):
     (tmp_path / "Acme Motors").mkdir()
     (tmp_path / "Acme Motors" / "a.md").write_text("Some text about observability.")
     index = DocumentIndex(tmp_path / "idx.json")
-    broken = DocumentVectors(uri=vectors.uri, alias=vectors.alias, embed=lambda t: (_ for _ in ()).throw(ConnectionError("ollama down")),
+    broken = DocumentVectors(uri=vectors.uri, embed=lambda t: (_ for _ in ()).throw(ConnectionError("ollama down")),
                              chunks=fake_chunks, dimension=DIM)
     rep = update_index([{"path": str(tmp_path)}], ACCOUNTS.get, index, lambda p: p.read_text(), vectors=broken)
     assert rep["embed_errors"] == 1 and "ollama down" in rep["embed_error"]

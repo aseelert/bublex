@@ -48,6 +48,7 @@ When no note contains your words, the closest notes by meaning are shown with a 
 - **Meaning search** only lists notes that are about as close as the best hit. When even the best hit is a weak match (for a word no note uses), at most eight notes are shown. Meaning search works across languages only partly: an English query finds German notes only when they are very close; search the German word to be sure.
 - Meaning search only covers notes that are **indexed** (vectorized). New and changed notes are indexed in the background after saving. Attached files join the index only when you switch on **Vectorize** for them, see [Attachments](attachments.md).
 - If the local AI (Ollama) or the vector store is not running, Hybrid search keeps working on words alone, and Semantic search falls back to full text.
+- With **AI** switched off (Settings → Admin → Features) every search finds words only, and the Search page says so. See [Use Bublex without AI](ai-services.md#use-bublex-without-ai).
 - **After you change the embedding model**, vectors of the old model cannot be compared with your question. Until **Reindex all** has finished, search and the AI chat use **words only** and a banner above the search field says so. Meaning search comes back by itself when the last note is re-indexed.
 - Renaming or deleting an account, a person or a tag, and archiving a note, queue the affected notes for re-indexing in the background.
 - Archived notes and archived accounts are left out unless you switch on **Include archived**.
