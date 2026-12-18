@@ -3,6 +3,7 @@ import { Plus, X, Building2, Edit2, Trash2, Check, Users, Archive } from 'lucide
 import PersonalAccountSwitch from '../../common/PersonalAccountSwitch';
 import { PersonalLock } from '../../common/IncludePrivateChip';
 import AccountLifecycleDialog from '../../account-page/AccountLifecycleDialog';
+import AccountPeoplePicker from '../AccountPeoplePicker';
 import type { Account, Cluster, Person } from '../../../types';
 import IconColorSelector from '../../accounts/IconColorSelectorLazy';
 import { ACCOUNT_NAME_CLASS } from '../../../utils/account/accountMask';
@@ -33,6 +34,8 @@ interface AccountsSectionProps {
   }) => Promise<void>;
   /** Called after the archive / delete dialog changed something, so the lists reload. */
   onAccountChanged: () => void;
+  /** Opens Settings → People (linked from the people picker of the forms). */
+  onOpenPeople?: () => void;
 }
 
 export function AccountsSection({
@@ -42,6 +45,7 @@ export function AccountsSection({
   onCreateAccount,
   onUpdateAccount,
   onAccountChanged,
+  onOpenPeople,
 }: AccountsSectionProps) {
   const [accountSearchQuery, setAccountSearchQuery] = useState('');
   const [showNewAccountForm, setShowNewAccountForm] = useState(false);
@@ -231,51 +235,13 @@ export function AccountsSection({
                           </div>
                         )}
 
-                        {/* People Selection */}
-                        {persons.length > 0 && (
-                          <div>
-                            <label className="block text-sm font-medium text-apple-gray-700 mb-2">
-                              Assigned People (Optional)
-                            </label>
-                            <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-3 border border-apple-gray-200 rounded-lg bg-apple-gray-50">
-                              {persons.map((person) => {
-                                const isSelected = editingAccountPersonIds.includes(person.id);
-                                return (
-                                  <button
-                                    key={person.id}
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingAccountPersonIds(prev =>
-                                        prev.includes(person.id)
-                                          ? prev.filter(id => id !== person.id)
-                                          : [...prev, person.id]
-                                      );
-                                    }}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors ${
-                                      isSelected
-                                        ? 'bg-apple-blue-600 text-white ring-2 ring-offset-1 ring-apple-blue-500'
-                                        : 'bg-surface border border-apple-gray-300 text-apple-gray-700 hover:bg-apple-gray-100'
-                                    }`}
-                                  >
-                                    {person.role?.color && (
-                                      <span
-                                        className="w-2 h-2 rounded-full flex-shrink-0"
-                                        style={{ backgroundColor: person.role.color }}
-                                      />
-                                    )}
-                                    <span>{person.name}</span>
-                                    {person.role?.name && (
-                                      <span className={isSelected ? 'text-apple-blue-100' : 'text-apple-gray-400'}>
-                                        · {person.role.name}
-                                      </span>
-                                    )}
-                                    {isSelected && <Check className="w-3 h-3" />}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
+                        <AccountPeoplePicker
+                          persons={persons}
+                          selectedIds={editingAccountPersonIds}
+                          onChange={setEditingAccountPersonIds}
+                          onOpenPeople={onOpenPeople}
+                          idPrefix={`acct-edit-${account.id}-people`}
+                        />
 
                         <PersonalAccountSwitch checked={editingAccountPersonal} onChange={setEditingAccountPersonal} id={`personal-edit-${account.id}`} />
 
@@ -473,51 +439,13 @@ export function AccountsSection({
               </div>
             )}
 
-            {/* People Selection */}
-            {persons.length > 0 && (
-              <div>
-                <label className="block text-sm font-medium text-apple-gray-700 mb-2">
-                  Assigned People (Optional)
-                </label>
-                <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-3 border border-apple-gray-200 rounded-lg bg-apple-gray-50">
-                  {persons.map((person) => {
-                    const isSelected = newAccountPersonIds.includes(person.id);
-                    return (
-                      <button
-                        key={person.id}
-                        type="button"
-                        onClick={() => {
-                          setNewAccountPersonIds(prev =>
-                            prev.includes(person.id)
-                              ? prev.filter(id => id !== person.id)
-                              : [...prev, person.id]
-                          );
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors ${
-                          isSelected
-                            ? 'bg-apple-blue-600 text-white ring-2 ring-offset-1 ring-apple-blue-500'
-                            : 'bg-surface border border-apple-gray-300 text-apple-gray-700 hover:bg-apple-gray-100'
-                        }`}
-                      >
-                        {person.role?.color && (
-                          <span
-                            className="w-2 h-2 rounded-full flex-shrink-0"
-                            style={{ backgroundColor: person.role.color }}
-                          />
-                        )}
-                        <span>{person.name}</span>
-                        {person.role?.name && (
-                          <span className={isSelected ? 'text-apple-blue-100' : 'text-apple-gray-400'}>
-                            · {person.role.name}
-                          </span>
-                        )}
-                        {isSelected && <Check className="w-3 h-3" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            <AccountPeoplePicker
+              persons={persons}
+              selectedIds={newAccountPersonIds}
+              onChange={setNewAccountPersonIds}
+              onOpenPeople={onOpenPeople}
+              idPrefix="acct-new-people"
+            />
 
             <PersonalAccountSwitch checked={newAccountPersonal} onChange={setNewAccountPersonal} id="personal-new" />
 

@@ -19,7 +19,7 @@ report on them together.
     | **Name** | Yes | The account's display name, for example *Acme Retail*. |
     | **Icon and colour** | No | An icon, a background colour and an icon colour. They are used everywhere the account appears. Without them a neutral building icon is used. The icon picker opens a large palette with industry icons first and a search over all icons. A white icon colour is drawn in the company colour so it stays visible. The AI and MCP clients can set them too (`bublex_update_account` with `icon_name`, `color`, `icon_color`; names like `shopping-cart` are accepted). |
     | **Clusters** | No | Tick the clusters the account belongs to (shown when clusters exist). |
-    | **People** | No | Tick the colleagues who work on it. Each chip shows the person's role colour. |
+    | **People on this account** | No | The colleagues who work on it, see [People on an account](#people-on-an-account) below. |
     | **Personal account** | No | Makes it a private space (see below). |
 
 3. Click **Create**. The button stays disabled until a name is entered.
@@ -36,6 +36,34 @@ report on them together.
 
 Assigning people here is the same as assigning accounts to a person under [People](people-roles.md). Edit from
 whichever side is handier.
+
+### People on an account
+
+![People on this account: chosen people as chips on top, a search, and everybody grouped by role](../assets/screenshots/settings-account-people.png)
+*The new and the edit form: the people of the account on top, everybody else below, grouped by role.*
+
+The people you pick appear in the **Team** card of the [account page](../features/account-page.md), and when you
+filter by one of them, this account is listed. Nothing is saved until you click **Save** (or **Create**).
+
+1. The chosen people sit on top as chips with their role. The count next to the title says how many are assigned.
+   Click the **×** on a chip to take a person off, or **Clear** to take everybody off.
+2. Type in the search box to find people by **name or role**. The list below shows everybody, grouped by role, with
+   the role colour and the number of people (for example *2 / 5* when two of five are on the account).
+3. Click a person to add or remove them. People already on the account are ticked.
+4. **Add all** next to a role adds every person of that role (only the ones the search shows, when you searched).
+   When all of them are on the account, the button says **Remove all**.
+5. Click **Save** (edit form) or **Create** (new account).
+
+Keyboard: the search box has the focus; **↓ / ↑** move through the list, **Enter** adds or removes the highlighted
+person, **Esc** clears the search. A new search highlights its first hit, so typing a name and pressing **Enter** adds
+that person.
+
+Good to know:
+
+- Somebody missing? Add colleagues in **Settings → People** (the link is under the list); with no people at all, the
+  form shows only that link.
+- Archived people are not listed, but an account keeps them: they stay on old notes and come back with **Restore**.
+- The roles and their colours come from **Settings → Roles**.
 
 ### Archive instead of delete
 
