@@ -72,7 +72,7 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-mcp-token', section: 'mcp', tab: 'connect', title: "Access token", keywords: 'bearer secret' },
   { id: 'sc-mcp-connect', section: 'mcp', tab: 'connect', title: "Connect a client", keywords: 'claude code cursor snippet toolset' },
   { id: 'sc-mcp-try-asking', section: 'mcp', tab: 'connect', title: "Try asking", keywords: 'examples prompts' },
-  { id: 'sc-mcp-tools', section: 'mcp', tab: 'tools', title: "Available tools", keywords: 'tool list usage calls tokens topics search' },
+  { id: 'sc-mcp-tools', section: 'mcp', tab: 'tools', title: "Available tools", keywords: 'tool list usage calls tokens topics search choose select turn off on checkbox reset' },
   { id: 'sc-sources-overview', section: 'my-sources', tab: 'overview', title: "Sources at a glance", keywords: 'status found pages entries tasks overview' },
   { id: 'sc-sources-features', section: 'my-sources', tab: 'overview', title: "Features", keywords: 'sources switches' },
   { id: 'sc-sources-schedule', section: 'my-sources', tab: 'sync', title: "Schedule", keywords: 'sync interval' },

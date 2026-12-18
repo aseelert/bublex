@@ -120,11 +120,12 @@ def _check_stopped() -> None:
 
 
 def _all_tools() -> Dict[str, Dict[str, Any]]:
-    """Every tool the agent may be offered: not excluded, no base64 files, and its feature switched on."""
+    """Every tool the agent may be offered: not excluded, no base64 files, its feature switched on and not turned off
+    by hand in Settings → MCP → Tools (the same choice MCP clients get)."""
     from app.api import mcp_features
     from app.api.mcp import TOOLS
 
-    allowed = set(mcp_features.enabled_tool_names([t["name"] for t in TOOLS]))
+    allowed = set(mcp_features.offered_tool_names([t["name"] for t in TOOLS]))
     out = {}
     for tool in TOOLS:
         if tool["name"] not in allowed:

@@ -151,7 +151,7 @@ search tool returns the best hits only (`total` is what it returned; raise `limi
 
 Every tool an assistant is offered comes with a description, and the assistant reads all of them before it answers.
 With every feature switched on that is about 175 tools, or about 31,000 tokens; with the default switches 149 tools
-and about 27,000 tokens. Assistants choose better from a short list, and small local models need one. Three things
+and about 27,000 tokens. Assistants choose better from a short list, and small local models need one. Four things
 keep the list short:
 
 1. **Switch off what you do not use.** A feature that is off in *Settings → Admin → Features* offers no tools. Every
@@ -162,7 +162,9 @@ keep the list short:
    auto-archive run and its settings, the attachment storage, the goal settings and the webhook setup. Off: 27 fewer
    tools (about 2,800 tokens) with the default switches, and no assistant can delete anything. Reading, searching,
    creating, editing and archiving stay, and so do the read-only status tools and `bublex_get_sponsorship`.
-3. **Give one connection a shorter list.** In *Settings → MCP → Connect a client* choose the **Tool list for this
+3. **Turn single tools off.** In *Settings → MCP → Tools* tick only the tools you want, one by one or a whole topic at
+   once (see [Choose the tools by hand](#choose-the-tools-by-hand)).
+4. **Give one connection a shorter list.** In *Settings → MCP → Connect a client* choose the **Tool list for this
    connection** before you copy the setup:
 
 | Tool list | Tools | About | For |
@@ -182,29 +184,62 @@ divided by four), good for comparing, not exact for a particular model.
 - An assistant reads the tool list when it connects. After you change a switch or the tool list of a connection,
   reconnect the assistant or start a new chat.
 - A switch is a lock: a tool that is switched off is not listed and a call is refused, also for the AI Bubbler.
-  A tool list is not: it only shortens what one connection is offered, and a tool that is switched on can still be
-  called by name.
+  A tool you turn off by hand in Settings → MCP → Tools is locked the same way. A tool list is not: it only shortens
+  what one connection is offered, and a tool that is on can still be called by name.
 - Claude Code loads the descriptions of MCP tools only when it needs them, so there a long list costs little. The
   list length matters most for other clients and for local models.
+
+### Choose the tools by hand
+
+![Settings, MCP, tab Tools: the topic Notes open, two tools turned off, the summary counts what is still offered](../assets/screenshots/settings-mcp-tool-choice.png)
+*Settings → MCP → Tools: two Notes tools turned off; the summary line counts the tools and tokens that are left.*
+
+The feature switches decide by feature. When you want one tool more or less, choose it here.
+
+1. Open *Settings → MCP* and the tab **Tools**.
+2. Open a topic and untick the tools you do not want. The checkbox in front of a topic turns all of its tools off or
+   on at once; when only some are on it shows a dash.
+3. Each change is saved at once. The summary line shows the result straight away, for example *131 of 175 tools
+   offered, about 23k tokens · 18 turned off here (about 4k tokens)*. The counts on the Connect tab follow too.
+4. Reconnect the assistant or start a new chat, so it reads the new list.
+5. **Reset to default** offers every tool again. It shows **Undo** for a few seconds.
+
+**Good to know**
+
+- A tool you turn off is not offered to any MCP client, Bob Shell included, and not to the AI Bubbler. A call to it
+  is refused with *"... is turned off in Settings → MCP → Tools"*. Nothing else changes: the data stays, and the app
+  itself still has every button.
+- The tool lists of a connection (**Everything**, **Daily work**, **Read only**) are cut from what is on here. Turn
+  off `bublex_list_notes` and it is in none of them.
+- **Required tools** stay on: `bublex_find` turns a name into an id, which almost every other tool needs, and
+  `bublex_get_sponsorship` explains the free note limit to an assistant. Their checkbox is greyed out.
+- Tools of a **switched-off feature** are listed greyed out with the link *Switched off: Goals* (or the name of their
+  feature), which opens that switch. They cannot be ticked here; switch the feature on first.
+- A new tool that comes with an update is on until you turn it off: Bublex remembers what you turned off, not what
+  you ticked. A tool you turned off stays off when its feature is switched off and on again.
+- The choice is stored in the database, so it travels with a backup and a restore. No database change was needed.
 
 ### Which tools are used
 
 ![Settings, MCP, tab Tools: the summary line and the tools folded by topic, one topic open](../assets/screenshots/settings-mcp-tools.png)
 *Settings → MCP → Tools: a summary line, then one fold per topic with its tools, tokens and calls.*
 
-*Settings → MCP → Tools* shows every tool that is offered, what it costs and how often it was called.
+*Settings → MCP → Tools* shows every tool, whether it is offered, what it costs and how often it was called.
 
-1. The summary line says how many tools are offered, about how many tokens they cost and how many calls were counted.
+1. The summary line says how many tools are offered, about how many tokens they cost, how many you turned off and how
+   many calls were counted.
    **Show all** opens every topic, **Hide all** closes them again.
 2. The tools are folded by **topic**: the core topics (*Find and overview*, *Notes*, *Accounts, people and contacts*,
    *Activities*, *Reports and views*, *Opportunities, products and tags*, *Status*), then one topic per feature
    switch with tools of its own (for example *Goals*, *LinkedIn outreach*, *Today digest*), and *Data and maintenance*
-   last. A heading shows the number of tools, their tokens and calls; a topic of a feature switch has the link
+   last. A heading shows the number of tools (*5 of 16 on* when some are off), the tokens of those that are on and
+   the calls; a topic of a feature switch has the link
    **Feature switch**, which opens that switch in Settings → Admin → Features. Topics you open stay open until the
    browser tab is closed.
 3. **Search** finds tools by name (with or without underscores), description or topic and opens every topic with a
    match. **All / Read / Create / update / Delete** filters by kind.
-4. Each tool is one line: name, description, tokens and calls, kind. Click a line to read the whole description.
+4. Each tool is one line: checkbox, name, description, tokens and calls, kind. Click a line to read the whole
+   description.
 5. **Most used** and **Largest** show one ranked list instead of the topics (the first 15, then **Show all**).
 
 That tells you which features you can switch off without missing anything. Only the
@@ -217,7 +252,8 @@ can read the counts. **Reset counts** starts again from zero.
 The tool list of a connection is a *toolset*. A client asks `tools/list` for one with `POST /mcp?toolset=read`, the
 header `X-Bublex-Toolset: core`, or `params.toolset` in the request. Several sets can be combined with commas
 (`read,admin`). Without a toolset you get every tool that is switched on. A toolset only shortens the list; every
-tool that is switched on stays callable. An unknown toolset is an error.
+tool that is switched on stays callable. A tool turned off by hand in Settings → MCP → Tools is in no toolset and
+cannot be called. An unknown toolset is an error.
 
 | Toolset | What is in it |
 | --- | --- |
@@ -386,7 +422,13 @@ tool list (`listChanged` is `false`): a client sees a changed switch when it con
 **What the list costs.** `GET /api/mcp/status` lists the offered tools with `tokens` (about, characters / 4),
 `toolsets` (`read`, `core`), `calls`, `errors`, `last_used`, `topic` (the group Settings → MCP → Tools lists it
 in) and `topic_feature` (the feature switch that topic stands for, or `null` for a core topic), the `hidden_tools` with `feature`, `feature_key`, `tokens` and
-`topic`, and the totals `tokens_offered` and `tokens_hidden`. `GET /api/admin/features` adds to every switch
+`topic`, and the totals `tokens_offered` and `tokens_hidden`. Every row also has `order` (its place in the server's
+list) and the offered rows `required`; `deselected_tools` (same fields as `tools`) are the tools turned off by hand,
+with `tokens_deselected`, and a hidden row says with `deselected` whether it is also turned off by hand.
+`GET /api/mcp-settings/tools` returns the choice (`off`, `required`, `customized`); `PUT /api/mcp-settings/tools` with
+`{"off": [...]}` replaces it, `{"off": []}` is Reset to default, and an unknown or required tool is refused with `422`.
+No MCP tool reads or changes the choice: an assistant must not decide which tools it is offered.
+`GET /api/admin/features` adds to every switch
 `mcp_tools`, `mcp_tokens` and `mcp_tools_offered`. `POST /api/mcp/usage/reset` forgets the call counts.
 
 ```bash

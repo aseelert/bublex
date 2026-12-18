@@ -1,18 +1,20 @@
 /**
  * Settings → MCP service: two tabs, kept in `?tab=` (SettingsTabs; card → tab map in settingsSearch.ts).
  *   Connect  server URL and tool counts, the access token, the snippets per client, example questions
- *   Tools    every offered tool, folded by topic, with search, ranking and the call counts (McpToolsCard)
+ *   Tools    every tool, folded by topic, with search, ranking, the call counts and the checkboxes that decide which
+ *            tools are offered at all (McpToolsCard; saved at once with PUT /api/mcp-settings/tools)
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Eye, EyeOff, Plug, RefreshCw, Wrench } from 'lucide-react';
-import { getMcpSettings, getMcpStatus, regenerateMcpToken, resetMcpUsage, type McpSettings, type McpStatus, type McpTool, type McpToolKind } from '../../../services/api/mcp.api';
+import { getMcpSettings, getMcpStatus, regenerateMcpToken, resetMcpUsage, setMcpToolSelection, type McpSettings, type McpStatus, type McpTool, type McpToolKind } from '../../../services/api/mcp.api';
+import { showUndoToast } from '../../common/UndoToast';
 import { SectionHeader } from './SectionHeader';
 import { McpToolsCard } from './McpToolsCard';
 import { buildSnippets, maskToken, type SnippetToolset } from './mcpSnippets';
 import { confirmDialog } from '../../common/confirmDialog';
 import { SettingsTabs, SettingsTabPanel, useSettingsTab, type SettingsTabItem } from '../SettingsTabs';
 import { SECTION_TABS } from '../settingsSearch';
-import { shortCount } from '../../../utils/settings/mcpTools';
+import { applySelection, offList, shortCount } from '../../../utils/settings/mcpTools';
 
 const FALLBACK_URL = 'http://localhost:8000/mcp';
 /** The tabs of MCP; the ids are the `?tab=` values and the card → tab map in settingsSearch.ts. */
@@ -87,6 +89,12 @@ export function McpSection() {
   const [tokenCopied, setTokenCopied] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [tokenError, setTokenError] = useState<string | null>(null);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
+  // the newest status, so quick clicks in a row each build on the one before (the page updates before the server answers)
+  const statusRef = useRef<McpStatus | null>(null);
+  statusRef.current = status;
+  // saves run one after the other, so the last click is what the server keeps
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     getMcpStatus().then(setStatus).catch(() => setError(true));
@@ -152,6 +160,39 @@ export function McpSection() {
     }
   };
 
+  /** Save the tools turned off by hand; every count on the page follows at once, a failed save shows what the server keeps. */
+  const saveSelection = async (off: string[]) => {
+    const before = statusRef.current;
+    if (!before) return;
+    const next = applySelection(before, off);
+    statusRef.current = next;
+    setStatus(next);
+    setSelectionError(null);
+    const saved = saveQueue.current.catch(() => undefined).then(() => setMcpToolSelection(off));
+    saveQueue.current = saved;
+    try {
+      await saved;
+    } catch {
+      setSelectionError('Could not save the choice. Is the backend running?');
+      // show what the server really keeps; without an answer, the state before this click
+      const truth = await getMcpStatus().catch(() => before);
+      statusRef.current = truth;
+      setStatus(truth);
+      return;
+    }
+    getMcpStatus().then((fresh) => { if (statusRef.current === next) setStatus(fresh); }).catch(() => undefined);
+  };
+
+  const resetSelection = async () => {
+    const previous = offList(statusRef.current);
+    if (previous.length === 0) return;
+    await saveSelection([]);
+    showUndoToast({
+      message: `Every tool is offered again (${previous.length} ${previous.length === 1 ? 'was' : 'were'} turned off).`,
+      onUndo: () => saveSelection(previous),
+    });
+  };
+
   const claudeCode = shown.claudeCode;
   const claudeDesktop = shown.claudeDesktop;
   const bob = shown.bob;
@@ -209,7 +250,8 @@ export function McpSection() {
                       <p className="bz-sub bz-mcp-cost" data-testid="mcp-token-cost">
                         The tool list costs a model about <b>{num(status.tokens_offered)} tokens</b> each time an assistant loads all of it.
                         {hiddenTools.length > 0 && <> Switched-off features keep {hiddenTools.length} more {hiddenTools.length === 1 ? 'tool' : 'tools'} (about {num(status.tokens_hidden ?? 0)} tokens) out of it.</>}
-                        {' '}Which tools are offered is decided in Settings → Admin → Features: every switch there shows its tools and tokens.
+                        {(status.deselected_tools?.length ?? 0) > 0 && <> You turned off {status.deselected_tools?.length} more by hand (about {num(status.tokens_deselected ?? 0)} tokens).</>}
+                        {' '}Which tools are offered is decided in Settings → Admin → Features (every switch there shows its tools and tokens) and, tool by tool, on the Tools tab.
                       {' '}<button type="button" className="bz-link" onClick={() => setTab('tools')}>See all tools</button>
                       </p>
                     )}
@@ -342,7 +384,9 @@ export function McpSection() {
           </>
         )}
 
-        {tab === 'tools' && <McpToolsCard status={status} onResetUsage={resetUsage} />}
+        {tab === 'tools' && (
+          <McpToolsCard status={status} onResetUsage={resetUsage} onChangeSelection={saveSelection} onResetSelection={resetSelection} selectionError={selectionError} />
+        )}
       </SettingsTabPanel>
     </div>
   );

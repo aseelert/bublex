@@ -543,6 +543,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-mcp-tool-choice.png",
+   "title": "MCP, tab Tools: tools turned off by hand, with the live summary of what is offered",
+   "doc": "docs/features/mcp-service.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-mcp-tool-list.png",
    "title": "MCP: choose the tool list of a connection (everything, daily work, read only)",
    "doc": "docs/features/mcp-service.md",

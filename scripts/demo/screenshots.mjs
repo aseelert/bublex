@@ -573,6 +573,26 @@ await shot('settings-mcp-tools', 'MCP, tab Tools: the tools folded by topic, wit
   await p.getByRole('button', { name: /^Notes\s*\d+ tools/ }).click();
   await settle(p, 600);
 });
+// Settings → MCP, tab Tools: two Notes tools turned off by hand, the summary counts what is left (the choice of the DEMO
+// instance is put back afterwards).
+const setToolChoice = (off) => fetch(`${API}/api/mcp-settings/tools`, {
+  method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ off }),
+});
+await shot('settings-mcp-tool-choice', 'MCP, tab Tools: tools turned off by hand, with the live summary of what is offered', 'docs/features/mcp-service.md', async (p) => {
+  await setToolChoice(['bublex_get_note_lineage', 'bublex_get_related_notes']);  // the first two rows of Notes
+  try {
+    await go(p, '/settings?section=mcp&tab=tools', 1500);
+    await p.locator('[data-testid="mcp-tool-groups"]').waitFor();
+    const notes = p.getByRole('button', { name: /^Notes\s*\d+ of \d+ on/ });
+    if ((await notes.getAttribute('aria-expanded')) !== 'true') await notes.click(); // the shot before may have opened it
+    // the summary line at the top of the picture, the open Notes topic below it
+    await p.getByTestId('mcp-tools-summary').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await p.mouse.wheel(0, -60);
+    await settle(p, 600);
+  } finally {
+    await setToolChoice([]);
+  }
+});
 
 // ---------------------------------------------------------------- Data storage (drive icon next to the credit)
 await shot('data-storage', 'Data storage: database, search index and backups this Bublex uses', 'docs/settings/admin.md', async (p) => {
