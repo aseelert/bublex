@@ -45,7 +45,10 @@ services:
       - path: ${HOME}/.config/bublex-factory/engine.env
         required: true
     environment:
-      OPENFABRIQ_REPOSITORIES: aseelert/bublex
+      # Every repository the GitHub App openfabriq-factory-mac is installed on (checked 2026-12-18). The engine
+      # runs a repository only once its main branch has an openfabriq/ folder; the others are skipped at start
+      # with "was not applied" in the log. Add a repository: install the app on it, add it here, restart.
+      OPENFABRIQ_REPOSITORIES: aseelert/bublex,aseelert/kaptial_uebersicht_immo,aseelert/ibmas-confluent-docker-all-in-one,aseelert/ibmas-bublex-wall,aseelert/ibmas-manufacturing-lakehouse-ikc,aseelert/ibmas-watsonxdata-dbt
       # Two runs at a time: each run installs the backend and the frontend in its own checkout.
       OPENFABRIQ_MAX_RUNS: "2"
     volumes:
