@@ -199,6 +199,17 @@ enum NotificationLogic {
             }
         }
 
+        /// What this check says about the menu bar's login: false = Bublex refused the token, true = Bublex
+        /// answered without refusing it, nil = nothing was asked (quiet hours, switched off) or Bublex did not
+        /// answer. Only a real answer may change the menu's "Not signed in" line.
+        var signedIn: Bool? {
+            switch self {
+            case .failed(.loginRequired): return false
+            case .quietHours, .switchedOff, .failed(.unreachable): return nil
+            default: return true
+            }
+        }
+
         func text(remote: Bool) -> String {
             switch self {
             case .announced(let count): return count == 1 ? "1 new item announced." : "\(count) new items announced."

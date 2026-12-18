@@ -156,7 +156,7 @@ final class NotificationPoller {
         defaults.set(text, forKey: Self.lastCheckTextKey)
         defaults.set(outcome.ok, forKey: Self.lastCheckOKKey)
         if !outcome.ok { AppLog.write("Notifications: \(text)") }
-        onLoginRequired?(outcome == .failed(.loginRequired))
+        if let signedIn = outcome.signedIn { onLoginRequired?(!signedIn) }
     }
 
     /// Hands one notification to macOS. `done` gets macOS's error, on the main thread.
