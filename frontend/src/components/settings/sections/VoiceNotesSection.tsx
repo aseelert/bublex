@@ -88,7 +88,7 @@ export function VoiceNotesSection({ onMessage }: VoiceNotesSectionProps) {
 
       <div className="bx-cs-board space-y-6">
       <div className={`${card} bx-cs-c7`}>
-        <h3 className="bx-cs-h3 text-base font-semibold text-apple-gray-900 mb-3">Recording</h3>
+        <h3 id="sc-recording" className="bx-cs-h3 text-base font-semibold text-apple-gray-900 mb-3">Recording</h3>
         <div className="bx-cs-row flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-apple-gray-700">Voice notes</p>
@@ -121,7 +121,7 @@ export function VoiceNotesSection({ onMessage }: VoiceNotesSectionProps) {
       </div>
 
       <div className={`${card} bx-cs-c5`} data-testid="voice-status">
-        <h3 className="text-base font-semibold text-apple-gray-900 mb-3">Local transcription</h3>
+        <h3 id="sc-local-transcription" className="text-base font-semibold text-apple-gray-900 mb-3">Local transcription</h3>
         <div className="space-y-3">
           <StateRow
             ok={status.installed}

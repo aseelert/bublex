@@ -80,7 +80,7 @@ function FeaturesCard({ onOpenFeatures, onChanged }: { onOpenFeatures?: () => vo
   return (
     <div className={`${card} bx-cs-features`} data-testid="features-card">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><SlidersHorizontal className="w-4 h-4 text-apple-gray-400" /> Features</h3>
+        <h3 id="sc-sources-features" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><SlidersHorizontal className="w-4 h-4 text-apple-gray-400" /> Features</h3>
         {onOpenFeatures && <button type="button" onClick={onOpenFeatures} className="text-sm font-medium text-primary hover:underline">All features in Settings → Admin →</button>}
       </div>
       <ul className="divide-y divide-apple-gray-200">
@@ -202,7 +202,7 @@ function ScheduleCard({ cfg, setCfg }: { cfg: PersonalSourcesConfig; setCfg: (c:
   const preSync = st?.pre_sync_commands ?? [];
   return (
     <div className={card}>
-      <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><CalendarClock className="w-4 h-4 text-apple-gray-400" /> Schedule</h3>
+      <h3 id="sc-sources-schedule" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><CalendarClock className="w-4 h-4 text-apple-gray-400" /> Schedule</h3>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" checked={!!sched.enabled} onChange={(e) => setSched({ enabled: e.target.checked })} /> Sync all sources automatically</label>
         <BxSelect className="px-2 py-1.5 border border-apple-gray-300 rounded-lg bg-surface" value={sched.day ?? 'monday'} onChange={(e) => setSched({ day: e.target.value })} aria-label="Day">
@@ -354,7 +354,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
 
       <div className={card} data-testid="wiki-card">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><BookOpen className="w-4 h-4 text-apple-gray-400" /> Markdown wiki</h3>
+          <h3 id="sc-markdown-wiki" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><BookOpen className="w-4 h-4 text-apple-gray-400" /> Markdown wiki</h3>
           {st && <Found ok={st.wiki.found} text={st.wiki.found ? `${st.wiki.pages != null ? `${st.wiki.pages} pages · ` : ''}${st.wiki.account_pages} account pages · ${st.wiki.people_pages} people · ${st.wiki.next_actions} next actions · ${st.wiki.plays} plays` : 'not found'} />}
         </div>
         <div className="grid grid-cols-1 gap-4">
@@ -387,7 +387,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
 
       <div className={`${card} bx-cs-c7`}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><FileText className="w-4 h-4 text-apple-gray-400" /> Document folders</h3>
+          <h3 id="sc-document-folders" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><FileText className="w-4 h-4 text-apple-gray-400" /> Document folders</h3>
           {st?.documents && st.documents.folders > 0 && <Found ok={st.documents.indexed > 0} text={documentsStatusText(st.documents)} />}
         </div>
         <FolderChips label="Document folders" withAccount accountListId={ACCOUNT_LIST_ID} pickerTitle="Choose a document folder"
@@ -398,7 +398,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
 
       <div className={`${card} bx-cs-c5`}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><LineChart className="w-4 h-4 text-apple-gray-400" /> PreSales Loop</h3>
+          <h3 id="sc-presales-loop" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><LineChart className="w-4 h-4 text-apple-gray-400" /> PreSales Loop</h3>
           {st && <Found ok={st.presales_loop.found} text={st.presales_loop.found ? `${st.presales_loop.entries} entries · ${st.presales_loop.todos} to-dos · ${st.presales_loop.planned} planned · ${st.presales_loop.review_pages} review pages` : 'not found'} />}
         </div>
         <FolderChips label="PreSales Loop folder" single pickerTitle="Choose the PreSales Loop folder"
@@ -409,7 +409,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
 
       <div className={`${card} bx-cs-c5`}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><Bot className="w-4 h-4 text-apple-gray-400" /> Bob Shell</h3>
+          <h3 id="sc-bob-shell" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2"><Bot className="w-4 h-4 text-apple-gray-400" /> Bob Shell</h3>
           {st && <Found ok={st.bob.found} text={st.bob.found ? `${st.bob.open_tasks} open tasks` : 'no open tasks found'} />}
         </div>
         <label className="flex items-center gap-2 text-sm text-apple-gray-700 mb-3">
@@ -420,7 +420,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
       </div>
 
       <div className={`${card} bx-cs-c7`}>
-        <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><BookMarked className="w-4 h-4 text-apple-gray-400" /> Playbooks (skills)</h3>
+        <h3 id="sc-playbooks" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><BookMarked className="w-4 h-4 text-apple-gray-400" /> Playbooks (skills)</h3>
         <FolderChips label="Skill folders" pickerTitle="Choose a skills folder"
           entries={(cfg.skills_folders ?? []).map((p) => ({ path: p }))} onChange={(e) => { const paths = e.map((x) => x.path); setCfg({ ...cfg, skills_folders: paths }); autosave.save({ skills_folders: paths }); }}
           hint="Skills below these folders (folders with a SKILL.md, e.g. ~/.claude/skills) can become playbook buttons on the account page. Only read, never changed." />
@@ -446,7 +446,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
       </div>
 
       <div className={`${card} bx-cs-c12`}>
-        <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><LayoutGrid className="w-4 h-4 text-apple-gray-400" /> monday.com</h3>
+        <h3 id="sc-monday" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><LayoutGrid className="w-4 h-4 text-apple-gray-400" /> monday.com</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2"><MondayTokenField initial={st?.monday} /></div>
           <Field label="Your name in Owner columns" hint="Your own open items with a date become activities" value={cfg.monday?.me ?? ''} onChange={(v) => setMonday({ me: v })} />
@@ -462,7 +462,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
         onSaved={matchesSaved} onMessage={onMessage} />
 
       <div className={`${card} bx-cs-c12`}>
-        <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><Newspaper className="w-4 h-4 text-apple-gray-400" /> News feeds</h3>
+        <h3 id="sc-news-feeds" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><Newspaper className="w-4 h-4 text-apple-gray-400" /> News feeds</h3>
         <NewsFeedsEditor feeds={cfg.news?.feeds ?? []} accountListId={ACCOUNT_LIST_ID} enabled={newsOn} accountNames={accountNames} saveState={autosave.state}
           onChange={(feeds) => { setCfg({ ...cfg, news: { ...cfg.news, feeds } }); autosave.save({ news: { feeds } } as Partial<PersonalSourcesConfig>); }} />
         <p className="mt-3 text-xs text-apple-gray-500">Only these public feeds are downloaded, and only while <span className="font-medium">News feeds for accounts</span> is on. Matching to accounts happens on this computer; nothing about your accounts is sent.</p>
@@ -471,7 +471,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
       <ScheduleCard cfg={cfg} setCfg={setCfg} />
 
       <div className={card}>
-        <h3 className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><FolderOpen className="w-4 h-4 text-apple-gray-400" /> Sync</h3>
+        <h3 id="sc-sources-sync" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><FolderOpen className="w-4 h-4 text-apple-gray-400" /> Sync</h3>
         <label className="block max-w-sm mb-4">
           <span className="block text-sm font-medium text-apple-gray-700 mb-1">New activities are assigned to</span>
           <BxSelect className={input} value={cfg.owner_person_id ?? ''} onChange={(e) => setCfg({ ...cfg, owner_person_id: e.target.value ? Number(e.target.value) : null })}>

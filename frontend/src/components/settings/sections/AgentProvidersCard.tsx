@@ -24,7 +24,7 @@ export function AgentProvidersCard() {
 
   return (
     <div className="bz-card bz-ai-providers bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5" data-testid="agent-providers-card">
-      <div className="bz-card-h"><h3 className="text-base font-semibold text-apple-gray-900">External AI providers</h3></div>
+      <div className="bz-card-h"><h3 id="sc-external-providers" className="text-base font-semibold text-apple-gray-900">External AI providers</h3></div>
       <p className="bz-sub text-xs text-apple-gray-500 mb-3">
         Claude, ChatGPT or any OpenAI-compatible server (your own API key) and Bob Shell. My AI Bubbler and the
         features below can use them; keys stay on this computer. The same settings are in the Bubbler's settings.

@@ -182,7 +182,7 @@ export function McpSection() {
 
       <div className="bz-ai-board">
         <div className="bz-card">
-          <div className="bz-card-h"><h3>Server</h3></div>
+          <div className="bz-card-h"><h3 id="sc-mcp-server">Server</h3></div>
           {error ? (
             <div className="bz-note bz-note-bad">
               <div>
@@ -215,7 +215,7 @@ export function McpSection() {
         </div>
 
         <div className="bz-card">
-          <div className="bz-card-h"><h3>Access token</h3></div>
+          <div className="bz-card-h"><h3 id="sc-mcp-token">Access token</h3></div>
           <p className="bz-sub">
             {required
               ? 'MCP clients must send this token with every request. It is created automatically, stays the same across restarts and upgrades, and only changes when you regenerate it. The snippets contain it (hidden until you press Reveal, the Copy buttons always copy the real one).'
@@ -251,7 +251,7 @@ export function McpSection() {
 
       <div className="bz-card">
         <div className="bz-card-h">
-          <h3>Connect a client</h3>
+          <h3 id="sc-mcp-connect">Connect a client</h3>
           <div className="bz-seg" role="tablist" aria-label="MCP client">
             {([['claude-code', 'Claude Code'], ['claude-desktop', 'Claude Desktop'], ['bob', 'Bob']] as [Client, string][]).map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={client === id} className={client === id ? 'on' : ''} onClick={() => setClient(id)}>{label}</button>
@@ -330,7 +330,7 @@ export function McpSection() {
       </div>
 
       <div className="bz-card">
-        <div className="bz-card-h"><h3>Try asking</h3></div>
+        <div className="bz-card-h"><h3 id="sc-mcp-try-asking">Try asking</h3></div>
         <div className="bz-chips-wrap">
           {EXAMPLE_QUESTIONS.map((question) => (<span key={question} className="bz-chip-q">“{question}”</span>))}
         </div>
@@ -339,7 +339,7 @@ export function McpSection() {
 
       <div className="bz-card">
         <div className="bz-card-h">
-          <h3>Available tools{status ? ` (${status.tools.length})` : ''}</h3>
+          <h3 id="sc-mcp-tools">Available tools{status ? ` (${status.tools.length})` : ''}</h3>
           <div className="bz-seg" role="group" aria-label="Filter tools">
             {([['all', 'All'], ['read', 'Read'], ['write', 'Create / update'], ['delete', 'Delete']] as ['all' | McpToolKind, string][]).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={toolFilter === id} className={toolFilter === id ? 'on' : ''} onClick={() => setToolFilter(id)}>{label}</button>

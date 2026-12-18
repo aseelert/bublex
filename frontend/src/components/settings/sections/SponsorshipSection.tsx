@@ -108,7 +108,7 @@ export function SponsorshipSection({ onMessage }: SponsorshipSectionProps) {
 
       <div className="bx-cs-board space-y-6">
         <div className={`${card} bx-cs-c7`} data-testid="sponsor-plan">
-          <h3 className="bx-cs-h3 text-base font-semibold text-apple-gray-900 mb-3">Your plan</h3>
+          <h3 id="sc-your-plan" className="bx-cs-h3 text-base font-semibold text-apple-gray-900 mb-3">Your plan</h3>
           <div className="bx-cs-row bx-cs-kv">
             <div>
               <p className="text-sm font-medium text-apple-gray-700">{status.unlimited ? status.plan_label : 'Free plan'}</p>
@@ -140,7 +140,7 @@ export function SponsorshipSection({ onMessage }: SponsorshipSectionProps) {
         </div>
 
         <div className={`${card} bx-cs-c5`}>
-          <h3 className="bx-cs-h3 text-base font-semibold text-apple-gray-900 mb-3">Sponsor token</h3>
+          <h3 id="sc-sponsor-token" className="bx-cs-h3 text-base font-semibold text-apple-gray-900 mb-3">Sponsor token</h3>
           {fromEnv ? (
             <p className="text-sm text-apple-gray-700">The token of this installation is set with the environment variable <code>BUBLEX_SPONSOR_TOKEN</code>. Change it there and restart Bublex.</p>
           ) : (
@@ -182,7 +182,7 @@ export function SponsorshipSection({ onMessage }: SponsorshipSectionProps) {
         </div>
 
         <div className={`${card} bx-cs-c7`}>
-          <h3 className="bx-cs-h3 text-base font-semibold text-apple-gray-900 mb-3">Keeping the token current</h3>
+          <h3 id="sc-token-refresh" className="bx-cs-h3 text-base font-semibold text-apple-gray-900 mb-3">Keeping the token current</h3>
           <div className="bx-cs-row flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-apple-gray-700">Fetch a fresh token automatically</p>

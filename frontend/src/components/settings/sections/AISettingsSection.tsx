@@ -375,7 +375,7 @@ export function AISettingsSection({
   const libraryCard = (
     <div className="bz-card bz-ai-library" data-testid="prompt-library-list">
       <div className="bz-card-h">
-        <h3>Prompt library</h3>
+        <h3 id="sc-prompt-library">Prompt library</h3>
         <button type="button" className="bz-pill" onClick={() => editPrompt()} title="Add a custom prompt in the Prompts tab">
           <Plus className="w-3.5 h-3.5" /> New
         </button>
@@ -473,7 +473,7 @@ export function AISettingsSection({
         <div className="space-y-5">
           <div className="bz-ai-board">
             <div className="bz-card bz-ai-models">
-              <div className="bz-card-h"><h3>Models</h3></div>
+              <div className="bz-card-h"><h3 id="sc-ai-models">Models</h3></div>
               <div className="bz-srow bz-srow-col">
                 <div className="bz-tx"><b>Ollama address</b><small>{connected ? `Connected, ${modelCount} model${modelCount === 1 ? '' : 's'} available` : 'Not reachable: start Ollama, then Test'}</small></div>
                 <div className="bz-ctl">
@@ -513,7 +513,7 @@ export function AISettingsSection({
 
           {/* Installed Models */}
           <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-            <h3 className="text-base font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
+            <h3 id="sc-installed-models" className="text-base font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
               <HardDrive className="w-4 h-4 text-apple-gray-400" /> Installed Models
               {connected && (
                 <span className="ml-auto text-xs font-normal text-apple-gray-500">
@@ -560,7 +560,7 @@ export function AISettingsSection({
 
           {/* Download Models */}
           <div className="bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5">
-            <h3 className="text-base font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
+            <h3 id="sc-download-models" className="text-base font-semibold text-apple-gray-900 mb-4 flex items-center gap-2">
               <Download className="w-4 h-4 text-apple-gray-400" /> Download Models
             </h3>
 

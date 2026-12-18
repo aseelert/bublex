@@ -97,7 +97,7 @@ function PasswordCard({ status, onChanged, onCodes }: { status: AuthStatus; onCh
   return (
     <div className="bz-card" data-testid="security-password">
       <div className="bz-card-h">
-        <h3>{hasPassword ? 'Change password' : 'Password'}</h3>
+        <h3 id="sc-password">{hasPassword ? 'Change password' : 'Password'}</h3>
         <span className={`bz-status bz-push ${hasPassword ? '' : 'bz-status-off'}`}>● {hasPassword ? 'Password set' : 'No password'}</span>
       </div>
       <p className="bz-sub">
@@ -317,7 +317,7 @@ export function SecuritySection() {
 
         <div className="space-y-3">
           <div className="bz-card" data-testid="security-require-login">
-            <div className="bz-card-h"><h3>Require login</h3></div>
+            <div className="bz-card-h"><h3 id="sc-require-login">Require login</h3></div>
             <div className="bz-srow">
               <div className="bz-tx">
                 <b>Ask for the password on this computer</b>
@@ -357,7 +357,7 @@ export function SecuritySection() {
           {hasPassword && (
             <div className="bz-card" data-testid="security-recovery-codes">
               <div className="bz-card-h">
-                <h3>Recovery codes</h3>
+                <h3 id="sc-recovery-codes">Recovery codes</h3>
                 <span className="bz-cnt">{recoveryCodesLeftLabel(status.recovery_codes_left)}</span>
               </div>
               <p className="bz-sub">A recovery code sets a new password when you forgot yours. Each code works once. New codes replace the old ones.</p>
@@ -373,7 +373,7 @@ export function SecuritySection() {
           {hasPassword && (
             <div className="bz-card" data-testid="security-totp">
               <div className="bz-card-h">
-                <h3>Code from an authenticator app</h3>
+                <h3 id="sc-authenticator">Code from an authenticator app</h3>
                 <span className={`bz-status bz-push ${status.totp_enabled ? '' : 'bz-status-off'}`}>● {status.totp_enabled ? 'On' : 'Off'}</span>
               </div>
               <p className="bz-sub">
@@ -410,7 +410,7 @@ export function SecuritySection() {
       {hasPassword && (
         <div className="bz-card" data-testid="security-sessions">
           <div className="bz-card-h">
-            <h3>Sessions</h3>
+            <h3 id="sc-sessions">Sessions</h3>
             {sessions && <span className="bz-cnt">{sessions.length}</span>}
             <button type="button" className="bz-pill bz-push" disabled={otherSessions === 0 || busyRow === 'others'} onClick={() => setEndOthers(true)}>
               {busyRow === 'others' ? <AiBubbles label="Ending sessions" /> : <LogOut className="w-3.5 h-3.5" />} End all other sessions
@@ -448,7 +448,7 @@ export function SecuritySection() {
       {hasPassword && (
         <div className="bz-card" data-testid="security-tokens">
           <div className="bz-card-h">
-            <h3>Script tokens</h3>
+            <h3 id="sc-script-tokens">Script tokens</h3>
             {tokens && <span className="bz-cnt">{tokens.length}</span>}
             <button type="button" className="bz-pill bz-pill-pri bz-push" onClick={() => { setNotice(null); setTokenName(''); setConfirm({ kind: 'token' }); }}>
               <Plus className="w-3.5 h-3.5" /> New token
@@ -497,7 +497,7 @@ export function SecuritySection() {
       <div className={hasPassword ? 'bz-ai-board' : undefined}>
         {hasPassword && (
           <div className="bz-card" data-testid="security-feed">
-            <div className="bz-card-h"><h3>Calendar feed</h3></div>
+            <div className="bz-card-h"><h3 id="sc-security-calendar-feed">Calendar feed</h3></div>
             <p className="bz-sub">
               A calendar app cannot log in, so the subscription address in Settings, Calendar carries its own token. Make a new one if the address got into the wrong hands.
             </p>
@@ -511,7 +511,7 @@ export function SecuritySection() {
         )}
 
         <div className="bz-card" data-testid="security-forgot">
-          <div className="bz-card-h"><h3>Forgot the password?</h3></div>
+          <div className="bz-card-h"><h3 id="sc-forgot-password">Forgot the password?</h3></div>
           <p className="bz-sub">On the login page, choose “Forgot your password?” and enter a recovery code to set a new password.</p>
           <ResetPasswordHelp />
         </div>

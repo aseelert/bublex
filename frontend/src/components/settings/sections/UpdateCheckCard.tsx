@@ -54,7 +54,7 @@ export function UpdateCheckCard() {
   return (
     <div className="bz-update space-y-3" data-testid="update-check">
       <div>
-        <h3 className="text-lg font-semibold text-apple-gray-900 flex items-center gap-2">
+        <h3 id="sc-updates" className="text-lg font-semibold text-apple-gray-900 flex items-center gap-2">
           <ArrowUpCircle className="w-5 h-5 text-primary" /> Updates
         </h3>
         <p className="text-xs text-apple-gray-500">
