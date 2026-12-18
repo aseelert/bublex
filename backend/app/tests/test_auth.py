@@ -478,3 +478,186 @@ def test_unreadable_login_file_fails_closed(remote, store, monkeypatch):
 
     monkeypatch.setattr(auth, "required_for", broken)
     assert remote.get("/api/accounts").status_code == 503
+
+
+# ----------------------------------------------------------------------------- second factor (#96)
+
+import pyotp  # noqa: E402
+
+
+def _code(secret: str, now: float) -> str:
+    return pyotp.TOTP(secret).generate_otp(int(now // 30))
+
+
+def _clock(monkeypatch, start=1_800_000_000.0):
+    now = [start]
+    monkeypatch.setattr(auth, "_now", lambda: now[0])
+    return now
+
+
+def _switch_on_totp(client, now) -> str:
+    assert client.post("/api/auth/totp/start", json={"password": "wrong password!!"}).status_code == 401
+    started = client.post("/api/auth/totp/start", json={"password": PASSWORD})
+    assert started.status_code == 200, started.text
+    body = started.json()
+    secret = body["secret"]
+    assert body["otpauth_uri"].startswith("otpauth://totp/Bublex:owner?") and f"secret={secret}" in body["otpauth_uri"]
+    assert body["qr_svg"].startswith("data:image/svg+xml")
+    assert client.get("/api/auth/status").json()["totp_enabled"] is False          # not before a confirmed code
+    assert client.post("/api/auth/totp/confirm", json={"code": "000000" if _code(secret, now[0]) != "000000" else "111111"}).status_code == 401
+    confirmed = client.post("/api/auth/totp/confirm", json={"code": _code(secret, now[0])})
+    assert confirmed.status_code == 200 and confirmed.json()["totp_enabled"] is True and confirmed.json()["totp_enabled_at"]
+    return secret
+
+
+def test_totp_codes_work_once_and_allow_small_drift(store, monkeypatch):
+    now = _clock(monkeypatch)
+    auth.set_password(PASSWORD)
+    secret = auth.start_totp()["secret"]
+    assert not auth.totp_enabled()
+    now[0] += auth.TOTP_PENDING_SECONDS + 1
+    assert not auth.confirm_totp(_code(secret, now[0]))                     # the QR code expired
+    secret = auth.start_totp()["secret"]
+    assert auth.confirm_totp(_code(secret, now[0]))
+    assert not auth.verify_totp(_code(secret, now[0]))                      # the code that confirmed is used up
+    now[0] += 30
+    code = _code(secret, now[0])
+    assert auth.verify_totp(code) and not auth.verify_totp(code)            # each code works once
+    now[0] += 60
+    assert auth.verify_totp(_code(secret, now[0] - 30))                     # one step of clock drift
+    assert not auth.verify_totp(_code(secret, now[0] - 90))                 # older ones never
+    assert not auth.verify_totp("12345") and not auth.verify_totp(None)
+    assert secret.encode() in open(auth.db_path(), "rb").read()             # the app needs the plain secret ...
+    assert oct(auth.db_path().stat().st_mode & 0o777) == "0o600"            # ... so the file is the owner's only
+    assert auth.disable_totp() and not auth.totp_enabled() and not auth.disable_totp()
+
+
+def test_totp_needs_a_password_first(store):
+    with pytest.raises(auth.AuthError):
+        auth.start_totp()
+
+
+def test_login_with_the_second_factor(remote, store, monkeypatch):
+    now = _clock(monkeypatch)
+    _set_up(remote, store)
+    secret = _switch_on_totp(remote, now)
+    remote.post("/api/auth/logout")
+    assert remote.get("/api/accounts").status_code == 401
+
+    first = remote.post("/api/auth/login", json={"password": PASSWORD})
+    assert first.status_code == 401 and first.json()["code"] == "second_factor_required"
+    assert "set-cookie" not in first.headers and remote.get("/api/accounts").status_code == 401   # the password alone is not enough
+    ticket = first.json()["login_ticket"]
+    assert remote.post("/api/auth/login/code", json={"login_ticket": "guess", "code": _code(secret, now[0])}).status_code == 401
+    real_address = auth.client_address
+    monkeypatch.setattr(auth, "client_address", lambda peer, headers: headers.get("x-test-ip") or real_address(peer, headers))
+    other = TestClient(app, follow_redirects=False, headers={"X-Test-IP": "10.9.9.9"})
+    assert other.post("/api/auth/login/code", json={"login_ticket": ticket, "code": _code(secret, now[0] + 30)}).status_code == 401   # tied to the address
+    now[0] += 30
+    done = remote.post("/api/auth/login/code", json={"login_ticket": ticket, "code": _code(secret, now[0])})
+    assert done.status_code == 200 and done.json()["authenticated"] and done.json()["totp_enabled"] is True
+    assert remote.get("/api/accounts").status_code == 200
+    assert remote.post("/api/auth/login/code", json={"login_ticket": ticket, "code": _code(secret, now[0] + 30)}).status_code == 401   # a ticket works once
+
+    # password and code in one call (scripts, other clients)
+    third = TestClient(app, follow_redirects=False)
+    now[0] += 30
+    assert third.post("/api/auth/login", json={"password": PASSWORD, "code": "000000" if _code(secret, now[0]) != "000000" else "111111"}).status_code == 401
+    assert third.post("/api/auth/login", json={"password": PASSWORD, "code": _code(secret, now[0])}).status_code == 200
+    assert third.get("/api/accounts").status_code == 200
+    # the ticket expires
+    now[0] += 30
+    late = TestClient(app, follow_redirects=False).post("/api/auth/login", json={"password": PASSWORD}).json()["login_ticket"]
+    now[0] += auth.LOGIN_TICKET_SECONDS + 1
+    assert TestClient(app, follow_redirects=False).post("/api/auth/login/code", json={"login_ticket": late, "code": _code(secret, now[0])}).status_code == 401
+
+
+def test_wrong_codes_are_slowed_down_like_wrong_passwords(remote, store, monkeypatch):
+    now = _clock(monkeypatch)
+    _set_up(remote, store)
+    secret = _switch_on_totp(remote, now)
+    remote.post("/api/auth/logout")
+    wrong = "000000" if _code(secret, now[0]) != "000000" else "111111"
+    for attempt in range(5):
+        # a right password must not clear the earlier wrong codes
+        ticket = remote.post("/api/auth/login", json={"password": PASSWORD}).json()["login_ticket"]
+        assert remote.post("/api/auth/login/code", json={"login_ticket": ticket, "code": wrong}).status_code == 401, attempt
+    blocked = remote.post("/api/auth/login", json={"password": PASSWORD})
+    assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
+    assert remote.post("/api/auth/login/code", json={"login_ticket": ticket, "code": _code(secret, now[0] + 30)}).status_code == 429
+
+
+def test_a_ticket_ends_after_five_wrong_codes(store, monkeypatch):
+    _clock(monkeypatch)
+    ticket = auth.new_login_ticket("1.2.3.4")
+    for _ in range(auth.LOGIN_TICKET_TRIES - 1):
+        auth.login_ticket_failed(ticket)
+    assert auth.login_ticket_valid(ticket, "1.2.3.4") and not auth.login_ticket_valid(ticket, "5.6.7.8")
+    auth.login_ticket_failed(ticket)
+    assert not auth.login_ticket_valid(ticket, "1.2.3.4")
+
+
+def test_second_factor_can_be_switched_off_with_the_password(remote, store, monkeypatch):
+    now = _clock(monkeypatch)
+    _set_up(remote, store)
+    _switch_on_totp(remote, now)
+    assert remote.post("/api/auth/totp/disable", json={"password": "wrong password!!"}).status_code == 401
+    off = remote.post("/api/auth/totp/disable", json={"password": PASSWORD})
+    assert off.status_code == 200 and off.json()["totp_enabled"] is False
+    remote.post("/api/auth/logout")
+    assert remote.post("/api/auth/login", json={"password": PASSWORD}).status_code == 200
+
+
+def test_tokens_are_not_affected_by_the_second_factor(remote, store, monkeypatch):
+    now = _clock(monkeypatch)
+    _set_up(remote, store)
+    script = remote.post("/api/auth/tokens", json={"name": "nightly export", "password": PASSWORD}).json()["token"]
+    _switch_on_totp(remote, now)
+    client = TestClient(app, follow_redirects=False)
+    client.no_mcp_token = True
+    assert client.get("/api/accounts", headers={"Authorization": f"Bearer {script}"}).status_code == 200
+    db = SessionLocal()
+    try:
+        mcp = mcp_token.get_or_create_token(db)
+    finally:
+        db.close()
+    rpc = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    assert client.post("/mcp", json=rpc, headers={"Authorization": f"Bearer {mcp}"}).status_code == 200
+    helper = auth.ensure_local_token()
+    assert client.get("/api/accounts", headers={"Authorization": f"Bearer {helper}"}).status_code == 200
+
+
+def test_status_hides_the_second_factor_from_strangers(remote, store, monkeypatch):
+    now = _clock(monkeypatch)
+    _set_up(remote, store)
+    _switch_on_totp(remote, now)
+    stranger = TestClient(app, follow_redirects=False).get("/api/auth/status").json()
+    assert stranger["totp_enabled"] is None and stranger["totp_enabled_at"] is None
+
+
+def test_recovery_code_removes_the_second_factor(remote, store, monkeypatch):
+    now = _clock(monkeypatch)
+    codes = _set_up(remote, store).json()["recovery_codes"]
+    _switch_on_totp(remote, now)
+    phone_lost = TestClient(app, follow_redirects=False)
+    recovered = phone_lost.post("/api/auth/recover", json={"recovery_code": codes[0], "password": OTHER})
+    assert recovered.status_code == 200 and recovered.json()["totp_enabled"] is False
+    assert not auth.totp_enabled()
+    again = TestClient(app, follow_redirects=False)
+    assert again.post("/api/auth/login", json={"password": OTHER}).status_code == 200      # no code asked any more
+
+
+def test_reset_command_and_file_remove_the_second_factor(remote, store, monkeypatch, capsys):
+    now = _clock(monkeypatch)
+    _set_up(remote, store)
+    _switch_on_totp(remote, now)
+    assert auth_cli.main(["status"]) == 0 and "Second factor  : on" in capsys.readouterr().out
+    assert auth_cli.main(["reset-password", "--yes"]) == 0
+    assert not auth.totp_enabled() and "second factor" in capsys.readouterr().out
+    assert remote.post("/api/auth/setup", json={"setup_code": _setup_code(store), "password": PASSWORD}).status_code == 200
+    now[0] += 60
+    started = remote.post("/api/auth/totp/start", json={"password": PASSWORD}).json()["secret"]
+    assert remote.post("/api/auth/totp/confirm", json={"code": _code(started, now[0])}).status_code == 200
+    (store / "data" / auth.RESET_FILE_NAME).write_text("")
+    assert remote.get("/api/auth/status").json()["setup_needed"]
+    assert not auth.totp_enabled()

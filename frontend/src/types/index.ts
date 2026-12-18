@@ -913,6 +913,10 @@ export interface AuthStatus {
   /** The installation fixes the mode: the switch cannot be changed here. */
   switch_fixed: boolean;
   recovery_codes_left: number | null;
+  /** The second factor (authenticator app code after the password); null while the caller may not see it. */
+  totp_enabled?: boolean | null;
+  /** When the second factor was switched on (Unix seconds). */
+  totp_enabled_at?: number | null;
   min_password_length: number;
   /** Seconds to wait after too many wrong tries (0 = none). */
   retry_after: number;
@@ -921,6 +925,13 @@ export interface AuthStatus {
 /** Answers that show the recovery codes once (first setup, first password). */
 export interface AuthStatusWithCodes extends AuthStatus {
   recovery_codes?: string[];
+}
+
+/** Step 1 of switching the second factor on: the QR code (an SVG data address) and the same key as text. */
+export interface TotpSetup {
+  secret: string;
+  otpauth_uri: string;
+  qr_svg: string;
 }
 
 /** A browser that is logged in. Times are Unix seconds. */

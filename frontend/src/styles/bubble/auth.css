@@ -82,6 +82,14 @@ html[data-layout="bubble"] .bx-set-main .bx-sec .bx-sec-newtoken .bz-token{margi
 html[data-layout="bubble"] .bx-set-main .bx-sec .bz-card .bx-auth-help{color:var(--bx-mute)}
 html[data-layout="bubble"] .bx-set-main .bx-sec .bz-card .bx-auth-help code{overflow-wrap:anywhere}
 
+/* Settings > Security: the dialog that sets up the authenticator app (both layouts use it) */
+html[data-layout] .bx-totp-steps{margin:0 0 12px;padding-left:20px;list-style:decimal;font-size:13.5px;line-height:1.55}
+html[data-layout] .bx-totp-steps li + li{margin-top:2px}
+html[data-layout] .bx-totp-qr{display:flex;justify-content:center;margin:6px 0 10px}
+html[data-layout] .bx-totp-qr img{width:200px;height:200px;border-radius:12px;background:#fff;image-rendering:pixelated}
+html[data-layout] .bx-totp-key{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 0 14px}
+html[data-layout] .bx-totp-key code{padding:6px 10px;border-radius:10px;background:var(--bx-soft,#f2f2f7);font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
+
 /* The dock's "me" card: Log out, shown only while this window is logged in */
 html[data-layout="bubble"] .bx-me-card .bx-me-logout{align-self:flex-start;margin-top:6px;padding:0;background:none;border:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer;opacity:.92}
 html[data-layout="bubble"] .bx-me-card .bx-me-logout:hover,

@@ -26,13 +26,27 @@ password hash must not travel in notes backups, and the database browser must no
 * Password: scrypt (N=2**15, r=8, p=3, 16 byte salt), parameters stored with the hash.
 * Session and script tokens: 32 random bytes; only their SHA-256 is stored.
 * Recovery codes and the setup code: random, stored as SHA-256, each usable once.
+* Second factor (TOTP, RFC 6238, issue #96): the shared secret in base32 (an authenticator app needs the
+  plain secret, so it cannot be hashed; the file is readable only by the user). Codes are checked with
+  ``pyotp``; a code works once (the last used time step is stored), one step of clock drift either way is
+  accepted.
 * Nothing here is ever logged except the setup code, which exists so that the owner can read it in the log.
+
+Second factor (optional)
+------------------------
+Switched on in Settings -> Security with a QR code and one confirmed code. Then the login asks for a
+6-digit code after the password: ``POST /api/auth/login`` with the right password answers ``401`` with
+``code: second_factor_required`` and a short-lived login ticket; ``POST /api/auth/login/code`` with the
+ticket and the code starts the session. Wrong codes count as wrong tries for the slow-down, and a right
+password alone never clears earlier wrong tries. Script tokens, the local helper token, the calendar feed
+token and the MCP token are not affected: they are checked as before.
 
 Recovery without e-mail (Bublex is an offline tool)
 ---------------------------------------------------
-1. A recovery code (shown once when the password is set) plus a new password.
+1. A recovery code (shown once when the password is set) plus a new password. It also removes the second
+   factor (the usual reason to need it is a lost phone).
 2. ``./scripts/bublex.sh reset-password`` (``python -m app.auth_cli reset-password``) on the computer or in
-   the container: removes the password and every session and prints a new setup code.
+   the container: removes the password, the second factor and every session and prints a new setup code.
 3. A file named ``RESET_PASSWORD`` in the data folder: the same reset at the next start or login attempt.
    For a NAS without a shell.
 All three need access to the machine or a secret only the owner has. That is honest: whoever can do 2 or 3
@@ -76,7 +90,7 @@ RESET_FILE_NAME = "RESET_PASSWORD"
 FORWARD_HEADERS = ("x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "forwarded", "x-real-ip")
 LOCAL_HOSTNAMES = frozenset({"localhost", "127.0.0.1", "::1"})
 # Reachable without a login while one is required: the health check and the calls the login page itself needs.
-PUBLIC_PATHS = frozenset({"/health", "/api/auth/status", "/api/auth/login", "/api/auth/setup", "/api/auth/recover", "/api/auth/logout"})
+PUBLIC_PATHS = frozenset({"/health", "/api/auth/status", "/api/auth/login", "/api/auth/login/code", "/api/auth/setup", "/api/auth/recover", "/api/auth/logout"})
 FEED_PATH = "/api/calendar/feed.ics"
 
 
@@ -643,19 +657,21 @@ def use_recovery_code(code: Any) -> bool:
 
 
 def reset() -> str:
-    """Remove the password, every session, script token and recovery code; returns the new setup code.
+    """Remove the password, the second factor, every session, script token and recovery code; returns the new setup code.
 
     The switch *Require login* stays as it is: after a reset Bublex asks for the setup code, it is not open."""
     conn = _connect()
     try:
         with conn:
             conn.execute("DELETE FROM settings WHERE key IN ('password_hash', 'password_set_at', 'setup_code_hash')")
+            conn.execute(f"DELETE FROM settings WHERE key IN ({','.join('?' for _ in TOTP_KEYS)})", TOTP_KEYS)
             conn.execute("DELETE FROM sessions")
             conn.execute("DELETE FROM recovery_codes")
     finally:
         conn.close()
     _setup_file().unlink(missing_ok=True)
     forget_cache()
+    forget_login_tickets()
     return ensure_setup_code(announce=False) or ""
 
 
@@ -681,6 +697,188 @@ def apply_reset_file() -> bool:
     logger.warning(message)
     print(message, file=sys.stderr, flush=True)
     return True
+
+
+# --------------------------------------------------------------------------- second factor (TOTP)
+
+TOTP_KEYS = ("totp_secret", "totp_enabled_at", "totp_last_step", "totp_pending", "totp_pending_at")
+TOTP_ISSUER = "Bublex"
+TOTP_ACCOUNT = "owner"                  # no user or host name: it is shown in the authenticator app only
+TOTP_PENDING_SECONDS = 15 * 60          # the QR code of Settings -> Security is valid this long
+TOTP_STEP = 30
+LOGIN_TICKET_SECONDS = 5 * 60           # between the password and the code
+LOGIN_TICKET_TRIES = 5                  # wrong codes per ticket; then the password is asked again
+_tickets_lock = threading.Lock()
+
+
+def _totp(secret: str):
+    import pyotp
+
+    return pyotp.TOTP(secret, interval=TOTP_STEP)
+
+
+def _clean_totp(code: Any) -> str:
+    return "".join(ch for ch in str(code or "") if ch.isdigit())
+
+
+def totp_enabled() -> bool:
+    return bool(_get("totp_secret"))
+
+
+def totp_enabled_at() -> Optional[float]:
+    value = _get("totp_enabled_at")
+    try:
+        return float(value) if value else None
+    except ValueError:
+        return None
+
+
+def _matching_step(secret: str, code: Any) -> Optional[int]:
+    """The time step whose code is ``code`` (now, or one step before or after for clock drift), else None."""
+    cleaned = _clean_totp(code)
+    if len(cleaned) != 6:
+        return None
+    totp = _totp(secret)
+    current = int(_now() // TOTP_STEP)
+    for step in (current, current - 1, current + 1):
+        if _same(cleaned, totp.generate_otp(step)):
+            return step
+    return None
+
+
+def start_totp() -> Dict[str, str]:
+    """A new secret for Settings -> Security: the QR code and the key to type in. Nothing changes for the login
+    until ``confirm_totp`` gets a right code from the app. Starting again replaces an unconfirmed secret."""
+    import pyotp
+    import segno
+
+    if not password_set():
+        raise AuthError("Set a password first.")
+    secret = pyotp.random_base32()          # 160 bits, as RFC 4226 recommends
+    uri = _totp(secret).provisioning_uri(name=TOTP_ACCOUNT, issuer_name=TOTP_ISSUER)
+    conn = _connect()
+    try:
+        with conn:
+            for key, value in (("totp_pending", secret), ("totp_pending_at", str(_now()))):
+                conn.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, value))
+    finally:
+        conn.close()
+    qr = segno.make(uri, error="m").svg_data_uri(scale=6, border=2, dark="#111111", light="#ffffff")
+    return {"secret": secret, "otpauth_uri": uri, "qr_svg": qr}
+
+
+def confirm_totp(code: Any) -> bool:
+    """Switch the second factor on when ``code`` matches the secret of ``start_totp``. False: wrong or expired."""
+    pending = _get("totp_pending")
+    try:
+        started = float(_get("totp_pending_at") or 0)
+    except ValueError:
+        started = 0
+    if not pending or _now() - started > TOTP_PENDING_SECONDS:
+        return False
+    step = _matching_step(pending, code)
+    if step is None:
+        return False
+    conn = _connect()
+    try:
+        with conn:
+            for key, value in (("totp_secret", pending), ("totp_enabled_at", str(_now())), ("totp_last_step", str(step))):
+                conn.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, value))
+            conn.execute("DELETE FROM settings WHERE key IN ('totp_pending', 'totp_pending_at')")
+    finally:
+        conn.close()
+    forget_login_tickets()
+    return True
+
+
+def disable_totp() -> bool:
+    """Remove the second factor (and an unconfirmed one). True when one was on."""
+    was_on = totp_enabled()
+    if db_path().exists():
+        conn = _connect()
+        try:
+            with conn:
+                conn.execute(f"DELETE FROM settings WHERE key IN ({','.join('?' for _ in TOTP_KEYS)})", TOTP_KEYS)
+        finally:
+            conn.close()
+    forget_login_tickets()
+    return was_on
+
+
+def verify_totp(code: Any) -> bool:
+    """A right code of the second factor. Each code works once: the step used is stored, older ones are refused."""
+    secret = _get("totp_secret")
+    if not secret:
+        return False
+    step = _matching_step(secret, code)
+    if step is None:
+        return False
+    with _tickets_lock:          # not ``_lock``: ``_connect`` may take that one
+        try:
+            last = int(_get("totp_last_step") or -1)
+        except ValueError:
+            last = -1
+        if step <= last:
+            return False
+        _set("totp_last_step", str(step))
+    return True
+
+
+class _Ticket:
+    __slots__ = ("expires", "ip", "tries")
+
+    def __init__(self, expires: float, ip: Optional[str]) -> None:
+        self.expires, self.ip, self.tries = expires, ip, 0
+
+
+_tickets: Dict[str, _Ticket] = {}
+
+
+def new_login_ticket(ip: Optional[str]) -> str:
+    """After the right password, while the second factor is on: proves the password step for a few minutes.
+    Kept in memory only (a restart asks for the password again); only its SHA-256 is kept."""
+    ticket = secrets.token_urlsafe(32)
+    now = _now()
+    with _tickets_lock:
+        for key in [k for k, t in _tickets.items() if t.expires < now]:
+            del _tickets[key]
+        if len(_tickets) > 1000:
+            _tickets.clear()
+        _tickets[_sha(ticket)] = _Ticket(now + LOGIN_TICKET_SECONDS, ip)
+    return ticket
+
+
+def login_ticket_valid(ticket: Optional[str], ip: Optional[str]) -> bool:
+    if not ticket or len(ticket) > 200:
+        return False
+    with _tickets_lock:
+        found = _tickets.get(_sha(ticket))
+        if found is None or found.expires < _now() or found.ip != ip:
+            return False
+    return True
+
+
+def login_ticket_failed(ticket: Optional[str]) -> None:
+    """A wrong code with this ticket; after ``LOGIN_TICKET_TRIES`` the ticket ends and the password is asked again."""
+    if not ticket:
+        return
+    with _tickets_lock:
+        found = _tickets.get(_sha(ticket))
+        if found is not None:
+            found.tries += 1
+            if found.tries >= LOGIN_TICKET_TRIES:
+                del _tickets[_sha(ticket)]
+
+
+def spend_login_ticket(ticket: Optional[str]) -> None:
+    if ticket:
+        with _tickets_lock:
+            _tickets.pop(_sha(ticket), None)
+
+
+def forget_login_tickets() -> None:
+    with _tickets_lock:
+        _tickets.clear()
 
 
 # --------------------------------------------------------------------------- calendar feed token

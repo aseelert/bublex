@@ -2,7 +2,7 @@
  * Settings, Security
  * ==================
  * The owner password and everything around it: the "Require login" switch, recovery codes, the
- * browsers that are logged in, tokens for scripts, the token of the calendar feed address, how to get
+ * second factor (a code from an authenticator app after the password), the browsers that are logged in, tokens for scripts, the token of the calendar feed address, how to get
  * back in without the password, and Log out.
  *
  * Every step that gives more access than this window already has asks for the password again
@@ -10,7 +10,7 @@
  * are on screen: nothing is stored, logged or put into an address.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CalendarDays, Check, Copy, KeyRound, LogOut, Monitor, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-react';
+import { CalendarDays, Check, Copy, KeyRound, LogOut, Monitor, Plus, RefreshCw, Smartphone, Terminal, Trash2 } from 'lucide-react';
 import { SectionHeader } from './SectionHeader';
 import AiBubbles from '../../common/AiBubbles';
 import ModalDialog from '../../common/ModalDialog';
@@ -18,11 +18,13 @@ import PasswordField from '../../auth/PasswordField';
 import PasswordConfirmDialog from '../../auth/PasswordConfirmDialog';
 import ResetPasswordHelp from '../../auth/ResetPasswordHelp';
 import { RecoveryCodesDialog } from '../../auth/RecoveryCodes';
+import TotpSetupDialog from '../../auth/TotpSetupDialog';
 import { useAuth } from '../../auth/AuthContext';
 import {
   createRecoveryCodes,
   createScriptToken,
   deleteScriptToken,
+  disableTotp,
   endAuthSession,
   endOtherAuthSessions,
   getAuthSessions,
@@ -32,6 +34,7 @@ import {
   renewFeedToken,
   setOwnerPassword,
   setRequireLogin,
+  startTotp,
 } from '../../../services/api/auth.api';
 import { copyText } from '../../../utils/clipboard';
 import {
@@ -44,7 +47,7 @@ import {
   userAgentLabel,
 } from '../../../utils/auth/auth';
 import { useRetryWait } from '../../auth/useRetryWait';
-import type { AuthScriptToken, AuthSession, AuthStatus } from '../../../types';
+import type { AuthScriptToken, AuthSession, AuthStatus, TotpSetup } from '../../../types';
 
 type Notice = { ok: boolean; text: string } | null;
 
@@ -121,6 +124,8 @@ function PasswordCard({ status, onChanged, onCodes }: { status: AuthStatus; onCh
 type Confirm =
   | { kind: 'switch'; enabled: boolean }
   | { kind: 'codes' }
+  | { kind: 'totp-on' }
+  | { kind: 'totp-off' }
   | { kind: 'token' }
   | { kind: 'feed' };
 
@@ -134,13 +139,14 @@ export function SecuritySection() {
   const [listError, setListError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
+  const [totpSetup, setTotpSetup] = useState<TotpSetup | null>(null);
   const [tokenName, setTokenName] = useState('');
   const [newToken, setNewToken] = useState<{ name: string; token: string } | null>(null);
   const [tokenCopied, setTokenCopied] = useState(false);
   const [deleteToken, setDeleteToken] = useState<AuthScriptToken | null>(null);
   const [endOthers, setEndOthers] = useState(false);
   const [busyRow, setBusyRow] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ where: 'switch' | 'codes' | 'sessions' | 'tokens' | 'feed' | 'logout'; ok: boolean; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ where: 'switch' | 'codes' | 'totp' | 'sessions' | 'tokens' | 'feed' | 'logout'; ok: boolean; text: string } | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const applyStatus = useCallback((next: AuthStatus) => {
@@ -225,6 +231,11 @@ export function SecuritySection() {
       const fresh = await createRecoveryCodes(password);
       setCodes(fresh);
       void loadStatus();
+    } else if (confirm.kind === 'totp-on') {
+      setTotpSetup(await startTotp(password));
+    } else if (confirm.kind === 'totp-off') {
+      applyStatus(await disableTotp(password));
+      say('totp', true, 'The code is switched off. The login asks for the password only.');
     } else if (confirm.kind === 'token') {
       const created = await createScriptToken(tokenName.trim(), password);
       setNewToken({ name: created.name, token: created.token });
@@ -356,6 +367,32 @@ export function SecuritySection() {
                 </button>
               </div>
               <NoticeLine notice={noticeFor('codes')} />
+            </div>
+          )}
+
+          {hasPassword && (
+            <div className="bz-card" data-testid="security-totp">
+              <div className="bz-card-h">
+                <h3>Code from an authenticator app</h3>
+                <span className={`bz-status bz-push ${status.totp_enabled ? '' : 'bz-status-off'}`}>● {status.totp_enabled ? 'On' : 'Off'}</span>
+              </div>
+              <p className="bz-sub">
+                {status.totp_enabled
+                  ? `After the password, the login asks for the 6-digit code of your authenticator app. On since ${formatAuthTime(status.totp_enabled_at)}. Script tokens and the MCP token work as before.`
+                  : 'A second step for the login: after the password, Bublex asks for a 6-digit code from an app on your phone. Script tokens and the MCP token work as before.'}
+              </p>
+              <div className="bz-actions">
+                {status.totp_enabled ? (
+                  <button type="button" className="bz-pill" onClick={() => { setNotice(null); setConfirm({ kind: 'totp-off' }); }}>
+                    <Smartphone className="w-3.5 h-3.5" /> Switch off
+                  </button>
+                ) : (
+                  <button type="button" className="bz-pill bz-pill-pri" onClick={() => { setNotice(null); setConfirm({ kind: 'totp-on' }); }}>
+                    <Smartphone className="w-3.5 h-3.5" /> Set up
+                  </button>
+                )}
+              </div>
+              <NoticeLine notice={noticeFor('totp')} />
             </div>
           )}
         </div>
@@ -513,6 +550,35 @@ export function SecuritySection() {
           confirmLabel="Make new codes"
           onConfirm={runConfirm}
           onCancel={() => setConfirm(null)}
+        />
+      )}
+      {confirm?.kind === 'totp-on' && (
+        <PasswordConfirmDialog
+          title="Set up the code from an authenticator app?"
+          message="Next you scan a QR code with the app and enter one code from it. Until then the login does not change."
+          confirmLabel="Next"
+          onConfirm={runConfirm}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+      {confirm?.kind === 'totp-off' && (
+        <PasswordConfirmDialog
+          title="Switch the code off?"
+          message="The login then asks for the password only. You can switch it on again at any time, with a new QR code."
+          confirmLabel="Switch off"
+          onConfirm={runConfirm}
+          onCancel={() => setConfirm(null)}
+        />
+      )}
+      {totpSetup && (
+        <TotpSetupDialog
+          setup={totpSetup}
+          onCancel={() => setTotpSetup(null)}
+          onDone={(next) => {
+            setTotpSetup(null);
+            applyStatus(next);
+            say('totp', true, 'The code is on. The next login asks for it after the password.');
+          }}
         />
       )}
       {confirm?.kind === 'token' && (

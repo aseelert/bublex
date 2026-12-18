@@ -8,8 +8,11 @@ The rules (when a login is required, what is stored where, how recovery works) a
 Open while a login is required (the login page needs them):
     GET  /api/auth/status       what the page has to show: login, first setup, or nothing
     POST /api/auth/setup        first password, with the setup code            {setup_code, password}
-    POST /api/auth/login        {password} -> session cookie
-    POST /api/auth/recover      new password with a recovery code              {recovery_code, password}
+    POST /api/auth/login        {password, code?} -> session cookie; with the second factor on and no code:
+                                401 {code: "second_factor_required", login_ticket}
+    POST /api/auth/login/code   {login_ticket, code} -> session cookie (the second step of the login)
+    POST /api/auth/recover      new password with a recovery code; also removes the second factor
+                                {recovery_code, password}
     POST /api/auth/logout       ends this session
 
 Like every other route (behind the login when one is required):
@@ -19,6 +22,9 @@ Like every other route (behind the login when one is required):
     GET    /api/auth/sessions            browser sessions; DELETE /{id}; POST /api/auth/sessions/end-others
     GET    /api/auth/tokens              script tokens; POST {name, password}; DELETE /{id}
     POST   /api/auth/feed-token          new calendar feed token               {password}
+    POST   /api/auth/totp/start          second factor: new secret, QR code     {password} -> {secret, otpauth_uri, qr_svg}
+    POST   /api/auth/totp/confirm        switch it on with one code from the app {code}
+    POST   /api/auth/totp/disable        switch it off                          {password}
 
 Every step that gives more access than the caller already has (switch, tokens, codes) asks for the password
 again. Passwords, codes and tokens are never logged. Wrong tries are slowed down (``auth_service.Limiter``):
@@ -32,6 +38,7 @@ import logging
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app import container
@@ -63,6 +70,19 @@ class SwitchBody(PasswordBody):
 
 class TokenBody(PasswordBody):
     name: str = Field(..., max_length=80)
+
+
+class LoginBody(PasswordBody):
+    code: Optional[str] = Field(None, max_length=32)
+
+
+class LoginCodeBody(BaseModel):
+    login_ticket: str = Field(..., max_length=200)
+    code: str = Field(..., max_length=32)
+
+
+class CodeBody(BaseModel):
+    code: str = Field(..., max_length=32)
 
 
 def _peer(request: Request) -> Optional[str]:
@@ -131,6 +151,8 @@ def _status(request: Request, authenticated: Optional[bool] = None) -> Dict[str,
         "switch_on": auth.switch_on() if inside else None,
         "switch_fixed": auth.env_mode() != "auto",
         "recovery_codes_left": auth.recovery_codes_left() if inside else None,
+        "totp_enabled": auth.totp_enabled() if inside else None,
+        "totp_enabled_at": auth.totp_enabled_at() if inside else None,
         "min_password_length": auth.MIN_PASSWORD_LENGTH,
         "retry_after": auth.limiter.retry_after(_ip(request)) if not authenticated else 0,
     }
@@ -161,13 +183,45 @@ def setup(body: SetupBody, request: Request, response: Response):
     return {**_status(request, authenticated=True), "recovery_codes": codes}
 
 
+SECOND_FACTOR_TEXT = "Enter the 6-digit code from your authenticator app."
+
+
 @router.post("/login")
-def login(body: PasswordBody, request: Request, response: Response):
+def login(body: LoginBody, request: Request, response: Response):
+    """The password; with the second factor on also its code, here or in a second call (``/login/code``).
+
+    A right password alone never clears earlier wrong tries while the second factor is on, so guessing codes
+    stays slowed down."""
     if not auth.password_set():
         raise HTTPException(status_code=409, detail="No password is set yet.")
     _slow_down(request)
     if not auth.verify_password(body.password):
         raise _wrong(request, "password")
+    if auth.totp_enabled():
+        if not (body.code or "").strip():
+            ticket = auth.new_login_ticket(_ip(request))
+            return JSONResponse(
+                status_code=401,
+                content={"detail": SECOND_FACTOR_TEXT, "code": "second_factor_required", "login_ticket": ticket,
+                         "ticket_seconds": auth.LOGIN_TICKET_SECONDS},
+            )
+        if not auth.verify_totp(body.code):
+            raise _wrong(request, "code")
+    auth.limiter.succeeded(_ip(request))
+    _start_session(request, response)
+    return _status(request, authenticated=True)
+
+
+@router.post("/login/code")
+def login_code(body: LoginCodeBody, request: Request, response: Response):
+    """The second step of the login: the ticket from ``/login`` and the code from the authenticator app."""
+    _slow_down(request)
+    if not auth.login_ticket_valid(body.login_ticket, _ip(request)):
+        raise HTTPException(status_code=401, detail="The login took too long or was started elsewhere. Enter the password again.")
+    if not auth.verify_totp(body.code):
+        auth.login_ticket_failed(body.login_ticket)
+        raise _wrong(request, "code")
+    auth.spend_login_ticket(body.login_ticket)
     auth.limiter.succeeded(_ip(request))
     _start_session(request, response)
     return _status(request, authenticated=True)
@@ -184,9 +238,11 @@ def recover(body: RecoverBody, request: Request, response: Response):
     if not auth.use_recovery_code(body.recovery_code):
         raise _wrong(request, "recovery code")
     auth.set_password(body.password)
+    removed = auth.disable_totp()        # the usual reason for a recovery code is a lost phone
     auth.limiter.succeeded(_ip(request))
     _start_session(request, response)
-    logger.warning("Login: the password was replaced with a recovery code from %s", _ip(request))
+    logger.warning("Login: the password was replaced with a recovery code from %s%s", _ip(request),
+                   " (the second factor was removed)" if removed else "")
     return _status(request, authenticated=True)
 
 
@@ -282,6 +338,37 @@ def delete_token(token_id: int):
     if not auth.delete_session(token_id, "token"):
         raise HTTPException(status_code=404, detail="Token not found.")
     return {"deleted": 1}
+
+
+@router.post("/totp/start")
+def totp_start(body: PasswordBody, request: Request):
+    """Step 1 of switching the second factor on: a new secret as QR code and as text. The login does not change
+    until ``/totp/confirm`` gets a right code (valid for 15 minutes)."""
+    _confirm(request, body.password)
+    try:
+        return auth.start_totp()
+    except auth.AuthError as exc:
+        raise _bad(exc)
+
+
+@router.post("/totp/confirm")
+def totp_confirm(body: CodeBody, request: Request):
+    """Step 2: one code from the authenticator app switches the second factor on."""
+    _slow_down(request)
+    if not auth.confirm_totp(body.code):
+        raise _wrong(request, "code")
+    auth.limiter.succeeded(_ip(request))
+    logger.warning("Login: the second factor was switched on from %s", _ip(request))
+    return _status(request)
+
+
+@router.post("/totp/disable")
+def totp_disable(body: PasswordBody, request: Request):
+    """Switch the second factor off; the password confirms it."""
+    _confirm(request, body.password)
+    if auth.disable_totp():
+        logger.warning("Login: the second factor was switched off from %s", _ip(request))
+    return _status(request)
 
 
 @router.post("/feed-token")
