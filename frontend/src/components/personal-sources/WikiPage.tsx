@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { featuresLink } from '../../utils/settings/featuresLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getPersonalSources, getWikiPage, getWikiPages, syncPersonalSources, type PersonalSourcesStatus, type WikiPage as WikiPageData, type WikiPageRef } from '../../services/api';
 import WikiBubble from './WikiBubble';
@@ -114,7 +115,7 @@ export default function WikiPage() {
       {enabled === false && (
         <div className={`${card} max-w-3xl mx-auto mt-8 p-5 text-sm text-apple-gray-700`}>
           The Wiki is part of <span className="font-medium">Personal sources</span>. Switch it on in{' '}
-          <Link className="text-primary underline" to="/settings?section=admin">Settings → Admin → Features</Link>.
+          <Link className="text-primary underline" to={featuresLink('personal_sources')}>Settings → Admin → Features</Link>.
         </div>
       )}
       {enabled && (

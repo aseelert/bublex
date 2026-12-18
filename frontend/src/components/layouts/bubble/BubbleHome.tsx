@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { featuresLink } from '../../../utils/settings/featuresLink';
 import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
@@ -372,7 +373,7 @@ export default function BubbleHome() {
             <AiSendButton disabled={!question.trim()} />
           </form>
         );
-        const off = <p className="bx-today-calm bx-off">The assistant is switched off. <Link to="/settings?section=admin">Turn it on in Settings, Admin, Features</Link>.</p>;
+        const off = <p className="bx-today-calm bx-off">The assistant is switched off. <Link to={featuresLink('agent_chat')}>Turn it on in Settings, Admin, Features</Link>.</p>;
         // one line: the box and a round Bubbler button, no title
         if (set.view === 'compact') return (
           <section className="bx-card bx-side bx-askcard is-compact" aria-label={title}>
