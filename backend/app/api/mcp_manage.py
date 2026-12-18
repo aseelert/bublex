@@ -1797,8 +1797,8 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "bublex_list_archive",
         "description": (
-            "The archive like Settings > Archive: one kind, filtered and paged, newest first, plus counts per kind. "
-            "Without kind: counts only. Dates: from/to YYYY-MM-DD (a note's date is its last change). Titles only."
+            "Archived items of one kind, filtered, newest first, with counts per kind (no kind: counts only). "
+            "from/to: YYYY-MM-DD. Titles only."
         ),
         "inputSchema": _schema({
             "kind": {"type": "string", "enum": ["accounts", "people", "contacts", "clusters", "notes", "activities"]},
