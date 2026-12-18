@@ -34,7 +34,7 @@ describe('AiModelPill popover', () => {
     expect(screen.getByRole('group', { name: 'Ollama' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'sonnet' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('radio', { name: 'haiku' }).getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByRole('link', { name: 'All AI models' }).getAttribute('href')).toBe('/settings?section=ai');
+    expect(screen.getByRole('link', { name: 'All AI models' }).getAttribute('href')).toBe('/settings?section=ai&tab=features');
   });
 
   it('saves all routes with this one changed and fires the change event; Esc returns focus', async () => {

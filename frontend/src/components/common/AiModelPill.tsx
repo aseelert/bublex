@@ -6,6 +6,7 @@ import { getFeatureModels, saveFeatureModels } from '../../services/api/ai-setti
 import type { FeatureModelRoutes, FeatureModelsResponse } from '../../services/api/ai-settings.api';
 import { setFeatureFlag } from '../../services/api/admin.api';
 import { FLOATING_LAYER } from '../../utils/floatingLayer';
+import { aiSettingsLink } from '../../utils/settings/aiSettingsTabs';
 
 const FLAG = 'ai_external_features';
 const POP_WIDTH = 320;
@@ -185,7 +186,7 @@ function ModelPopover({ feature, anchor, onClose }: { feature: string; anchor: R
           </div>
         );
       })}
-      <a href="/settings?section=ai" style={{ fontSize: 12, fontWeight: 600, color: 'var(--bx-acc, #6c5ce7)' }}>All AI models</a>
+      <a href={aiSettingsLink('features')} style={{ fontSize: 12, fontWeight: 600, color: 'var(--bx-acc, #6c5ce7)' }}>All AI models</a>
     </div>,
     document.body,
   );

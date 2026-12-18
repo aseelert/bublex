@@ -12,7 +12,8 @@ Endpoints:
     GET  /api/ai-settings              - Get current AI settings
     PUT  /api/ai-settings              - Update AI settings
     POST /api/ai-settings/reset-prompts - Reset prompts to defaults
-    GET  /api/ai-settings/ollama-status - Check Ollama connection
+    GET  /api/ai-settings/ollama-status - Check Ollama connection ({connected, available_models, error, reason};
+                                          reason "ai_off" while AI is switched off: Ollama is not contacted)
     POST /api/ai-settings/test-connection - Test connection to URL
     GET  /api/ai-settings/recommended-models - List recommended models
     POST /api/ai-settings/pull-model   - Download model from Ollama
@@ -262,10 +263,11 @@ class OllamaModelInfo(BaseModel):
 
 
 class OllamaStatusResponse(BaseModel):
-    """Ollama connection status response."""
+    """Ollama connection status response. ``reason`` is "ai_off" while AI is switched off: Ollama was not asked."""
     connected: bool
     available_models: List[str]
     error: Optional[str] = None
+    reason: Optional[str] = None
 
 
 @router.get("/ai-settings", response_model=AISettingsResponse)
@@ -544,7 +546,14 @@ def critique_prompt(request: CritiquePromptRequest, db: Session = Depends(get_db
 
 @router.get("/ai-settings/ollama-status", response_model=OllamaStatusResponse)
 def check_ollama_status(db: Session = Depends(get_db)):
-    """Check Ollama connection status and get available models."""
+    """Check Ollama connection status and get available models. While AI is switched off (flag ``ai``) Ollama is not
+    contacted at all: the answer is ``connected: false, reason: "ai_off"`` with the switched-off message."""
+    from app.services import ai_status
+    from app.services.ai_switch import ai_enabled
+
+    if not ai_enabled():
+        return OllamaStatusResponse(connected=False, available_models=[], error=ai_status.OFF_MESSAGE,
+                                    reason=ai_status.OFF_CODE)
     settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
     base_url = settings.ollama_base_url if settings else "http://localhost:11434"
     

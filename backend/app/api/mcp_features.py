@@ -247,3 +247,51 @@ def switch_costs(db: Session) -> Dict[str, Dict[str, int]]:
             row["mcp_tokens"] += costs.get(name, 0)
             row["mcp_tools_offered"] += 1 if offered else 0
     return out
+
+
+# --------------------------------------------------------------------------- topics (Settings → MCP → Tools)
+
+# Not a topic of their own: the AI switch, search by meaning and the switch of the delete/maintenance tools sit on top
+# of a topic (a goal check is a Goals tool that also needs AI).
+_NOT_A_TOPIC = {"ai", "vector_store", ADMIN_SWITCH}
+MAINTENANCE_TOPIC = "Data and maintenance"
+_TOPIC_LABELS = {"status": "Status", "sponsorship": "Status"}
+# Switches with one or two tools: listed in the core topic they extend instead of a group of their own.
+_TOPIC_HOME = {
+    "duplicate_check": "Notes", "related_note_stacks": "Notes", "promises_tracker": "Notes", "voice_notes": "Notes",
+    "ai": "Notes", "entity_history": "Find and overview", "calendar_ics": "Activities", "update_check": "Status",
+}
+
+
+def _always_on_topic(name: str) -> Optional[str]:
+    for group, names in ALWAYS_ON_TOOLS.items():
+        if name in names:
+            return _TOPIC_LABELS.get(group, group[:1].upper() + group[1:])
+    return None
+
+
+def tool_topic(name: str, labels: Dict[str, str]) -> Tuple[str, Optional[str]]:
+    """Where Settings → MCP lists a tool: ``(topic label, feature key)``. The feature key is the switch the topic stands
+    for (Goals, LinkedIn outreach, ...), or None for the core topics of ``ALWAYS_ON_TOOLS``. A switch with one or two tools
+    is listed in the core topic it extends (``_TOPIC_HOME``). A delete tool of the core joins the topic of its
+    create/update/list sibling (bublex_delete_note -> Notes); other tools that are only behind the maintenance switch
+    are "Data and maintenance"."""
+    own = _always_on_topic(name)
+    if own:
+        return own, None
+    flags = tool_features().get(name, ())
+    feature = next((f for f in flags if f not in _NOT_A_TOPIC), None)
+    if feature in _TOPIC_HOME:
+        return _TOPIC_HOME[feature], None
+    if feature:
+        return labels.get(feature, feature), feature
+    short = name[len("bublex_"):] if name.startswith("bublex_") else name
+    if short.startswith("delete_"):
+        obj = short[len("delete_"):]
+        for sibling in (f"create_{obj}", f"update_{obj}", f"list_{obj}s", f"list_{obj}"):
+            topic = _always_on_topic(f"bublex_{sibling}")
+            if topic:
+                return topic, None
+    if flags == ("ai",):
+        return _TOPIC_HOME["ai"], None
+    return MAINTENANCE_TOPIC, None

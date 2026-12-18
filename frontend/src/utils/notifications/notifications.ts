@@ -5,6 +5,7 @@
  */
 import type { ActionItem } from '../../types';
 import type { AppNotification, NotificationFeed, NotificationKind } from '../../services/api/notifications.api';
+import { aiSettingsLink } from '../settings/aiSettingsTabs';
 
 export type TodaySectionId = 'overdue' | 'due' | 'stale_accounts' | 'stale_opportunities' | 'attention' | 'info';
 
@@ -67,7 +68,7 @@ export function notificationPath(n: Pick<AppNotification, 'entity_type' | 'entit
       if (n.account_id && n.entity_id) return `/?account=${n.account_id}&note=${n.entity_id}`;
       return n.account_id ? `/?account=${n.account_id}` : '/';
     case 'index':
-      return '/settings?section=ai';
+      return aiSettingsLink('index');
     case 'activities':
       return '/activity';
     case 'update':

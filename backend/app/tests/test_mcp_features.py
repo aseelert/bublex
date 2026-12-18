@@ -219,3 +219,24 @@ def test_tool_calls_are_counted_by_name_only_and_can_be_reset():
     except Exception:  # noqa: BLE001
         pass
     assert "bublex_no_such_tool" not in mcp_usage.snapshot()["tools"]
+
+
+def test_status_groups_every_tool_by_topic():
+    """Settings → MCP → Tools lists the tools in topics: the core topics, one per feature switch with its own tools,
+    and a delete tool of the core next to its create/update/list sibling."""
+    status = client.get("/api/mcp/status").json()
+    tools = {t["name"]: t for t in status["tools"]}
+    assert all(t["topic"] for t in tools.values())
+    assert all(t["topic"] for t in status["hidden_tools"])
+    topics = {t["topic"] for t in tools.values()}
+    assert 6 <= len(topics) <= 18, topics  # small enough to scan, no group per tool
+    assert tools["bublex_delete_note"]["topic"] == tools["bublex_create_note"]["topic"] == "Notes"
+    assert tools["bublex_delete_account"]["topic"] == tools["bublex_create_account"]["topic"]
+    assert tools["bublex_create_note"]["topic_feature"] is None
+    labels = {f.key: f.label for f in FEATURES}
+    for name in ("bublex_list_goals", "bublex_delete_goal", "bublex_check_note_goals"):
+        if name in tools:
+            assert tools[name]["topic"] == labels["goals"] and tools[name]["topic_feature"] == "goals"
+    assert tools["bublex_import_csv"]["topic"] == mcp_features.MAINTENANCE_TOPIC
+    for t in tools.values():  # a topic that stands for a switch names a real switch
+        assert t["topic_feature"] is None or t["topic_feature"] in labels

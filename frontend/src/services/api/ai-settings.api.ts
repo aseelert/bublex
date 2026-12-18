@@ -43,6 +43,8 @@ export interface OllamaConnectionStatus {
   connected: boolean;
   available_models: string[];
   error?: string;
+  /** "ai_off" while AI is switched off: Ollama was not asked (GET /ai-settings/ollama-status). */
+  reason?: 'ai_off' | null;
 }
 
 export interface RecommendedModel {

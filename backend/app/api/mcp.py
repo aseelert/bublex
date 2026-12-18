@@ -1930,7 +1930,8 @@ def _tool_kind(name: str) -> str:
 @status_router.get("/mcp/status")
 def mcp_status(request: Request) -> Dict[str, Any]:
     """Live status for the Settings page. The MCP server is part of this FastAPI app,
-    so if this answers, the MCP endpoint is up too."""
+    so if this answers, the MCP endpoint is up too. Every tool carries ``topic`` (the group Settings → MCP → Tools lists
+    it in, ``mcp_features.tool_topic``) and ``topic_feature`` (the feature switch that group stands for, or null)."""
     from app.api import mcp_features
     from app.features import FEATURES
 
@@ -1948,12 +1949,16 @@ def mcp_status(request: Request) -> Dict[str, Any]:
     for tool in TOOLS:
         name = tool["name"]
         flag = mcp_features.blocked_by(name, off)
+        # the group Settings → MCP lists the tool in, and the switch that group stands for (None for the core)
+        topic, topic_feature = mcp_features.tool_topic(name, labels)
         if flag:
-            hidden.append({"name": name, "feature": labels.get(flag, ""), "feature_key": flag, "tokens": costs[name]})
+            hidden.append({"name": name, "feature": labels.get(flag, ""), "feature_key": flag, "tokens": costs[name],
+                           "topic": topic})
             continue
         row = used["tools"].get(name) or {}
         tools.append({
             "name": name, "description": tool["description"], "kind": _tool_kind(name), "tokens": costs[name],
+            "topic": topic, "topic_feature": topic_feature,
             "toolsets": [key for key, names in sets.items() if name in names],
             "calls": int(row.get("calls") or 0), "errors": int(row.get("errors") or 0), "last_used": row.get("last_used"),
         })

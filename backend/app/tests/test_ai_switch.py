@@ -112,6 +112,29 @@ def test_rest_answers_ai_calls_with_one_clear_error(ai_off):
     assert ai_off == []
 
 
+def test_settings_ai_page_loads_without_asking_ollama(ai_off):
+    """Opening Settings → AI while AI is off: every GET the page makes on load answers, none of them asks Ollama or a
+    provider, and the Ollama status says why instead of "not reachable"."""
+    status = client.get("/api/ai-settings/ollama-status")
+    assert status.status_code == 200
+    body = status.json()
+    assert body["connected"] is False and body["reason"] == "ai_off" and body["available_models"] == []
+    assert "switched off" in body["error"]
+    for path in ("/api/ai-settings", "/api/ai-settings/recommended-models", "/api/ai-settings/feature-models",
+                 "/api/ai-settings/embeddings", "/api/agent/status", "/api/index/health", "/api/index/activity",
+                 "/api/admin/features", "/api/prompts/system", "/api/prompts/applications", "/api/prompts",
+                 "/api/prompts/assignments", "/api/ai/status"):
+        response = client.get(path)
+        assert response.status_code in (200, 404), (path, response.status_code, response.text[:200])
+    assert ai_off == []  # not one request left the app, not even to check whether Ollama runs
+
+
+def test_ollama_status_has_no_reason_while_ai_is_on(monkeypatch):
+    monkeypatch.setattr(OllamaService, "list_models", lambda self: ["llama3.2:latest"])
+    body = client.get("/api/ai-settings/ollama-status").json()
+    assert body["connected"] is True and body["reason"] is None and body["available_models"] == ["llama3.2:latest"]
+
+
 def test_notes_activities_word_search_export_still_work(ai_off):
     account_id, _ = _account_and_note("still works", "Kickoff with the platform team about Kafka topics")
     created = client.post(f"/api/accounts/{account_id}/notes", json={"account_id": account_id, "title": "Written while AI is off",
