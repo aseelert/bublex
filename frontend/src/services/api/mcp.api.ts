@@ -14,6 +14,10 @@ export interface McpTool {
   name: string;
   description: string;
   kind: McpToolKind;
+  /** The group Settings → MCP → Tools lists the tool in (Notes, Goals, ...). */
+  topic?: string;
+  /** The feature switch the topic stands for (Settings → Admin → Features), or null for the core topics. */
+  topic_feature?: string | null;
   /** About how many tokens the definition costs in the tool list (characters / 4). */
   tokens?: number;
   /** The short lists a client can ask for with ?toolset= that contain this tool. */
@@ -33,7 +37,7 @@ export interface McpStatus {
   protocol_versions: string[];
   tools: McpTool[];
   /** Tools of switched-off features (Settings → Admin → Features): not offered. */
-  hidden_tools?: { name: string; feature: string; feature_key?: string; tokens?: number }[];
+  hidden_tools?: { name: string; feature: string; feature_key?: string; tokens?: number; topic?: string }[];
   /** About how many tokens the offered tool list costs a model, and how many the switched-off features save. */
   tokens_offered?: number;
   tokens_hidden?: number;

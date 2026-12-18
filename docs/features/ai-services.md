@@ -77,12 +77,12 @@ A feature set to **Local Ollama** stays local even when the default is a provide
 One switch turns every AI function off: **AI** in the card **AI on or off** at the top of **Settings → AI & prompts**
 (the same switch is in **Settings → Admin → Features**, group *AI & prompts*).
 
-1. Open **Settings → AI & prompts**. The card **AI on or off** is at the top (see [AI on or off](../settings/ai-ollama.md#ai-on-or-off)).
+1. Open **Settings → AI & prompts**. The card **AI on or off** is at the top of the tab **Models** (see [AI on or off](../settings/ai-ollama.md#ai-on-or-off)).
 2. Switch **AI** off. The change takes effect at once.
 
 While it is off:
 
-- **Nothing is sent to a model.** Bublex does not contact Ollama, Claude, an OpenAI-compatible server or Bob Shell, not even to check whether Ollama runs. The AI dot in the top bar is grey and reads *AI off*. No *Ollama is not reachable* warning appears, and the step *Connect the AI* of the Home checklist leads to the switch.
+- **Nothing is sent to a model.** Bublex does not contact Ollama, Claude, an OpenAI-compatible server or Bob Shell, not even to check whether Ollama runs: also **Settings → AI & prompts** does not ask Ollama for its models and says *AI switched off* instead of *Ollama disconnected*. The AI dot in the top bar is grey and reads *AI off*. No *Ollama is not reachable* warning appears, and the step *Connect the AI* of the Home checklist leads to the switch.
 - **The AI Bubbler is hidden**, with its button at the edge of the page, *Open Bubbler* on Home and the *Chat* button of the notes list. Home says *AI is switched off* with a link to the switch.
 - **The other AI controls stay in their place, greyed out:** AI summary, AI rewrite, the title button, *Activity from this note*, the model pills, the Send buttons of AI chat fields, the AI summary tile, the chat of the Manager report, *Ask*, *Suggest next actions*, the brief and the playbooks on the account page, *Write my week*, the AI parts of Goals and *Write with AI* for LinkedIn. They show no hover effect, and the tooltip reads *AI is switched off — click to turn it on*.
 - **A click on a greyed control does not run it.** It opens **Settings → AI & prompts** at the card **AI on or off** and highlights it, so you can switch AI on again. Enter and Space on a greyed control, and Enter in an AI chat field, do the same.
@@ -97,7 +97,7 @@ Switch it on again and Bublex indexes the notes that were written or changed mea
 - **Your text leaves the computer** for the features you route to an external provider. Switch the feature flag off to go back to Ollama everywhere; your choices are kept.
 - **No silent fallback.** If the chosen provider fails (wrong key, server down), you see a readable error. Nothing is sent to another provider.
 - **The search index stays local by default.** Embeddings are made by Ollama unless you choose an OpenAI-compatible server in [Settings → AI → Search index model](../settings/ai-ollama.md#search-index-model); that server then receives the text of the indexed notes (never sensitive notes). The attachment digests inside a summary are always made by Ollama.
-- **Every prompt is editable.** See [Prompts](../settings/prompts.md). The connection, models and the search index status are in [Settings → AI](../settings/ai-ollama.md).
+- **Every prompt is editable.** See [Prompts](../settings/prompts.md). The connection and models (tab **Models**), the models per feature (tab **Per feature**) and the search index (tab **Search index**) are in [Settings → AI](../settings/ai-ollama.md#where-things-are).
 - Sensitive notes only give their title to related summaries, and their sources show a lock.
 - **Streaming and Stop.** The chat and the note summary show the text while it is written, with the local Ollama, with Claude and with an OpenAI-compatible server. **Stop** (or leaving the note) closes the connection, so the provider stops writing and you keep no half answer. Only Bob Shell answers in one piece, so its text appears at once. If the model cannot be reached, the error shows in place of the answer.
 

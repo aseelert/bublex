@@ -65,20 +65,20 @@ async function contextFor(mode) {
 
 const settle = (page, ms = 700) => page.waitForTimeout(ms);
 
-/** Show the normal ports and branch name instead of the demo's. */
+/** Show the normal ports and branch name instead of the demo's (the demo backend port from --api, 8100 by default). */
 async function mask(page) {
-  await page.evaluate(([branch]) => {
+  await page.evaluate(([branch, port]) => {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       let v = n.nodeValue;
-      v = v.replaceAll('localhost:8100', 'localhost:8000').replaceAll('127.0.0.1:8100', 'localhost:8000');
+      v = v.replaceAll(`localhost:${port}`, 'localhost:8000').replaceAll(`127.0.0.1:${port}`, 'localhost:8000');
       if (branch) v = v.replaceAll(branch, 'main');
       if (v !== n.nodeValue) n.nodeValue = v;
     }
     document.querySelectorAll('input').forEach((el) => {
-      if (/:8100|bublex-demo/.test(el.value)) { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, el.value.replace(':8100', ':8000')); }
+      if (el.value.includes(`:${port}`) || /bublex-demo/.test(el.value)) { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, el.value.replace(`:${port}`, ':8000')); }
     });
-  }, [version.git_branch || '']);
+  }, [version.git_branch || '', new URL(API).port || '8100']);
 }
 
 /**
@@ -530,10 +530,19 @@ await shot('wiki-notes-that-name-it', 'Wiki: the notes that name the product of 
 await shot('settings-ai-connection', 'AI connection and models (local Ollama)', 'docs/settings/ai-ollama.md', async (p) => {
   await go(p, settingsUrl('ai'), 1800);
 }, { clip: { x: 0, y: 0, width: 1440, height: 900 } });
-await shot('settings-ai-prompts', 'AI prompts', 'docs/settings/prompts.md', async (p) => {
+await shot('settings-ai-prompts', 'AI prompts: one fold per feature, Summary open', 'docs/settings/prompts.md', async (p) => {
   await go(p, settingsUrl('ai'), 1500);
   await clickAny(p, [(q) => q.getByRole('tab', { name: /Prompts/ }), (q) => q.getByText(/^Prompts/)]);
+  await p.locator('[data-testid="prompt-groups"]').waitFor();
+  await p.getByRole('button', { name: /^Summary\b/ }).click();
   await settle(p, 1200);
+});
+// Settings → MCP, tab Tools: the summary line and the tools folded by topic, Notes open.
+await shot('settings-mcp-tools', 'MCP, tab Tools: the tools folded by topic, with search, ranking and call counts', 'docs/features/mcp-service.md', async (p) => {
+  await go(p, '/settings?section=mcp&tab=tools', 1500);
+  await p.locator('[data-testid="mcp-tool-groups"]').waitFor();
+  await p.getByRole('button', { name: /^Notes\s*\d+ tools/ }).click();
+  await settle(p, 600);
 });
 
 // ---------------------------------------------------------------- Data storage (drive icon next to the credit)

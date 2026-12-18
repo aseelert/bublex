@@ -4,7 +4,7 @@ Every AI feature in Bublex follows a written instruction, a **prompt**. You can 
 your own variants, and choose which prompt each feature uses. Open **Settings → AI & prompts → Prompts**.
 
 ![Settings, Prompts: system prompts grouped by purpose, with search and the overwritten filter](../assets/screenshots/settings-ai-prompts.png)
-*The Prompts tab: prompts grouped by purpose, each editable and restorable.*
+*The Prompts tab: one fold per feature, closed at first, with search and the overwritten filter.*
 
 ## System prompts and your own prompts
 
@@ -14,15 +14,18 @@ your own variants, and choose which prompt each feature uses. Open **Settings �
 | Editable | Yes, and clearly marked as *Overwritten* | Yes |
 | Can be deleted | No, only **restored** to the default | Yes |
 
-Prompts are grouped by purpose: **Rewrite**, **Summary**, **Manager report**, **Title**, **Chat (questions)**,
-**Activity summary**, **Classification** and **Document summary**. A custom prompt belongs to one group and is only
-offered to the features of that group.
+Prompts are grouped by feature: **Rewrite**, **Summary** (with the document summary), **Manager Report**, **Title**,
+**RAG Chat** (questions), **Action-item Summary** and **Classification**. Each group is a fold that is closed at first;
+its heading says how many prompts it holds, how many of them you overwrote and how many custom prompts it has. Open
+groups stay open while you move between tabs and pages (until the browser tab is closed). A custom prompt belongs to
+one group and is only offered to the features of that group.
 
 ## How to use it
 
 ### Change a system prompt
 
-1. Open the card of the prompt. Use **Search** to find it, or **Expand all**.
+1. Open the group of the feature, then the card of the prompt. **Search** opens every group with a match and the
+   matching prompts; **Expand all** opens everything, **Collapse all** closes it again.
 2. Edit the text and click **Save**. The card now shows an amber **Overwritten** badge; the group heading and the tab
    count it.
 3. **Compare with default** shows the shipped text; **Restore default** puts it back. **Reset all** restores every
@@ -32,7 +35,7 @@ offered to the features of that group.
 
 ### Create your own prompt
 
-1. In the group's **Custom prompts** box, click **Add prompt**.
+1. Open the group of the feature. In its **Custom prompts** box, click **Add prompt**.
 2. Give it a **name**, optionally a **language** (*Any*, German, English), a **model hint** and a description.
    **Start from system prompt** copies the current text as a starting point.
 3. Write the prompt. The form lists the **placeholders** the feature needs (for example `{context}`,

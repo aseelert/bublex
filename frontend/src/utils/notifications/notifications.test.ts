@@ -77,7 +77,7 @@ describe('notificationPath', () => {
     expect(notificationPath({ entity_type: 'account', entity_id: 5, account_id: 5 })).toBe('/?account=5');
     expect(notificationPath({ entity_type: 'opportunity', entity_id: 9, account_id: 5 })).toBe('/opportunities/9');
     expect(notificationPath({ entity_type: 'note', entity_id: 3, account_id: 5 })).toBe('/?account=5&note=3');
-    expect(notificationPath({ entity_type: 'index', entity_id: null, account_id: null })).toBe('/settings?section=ai');
+    expect(notificationPath({ entity_type: 'index', entity_id: null, account_id: null })).toBe('/settings?section=ai&tab=index');
     expect(notificationPath({ entity_type: 'activities', entity_id: null, account_id: null })).toBe('/activity');
     expect(notificationPath({ entity_type: 'backup', entity_id: null, account_id: null })).toBe('/settings?section=backup');
   });

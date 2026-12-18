@@ -12,6 +12,7 @@
  */
 import type { SettingsSection } from './useSettingsPage';
 import { requestSettingsTab } from '../../utils/settings/settingsTabs';
+import { AI_TAB_IDS } from '../../utils/settings/aiSettingsTabs';
 
 export interface SettingsCard {
   id: string;
@@ -25,18 +26,20 @@ export interface SettingsCard {
 /** The tab ids of the sections that are split into tabs (the `?tab=` values of their SettingsTabs bar). */
 export const SECTION_TABS: Partial<Record<SettingsSection, readonly string[]>> = {
   admin: ['status', 'features', 'migrations'],
+  ai: AI_TAB_IDS,
+  mcp: ['connect', 'tools'],
 };
 
 export const SETTINGS_CARDS: SettingsCard[] = [
-  { id: 'sc-ai-switches', section: 'ai', title: "AI on or off", keywords: 'switch off disable ollama vector store search by meaning external models claude openai' },
-  { id: 'sc-prompt-library', section: 'ai', title: "Prompt library", keywords: 'prompts rewrite summary templates' },
-  { id: 'sc-ai-models', section: 'ai', title: "Models", keywords: 'ollama chat model embedding model' },
-  { id: 'sc-installed-models', section: 'ai', title: "Installed models", keywords: 'ollama delete model' },
-  { id: 'sc-download-models', section: 'ai', title: "Download models", keywords: 'ollama pull recommended' },
-  { id: 'sc-external-providers', section: 'ai', title: "External AI providers", keywords: 'claude openai compatible api key bob shell' },
-  { id: 'sc-models-per-feature', section: 'ai', title: "Models per feature", keywords: 'default provider route' },
-  { id: 'sc-embedding-model', section: 'ai', title: "Search index model", keywords: 'embeddings vectors outside server' },
-  { id: 'sc-search-index', section: 'ai', title: "Search index", keywords: 'milvus reindex health vectors' },
+  { id: 'sc-ai-switches', section: 'ai', tab: 'models', title: "AI on or off", keywords: 'switch off disable ollama vector store search by meaning external models claude openai' },
+  { id: 'sc-prompt-library', section: 'ai', tab: 'prompts', title: "Prompt library", keywords: 'prompts rewrite summary templates custom system overwritten' },
+  { id: 'sc-ai-models', section: 'ai', tab: 'models', title: "Models", keywords: 'ollama chat model embedding model' },
+  { id: 'sc-installed-models', section: 'ai', tab: 'models', title: "Installed models", keywords: 'ollama delete model' },
+  { id: 'sc-download-models', section: 'ai', tab: 'models', title: "Download models", keywords: 'ollama pull recommended' },
+  { id: 'sc-external-providers', section: 'ai', tab: 'providers', title: "External AI providers", keywords: 'claude openai compatible api key bob shell' },
+  { id: 'sc-models-per-feature', section: 'ai', tab: 'features', title: "Models per feature", keywords: 'default provider route' },
+  { id: 'sc-embedding-model', section: 'ai', tab: 'index', title: "Search index model", keywords: 'embeddings vectors outside server' },
+  { id: 'sc-search-index', section: 'ai', tab: 'index', title: "Search index", keywords: 'milvus reindex health vectors' },
   { id: 'sc-auto-archive', section: 'activities', title: "Auto-archive", keywords: 'archive finished completed activities' },
   { id: 'sc-auto-archive-last-run', section: 'activities', title: "Last run", keywords: 'auto-archive undo' },
   { id: 'sc-today-notifications', section: 'activities', title: "Today & notifications", keywords: 'reminders overdue' },
@@ -63,11 +66,11 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-merge-duplicates', section: 'import-export', title: "Merge duplicates", keywords: 'duplicate accounts people' },
   { id: 'sc-import-csv', section: 'import-export', title: "Import accounts and people from CSV", keywords: 'csv spreadsheet' },
   { id: 'sc-export-notes', section: 'import-export', title: "Export notes or accounts", keywords: 'csv json markdown' },
-  { id: 'sc-mcp-server', section: 'mcp', title: "Server", keywords: 'url endpoint port' },
-  { id: 'sc-mcp-token', section: 'mcp', title: "Access token", keywords: 'bearer secret' },
-  { id: 'sc-mcp-connect', section: 'mcp', title: "Connect a client", keywords: 'claude code cursor snippet toolset' },
-  { id: 'sc-mcp-try-asking', section: 'mcp', title: "Try asking", keywords: 'examples prompts' },
-  { id: 'sc-mcp-tools', section: 'mcp', title: "Available tools", keywords: 'tool list usage calls tokens' },
+  { id: 'sc-mcp-server', section: 'mcp', tab: 'connect', title: "Server", keywords: 'url endpoint port' },
+  { id: 'sc-mcp-token', section: 'mcp', tab: 'connect', title: "Access token", keywords: 'bearer secret' },
+  { id: 'sc-mcp-connect', section: 'mcp', tab: 'connect', title: "Connect a client", keywords: 'claude code cursor snippet toolset' },
+  { id: 'sc-mcp-try-asking', section: 'mcp', tab: 'connect', title: "Try asking", keywords: 'examples prompts' },
+  { id: 'sc-mcp-tools', section: 'mcp', tab: 'tools', title: "Available tools", keywords: 'tool list usage calls tokens topics search' },
   { id: 'sc-sources-features', section: 'my-sources', title: "Features", keywords: 'sources switches' },
   { id: 'sc-sources-schedule', section: 'my-sources', title: "Schedule", keywords: 'sync interval' },
   { id: 'sc-markdown-wiki', section: 'my-sources', title: "Markdown wiki", keywords: 'obsidian folder notes' },

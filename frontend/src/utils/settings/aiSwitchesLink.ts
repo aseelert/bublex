@@ -1,5 +1,5 @@
 /**
- * One URL form for the card "AI on or off" at the top of Settings → AI (tab Connection & Models).
+ * One URL form for the card "AI on or off" at the top of Settings → AI (tab Models, the default tab).
  *   /settings?section=ai&anchor=ai-switches   open Settings → AI, scroll to the card and flash it
  * Every greyed AI control leads here while AI is switched off (see utils/ai/aiOffGuard.ts).
  * The same switches are on Settings → Admin → Features (featuresLink.ts); both read and write the feature flag API.

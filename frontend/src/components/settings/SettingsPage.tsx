@@ -140,6 +140,8 @@ function SettingsPage() {
 
   const overviewData = useSettingsOverview();
   const status = sectionStatuses(ollamaStatus ? ollamaStatus.connected : undefined, overviewData);
+  // AI switched off: Ollama was not asked, so "not reachable" would be wrong
+  if (ollamaStatus?.reason === 'ai_off') status.ai = { tone: 'info', text: 'AI is switched off' };
   const selectSection = (id: SettingsSection) => {
     if (id.startsWith('databases-')) setDatabasesExpanded(true);
     setActiveSection(id);

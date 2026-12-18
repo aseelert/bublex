@@ -1,17 +1,22 @@
+/**
+ * Settings → MCP service: two tabs, kept in `?tab=` (SettingsTabs; card → tab map in settingsSearch.ts).
+ *   Connect  server URL and tool counts, the access token, the snippets per client, example questions
+ *   Tools    every offered tool, folded by topic, with search, ranking and the call counts (McpToolsCard)
+ */
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Plug, RefreshCw, Wrench } from 'lucide-react';
 import { getMcpSettings, getMcpStatus, regenerateMcpToken, resetMcpUsage, type McpSettings, type McpStatus, type McpTool, type McpToolKind } from '../../../services/api/mcp.api';
 import { SectionHeader } from './SectionHeader';
+import { McpToolsCard } from './McpToolsCard';
 import { buildSnippets, maskToken, type SnippetToolset } from './mcpSnippets';
 import { confirmDialog } from '../../common/confirmDialog';
+import { SettingsTabs, SettingsTabPanel, useSettingsTab, type SettingsTabItem } from '../SettingsTabs';
+import { SECTION_TABS } from '../settingsSearch';
+import { shortCount } from '../../../utils/settings/mcpTools';
 
 const FALLBACK_URL = 'http://localhost:8000/mcp';
-
-const KIND_META: Record<McpToolKind, { label: string; hint: string }> = {
-  read: { label: 'Read', hint: 'Look things up, no changes' },
-  write: { label: 'Create / update', hint: 'Adds or edits data' },
-  delete: { label: 'Delete', hint: 'Removes data immediately' },
-};
+/** The tabs of MCP; the ids are the `?tab=` values and the card → tab map in settingsSearch.ts. */
+const MCP_TABS = SECTION_TABS.mcp ?? ['connect', 'tools'];
 
 /** `code` is what is shown; `copyText` (default: the same) is what the Copy button puts on the clipboard. */
 function CodeBlock({ code, label, copyText }: { code: string; label: string; copyText?: string }) {
@@ -51,7 +56,6 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 }
 
 type Client = 'claude-code' | 'claude-desktop' | 'bob';
-type ToolOrder = 'default' | 'used' | 'size';
 
 /** The tool lists a connection can ask for. `all` is every tool that is switched on. */
 const TOOL_LISTS: { id: SnippetToolset; label: string; hint: string }[] = [
@@ -61,13 +65,6 @@ const TOOL_LISTS: { id: SnippetToolset; label: string; hint: string }[] = [
 ];
 
 const num = (n: number) => n.toLocaleString('en-US');
-/** DD.MM.YYYY from an ISO time. */
-const day = (iso?: string | null) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-};
 const inList = (tool: McpTool, list: SnippetToolset) => list === 'all' || (tool.toolsets ?? []).includes(list);
 const tokensOf = (tools: McpTool[]) => tools.reduce((sum, t) => sum + (t.tokens ?? 0), 0);
 const EXAMPLE_QUESTIONS = [
@@ -80,10 +77,9 @@ const EXAMPLE_QUESTIONS = [
 ];
 
 export function McpSection() {
+  const [tab, setTab] = useSettingsTab({ scope: 'mcp', tabs: MCP_TABS, defaultTab: 'connect' });
   const [client, setClient] = useState<Client>('claude-code');
-  const [toolFilter, setToolFilter] = useState<'all' | McpToolKind>('all');
   const [toolList, setToolList] = useState<SnippetToolset>('all');
-  const [order, setOrder] = useState<ToolOrder>('default');
   const [status, setStatus] = useState<McpStatus | null>(null);
   const [error, setError] = useState(false);
   const [settings, setSettings] = useState<McpSettings | null>(null);
@@ -160,16 +156,17 @@ export function McpSection() {
   const claudeDesktop = shown.claudeDesktop;
   const bob = shown.bob;
 
-  const tools = (status?.tools ?? [])
-    .filter((t) => toolFilter === 'all' || t.kind === toolFilter)
-    .map((t, i) => ({ t, i }))
-    .sort((a, b) =>
-      order === 'used' ? (b.t.calls ?? 0) - (a.t.calls ?? 0) || a.i - b.i : order === 'size' ? (b.t.tokens ?? 0) - (a.t.tokens ?? 0) || a.i - b.i : a.i - b.i
-    )
-    .map(({ t }) => t);
   const hiddenTools = status?.hidden_tools ?? [];
-  const totalCalls = (status?.tools ?? []).reduce((sum, t) => sum + (t.calls ?? 0), 0);
   const countOf = (k: McpToolKind) => (status?.tools ?? []).filter((t) => t.kind === k).length;
+  const tabs: SettingsTabItem[] = [
+    { id: 'connect', label: <><Plug className="w-3.5 h-3.5" aria-hidden="true" /> Connect</>, title: 'Server, access token and how to connect a client' },
+    {
+      id: 'tools',
+      label: <><Wrench className="w-3.5 h-3.5" aria-hidden="true" /> Tools</>,
+      count: status ? status.tools.length : undefined,
+      title: status?.tokens_offered != null ? `${status.tools.length} tools, about ${shortCount(status.tokens_offered)} tokens` : 'Every tool an assistant is offered',
+    },
+  ];
   return (
     <div className="bz-mcp space-y-5">
       <SectionHeader
@@ -180,231 +177,173 @@ export function McpSection() {
         }
       />
 
-      <div className="bz-ai-board">
-        <div className="bz-card">
-          <div className="bz-card-h"><h3 id="sc-mcp-server">Server</h3></div>
-          {error ? (
-            <div className="bz-note bz-note-bad">
-              <div>
-                <b>Could not reach the backend</b>
-                <small>The MCP endpoint is part of the backend, so it is down while the backend is down. Start the backend and reload this page.</small>
+      <SettingsTabs label="MCP" idPrefix="mcp" tabs={tabs} active={tab} onChange={setTab} />
+
+      <SettingsTabPanel idPrefix="mcp" active={tab} className="space-y-5">
+        {tab === 'connect' && (
+          <>
+            <div className="bz-ai-board">
+              <div className="bz-card">
+                <div className="bz-card-h"><h3 id="sc-mcp-server">Server</h3></div>
+                {error ? (
+                  <div className="bz-note bz-note-bad">
+                    <div>
+                      <b>Could not reach the backend</b>
+                      <small>The MCP endpoint is part of the backend, so it is down while the backend is down. Start the backend and reload this page.</small>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="bz-sub">
+                      The MCP server runs inside the Bublex backend: always on, no separate service to start. Whenever the backend is up, MCP is up.
+                    </p>
+                    <div className="bz-lbl">Server URL</div>
+                    <CodeBlock code={url} label="server URL" />
+                    <div className="bz-tiles bz-tiles-2">
+                      <div className="bz-tile bz-tile-sky"><b>{status ? status.tools.length : '–'}</b><small>Tools</small></div>
+                      <div className="bz-tile bz-tile-mint"><b>{status ? countOf('read') : '–'}</b><small>Read only</small></div>
+                      <div className="bz-tile bz-tile-butter"><b>{status ? countOf('write') : '–'}</b><small>Create / update</small></div>
+                      <div className="bz-tile bz-tile-peach"><b>{status ? countOf('delete') : '–'}</b><small>Delete</small></div>
+                    </div>
+                    {status && status.tokens_offered != null && (
+                      <p className="bz-sub bz-mcp-cost" data-testid="mcp-token-cost">
+                        The tool list costs a model about <b>{num(status.tokens_offered)} tokens</b> each time an assistant loads all of it.
+                        {hiddenTools.length > 0 && <> Switched-off features keep {hiddenTools.length} more {hiddenTools.length === 1 ? 'tool' : 'tools'} (about {num(status.tokens_hidden ?? 0)} tokens) out of it.</>}
+                        {' '}Which tools are offered is decided in Settings → Admin → Features: every switch there shows its tools and tokens.
+                      {' '}<button type="button" className="bz-link" onClick={() => setTab('tools')}>See all tools</button>
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
-            </div>
-          ) : (
-            <>
-              <p className="bz-sub">
-                The MCP server runs inside the Bublex backend: always on, no separate service to start. Whenever the backend is up, MCP is up.
-              </p>
-              <div className="bz-lbl">Server URL</div>
-              <CodeBlock code={url} label="server URL" />
-              <div className="bz-tiles bz-tiles-2">
-                <div className="bz-tile bz-tile-sky"><b>{status ? status.tools.length : '–'}</b><small>Tools</small></div>
-                <div className="bz-tile bz-tile-mint"><b>{status ? countOf('read') : '–'}</b><small>Read only</small></div>
-                <div className="bz-tile bz-tile-butter"><b>{status ? countOf('write') : '–'}</b><small>Create / update</small></div>
-                <div className="bz-tile bz-tile-peach"><b>{status ? countOf('delete') : '–'}</b><small>Delete</small></div>
-              </div>
-              {status && status.tokens_offered != null && (
-                <p className="bz-sub bz-mcp-cost" data-testid="mcp-token-cost">
-                  The tool list costs a model about <b>{num(status.tokens_offered)} tokens</b> each time an assistant loads all of it.
-                  {hiddenTools.length > 0 && <> Switched-off features keep {hiddenTools.length} more {hiddenTools.length === 1 ? 'tool' : 'tools'} (about {num(status.tokens_hidden ?? 0)} tokens) out of it.</>}
-                  {' '}Which tools are offered is decided in Settings → Admin → Features: every switch there shows its tools and tokens.
+
+              <div className="bz-card">
+                <div className="bz-card-h"><h3 id="sc-mcp-token">Access token</h3></div>
+                <p className="bz-sub">
+                  {required
+                    ? 'MCP clients must send this token with every request. It is created automatically, stays the same across restarts and upgrades, and only changes when you regenerate it. The snippets contain it (hidden until you press Reveal, the Copy buttons always copy the real one).'
+                    : 'The token is not required at the moment (switched off in Settings → Admin → Features), but the snippets still work with it.'}
                 </p>
-              )}
-            </>
-          )}
-        </div>
-
-        <div className="bz-card">
-          <div className="bz-card-h"><h3 id="sc-mcp-token">Access token</h3></div>
-          <p className="bz-sub">
-            {required
-              ? 'MCP clients must send this token with every request. It is created automatically, stays the same across restarts and upgrades, and only changes when you regenerate it. The snippets contain it (hidden until you press Reveal, the Copy buttons always copy the real one).'
-              : 'The token is not required at the moment (switched off in Settings → Admin → Features), but the snippets still work with it.'}
-          </p>
-          {settings ? (
-            <div className="space-y-3">
-              <code data-testid="mcp-token" className="bz-token">
-                {revealed ? settings.token : maskToken(settings.token)}
-              </code>
-              <div className="bz-actions">
-                <button type="button" className="bz-pill" onClick={() => setRevealed((v) => !v)} aria-label={revealed ? 'Hide token' : 'Reveal token'}>
-                  {revealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  {revealed ? 'Hide' : 'Reveal'}
-                </button>
-                <button type="button" className="bz-pill" onClick={copyToken} aria-label="Copy token">
-                  {tokenCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {tokenCopied ? 'Copied' : 'Copy'}
-                </button>
-                <button type="button" className="bz-pill bz-pill-danger" onClick={regenerate} disabled={regenerating}>
-                  <RefreshCw className={`w-3.5 h-3.5 ${regenerating ? 'animate-spin' : ''}`} />
-                  Regenerate token
-                </button>
+                {settings ? (
+                  <div className="space-y-3">
+                    <code data-testid="mcp-token" className="bz-token">
+                      {revealed ? settings.token : maskToken(settings.token)}
+                    </code>
+                    <div className="bz-actions">
+                      <button type="button" className="bz-pill" onClick={() => setRevealed((v) => !v)} aria-label={revealed ? 'Hide token' : 'Reveal token'}>
+                        {revealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        {revealed ? 'Hide' : 'Reveal'}
+                      </button>
+                      <button type="button" className="bz-pill" onClick={copyToken} aria-label="Copy token">
+                        {tokenCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        {tokenCopied ? 'Copied' : 'Copy'}
+                      </button>
+                      <button type="button" className="bz-pill bz-pill-danger" onClick={regenerate} disabled={regenerating}>
+                        <RefreshCw className={`w-3.5 h-3.5 ${regenerating ? 'animate-spin' : ''}`} />
+                        Regenerate token
+                      </button>
+                    </div>
+                    {tokenError && <div className="text-xs text-error-dark">{tokenError}</div>}
+                    {settings.regenerated_at && <p className="bz-sub">Last regenerated {new Date(settings.regenerated_at).toLocaleString()}.</p>}
+                  </div>
+                ) : (
+                  <div className="bz-sub">{tokenError ?? 'Loading token…'}</div>
+                )}
               </div>
-              {tokenError && <div className="text-xs text-error-dark">{tokenError}</div>}
-              {settings.regenerated_at && <p className="bz-sub">Last regenerated {new Date(settings.regenerated_at).toLocaleString()}.</p>}
             </div>
-          ) : (
-            <div className="bz-sub">{tokenError ?? 'Loading token…'}</div>
-          )}
-        </div>
-      </div>
 
-      <div className="bz-card">
-        <div className="bz-card-h">
-          <h3 id="sc-mcp-connect">Connect a client</h3>
-          <div className="bz-seg" role="tablist" aria-label="MCP client">
-            {([['claude-code', 'Claude Code'], ['claude-desktop', 'Claude Desktop'], ['bob', 'Bob']] as [Client, string][]).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={client === id} className={client === id ? 'on' : ''} onClick={() => setClient(id)}>{label}</button>
-            ))}
-          </div>
-        </div>
-        <div className="bz-mcp-list" data-testid="mcp-tool-list-choice">
-          <div className="bz-lbl">Tool list for this connection</div>
-          <div className="bz-seg" role="group" aria-label="Tool list for this connection">
-            {TOOL_LISTS.map(({ id, label }) => {
-              const count = (status?.tools ?? []).filter((t) => inList(t, id)).length;
-              return (
-                <button key={id} type="button" aria-pressed={toolList === id} className={toolList === id ? 'on' : ''} onClick={() => setToolList(id)}>
-                  {label}{status ? ` (${count})` : ''}
-                </button>
-              );
-            })}
-          </div>
-          <p className="bz-sub">
-            {status ? <><b>{listTools.length} tools, about {num(tokensOf(listTools))} tokens</b>: </> : null}
-            {TOOL_LISTS.find((l) => l.id === toolList)?.hint}.
-            {' '}A shorter list saves tokens with every request and helps small models pick the right tool.
-            It only shortens what the assistant is offered: a tool that is switched on can still be called by name.
-            To take the delete, import and maintenance tools away from every assistant, switch them off in Settings → Admin → Features.
-          </p>
-        </div>
-        {client === 'claude-code' && (
-          <ol className="space-y-3">
-            <Step n={1}>
-              <p>Run this once in any terminal. <code className="text-xs bg-apple-gray-100 px-1 rounded">--scope user</code> makes it available in every project.</p>
-              <CodeBlock code={claudeCode} copyText={real.claudeCode} label="Claude Code command" />
-              <p className="text-xs text-apple-gray-500">Already added Bublex before? Run <code>claude mcp remove bublex</code> first, or after regenerating the token, then add it again.</p>
-            </Step>
-            <Step n={2}>
-              <p>Check it: <code className="text-xs bg-apple-gray-100 px-1 rounded">claude mcp list</code> should show <strong>bublex</strong> as connected. Inside Claude Code, <code className="text-xs bg-apple-gray-100 px-1 rounded">/mcp</code> lists the tools.</p>
-            </Step>
-          </ol>
-        )}
-        {client === 'claude-desktop' && (
-          <ol className="space-y-3">
-            <Step n={1}>
-              <p>
-                Open <strong>Settings → Developer → Edit Config</strong>. This opens <code className="text-xs bg-apple-gray-100 px-1 rounded">claude_desktop_config.json</code>
-                {' '}(macOS: <code className="text-xs bg-apple-gray-100 px-1 rounded">~/Library/Application Support/Claude/</code>).
-              </p>
-            </Step>
-            <Step n={2}>
-              <p>Add the server. Claude Desktop only starts local commands, so the small <code className="text-xs bg-apple-gray-100 px-1 rounded">mcp-remote</code> bridge connects it to the URL above (needs Node.js).</p>
-              <CodeBlock code={claudeDesktop} copyText={real.claudeDesktop} label="Claude Desktop config" />
-              <p className="text-xs text-apple-gray-500">If the file already has an <code>mcpServers</code> block, add only the <code>bublex</code> entry to it. The token travels in the <code>env</code> entry.</p>
-            </Step>
-            <Step n={3}>
-              <p>Quit and reopen Claude Desktop. Bublex appears in the tools menu of a new chat.</p>
-            </Step>
-          </ol>
-        )}
-        {client === 'bob' && (
-          <ol className="space-y-3">
-            <Step n={1}>
-              <p>In Bob, open the settings menu in the Bob panel, choose the <strong>MCP</strong> tab and click <strong>Edit Global MCP</strong>. That opens Bob's global MCP file (<code className="text-xs bg-apple-gray-100 px-1 rounded">~/.bob/settings/mcp.json</code> in current Bob docs).</p>
-            </Step>
-            <Step n={2}>
-              <p>Add the server:</p>
-              <CodeBlock code={bob} copyText={real.bob} label="Bob MCP config" />
-              <p className="text-xs text-apple-gray-500">
-                <code>alwaysAllow</code> lists the {allTools.length || 'available'} tools of the tool list chosen above, so Bob runs them without asking{toolList === 'read' ? '' : ', including the ones that create, update or delete'}.
-                Remove tools from the list if you want Bob to confirm those first.
-                For a single project instead, put the same block in <code>.bob/mcp.json</code> in that project.
-              </p>
-            </Step>
-            <Step n={3}>
-              <p>Save. Bob reconnects automatically and shows <strong>bublex</strong> in the MCP tab.</p>
-            </Step>
-          </ol>
-        )}
-      </div>
-
-      <div className="bz-card">
-        <div className="bz-card-h"><h3 id="sc-mcp-try-asking">Try asking</h3></div>
-        <div className="bz-chips-wrap">
-          {EXAMPLE_QUESTIONS.map((question) => (<span key={question} className="bz-chip-q">“{question}”</span>))}
-        </div>
-        <p className="bz-sub">The assistant picks the right tool. People, accounts and customers are found by partial name, ignoring case and accents.</p>
-      </div>
-
-      <div className="bz-card">
-        <div className="bz-card-h">
-          <h3 id="sc-mcp-tools">Available tools{status ? ` (${status.tools.length})` : ''}</h3>
-          <div className="bz-seg" role="group" aria-label="Filter tools">
-            {([['all', 'All'], ['read', 'Read'], ['write', 'Create / update'], ['delete', 'Delete']] as ['all' | McpToolKind, string][]).map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={toolFilter === id} className={toolFilter === id ? 'on' : ''} onClick={() => setToolFilter(id)}>{label}</button>
-            ))}
-          </div>
-        </div>
-        {hiddenNote(status)}
-        <div className="bz-mcp-usage" data-testid="mcp-usage">
-          <p className="bz-sub">
-            {totalCalls > 0 ? `${num(totalCalls)} ${totalCalls === 1 ? 'call' : 'calls'} counted` : 'No calls counted yet'}
-            {day(status?.usage_since) ? ` since ${day(status?.usage_since)}` : ''}. Only the tool name and a number are kept, on this computer; never what was asked, and nothing is sent anywhere.
-          </p>
-          <div className="bz-actions">
-            <div className="bz-seg" role="group" aria-label="Order tools">
-              {([['default', 'By topic'], ['used', 'Most used'], ['size', 'Largest']] as [ToolOrder, string][]).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={order === id} className={order === id ? 'on' : ''} onClick={() => setOrder(id)}>{label}</button>
-              ))}
-            </div>
-            <button type="button" className="bz-pill" onClick={resetUsage} disabled={totalCalls === 0}>Reset counts</button>
-          </div>
-        </div>
-        <div className="bz-note bz-note-warn">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-          <div>
-            <small>
-              Connected assistants can change and delete data, including accounts and notes. Keep the token private and do not expose the backend to other networks.
-              Web pages in your browser cannot use the endpoint: requests from other sites are blocked.
-            </small>
-          </div>
-        </div>
-        <div className="bz-list">
-          {tools.map((tool) => {
-            const meta = KIND_META[tool.kind];
-            return (
-              <div key={tool.name} className="bz-list-r bz-tool-r">
-                <div className="bz-tx">
-                  <b className="font-mono">{tool.name}</b>
-                  <small>{tool.description}</small>
-                  {tool.tokens != null && (
-                    <small className="bz-tool-meta">
-                      about {num(tool.tokens)} tokens · {tool.calls ? `${num(tool.calls)} ${tool.calls === 1 ? 'call' : 'calls'}, last ${day(tool.last_used)}` : 'not used yet'}
-                      {tool.errors ? ` · ${num(tool.errors)} failed` : ''}
-                    </small>
-                  )}
+            <div className="bz-card">
+              <div className="bz-card-h">
+                <h3 id="sc-mcp-connect">Connect a client</h3>
+                <div className="bz-seg" role="tablist" aria-label="MCP client">
+                  {([['claude-code', 'Claude Code'], ['claude-desktop', 'Claude Desktop'], ['bob', 'Bob']] as [Client, string][]).map(([id, label]) => (
+                    <button key={id} type="button" role="tab" aria-selected={client === id} className={client === id ? 'on' : ''} onClick={() => setClient(id)}>{label}</button>
+                  ))}
                 </div>
-                <span className={`bz-kind bz-kind-${tool.kind}`} title={meta.hint}>{meta.label}</span>
               </div>
-            );
-          })}
-          {status && tools.length === 0 && <div className="bz-empty">No tools of this kind.</div>}
-        </div>
-      </div>
-    </div>
-  );
-}
+              <div className="bz-mcp-list" data-testid="mcp-tool-list-choice">
+                <div className="bz-lbl">Tool list for this connection</div>
+                <div className="bz-seg" role="group" aria-label="Tool list for this connection">
+                  {TOOL_LISTS.map(({ id, label }) => {
+                    const count = (status?.tools ?? []).filter((t) => inList(t, id)).length;
+                    return (
+                      <button key={id} type="button" aria-pressed={toolList === id} className={toolList === id ? 'on' : ''} onClick={() => setToolList(id)}>
+                        {label}{status ? ` (${count})` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="bz-sub">
+                  {status ? <><b>{listTools.length} tools, about {num(tokensOf(listTools))} tokens</b>: </> : null}
+                  {TOOL_LISTS.find((l) => l.id === toolList)?.hint}.
+                  {' '}A shorter list saves tokens with every request and helps small models pick the right tool.
+                  It only shortens what the assistant is offered: a tool that is switched on can still be called by name.
+                  To take the delete, import and maintenance tools away from every assistant, switch them off in Settings → Admin → Features.
+                </p>
+              </div>
+              {client === 'claude-code' && (
+                <ol className="space-y-3">
+                  <Step n={1}>
+                    <p>Run this once in any terminal. <code className="text-xs bg-apple-gray-100 px-1 rounded">--scope user</code> makes it available in every project.</p>
+                    <CodeBlock code={claudeCode} copyText={real.claudeCode} label="Claude Code command" />
+                    <p className="text-xs text-apple-gray-500">Already added Bublex before? Run <code>claude mcp remove bublex</code> first, or after regenerating the token, then add it again.</p>
+                  </Step>
+                  <Step n={2}>
+                    <p>Check it: <code className="text-xs bg-apple-gray-100 px-1 rounded">claude mcp list</code> should show <strong>bublex</strong> as connected. Inside Claude Code, <code className="text-xs bg-apple-gray-100 px-1 rounded">/mcp</code> lists the tools.</p>
+                  </Step>
+                </ol>
+              )}
+              {client === 'claude-desktop' && (
+                <ol className="space-y-3">
+                  <Step n={1}>
+                    <p>
+                      Open <strong>Settings → Developer → Edit Config</strong>. This opens <code className="text-xs bg-apple-gray-100 px-1 rounded">claude_desktop_config.json</code>
+                      {' '}(macOS: <code className="text-xs bg-apple-gray-100 px-1 rounded">~/Library/Application Support/Claude/</code>).
+                    </p>
+                  </Step>
+                  <Step n={2}>
+                    <p>Add the server. Claude Desktop only starts local commands, so the small <code className="text-xs bg-apple-gray-100 px-1 rounded">mcp-remote</code> bridge connects it to the URL above (needs Node.js).</p>
+                    <CodeBlock code={claudeDesktop} copyText={real.claudeDesktop} label="Claude Desktop config" />
+                    <p className="text-xs text-apple-gray-500">If the file already has an <code>mcpServers</code> block, add only the <code>bublex</code> entry to it. The token travels in the <code>env</code> entry.</p>
+                  </Step>
+                  <Step n={3}>
+                    <p>Quit and reopen Claude Desktop. Bublex appears in the tools menu of a new chat.</p>
+                  </Step>
+                </ol>
+              )}
+              {client === 'bob' && (
+                <ol className="space-y-3">
+                  <Step n={1}>
+                    <p>In Bob, open the settings menu in the Bob panel, choose the <strong>MCP</strong> tab and click <strong>Edit Global MCP</strong>. That opens Bob's global MCP file (<code className="text-xs bg-apple-gray-100 px-1 rounded">~/.bob/settings/mcp.json</code> in current Bob docs).</p>
+                  </Step>
+                  <Step n={2}>
+                    <p>Add the server:</p>
+                    <CodeBlock code={bob} copyText={real.bob} label="Bob MCP config" />
+                    <p className="text-xs text-apple-gray-500">
+                      <code>alwaysAllow</code> lists the {allTools.length || 'available'} tools of the tool list chosen above, so Bob runs them without asking{toolList === 'read' ? '' : ', including the ones that create, update or delete'}.
+                      Remove tools from the list if you want Bob to confirm those first.
+                      For a single project instead, put the same block in <code>.bob/mcp.json</code> in that project.
+                    </p>
+                  </Step>
+                  <Step n={3}>
+                    <p>Save. Bob reconnects automatically and shows <strong>bublex</strong> in the MCP tab.</p>
+                  </Step>
+                </ol>
+              )}
+            </div>
 
-/** "12 tools are hidden because their feature is off": switched-off features offer no MCP tools. */
-function hiddenNote(status: McpStatus | null) {
-  const hidden = status?.hidden_tools ?? [];
-  if (hidden.length === 0) return null;
-  const features = [...new Set(hidden.map((t) => t.feature).filter(Boolean))].sort();
-  return (
-    <p className="text-xs text-apple-gray-500" data-testid="mcp-hidden-tools">
-      {hidden.length} {hidden.length === 1 ? 'tool' : 'tools'}{status?.tokens_hidden ? ` (about ${num(status.tokens_hidden)} tokens)` : ''} {hidden.length === 1 ? 'is' : 'are'} hidden because {features.length === 1 ? 'its feature is' : 'their features are'} switched off
-      in Settings → Admin → Features: {features.join(', ')}.
-    </p>
+            <div className="bz-card">
+              <div className="bz-card-h"><h3 id="sc-mcp-try-asking">Try asking</h3></div>
+              <div className="bz-chips-wrap">
+                {EXAMPLE_QUESTIONS.map((question) => (<span key={question} className="bz-chip-q">“{question}”</span>))}
+              </div>
+              <p className="bz-sub">The assistant picks the right tool. People, accounts and customers are found by partial name, ignoring case and accents.</p>
+            </div>
+          </>
+        )}
+
+        {tab === 'tools' && <McpToolsCard status={status} onResetUsage={resetUsage} />}
+      </SettingsTabPanel>
+    </div>
   );
 }

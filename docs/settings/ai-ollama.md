@@ -8,12 +8,28 @@ uses, and the search index.
 ![Settings, AI and prompts: Ollama connection, chat and embedding model, downloads](../assets/screenshots/settings-ai-connection.png)
 *Settings → AI & prompts: connection to the local Ollama and the models Bublex uses.*
 
-A status pill in the header shows the connection: green *Connected · N models*, or red *Disconnected*. The prompts are
-on their own tab, see [Prompts](prompts.md).
+A status pill in the header shows the connection: green *Ollama connected*, red *Ollama disconnected*, or yellow
+*AI switched off* (then Bublex does not ask Ollama at all).
+
+## Where things are
+
+The page has five tabs. The tab you look at is kept in the address (`?tab=`), so a reload or a copied link opens the
+same tab, and **Find a setting** opens the tab of the card it finds.
+
+| Tab | What is on it |
+| --- | --- |
+| **Models** (opens first) | [AI on or off](#ai-on-or-off), the [Ollama address](#connect-to-ollama), the [chat and embedding model](#choose-the-models), **Installed models** and [Download models](#download-models). The count is the number of installed models. |
+| **Per feature** | [Models per feature](#models-per-feature): which provider and model each AI feature uses. |
+| **Providers** | [External AI providers](#external-ai-providers-optional): Claude, OpenAI-compatible servers, Bob Shell. |
+| **Search index** | The [Search index model](#search-index-model) and the [Search index](#search-index) health. |
+| **Prompts** | Every prompt, grouped by feature, see [Prompts](prompts.md). The count turns into *N overwritten* when you changed system prompts. |
+
+Links to a tab: `/settings?section=ai&tab=features` (also `providers`, `index`, `prompts`; without `tab` the Models
+tab opens). The link *All AI models* under a model pill opens **Per feature**.
 
 ## AI on or off
 
-The first card of the tab **Connection & Models** switches the AI itself. It holds the three AI switches of
+The first card of the tab **Models** switches the AI itself. It holds the three AI switches of
 **Settings → Admin → Features**: the same switches, so a change here shows there and the other way round.
 
 ![The card "AI on or off": AI, search by meaning and external models](../assets/screenshots/settings-ai-switches.png)
@@ -25,7 +41,7 @@ The first card of the tab **Connection & Models** switches the AI itself. It hol
 | **Search by meaning (vector store)** | Keeps the search index by meaning. Off: search finds words only. |
 | **External models for AI features** | Lets features run on Claude, an OpenAI-compatible server or Bob Shell instead of Ollama (see [Models per feature](#models-per-feature)). |
 
-1. Open **Settings → AI & prompts**. The card **AI on or off** is at the top.
+1. Open **Settings → AI & prompts**. The card **AI on or off** is at the top of the tab **Models**.
 2. Click a switch. The change takes effect at once, in every open page.
 3. **All feature switches** opens Settings → Admin → Features with every other switch.
 
@@ -35,13 +51,18 @@ Good to know:
   *No effect while AI is off*, and they keep their setting for when AI is on again.
 - While AI is off, the AI buttons in the app are greyed out. A click on one opens this card and highlights it, so you can
   switch AI on again. See [Use Bublex without AI](../features/ai-services.md#use-bublex-without-ai).
-- A link straight to the card: `/settings?section=ai&anchor=ai-switches`. **Find a setting** finds it as *AI on or off*.
+- A link straight to the card: `/settings?section=ai&anchor=ai-switches` (it opens the tab **Models**). **Find a
+  setting** finds it as *AI on or off*.
+- **While AI is off, this page does not contact Ollama either**, not even to check whether it runs. The header pill
+  reads *AI switched off*, the card **Models** says so instead of *Not reachable*, the chat and embedding model show the
+  saved names and cannot be changed, and **Test**, **Pull**, **Download** and the bins wait until AI is on again.
 
 ## Connect to Ollama
 
 1. Install and start [Ollama](https://ollama.com). It listens on `http://localhost:11434`.
-2. In **Ollama connection**, check the **Base URL** (default `http://localhost:11434`) and click **Test**. The line
-   below says whether it worked and how many models are installed.
+2. On the tab **Models**, card **Models**, check the **Ollama address** (default `http://localhost:11434`) and click
+   **Test**. The line below says whether it worked and how many models are installed; the card **Installed models**
+   next to it lists them with a bin to remove one.
 3. To use Ollama on another machine, enter its address, for example `http://192.168.1.50:11434`, and click **Test**.
 
 If the test fails, Ollama is not running or the address is wrong. Start Ollama, check that `…/api/tags` answers, and
@@ -74,6 +95,8 @@ Both lists show only the models installed in the connected Ollama.
 
 ## Download models
 
+The card **Download models** is at the bottom of the tab **Models**.
+
 - **Custom pull:** type any Ollama model name (for example `qwen2.5:14b`) and click **Pull**.
 - **Recommended list:** each model with its size and a one-line description and a **Download** button. Installed
   models get a green *Installed* badge and a bin to remove them.
@@ -93,7 +116,7 @@ Big downloads over a slow line may time out; start the pull again and Ollama con
 
 ## External AI providers (optional)
 
-Besides the local Ollama, My AI Bubbler and the AI features can use:
+Besides the local Ollama, My AI Bubbler and the AI features can use (tab **Providers**):
 
 - **Claude** through the Anthropic API (default `https://api.anthropic.com`) with your API key.
 - **OpenAI-compatible** servers (default `https://api.openai.com/v1`, or any server that speaks the same protocol)
@@ -124,7 +147,7 @@ as ChatGPT, or Bob Shell) and model:
 | LinkedIn, Meeting minutes, Prompt critique | Outreach drafts, recorded meetings, the prompt editor |
 | Goals | Checks notes and activities against your goals and writes the achievement title and summary |
 
-Set them in **Models per feature**, or click the model label next to an AI button where you use it. An external
+Set them on the tab **Per feature** (card **Models per feature**), or click the model label next to an AI button where you use it. An external
 provider needs the feature switch **External models for AI features** (off by default); the text of that feature is
 then sent to the provider. Not in this list, on purpose: the **search index** (embeddings) has its own choice (see
 [Search index model](#search-index-model) below), voice notes are transcribed on this computer, and the **AI Bubbler**
@@ -146,7 +169,7 @@ Ollama, or a better embedding model on another server, you can use an **OpenAI-c
     that does not answer within 5 seconds is skipped, and the search falls back to words. The local Ollama stays the default; this is your
     choice and needs a ticked confirmation.
 
-1. Open **Settings → AI & prompts** and find the card **Search index model**.
+1. Open **Settings → AI & prompts**, tab **Search index**, card **Search index model**.
 2. Choose **OpenAI-compatible server**.
 3. Enter the **Address** (for example `https://api.openai.com/v1`; `http://` only for a server on this computer), the
    **Model** (for example `text-embedding-3-small`) and your **API key**.
@@ -181,7 +204,7 @@ Good to know:
 ## Search index
 
 Notes are added to the search index **in the background** after you save, so saving is instant and never fails because
-the AI is down. The **Search index** card shows how many notes are indexed, waiting, failed or never indexed, which
+the AI is down. The **Search index** card (tab **Search index**) shows how many notes are indexed, waiting, failed or never indexed, which
 embedding model the stored vectors came from, and a warning when that differs from the model selected above.
 
 - Failed notes are retried automatically and again at every start.
@@ -223,6 +246,9 @@ embedding model the stored vectors came from, and a warning when that differs fr
   `PUT /api/admin/features/{key}` with `{"enabled": true|false}` for `ai`, `vector_store` and `ai_external_features`.
   Feature switches cannot be changed through MCP (see [Admin](admin.md)).
 - REST: `/api/ai-settings`, `GET` / `PUT /api/ai-settings/feature-models`, `/api/agent/providers`.
+- REST: `GET /api/ai-settings/ollama-status` answers `{connected, available_models, error, reason}`. While AI is
+  switched off it does not contact Ollama and answers `connected: false`, `reason: "ai_off"` and the switched-off
+  message in `error`.
 - REST: `GET` / `PUT /api/ai-settings/embeddings` reads and sets the search index model. `PUT` takes `provider`
   (`ollama` or `openai`), `base_url`, `model`, `api_key`, `dimensions`, `clear_key` and `confirm_outside` (must be
   `true` for `openai`); it tests the server first (`502` with the reason when that fails, `400` for a bad address or a

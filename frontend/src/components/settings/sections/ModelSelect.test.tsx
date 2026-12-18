@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ModelSelect } from './AISettingsSection';
+import { ModelSelect } from './ModelSelect';
 import { sameModel } from '../../../utils/models';
 
 // These tests drive the component through a native <select>; BxSelect's own menu has its own tests (BxSelect.test.tsx).

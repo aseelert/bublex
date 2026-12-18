@@ -432,7 +432,7 @@
   },
   {
    "file": "settings-ai-prompts.png",
-   "title": "AI prompts",
+   "title": "AI prompts: one fold per feature, Summary open",
    "doc": "docs/settings/prompts.md",
    "layout": "bubble",
    "mode": "light"
@@ -531,6 +531,13 @@
   {
    "file": "settings-mcp-tool-list.png",
    "title": "MCP: choose the tool list of a connection (everything, daily work, read only)",
+   "doc": "docs/features/mcp-service.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-mcp-tools.png",
+   "title": "MCP, tab Tools: the tools folded by topic, with search, ranking and call counts",
    "doc": "docs/features/mcp-service.md",
    "layout": "bubble",
    "mode": "light"

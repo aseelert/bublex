@@ -6,14 +6,21 @@ answer questions about them, and create or update records for you. It is the fas
 people and notes at once, or to ask "what is open on Harbor Insurance?" from the tool you already work in.
 
 ![Settings, MCP: status, server address, access token and ready-made client setups](../assets/screenshots/settings-mcp.png)
-*Settings → MCP shows the server address, your access token and copy-ready setups for the common clients.*
+*Settings → MCP, tab Connect: the server address, your access token and copy-ready setups for the common clients.*
+
+Settings → MCP has two tabs (kept in the address as `?tab=connect` or `?tab=tools`):
+
+| Tab | What is on it |
+| --- | --- |
+| **Connect** (opens first) | **Server** (address, tool counts, what the list costs), **Access token**, **Connect a client** with the setups, **Try asking**. |
+| **Tools** | **Available tools**: every tool that is offered, folded by topic, with search, the call counts and **Reset counts**. See [Which tools are used](#which-tools-are-used). |
 
 The MCP server is **always on**. It is part of the Bublex backend, so when Bublex runs, MCP runs on the same port
 (`http://localhost:8000/mcp`) and works on the same data. Nothing extra has to be started.
 
 ## How to use it
 
-1. Open **Settings → MCP**. Check that the status is green.
+1. Open **Settings → MCP**, tab **Connect**. Check that the status is green.
 2. Click **Copy** next to the setup for your client. The copied text already contains your access token.
 3. Paste it as described below and restart the client.
 4. Ask your assistant a question, for example *"Which activities are overdue for Bluefield Energy?"*.
@@ -182,8 +189,25 @@ divided by four), good for comparing, not exact for a particular model.
 
 ### Which tools are used
 
-*Settings → MCP → Available tools* shows for every tool what it costs and how often it was called, with *Most used*
-and *Largest* as sort orders. That tells you which features you can switch off without missing anything. Only the
+![Settings, MCP, tab Tools: the summary line and the tools folded by topic, one topic open](../assets/screenshots/settings-mcp-tools.png)
+*Settings → MCP → Tools: a summary line, then one fold per topic with its tools, tokens and calls.*
+
+*Settings → MCP → Tools* shows every tool that is offered, what it costs and how often it was called.
+
+1. The summary line says how many tools are offered, about how many tokens they cost and how many calls were counted.
+   **Show all** opens every topic, **Hide all** closes them again.
+2. The tools are folded by **topic**: the core topics (*Find and overview*, *Notes*, *Accounts, people and contacts*,
+   *Activities*, *Reports and views*, *Opportunities, products and tags*, *Status*), then one topic per feature
+   switch with tools of its own (for example *Goals*, *LinkedIn outreach*, *Today digest*), and *Data and maintenance*
+   last. A heading shows the number of tools, their tokens and calls; a topic of a feature switch has the link
+   **Feature switch**, which opens that switch in Settings → Admin → Features. Topics you open stay open until the
+   browser tab is closed.
+3. **Search** finds tools by name (with or without underscores), description or topic and opens every topic with a
+   match. **All / Read / Create / update / Delete** filters by kind.
+4. Each tool is one line: name, description, tokens and calls, kind. Click a line to read the whole description.
+5. **Most used** and **Largest** show one ranked list instead of the topics (the first 15, then **Show all**).
+
+That tells you which features you can switch off without missing anything. Only the
 tool name, the number of calls, the number of failed calls and the day of the last use are kept, in the file
 `mcp_usage.json` in the Bublex data folder. What was asked is never stored, nothing is sent anywhere, and no MCP tool
 can read the counts. **Reset counts** starts again from zero.
@@ -215,7 +239,7 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
 - **Switched-off features have no tools.** A feature that is off in Settings → Admin → Features (for example Goals,
   Outgoing webhooks, LinkedIn outreach, My sources, Email capture, Voice notes) offers none of its tools: they are not
   in `tools/list`, not offered to the AI Bubbler, and a call answers that the feature is switched off. Settings → MCP
-  lists how many tools are hidden and what that saves. Reconnect the MCP client after switching a feature on or off.
+  (tab **Tools**) lists how many tools are hidden and what that saves. Reconnect the MCP client after switching a feature on or off.
 
 - **AI switched off.** With **AI** off (Settings → Admin → Features) the tools that only call a model are hidden
   (`bublex_ask_account`, `bublex_run_playbook`, `bublex_summarize_meeting`, `bublex_generate_linkedin_outreach`,
@@ -360,8 +384,9 @@ are offered (switched-off features are left out, as in `tools/list`). The server
 tool list (`listChanged` is `false`): a client sees a changed switch when it connects again.
 
 **What the list costs.** `GET /api/mcp/status` lists the offered tools with `tokens` (about, characters / 4),
-`toolsets` (`read`, `core`), `calls`, `errors` and `last_used`, the `hidden_tools` with `feature`, `feature_key` and
-`tokens`, and the totals `tokens_offered` and `tokens_hidden`. `GET /api/admin/features` adds to every switch
+`toolsets` (`read`, `core`), `calls`, `errors`, `last_used`, `topic` (the group Settings → MCP → Tools lists it
+in) and `topic_feature` (the feature switch that topic stands for, or `null` for a core topic), the `hidden_tools` with `feature`, `feature_key`, `tokens` and
+`topic`, and the totals `tokens_offered` and `tokens_hidden`. `GET /api/admin/features` adds to every switch
 `mcp_tools`, `mcp_tokens` and `mcp_tools_offered`. `POST /api/mcp/usage/reset` forgets the call counts.
 
 ```bash

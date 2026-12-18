@@ -64,8 +64,6 @@ html[data-layout="bubble"] .bx-set-main .bz-list-r:last-child{border-bottom:0}
 html[data-layout="bubble"] .bx-set-main .bz-list-r .bz-tx{flex:1;min-width:0}
 html[data-layout="bubble"] .bx-set-main .bz-list-r .bz-tx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-layout="bubble"] .bx-set-main .bz-dot{width:10px;height:10px;border-radius:50%;flex:none}
-html[data-layout="bubble"] .bx-set-main .bz-ai-library{max-height:430px;overflow-y:auto;scrollbar-width:thin}
-html[data-layout="bubble"] .bx-set-main .bz-ai-library .bz-card-h{position:sticky;top:-18px;background:var(--bx-card);z-index:1;padding-top:2px}
 
 /* chips and tiles */
 html[data-layout="bubble"] .bx-set-main .bz-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -103,11 +101,9 @@ html[data-layout="bubble"] .bx-set-main .bz-bullets{margin:0;padding-left:18px;l
 html[data-layout="bubble"] .bx-set-main .bz-bullets li::marker{color:var(--bx-faint)}
 
 /* ---------- AI ---------- */
-html[data-layout="bubble"] .bx-set-main .bz-ai .bz-seg{display:flex;width:max-content;max-width:100%;border-bottom:0}
-html[data-layout="bubble"] .bx-set-main .bz-ai [role=tablist].bz-seg button{border:0;border-radius:14px;margin:0;padding:0 14px;height:30px;color:var(--bx-ink2);font:600 12.5px var(--bx-text)}
-html[data-layout="bubble"] .bx-set-main .bz-ai [role=tablist].bz-seg button[aria-selected=true]{background:var(--bx-card);color:var(--bx-ink);box-shadow:0 1px 3px rgba(23,22,42,.12)}
-html[data-layout="bubble"] .bx-set-main .bz-ai [role=tablist].bz-seg button span{height:18px;display:inline-flex;align-items:center}
-html[data-layout="bubble"] .bx-set-main .bz-ai [role=tablist].bz-seg button svg{width:14px;height:14px}
+/* the tab bars of AI and MCP are SettingsTabs (.bz-seg.bx-stabs, pages-settings-admin.css); here only the icons in their labels */
+html[data-layout="bubble"] .bx-set-main .bx-stabs .bx-stabs-l{display:inline-flex;align-items:center;gap:6px}
+html[data-layout="bubble"] .bx-set-main .bx-stabs .bx-stabs-l svg{width:14px;height:14px;flex:none}
 html[data-layout="bubble"] .bx-set-main .bz-ai .bz-index{border-radius:var(--bx-r)}
 html[data-layout="bubble"] .bx-set-main .bz-index .bz-tile{padding:10px 14px}
 html[data-layout="bubble"] .bx-set-main .bz-index .bz-tile > div:first-child{font:600 12px var(--bx-text);opacity:.65;color:var(--bx-ink)}
@@ -131,7 +127,6 @@ html[data-layout="bubble"] .bx-set-main .bz-pcard{border:0 !important;border-rad
 html[data-layout="bubble"] .bx-set-main .bz-pcard > button:hover{background:var(--bx-line)}
 html[data-layout="bubble"] .bx-set-main .bz-pcard > div{background:transparent !important;border-color:var(--bx-line) !important}
 html[data-layout="bubble"] .bx-set-main .bz-pcard textarea{background:var(--bx-card);border-radius:14px;font-size:12.5px}
-html[data-layout="bubble"] .bx-set-main .bz-ai h4.text-\[11px\]{font:700 11.5px var(--bx-text);text-transform:none;letter-spacing:0;color:var(--bx-mute)}
 
 /* ---------- Admin ---------- */
 html[data-layout="bubble"] .bx-set-main .bz-admin-updates{padding:18px 20px}
@@ -164,7 +159,6 @@ html[data-layout="bubble"] .bx-set-main .bz-kind{flex:none;height:22px;padding:0
 html[data-layout="bubble"] .bx-set-main .bz-kind-read{background:var(--bx-sky);color:var(--bx-sky-ink)}
 html[data-layout="bubble"] .bx-set-main .bz-kind-write{background:var(--bx-butter);color:var(--bx-butter-ink)}
 html[data-layout="bubble"] .bx-set-main .bz-kind-delete{background:var(--bx-peach);color:var(--bx-peach-ink)}
-html[data-layout="bubble"] .bx-set-main .bz-tool-r .bz-tx b{white-space:normal;font-size:12.5px}
 html[data-layout="bubble"] .bx-set-main .bz-mcp pre,
 html[data-layout="bubble"] .bx-set-main .bz-update pre{background:var(--bx-soft) !important;color:var(--bx-ink) !important;border-radius:14px !important;font-size:12px;padding:12px 14px !important;padding-right:84px !important}
 html[data-layout="bubble"] .bx-set-main .bz-mcp pre + button{background:var(--bx-card) !important;color:var(--bx-ink) !important;border-radius:999px !important;height:26px;padding:0 11px !important;box-shadow:0 1px 3px rgba(23,22,42,.12)}
@@ -241,16 +235,78 @@ html[data-layout="bubble"] .bx-set-main .bz-chip-mcp.on{background:var(--ai-tint
 html[data-layout="bubble"] .bx-set-main .bz-frow .bz-tx small.bz-reconnect{color:var(--bx-ink2);font-weight:600;margin-top:4px}
 html[data-layout="bubble"] .bx-set-main .bz-mcp-cost b{color:var(--bx-ink);font-weight:700}
 html[data-layout="bubble"] .bx-set-main .bz-tiles + .bz-mcp-cost{margin:14px 0 0}
-html[data-layout="bubble"] .bx-set-main .bz-mcp-usage{margin-top:10px}
 html[data-layout="bubble"] .bx-set-main .bz-mcp-list{margin:0 0 14px}
 html[data-layout="bubble"] .bx-set-main .bz-mcp-list .bz-seg{margin:4px 0 8px}
 html[data-layout="bubble"] .bx-set-main .bz-mcp-list .bz-sub b{color:var(--bx-ink);font-weight:700}
-html[data-layout="bubble"] .bx-set-main .bz-mcp-usage{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
-html[data-layout="bubble"] .bx-set-main .bz-mcp-usage .bz-sub{flex:1 1 320px;margin:0}
-html[data-layout="bubble"] .bx-set-main .bz-mcp-usage .bz-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:0}
-html[data-layout="bubble"] .bx-set-main .bz-tool-r .bz-tx small.bz-tool-meta{font-size:11.5px;color:var(--bx-mute);opacity:.85}
 
 /* Settings → AI: the card "AI on or off" (AiSwitchesCard): the three AI switches of Admin → Features */
 html[data-layout="bubble"] .bx-set-main .bz-ai-switches .bz-card-h .bz-ai-switches-all{margin-left:auto;font:600 12.5px var(--bx-text);color:var(--bx-acc-ink, var(--bx-ink2));white-space:nowrap}
 html[data-layout="bubble"] .bx-set-main .bz-ai-switches .bz-frow.is-blocked .bz-tx b{color:var(--bx-mute)}
 html[data-layout="bubble"] .bx-set-main .bz-ai-switches .bz-frow .bz-tx small.bz-ai-switch-hint{color:var(--bx-ink2);font-weight:600;margin-top:4px}
+
+/* ---------- AI: tabs Models and Prompts ---------- */
+html[data-layout="bubble"] .bx-set-main .bz-pill.bz-pill-on{background:var(--bx-butter);color:var(--bx-butter-ink)}
+html[data-layout="bubble"] .bx-set-main .bz-ai-installed .bz-card-h h3 svg,
+html[data-layout="bubble"] .bx-set-main .bz-ai-download .bz-card-h h3 svg{width:16px;height:16px;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-set-main .bz-ai-installed .bz-card-h .bz-cnt{margin-left:auto}
+html[data-layout="bubble"] .bx-set-main .bz-ai-installed .bz-model-row .bz-chip{flex:none}
+html[data-layout="bubble"] .bx-set-main .bz-ai-installed .bz-list{max-height:420px;overflow-y:auto;scrollbar-width:thin}
+html[data-layout="bubble"] .bx-set-main .bz-ai-prompts-head .bz-sub b{color:var(--bx-ink);font-weight:700}
+html[data-layout="bubble"] .bx-set-main .bz-ai-prompts-head .bz-note .bz-pill{flex:none}
+html[data-layout="bubble"] .bx-set-main .bz-ai-prompts-head .bz-toolbar{margin:0}
+html[data-layout="bubble"] .bx-set-main .bz-pgroups{display:flex;flex-direction:column;gap:10px}
+html[data-layout="bubble"] .bx-set-main .bz-card.bz-pgroup{padding:0;overflow:hidden}
+html[data-layout="bubble"] .bx-set-main .bz-pgroup-h{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:10px 18px;border:0;background:transparent;color:var(--bx-ink);text-align:left;cursor:pointer;border-radius:var(--bx-r)}
+html[data-layout="bubble"] .bx-set-main .bz-pgroup-h:hover:not(:disabled){background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-set-main .bz-pgroup-h:disabled{cursor:default}
+html[data-layout="bubble"] .bx-set-main .bz-pgroup-h:focus-visible{outline:2px solid var(--bx-acc, #7c9cff);outline-offset:-2px}
+html[data-layout="bubble"] .bx-set-main .bz-pgroup-chev{flex:none;color:var(--bx-mute);transform:rotate(-90deg);transition:transform .15s}
+html[data-layout="bubble"] .bx-set-main .bz-pgroup.is-open .bz-pgroup-chev{transform:none}
+html[data-layout="bubble"] .bx-set-main .bz-pgroup-t{font:600 15px var(--bx-display);margin-right:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bz-pgroup-b{padding:0 16px 16px}
+
+/* ---------- MCP: tab Tools (folded by topic, one line per tool) ---------- */
+html[data-layout="bubble"] .bx-set-main .bz-link{border:0;background:transparent;padding:0;color:var(--bx-acc-ink, var(--bx-acc));font:600 12.5px var(--bx-text);cursor:pointer}
+html[data-layout="bubble"] .bx-set-main .bz-link:hover{text-decoration:underline}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-tools{container-type:inline-size}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;font:500 13px var(--bx-text);color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-summary b{color:var(--bx-ink);font-weight:700}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-toolbar{margin:0 0 4px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-privacy{margin:0 0 12px;font-size:12px}
+html[data-layout="bubble"] .bx-set-main .bz-tgroups{display:flex;flex-direction:column;border-top:1px solid var(--bx-line)}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup{border-bottom:1px solid var(--bx-line)}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup:last-child{border-bottom:0}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-h{display:flex;align-items:center;gap:8px}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-h > button{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 8px;border:0;background:transparent;border-radius:12px;color:var(--bx-ink);text-align:left;cursor:pointer}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-h > button:hover:not(:disabled){background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-h > button:disabled{cursor:default}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-h > button:focus-visible{outline:2px solid var(--bx-acc, #7c9cff);outline-offset:-2px}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-chev{flex:none;color:var(--bx-mute);transform:rotate(-90deg);transition:transform .15s}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup.is-open .bz-tgroup-chev{transform:none}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-t{font:700 13.5px var(--bx-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-h .bz-cnt{flex:none}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-m{margin-left:auto;font:500 12px var(--bx-text);color:var(--bx-mute);white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-sw{flex:none;font:600 12px var(--bx-text);color:var(--bx-acc-ink, var(--bx-ink2));padding:0 6px;white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bz-tgroup-sw:hover{text-decoration:underline}
+html[data-layout="bubble"] .bx-set-main .bz-tool-list{display:flex;flex-direction:column;padding:0 0 8px 24px}
+html[data-layout="bubble"] .bx-set-main .bz-tool-list.bz-tool-ranked{padding:0;border-top:1px solid var(--bx-line);padding-top:6px}
+html[data-layout="bubble"] .bx-set-main .bz-tool-r{display:grid;grid-template-columns:minmax(150px,250px) minmax(0,1fr) auto 112px;align-items:center;gap:12px;width:100%;min-height:34px;padding:5px 8px;border:0;border-radius:10px;background:transparent;color:var(--bx-ink);text-align:left;cursor:pointer}
+html[data-layout="bubble"] .bx-set-main .bz-tool-r:hover{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-set-main .bz-tool-r:focus-visible{outline:2px solid var(--bx-acc, #7c9cff);outline-offset:-2px}
+html[data-layout="bubble"] .bx-set-main .bz-tool-n{font:700 12.5px ui-monospace,Menlo,monospace;color:var(--bx-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bz-tool-d{font:500 12.5px/1.45 var(--bx-text);color:var(--bx-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+html[data-layout="bubble"] .bx-set-main .bz-tool-r.is-open{align-items:start}
+html[data-layout="bubble"] .bx-set-main .bz-tool-r.is-open .bz-tool-d{white-space:normal;color:var(--bx-ink2)}
+html[data-layout="bubble"] .bx-set-main .bz-tool-meta{font:500 11.5px var(--bx-text);color:var(--bx-mute);white-space:nowrap}
+html[data-layout="bubble"] .bx-set-main .bz-tool-r .bz-kind{height:20px;padding:0 8px;font-size:10.5px;justify-self:end}
+html[data-layout="bubble"] .bx-set-main .bz-tool-more{align-self:flex-start;margin-top:8px}
+@container (max-width:720px){
+  html[data-layout="bubble"] .bx-set-main .bz-tool-r{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
+  html[data-layout="bubble"] .bx-set-main .bz-tool-d{grid-column:1 / -1;grid-row:2}
+  html[data-layout="bubble"] .bx-set-main .bz-tool-meta{grid-column:1 / -1;grid-row:3}
+  html[data-layout="bubble"] .bx-set-main .bz-tgroup-m{display:none}
+}
+/* the Ollama name of a downloadable model wraps instead of pushing Download out of the card (1280 px) */
+html[data-layout="bubble"] .bx-set-main .bz-ai-download code.bz-model-tag{display:inline-block;max-width:170px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+html[data-layout="bubble"] .bx-set-main .bz-ai-download .bz-table td,
+html[data-layout="bubble"] .bx-set-main .bz-ai-download .bz-table th{padding-left:4px;padding-right:4px}

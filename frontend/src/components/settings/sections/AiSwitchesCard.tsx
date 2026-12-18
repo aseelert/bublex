@@ -11,7 +11,7 @@ export function aiSwitchHint(key: string, aiOn: boolean): string | null {
 }
 
 /**
- * Settings → AI, tab Connection & Models, top: "AI on or off". The three AI switches of Settings → Admin → Features
+ * Settings → AI, tab Models (the default tab), top: "AI on or off". The three AI switches of Settings → Admin → Features
  * (`ai`, `vector_store`, `ai_external_features`), the same feature flags through the same API: a change here is a
  * change there. Search by meaning and external models need AI, so they are shown disabled while it is off.
  * Every greyed AI control leads here while AI is off (`/settings?section=ai&anchor=ai-switches`, aiSwitchesLink). The
