@@ -9,6 +9,7 @@
  * Needs the `today_digest` feature (Settings → Admin → Features).
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { featuresLink } from '../../utils/settings/featuresLink';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, Clock, Eye, EyeOff, RefreshCw, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
 import TopNav from '../common/TopNav';
@@ -257,7 +258,7 @@ export default function TodayPage() {
         {!enabled && (
           <div className="today-card p-5 text-sm text-apple-gray-700">
             The Today digest is switched off. Turn on <span className="font-medium">Today digest</span> in{' '}
-            <Link className="text-primary underline" to="/settings?section=admin">Settings → Admin → Features</Link>.
+            <Link className="text-primary underline" to={featuresLink('today_digest')}>Settings → Admin → Features</Link>.
           </div>
         )}
 
