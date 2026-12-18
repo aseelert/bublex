@@ -10,7 +10,8 @@ exactly that product or topic. This module finds that page and, the other way ro
   the ``account_aliases`` of the settings do not matter; the same words beat a longer title, a title that holds every
   word of the name beats one that holds only some of them (product *Kafka Connect*: the page *Kafka Connect setup*
   before a page *Kafka*), then the shortest title wins, and product, feature and topic pages come before other pages. Works for any markdown folder: the title is the
-  first heading, else ``title:``, else the file name.
+  first heading, else ``title:``, else the file name. A name made only of numbers or single characters (a tag
+  ``2026``) never links to a page.
 * **Only general pages.** A page about one account (an account or person page, or a page that belongs to one
   customer by its property, folder or links) is never the page of a product or tag, so a customer's page and a
   personal account's page are never reached this way. Index, log and home pages are left out too.
@@ -55,17 +56,27 @@ def topic_pages(db: Session, cfg: Dict[str, Any], wiki: Wiki) -> List[str]:
     return cached
 
 
+def _telling(word: str) -> bool:
+    """A word that can tie a name to a page: not a single character and not only digits. A tag "2026" or "Q4"-like
+    number would otherwise open any page with that number in its title."""
+    return len(word) > 1 and not word.isdigit()
+
+
 def match_names(wiki: Wiki, pages: List[str], names: List[str], aliases: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
-    """name -> the slug of its page, for the names that have one (see the module text for the rules)."""
+    """name -> the slug of its page, for the names that have one (see the module text for the rules). A name needs
+    at least one telling word (``_telling``); single characters and numbers alone never link to a page."""
     index: Dict[str, List[str]] = {}
     for slug in pages:
         for word in set(fold(wiki.title(slug))) - NAME_STOP:
-            index.setdefault(word, []).append(slug)
+            if _telling(word):
+                index.setdefault(word, []).append(slug)
     order = {s: i for i, s in enumerate(pages)}
     alias = alias_words(aliases)
     out: Dict[str, str] = {}
     for name in names:
         want = name_words(name)
+        if not any(_telling(w) for w in want):
+            continue
         words = want | {a for w in want for a in alias.get(w, set())}
         # a page can only fit when it shares a word (or an alias of one): look at those pages only
         candidates = sorted({s for w in words for s in index.get(w, [])}, key=order.get)

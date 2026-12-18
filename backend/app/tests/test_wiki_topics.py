@@ -198,3 +198,15 @@ def test_rest_mcp_and_nothing_is_written(world, tmp_path):
         client.put("/api/admin/features/personal_sources", json={"enabled": bool(before.get("enabled"))})
     # Bublex still writes nothing into the wiki folders
     assert sorted((p.as_posix(), p.stat().st_mtime_ns) for p in tmp_path.rglob("*")) == files
+
+
+def test_numbers_and_single_characters_alone_never_link_to_a_page(tmp_path):
+    """Owner decision on #100: a tag "2026" or "a" must not open any page with that number or letter in its title;
+    a name with one telling word still matches by that word."""
+    k = tmp_path / "knowledge"
+    write(k / "Roadmap 2026.md", "# Roadmap 2026\n\nPlans.\n")
+    write(k / "A 1 Pricing model.md", "# A 1 Pricing model\n\nPrices.\n")
+    wiki = Wiki(k)
+    pages = ["A 1 Pricing model", "Roadmap 2026"]
+    assert wiki_topics.match_names(wiki, pages, ["2026", "1", "a", "x 1", "Roadmap", "pricing"]) == {
+        "Roadmap": "Roadmap 2026", "pricing": "A 1 Pricing model"}
