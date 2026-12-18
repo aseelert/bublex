@@ -45,6 +45,7 @@ Changes since release **v2.4.0** (2026-12-17, the commit tagged `v2.4.0`).
 
 ### Fixed
 
+- **Settings overview counted won and lost opportunities as open (#118).** The card *Opportunities & pipeline* said "59 open links" although 5 of them were won or lost; it now counts only opportunities without an outcome (54 on the example data). No API or MCP change, no database change, no feature flag.
 - **LinkedIn page at 1280 px (#122).** At 1280 px and narrower, History no longer covers the end of the middle column; step 3 Language and step 4 Generate (with the model pill) stay visible and the page scrolls. CSS only. No API or MCP change. No database change, no feature flag.
 - **Links to "Settings → Admin → Features" now land on the Features card (#117).** The "N features off" chip in the Settings overview, the Wiki, PreSales Loop, Today, Home, Goals and AI settings links, and My sources all open Admin scrolled to the Features card, with the search filled in for the feature they are about (`/settings?section=admin&anchor=features&feature=goals`). The "Goals from notes is switched off" message gets an "Open Features" button. Admin without these parameters opens at the top as before. No API or MCP change. No database change, no feature flag.
 

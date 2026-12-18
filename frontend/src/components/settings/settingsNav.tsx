@@ -52,6 +52,7 @@ import {
 } from '../../services/api';
 import { getFeatureFlags } from '../../services/api/admin.api';
 import type { BackupSettings } from '../../types';
+import { countOpenOpportunities } from './openOpportunities';
 import { SectionHeader } from './sections/SectionHeader';
 import { SLOGAN } from '../common/CreditMarker';
 
@@ -125,7 +126,8 @@ export function useSettingsOverview(): OverviewData {
         if (n !== undefined) counts[id] = n;
       };
       put('accounts', acc); put('clusters', clu); put('persons', per); put('roles', rol);
-      put('customers', cus); put('product-highlights', hig); put('opportunities', opp);
+      put('customers', cus); put('product-highlights', hig);
+      if (opp.status === 'fulfilled') counts.opportunities = countOpenOpportunities(opp.value);
       setData({
         counts,
         backup: bak.status === 'fulfilled' ? bak.value : null,
