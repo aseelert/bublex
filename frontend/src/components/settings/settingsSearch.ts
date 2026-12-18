@@ -4,15 +4,28 @@
  * A hand-kept list, one entry per card. `id` is the `id` of the card's heading in the section
  * (`<h3 id="sc-...">`); a test fails when an entry has no heading. Only fixed titles and keywords are
  * searched, never user data. Add an entry here when a card is added to a section.
+ *
+ * Card → tab map: a card that lives in a tab of its section names that tab (`tab`, the id of the tab in
+ * the section's `SettingsTabs` bar). `scrollToCard` asks the bar to show the tab first, so a card in a
+ * hidden tab is found too. `SECTION_TABS` lists the tab ids of every section that has a tab bar; a test
+ * fails when a card of such a section has no tab, or names one the section does not have.
  */
 import type { SettingsSection } from './useSettingsPage';
+import { requestSettingsTab } from '../../utils/settings/settingsTabs';
 
 export interface SettingsCard {
   id: string;
   section: SettingsSection;
   title: string;
   keywords: string;
+  /** The tab of the section that holds the card (only in sections with a tab bar, see SECTION_TABS). */
+  tab?: string;
 }
+
+/** The tab ids of the sections that are split into tabs (the `?tab=` values of their SettingsTabs bar). */
+export const SECTION_TABS: Partial<Record<SettingsSection, readonly string[]>> = {
+  admin: ['status', 'features', 'migrations'],
+};
 
 export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-ai-switches', section: 'ai', title: "AI on or off", keywords: 'switch off disable ollama vector store search by meaning external models claude openai' },
@@ -28,11 +41,11 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-auto-archive-last-run', section: 'activities', title: "Last run", keywords: 'auto-archive undo' },
   { id: 'sc-today-notifications', section: 'activities', title: "Today & notifications", keywords: 'reminders overdue' },
   { id: 'sc-desktop-notifications', section: 'activities', title: "Desktop notifications", keywords: 'alerts mac' },
-  { id: 'sc-doctor', section: 'admin', title: "Doctor", keywords: 'health check problems' },
-  { id: 'sc-data-storage', section: 'admin', title: "Data storage", keywords: 'disk size folder' },
-  { id: 'sc-feature-switches', section: 'admin', title: "Features", keywords: 'flags switches on off' },
-  { id: 'sc-migrations', section: 'admin', title: "Database migrations", keywords: 'upgrade schema' },
-  { id: 'sc-updates', section: 'admin', title: "Updates", keywords: 'version release update now git pull' },
+  { id: 'sc-doctor', section: 'admin', tab: 'status', title: "Doctor", keywords: 'health check problems' },
+  { id: 'sc-data-storage', section: 'admin', tab: 'status', title: "Data storage", keywords: 'disk size folder' },
+  { id: 'sc-feature-switches', section: 'admin', tab: 'features', title: "Features", keywords: 'flags switches on off' },
+  { id: 'sc-migrations', section: 'admin', tab: 'migrations', title: "Database migrations", keywords: 'upgrade schema' },
+  { id: 'sc-updates', section: 'admin', tab: 'status', title: "Updates", keywords: 'version release update now git pull' },
   { id: 'sc-backup-schedule', section: 'backup', title: "Schedule", keywords: 'daily automatic folder retention' },
   { id: 'sc-backup-now', section: 'backup', title: "Back up now", keywords: 'manual copy' },
   { id: 'sc-available-backups', section: 'backup', title: "Available backups", keywords: 'restore list' },
@@ -105,13 +118,22 @@ export function searchCards(query: string, opts: { linkedInEnabled?: boolean } =
   });
 }
 
+/** Where a card lives: its section and, in a section with tabs, its tab. */
+export function cardTab(id: string): { section: SettingsSection; tab: string } | null {
+  const card = SETTINGS_CARDS.find((c) => c.id === id);
+  return card?.tab ? { section: card.section, tab: card.tab } : null;
+}
+
 const FLASH_CLASS = 'bx-card-flash';
 
 /**
- * Scroll to a card and flash it. The section may still be loading (lazy), so wait up to 4 seconds
+ * Scroll to a card and flash it. A card in a tab first asks the section's tab bar to show that tab
+ * (card → tab map above). The section may still be loading (lazy), so wait up to 4 seconds
  * for the heading to appear. Returns a function that stops waiting.
  */
 export function scrollToCard(id: string): () => void {
+  const where = cardTab(id);
+  if (where) requestSettingsTab(where.section, where.tab);
   let tries = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const attempt = () => {

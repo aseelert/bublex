@@ -403,8 +403,15 @@
    "mode": "light"
   },
   {
+   "file": "settings-admin-features.png",
+   "title": "Admin, Features: one tab per area, each with how many switches are on",
+   "doc": "docs/settings/admin.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-admin.png",
-   "title": "Admin: features and system information",
+   "title": "Admin: the tabs Status, Features and Migrations, Status open",
    "doc": "docs/settings/admin.md",
    "layout": "bubble",
    "mode": "light"

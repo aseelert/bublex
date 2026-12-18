@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { SETTINGS_CARDS, searchCards } from './settingsSearch';
+import { SECTION_TABS, SETTINGS_CARDS, cardTab, searchCards } from './settingsSearch';
 import { searchSettingsOrder } from './settingsNav';
 import { SETTINGS_NAV_GROUPS } from './sectionData';
 
@@ -57,5 +57,24 @@ describe('Enter: which result opens first', () => {
   });
   it('nothing matches', () => {
     expect(searchSettingsOrder('zzzz-nothing', true)).toBeNull();
+  });
+});
+
+describe('card → tab map', () => {
+  it('every card of a section with tabs names one of its tabs, and only those cards name a tab', () => {
+    for (const c of SETTINGS_CARDS) {
+      const tabs = SECTION_TABS[c.section];
+      if (tabs) expect(tabs, c.id).toContain(c.tab);
+      else expect(c.tab, c.id).toBeUndefined();
+    }
+  });
+  it('knows where the Admin cards live', () => {
+    expect(cardTab('sc-feature-switches')).toEqual({ section: 'admin', tab: 'features' });
+    expect(cardTab('sc-migrations')).toEqual({ section: 'admin', tab: 'migrations' });
+    expect(cardTab('sc-doctor')).toEqual({ section: 'admin', tab: 'status' });
+    expect(cardTab('sc-updates')).toEqual({ section: 'admin', tab: 'status' });
+    expect(cardTab('sc-data-storage')).toEqual({ section: 'admin', tab: 'status' });
+    expect(cardTab('sc-monday')).toBeNull(); // a section without tabs
+    expect(cardTab('nope')).toBeNull();
   });
 });

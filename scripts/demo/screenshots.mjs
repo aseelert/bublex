@@ -426,7 +426,7 @@ const SETTINGS = [
   ['backup', 'settings-backup', 'Backup and scheduler', 'docs/settings/backup.md'],
   ['import-export', 'settings-import-export', 'Import and export', 'docs/features/account-export-import.md'],
   ['archive', 'settings-archive', 'Archive: restore archived accounts, notes and more', 'docs/settings/admin.md'],
-  ['admin', 'settings-admin', 'Admin: features and system information', 'docs/settings/admin.md'],
+  ['admin', 'settings-admin', 'Admin: the tabs Status, Features and Migrations, Status open', 'docs/settings/admin.md'],
   ['databases', 'settings-databases', 'Databases: browse the SQLite and Milvus data', 'docs/settings/debug-databases.md'],
 ];
 for (const [section, file, title, doc] of SETTINGS) {
@@ -434,9 +434,15 @@ for (const [section, file, title, doc] of SETTINGS) {
 }
 // What the MCP tool list costs: the tools and tokens on every feature switch, and the tool list of one connection.
 await shot('settings-admin-mcp-cost', 'Admin, Features: the MCP tools and tokens every switch decides', 'docs/settings/admin.md', async (p) => {
-  await go(p, settingsUrl('admin'), 1500);
+  await go(p, '/settings?section=admin&tab=features&area=ai', 1500);
   await p.locator('[data-testid="admin-mcp-cost"]').waitFor();
   await p.locator('#admin-features').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+});
+// Admin, tab Features: one tab per area with "on of total" (here Goals).
+await shot('settings-admin-features', 'Admin, Features: one tab per area, each with how many switches are on', 'docs/settings/admin.md', async (p) => {
+  await go(p, '/settings?section=admin&tab=features&area=goals', 1500);
+  await p.locator('[data-testid="admin-features-tabs"]').waitFor();
+  await p.locator('#admin-features-panel .bz-frow').first().waitFor();
 });
 // The three AI switches at the top of Settings → AI (the same flags as Admin → Features), opened by their link.
 await shot('settings-ai-switches', 'AI: the card "AI on or off" with the AI, search by meaning and external models switches', 'docs/settings/ai-ollama.md', async (p) => {
