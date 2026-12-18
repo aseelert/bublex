@@ -11,7 +11,8 @@ Endpoints:
     POST /notes/{note_id}/stack          - Body {"under_note_id": N}: stack this note under note N (same account;
                                            moves it when it was stacked elsewhere; 400 when it would loop)
     DELETE /notes/{note_id}/stack        - Take this note out of its stack
-    GET  /notes/{note_id}/related        - Suggested related notes (similar meaning, not yet linked; titles only)
+    GET  /notes/{note_id}/related        - Suggested related notes (similar meaning, not yet linked; titles only;
+                                           by tags and words with ``mode: "words"`` while search by meaning is off, #114)
     GET  /notes/{note_id}/graph          - Get graph data for visualization
     GET  /notes/{note_id}/lineage        - Lineage graph + linked activities in one call
 
@@ -361,7 +362,10 @@ class RelatedSuggestion(BaseModel):
 class RelatedNotes(BaseModel):
     note_id: int
     suggestions: List[RelatedSuggestion]
-    reason: Optional[str] = None  # sensitive_note | index_unavailable | ai_off | not_indexed | null
+    # sensitive_note | index_unavailable | ai_off | vector_store_off | vector_store_unavailable | not_indexed | null
+    reason: Optional[str] = None
+    # meaning (vector store) | words (search by meaning off, #114: shared tags, words and account; score is not a similarity)
+    mode: str = "meaning"
 
 
 @router.get("/notes/{note_id}/related", response_model=RelatedNotes)

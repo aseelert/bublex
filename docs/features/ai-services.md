@@ -80,7 +80,7 @@ While it is off:
 
 - **Nothing is sent to a model.** Bublex does not contact Ollama, Claude, an OpenAI-compatible server or Bob Shell, not even to check whether Ollama runs. The AI dot in the top bar is grey and reads *AI off*.
 - **The AI controls are hidden:** AI summary, AI rewrite, the title button, *Activity from this note*, the model pills, the AI Bubbler, the chat of the Manager report, *Ask* and the playbooks on the account page, *Write my week*, the AI parts of Goals and *Write with AI* for LinkedIn.
-- **Search finds words only.** The Search page says so. Nothing is ranked by meaning.
+- **Search finds words only.** The Search page says so. Nothing is ranked by meaning, and the vector store is not opened (see [Search without meaning](search.md#search-without-meaning)).
 - **New and changed notes wait for the search index.** They are marked *Pending*; nothing is lost.
 - **Everything else works as before:** notes, activities, word search, *Find promises* (checkboxes and next steps), the week in review without its paragraph, export and backup.
 

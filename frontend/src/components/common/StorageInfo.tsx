@@ -112,7 +112,9 @@ export function StoragePanel({ onLoaded }: { onLoaded?: (info: StorageInfo) => v
         {db.in_data_folder === false && <> · <em>outside the data folder</em></>}
       </Row>
       <Row icon={<Search />} title="Search index (Milvus Lite)" item={idx} target="search_index" canReveal={info.can_reveal}>
-        {formatBytes(idx.size_bytes)} · {idx.indexed_notes ?? '?'} notes indexed{idx.not_indexed_notes ? `, ${idx.not_indexed_notes} waiting or failed` : ''}
+        {idx.enabled === false
+          ? 'Off: search by meaning is switched off, notes are found by words'
+          : <>{formatBytes(idx.size_bytes)} · {idx.indexed_notes ?? '?'} notes indexed{idx.not_indexed_notes ? `, ${idx.not_indexed_notes} waiting or failed` : ''}</>}
       </Row>
       <Row icon={<Archive />} title="Backups" item={backups} target="backups" canReveal={info.can_reveal}>
         {backups.enabled ? 'Daily backup on' : 'Daily backup off'}

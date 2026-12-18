@@ -195,7 +195,7 @@ The container uses the Ollama of the machine it runs on, at `http://host.docker.
 - **Podman:** the host is called `host.containers.internal`; set `OLLAMA_BASE_URL=http://host.containers.internal:11434`.
 - **Ollama in a container too:** `docker compose -f compose.yaml -f docker/compose.ollama.yaml up -d --build`. The file shows how to pull the two models. Without a graphics card in the container this is slow.
 
-Without Ollama Bublex works; only the AI functions wait.
+Without Ollama Bublex works; only the AI functions wait. On a NAS without AI, switch **AI** (or only **Search by meaning (vector store)**) off in Settings → Admin → Features: Bublex then runs without the vector store and finds notes by words, see [Search without meaning](../features/search.md#search-without-meaning).
 
 ## Bring your existing data
 

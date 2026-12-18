@@ -388,6 +388,10 @@
 html[data-ai="off"] .ai-model-pill,
 html[data-ai="off"] .ai-send,
 html[data-ai="off"] [data-ai-control] { display: none !important; }
+/* Search by meaning off (#114, <html data-vectors="off">, AiSwitchSync): nothing is indexed, so the notes show no
+   index markers and no "regenerate embedding" button, and a note is never marked as waiting for the index. */
+html[data-vectors="off"] [data-vector-control] { display: none !important; }
+html[data-vectors="off"] [data-vector-hint] { color: var(--color-gray-400) !important; }
 /* model selector (AiModelPill) */
 .ai-model-pill {
   display: inline-flex; align-items: center; gap: 5px; flex: none; vertical-align: middle; box-sizing: border-box;

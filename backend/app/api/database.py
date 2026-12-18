@@ -605,8 +605,14 @@ async def get_milvus_collections():
     Get list of all Milvus collections with statistics.
     
     Returns:
-        List of collections with metadata
+        List of collections with metadata. While search by meaning is off (#114) the store is not opened:
+        ``{"collections": [], "off": "<reason>", "message": "..."}``.
     """
+    from ..services import vector_store
+
+    current = vector_store.state()
+    if not current["enabled"]:
+        return {"collections": [], "off": current["reason"], "message": current["message"]}
     try:
         from pymilvus import DataType
         from ..services.milvus_service import ensure_loaded, get_client, lite_uri
@@ -675,6 +681,9 @@ async def get_milvus_collection_data(
     """
     if page * limit > MILVUS_MAX_WINDOW:
         raise HTTPException(status_code=400, detail=f"page * limit must not exceed {MILVUS_MAX_WINDOW}")
+    from ..services import vector_store
+
+    vector_store.require()  # search by meaning off (#114): 409, the store is not opened
     try:
         from pymilvus import DataType
         from ..services.milvus_service import ensure_loaded, get_client, lite_uri

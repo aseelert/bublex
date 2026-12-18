@@ -11,6 +11,7 @@ import {
   type MigrationState,
   type MigrationStatus,
 } from '../../../services/api/admin.api';
+import { reindexNotes } from '../../../services/api/index-health.api';
 import { SectionHeader } from './SectionHeader';
 import { UpdateCheckCard } from './UpdateCheckCard';
 import { StoragePanel } from '../../common/StorageInfo';
@@ -34,12 +35,14 @@ const STATE_BADGE: Record<MigrationState, { label: string; cls: string; Icon: ty
 
 /** Area of a feature switch, so the long list reads in groups. Unknown keys land in "Other". */
 const FEATURE_AREAS: { area: string; keys: (k: string) => boolean }[] = [
-  { area: 'AI & prompts', keys: (k) => ['ai', 'ai_activity_from_note', 'prompt_management', 'transcript_context', 'agent_chat', 'ai_external_features'].includes(k) },
+  { area: 'AI & prompts', keys: (k) => ['ai', 'vector_store', 'ai_activity_from_note', 'prompt_management', 'transcript_context', 'agent_chat', 'ai_external_features'].includes(k) },
   { area: 'Notes & work', keys: (k) => ['related_note_stacks', 'accountless_activities', 'duplicate_check', 'today_digest'].includes(k) },
   { area: 'Capture', keys: (k) => ['email_capture', 'email_watcher', 'voice_notes', 'calendar_ics'].includes(k) },
   { area: 'Sources & outreach', keys: (k) => k.startsWith('personal_sources') || k === 'linkedin_outreach' },
   { area: 'Data & system', keys: (k) => k.startsWith('backup_') || k.startsWith('update_') || k === 'account_export_import' || k.startsWith('mcp_') },
 ];
+/** The switches that turn search by meaning back on (#114): after either, the row offers "Index missing". */
+const VECTOR_SWITCHES = ['ai', 'vector_store'];
 const areaOf = (key: string) => FEATURE_AREAS.find((a) => a.keys(key))?.area ?? 'Other';
 
 const formatWhen = (value?: string | null) => (value ? value.replace('T', ' ').slice(0, 19) + ' UTC' : '—');
@@ -53,6 +56,8 @@ export function AdminSection() {
   const [runMessage, setRunMessage] = useState<string | null>(null);
   const [featureQuery, setFeatureQuery] = useState('');
   const [onlyOn, setOnlyOn] = useState<'all' | 'on' | 'off'>('all');
+  // Search by meaning switched on again (#114): offer the existing "Index missing" job in that row
+  const [reindexOffer, setReindexOffer] = useState<{ key: string; message: string | null; busy: boolean } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -73,10 +78,22 @@ export function AdminSection() {
       const updated = await setFeatureFlag(feature.key, !feature.enabled);
       setFeatures(prev => prev.map(f => (f.key === updated.key ? updated : f)));
       window.dispatchEvent(new CustomEvent('feature-flags-changed'));
+      setReindexOffer(VECTOR_SWITCHES.includes(updated.key) && updated.enabled ? { key: updated.key, message: null, busy: false } : null);
     } catch {
       setError('Could not change the feature. Feature flags need migration 0002 to be applied.');
     } finally {
       setBusyKey(null);
+    }
+  };
+
+  const indexMissing = async () => {
+    if (!reindexOffer) return;
+    setReindexOffer({ ...reindexOffer, busy: true });
+    try {
+      const { queued } = await reindexNotes('missing');
+      setReindexOffer({ ...reindexOffer, busy: false, message: `${queued} note${queued === 1 ? '' : 's'} queued for the search index.` });
+    } catch {
+      setReindexOffer({ ...reindexOffer, busy: false, message: 'Could not queue the notes (is the vector store available?).' });
     }
   };
 
@@ -135,6 +152,16 @@ export function AdminSection() {
           {feature.overridden && <span className="bz-chip bz-chip-butter">overridden (default: {feature.default ? 'on' : 'off'})</span>}
         </div>
         <small>{feature.description}</small>
+        {reindexOffer?.key === feature.key && (
+          <small className="block mt-1 text-apple-gray-700" data-testid="reindex-offer">
+            Search by meaning is on: the notes written meanwhile are being indexed.{' '}
+            {reindexOffer.message ?? (
+              <button type="button" className="text-primary font-medium hover:underline" disabled={reindexOffer.busy} onClick={indexMissing}>
+                {reindexOffer.busy ? 'Queuing…' : 'Index missing notes too'}
+              </button>
+            )}
+          </small>
+        )}
       </div>
       <span className={`bz-onoff ${feature.enabled ? 'on' : ''}`}>{feature.enabled ? 'On' : 'Off'}</span>
       <button

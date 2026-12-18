@@ -176,7 +176,9 @@ class ManagerReportService:
         
         # If Milvus enabled, fetch full content for all notes
         milvus_contents = {}
-        if use_milvus and past_notes:
+        from app.services import vector_store
+
+        if use_milvus and past_notes and vector_store.enabled():  # off (#114): the note text from the database
             try:
                 milvus = MilvusService()
                 note_ids = [note.id for note in past_notes if not note.is_sensitive]
@@ -214,6 +216,10 @@ class ManagerReportService:
                 full_content = milvus_contents[note.id]
                 note_data['content_full'] = full_content
                 note_data['content_preview'] = (full_content[:200] + '...') if len(full_content) > 200 else full_content
+            elif use_milvus and not vector_store.enabled() and note.content:
+                # Search by meaning off (#114): the full text from the database instead of the vector store
+                note_data['content_full'] = note.content
+                note_data['content_preview'] = (note.content[:200] + '...') if len(note.content) > 200 else note.content
             else:
                 # Preview only from SQLite
                 note_data['content_preview'] = (note.content[:200] + '...') if note.content and len(note.content) > 200 else note.content

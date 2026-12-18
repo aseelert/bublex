@@ -596,6 +596,7 @@ function NoteContentPanel({
                           setShowMoreMenu(false);
                         }}
                         disabled={isRegeneratingEmbedding}
+                        data-vector-control
                         className="w-full px-4 py-2 text-left text-sm text-apple-gray-700 hover:bg-apple-gray-50 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <RefreshCw className={`w-4 h-4 ${isRegeneratingEmbedding ? 'animate-spin' : ''}`} />
@@ -769,7 +770,7 @@ function NoteContentPanel({
                   const label = `${p2(up.getDate())}.${p2(up.getMonth() + 1)}.${up.getFullYear()} ${p2(up.getHours())}:${p2(up.getMinutes())}`;
                   return <span className="bx-updated" title={`Last edited ${label}`}>updated {label}</span>;
                 })()}
-                {indexed && <span className="bx-idx"><i />indexed</span>}
+                {indexed && <span className="bx-idx" data-vector-control><i />indexed</span>}
               </div>
               <h1
                 className="bx-ntitle"

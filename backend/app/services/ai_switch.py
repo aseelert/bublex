@@ -86,10 +86,8 @@ def switched(enabled: bool) -> None:
         ai_status.reset_cache()
     except Exception:  # noqa: BLE001
         pass
-    if enabled:
-        try:
-            from app.services.embedding_queue import embedding_queue
+    # Search by meaning follows the AI switch (#114): forget its state too; when both are on again, the sweep
+    # re-queues the pending and failed notes, so what was written meanwhile is indexed.
+    from app.services import vector_store
 
-            embedding_queue.startup_sweep()  # background: re-queues pending and failed notes
-        except Exception:  # noqa: BLE001 - the next start sweeps again
-            logger.exception("Could not re-queue the notes waiting for the index")
+    vector_store.switched(enabled)

@@ -28,6 +28,10 @@ Flow:
        from the queue stays ``pending`` without a call to Ollama (outcome ``paused``), and the
        startup sweep only cleans up. Switching AI on again runs the sweep, which re-queues every
        ``pending``/``failed`` note, so what was written meanwhile is indexed.
+    7. The same while search by meaning is off (#114, ``services/vector_store.py``: AI off, the ``vector_store`` flag
+       off, or Milvus Lite could not be opened at start): a saved note is only marked ``pending`` and is not queued,
+       the sweep does nothing (not even the clean-up, which would open Milvus) and deleting a note leaves its old
+       vectors for the next sweep after the store is switched on again.
 
 Status values (notes.embedding_status): NULL (never tracked), pending, indexed, failed.
 
@@ -53,7 +57,7 @@ FAILED = "failed"
 # index_now() outcomes besides indexed/failed
 SKIPPED = "skipped"  # the note no longer exists
 REQUEUED = "requeued"  # the note changed while it was indexed; queued again, nothing recorded
-PAUSED = "paused"  # AI is switched off (#94): the note stays pending, nothing was sent to a model
+PAUSED = "paused"  # AI or search by meaning is off (#94, #114): the note stays pending, nothing was sent to a model
 
 # Delay before retry 1, 2, 3 ...; after the last one the note stays "failed" until the
 # next startup sweep or a manual re-index. (Total attempts = len(delays) + 1.)
@@ -304,10 +308,10 @@ class EmbeddingQueue:
         was being indexed, so nothing was recorded and it was queued again; ``paused`` = AI is
         switched off, the note stays pending. Indexing is serialized per note. Never raises.
         """
-        from app.services.ai_switch import ai_enabled
-        from app.services.ai_status import OFF_MESSAGE
+        from app.services import vector_store
 
-        if not ai_enabled():  # AI switched off: the queue is paused, the note waits as pending
+        current = vector_store.state()
+        if not current["enabled"]:  # AI or search by meaning off: the queue is paused, the note waits as pending
             from app.database import BackgroundSessionLocal
 
             db = BackgroundSessionLocal()
@@ -315,7 +319,11 @@ class EmbeddingQueue:
                 self._keep_pending(db, note_id)
             finally:
                 db.close()
-            return PAUSED, OFF_MESSAGE
+            if current["reason"] == vector_store.AI_OFF:
+                from app.services.ai_status import OFF_MESSAGE
+
+                return PAUSED, OFF_MESSAGE
+            return PAUSED, current["message"]
         with self._note_lock(note_id):
             return self._index_locked(note_id)
 
@@ -414,15 +422,17 @@ class EmbeddingQueue:
         from app.database import BackgroundSessionLocal
         from app.models.note import Note
 
-        from app.services.ai_switch import ai_enabled
+        from app.services import vector_store
 
+        if not vector_store.enabled():
+            # AI or search by meaning off (#94, #114): nothing is queued and Milvus is not opened, not even for the
+            # clean-up below; switching it on runs this sweep again.
+            return 0
         db = BackgroundSessionLocal()  # background thread: long busy timeout
         try:
             self._adopt_legacy(db)
             self._purge_orphans(db)
             self._purge_sensitive(db)
-            if not ai_enabled():  # AI switched off: nothing is queued; switching it on runs this sweep again
-                return 0
             ids = [
                 row[0]
                 for row in db.query(Note.id).filter(Note.embedding_status.in_([PENDING, FAILED])).all()
@@ -511,6 +521,10 @@ def forget_notes(note_ids: Iterable[int]) -> bool:
     if not ids:
         return True
     embedding_queue.discard(ids)
+    from app.services import vector_store
+
+    if not vector_store.enabled():  # off (#114): Milvus stays closed; the sweep after switching on removes the orphans
+        return True
     try:
         from app.services.milvus_service import MilvusService
 
@@ -548,7 +562,10 @@ def schedule_note_embedding(note_id: int, db=None) -> bool:
                     db.rollback()  # leave the caller's session usable for building the response
                 except Exception:  # noqa: BLE001
                     pass
-        embedding_queue.enqueue([note_id])
+        from app.services import vector_store
+
+        if vector_store.enabled():  # off (#114): the note waits as pending, nothing is queued
+            embedding_queue.enqueue([note_id])
         return True
     except Exception:  # noqa: BLE001 - saving a note must not depend on the index
         logger.exception("Could not queue note %s for embedding", note_id)
@@ -564,7 +581,10 @@ def requeue_notes(db, note_ids: Iterable[int]) -> int:
         return 0
     try:
         mark_pending(db, ids)
-        embedding_queue.enqueue(ids)
+        from app.services import vector_store
+
+        if vector_store.enabled():  # off (#114): they wait as pending until it is switched on
+            embedding_queue.enqueue(ids)
         return len(ids)
     except Exception:  # noqa: BLE001 - the edit itself must not fail because of the index
         logger.exception("Could not queue %s note(s) for re-indexing", len(ids))

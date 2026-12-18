@@ -10,7 +10,9 @@ Only *looks*: nothing is merged, blocked or deleted. The UI shows a warning with
   slash are ignored), same Salesforce id, or the same title on the same account.
 - notes: exact same title or same text on the account, plus nearest neighbours through the
   existing embeddings (Milvus). The vector part needs Ollama; when it is unavailable the
-  result says ``semantic: false`` and still contains the exact matches.
+  result says ``semantic: false`` and still contains the exact matches. While search by meaning is off (#114) nothing is
+  embedded: the result has ``semantic: false`` and ``semantic_off`` names the reason (``ai_off``, ``vector_store_off``
+  or ``vector_store_unavailable``).
 """
 from __future__ import annotations
 
@@ -167,8 +169,13 @@ def find_duplicate_notes(
             matches[note.id] = row(note, "same title", 1.0)
 
     semantic = False
+    off_reason = None
     probe = f"{title or ''}\n{content or ''}".strip()[:EMBED_TEXT_LIMIT]
-    if len(probe) >= 20:
+    if similar_notes is None and len(probe) >= 20:
+        from app.services import vector_store
+
+        off_reason = vector_store.reason()  # search by meaning off (#114): title and text only, nothing is embedded
+    if len(probe) >= 20 and off_reason is None:
         try:
             hits = (similar_notes or _default_similar_notes)(probe, account_id, 10)
             semantic = True
@@ -188,7 +195,10 @@ def find_duplicate_notes(
             matches[nid] = row(note, "very similar text", round(score, 3))
 
     ordered = sorted(matches.values(), key=lambda m: (-(m["score"] or 0), m["id"]))
-    return {"matches": ordered[:MAX_MATCHES], "semantic": semantic}
+    out: Dict[str, Any] = {"matches": ordered[:MAX_MATCHES], "semantic": semantic}
+    if off_reason:
+        out["semantic_off"] = off_reason
+    return out
 
 
 def check_duplicates(db: Session, kind: str, **params: Any) -> Dict[str, Any]:

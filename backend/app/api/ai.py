@@ -650,10 +650,22 @@ def milvus_context(
     db: Session = Depends(get_db),
 ):
     """List note titles stored in Milvus (all notes: personal accounts only with ``include_private=true``)."""
+    from app.services import vector_store
     from app.services.archive_filter import personal_account_ids
 
-    milvus_service = MilvusService()
     all_accounts = use_all_notes or account_id is None
+    if not vector_store.enabled():  # search by meaning off (#114): the titles from the database (never sensitive notes)
+        from app.models.note import Note as NoteModel
+
+        query = db.query(NoteModel.title).filter(NoteModel.is_sensitive.isnot(True), NoteModel.is_archived.is_(False))
+        if not use_all_notes and account_id is not None:
+            query = query.filter(NoteModel.account_id == account_id)
+        elif not include_private:
+            hidden = list(personal_account_ids(db))
+            if hidden:
+                query = query.filter(NoteModel.account_id.notin_(hidden))
+        return MilvusContextResponse(titles=sorted({row[0] for row in query.all() if row[0]}))
+    milvus_service = MilvusService()
     titles = milvus_service.list_titles(
         account_id=None if use_all_notes else account_id,
         exclude_account_ids=list(personal_account_ids(db)) if (all_accounts and not include_private) else None,
@@ -666,10 +678,12 @@ def milvus_debug(
     account_id: Optional[int] = None,
     db: Session = Depends(get_db),
 ):
-    """Debug endpoint to see what's in Milvus."""
+    """Debug endpoint to see what's in Milvus (409 while search by meaning is off, #114)."""
     import logging
+    from app.services import vector_store
+
     logger = logging.getLogger(__name__)
-    
+    vector_store.require()
     milvus_service = MilvusService()
     
     # Get all data from Milvus for this account
@@ -718,7 +732,7 @@ def list_account_notes(
 ):
     """
     List all notes for an account with full details.
-    Returns only notes that have embeddings in Milvus.
+    Returns only notes that have embeddings in Milvus (every note while search by meaning is off, #114).
     By default, excludes archived notes unless include_archived=True.
     """
     import logging
@@ -738,14 +752,19 @@ def list_account_notes(
         
         logger.info(f"Found {len(all_notes)} total notes for account {account_id}")
         
-        # Filter to only notes that exist in Milvus
-        milvus_service = MilvusService()
-        note_ids_in_milvus = set(milvus_service.list_note_ids(account_id=account_id))
-        
-        logger.info(f"Found {len(note_ids_in_milvus)} note IDs in Milvus for account {account_id}: {note_ids_in_milvus}")
-        
-        # Only include notes that have embeddings
-        notes = [note for note in all_notes if note.id in note_ids_in_milvus]
+        from app.services import vector_store
+
+        if vector_store.enabled():
+            # Filter to only notes that exist in Milvus
+            milvus_service = MilvusService()
+            note_ids_in_milvus = set(milvus_service.list_note_ids(account_id=account_id))
+
+            logger.info(f"Found {len(note_ids_in_milvus)} note IDs in Milvus for account {account_id}")
+
+            # Only include notes that have embeddings
+            notes = [note for note in all_notes if note.id in note_ids_in_milvus]
+        else:  # search by meaning off (#114): every note of the account (the AI context reads them from the database)
+            notes = list(all_notes)
         
         logger.info(f"Filtered to {len(notes)} notes with embeddings")
         

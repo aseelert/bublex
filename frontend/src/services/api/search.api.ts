@@ -45,10 +45,13 @@ export const searchNotes = async (params: SearchParams): Promise<SearchResult[]>
 /** Like searchNotes, plus whether an empty result could be filled with the closest notes (relaxed=true). */
 export const searchNotesWithMeta = async (
   params: SearchParams,
-): Promise<{ results: SearchResult[]; closestAvailable: boolean }> => {
+): Promise<{ results: SearchResult[]; closestAvailable: boolean; wordsOnly: string | null }> => {
   const response = await apiClient.get('/search', { params });
+  const mode = String(response.headers?.['x-search-mode'] ?? '').toLowerCase();
   return {
     results: response.data,
     closestAvailable: String(response.headers?.['x-search-closest-available'] ?? '').toLowerCase() === 'true',
+    /** Why the search found words only (ai_off | vector_store_off | vector_store_unavailable), null otherwise. */
+    wordsOnly: mode === 'words' ? String(response.headers?.['x-search-reason'] ?? '') || 'vector_store_off' : null,
   };
 };

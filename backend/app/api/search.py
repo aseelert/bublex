@@ -37,8 +37,9 @@ Hybrid Search Flow:
     2. Rank the filtered notes with FTS5 (app/services/fts_service.py); filler words are dropped
     2b. While the embedding model has changed and the index is not rebuilt (GET /api/index/health ->
         vector_search_paused) the meaning side is skipped: keyword-only results, never old vectors
-        compared with a new-model query. The same while AI is switched off (feature flag ``ai``, #94):
-        then the response carries the headers X-Search-Mode: words and X-Search-Reason: ai_off.
+        compared with a new-model query. The same while AI is switched off (feature flag ``ai``, #94) or search
+        by meaning is off (#114, services/vector_store.py): then the response carries the headers
+        X-Search-Mode: words and X-Search-Reason: ai_off | vector_store_off | vector_store_unavailable.
     3. Embed the query and rank the filtered notes by best chunk cosine score (>= the minimum score of the embedding model, SEARCH_MIN_SCORE unless SEARCH_SCORES_BY_MODEL sets one)
     4. Keep only meaning hits within the margin (SEARCH_MEANING_MARGIN or the model's own) of the best score (only MEANING_WEAK_LIMIT when
        even the best is below MEANING_WEAK_BEST); for queries of 2+ words keyword-only hits must
@@ -90,7 +91,7 @@ import logging
 from app.config import SEARCH_MEANING_SPREAD, SEARCH_SEMANTIC_ONLY_MIN, score_thresholds
 from app.services.embedding_queue import configured_embedding_model
 from app.services.vector_state import vector_search_paused
-from app.services.ai_switch import ai_enabled
+from app.services import vector_store
 from app.database import get_db
 from app.models.note import Note as NoteModel, NoteTag
 from app.services.note_redaction import redact_note_fields
@@ -468,10 +469,11 @@ def run_search_meta(
         else:
             keyword_ids = _fulltext_ranking(notes, text, terms)
     thresholds = score_thresholds(configured_embedding_model())
-    if search_type in ("hybrid", "semantic") and not ai_enabled():
-        # AI is switched off (feature flag "ai", issue #94): no query embedding, words only. A "semantic" search
-        # falls back to the full-text ranking below (no vector hits).
-        meta["words_only"] = "ai_off"
+    if search_type in ("hybrid", "semantic") and not vector_store.enabled():
+        # AI is switched off (feature flag "ai", issue #94) or search by meaning is off (#114: switched off, or Milvus
+        # Lite could not be opened at start): no query embedding, words only. A "semantic" search falls back to the
+        # full-text ranking below (no vector hits).
+        meta["words_only"] = vector_store.reason() or vector_store.SWITCHED_OFF
     elif search_type in ("hybrid", "semantic") and vector_search_paused(db):
         # The embedding model changed and the index still holds the old model's vectors:
         # comparing them with a new-model query would rank noise. Keywords only until the reindex is done.
@@ -577,7 +579,7 @@ def search_notes(
     )
     if meta["closest_available"]:
         response.headers["X-Search-Closest-Available"] = "true"
-    if meta.get("words_only"):  # AI switched off: the search found words only, and says why
+    if meta.get("words_only"):  # AI or search by meaning off: the search found words only, and says why
         response.headers["X-Search-Mode"] = "words"
         response.headers["X-Search-Reason"] = meta["words_only"]
     return results

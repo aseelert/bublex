@@ -339,6 +339,7 @@ function NoteCard({ note, accountId, opportunities = [], maskAccountNames = fals
                   handleEmbedding(e);
                 }}
                 disabled={isEmbedding}
+                data-vector-control
                 className={`p-1 rounded-md transition ${
                   note.embedding_ready 
                     ? 'text-success hover:bg-success-light' 

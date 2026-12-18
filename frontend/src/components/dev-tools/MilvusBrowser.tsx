@@ -34,6 +34,7 @@ export function MilvusBrowser() {
   const [loading, setLoading] = useState(true);
   const [loadingData, setLoadingData] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offMessage, setOffMessage] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [noteIdFilter, setNoteIdFilter] = useState('');
 
@@ -54,6 +55,8 @@ export function MilvusBrowser() {
       const data = await response.json();
       setCollections(data.collections);
       setError(null);
+      // Search by meaning is off (#114): the store is not opened; say why instead of an empty list
+      setOffMessage(data.off ? (data.message || 'Search by meaning is off: there is no vector store to show.') : null);
     } catch (err) {
       setError('Failed to load collections. Milvus may not be available.');
       console.error(err);
@@ -143,6 +146,14 @@ export function MilvusBrowser() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-apple-gray-500">Loading collections...</div>
+      </div>
+    );
+  }
+
+  if (offMessage) {
+    return (
+      <div className="bg-apple-gray-100 border border-apple-gray-200 rounded-lg p-4 text-sm text-apple-gray-700" data-testid="vector-store-off">
+        {offMessage}
       </div>
     );
   }

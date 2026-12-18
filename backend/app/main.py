@@ -45,6 +45,8 @@ from app.services import ai_status
 from app.services import ai_activity
 from app.services.ai_activity import AiStopped
 from app.services.ai_status import AiUnavailableError
+from app.services import vector_store
+from app.services.vector_store import VectorStoreOffError
 from app.services.text_generation import TextGenerationError
 from app.sponsor import NoteLimitReached
 import schedule
@@ -213,9 +215,9 @@ async def lifespan(app: FastAPI):
     logger.info("Starting Bublex API")
     logger.info(f"Log files: {log_files}")
     init_db()
-    # Re-queue notes whose vector indexing was interrupted or failed (runs in the background)
-    from app.services.embedding_queue import embedding_queue
-    embedding_queue.startup_sweep()
+    # Open the vector store once (search by meaning is off with a logged reason when it cannot be opened, #114), then
+    # re-queue notes whose vector indexing was interrupted or failed. Runs in the background.
+    vector_store.start()
     # Login: the reset file, the helper token for scripts on this computer, the setup code in the log
     from app.services import auth_service
     auth_service.startup()
@@ -283,6 +285,17 @@ async def ai_unavailable_handler(request, exc: AiUnavailableError):
         content={"error": ai_status.OFF_CODE if off else ai_status.ERROR_CODE, "detail": message, "message": message},
     )
 
+
+
+@app.exception_handler(VectorStoreOffError)
+async def vector_store_off_handler(request, exc: VectorStoreOffError):
+    """Search by meaning is off (#114) and the route needs the vector store or an embedding (reindex, regenerate a
+    note's vectors, the vector store pages): 409 with the reason (``vector_store_off``, ``vector_store_unavailable``),
+    or 503 ``ai_off`` like every AI route while AI is switched off."""
+    if exc.reason == vector_store.AI_OFF:
+        message = ai_status.OFF_MESSAGE
+        return JSONResponse(status_code=503, content={"error": ai_status.OFF_CODE, "detail": message, "message": message})
+    return JSONResponse(status_code=409, content={"error": exc.reason, "detail": str(exc), "message": str(exc)})
 
 
 def _tidy_openapi():

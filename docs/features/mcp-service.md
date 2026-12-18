@@ -174,6 +174,13 @@ used only for a malformed request: an unknown tool name, no `name`, `arguments` 
   `bublex_reindex_notes`). `bublex_search_notes` finds words only and says so with `words_only: "ai_off"`. Any other
   tool that would need the model answers with an error whose `structuredContent.error` is `ai_off`, at once.
 
+- **Search by meaning off.** With **Search by meaning (vector store)** off, or while the vector store could not be
+  opened at start, `bublex_search_notes` finds words only and says why in `words_only` (`vector_store_off`,
+  `vector_store_unavailable`; `ai_off` while AI is off) with a `hint`. `bublex_get_index_health` reports the state in
+  `vector_store` (`enabled`, `reason`, `message`). `bublex_reindex_notes` is hidden while the switch is off and answers
+  with the reason while the store is unavailable. `bublex_get_related_notes` returns `mode: "words"` (shared tags and
+  words) and `bublex_check_duplicates` `semantic_off` with the reason.
+
 - **No duplicates by accident.** The create tools for accounts, people, contacts, roles, clusters, product
   highlights, note templates, opportunities and note links return the existing record with `created: false` when
   the name (for contacts: the e-mail; for opportunities: the link) already exists. Pass `allow_duplicate: true` on

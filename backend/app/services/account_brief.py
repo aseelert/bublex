@@ -691,10 +691,15 @@ def matched_news(ctx: AccountContext, limit: int = 6) -> List[Dict[str, str]]:
 
 
 def vector_passages(ctx: AccountContext, question: str, source: str, limit: int = 5, skip: set = frozenset()) -> List[Dict[str, Any]]:
-    """Passages by meaning from the vector store; [] when the store or Ollama is not available."""
+    """Passages by meaning from the vector store; [] when the store or Ollama is not available or search by meaning is
+    off (#114: the brief then uses the words of its sources only)."""
     try:
         vectors = ctx.cfg.get("_document_vectors")
         if vectors is None:
+            from app.services import vector_store
+
+            if not vector_store.enabled():
+                return []
             from app.services.document_vectors import DocumentVectors
 
             vectors = DocumentVectors()

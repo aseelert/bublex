@@ -213,6 +213,7 @@ function CompactNoteCard({
             {...Object.fromEntries(
               Object.entries(dragHandleProps).filter(([key]) => key !== 'role')
             )}
+            data-vector-hint
             className={`flex-shrink-0 w-5 flex items-center justify-center cursor-grab active:cursor-grabbing py-2 ${
               note.embedding_ready
                 ? 'text-apple-gray-400 hover:text-apple-gray-600'

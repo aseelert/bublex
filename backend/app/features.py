@@ -44,6 +44,14 @@ FEATURES: List[Feature] = [
         issue="#94",
     ),
     Feature(
+        key="vector_store",
+        label="Search by meaning (vector store)",
+        description="Keep the vector store (Milvus Lite) and ask the embedding model for vectors, so search, the AI chat, related notes, the duplicate check, the account brief and the wiki also find notes by meaning. Off (also while AI is off, or when Milvus Lite cannot be opened at start): Milvus is never opened and no embedding is requested, search finds words only and says so, related notes use tags, account and words, the duplicate check compares title and text, notes are not queued for the index, backups leave the vector file out, and Index health and the Doctor say off. Switched on again, the notes written meanwhile are indexed; Index missing in Settings, AI, Search index catches the rest.",
+        default=True,
+        requires_db=False,
+        issue="#114",
+    ),
+    Feature(
         key="ai_activity_from_note",
         label="AI activity from note",
         description="Icon next to AI Summary that drafts a follow-up activity from a note.",
@@ -364,3 +372,7 @@ def set_enabled(db: Session, key: str, enabled: bool) -> None:
         from app.services import ai_switch
 
         ai_switch.switched(enabled)
+    elif key == "vector_store":  # search by meaning (#114): the same, for the vector store alone
+        from app.services import vector_store
+
+        vector_store.switched(enabled)

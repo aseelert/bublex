@@ -616,7 +616,9 @@ OVERVIEW_TOOLS: List[Dict[str, Any]] = [
             "Suggestions: notes similar in meaning to one note (existing embeddings), not yet linked to it. Titles, account, type and "
             "similarity score only, never content; `shared` names what a suggestion has in common with the note (products, "
             "people, tags). Archived and sensitive notes are never suggested; a sensitive note gets none. "
-            "`reason` explains an empty list. To accept one, call bublex_create_note_link."
+            "`reason` explains an empty list. While search by meaning is off (AI off, switched off, or the vector store "
+            "unavailable) `mode` is 'words': the suggestions share tags or words with the note (no similarity), and an empty "
+            "list says why in `reason` (ai_off, vector_store_off, vector_store_unavailable). To accept one, call bublex_create_note_link."
         ),
         "inputSchema": _schema(
             {
@@ -709,7 +711,8 @@ OVERVIEW_TOOLS.append(
             "very similar notes found through the embeddings). Read-only; returns matches with a reason. The create tools "
             "for people, customers, opportunities and accounts already return the existing record (created: false); use "
             "this tool to preview that, or to find duplicate notes, which bublex_create_note does not check. "
-            "Returns enabled: false when the Duplicate warnings feature is switched off."
+            "Returns enabled: false when the Duplicate warnings feature is switched off. While search by meaning is off "
+            "only title and text are compared (semantic: false, semantic_off names the reason)."
         ),
         "inputSchema": _schema(
             {

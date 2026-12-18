@@ -76,8 +76,13 @@ class EmbeddingService:
 
     def generate_embedding(self, text: str) -> List[float]:
         """Generate embedding for text: with the local Ollama, or with the OpenAI-compatible server chosen in
-        Settings → AI → Search index model (``embedding_provider``, #98)."""
-        from app.services import embedding_provider
+        Settings → AI → Search index model (``embedding_provider``, #98). Refused (``VectorStoreOffError``) while
+        search by meaning is off (#114): no embedding request leaves the app then."""
+        from app.services import embedding_provider, vector_store
+        from app.services.ai_switch import require_ai
+
+        require_ai()  # AI off: the AI error (ai_off), as before
+        vector_store.require()
 
         if embedding_provider.is_outside():
             return embedding_provider.embed(text)

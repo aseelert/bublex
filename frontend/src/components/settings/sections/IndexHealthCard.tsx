@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { reindexNotes, type ReindexScope } from '../../../services/api';
 import { useIndexHealthQuery } from '../../../hooks/queries/useIndexHealthQuery';
 import { queryKeys } from '../../../lib/query/queryKeys';
-import { summarizeIndexHealth, type IndexHealthLevel } from '../../../utils/indexing/indexHealth';
+import { summarizeIndexHealth, vectorStoreOffText, type IndexHealthLevel } from '../../../utils/indexing/indexHealth';
 import { useAiActivity } from '../../../hooks/useAiActivity';
 import { summarizeAiActivity } from '../../../utils/health/aiActivity';
 
@@ -13,6 +13,7 @@ const LEVEL_STYLE: Record<IndexHealthLevel, string> = {
   working: 'bg-apple-gray-100 text-apple-gray-700',
   warning: 'bg-warning-light text-warning',
   error: 'bg-error-light text-error',
+  off: 'bg-apple-gray-100 text-apple-gray-600',
 };
 
 const POLL_BUSY_MS = 3000;
@@ -68,7 +69,13 @@ export function IndexHealthCard() {
         {activity.detail}
       </p>
 
-      {health && (
+      {health && vectorStoreOffText(health) && (
+        <p className="text-sm text-apple-gray-600" data-testid="vector-store-off">
+          {vectorStoreOffText(health)} Switched on again, the notes written meanwhile are indexed; use Index missing for the rest.
+        </p>
+      )}
+
+      {health && !vectorStoreOffText(health) && (
         <div className="space-y-3">
           <p className="text-xs text-apple-gray-500">
             Notes are indexed in the background after saving, so saving never waits for Ollama. Failed notes are retried automatically.

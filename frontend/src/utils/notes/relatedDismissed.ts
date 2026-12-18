@@ -42,8 +42,13 @@ export function matchStrength(score: number): 'Very close' | 'Close' | 'Similar'
 }
 
 /** Why a suggestion is shown: how close the meaning is, and the account first when it is another one (narrow column). */
-export function suggestionReason(s: { score: number; account_id: number; account_name: string | null }, noteAccountId: number): string {
-  const base = `${matchStrength(s.score)} match`;
+export function suggestionReason(
+  s: { score: number; account_id: number; account_name: string | null },
+  noteAccountId: number,
+  mode: string = 'meaning',
+): string {
+  // "words": search by meaning is off (#114); the note shares tags or words with the open note
+  const base = mode === 'words' ? 'Shares tags or words' : `${matchStrength(s.score)} match`;
   if (s.account_id === noteAccountId) return base;
   return `${s.account_name ?? `Account #${s.account_id}`} · ${base.toLowerCase()}`;
 }
@@ -54,7 +59,9 @@ export function emptyText(reason: string | null, anyDismissed: boolean): string 
     case 'sensitive_note': return 'No suggestions for a sensitive note.';
     case 'index_unavailable': return 'The search index is not ready yet.';
     case 'not_indexed': return 'This note is not indexed yet. Suggestions follow once it is.';
-    case 'ai_off': return 'AI is switched off, so similar notes are not suggested.';
+    case 'ai_off': return 'AI is switched off: no other note shares tags or words with this one.';
+    case 'vector_store_off': return 'Search by meaning is off: no other note shares tags or words with this one.';
+    case 'vector_store_unavailable': return 'The vector store is not available: no other note shares tags or words with this one.';
     default: return anyDismissed ? 'No more suggestions. You hid the others.' : 'No similar notes found.';
   }
 }

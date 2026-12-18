@@ -175,6 +175,10 @@ def requeue_search_index() -> int:
             mark_pending(db, ids)
     finally:
         db.close()
+    from app.services import vector_store
+
+    if not vector_store.enabled():  # search by meaning off (#114): the notes wait as pending, Milvus stays closed
+        return len(ids)
     if ids:
         embedding_queue.enqueue(ids)
     embedding_queue.startup_sweep()
@@ -290,7 +294,12 @@ def restore_backup(
         queued = 0
         try:
             queued = (requeue or requeue_search_index)()
-            steps.append(f"Queued {queued} note(s) for re-indexing of the search index")
+            from app.services import vector_store
+
+            if vector_store.enabled():
+                steps.append(f"Queued {queued} note(s) for re-indexing of the search index")
+            else:  # #114: no vector file is restored or needed; the notes are indexed once search by meaning is on
+                steps.append("Search by meaning is off: no search index to rebuild (the notes are indexed when it is switched on)")
         except Exception as exc:  # noqa: BLE001 - the restore itself succeeded
             logger.warning("Could not queue the search index rebuild: %s", exc)
             steps.append("Could not queue the search index rebuild; run Reindex all in Settings, AI / Ollama")

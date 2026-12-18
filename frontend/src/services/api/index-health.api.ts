@@ -34,6 +34,19 @@ export interface IndexHealth {
     active_note_id: number | null;
   };
   recent_errors: { note_id: number; title: string; error: string | null }[];
+  /** Search by meaning on or off (#114). Absent on an older backend (= on). */
+  vector_store?: VectorStoreState;
+}
+
+/** Why search by meaning is off: AI switched off, switched off in Admin, or the store could not be opened at start. */
+export type VectorStoreOffReason = 'ai_off' | 'vector_store_off' | 'vector_store_unavailable';
+
+export interface VectorStoreState {
+  enabled: boolean;
+  reason: VectorStoreOffReason | string | null;
+  message: string | null;
+  /** The error of the start-up check when the store could not be opened. */
+  detail?: string | null;
 }
 
 export type ReindexScope = 'all' | 'failed' | 'missing';
