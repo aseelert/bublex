@@ -429,6 +429,48 @@ def test_switch_on_locally(local, store):
     assert stranger.get("/api/accounts").status_code == 200
 
 
+def test_mac_app_menu_bar_with_require_login(local, store):
+    """The Mac app's own requests (#104): no cookie, no Origin, User-Agent "Bublex Mac app", the helper token of
+    ~/.bublex/local-api.token (here the test's login folder) as bearer. Notifications and quick capture work
+    with it; without it Bublex answers 401 with code login_required, which the menu shows as "Not signed in"."""
+    local.post("/api/auth/password", json={"password": PASSWORD})
+    assert local.put("/api/auth/require-login", json={"enabled": True, "password": PASSWORD}).status_code == 200
+    token_file = auth.db_path().parent / "local-api.token"
+    helper = token_file.read_text().strip()
+    assert helper.startswith("bbl_") and len(helper) >= 40 and oct(token_file.stat().st_mode & 0o777) == "0o600"
+    app_client = TestClient(app, base_url="http://localhost:8000", follow_redirects=False)
+    mac = {"User-Agent": "Bublex Mac app"}
+    signed = {**mac, "Authorization": f"Bearer {helper}"}
+
+    refused = app_client.get("/api/notifications?status=active&limit=200", headers=mac)
+    assert refused.status_code == 401 and refused.json()["code"] == "login_required"
+    status = app_client.get("/api/auth/status", headers=mac).json()
+    assert status["login_required"] and not status["authenticated"]              # the menu: "Not signed in"
+    assert app_client.get("/api/auth/status", headers=signed).json()["authenticated"] is True
+
+    feed = app_client.get("/api/notifications?status=active&limit=200", headers=signed)
+    assert feed.status_code == 200 and "notifications" in feed.json()
+    mail = "From: Alex Morgan <alex@example.com>\nTo: Priya Nair <priya@example.com>\nSubject: Mac app capture check\nMessage-ID: <mac-app-104@example.com>\n\nHello Priya"
+    assert app_client.post("/api/email-capture/import", data={"raw_text": mail}, headers=mac).status_code == 401
+    saved = app_client.post("/api/email-capture/import", data={"raw_text": mail}, headers=signed)
+    try:
+        assert saved.status_code in (200, 201), saved.text
+        assert saved.json()["note"]["note_id"]
+    finally:   # the test database is shared with test_email_capture, which counts captures
+        from app.models.email_capture import EmailCapture
+
+        note_id = (saved.json().get("note") or {}).get("note_id") if saved.status_code < 300 else None
+        if note_id:
+            assert app_client.delete(f"/api/notes/{note_id}", headers=signed).status_code == 204
+        db = SessionLocal()
+        try:
+            db.query(EmailCapture).filter(EmailCapture.message_id.like("%mac-app-104%")).delete(synchronize_session=False)
+            db.commit()
+        finally:
+            db.close()
+    assert app_client.get("/api/notifications", headers={**mac, "Authorization": f"Bearer {helper}x"}).status_code == 401   # a wrong token
+
+
 def test_installation_can_fix_the_mode(local, store, monkeypatch):
     local.post("/api/auth/password", json={"password": PASSWORD})
     monkeypatch.setenv("BUBLEX_LOGIN", "required")

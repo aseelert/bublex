@@ -20,6 +20,8 @@ final class CaptureService {
     /// Opens a page of Bublex in the app's window (set by the app). Used for a Bublex on another machine,
     /// where the browser is not signed in.
     var onOpenRoute: ((String) -> Void)?
+    /// Bublex refused a capture for want of a login (the menu shows "Not signed in" then).
+    var onLoginRequired: (() -> Void)?
 
     private var frontendPort: String {
         ProcessManager.validPort(UserDefaults.standard.string(forKey: "frontendPort")) ?? "5173"
@@ -154,10 +156,15 @@ final class CaptureService {
                 return Outcome(ok: true, message: (note["title"] as? String) ?? "", noteId: note["note_id"] as? Int, duplicate: (json?["duplicate"] as? Bool) ?? false)
             }
             if code == 401, json?["code"] as? String == "login_required" {
+                onLoginRequired?()
+                AppLog.write("Capture: refused, Bublex asks for a login (\(path)).")
                 return Outcome(ok: false, message: BublexServer.signInHint, noteId: nil, duplicate: false)
             }
-            return Outcome(ok: false, message: (json?["detail"] as? String) ?? "Bublex answered \(code)", noteId: nil, duplicate: false)
+            let message = (json?["detail"] as? String) ?? "Bublex answered \(code)"
+            AppLog.write("Capture: \(path) answered \(code): \(message)")
+            return Outcome(ok: false, message: message, noteId: nil, duplicate: false)
         } catch {
+            AppLog.write("Capture: \(path) failed: \(error.localizedDescription)")
             let hint = ServerSettings.isRemote ? "Bublex is not reachable. Check the server and Settings > Server." : "Bublex is not reachable. Start it from the menu first."
             return Outcome(ok: false, message: hint, noteId: nil, duplicate: false)
         }

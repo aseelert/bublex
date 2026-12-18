@@ -215,7 +215,7 @@ Besides start and stop, the Mac app has a **Capture** submenu:
 - **Capture Clipboard as Note** (also **Control-Option-Command-B**): the text on the clipboard, a mail or a calendar invitation, becomes a note. See [E-mail capture](../features/email-capture.md).
 - **Create Meeting Note from Next Event**: reads your Mac calendar and creates the note for the next event. macOS asks once for calendar access. See [Calendar](../features/calendar.md).
 
-Both work only with the Bublex running on this Mac. After updating from an older app, install the new app once (`./macos-menu-app/quick-build.sh --install`).
+Both work with the Bublex on this Mac or, after **Sign In** in the settings, with a Bublex on another machine. With **Require login** on they sign in with the token file `~/.bublex/local-api.token`, like the scripts; when Bublex does not take it, the menu says **Not signed in: notifications and capture are paused** and a capture tells you the same. After updating from an older app, install the new app once (`./macos-menu-app/quick-build.sh --install`).
 
 ### Use a copy from someone else
 

@@ -219,6 +219,21 @@ enum NotificationLogic {
         remembered(seen: seen, announced: [], feed: feed)
     }
 
+    // MARK: - The helper token on this Mac
+
+    /// Where Bublex on this Mac writes the token for helpers (`scripts/bublex.sh`, this app): its data folder,
+    /// `~/.bublex`, or the old `~/.synaptik` when only that exists (`branding.data_dir()` in the backend).
+    static func helperTokenFiles(home: URL) -> [URL] {
+        [home.appendingPathComponent(".bublex/local-api.token"), home.appendingPathComponent(".synaptik/local-api.token")]
+    }
+
+    /// The token in the file's text, or nil when it is not one Bublex wrote (`bbl_` and at least 40 characters).
+    static func helperToken(_ text: String?) -> String? {
+        guard let token = text?.trimmingCharacters(in: .whitespacesAndNewlines), token.hasPrefix("bbl_"), token.count >= 40,
+              !token.contains(where: { $0.isWhitespace }) else { return nil }
+        return token
+    }
+
     /// A line for the app log that never carries a token: anything that looks like one is cut.
     static func logSafe(_ text: String) -> String {
         let pattern = "(?i)(bearer\\s+)?\\b(bbl|bbx)_[A-Za-z0-9_\\-]+"

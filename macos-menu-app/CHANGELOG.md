@@ -8,7 +8,7 @@
 ### Fixed
 - **Desktop notifications (2.2, #105)**: an item counted as announced even when macOS did not show it (no permission, or macOS refused it), so it was never announced again; it now waits for the next check. Settings → General shows the macOS permission, the time and result of the last check, **Check Now**, **Notification Settings…** and **Focus…**. A failed check writes its reason to `~/Library/Logs/Bublex/mac-app.log` (`AppLog`, tokens are cut). Activities of a personal account show as *Private activity*. Menu: **Desktop Notifications → Status and Settings…, Show App Log**.
 - **Build**: `CaptureService.swift` shared its project ids with `NotificationLogic.swift`; the project did not build.
-- **Require login on this Mac**: notifications and capture send the local helper token (`~/.bublex/local-api.token`).
+- **Require login on this Mac**: notifications and capture send the local helper token (`~/.bublex/local-api.token`, or the old `~/.synaptik`). The menu shows **Not signed in: notifications and capture are paused** when Bublex refuses it (found by a notification check, a capture, or `GET /api/auth/status` when the menu opens, at most every 30 s); the line explains what to do. Tokens never reach the app log (#104).
 
 ### Changed
 - **App Transport Security is off** (`NSAllowsArbitraryLoads`), because it refuses a self-signed certificate under every non-local name whatever the app answers. The app enforces instead: https for other machines, TLS 1.2+, certificate known to macOS or trusted by the user.

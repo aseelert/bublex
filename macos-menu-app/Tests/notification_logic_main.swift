@@ -84,7 +84,14 @@ let waiting = NotificationLogic.rememberedWithoutDelivery(seen: ["a", "gone"], f
 check(waiting == ["a"], "undelivered items are not remembered as announced")
 check(NotificationLogic.fresh([item("a"), item("b")], seen: Set(waiting)).map { $0.key } == ["b"], "and are announced on the next check")
 
+// helper token on this Mac (#104): read, validated, never logged
+let home = URL(fileURLWithPath: "/Users/alex")
+check(NotificationLogic.helperTokenFiles(home: home).map { $0.path } == ["/Users/alex/.bublex/local-api.token", "/Users/alex/.synaptik/local-api.token"], "token file places")
 let good = "bbl_" + String(repeating: "x", count: 43)
+check(NotificationLogic.helperToken(good + "\n") == good, "token read, newline trimmed")
+check(NotificationLogic.helperToken("bbl_short") == nil, "too short is refused")
+check(NotificationLogic.helperToken("bbx_" + String(repeating: "x", count: 43)) == nil, "a script token in the file is not taken")
+check(NotificationLogic.helperToken(nil) == nil && NotificationLogic.helperToken("bbl_" + String(repeating: "x", count: 20) + " " + String(repeating: "y", count: 20)) == nil, "missing or broken file")
 let line = NotificationLogic.logSafe("Authorization: Bearer \(good) and bbx_ABCdef-123_x")
 check(!line.contains(good) && !line.contains("bbx_ABC") && line.contains("[token]"), "tokens never reach the log")
 check(NotificationLogic.logSafe("Capture: /api/x answered 401") == "Capture: /api/x answered 401", "plain lines unchanged")
