@@ -228,7 +228,8 @@ html[data-layout="bubble"] .bx-lx-modal .btn{border-radius:999px;font-weight:700
 html[data-layout="bubble"] .bx-lx-modal .btn-primary{background:var(--bx-acc);color:#fff}
 html[data-layout="bubble"] .bx-lx-modal .btn-secondary{background:var(--bx-soft);color:var(--bx-ink2);border:0}
 @media (max-width:1280px){
-html[data-layout="bubble"] .bx-lx-cols{grid-template-columns:280px minmax(0,1fr);overflow-y:auto;align-content:start}
+html[data-layout="bubble"] .bx-lx-cols{grid-template-columns:280px minmax(0,1fr);overflow-y:auto;align-content:start;grid-auto-rows:max-content}
+html[data-layout="bubble"] .bx-lx-col{overflow:visible}
 html[data-layout="bubble"] .bx-lx-history{grid-column:1/-1;overflow:visible}
 html[data-layout="bubble"] .bx-lx-contacts{max-height:calc(100vh - 150px)}
 }
