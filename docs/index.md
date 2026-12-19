@@ -48,11 +48,11 @@ Bublex is a notes app for people who look after customer accounts. Write down wh
 
     [:octicons-arrow-right-24: Activities](features/activities.md) · [Promises](features/promises.md)
 
-- :material-weather-sunny: **Today and the bell**
+- :material-weather-sunny: **Today**
 
     Overdue work, quiet accounts and unchecked opportunities in one place. Dismiss and snooze are remembered.
 
-    [:octicons-arrow-right-24: Today and the bell](features/today-and-notifications.md)
+    [:octicons-arrow-right-24: Today](features/today-and-notifications.md)
 
 - :material-chart-timeline-variant: **Pipeline review**
 
@@ -83,6 +83,12 @@ Bublex is a notes app for people who look after customer accounts. Write down wh
     Connect Claude and other AI clients through MCP, import e-mails and calendar invitations, dictate notes, draft LinkedIn messages.
 
     [:octicons-arrow-right-24: MCP service](features/mcp-service.md) · [Calendar](features/calendar.md)
+
+- :material-shield-lock-outline: **Your machine, your rules**
+
+    Run it on your Mac, with Homebrew or in a container on a server or NAS. A login with an authenticator code, one switch for all AI, and an archive and clean-up that stay fast with thousands of entries.
+
+    [:octicons-arrow-right-24: Which way to install](getting-started/choose-install.md) · [Security](settings/security.md) · [Admin](settings/admin.md)
 
 </div>
 

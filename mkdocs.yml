@@ -91,19 +91,6 @@ extra:
       sub: notes for account teams
       id: bublex
       url: https://aseelert.github.io/bublex/
-    - spacer: true
-    - name: Streaming via OpenShift
-      sub: Confluent for Kubernetes
-      id: openshift
-      url: https://aseelert.github.io/ibmas-confluent-openshift/
-    - name: Streaming Local
-      sub: Confluent all-in-one
-      id: docker
-      url: https://aseelert.github.io/ibmas-confluent-docker-all-in-one/
-    - name: Insurance Bublex
-      sub: data generator
-      id: datagen
-      url: https://aseelert.github.io/ibmas-datagen-insurance/
   header_links:
     - name: GitHub
       url: https://github.com/aseelert/bublex
