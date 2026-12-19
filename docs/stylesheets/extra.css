@@ -1,8 +1,7 @@
-/* Shared look of the three documentation sites (ibmas-confluent-openshift, ibmas-confluent-docker-all-in-one,
-   ibmas-datagen-insurance). Sizes, spacing, fonts and colours follow the Confluent documentation as measured on
-   docs.confluent.io (December 2026): header 92 px with a 480 px search, site tabs 42 px, sidebar 288 px, page column
+/* Look of the Bublex documentation. Sizes, spacing, fonts and colours follow a measured docs layout
+   (December 2026): header 92 px with a 480 px search, site tabs 42 px, sidebar 288 px, page column
    795 px with 32 px padding, "On this page" on the right. All sizes in px so they do not grow with the root font size.
-   Keep this file equal in all three repositories. */
+   */
 @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&display=swap");
 
 :root {
