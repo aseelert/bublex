@@ -479,7 +479,7 @@ await shot('settings-ai-switches', 'AI: the card "AI on or off" with the AI, sea
   await p.locator('#ai-switches .bz-frow').nth(2).waitFor();
   await settle(p, 2300); // the highlight of the link fades out first
 }, { element: '#ai-switches' });
-await shot('settings-mcp-tool-list', 'MCP: choose the tool list of a connection (everything, daily work, read only)', 'docs/features/mcp-service.md', async (p) => {
+await shot('settings-mcp-tool-list', 'MCP: the tool list of one connection (your choice by default, or only Daily work or Read only)', 'docs/features/mcp-service.md', async (p) => {
   await go(p, settingsUrl('mcp'), 1500);
   await p.locator('[data-testid="mcp-tool-list-choice"]').getByRole('button', { name: /Daily work/ }).click();
 }, { element: '.bz-card:has([data-testid="mcp-tool-list-choice"])' });
@@ -580,6 +580,21 @@ await shot('settings-mcp-tools', 'MCP, tab Tools: the tools folded by topic, wit
   await p.getByRole('button', { name: /^Notes\s*\d+ tools/ }).click();
   await settle(p, 600);
 });
+// Settings → MCP, tab Tools: the preset bar with Daily work chosen (the choice of the DEMO instance is put back afterwards).
+await shot('settings-mcp-presets', 'MCP, tab Tools: the presets Everything, Daily work, Read only and Custom', 'docs/features/mcp-service.md', async (p) => {
+  await fetch(`${API}/api/mcp-settings/tools`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preset: 'core' }) });
+  try {
+    await go(p, '/settings?section=mcp&tab=tools', 1500);
+    await p.getByTestId('mcp-presets').waitFor();
+    await p.locator('[data-testid="mcp-preset-core"][aria-checked="true"]').waitFor();
+  } finally {
+    await fetch(`${API}/api/mcp-settings/tools`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ off: [] }) });
+  }
+}, { clip: async (p) => {
+  const card = await p.locator('.bz-mcp-tools').boundingBox();
+  const note = await p.getByTestId('mcp-tools-summary').boundingBox();
+  return { x: card.x, y: card.y, width: card.width, height: note.y + note.height + 70 - card.y };
+} });
 // Settings → MCP, tab Tools: two Notes tools turned off by hand, the summary counts what is left (the choice of the DEMO
 // instance is put back afterwards).
 const setToolChoice = (off) => fetch(`${API}/api/mcp-settings/tools`, {
@@ -592,8 +607,8 @@ await shot('settings-mcp-tool-choice', 'MCP, tab Tools: tools turned off by hand
     await p.locator('[data-testid="mcp-tool-groups"]').waitFor();
     const notes = p.getByRole('button', { name: /^Notes\s*\d+ of \d+ on/ });
     if ((await notes.getAttribute('aria-expanded')) !== 'true') await notes.click(); // the shot before may have opened it
-    // the summary line at the top of the picture, the open Notes topic below it
-    await p.getByTestId('mcp-tools-summary').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    // the preset bar (Custom active) and the summary line at the top of the picture, the open Notes topic below it
+    await p.getByTestId('mcp-presets').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await p.mouse.wheel(0, -60);
     await settle(p, 600);
   } finally {

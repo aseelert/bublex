@@ -162,62 +162,88 @@ keep the list short:
    auto-archive run and its settings, the attachment storage, the goal settings and the webhook setup. Off: 27 fewer
    tools (about 2,800 tokens) with the default switches, and no assistant can delete anything. Reading, searching,
    creating, editing and archiving stay, and so do the read-only status tools and `bublex_get_sponsorship`.
-3. **Turn single tools off.** In *Settings → MCP → Tools* tick only the tools you want, one by one or a whole topic at
-   once (see [Choose the tools by hand](#choose-the-tools-by-hand)).
-4. **Give one connection a shorter list.** In *Settings → MCP → Connect a client* choose the **Tool list for this
-   connection** before you copy the setup:
+3. **Pick a preset or turn single tools off.** In *Settings → MCP → Tools* choose **Everything**, **Daily work** or
+   **Read only**, or tick only the tools you want (see [Presets and your own choice](#presets-and-your-own-choice)).
+   This is the one place that decides for every assistant.
+4. **Give one connection a shorter list (advanced).** On the Connect tab one client can be set up with only the Daily
+   work or Read only tools of your choice (see [A shorter list for one connection](#a-shorter-list-for-one-connection)).
 
-| Tool list | Tools | About | For |
-| --- | --- | --- | --- |
-| **Everything** | 148 | 27,000 tokens | Every tool that is switched on (the default). |
-| **Daily work** | 29 | 9,000 tokens | Find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities. |
-| **Read only** | 16 | 4,300 tokens | Find, read and search. Nothing is changed. |
-
-![Settings, MCP, Connect a client: the tool list Daily work with 29 tools and the setup command for it](../assets/screenshots/settings-mcp-tool-list.png)
-*The tool list is part of the copied setup: here Daily work, 29 tools instead of 148.*
-
-The numbers are for the default switches; Settings → MCP shows yours. A token count is an estimate (characters
+The numbers below are for the default switches; Settings → MCP shows yours. A token count is an estimate (characters
 divided by four), good for comparing, not exact for a particular model.
 
 **Good to know**
 
-- An assistant reads the tool list when it connects. After you change a switch or the tool list of a connection,
-  reconnect the assistant or start a new chat.
+- An assistant reads the tool list when it connects. After you change a switch, a preset, a tool or the tool list of
+  a connection, reconnect the assistant or start a new chat.
 - A switch is a lock: a tool that is switched off is not listed and a call is refused, also for the AI Bubbler.
   A tool you turn off by hand in Settings → MCP → Tools is locked the same way. A tool list is not: it only shortens
   what one connection is offered, and a tool that is on can still be called by name.
 - Claude Code loads the descriptions of MCP tools only when it needs them, so there a long list costs little. The
   list length matters most for other clients and for local models.
 
-### Choose the tools by hand
+### Presets and your own choice
 
-![Settings, MCP, tab Tools: the topic Notes open, two tools turned off, the summary counts what is still offered](../assets/screenshots/settings-mcp-tool-choice.png)
-*Settings → MCP → Tools: two Notes tools turned off; the summary line counts the tools and tokens that are left.*
+![Settings, MCP, tab Tools: the presets Everything, Daily work, Read only and Custom, with Daily work chosen](../assets/screenshots/settings-mcp-presets.png)
+*Settings → MCP → Tools: one click on a preset; each one shows how many tools it offers and about how many tokens.*
 
-The feature switches decide by feature. When you want one tool more or less, choose it here.
+Which tools assistants get is decided in one place: the tab **Tools** in *Settings → MCP*. You can start from a
+preset and change single tools from there.
+
+| Preset | Tools | About | What it offers |
+| --- | --- | --- | --- |
+| **Everything** | 149 | 27,000 tokens | Every tool that is switched on (the default). |
+| **Daily work** | 30 | 9,100 tokens | Find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities. |
+| **Read only** | 17 | 4,400 tokens | Find, read and search. Nothing is changed. |
+| **Custom** | yours | yours | Shown when your ticks match none of the three. |
 
 1. Open *Settings → MCP* and the tab **Tools**.
-2. Open a topic and untick the tools you do not want. The checkbox in front of a topic turns all of its tools off or
-   on at once; when only some are on it shows a dash.
-3. Each change is saved at once. The summary line shows the result straight away, for example *131 of 175 tools
-   offered, about 23k tokens · 18 turned off here (about 4k tokens)*. The counts on the Connect tab follow too.
-4. Reconnect the assistant or start a new chat, so it reads the new list.
-5. **Reset to default** offers every tool again. It shows **Undo** for a few seconds.
+2. Click **Everything**, **Daily work** or **Read only**. The tools are set to exactly that preset at once, and
+   **Undo** puts your choice before it back for a few seconds (also a Custom one).
+3. To change single tools, open a topic and tick or untick them. The checkbox in front of a topic turns all of its
+   tools off or on at once; when only some are on it shows a dash. As soon as your ticks differ from the preset,
+   **Custom** is marked. Tick back to the preset's tools and the preset is marked again. **Custom** itself opens
+   every topic, so the ticks are in reach.
+4. Each change is saved at once. The summary line shows the result straight away, for example *30 of 175 tools
+   offered, about 9.1k tokens · 119 turned off here*. The counts on the Connect tab follow too.
+5. Reconnect the assistant or start a new chat, so it reads the new list.
+
+![Settings, MCP, tab Tools: the topic Notes open, two tools turned off, Custom marked, the summary counts what is still offered](../assets/screenshots/settings-mcp-tool-choice.png)
+*Two Notes tools turned off by hand: Custom is marked, and the summary counts the tools and tokens that are left.*
 
 **Good to know**
 
-- A tool you turn off is not offered to any MCP client, Bob Shell included, and not to the AI Bubbler. A call to it
+- A tool that is off is not offered to any MCP client, Bob Shell included, and not to the AI Bubbler. A call to it
   is refused with *"... is turned off in Settings → MCP → Tools"*. Nothing else changes: the data stays, and the app
   itself still has every button.
-- The tool lists of a connection (**Everything**, **Daily work**, **Read only**) are cut from what is on here. Turn
-  off `bublex_list_notes` and it is in none of them.
+- **Everything** replaces the former *Reset to default* button: it turns every tool on again.
+- The presets are the same lists a connection can ask for on the Connect tab, plus `bublex_get_sponsorship`, which is
+  always on. That is why Read only has 17 tools here and 16 on the Connect tab.
 - **Required tools** stay on: `bublex_find` turns a name into an id, which almost every other tool needs, and
   `bublex_get_sponsorship` explains the free note limit to an assistant. Their checkbox is greyed out.
-- Tools of a **switched-off feature** are listed greyed out with the link *Switched off: Goals* (or the name of their
-  feature), which opens that switch. They cannot be ticked here; switch the feature on first.
-- A new tool that comes with an update is on until you turn it off: Bublex remembers what you turned off, not what
-  you ticked. A tool you turned off stays off when its feature is switched off and on again.
+- Feature switches still decide on top. Tools of a **switched-off feature** are listed greyed out with the link
+  *Switched off: Goals* (or the name of their feature), which opens that switch, and a preset does not count them.
+  A tool you turned off stays off when its feature is switched off and on again.
+- Bublex stores only the tools that are off, not the name of the preset; which preset is marked is read off your
+  ticks. A new tool that comes with an update is on until you turn it off, so after an update Daily work or Read
+  only can show as Custom; click the preset again to drop the new tool.
 - The choice is stored in the database, so it travels with a backup and a restore. No database change was needed.
+
+### A shorter list for one connection
+
+![Settings, MCP, Connect a client: the tool list Daily work, and the setup command with ?toolset=core](../assets/screenshots/settings-mcp-tool-list.png)
+*For advanced use: this one client gets only the Daily work tools of your choice.*
+
+Most people only need the Tools tab. The setup you copy on the **Connect** tab uses **Your choice** by default: the
+client gets every tool you chose on the Tools tab and follows when you change it there.
+
+For a special case, for example a small local model that should only read while Claude Code keeps everything, choose
+**Daily work** or **Read only** under **Tool list for this connection** before you copy the setup. The setup then has
+`?toolset=core` or `?toolset=read` in its address, and this one client gets only the tools of that list **that are
+also on in your choice**. Turn off `bublex_list_notes` on the Tools tab and no connection gets it.
+
+A connection's list only shortens what that client is offered; a tool that is on can still be called by name. To lock
+a tool away from every assistant, turn it off on the Tools tab or switch its feature off. Clients set up earlier with
+`?toolset=` keep working as before.
 
 ### Which tools are used
 
@@ -251,7 +277,7 @@ can read the counts. **Reset counts** starts again from zero.
 
 The tool list of a connection is a *toolset*. A client asks `tools/list` for one with `POST /mcp?toolset=read`, the
 header `X-Bublex-Toolset: core`, or `params.toolset` in the request. Several sets can be combined with commas
-(`read,admin`). Without a toolset you get every tool that is switched on. A toolset only shortens the list; every
+(`read,admin`). Without a toolset you get every tool of your choice (Settings → MCP → Tools). A toolset only shortens the list; every
 tool that is switched on stays callable. A tool turned off by hand in Settings → MCP → Tools is in no toolset and
 cannot be called. An unknown toolset is an error.
 
@@ -261,7 +287,7 @@ cannot be called. An unknown toolset is an error.
 | `core` | `read` plus the day-to-day writes: notes, activities (also in batch), accounts, contacts, note links, opportunities, and the formatting guide. |
 | `write` | Everything except the admin set. |
 | `admin` | Settings, storage and index, backups, import and export (also CSV), goal settings, webhook setup, e-mail and voice, and all delete tools. |
-| `all` | Every tool that is switched on (default). |
+| `all` | Every tool of your choice in Settings → MCP → Tools (default). |
 
 ## Errors
 
@@ -425,8 +451,11 @@ in) and `topic_feature` (the feature switch that topic stands for, or `null` for
 `topic`, and the totals `tokens_offered` and `tokens_hidden`. Every row also has `order` (its place in the server's
 list) and the offered rows `required`; `deselected_tools` (same fields as `tools`) are the tools turned off by hand,
 with `tokens_deselected`, and a hidden row says with `deselected` whether it is also turned off by hand.
-`GET /api/mcp-settings/tools` returns the choice (`off`, `required`, `customized`); `PUT /api/mcp-settings/tools` with
-`{"off": [...]}` replaces it, `{"off": []}` is Reset to default, and an unknown or required tool is refused with `422`.
+`GET /api/mcp-settings/tools` returns the choice (`off`, `required`, `customized`), `preset` (`all`, `core`, `read` when
+the choice equals that preset, else `custom`) and `presets` (key, label, description and the tool names of each, from
+the same definitions as `?toolset=` plus the required tools); `PUT /api/mcp-settings/tools` with `{"off": [...]}`
+replaces the choice, `{"off": []}` turns every tool on, `{"preset": "core"}` sets it to exactly that preset, and an
+unknown or required tool or an unknown preset is refused with `422`.
 No MCP tool reads or changes the choice: an assistant must not decide which tools it is offered.
 `GET /api/admin/features` adds to every switch
 `mcp_tools`, `mcp_tokens` and `mcp_tools_offered`. `POST /api/mcp/usage/reset` forgets the call counts.

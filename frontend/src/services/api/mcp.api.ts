@@ -98,11 +98,25 @@ export const regenerateMcpToken = async (): Promise<McpSettings> => {
   return response.data;
 };
 
+/** A preset of Settings → MCP → Tools: Everything (`all`), Daily work (`core`), Read only (`read`). Its tools are the
+ *  toolset of the same name (`?toolset=`) plus the required tools, before the feature switches. */
+export interface McpToolPreset {
+  key: McpPresetKey;
+  label: string;
+  description: string;
+  tools: string[];
+}
+
+export type McpPresetKey = 'all' | 'core' | 'read';
+
 /** The tools turned off by hand in Settings → MCP → Tools. `required` can never be turned off. */
 export interface McpToolSelection {
   off: string[];
   required: string[];
   customized: boolean;
+  /** The preset the choice equals, else `custom` (read off the choice, not stored). */
+  preset?: McpPresetKey | 'custom';
+  presets?: McpToolPreset[];
 }
 
 export const getMcpToolSelection = async (): Promise<McpToolSelection> => {
