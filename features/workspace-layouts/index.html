@@ -1,0 +1,3579 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+      
+      
+        <meta name="author" content="Alexander Seelert">
+      
+      
+        <link rel="canonical" href="https://aseelert.github.io/bublex/features/workspace-layouts/">
+      
+      
+        <link rel="prev" href="../../getting-started/move-to-github/">
+      
+      
+        <link rel="next" href="../notes-editor/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Home and workspace - Bublex</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bublex">
+  <meta property="og:title" content="Home and workspace · Bublex">
+  <meta property="og:description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta property="og:url" content="https://aseelert.github.io/bublex/features/workspace-layouts/">
+  <meta property="og:image" content="https://aseelert.github.io/bublex/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Bublex: Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Home and workspace · Bublex">
+  <meta name="twitter:description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta name="twitter:image" content="https://aseelert.github.io/bublex/assets/social-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#home-and-workspace" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      <header class="md-header cf-header" data-md-component="header">
+  <nav class="md-header__inner md-grid cf-header__inner" aria-label="Header">
+    <label class="md-header__button md-icon cf-header__menu" for="__drawer">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <a href="../.." class="cf-brand" aria-label="Bublex">
+      <span class="cf-brand__logo">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg>
+</span>
+      <span class="cf-brand__name">Bublex</span>
+    </a>
+    <span class="cf-brand__sep" aria-hidden="true"></span>
+    <a href="../.." class="cf-brand__docs">Documentation</a>
+    <div class="md-header__title cf-header__title" data-md-component="header-title" hidden>
+      <div class="md-header__ellipsis"><div class="md-header__topic"><span class="md-ellipsis">Bublex</span></div>
+      <div class="md-header__topic" data-md-component="header-topic"><span class="md-ellipsis">Home and workspace</span></div></div>
+    </div>
+    
+      
+      
+        <label class="md-header__button md-icon cf-header__searchbutton" for="__search">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="cf-header__search"><div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+      
+    
+    <div class="cf-header__actions">
+      
+        <a class="cf-header__link" href="https://github.com/aseelert/bublex" target="_blank" rel="noopener"><span class="cf-header__icon cf-icon--github" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg></span><span>GitHub</span></a>
+      
+        <a class="cf-header__link" href="https://github.com/aseelert/bublex/releases" target="_blank" rel="noopener"><span>Releases</span></a>
+      
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    </div>
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+  </nav>
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      <nav class="cf-products" aria-label="Documentation sites">
+  <div class="md-grid cf-products__inner">
+    <ul class="cf-products__list">
+      
+        
+          
+          <li class="cf-products__item">
+            <a href="../.." class="cf-products__link cf-products__link--active" aria-current="page"><span class="cf-products__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg></span><span class="cf-products__name">Bublex</span><span class="cf-products__sub">notes for account teams</span></a>
+          </li>
+        
+      
+    </ul>
+  </div>
+</nav>
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title cf-sidebar__title" for="__drawer">
+    <a href="../.." title="Bublex" class="md-nav__button md-logo" aria-label="Bublex">
+      
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg>
+
+    </a>
+    Bublex
+  </label>
+  
+    <div class="cf-sidebar__version">
+      <span class="cf-sidebar__version-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.5 8H12v5l4.28 2.54.72-1.21-3.5-2.08zM13 3a9 9 0 0 0-9 9H1l3.96 4.03L9 12H6a7 7 0 0 1 7-7 7 7 0 0 1 7 7 7 7 0 0 1-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.9 8.9 0 0 0 13 21a9 9 0 0 0 9-9 9 9 0 0 0-9-9"/></svg></span>
+      <span>Version 2.4.0</span>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../positioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who Bublex is for
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/choose-install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Which way to install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-macos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install on macOS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-windows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install on Windows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-homebrew/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install with Homebrew
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in a container (Docker)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/starter-databases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Example data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Update Bublex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/move-to-github/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moving to GitHub and from older versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daily work
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Daily work
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home and workspace
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home and workspace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page:">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page:
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to use it
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How to use it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#home" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Home
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-dock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The dock
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The dock">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stop-what-the-ai-is-doing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stop what the AI is doing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-notes-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The notes workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-layout-bubble" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One layout: Bubble
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#command-palette-and-keyboard-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command palette and keyboard shortcuts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#light-dark-or-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Light, dark or system
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#remember-open-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remember open pages
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#good-to-know" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good to know
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#for-api-and-mcp-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For API and MCP users
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names-next-to-the-dock-icons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names next to the dock icons
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notes-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../insights-rail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Note context panel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../note-lineage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Related notes, lineage and merge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../attachments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attachments and transcripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitive-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy on screen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accounts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Accounts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../archive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Archive and restore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../saved-views/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saved views
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-export-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account export and import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../merge-import-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Merge, CSV import and data export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../activities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Activities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promises/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Promises
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../change-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Change history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../today-and-notifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Today and the bell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cleanup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clean-up
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../opportunities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Opportunities and pipeline review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_11" id="__nav_4_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI assistant
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    My AI Bubbler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI in your notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Insights
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Insights
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../manager-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manager report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../week-in-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Week in review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../statistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../goals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Goals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../products-heatmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Products heatmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-health/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account health
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linkedin-outreach/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LinkedIn outreach
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../webhooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calendar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calendar (ICS)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../email-capture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E-mail capture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voice-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voice notes and Teams transcripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../personal-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    My sources (wiki, documents, news)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wiki-folder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The wiki folder (Obsidian, MkDocs, markdown)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../settings/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings & administration
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Settings & administration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/accounts-clusters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accounts and clusters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/people-roles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/customers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customer contacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/opportunities-links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Opportunities and links
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/product-highlights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product highlights
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/activities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Activities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/images/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Images and files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/ai-ollama/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/prompts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backup and attachment storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and login
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/debug-databases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases and maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/admin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin and feature flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/sponsorship/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sponsorship
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How Bublex works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../factory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The factory (agents on issues)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+  
+    <div class="md-nav__source cf-sidebar__source"><a href="https://github.com/aseelert/bublex" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    bublex
+  </div>
+</a></div>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page:">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page:
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to use it
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How to use it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#home" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Home
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-dock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The dock
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The dock">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stop-what-the-ai-is-doing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stop what the AI is doing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-notes-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The notes workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-layout-bubble" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One layout: Bubble
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#command-palette-and-keyboard-shortcuts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command palette and keyboard shortcuts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#light-dark-or-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Light, dark or system
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#remember-open-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remember open pages
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#good-to-know" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good to know
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#for-api-and-mcp-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For API and MCP users
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names-next-to-the-dock-icons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names next to the dock icons
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Daily work
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      <li class="md-path__item"><span class="md-path__link cf-path__current">Home and workspace</span></li>
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="home-and-workspace">Home and workspace<a class="headerlink" href="#home-and-workspace" title="Permanent link">&para;</a></h1>
+<p>Bublex opens on <strong>Home</strong>, a board that shows what needs you today and lets you capture something new in one click. From there the <strong>dock</strong> on the left takes you to every page. You can give it a light or dark look.</p>
+<p><img alt="Home: today at a glance, capture tiles and the account bubbles" src="../../assets/screenshots/home.png" />
+<em>Home with the example data: Today's counts, quick capture, your accounts as bubbles and the open pipeline.</em></p>
+<h2 id="how-to-use-it">How to use it<a class="headerlink" href="#how-to-use-it" title="Permanent link">&para;</a></h2>
+<h3 id="home">Home<a class="headerlink" href="#home" title="Permanent link">&para;</a></h3>
+<p>Home (<code>/home</code>) is a set of cards. Click any card to open its full page; buttons inside a card do their own job.</p>
+<table>
+<thead>
+<tr>
+<th>Card</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Today</strong></td>
+<td>How many activities are overdue, due this week and how many accounts have gone quiet. <strong>Open</strong> takes you to <a href="../today-and-notifications/">Today</a>.</td>
+</tr>
+<tr>
+<td><strong>Capture</strong></td>
+<td>Tiles to start something new: <strong>Note</strong>, <strong>Voice</strong>, <strong>E-mail</strong>, <strong>Invitation</strong> and <strong>Transcript</strong> (a Teams transcript).</td>
+</tr>
+<tr>
+<td><strong>Ask</strong></td>
+<td>A question box and three suggested questions for <a href="../agent-chat/">My AI Bubbler</a>; <strong>Open Bubbler</strong> opens the full chat.</td>
+</tr>
+<tr>
+<td><strong>Accounts</strong></td>
+<td>Your accounts as bubbles, in the same glassy look as Bublex's own bubbles, gently floating in one cloud (still when your system asks for reduced motion; a bubble stops while you point at it). A bigger bubble means more notes. The colour shows the <a href="../account-health/">account health</a>: violet good, amber watch, red at risk, grey snoozed or no data; the bubbles lean by health, at risk to the left, good and snoozed to the right. A red ring means overdue activities (thicker with more), a small amber dot means opportunities nobody checked for a while, and a small line icon marks a snoozed account (moon) or a level you set by hand (pin). <strong>Point at a bubble</strong> for a summary beside the cloud (see below). <strong>Grab a bubble and drop it</strong> where you want it: it settles on the nearest free spot and stays there next time; <strong>Reset positions</strong> next to the health chips puts the cloud back in order. The <strong>three dots</strong> on a bubble (or a right-click) open its health menu: <em>Good</em>, <em>Watch</em> or <em>At risk</em>, snooze, expected rhythm, or back to automatic. The chips <strong>All · At risk · Watch · Good · Snoozed</strong> fade the other bubbles.</td>
+</tr>
+<tr>
+<td><strong>Recently active</strong></td>
+<td>The accounts you worked on last.</td>
+</tr>
+<tr>
+<td><strong>Activities</strong></td>
+<td>Your activities in three columns: <strong>Open</strong>, <strong>In progress</strong> and <strong>Done</strong>. Drag a card into another column to change its status, or use the small status button on the card (also with the keyboard). A message offers <strong>Undo</strong>. With <strong>Include private</strong> on, activities of personal accounts show as <strong>Private activity</strong> with a lock; the eye shows one for this session.</td>
+</tr>
+<tr>
+<td><strong>Pipeline</strong></td>
+<td>The open opportunities by stage and the three hottest ones (furthest stage, then largest amount). Click it to open <a href="../opportunities/">Opportunities</a>. An opportunity of a personal account shows as <strong>Private opportunity</strong>.</td>
+</tr>
+<tr>
+<td><strong>Goals</strong> (off at first)</td>
+<td>This year's goals with their number of achievements and how many wait for review. Click it to open <a href="../goals/">Goals</a>. <strong>View:</strong> list, a gauge with the share of goals reached, a donut by status, tiles or bars per goal.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The account summary.</strong> Point at a bubble and a compact panel opens beside it, on the side with room (it never covers the bubble, and is at most half as high as the card): the health and why, notes, open and overdue activities, open opportunities with the pipeline amount, the last note, the products mentioned, the next due activity and the three latest notes (titles only). Everything in it is clickable: an opportunity or a product opens its page, a note opens the note. <strong>Open account</strong> and <strong>New note</strong> are at the bottom, and <strong>Snooze</strong> opens the health menu for this account. A sensitive note shows its title only. While the three-dots menu is open the summary steps aside.</p>
+<p><img alt="The account summary beside a bubble: health, numbers, opportunities, latest notes" src="../../assets/screenshots/home-bubble-summary.png" />
+<em>Pointing at a bubble opens its summary.</em></p>
+<p><strong>Cards fill their size.</strong> The content of a card grows and shrinks with the card: lists show as many rows as fit (the default item count <strong>Fit the card</strong>; pick a number to fix it), numbers, tiles, the donut, the gauge and the funnel scale with the card, the activities board uses the full height, and the account bubbles get bigger in bigger cards. A soft shadow at the bottom of a list shows that more rows wait; scroll inside the card to see them.</p>
+<p><strong>Make Home your own (Edit dashboard):</strong></p>
+<p>Home is a free grid: you decide which cards there are, where they sit and how big they are.</p>
+<p><img alt="Home in Edit dashboard mode: cards with a grip, edges to pull and a gear" src="../../assets/screenshots/home-edit.png" />
+<em>Edit dashboard: drag a card by its grip, pull any edge or corner to resize it.</em></p>
+<ol>
+<li>Click <strong>Edit dashboard</strong> next to the search box. The cards get a dashed frame and a grip (⋮⋮) in the top left corner; their content stops reacting to clicks.</li>
+<li><strong>Move</strong> a card: drag it by the grip anywhere on the grid. The other cards make room.</li>
+<li><strong>Resize</strong> a card: pull its top, bottom, left or right edge, or a corner. Each card has a smallest size so its content stays readable.</li>
+<li><strong>Add card</strong> opens the gallery. Type in the search box (for example <em>overdue</em> or <em>chart</em>) or pick a category chip (Day, Accounts, Activities, Notes, Sales, Analytics, Goals); a card that is already on the board is marked <em>On the board</em>. The cards: Today, Capture, Ask, Accounts, Recently active, Activities board, Overdue activities, Due soon, Recent notes, Pipeline, Opportunities, Products, Notes and activities per week, Trending, Key numbers and Goals. You can add a type more than once, for example one <em>Overdue activities</em> card per account. A new card goes into the first free gap.</li>
+<li>Click <strong>Done</strong> (or press <strong>Esc</strong>). The bar at the top also shows how many cards the board has.</li>
+</ol>
+<p><strong>More in the edit bar:</strong></p>
+<ul>
+<li><strong>Layouts</strong> replaces the board with a ready-made one: <em>Standard</em>, <em>Daily focus</em>, <em>Sales</em>, <em>Analytics</em> or <em>Minimal</em>. A message with <strong>Undo</strong> appears for a few seconds, so you can go back.</li>
+</ul>
+<p><img alt="The Layouts menu in the edit bar" src="../../assets/screenshots/home-layouts.png" />
+  <em>The Layouts menu: five ready-made boards.</em>
+- <strong>Packed / Free placement</strong> switches how cards sit. <em>Packed</em> (the default) pulls cards upwards so there are no gaps. <em>Free placement</em> leaves a card exactly where you drop it, gaps included; a card that would land on another pushes it down.
+- <strong>Reset</strong> brings back the standard cards (with Undo).
+- While you edit, the grid shows dots where cards snap, and a blue frame shows where the card you drag will land.</p>
+<p><strong>On every card in edit mode:</strong> point at it (or tab to it) to show <strong>Duplicate</strong>, <strong>Remove</strong> and the <strong>gear</strong> at the top right, next to the grip. <strong>Remove</strong> shows a message with <strong>Undo</strong>. With the keyboard: focus the grip, then the arrow keys move the card by one cell and <strong>Shift</strong> + arrow keys resize it.</p>
+<p><strong>Settings and filters of a card:</strong> point at a card and click its <strong>gear</strong> (also in normal mode). The settings open in a panel with three sections, and every change shows on the card at once:</p>
+<ul>
+<li><strong>Display:</strong> the <strong>Title</strong>, the <strong>View</strong> or <strong>Chart</strong> as tiles with a small picture, the <strong>Design</strong> (<em>Card</em>, <em>Tinted</em>, <em>Plain</em>) and what the card shows (tiles, lines, numbers).</li>
+<li><strong>Data:</strong> the filters, such as account, period, how many items.</li>
+<li><strong>Size &amp; style:</strong> a size (<em>Small 3×6</em>, <em>Medium 4×8</em>, <em>Wide 8×8</em>, <em>Full 12×8</em>, <em>Tall 4×12</em>), an <strong>accent colour</strong> (a coloured top edge and title), <strong>Padding</strong> <em>Normal</em> or <em>Compact</em>, and <strong>Hide the card header</strong>.</li>
+</ul>
+<p><strong>Reset</strong> in the panel puts this card back to the settings it started with (with Undo). What the sections hold depends on the card:</p>
+<p><img alt="The settings panel of a card: view tiles with pictures, data and size sections" src="../../assets/screenshots/home-edit-panel.png" />
+<em>The gear panel: pick the view as a picture tile, set filters, size and accent.</em></p>
+<table>
+<thead>
+<tr>
+<th>Card</th>
+<th>Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recently active, Recent notes, Overdue, Due soon, Opportunities</td>
+<td>Account filter, how many items, meeting type (notes), days ahead (due soon), sort (opportunities). <strong>View</strong> for <em>Overdue</em> and <em>Due soon</em>: list, grouped by account, bars per account, donut by account, tiles (how late, or how far away) and a timeline with one column per day. <em>Recent notes</em>: list, grouped, donut or bars by account, columns per week, tiles by meeting type. <em>Opportunities</em>: list, grouped by stage, donut by stage, amount per stage, funnel by stage, tiles per stage, and a gauge that shows how many open opportunities were checked in the last 30 days. A click on an item opens it.</td>
+</tr>
+<tr>
+<td>Products</td>
+<td>Period, how many, competitors; bars, donut, list, tiles or columns</td>
+</tr>
+<tr>
+<td>Trending</td>
+<td>Accounts, products or tags, period; the trend list with small curves and <em>Rising/Falling</em> chips as on <strong>Statistics → Trending</strong>, bars, tiles with curves, a plain list or a donut</td>
+</tr>
+<tr>
+<td>Notes and activities per week</td>
+<td>Weeks, which lines; smooth lines with a soft area, plain lines, bars, stacked columns, or tiles with the totals and a small curve per line</td>
+</tr>
+<tr>
+<td>Key numbers</td>
+<td>Which numbers: notes this week, open, overdue, due this week, open pipeline, accounts. <strong>View:</strong> numbers in a row, tiles, a compact list, bars, or a gauge for one number against a target you type (empty = automatic scale)</td>
+</tr>
+<tr>
+<td>Today</td>
+<td><strong>View:</strong> big numbers, a list, tiles, a <strong>gauge</strong> (the share of your open activities that are on time, with how many are late) or bars; dark or light</td>
+</tr>
+<tr>
+<td>Capture</td>
+<td>Which tiles show (for example only <em>Note</em> and <em>E-mail</em>); <strong>View:</strong> tiles, a list, small buttons or <strong>round icons only</strong> (the name shows when you point at one); the drop area on or off</td>
+</tr>
+<tr>
+<td>Ask</td>
+<td><strong>View:</strong> the card with suggestions, <strong>one line</strong> (just the question box and a round Bubbler button) or <strong>suggested questions only</strong> as chips. A question that is already in the box when Home opens (for example <em>What is open at Acme Retail?</em>), suggested questions on or off, and your own suggested questions, one per line</td>
+</tr>
+<tr>
+<td>Accounts</td>
+<td><strong>View:</strong> bubbles, list, grid, <strong>bars</strong> (notes per account, coloured by health), a <strong>donut</strong> by health or <strong>tiles</strong> by health; health filter. The chips above the cloud also narrow the list, grid and bars</td>
+</tr>
+<tr>
+<td>Recently active (views)</td>
+<td><strong>View:</strong> list, grid, tiles (notes, last note and open activities per account) or bars of notes per account</td>
+</tr>
+<tr>
+<td>Activities board</td>
+<td>Account filter. <strong>View:</strong> the board, a list, grouped by account, bars, a donut or tiles by status (Open, In progress, Done, with how many open ones are late), or bars per account</td>
+</tr>
+<tr>
+<td>Pipeline</td>
+<td><strong>View:</strong> the summary with the hottest, a <strong>gauge</strong>, a funnel, bars or a donut by stage, tiles per stage, or a top list of the biggest opportunities. <strong>Opportunities shown:</strong> 3, 5, 10, 20 or all open ones (for the hottest and the top list). <strong>Target amount:</strong> type an amount and the gauge shows your open pipeline against it; without a target it shows how many open opportunities were checked recently</td>
+</tr>
+<tr>
+<td>Goals</td>
+<td><strong>View:</strong> a list, a gauge with the share of goals reached, a donut by status, tiles or bars per goal</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Home cards in different views: gauge, funnel, donut and tiles" src="../../assets/screenshots/home-card-views.png" />
+<em>The same data in different views: a gauge, a funnel, a donut and tiles.</em></p>
+<p>Charts draw themselves in when the card appears or its data changes (bars grow, the donut fills, the lines reveal from left to right); with <em>Reduce motion</em> switched on in the system they appear at once. Click a donut slice, legend row or bar to open what it counts. The <strong>Add card</strong> gallery shows a small picture of every card type.</p>
+<p><img alt="Home with chart cards: smooth lines, a donut by stage, the trend list, bars and opportunities grouped by stage" src="../../assets/screenshots/home-charts.png" /></p>
+<p><img alt="The Add card gallery with a small picture of every card type" src="../../assets/screenshots/home-gallery.png" /></p>
+<p>A card with a filter shows it in a small label at its bottom right, so a filtered list is never mistaken for everything. <strong>Duplicate</strong> copies a card with its settings, <strong>Remove</strong> takes it off the board (<strong>Undo</strong> brings it back). The dashboard, including <em>Free placement</em>, is saved in this window (browser or Mac app) and kept across restarts; the layout you had before this version is taken over.</p>
+<p><strong>Capture something in one click:</strong></p>
+<ol>
+<li>Click <strong>Note</strong>, pick the account, and the editor opens with a new note.</li>
+<li>Click <strong>Voice</strong>, pick the account: a new note opens and recording starts at once. Press <strong>Stop</strong> when you are done; the text lands in the note. See <a href="../voice-notes/">Voice notes</a>.</li>
+<li>Drop an <code>.eml</code> e-mail or an <code>.ics</code> invitation on Home (or use the <strong>E-mail</strong> / <strong>Invitation</strong> tiles). You see a preview first; nothing is imported until you press <strong>Import</strong>. See <a href="../email-capture/">E-mail capture</a> and <a href="../calendar/">Calendar</a>.</li>
+<li>Click <strong>Transcript</strong> (or drop a <code>.vtt</code> file on the board). Bublex shows the speakers and opens a new note with the participants and the transcript. Nothing is saved until you save the note.</li>
+</ol>
+<h3 id="the-dock">The dock<a class="headerlink" href="#the-dock" title="Permanent link">&para;</a></h3>
+<p>A slim column of round buttons on the left is the dock. From top to bottom: Home, Notes, Today, Activities, Opportunities, Search, Manager report and the optional pages (Wiki, PreSales Loop, LinkedIn), then <strong>Filters</strong>, the light/dark button, <strong>Settings</strong> and the version. Hover a button to see its name; popups open next to the dock.</p>
+<ul>
+<li>Badges show counts: overdue activities, opportunities not checked for a while, notifications.</li>
+<li>While the AI works, a round button with rising bubbles appears above Filters. It says what runs: the AI feature and where it runs (<em>Goals · Claude</em>, <em>Note summary · Ollama</em>, <em>Bubbler · ChatGPT</em>), the search index (<em>Search index · 12 notes</em>), or <em>2 AI tasks</em> when several run at once. Violet bubbles mean the AI is writing, blue bubbles mean only the search index is being built, both colours mean both. Point at it (or focus it with the keyboard) for a small card with every task, its provider and model, how long it has been running and since when. Click it for Settings → AI. With <em>reduce motion</em> switched on in your system the bubbles stand still. The small <strong>X</strong> on its corner stops what runs, see <a href="#stop-what-the-ai-is-doing">Stop what the AI is doing</a>.</li>
+</ul>
+<p><img alt="The AI indicator in the dock with its details card" src="../../assets/screenshots/ai-activity-dock.png" />
+- In the Bublex Mac app the dock also has a <strong>Refresh</strong> button.
+- <strong>Home, Today and Activities</strong> are three different things: <strong>Home</strong> is your dashboard (the cards you choose, with the greeting); <strong>Today</strong> is the page of what needs you now (overdue, due this week, quiet accounts); <strong>Activities</strong> are all your to-dos as a list, board or calendar; there you also tick off, snooze or dismiss reminders. Point at a dock button to read this.
+- <strong>Customize the dock</strong>: the button with the list icon (above the labels toggle) opens <strong>Your dock</strong>. Move items up or down with the arrows, hide what you do not use with the eye, or <strong>Reset to the standard dock</strong>. Home always stays. The choice is saved in this window.</p>
+<h4 id="stop-what-the-ai-is-doing">Stop what the AI is doing<a class="headerlink" href="#stop-what-the-ai-is-doing" title="Permanent link">&para;</a></h4>
+<p>Everything the AI button in the dock shows can be stopped:</p>
+<ol>
+<li>Click the small <strong>X</strong> on the top right corner of the button. When one task runs, it stops at once.</li>
+<li>When several run, the card stays open: click the <strong>X</strong> behind the task you want to stop, or <strong>Stop all</strong>.</li>
+<li>Or stop it where it runs: while the AI writes a summary, a rewrite, a title, a chat answer, a brief, a playbook, minutes or an answer in the year review of the goals, a lilac <strong>Stop</strong> button sits next to the bubbles. In a chat field (notes chat, Ask about the account, Manager report, Bubbler) the round <strong>Send</strong> button itself turns into <strong>Stop</strong> (a square) while the answer is written.</li>
+</ol>
+<p>Good to know:</p>
+<ul>
+<li>The model really stops working (a local Ollama model stops generating, the connection to Claude or an OpenAI-compatible server is closed, Bob Shell is ended), so the computer is free again within a second.</li>
+<li>Nothing half-written is saved. The screen goes back to what it showed before: the earlier summary, your text before the rewrite, your question back in the chat field. A short message says <em>Stopped. Nothing was saved.</em></li>
+<li>Stopping <em>Search index</em> takes the waiting notes out of the queue. They stay marked as not indexed and are picked up at the next start, or with <strong>Reindex missing</strong> in Settings → Search index. A full re-embed stops after the note it is working on.</li>
+<li>The year review and the year check of the goals keep what they found until the stop (<a href="../goals/">Goals</a>).</li>
+<li>Closing a page or asking again also stops the answer that was still being written.</li>
+</ul>
+<h3 id="the-notes-workspace">The notes workspace<a class="headerlink" href="#the-notes-workspace" title="Permanent link">&para;</a></h3>
+<p><strong>Notes</strong> in the dock opens the workspace: your accounts, the notes of the selected account, and the open note with its context. How to write notes is explained in <a href="../notes-editor/">Writing notes</a>; the coloured tiles next to a note in <a href="../insights-rail/">Note context panel</a>; the round buttons next to the account name in <a href="../account-page/#the-account-panel-next-to-a-note">Account page</a>.</p>
+<p><img alt="Notes workspace in dark mode" src="../../assets/screenshots/home-notes-dark.png" />
+<em>The notes workspace in dark mode.</em></p>
+<h3 id="one-layout-bubble">One layout: Bubble<a class="headerlink" href="#one-layout-bubble" title="Permanent link">&para;</a></h3>
+<p>Bublex always opens on <strong>Home</strong> when it starts (the Mac app, or the address without a page in the browser); a link to a note or another page still opens that page. Bublex has one layout, <strong>Bubble</strong>: rounded panels, the dock on the left, the note's context as coloured tiles, and the Home board. While you wait for the AI or a page to load, small bubbles flow instead of a spinner.</p>
+<p>Older versions also offered an <em>Insights</em> layout with a top bar. It is gone. If you used it, Bublex opens in Bubble the next time and keeps your light or dark choice. Your data, filters and settings stay as they were.</p>
+<h3 id="command-palette-and-keyboard-shortcuts">Command palette and keyboard shortcuts<a class="headerlink" href="#command-palette-and-keyboard-shortcuts" title="Permanent link">&para;</a></h3>
+<p>Press <code>Cmd+K</code> (Mac) or <code>Ctrl+K</code> (Windows, Linux) on any page to open the <strong>command palette</strong>. It is one search box for everything:</p>
+<ol>
+<li>Type a few letters. The list shows matching accounts, activities, notes (found by words) and pages, and actions such as <strong>New note</strong>, <strong>New activity</strong>, and <strong>Switch to dark mode</strong>. Letters only have to appear in order, so <code>blf</code> finds <em>Bluefield Energy</em>.</li>
+<li>Move with <code>Up</code> / <code>Down</code>, press <code>Enter</code> to open or run the entry, <code>Esc</code> to close. With an empty box the palette starts with your <strong>Recent</strong> items.</li>
+<li><strong>New note</strong> and <strong>New activity</strong> ask for the account first (<code>Backspace</code> in the empty box goes back).</li>
+</ol>
+<p>Other keys, on every page:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Cmd/Ctrl+K</code></td>
+<td>Open the command palette</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>Show all shortcuts that work on the current page</td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td>Jump to the search field of the page (on pages without one: open Search)</td>
+</tr>
+<tr>
+<td><code>Cmd/Ctrl+Shift+L</code></td>
+<td>Switch light / dark mode</td>
+</tr>
+<tr>
+<td><code>Cmd/Ctrl+/</code></td>
+<td>Open or close the account chat (Notes)</td>
+</tr>
+<tr>
+<td><code>j</code> / <code>k</code></td>
+<td>In the notes list and the Activities list: next / previous card</td>
+</tr>
+<tr>
+<td><code>Enter</code> / <code>e</code></td>
+<td>Open / edit the highlighted note or activity</td>
+</tr>
+</tbody>
+</table>
+<p>The list keys only work while the list has the focus (click a card or <code>Tab</code> into it). All single-key shortcuts pause while you type in a field or while a dialog is open. The palette and the shortcut sheet are dialogs: <code>Tab</code> stays inside, and the focus goes back to where you were when they close.</p>
+<h3 id="light-dark-or-system">Light, dark or system<a class="headerlink" href="#light-dark-or-system" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Light</strong></td>
+<td>The classic light look.</td>
+</tr>
+<tr>
+<td><strong>Dark</strong></td>
+<td>A dark palette across the whole app.</td>
+</tr>
+<tr>
+<td><strong>System</strong></td>
+<td>The default on first start: follows your operating system and switches when it does. Once you flip the button or pick Light or Dark, that choice is remembered.</td>
+</tr>
+</tbody>
+</table>
+<p>Dark mode is built for reading: pages sit on a soft charcoal, cards and panels are a step lighter with visible borders, and the colour tints of tiles, chips and badges turn into muted deep colours with light text. Text meets the usual contrast guidelines (4.5 to 1 for body text), so it stays readable in a dim room and on a bright screen alike.</p>
+<p>Change it with the sun/moon button in the dock (flips between light and dark) or in <strong>Settings → Appearance</strong>, which shows a preview and also offers <strong>System</strong>.</p>
+<p><img alt="Appearance: light, dark or system" src="../../assets/screenshots/settings-appearance.png" />
+<em>Settings → Appearance.</em></p>
+<p>Below the look, <strong>Tiles next to a note</strong> chooses which tiles show on the right of an open note, for example to hide the AI summary. See <a href="../insights-rail/#hide-a-tile">Hide a tile</a>.</p>
+<p><img alt="Home in dark mode" src="../../assets/screenshots/home-dark.png" />
+<em>Home in dark mode.</em></p>
+<h3 id="remember-open-pages">Remember open pages<a class="headerlink" href="#remember-open-pages" title="Permanent link">&para;</a></h3>
+<p>Pages you opened stay as you left them while you work elsewhere. Click a dock icon and the page comes back with its filters, search results, a generated report, the open settings section and the scroll position. <strong>Notes</strong> brings back the account and note you had open.</p>
+<ul>
+<li>A small dot under a dock icon marks a remembered page.</li>
+<li>Up to 8 pages are kept; opening more drops the one you used least recently.</li>
+<li>Reloading the app starts the pages fresh.</li>
+</ul>
+<h2 id="good-to-know">Good to know<a class="headerlink" href="#good-to-know" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Keyboard: the first Tab stop is <strong>Skip to main content</strong>. The dock is a single Tab stop; move inside it with the arrow keys (Home and End jump to the first and last button). Notes, accounts, activities and opportunities in the lists open with Enter or Space. Controls that normally show on hover (remove, fold, drag) also show when they have focus, and always on touch screens. Dialogs keep Tab inside and return focus to the button that opened them.</li>
+<li>Every dropdown opens the app's own rounded menu, with a search field when the list is long and full keyboard support (arrow keys, Enter, Esc).</li>
+<li>Attachments open in an in-app preview (image, PDF or extracted text).</li>
+<li>The app shows the credit "Made by Alexander Seelert" with the version. In Bubble it is a small pill at the top right; in the notes workspace it is the round avatar at the bottom of the dock. Click the version to open Settings → Admin.</li>
+<li>Turn off <em>Remember open pages</em> in <strong>Settings → Admin → Features</strong> if you want every page to start fresh.</li>
+</ul>
+<h2 id="for-api-and-mcp-users">For API and MCP users<a class="headerlink" href="#for-api-and-mcp-users" title="Permanent link">&para;</a></h2>
+<p>The command palette uses the existing search, account and activity endpoints; shortcuts are a browser feature with no API or MCP tool. The appearance is a browser setting; there is no API or MCP tool for them. The feature flag <strong>Remember open pages</strong> (<code>page_tabs</code>) is on by default.</p>
+<h2 id="names-next-to-the-dock-icons">Names next to the dock icons<a class="headerlink" href="#names-next-to-the-dock-icons" title="Permanent link">&para;</a></h2>
+<p>The dock on the left can show the name of every page next to its icon. Click the panel button at the bottom of the dock (<strong>Show labels</strong> / <strong>Hide labels</strong>). Your choice is remembered. Until you choose, the names show by themselves when the window is at least 1600 pixels wide.</p>
+<p>A small dot under a dock icon means the page is kept open and returns as you left it (see <em>Remember open pages</em> in Settings, Admin). The red dot on your initials means a new version is available. Hover the dot to read this.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../../getting-started/move-to-github/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Moving to GitHub and from older versions">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Moving to GitHub and from older versions
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../notes-editor/" class="md-footer__link md-footer__link--next" aria-label="Next: Writing notes">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Writing notes
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.path", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "Version 2.4.0"}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/javascripts/mermaid.min.js"></script>
+      
+        <script src="../../assets/javascripts/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

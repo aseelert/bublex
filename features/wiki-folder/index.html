@@ -1,0 +1,3672 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+      
+      
+        <meta name="author" content="Alexander Seelert">
+      
+      
+        <link rel="canonical" href="https://aseelert.github.io/bublex/features/wiki-folder/">
+      
+      
+        <link rel="prev" href="../personal-sources/">
+      
+      
+        <link rel="next" href="../../settings/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>The wiki folder (Obsidian, MkDocs, markdown) - Bublex</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bublex">
+  <meta property="og:title" content="The wiki folder (Obsidian, MkDocs, markdown) · Bublex">
+  <meta property="og:description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta property="og:url" content="https://aseelert.github.io/bublex/features/wiki-folder/">
+  <meta property="og:image" content="https://aseelert.github.io/bublex/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Bublex: Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The wiki folder (Obsidian, MkDocs, markdown) · Bublex">
+  <meta name="twitter:description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta name="twitter:image" content="https://aseelert.github.io/bublex/assets/social-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-wiki-folder-obsidian-mkdocs-or-plain-markdown" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      <header class="md-header cf-header" data-md-component="header">
+  <nav class="md-header__inner md-grid cf-header__inner" aria-label="Header">
+    <label class="md-header__button md-icon cf-header__menu" for="__drawer">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <a href="../.." class="cf-brand" aria-label="Bublex">
+      <span class="cf-brand__logo">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg>
+</span>
+      <span class="cf-brand__name">Bublex</span>
+    </a>
+    <span class="cf-brand__sep" aria-hidden="true"></span>
+    <a href="../.." class="cf-brand__docs">Documentation</a>
+    <div class="md-header__title cf-header__title" data-md-component="header-title" hidden>
+      <div class="md-header__ellipsis"><div class="md-header__topic"><span class="md-ellipsis">Bublex</span></div>
+      <div class="md-header__topic" data-md-component="header-topic"><span class="md-ellipsis">The wiki folder (Obsidian, MkDocs, markdown)</span></div></div>
+    </div>
+    
+      
+      
+        <label class="md-header__button md-icon cf-header__searchbutton" for="__search">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="cf-header__search"><div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+      
+    
+    <div class="cf-header__actions">
+      
+        <a class="cf-header__link" href="https://github.com/aseelert/bublex" target="_blank" rel="noopener"><span class="cf-header__icon cf-icon--github" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg></span><span>GitHub</span></a>
+      
+        <a class="cf-header__link" href="https://github.com/aseelert/bublex/releases" target="_blank" rel="noopener"><span>Releases</span></a>
+      
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    </div>
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+  </nav>
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      <nav class="cf-products" aria-label="Documentation sites">
+  <div class="md-grid cf-products__inner">
+    <ul class="cf-products__list">
+      
+        
+          
+          <li class="cf-products__item">
+            <a href="../.." class="cf-products__link cf-products__link--active" aria-current="page"><span class="cf-products__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg></span><span class="cf-products__name">Bublex</span><span class="cf-products__sub">notes for account teams</span></a>
+          </li>
+        
+      
+    </ul>
+  </div>
+</nav>
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title cf-sidebar__title" for="__drawer">
+    <a href="../.." title="Bublex" class="md-nav__button md-logo" aria-label="Bublex">
+      
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg>
+
+    </a>
+    Bublex
+  </label>
+  
+    <div class="cf-sidebar__version">
+      <span class="cf-sidebar__version-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.5 8H12v5l4.28 2.54.72-1.21-3.5-2.08zM13 3a9 9 0 0 0-9 9H1l3.96 4.03L9 12H6a7 7 0 0 1 7-7 7 7 0 0 1 7 7 7 7 0 0 1-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.9 8.9 0 0 0 13 21a9 9 0 0 0 9-9 9 9 0 0 0-9-9"/></svg></span>
+      <span>Version 2.4.0</span>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../positioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who Bublex is for
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/choose-install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Which way to install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-macos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install on macOS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-windows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install on Windows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-homebrew/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install with Homebrew
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in a container (Docker)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/starter-databases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Example data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Update Bublex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/move-to-github/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moving to GitHub and from older versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daily work
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Daily work
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../workspace-layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home and workspace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notes-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../insights-rail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Note context panel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../note-lineage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Related notes, lineage and merge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../attachments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attachments and transcripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitive-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy on screen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accounts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Accounts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../archive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Archive and restore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../saved-views/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saved views
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-export-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account export and import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../merge-import-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Merge, CSV import and data export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../activities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Activities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promises/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Promises
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../change-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Change history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../today-and-notifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Today and the bell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cleanup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clean-up
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../opportunities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Opportunities and pipeline review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_11" id="__nav_4_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI assistant
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    My AI Bubbler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI in your notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Insights
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Insights
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../manager-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manager report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../week-in-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Week in review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../statistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../goals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Goals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../products-heatmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Products heatmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-health/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account health
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linkedin-outreach/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LinkedIn outreach
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../webhooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calendar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calendar (ICS)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../email-capture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E-mail capture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voice-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voice notes and Teams transcripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../personal-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    My sources (wiki, documents, news)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The wiki folder (Obsidian, MkDocs, markdown)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The wiki folder (Obsidian, MkDocs, markdown)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page:">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page:
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to use it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-folder-check-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the folder check shows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-wiki-folder-looks-like" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a wiki folder looks like
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What a wiki folder looks like">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-rules-for-every-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules, for every tool
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pictures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pictures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#products-and-tags-open-their-wiki-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Products and tags open their wiki page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#find-wiki-pages-in-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find wiki pages in Search
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ask-my-ai-bubbler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ask My AI Bubbler
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-in-obsidian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open in Obsidian
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#knowledge-folder-or-customer-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Knowledge folder or customer folder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#good-to-know" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good to know
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#for-developers-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For developers / MCP
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../settings/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings & administration
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Settings & administration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/accounts-clusters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accounts and clusters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/people-roles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/customers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customer contacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/opportunities-links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Opportunities and links
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/product-highlights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product highlights
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/activities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Activities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/images/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Images and files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/ai-ollama/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/prompts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backup and attachment storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and login
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/debug-databases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases and maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/admin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin and feature flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/sponsorship/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sponsorship
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How Bublex works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../factory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The factory (agents on issues)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+  
+    <div class="md-nav__source cf-sidebar__source"><a href="https://github.com/aseelert/bublex" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    bublex
+  </div>
+</a></div>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page:">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page:
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to use it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-folder-check-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the folder check shows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-wiki-folder-looks-like" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a wiki folder looks like
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What a wiki folder looks like">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-rules-for-every-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rules, for every tool
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pictures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pictures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#products-and-tags-open-their-wiki-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Products and tags open their wiki page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#find-wiki-pages-in-search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Find wiki pages in Search
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ask-my-ai-bubbler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ask My AI Bubbler
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-in-obsidian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open in Obsidian
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#knowledge-folder-or-customer-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Knowledge folder or customer folder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#good-to-know" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good to know
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#for-developers-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For developers / MCP
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../mcp-service/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Integrations
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      <li class="md-path__item"><span class="md-path__link cf-path__current">The wiki folder (Obsidian, MkDocs, markdown)</span></li>
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="the-wiki-folder-obsidian-mkdocs-or-plain-markdown">The wiki folder (Obsidian, MkDocs or plain markdown)<a class="headerlink" href="#the-wiki-folder-obsidian-mkdocs-or-plain-markdown" title="Permanent link">&para;</a></h1>
+<p>Bublex can read a folder of markdown files as your wiki. It does not matter what wrote the files: an <strong>Obsidian</strong> vault,
+a <strong>MkDocs</strong> docs folder, a GitHub wiki, pages an AI assistant keeps for you, or plain notes from a text editor.
+Bublex <strong>only reads</strong> the folder. It never changes, moves or creates a file in it.</p>
+<p>The idea is a simple split: the wiki holds what is true in general (products, features, answers, methods), Bublex holds
+what happened with whom (accounts, people, meetings, activities). The wiki then helps with the questions you ask about
+an account.</p>
+<p><img alt="Settings, My sources: the folder check of a markdown wiki with pages, links, notes and details" src="../../assets/screenshots/settings-wiki-folder-check.png" />
+<em>The folder check on the example wiki: what was read, what it means, and the details.</em></p>
+<div class="admonition info">
+<p class="admonition-title">Switch it on first</p>
+<p>The wiki is part of <a href="../personal-sources/">My sources</a>. Switch on <strong>Personal sources</strong> in Settings → Admin →
+Features. It is off by default.</p>
+</div>
+<h2 id="how-to-use-it">How to use it<a class="headerlink" href="#how-to-use-it" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Open <strong>Settings → My sources</strong>, tab <strong>Wiki</strong> (card <em>Markdown wiki</em>). With no folder chosen, <strong>What a wiki folder looks like</strong> is open
+   and shows two example folders and the link forms that work.</li>
+<li>Click <strong>Choose folder…</strong> and pick the folder with the pages. Choose the folder with the pages only, not one that also
+   holds customer files (in an Obsidian vault with <code>raw/</code>, <code>wiki/</code> and <code>output/</code>, choose <code>wiki/</code>).</li>
+<li>The <strong>folder check</strong> runs by itself and shows what Bublex found. <strong>Check folder</strong> reads the folder again, for example
+   after you changed a page.</li>
+<li>Read the notes under the numbers. They say in plain words what a sync would do and which pages are used where.</li>
+<li>Click <strong>Sync now</strong> at the bottom of the page. This builds the search index for the wiki; for a wiki with account
+   pages it also adds notes, contacts and activities (see <a href="../personal-sources/#sync-and-schedule">My sources</a>).</li>
+<li>Open <strong>Wiki</strong> in the dock to read the pages, with search, links and <em>Mentioned in</em>.</li>
+<li>From now on the wiki is also found in <strong>Search</strong> and by <strong>My AI Bubbler</strong> (see below).</li>
+</ol>
+<h2 id="what-the-folder-check-shows">What the folder check shows<a class="headerlink" href="#what-the-folder-check-shows" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pages read</strong></td>
+<td>Every <code>.md</code> file below the folder, except those in hidden folders.</td>
+</tr>
+<tr>
+<td><strong>Links lead to a page</strong></td>
+<td>How many links between pages Bublex can follow, for example <em>1,197 of 1,502 (79 %)</em>.</td>
+</tr>
+<tr>
+<td><strong>Account pages</strong></td>
+<td>Pages about one customer. They are matched to your accounts by name.</td>
+</tr>
+<tr>
+<td><strong>Pages for every account</strong></td>
+<td>Pages about no single account.</td>
+</tr>
+<tr>
+<td><strong>Folder chips</strong></td>
+<td>Each wiki folder is a <em>knowledge folder</em> or a <em>customer folder</em> (see below).</td>
+</tr>
+<tr>
+<td><strong>Notes</strong></td>
+<td>What the numbers mean for you.</td>
+</tr>
+<tr>
+<td><strong>Details</strong></td>
+<td>The page types, the links that lead nowhere with the page they are on, file names used more than once, and the properties your pages carry (those Bublex reads are marked).</td>
+</tr>
+</tbody>
+</table>
+<p>The check writes nothing, in Bublex or in the folder.</p>
+<h2 id="what-a-wiki-folder-looks-like">What a wiki folder looks like<a class="headerlink" href="#what-a-wiki-folder-looks-like" title="Permanent link">&para;</a></h2>
+<p>A ready example is in the repository: <code>scripts/demo/example_wiki/Knowledge</code>. Copy it into your home folder to try the
+check. It opens in Obsidian as it is.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">A knowledge wiki</label><label for="__tabbed_1_2">A customer wiki</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Products, features, answers. No account pages.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Knowledge/
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  index.md
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  products/
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    Stream Hub.md        type: product
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  features/
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    Lineage.md           type: feature
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>  answers/
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    A 1 Pricing model.md type: answer
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>  guide/
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    index.md             a second index.md is fine
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Account and people pages are matched to your accounts by name.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Notes/
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  Customers/
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    Acme Retail/
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>      Acme Retail.md          type: account
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>      2026-09-30 Workshop.md  belongs to Acme Retail (its folder)
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  People/
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    Priya Nair.md             type: person, account: Acme Retail
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>  Next actions.md             1. Send the recap to [[Priya Nair]].
+</code></pre></div>
+</div>
+</div>
+</div>
+<h3 id="the-rules-for-every-tool">The rules, for every tool<a class="headerlink" href="#the-rules-for-every-tool" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>What Bublex does</th>
+<th>Obsidian</th>
+<th>MkDocs, GitHub, plain files</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Page</strong></td>
+<td>One <code>.md</code> file. Hidden folders (<code>.obsidian</code>, <code>.git</code>, <code>.trash</code>) and other files (<code>.base</code>, <code>.canvas</code>, pictures) are left out.</td>
+<td>A note</td>
+<td>A page</td>
+</tr>
+<tr>
+<td><strong>Title</strong></td>
+<td>The first <code># heading</code>, else the property <code>title:</code>, else the file name.</td>
+<td>The file name</td>
+<td>The heading</td>
+</tr>
+<tr>
+<td><strong>Links</strong></td>
+<td><code>[[Page]]</code>, <code>[[folder/Page]]</code>, <code>[[Page#Part]]</code>, <code>[[Page|label]]</code> and <code>[label](folder/page.md)</code>. Upper and lower case do not matter.</td>
+<td>Wikilinks</td>
+<td>Markdown links</td>
+</tr>
+<tr>
+<td><strong>Properties</strong></td>
+<td>The lines between two <code>---</code> at the top. Bublex reads <code>type:</code>, <code>account:</code> and <code>title:</code>. Everything else is left alone.</td>
+<td>Properties</td>
+<td>Front matter</td>
+</tr>
+<tr>
+<td><strong>Same file name twice</strong></td>
+<td>Both pages are read. The one nearest to the top of the folder keeps the short name, the others are known by folder and name (<code>guide/index</code>).</td>
+<td>Works</td>
+<td>An <code>index.md</code> per folder works</td>
+</tr>
+</tbody>
+</table>
+<p>Also good to know about links:</p>
+<ul>
+<li>A markdown link is read from the folder of the page it is on, so <code>[home](../index.md)</code> works.</li>
+<li>A link with a folder must fit the folder: <code>[[features/Lineage]]</code> does not open a page <code>Lineage</code> in another folder.</li>
+<li>A link to a page that does not exist is shown as plain text. The check lists these links.</li>
+<li>A link inside code (<code>`[[Page]]`</code> or a code block) is an example, not a link.</li>
+<li>Pictures inside the wiki folders are shown in the Wiki, as wide as the text at most (see <a href="#pictures">Pictures</a>).
+  Other files (PDF, slides, spreadsheets) show their name. Pictures from the web show.</li>
+</ul>
+<h2 id="pictures">Pictures<a class="headerlink" href="#pictures" title="Permanent link">&para;</a></h2>
+<p>A page in the <strong>Wiki</strong> shows the pictures it embeds, when the picture file is inside one of your wiki folders.</p>
+<p><img alt="Wiki: the Stream Hub page of the example wiki with its diagram, as wide as the text" src="../../assets/screenshots/wiki-page-picture.png" />
+<em>A page of the example wiki with a picture from its <code>attachments/</code> folder.</em></p>
+<table>
+<thead>
+<tr>
+<th>Written in the page</th>
+<th>Where Bublex looks for the file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>![[diagram.png]]</code> (Obsidian)</td>
+<td>Next to the page, then anywhere in the same wiki folder by its file name, the way Obsidian finds it.</td>
+</tr>
+<tr>
+<td><code>![[diagram.png\|300]]</code></td>
+<td>The same; the size after the bar is ignored, the picture fits the text column.</td>
+</tr>
+<tr>
+<td><code>![The flow](img/flow.png)</code> (MkDocs, GitHub, plain markdown)</td>
+<td>From the folder of the page, then from the top of the wiki folder.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Bublex shows PNG, JPEG, GIF, WebP, SVG, BMP and AVIF files up to 20 MB. A picture is never wider than the text;
+  a small one keeps its size.</li>
+<li><strong>Only files inside the wiki folders are shown.</strong> A picture in a hidden folder (<code>.obsidian</code>, <code>.git</code>), outside the
+  folder you chose, or reached through a link that points outside, is not shown: you see its file name. In an
+  Obsidian vault with <code>raw/</code>, <code>wiki/</code> and <code>output/</code>, keep the pictures of the wiki pages inside <code>wiki/</code> (Obsidian:
+  <em>Settings → Files and links → Default location for new attachments</em>).</li>
+<li>Pictures are read when you open the page; nothing is copied into Bublex and nothing is written to the folder.</li>
+<li>Search, My AI Bubbler and the account answers read the text of a page; for them a picture is its name.</li>
+</ul>
+<h2 id="products-and-tags-open-their-wiki-page">Products and tags open their wiki page<a class="headerlink" href="#products-and-tags-open-their-wiki-page" title="Permanent link">&para;</a></h2>
+<p>Notes name products (the pills of Settings → Product highlights) and carry tags. When your wiki has a page for that
+product or topic, Bublex links the two.</p>
+<p><img alt="Wiki: the Nimbus Data Platform page lists the notes that name the product" src="../../assets/screenshots/wiki-notes-that-name-it.png" />
+<em>The page of a product in the example wiki, with the notes of the example data that name it.</em></p>
+<ol>
+<li>Open a note. A product pill in the text with a wiki page has a dotted underline: click it to open the page.</li>
+<li>In the note's <strong>Tags</strong> and <strong>Keywords</strong> tiles, a tag or product with a wiki page shows a small book. Click the
+   name to open the page; the remove and <em>Add as tag</em> buttons work as before.</li>
+<li>On the wiki page, <strong>Notes that name it</strong> lists the notes that name the product or carry the tag, newest first,
+   with their account and date. The first eight show; <strong>Show all</strong> shows up to 50. Click a note to open it.</li>
+<li><strong>Include private</strong> next to the heading also lists the notes of <a href="../sensitive-notes/">personal accounts</a>.</li>
+</ol>
+<p>How Bublex finds the page:</p>
+<ul>
+<li><strong>By the page title</strong>, with the same rules as account names: upper and lower case, accents and small differences do
+  not matter, and the words of one may contain the words of the other (the tag <code>nimbus-data-platform</code> finds the page
+  <em>Nimbus Data Platform</em>; the tag <code>pricing</code> finds <em>A 1 Pricing model</em>). The same words beat a longer title, and a
+  title with every word of the name beats a more general one: the product <em>Kafka Connect</em> opens <em>Kafka Connect setup</em>
+  rather than <em>Kafka</em>, and <em>Kafka</em> only when there is no such page. Short forms set under <code>account_aliases</code> in the
+  settings file count too. A tag made only of numbers or single letters, such as <code>2026</code>, never opens a page.</li>
+<li><strong>Product, feature and topic pages come first</strong> when two pages fit equally well.</li>
+<li><strong>Only pages about no single account.</strong> An account page, a person page, a page in a customer's folder and a page of
+  a personal account are never the page of a product or tag. Index, log and home pages are left out too.</li>
+<li>It works for any markdown folder: the title is the first heading, else <code>title:</code>, else the file name.</li>
+</ul>
+<p>Which notes are listed:</p>
+<ul>
+<li>Notes whose title or text names the product (as a whole word, like the pills), notes with the tag, and notes with a
+  tag equal to the product name.</li>
+<li>Archived notes and notes of archived accounts are left out; notes of personal accounts only with <strong>Include private</strong>.</li>
+<li>A <strong>sensitive note</strong> is found only by its title and tags, never by its text, and only its title is shown (with a lock).</li>
+</ul>
+<p>Bublex still writes nothing into the wiki folder. The links are worked out when you open a note or a page (the list of
+products and tags with a page is kept for a minute).</p>
+<h2 id="find-wiki-pages-in-search">Find wiki pages in Search<a class="headerlink" href="#find-wiki-pages-in-search" title="Permanent link">&para;</a></h2>
+<p><img alt="Search: wiki pages above the notes, each with a passage and why it matched" src="../../assets/screenshots/search-wiki-pages.png" />
+<em>Search on the example data: two wiki pages above the notes.</em></p>
+<ol>
+<li>Open <strong>Search</strong> and type a word or a question, as you do for notes.</li>
+<li><strong>From your wiki</strong> above the notes lists the pages that match, the best three first; <strong>Show all</strong> lists the rest.
+   Click the heading to fold the list; Bublex remembers that.</li>
+<li>
+<p>Each page shows its type, its account (or <em>General</em> for a page about no single account), its file, a passage, and
+   why it matched:</p>
+<table>
+<thead>
+<tr>
+<th>Badge</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Title</strong></td>
+<td>Your words are in the title of the page.</td>
+</tr>
+<tr>
+<td><strong>Words</strong></td>
+<td>The page contains all your words. The start of a word is enough: <em>replic</em> finds <em>replication</em>.</td>
+</tr>
+<tr>
+<td><strong>Meaning</strong></td>
+<td>The page is close in meaning, without your exact words. Needs a <strong>Sync</strong> (it builds the index) and the local AI.</td>
+</tr>
+<tr>
+<td><strong>Some words</strong></td>
+<td>No page contains all your words; this one contains at least half of them.</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>Click a page to read it in the Wiki.</p>
+</li>
+</ol>
+<p>The account filter of the search applies: with accounts chosen you see the pages of these accounts and the general
+pages. Pages about a <a href="../sensitive-notes/">personal account</a> are left out unless <strong>Include private</strong> is on. The note
+filters (tags, note type, time) do not apply to wiki pages, and a search by filters alone shows no wiki pages.</p>
+<h2 id="ask-my-ai-bubbler">Ask My AI Bubbler<a class="headerlink" href="#ask-my-ai-bubbler" title="Permanent link">&para;</a></h2>
+<p><a href="../agent-chat/">My AI Bubbler</a> can use the wiki while Personal sources is on. Ask what something is or how it works,
+for example <em>How is Stream Hub priced?</em> It searches the wiki, reads the best page and names the page it used, with a
+link that opens it in the Wiki.</p>
+<ul>
+<li><strong>It reads the whole page, not only the passage.</strong> A search result shows a passage of each page. When the answer is
+  spread over a page (steps, conditions, limits, prices further down), the passage is not enough, so the Bubbler opens
+  the page before it answers. The best hit comes with a longer passage; when that passage is the whole page, there is
+  nothing more to read and the Bubbler answers at once.</li>
+<li>
+<p><strong>A second look when a model skips the page.</strong> Small local models sometimes answer from the passage alone. When the
+  Bubbler answers after a wiki search without opening a page, and the passage was only part of that page, Bublex asks
+  the model once to open the page and answer again. You see both steps (<em>Searching the wiki</em>, <em>Reading a wiki page</em>)
+  under the answer. This happens at most once per question.</p>
+</li>
+<li>
+<p>The local model gets two more tools for this in its starting set: <strong>Searching the wiki</strong> and <strong>Reading a wiki
+  page</strong>. If you chose your own tools under the gear → <strong>Tools</strong>, tick these two there.</p>
+</li>
+<li><strong>On an account page</strong> the Bubbler only finds and reads pages that may be used for that account: its own pages,
+  topic pages and knowledge pages that name no other customer. A page about another customer is refused.</li>
+<li>The wiki is background knowledge. What happened with a customer stays in the notes and activities.</li>
+</ul>
+<h2 id="open-in-obsidian">Open in Obsidian<a class="headerlink" href="#open-in-obsidian" title="Permanent link">&para;</a></h2>
+<p>When the wiki folder is inside an Obsidian vault, a page in the Wiki has the button <strong>Open in Obsidian</strong>. It opens
+the same note in Obsidian, where you edit it. Bublex itself still writes nothing. Folders that are not a vault do not
+show the button.</p>
+<p><strong>Obsidian must know the vault.</strong> The button hands Obsidian a link with the full path of the file
+(<code>obsidian://open?path=...</code>). Obsidian opens it only when the folder is one of its vaults, that is, a folder you
+opened in Obsidian before. For any other folder Obsidian shows <em>Vault not found</em>, even when the folder has its own
+<code>.obsidian</code> settings (for example a vault cloned from Git). Bublex reads Obsidian's list of vaults on this computer
+and, when the vault is not in it, says so under the button. Fix it once: in Obsidian choose <strong>Open folder as vault</strong>
+and pick the folder that holds <code>.obsidian</code> (not the <code>wiki/</code> folder inside it).</p>
+<p><strong>How it was checked (18.12.2026, Obsidian in Applications, macOS):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Page</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mac app window</td>
+<td>a page whose file name has spaces and a <code>ü</code></td>
+<td>The app hands the link to macOS, and Obsidian receives it with the full name (<code>%20</code> for a space, <code>%C3%BC</code> for <code>ü</code>). Obsidian answered <em>Vault not found</em> because that vault was not in its list.</td>
+</tr>
+<tr>
+<td>Link opened by macOS (<code>open obsidian://...</code>)</td>
+<td>a note in a folder with spaces, in a vault Obsidian knows</td>
+<td>The note opens in Obsidian.</td>
+</tr>
+<tr>
+<td>Link opened by macOS</td>
+<td>a page whose file name has spaces and an <code>ä</code>, vault not in Obsidian's list</td>
+<td><em>Vault not found</em>.</td>
+</tr>
+<tr>
+<td>Browser</td>
+<td></td>
+<td>Not clicked: the browser could not be driven for this check. The button is a plain link without a new tab; a browser asks once whether it may open Obsidian, then hands the link to macOS in the same way.</td>
+</tr>
+</tbody>
+</table>
+<p>Spaces and umlauts in page names are no problem: the path is percent-encoded (UTF-8), and Obsidian decodes it.</p>
+<h2 id="knowledge-folder-or-customer-folder">Knowledge folder or customer folder<a class="headerlink" href="#knowledge-folder-or-customer-folder" title="Permanent link">&para;</a></h2>
+<p>Bublex decides per wiki folder, by what is in it:</p>
+<ul>
+<li><strong>Knowledge folder</strong>: no account pages and no people pages. Its pages are about products and methods, so they are
+  used for the questions and playbooks of <strong>every account</strong>.</li>
+<li><strong>Customer folder</strong>: has account or people pages. A page belongs to <strong>its account</strong> (by its property <code>account:</code>, its
+  folder, or the account and people it links to). Pages about no single account are used for another account only when
+  they are topic pages (type <code>theme</code>, <code>topic</code>, <code>session</code>, <code>series</code>, <code>product</code>, <code>initiative</code>) or name that account.</li>
+</ul>
+<p>You can have both: choose your customer wiki as the wiki folder and a knowledge wiki under <strong>More wiki folders</strong>, or
+the other way round.</p>
+<p>To keep customers apart, a knowledge page (or a passage of it) is left out of an answer when it <strong>names another
+customer</strong>: another account in Bublex, or another account page of the wiki or its people. Index, log, home and source
+pages are shown in the Wiki but are not used in answers.</p>
+<p>The feature switch <strong>Knowledge pages for every account</strong> (on by default, Settings → Admin → Features) turns this off:
+then only topic pages and pages that name the account are used, also from a knowledge folder.</p>
+<h2 id="good-to-know">Good to know<a class="headerlink" href="#good-to-know" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Nothing is written to your folder.</strong> Bublex reads it; your editor stays the place where you write.</li>
+<li><strong>A knowledge wiki adds no notes.</strong> A sync of a folder without account pages only builds the search index. Notes,
+  contacts and activities come from account pages, people pages and a <em>Next actions</em> page.</li>
+<li><strong>Changes show up after a minute.</strong> The Wiki keeps what it read for up to a minute. <strong>Check folder</strong> reads at once.</li>
+<li><strong>Where the wiki is used:</strong> in the <strong>Wiki</strong> reader, in <strong>Search</strong>, by <strong>My AI Bubbler</strong>, on the <strong>account page</strong>
+  (Wiki card, <em>Ask about the account</em>, playbooks) and through MCP.</li>
+<li><strong>Search by meaning needs a sync.</strong> New and changed pages are found by their words at once, and by meaning after
+  the next <strong>Sync now</strong> (or the scheduled sync).</li>
+<li><strong>Folders must be inside your home folder</strong> (another drive needs <code>BUBLEX_SOURCE_ROOTS</code>).</li>
+<li><strong>Opening a page that shares its name:</strong> its address is <code>/wiki/guide%2Findex</code>; links inside Bublex do this for you.</li>
+</ul>
+<h2 id="for-developers-mcp">For developers / MCP<a class="headerlink" href="#for-developers-mcp" title="Permanent link">&para;</a></h2>
+<ul>
+<li>REST: <code>GET /api/personal-sources/wiki/check</code> (the folder check), <code>GET /api/personal-sources/wiki/pages?q=</code>,
+  <code>GET /api/personal-sources/wiki/pages/{slug}</code> (a slug is the file name, or <code>folder/name</code> when the name is used twice;
+  the answer carries <code>path</code>, the file below the wiki folder, and <code>obsidian_url</code> inside a vault). All answer <code>403</code>
+  while Personal sources is off.</li>
+<li><code>GET /api/personal-sources/wiki/search?q=&amp;account_ids=&amp;account_id=&amp;include_private=&amp;limit=</code>: pages by words and by
+  meaning, each with <code>match</code> (<code>title</code>, <code>words</code>, <code>meaning</code>, <code>some_words</code>), <code>snippet</code>, <code>score</code>, <code>account_id</code>, <code>account</code>,
+  <code>every_account</code>, <code>path</code> and <code>url</code>. The best hit also has <code>passage</code> (up to 1,500 characters) and <code>whole_page</code> (true
+  when the passage is the whole page); <code>bublex_search_wiki</code> adds <code>next_step</code> when it is not. <code>account_ids</code> narrows to these accounts and the general pages; <code>account_id</code>
+  returns only pages that may be used for that account (and <code>pages/{slug}?account_id=</code> answers <code>404</code> for any other
+  page and leaves out the lines about other customers).</li>
+<li><code>GET /api/personal-sources/wiki/topics</code>: the products and tags in use whose name matches a general wiki page,
+  each with <code>name</code>, <code>slug</code>, <code>title</code>, <code>url</code> (products also <code>is_competitor</code>). <code>GET .../wiki/pages/{slug}?include_private=</code>
+  has <code>named_in</code>: <code>products</code>, <code>tags</code>, <code>notes</code> (<code>id</code>, <code>title</code>, <code>date</code>, <code>account_id</code>, <code>account_name</code>, <code>is_sensitive</code>,
+  <code>via</code>, newest first, at most 50) and <code>total</code>; with <code>account_id</code> only that account's notes.
+  MCP: <code>bublex_get_wiki_topics</code>, and <code>named_in</code> on <code>bublex_get_wiki_page</code> (at most 20 notes; <code>include_private</code>;
+  My AI Bubbler uses the <strong>Include private</strong> switch of the chat, never the model's choice).</li>
+<li><code>GET /api/personal-sources/wiki/files/{folder}/{path}</code>: a picture inside wiki folder number <code>folder</code> (0 = the wiki
+  folder, 1 and up = the folders under <strong>More wiki folders</strong>), read-only. A path that leaves the folder, a hidden file,
+  a file that is no picture or a picture over 20 MB answers <code>404</code>. The page's <code>markdown</code> points its pictures here;
+  <code>bublex_get_wiki_page</code> returns the same markdown, so an MCP client sees each picture's address. Pictures are not an
+  MCP tool of their own (binary files).</li>
+<li><code>GET /api/personal-sources</code> has <code>status.wiki.pages</code>.</li>
+<li>MCP: <code>bublex_check_wiki</code>, <code>bublex_search_wiki</code> (<code>query</code>, <code>account_id</code>, <code>include_private</code>, <code>limit</code>),
+  <code>bublex_get_wiki_page</code> (<code>slug</code>, <code>account_id</code>, <code>include_private</code>), <code>bublex_get_wiki_topics</code>, <code>bublex_get_account_wiki</code>.</li>
+<li>Feature flag: <code>personal_sources_knowledge_pages</code> (on).</li>
+<li>No database change.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../personal-sources/" class="md-footer__link md-footer__link--prev" aria-label="Previous: My sources (wiki, documents, news)">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                My sources (wiki, documents, news)
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../settings/" class="md-footer__link md-footer__link--next" aria-label="Next: Overview">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Overview
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.path", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "Version 2.4.0"}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/javascripts/mermaid.min.js"></script>
+      
+        <script src="../../assets/javascripts/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,4121 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+      
+      
+        <meta name="author" content="Alexander Seelert">
+      
+      
+        <link rel="canonical" href="https://aseelert.github.io/bublex/features/mcp-service/">
+      
+      
+        <link rel="prev" href="../account-health/">
+      
+      
+        <link rel="next" href="../linkedin-outreach/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/logo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>MCP service - Bublex</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bublex">
+  <meta property="og:title" content="MCP service · Bublex">
+  <meta property="og:description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta property="og:url" content="https://aseelert.github.io/bublex/features/mcp-service/">
+  <meta property="og:image" content="https://aseelert.github.io/bublex/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Bublex: Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MCP service · Bublex">
+  <meta name="twitter:description" content="Local-first notes for people who look after customer accounts. Where notes become answers.">
+  <meta name="twitter:image" content="https://aseelert.github.io/bublex/assets/social-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mcp-service" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      <header class="md-header cf-header" data-md-component="header">
+  <nav class="md-header__inner md-grid cf-header__inner" aria-label="Header">
+    <label class="md-header__button md-icon cf-header__menu" for="__drawer">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <a href="../.." class="cf-brand" aria-label="Bublex">
+      <span class="cf-brand__logo">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg>
+</span>
+      <span class="cf-brand__name">Bublex</span>
+    </a>
+    <span class="cf-brand__sep" aria-hidden="true"></span>
+    <a href="../.." class="cf-brand__docs">Documentation</a>
+    <div class="md-header__title cf-header__title" data-md-component="header-title" hidden>
+      <div class="md-header__ellipsis"><div class="md-header__topic"><span class="md-ellipsis">Bublex</span></div>
+      <div class="md-header__topic" data-md-component="header-topic"><span class="md-ellipsis">MCP service</span></div></div>
+    </div>
+    
+      
+      
+        <label class="md-header__button md-icon cf-header__searchbutton" for="__search">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="cf-header__search"><div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+      
+    
+    <div class="cf-header__actions">
+      
+        <a class="cf-header__link" href="https://github.com/aseelert/bublex" target="_blank" rel="noopener"><span class="cf-header__icon cf-icon--github" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg></span><span>GitHub</span></a>
+      
+        <a class="cf-header__link" href="https://github.com/aseelert/bublex/releases" target="_blank" rel="noopener"><span>Releases</span></a>
+      
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    </div>
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+  </nav>
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      <nav class="cf-products" aria-label="Documentation sites">
+  <div class="md-grid cf-products__inner">
+    <ul class="cf-products__list">
+      
+        
+          
+          <li class="cf-products__item">
+            <a href="../.." class="cf-products__link cf-products__link--active" aria-current="page"><span class="cf-products__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg></span><span class="cf-products__name">Bublex</span><span class="cf-products__sub">notes for account teams</span></a>
+          </li>
+        
+      
+    </ul>
+  </div>
+</nav>
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title cf-sidebar__title" for="__drawer">
+    <a href="../.." title="Bublex" class="md-nav__button md-logo" aria-label="Bublex">
+      
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="bx-logo"><circle class="bx-logo__body" cx="218" cy="268" r="179" fill="#191a2c"/><circle class="bx-logo__eye" cx="154" cy="217" r="41" fill="#ffffff"/><circle class="bx-logo__moon" cx="378" cy="121" r="83" fill="#5046e5"/><circle class="bx-logo__dot" cx="448" cy="268" r="31" fill="#f2b13c"/></svg>
+
+    </a>
+    Bublex
+  </label>
+  
+    <div class="cf-sidebar__version">
+      <span class="cf-sidebar__version-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.5 8H12v5l4.28 2.54.72-1.21-3.5-2.08zM13 3a9 9 0 0 0-9 9H1l3.96 4.03L9 12H6a7 7 0 0 1 7-7 7 7 0 0 1 7 7 7 7 0 0 1-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.9 8.9 0 0 0 13 21a9 9 0 0 0 9-9 9 9 0 0 0-9-9"/></svg></span>
+      <span>Version 2.4.0</span>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../positioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Who Bublex is for
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/choose-install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Which way to install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-macos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install on macOS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-windows/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install on Windows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-homebrew/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install with Homebrew
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in a container (Docker)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/starter-databases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Example data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Update Bublex
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/move-to-github/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moving to GitHub and from older versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Daily work
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Daily work
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../workspace-layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home and workspace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notes-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../insights-rail/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Note context panel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../note-lineage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Related notes, lineage and merge
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../attachments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attachments and transcripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensitive-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy on screen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accounts
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Accounts
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-page/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account page
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../archive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Archive and restore
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../saved-views/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saved views
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-export-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account export and import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../merge-import-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Merge, CSV import and data export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../activities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Activities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promises/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Promises
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../change-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Change history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../today-and-notifications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Today and the bell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cleanup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clean-up
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../opportunities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Opportunities and pipeline review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../search/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Search
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_11" id="__nav_4_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI assistant
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI assistant
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agent-chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    My AI Bubbler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI in your notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Insights
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Insights
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../manager-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manager report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../week-in-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Week in review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../statistics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Statistics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../goals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Goals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../products-heatmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Products heatmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../account-health/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Account health
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP service
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP service
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page:">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page:
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to use it
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How to use it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#claude-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Desktop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bob-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bob Shell
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-access-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The access token
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asking-questions-fast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Asking questions fast
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names-instead-of-ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names instead of ids
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-list-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One list format
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fewer-tools-fewer-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fewer tools, fewer tokens
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Fewer tools, fewer tokens">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#presets-and-your-own-choice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Presets and your own choice
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-shorter-list-for-one-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A shorter list for one connection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-tools-are-used" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which tools are used
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#toolsets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Toolsets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#good-to-know" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good to know
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tool-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#formatting-guidelines-for-ai-clients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Formatting guidelines for AI clients
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#renamed-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renamed tools
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-not-available-through-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is not available through MCP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#for-api-and-mcp-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For API and MCP users
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linkedin-outreach/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LinkedIn outreach
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rest-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../webhooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../calendar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calendar (ICS)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../email-capture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E-mail capture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../voice-notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voice notes and Teams transcripts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../personal-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    My sources (wiki, documents, news)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wiki-folder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The wiki folder (Obsidian, MkDocs, markdown)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../settings/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Settings & administration
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Settings & administration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/accounts-clusters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accounts and clusters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/people-roles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    People and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/customers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customer contacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/opportunities-links/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Opportunities and links
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/product-highlights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product highlights
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/activities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Activities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/images/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Images and files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/ai-ollama/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI and models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/prompts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prompts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backup and attachment storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and login
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/debug-databases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databases and maintenance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/admin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin and feature flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../settings/sponsorship/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sponsorship
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How Bublex works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../factory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The factory (agents on issues)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+  
+    <div class="md-nav__source cf-sidebar__source"><a href="https://github.com/aseelert/bublex" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    bublex
+  </div>
+</a></div>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page:">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page:
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-use-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to use it
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How to use it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#claude-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Desktop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bob-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bob Shell
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-access-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The access token
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#asking-questions-fast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Asking questions fast
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names-instead-of-ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Names instead of ids
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-list-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One list format
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fewer-tools-fewer-tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fewer tools, fewer tokens
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Fewer tools, fewer tokens">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#presets-and-your-own-choice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Presets and your own choice
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-shorter-list-for-one-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A shorter list for one connection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-tools-are-used" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which tools are used
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#toolsets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Toolsets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#good-to-know" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good to know
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tool-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#formatting-guidelines-for-ai-clients" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Formatting guidelines for AI clients
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#renamed-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Renamed tools
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-not-available-through-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is not available through MCP
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#for-api-and-mcp-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For API and MCP users
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="./" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Integrations
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      <li class="md-path__item"><span class="md-path__link cf-path__current">MCP service</span></li>
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="mcp-service">MCP service<a class="headerlink" href="#mcp-service" title="Permanent link">&para;</a></h1>
+<p>MCP (Model Context Protocol) is an open standard that lets AI assistants use tools. Bublex has an MCP server built
+in, so an assistant such as Claude Code, Claude Desktop or Bob Shell can read your accounts, notes and activities,
+answer questions about them, and create or update records for you. It is the fastest way to set up many accounts,
+people and notes at once, or to ask "what is open on Harbor Insurance?" from the tool you already work in.</p>
+<p><img alt="Settings, MCP: status, server address, access token and ready-made client setups" src="../../assets/screenshots/settings-mcp.png" />
+<em>Settings → MCP, tab Connect: the server address, your access token and copy-ready setups for the common clients.</em></p>
+<p>Settings → MCP has two tabs (kept in the address as <code>?tab=connect</code> or <code>?tab=tools</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What is on it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Connect</strong> (opens first)</td>
+<td><strong>Server</strong> (address, tool counts, what the list costs), <strong>Access token</strong>, <strong>Connect a client</strong> with the setups, <strong>Try asking</strong>.</td>
+</tr>
+<tr>
+<td><strong>Tools</strong></td>
+<td><strong>Available tools</strong>: every tool that is offered, folded by topic, with search, the call counts and <strong>Reset counts</strong>. See <a href="#which-tools-are-used">Which tools are used</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>The MCP server is <strong>always on</strong>. It is part of the Bublex backend, so when Bublex runs, MCP runs on the same port
+(<code>http://localhost:8000/mcp</code>) and works on the same data. Nothing extra has to be started.</p>
+<h2 id="how-to-use-it">How to use it<a class="headerlink" href="#how-to-use-it" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Open <strong>Settings → MCP</strong>, tab <strong>Connect</strong>. Check that the status is green.</li>
+<li>Click <strong>Copy</strong> next to the setup for your client. The copied text already contains your access token.</li>
+<li>Paste it as described below and restart the client.</li>
+<li>Ask your assistant a question, for example <em>"Which activities are overdue for Bluefield Energy?"</em>.</li>
+</ol>
+<h3 id="claude-code">Claude Code<a class="headerlink" href="#claude-code" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>--scope<span class="w"> </span>user<span class="w"> </span>bublex<span class="w"> </span>http://localhost:8000/mcp<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--header<span class="w"> </span><span class="s2">"Authorization: Bearer &lt;token&gt;"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>claude<span class="w"> </span>mcp<span class="w"> </span>list<span class="w">   </span><span class="c1"># bublex should show as connected</span>
+</code></pre></div>
+<p><code>--scope user</code> makes Bublex available in every project.</p>
+<h3 id="claude-desktop">Claude Desktop<a class="headerlink" href="#claude-desktop" title="Permanent link">&para;</a></h3>
+<p>Claude Desktop only starts local commands, so it uses the <code>mcp-remote</code> bridge (needs Node.js). Open
+<strong>Settings → Developer → Edit Config</strong> and add:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">"bublex"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"npx"</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-y"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mcp-remote"</span><span class="p">,</span><span class="w"> </span><span class="s2">"http://localhost:8000/mcp"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--header"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Authorization:${BUBLEX_AUTH}"</span><span class="p">],</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"BUBLEX_AUTH"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bearer &lt;token&gt;"</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}</span>
+</code></pre></div>
+<p>Restart Claude Desktop afterwards.</p>
+<h3 id="bob-shell">Bob Shell<a class="headerlink" href="#bob-shell" title="Permanent link">&para;</a></h3>
+<p>Bob Shell is an optional command-line agent. Open its MCP settings (<strong>Edit Global MCP</strong>) and add:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">"bublex"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"streamable-http"</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://localhost:8000/mcp"</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"Authorization"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bearer &lt;token&gt;"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">"alwaysAllow"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">        </span><span class="s2">"bublex_find"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bublex_get_account_overview"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bublex_get_person_overview"</span><span class="p">,</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">        </span><span class="s2">"bublex_get_customer_overview"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bublex_list_notes"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bublex_get_note"</span><span class="p">,</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">        </span><span class="s2">"bublex_search_notes"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bublex_list_action_items"</span><span class="p">,</span><span class="w"> </span><span class="s2">"bublex_get_notifications"</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="p">],</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="nt">"disabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="p">}</span>
+</code></pre></div>
+<p><code>alwaysAllow</code> lists the tools Bob may use without asking each time. The example above only pre-approves read
+tools. Add the names of write tools (for example <code>bublex_create_note</code>, <code>bublex_update_action_item</code>) if you want Bob
+to change data without asking; leave the <code>*_delete_*</code> tools out if you want a confirmation for those. For a single
+project, put the same block in <code>.bob/mcp.json</code>.</p>
+<div class="admonition tip">
+<p class="admonition-title">Prefer the in-app assistant?</p>
+<p><a href="../agent-chat/">My AI Bubbler</a> uses the same tools inside Bublex and always asks before it changes anything.</p>
+</div>
+<h2 id="the-access-token">The access token<a class="headerlink" href="#the-access-token" title="Permanent link">&para;</a></h2>
+<p>Every MCP client must send an <strong>access token</strong>. Without it, Bublex answers <code>401 Unauthorized</code>. The token also keeps
+web pages you visit in your browser from reaching your notes.</p>
+<ul>
+<li><strong>Where:</strong> <em>Settings → MCP → Access token</em>. It is hidden until you click <strong>Reveal</strong>; <strong>Copy</strong> copies it.</li>
+<li><strong>It never changes by itself.</strong> It is created the first time it is needed and stays the same across restarts and
+  updates. Set up a client once and it keeps working.</li>
+<li><strong>The setup snippets already contain it.</strong> The <strong>Copy</strong> buttons copy the version with your real token.</li>
+<li><strong>Regenerate token</strong> (with a confirmation) creates a new one. The old token stops working at once, so update
+  every client afterwards: run the Claude Code command again (<code>claude mcp remove bublex</code> first), paste the new
+  Claude Desktop and Bob snippets, and restart those apps.</li>
+<li><strong>Keep it private.</strong> Anyone with the token who can reach Bublex can read and change your data. The token is
+  stored in the Bublex database, so restoring a backup brings back the token that was current at that time.</li>
+<li>An assistant cannot read or change the token: there is no MCP tool for it.</li>
+</ul>
+<p>Other protections need no setup: requests from other web sites (with an <code>Origin</code> header) are refused with <code>403</code>,
+only the host names <code>localhost</code>, <code>127.0.0.1</code> and <code>[::1]</code> are accepted (add more with <code>BUBLEX_ALLOWED_HOSTS</code>, comma
+separated), and <code>POST /mcp</code> must be sent as <code>Content-Type: application/json</code> (otherwise <code>415</code>). An administrator can
+switch the token requirement off with the feature <strong>MCP token required</strong> (Settings → Admin → Features); the other
+protections stay on.</p>
+<h2 id="asking-questions-fast">Asking questions fast<a class="headerlink" href="#asking-questions-fast" title="Permanent link">&para;</a></h2>
+<p>The overview tools answer relationship questions in <strong>one call</strong>. Names can be partial (a first name is enough)
+and are matched ignoring case and accents (<code>rivera</code> finds <code>Rivera</code>, <code>jose</code> finds <code>José</code>). An ambiguous name returns
+every match with a hint to narrow it down by id.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Latest notes and activities for Sam and Riley?"</td>
+<td><code>bublex_get_person_overview</code> with <code>names: ["sam", "riley"]</code></td>
+</tr>
+<tr>
+<td>"Which accounts is Jamie assigned to?"</td>
+<td><code>bublex_get_person_overview</code> (the <code>accounts</code> list)</td>
+</tr>
+<tr>
+<td>"Who is on the Bluefield Energy team, who are the contacts, what is open?"</td>
+<td><code>bublex_get_account_overview</code> with <code>name: "bluefield"</code></td>
+</tr>
+<tr>
+<td>"What do we have on Priya Nair?"</td>
+<td><code>bublex_get_customer_overview</code></td>
+</tr>
+<tr>
+<td>"What led to this note and which deadlines hang on it?"</td>
+<td><code>bublex_get_note_lineage</code> with <code>note_id</code></td>
+</tr>
+<tr>
+<td>"Which other notes are similar to this one?"</td>
+<td><code>bublex_get_related_notes</code> with <code>note_id</code> (titles, scores and what they share: products, people, tags; <code>same_account_only</code> for one account)</td>
+</tr>
+<tr>
+<td>"Who or what is 'northwind'?"</td>
+<td><code>bublex_find</code> (accounts, people, contacts and note titles at once)</td>
+</tr>
+<tr>
+<td>"What is overdue?"</td>
+<td><code>bublex_list_action_items</code> with <code>overdue</code>, <code>sort</code>, <code>assigned_person_id</code> or <code>person_ids</code></td>
+</tr>
+<tr>
+<td>"Which accounts do Alex and Sam work on?"</td>
+<td><code>bublex_list_accounts</code> with <code>person_ids</code></td>
+</tr>
+<tr>
+<td>"Notes mentioning X for contact Y"</td>
+<td><code>bublex_list_notes</code> with <code>customer_id</code>, <code>person_id</code> / <code>person_ids</code>, <code>updated_since</code>, <code>query</code></td>
+</tr>
+</tbody>
+</table>
+<p>Notes assigned to a person are the notes they are explicitly linked to. Set <code>include_account_notes: true</code> on
+<code>bublex_get_person_overview</code> to also get the newest notes of all their accounts.</p>
+<p>Notes and activities show a short preview in compact results, and the people and contacts on them as <code>{id, name}</code> (no e-mail or phone). Pass <code>detail: true</code> (or <code>compact: false</code> on notes and activities) to the list tools for full rows, or <code>fields: ["name", "title"]</code> to get only some fields per row. For ordinary notes, <code>bublex_get_note</code> returns the full text by default. To read a long note in sections, pass <code>content_limit</code> and use the returned <code>next_content_offset</code> as <code>content_offset</code> on the next call. Sensitive notes leave the content and preview fields empty.</p>
+<h2 id="names-instead-of-ids">Names instead of ids<a class="headerlink" href="#names-instead-of-ids" title="Permanent link">&para;</a></h2>
+<p>The create and update tools for notes, activities and opportunities accept the <strong>account by name</strong> (<code>account</code>, name or id) and
+<strong>people by name</strong> (<code>assignees</code>, a list of names or ids on notes and activities). The list tools take <code>account</code> and
+<code>person_names</code> as filters. A name must match exactly one record; otherwise the tool says so and lists the candidates
+("<code>Quirin</code> matches 2 people: Quirin Beta (id 7), Quirin Gamma (id 8). Use a fuller name or pass the id."). A misspelled
+name gets a "Did you mean ...?" answer. Ids keep working everywhere; a name and an id for the same record can be sent together.</p>
+<p><code>bublex_create_action_items</code> creates up to 50 activities in one call. Top-level <code>account</code>, <code>assignees</code>, <code>due_date</code> and <code>status</code>
+are defaults for every item. Rows are independent: a failed row is reported with its reason and the others are created.</p>
+<h2 id="one-list-format">One list format<a class="headerlink" href="#one-list-format" title="Permanent link">&para;</a></h2>
+<p>Every list tool returns the same envelope: <code>items</code>, <code>total</code> (all matches), <code>skip</code>, <code>has_more</code>, <code>next_skip</code> (the <code>skip</code> for the
+next page, <code>null</code> on the last page) and <code>entity</code> (what the rows are). Pass <code>skip</code> and <code>limit</code> (up to 100) to page. The
+search tool returns the best hits only (<code>total</code> is what it returned; raise <code>limit</code> for more).</p>
+<h2 id="fewer-tools-fewer-tokens">Fewer tools, fewer tokens<a class="headerlink" href="#fewer-tools-fewer-tokens" title="Permanent link">&para;</a></h2>
+<p>Every tool an assistant is offered comes with a description, and the assistant reads all of them before it answers.
+With every feature switched on that is about 175 tools, or about 31,000 tokens; with the default switches 149 tools
+and about 27,000 tokens. Assistants choose better from a short list, and small local models need one. Four things
+keep the list short:</p>
+<ol>
+<li><strong>Switch off what you do not use.</strong> A feature that is off in <em>Settings → Admin → Features</em> offers no tools. Every
+   switch there shows the tools it decides and what they cost, for example <em>22 MCP tools · about 3,100 tokens</em> for
+   Goals.</li>
+<li><strong>Take the delete, import and maintenance tools away.</strong> The switch <strong>Assistants: delete, import and maintenance
+   tools</strong> (on by default) holds every delete tool, the CSV and account import and export, re-indexing, the
+   auto-archive run and its settings, the attachment storage, the goal settings and the webhook setup. Off: 27 fewer
+   tools (about 2,800 tokens) with the default switches, and no assistant can delete anything. Reading, searching,
+   creating, editing and archiving stay, and so do the read-only status tools and <code>bublex_get_sponsorship</code>.</li>
+<li><strong>Pick a preset or turn single tools off.</strong> In <em>Settings → MCP → Tools</em> choose <strong>Everything</strong>, <strong>Daily work</strong> or
+   <strong>Read only</strong>, or tick only the tools you want (see <a href="#presets-and-your-own-choice">Presets and your own choice</a>).
+   This is the one place that decides for every assistant.</li>
+<li><strong>Give one connection a shorter list (advanced).</strong> On the Connect tab one client can be set up with only the Daily
+   work or Read only tools of your choice (see <a href="#a-shorter-list-for-one-connection">A shorter list for one connection</a>).</li>
+</ol>
+<p>The numbers below are for the default switches; Settings → MCP shows yours. A token count is an estimate (characters
+divided by four), good for comparing, not exact for a particular model.</p>
+<p><strong>Good to know</strong></p>
+<ul>
+<li>An assistant reads the tool list when it connects. After you change a switch, a preset, a tool or the tool list of
+  a connection, reconnect the assistant or start a new chat.</li>
+<li>A switch is a lock: a tool that is switched off is not listed and a call is refused, also for the AI Bubbler.
+  A tool you turn off by hand in Settings → MCP → Tools is locked the same way. A tool list is not: it only shortens
+  what one connection is offered, and a tool that is on can still be called by name.</li>
+<li>Claude Code loads the descriptions of MCP tools only when it needs them, so there a long list costs little. The
+  list length matters most for other clients and for local models.</li>
+</ul>
+<h3 id="presets-and-your-own-choice">Presets and your own choice<a class="headerlink" href="#presets-and-your-own-choice" title="Permanent link">&para;</a></h3>
+<p><img alt="Settings, MCP, tab Tools: the presets Everything, Daily work, Read only and Custom, with Daily work chosen" src="../../assets/screenshots/settings-mcp-presets.png" />
+<em>Settings → MCP → Tools: one click on a preset; each one shows how many tools it offers and about how many tokens.</em></p>
+<p>Which tools assistants get is decided in one place: the tab <strong>Tools</strong> in <em>Settings → MCP</em>. You can start from a
+preset and change single tools from there.</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Tools</th>
+<th>About</th>
+<th>What it offers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Everything</strong></td>
+<td>149</td>
+<td>27,000 tokens</td>
+<td>Every tool that is switched on (the default).</td>
+</tr>
+<tr>
+<td><strong>Daily work</strong></td>
+<td>30</td>
+<td>9,100 tokens</td>
+<td>Find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities.</td>
+</tr>
+<tr>
+<td><strong>Read only</strong></td>
+<td>17</td>
+<td>4,400 tokens</td>
+<td>Find, read and search. Nothing is changed.</td>
+</tr>
+<tr>
+<td><strong>Custom</strong></td>
+<td>yours</td>
+<td>yours</td>
+<td>Shown when your ticks match none of the three.</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>Open <em>Settings → MCP</em> and the tab <strong>Tools</strong>.</li>
+<li>Click <strong>Everything</strong>, <strong>Daily work</strong> or <strong>Read only</strong>. The tools are set to exactly that preset at once, and
+   <strong>Undo</strong> puts your choice before it back for a few seconds (also a Custom one).</li>
+<li>To change single tools, open a topic and tick or untick them. The checkbox in front of a topic turns all of its
+   tools off or on at once; when only some are on it shows a dash. As soon as your ticks differ from the preset,
+   <strong>Custom</strong> is marked. Tick back to the preset's tools and the preset is marked again. <strong>Custom</strong> itself opens
+   every topic, so the ticks are in reach.</li>
+<li>Each change is saved at once. The summary line shows the result straight away, for example <em>30 of 175 tools
+   offered, about 9.1k tokens · 119 turned off here</em>. The counts on the Connect tab follow too.</li>
+<li>Reconnect the assistant or start a new chat, so it reads the new list.</li>
+</ol>
+<p><img alt="Settings, MCP, tab Tools: the topic Notes open, two tools turned off, Custom marked, the summary counts what is still offered" src="../../assets/screenshots/settings-mcp-tool-choice.png" />
+<em>Two Notes tools turned off by hand: Custom is marked, and the summary counts the tools and tokens that are left.</em></p>
+<p><strong>Good to know</strong></p>
+<ul>
+<li>A tool that is off is not offered to any MCP client, Bob Shell included, and not to the AI Bubbler. A call to it
+  is refused with <em>"... is turned off in Settings → MCP → Tools"</em>. Nothing else changes: the data stays, and the app
+  itself still has every button.</li>
+<li><strong>Everything</strong> replaces the former <em>Reset to default</em> button: it turns every tool on again.</li>
+<li>The presets are the same lists a connection can ask for on the Connect tab, plus <code>bublex_get_sponsorship</code>, which is
+  always on. That is why Read only has 17 tools here and 16 on the Connect tab.</li>
+<li><strong>Required tools</strong> stay on: <code>bublex_find</code> turns a name into an id, which almost every other tool needs, and
+  <code>bublex_get_sponsorship</code> explains the free note limit to an assistant. Their checkbox is greyed out.</li>
+<li>Feature switches still decide on top. Tools of a <strong>switched-off feature</strong> are listed greyed out with the link
+  <em>Switched off: Goals</em> (or the name of their feature), which opens that switch, and a preset does not count them.
+  A tool you turned off stays off when its feature is switched off and on again.</li>
+<li>Bublex stores only the tools that are off, not the name of the preset; which preset is marked is read off your
+  ticks. A new tool that comes with an update is on until you turn it off, so after an update Daily work or Read
+  only can show as Custom; click the preset again to drop the new tool.</li>
+<li>The choice is stored in the database, so it travels with a backup and a restore. No database change was needed.</li>
+</ul>
+<h3 id="a-shorter-list-for-one-connection">A shorter list for one connection<a class="headerlink" href="#a-shorter-list-for-one-connection" title="Permanent link">&para;</a></h3>
+<p><img alt="Settings, MCP, Connect a client: the tool list Daily work, and the setup command with ?toolset=core" src="../../assets/screenshots/settings-mcp-tool-list.png" />
+<em>For advanced use: this one client gets only the Daily work tools of your choice.</em></p>
+<p>Most people only need the Tools tab. The setup you copy on the <strong>Connect</strong> tab uses <strong>Your choice</strong> by default: the
+client gets every tool you chose on the Tools tab and follows when you change it there.</p>
+<p>For a special case, for example a small local model that should only read while Claude Code keeps everything, choose
+<strong>Daily work</strong> or <strong>Read only</strong> under <strong>Tool list for this connection</strong> before you copy the setup. The setup then has
+<code>?toolset=core</code> or <code>?toolset=read</code> in its address, and this one client gets only the tools of that list <strong>that are
+also on in your choice</strong>. Turn off <code>bublex_list_notes</code> on the Tools tab and no connection gets it.</p>
+<p>A connection's list only shortens what that client is offered; a tool that is on can still be called by name. To lock
+a tool away from every assistant, turn it off on the Tools tab or switch its feature off. Clients set up earlier with
+<code>?toolset=</code> keep working as before.</p>
+<h3 id="which-tools-are-used">Which tools are used<a class="headerlink" href="#which-tools-are-used" title="Permanent link">&para;</a></h3>
+<p><img alt="Settings, MCP, tab Tools: the summary line and the tools folded by topic, one topic open" src="../../assets/screenshots/settings-mcp-tools.png" />
+<em>Settings → MCP → Tools: a summary line, then one fold per topic with its tools, tokens and calls.</em></p>
+<p><em>Settings → MCP → Tools</em> shows every tool, whether it is offered, what it costs and how often it was called.</p>
+<ol>
+<li>The summary line says how many tools are offered, about how many tokens they cost, how many you turned off and how
+   many calls were counted.
+   <strong>Show all</strong> opens every topic, <strong>Hide all</strong> closes them again.</li>
+<li>The tools are folded by <strong>topic</strong>: the core topics (<em>Find and overview</em>, <em>Notes</em>, <em>Accounts, people and contacts</em>,
+   <em>Activities</em>, <em>Reports and views</em>, <em>Opportunities, products and tags</em>, <em>Status</em>), then one topic per feature
+   switch with tools of its own (for example <em>Goals</em>, <em>LinkedIn outreach</em>, <em>Today digest</em>), and <em>Data and maintenance</em>
+   last. A heading shows the number of tools (<em>5 of 16 on</em> when some are off), the tokens of those that are on and
+   the calls; a topic of a feature switch has the link
+   <strong>Feature switch</strong>, which opens that switch in Settings → Admin → Features. Topics you open stay open until the
+   browser tab is closed.</li>
+<li><strong>Search</strong> finds tools by name (with or without underscores), description or topic and opens every topic with a
+   match. <strong>All / Read / Create / update / Delete</strong> filters by kind.</li>
+<li>Each tool is one line: checkbox, name, description, tokens and calls, kind. Click a line to read the whole
+   description.</li>
+<li><strong>Most used</strong> and <strong>Largest</strong> show one ranked list instead of the topics (the first 15, then <strong>Show all</strong>).</li>
+</ol>
+<p>That tells you which features you can switch off without missing anything. Only the
+tool name, the number of calls, the number of failed calls and the day of the last use are kept, in the file
+<code>mcp_usage.json</code> in the Bublex data folder. What was asked is never stored, nothing is sent anywhere, and no MCP tool
+can read the counts. <strong>Reset counts</strong> starts again from zero.</p>
+<h2 id="toolsets">Toolsets<a class="headerlink" href="#toolsets" title="Permanent link">&para;</a></h2>
+<p>The tool list of a connection is a <em>toolset</em>. A client asks <code>tools/list</code> for one with <code>POST /mcp?toolset=read</code>, the
+header <code>X-Bublex-Toolset: core</code>, or <code>params.toolset</code> in the request. Several sets can be combined with commas
+(<code>read,admin</code>). Without a toolset you get every tool of your choice (Settings → MCP → Tools). A toolset only shortens the list; every
+tool that is switched on stays callable. A tool turned off by hand in Settings → MCP → Tools is in no toolset and
+cannot be called. An unknown toolset is an error.</p>
+<table>
+<thead>
+<tr>
+<th>Toolset</th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read</code></td>
+<td>About 16 read-only tools that answer most questions: find, the overviews, the meeting brief, list and search notes, activities, accounts, people, opportunities, Today, duplicate and tag suggestions, note lineage.</td>
+</tr>
+<tr>
+<td><code>core</code></td>
+<td><code>read</code> plus the day-to-day writes: notes, activities (also in batch), accounts, contacts, note links, opportunities, and the formatting guide.</td>
+</tr>
+<tr>
+<td><code>write</code></td>
+<td>Everything except the admin set.</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td>Settings, storage and index, backups, import and export (also CSV), goal settings, webhook setup, e-mail and voice, and all delete tools.</td>
+</tr>
+<tr>
+<td><code>all</code></td>
+<td>Every tool of your choice in Settings → MCP → Tools (default).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
+<p>A tool that cannot do what you asked answers with a normal result that has <code>isError: true</code> and one sentence that says
+what to change ("No account named 'Acmee'. Did you mean: Acme Retail (id 3)?"). Bublex writes that sentence itself; the
+text of an unexpected server error is never sent to the client (it is in the Bublex log). JSON-RPC error <code>-32602</code> is
+used only for a malformed request: an unknown tool name, no <code>name</code>, <code>arguments</code> that is not an object, or an unknown toolset.</p>
+<h2 id="good-to-know">Good to know<a class="headerlink" href="#good-to-know" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p><strong>Switched-off features have no tools.</strong> A feature that is off in Settings → Admin → Features (for example Goals,
+  Outgoing webhooks, LinkedIn outreach, My sources, Email capture, Voice notes) offers none of its tools: they are not
+  in <code>tools/list</code>, not offered to the AI Bubbler, and a call answers that the feature is switched off. Settings → MCP
+  (tab <strong>Tools</strong>) lists how many tools are hidden and what that saves. Reconnect the MCP client after switching a feature on or off.</p>
+</li>
+<li>
+<p><strong>AI switched off.</strong> With <strong>AI</strong> off (Settings → Admin → Features) the tools that only call a model are hidden
+  (<code>bublex_ask_account</code>, <code>bublex_run_playbook</code>, <code>bublex_summarize_meeting</code>, <code>bublex_generate_linkedin_outreach</code>,
+  <code>bublex_check_note_goals</code>, <code>bublex_scan_goals</code>, <code>bublex_draft_goal_achievement</code>, <code>bublex_start_goal_review</code>,
+  <code>bublex_reindex_notes</code>). <code>bublex_search_notes</code> finds words only and says so with <code>words_only: "ai_off"</code>. Any other
+  tool that would need the model answers with an error whose <code>structuredContent.error</code> is <code>ai_off</code>, at once.</p>
+</li>
+<li>
+<p><strong>Search by meaning off.</strong> With <strong>Search by meaning (vector store)</strong> off, or while the vector store could not be
+  opened at start, <code>bublex_search_notes</code> finds words only and says why in <code>words_only</code> (<code>vector_store_off</code>,
+  <code>vector_store_unavailable</code>; <code>ai_off</code> while AI is off) with a <code>hint</code>. <code>bublex_get_index_health</code> reports the state in
+  <code>vector_store</code> (<code>enabled</code>, <code>reason</code>, <code>message</code>). <code>bublex_reindex_notes</code> is hidden while the switch is off and answers
+  with the reason while the store is unavailable. <code>bublex_get_related_notes</code> returns <code>mode: "words"</code> (shared tags and
+  words) and <code>bublex_check_duplicates</code> <code>semantic_off</code> with the reason.</p>
+</li>
+<li>
+<p><strong>No duplicates by accident.</strong> The create tools for accounts, people, contacts, roles, clusters, product
+  highlights, note templates, opportunities and note links return the existing record with <code>created: false</code> when
+  the name (for contacts: the e-mail; for opportunities: the link) already exists. Pass <code>allow_duplicate: true</code> on
+  accounts, people and contacts to create one anyway. <code>bublex_create_note</code> does not check, so call
+  <code>bublex_check_duplicates</code> first.</p>
+</li>
+<li><strong>Add instead of replace.</strong> Relationship fields take a full list (<code>account_ids</code>, <code>person_ids</code>, <code>customer_ids</code>,
+  <code>cluster_ids</code>) or the additive <code>add_*_ids</code> / <code>remove_*_ids</code>, so "add Sam to Acme Retail" does not need the whole
+  team again. A person's role can be set by <code>role_id</code> or by <code>role</code> name; <code>null</code> clears it.</li>
+<li><strong>Edits can be rolled back.</strong> Changing a note's title or text through MCP keeps the previous text as a version
+  (at most one per 10 minutes).</li>
+<li><strong>Saving never waits for the AI.</strong> Notes are saved even when Ollama or the vector store is offline. The result says
+  <code>embedding_ready: false</code> and <code>embedding_queued</code>; progress is in Settings → AI and models → Search index.</li>
+<li><strong>Delete tools delete at once.</strong> Deleting a note also cleans up its images, links, opportunity references and
+  search vectors. Deleting a tag removes it from every note. If no assistant should delete, switch off
+  <strong>Assistants: delete, import and maintenance tools</strong> in Settings → Admin → Features.</li>
+<li><strong>Stacking follows its switch.</strong> With <strong>Related-note stacks</strong> off, <code>bublex_stack_note</code> is hidden and
+  <code>bublex_create_note_link</code> refuses <code>link_type: "stacked"</code>; the other link types work as before.</li>
+<li><strong>Archived and personal data</strong> stay out of lists unless you pass <code>include_archived</code> or <code>include_private</code>.</li>
+</ul>
+<h2 id="tool-overview">Tool overview<a class="headerlink" href="#tool-overview" title="Permanent link">&para;</a></h2>
+<p><strong>Overviews and helpers (read-only):</strong> <code>bublex_find</code>, <code>bublex_get_person_overview</code>, <code>bublex_get_account_overview</code>,
+<code>bublex_get_customer_overview</code>, <code>bublex_get_note_lineage</code>, <code>bublex_get_related_notes</code>, <code>bublex_check_duplicates</code>, <code>bublex_suggest_note_metadata</code>,
+<code>bublex_get_formatting_guide</code>, <code>bublex_get_cleanup</code>, <code>bublex_get_account_changes</code>, <code>bublex_get_account_timeline</code>, <code>bublex_get_meeting_brief</code>,
+<code>bublex_get_product_heatmap</code>, <code>bublex_get_statistics_insights</code> (trending tags, products and accounts, sensitive notes as counts, activity runtime, weekly flow; <code>window_days</code>, <code>weeks</code>, <code>sections</code>), <code>bublex_get_history</code> (change history of a record or an account, newest first, <code>since</code>, compact rows), <code>bublex_get_week_review</code>, <code>bublex_find_note_promises</code>, <code>bublex_get_manager_report_data</code>.</p>
+<p><strong>Read:</strong> <code>bublex_list_accounts</code>, <code>bublex_get_account</code>, <code>bublex_list_notes</code>, <code>bublex_get_note</code>, <code>bublex_search_notes</code>, <code>bublex_list_tags</code> (tags most used first, with note counts),
+<code>bublex_list_action_items</code>, <code>bublex_list_people</code>, <code>bublex_list_customers</code>, <code>bublex_get_notifications</code>,
+<code>bublex_get_update_status</code>, <code>bublex_get_ai_activity</code> (which feature runs on which provider and model, whether Ollama is reachable: <code>ai.reachable</code>, and <code>tasks</code>: what can be stopped, each with the <code>id</code> for <code>bublex_stop_ai_task</code>; every running task in <code>ollama.active</code> carries <code>feature</code>, <code>feature_label</code>, <code>provider</code>, <code>model</code>, <code>started_at</code> and <code>title</code>, and <code>index.embedding_model</code> is the model of the last indexing request), <code>bublex_get_index_health</code>, <code>bublex_get_storage_info</code>, <code>bublex_get_doctor</code> (versions, Ollama and models, disk, integrity, migrations, index, backups), <code>bublex_list_backups</code>,
+<code>bublex_get_auto_archive_status</code>.</p>
+<p><code>bublex_search_notes</code> runs the same search as the Search page (<code>search_type</code> hybrid by default, fulltext or semantic; <code>sort</code> relevance or newest) and says for each note why it matched (<code>match</code>, <code>score</code>, <code>matched_terms</code>) with a <code>snippet</code> around the hit. Sensitive notes are listed without any text. <code>query</code> is at most 200 characters. When no note contains the words and nothing is clearly similar by meaning, the answer is empty with <code>closest_available: true</code> and a <code>hint</code>; call again with <code>relaxed: true</code> to list the closest notes anyway (the answer carries <code>relaxed</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Notes and activities</td>
+<td><code>bublex_create_note</code>, <code>bublex_update_note</code> (also <code>add_update</code>, move to another account), <code>bublex_merge_notes</code>, <code>bublex_bulk_update_notes</code> and <code>bublex_bulk_update_action_items</code> (one action on up to 200 rows, compact result, <code>dry_run</code>), <code>bublex_create_action_item</code>, <code>bublex_create_action_items</code> (batch), <code>bublex_update_action_item</code> (<code>due_time</code>, <code>due_end_time</code>, <code>include_in_calendar</code>, <code>is_archived</code>)</td>
+</tr>
+<tr>
+<td>Accounts</td>
+<td><code>bublex_create_account</code> (also <code>icon_name</code>, <code>color</code>, <code>icon_color</code>: an icon name as <code>ShoppingCart</code>, <code>shopping-cart</code> or <code>zap</code>, colours as <code>#RRGGBB</code>; <code>bublex_update_account</code> takes the same), <code>bublex_update_account</code>, <code>bublex_set_account_health</code>, <code>bublex_get_account_impact</code>, <code>bublex_archive</code>, <code>bublex_restore</code>, <code>bublex_list_archive</code> (the archive page: one kind filtered and paged, counts per kind)</td>
+</tr>
+<tr>
+<td>People and contacts</td>
+<td><code>bublex_create_person</code>, <code>bublex_update_person</code>, <code>bublex_create_customer</code>, <code>bublex_update_customer</code></td>
+</tr>
+<tr>
+<td>Roles and clusters</td>
+<td><code>bublex_list_roles</code>, <code>bublex_create_role</code>, <code>bublex_update_role</code>, <code>bublex_delete_role</code>, <code>bublex_list_clusters</code>, <code>bublex_create_cluster</code>, <code>bublex_update_cluster</code>, <code>bublex_delete_cluster</code></td>
+</tr>
+<tr>
+<td>Opportunities</td>
+<td><code>bublex_list_opportunities</code> (<code>stage</code>, <code>outcome</code>, <code>stale_days</code>), <code>bublex_get_opportunity_summary</code>, <code>bublex_create_opportunity</code>, <code>bublex_update_opportunity</code> (<code>action_item_ids</code>), <code>bublex_delete_opportunity</code></td>
+</tr>
+<tr>
+<td>Note links and stacks</td>
+<td><code>bublex_list_note_links</code>, <code>bublex_create_note_link</code>, <code>bublex_delete_note_link</code>, <code>bublex_stack_note</code> (put a note under another in the notes list), <code>bublex_unstack_note</code></td>
+</tr>
+<tr>
+<td>Recurring activities</td>
+<td><code>bublex_list_recurring_action_items</code>, <code>bublex_create_recurring_action_item</code>, <code>bublex_update_recurring_action_item</code>, <code>bublex_delete_recurring_action_item</code></td>
+</tr>
+<tr>
+<td>Product highlights</td>
+<td><code>bublex_list_product_highlights</code>, <code>bublex_create_product_highlight</code>, <code>bublex_update_product_highlight</code>, <code>bublex_delete_product_highlight</code></td>
+</tr>
+<tr>
+<td>Note templates</td>
+<td><code>bublex_list_note_templates</code>, <code>bublex_create_note_template</code>, <code>bublex_update_note_template</code>, <code>bublex_delete_note_template</code></td>
+</tr>
+<tr>
+<td>Saved views</td>
+<td><code>bublex_list_saved_views</code>, <code>bublex_create_saved_view</code>, <code>bublex_update_saved_view</code>, <code>bublex_delete_saved_view</code></td>
+</tr>
+<tr>
+<td>Today and notifications</td>
+<td><code>bublex_get_notifications</code>, <code>bublex_dismiss_notification</code>, <code>bublex_snooze_notification</code> (<code>days</code> 1 to 3650; the app's <em>Until I undo</em> is 3650), <code>bublex_restore_notification</code></td>
+</tr>
+<tr>
+<td>Activity settings</td>
+<td><code>bublex_update_auto_archive_settings</code>, <code>bublex_run_auto_archive</code>, <code>bublex_restore_auto_archived</code></td>
+</tr>
+<tr>
+<td>Search index</td>
+<td><code>bublex_get_index_health</code>, <code>bublex_reindex_notes</code></td>
+</tr>
+<tr>
+<td>AI activity</td>
+<td><code>bublex_get_ai_activity</code>, <code>bublex_stop_ai_task</code> (stop one task by <code>id</code>, for example <code>call:12</code> or <code>job:goal_review</code>, or everything with <code>all: true</code>; the model call ends and nothing half-written is saved)</td>
+</tr>
+<tr>
+<td>Calendar</td>
+<td><code>bublex_export_ics</code>, <code>bublex_import_ics</code> (<a href="../calendar/">Calendar</a>)</td>
+</tr>
+<tr>
+<td>E-mail</td>
+<td><code>bublex_import_email</code>, <code>bublex_get_email_capture_status</code>, <code>bublex_run_email_watcher</code> (<a href="../email-capture/">E-mail capture</a>)</td>
+</tr>
+<tr>
+<td>Voice</td>
+<td><code>bublex_get_voice_status</code>, <code>bublex_transcribe_audio</code>, <code>bublex_summarize_meeting</code> (<a href="../voice-notes/">Voice notes</a>)</td>
+</tr>
+<tr>
+<td>Attachment storage</td>
+<td><code>bublex_get_attachment_storage</code>, <code>bublex_update_attachment_storage</code></td>
+</tr>
+<tr>
+<td>Sponsorship</td>
+<td><code>bublex_get_sponsorship</code> (read-only: plan, end date, note count and limit; the token is entered by a person, see <a href="../../settings/sponsorship/">Sponsorship</a>)</td>
+</tr>
+<tr>
+<td>Merge, CSV, export</td>
+<td><code>bublex_find_merge_candidates</code>, <code>bublex_merge_records</code>, <code>bublex_export_data</code>, <code>bublex_preview_csv_import</code>, <code>bublex_import_csv</code> (<a href="../merge-import-export/">Merge, CSV import and data export</a>)</td>
+</tr>
+<tr>
+<td>Account handover</td>
+<td><code>bublex_export_account</code>, <code>bublex_preview_account_import</code>, <code>bublex_import_account</code> (feature <em>Account export and import</em>, off by default)</td>
+</tr>
+<tr>
+<td>LinkedIn</td>
+<td><code>bublex_list/create/update/delete_linkedin_contact(s)</code>, <code>bublex_update_linkedin_contact_info</code>, <code>bublex_list/create/update/delete_linkedin_outreach(es)</code>, <code>bublex_get_linkedin_options</code>, <code>bublex_generate_linkedin_outreach</code> (<a href="../linkedin-outreach/">LinkedIn</a>)</td>
+</tr>
+<tr>
+<td>Goals</td>
+<td><code>bublex_list_goals</code>, <code>bublex_get_goal</code>, <code>bublex_create_goal</code>, <code>bublex_update_goal</code> (also group, status, archive and restore; groups themselves are managed on the Goals page), <code>bublex_delete_goal</code>, <code>bublex_copy_goals</code> (copy the goals of a year into another), <code>bublex_list_goal_suggestions</code>, <code>bublex_create_goal_achievement</code>, <code>bublex_update_goal_achievement</code> (accept or dismiss a suggestion, archive, restore), <code>bublex_delete_goal_achievement</code>, <code>bublex_get_note_goals</code> and <code>bublex_check_note_goals</code> (a note or a completed activity), <code>bublex_scan_goals</code> (check the whole year), <code>bublex_draft_goal_achievement</code> (AI writes an achievement, not saved), <code>bublex_export_goals</code>, <code>bublex_update_goal_settings</code> (link to the company goal tool); the year review: <code>bublex_get_goal_review</code> (summary, proposals, questions with three answers, suggested status), <code>bublex_start_goal_review</code>, <code>bublex_delete_goal_review</code>, <code>bublex_goal_review_proposal</code> (apply, dismiss, revert), <code>bublex_goal_review_answer</code> (answer, skip, revert), <code>bublex_goal_review_status</code> (<a href="../goals/">Goals</a>)</td>
+</tr>
+<tr>
+<td>Webhooks</td>
+<td><code>bublex_list_webhooks</code>, <code>bublex_create_webhook</code>, <code>bublex_update_webhook</code>, <code>bublex_delete_webhook</code>, <code>bublex_test_webhook</code> (feature <em>Outgoing webhooks</em>, off by default; no tool shows a signing secret) (<a href="../webhooks/">Webhooks</a>)</td>
+</tr>
+<tr>
+<td>My sources</td>
+<td><code>bublex_get_personal_sources</code>, <code>bublex_import_personal_sources</code>, <code>bublex_get_account_matches</code>, <code>bublex_get_presales_loop</code>, <code>bublex_get_account_wiki</code>, <code>bublex_get_account_brief</code>, <code>bublex_ask_account</code>, <code>bublex_get_account_news</code>, <code>bublex_list_playbooks</code>, <code>bublex_run_playbook</code>, <code>bublex_search_wiki</code> (wiki pages by words and meaning, with a passage, a longer one for the best hit and <code>next_step</code> when the page holds more; <code>account_id</code> = only pages usable for that account), <code>bublex_get_wiki_page</code> (with <code>named_in</code>: the notes that name the page's product or tag), <code>bublex_get_wiki_topics</code> (products and tags that have a wiki page), <code>bublex_check_wiki</code> (what Bublex reads in the wiki folders), <code>bublex_import_activities</code> (<a href="../personal-sources/">My sources</a>, <a href="../wiki-folder/">The wiki folder</a>)</td>
+</tr>
+<tr>
+<td>Delete</td>
+<td><code>bublex_delete_note</code>, <code>bublex_delete_action_item</code>, <code>bublex_delete_account</code>, <code>bublex_delete_person</code>, <code>bublex_delete_customer</code>, <code>bublex_delete_tag</code></td>
+</tr>
+</tbody>
+</table>
+<p>Opportunities can carry a pipeline: <code>stage</code> (<code>engage</code>, <code>qualify</code>, <code>design</code>, <code>propose</code>, <code>negotiate</code>, <code>closing</code>,
+<code>closed</code>), <code>outcome</code> (<code>won</code>/<code>lost</code>, only when closed), <code>amount</code>, <code>currency</code> and <code>last_checked</code> (<code>YYYY-MM-DD</code>). A new
+Salesforce opportunity starts as <code>engage</code>, 5000 EUR unless you pass other values. Each opportunity has a stable
+numeric <code>id</code> that never shifts when another one is deleted.</p>
+<h2 id="formatting-guidelines-for-ai-clients">Formatting guidelines for AI clients<a class="headerlink" href="#formatting-guidelines-for-ai-clients" title="Permanent link">&para;</a></h2>
+<p>Notes and activities written by an AI client should look like the ones you write yourself. The rules are short and
+use only what the note editor can show. Read them with <code>bublex_get_formatting_guide</code> (<code>kind</code>: <code>note</code>, <code>activity</code>,
+<code>writing</code> or <code>all</code>); the create and update tool descriptions carry a short version, and My AI Bubbler has them built in.</p>
+<p><strong>The guide in short</strong></p>
+<ul>
+<li>Title: short and specific, up to 80 characters, no date (use the date field), no trailing period.</li>
+<li>Note text is markdown with <code>##</code> and <code>###</code> headings only (the title is shown separately). Meeting notes use <em>Goal</em>,
+  <em>What we discussed</em>, <em>Decisions</em>, <em>Next steps</em> (and <em>Open points</em>).</li>
+<li>Lists use <code>-</code>, steps <code>1.</code>, tasks <code>- [ ]</code>. Tables are GFM tables with a header row and a blank line around them.</li>
+<li>Dates in the text as <code>DD.MM.YYYY</code>, times as <code>HH:MM</code> (24 hours). Date fields such as <code>due_date</code> stay <code>YYYY-MM-DD</code>.
+  No HTML, no emoji headings.</li>
+<li>Activity: a short verb phrase as title, one or two lines of description, a <code>- [ ]</code> checklist for steps. Long
+  material belongs in a note.</li>
+</ul>
+<p><strong>What to use when</strong> (<code>kind: writing</code>)</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the AI writes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Three or more items with the same attributes</td>
+<td>A table. Two items or free text: bullets. Never a one-column table.</td>
+</tr>
+<tr>
+<td>A long transcript, chat or e-mail thread</td>
+<td><code>## Summary</code> first (two to four bullets), then the sections, condensed.</td>
+</tr>
+<tr>
+<td>A longer note (briefing layout)</td>
+<td><code>## Summary</code> starts with a <code>&gt;</code> quote holding the current status, then two to four bullets. Next steps follow, then the overview sections, then the updates, each update opening with a <code>&gt;</code> quote with its key message. Tables stay narrow (two or three short columns); contact details of the main person go in one line below the table. <code>---</code> only separates the big parts.</td>
+</tr>
+<tr>
+<td>Things somebody has to do</td>
+<td>Under <code>## Next steps</code> as <code>- [ ] **Owner**: action (by DD.MM.YYYY)</code>. Steps with owner and date are offered as activities.</td>
+</tr>
+<tr>
+<td>Adding to an existing note</td>
+<td>The note is kept. A new event goes <strong>on top</strong> as <code>## Update DD.MM.YYYY</code>, newest first. <code>bublex_update_note</code> takes <code>add_update</code> (plus optional <code>update_source</code>, <code>update_date</code>) and inserts it itself.</td>
+</tr>
+<tr>
+<td>Protecting a change from lost updates</td>
+<td><code>bublex_update_note</code> and <code>bublex_update_action_item</code> take an optional <code>expected_updated_at</code> (the <code>updated_at</code> you read). If the record changed since, nothing is written and the result is an error (<code>isError</code>, <code>error: edit_conflict</code>) with <code>current_updated_at</code>: read it again, merge and retry, or leave the argument out to overwrite.</td>
+</tr>
+<tr>
+<td>A chat answer (not stored)</td>
+<td>One sentence first, then bullets; notes named as <code>#136 Title</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fixed automatically</strong> (the meaning never changes): a first heading that repeats the title is dropped, <code>#</code> becomes
+<code>##</code>, bullets, numbering and task boxes are normalised, blank lines and trailing spaces are tidied, simple HTML becomes
+markdown, and a title loses surrounding <code>**</code>, a leading <code>#</code> and a trailing period.</p>
+<p><strong>Only reported:</strong> titles over 80 characters or starting with a date, tables without a header row, ambiguous dates
+such as <code>01/02/2026</code> (dates are never rewritten), am/pm times, HTML without a markdown equivalent, emoji in headings,
+an unclosed code fence, overly long activity descriptions, long notes without sections.</p>
+<p>Each create or update result that fixed or noticed something carries <code>formatting_notes</code> (<code>fixed: ...</code>, <code>check: ...</code>,
+at most eight). The REST API and the editor are not affected.</p>
+<h2 id="renamed-tools">Renamed tools<a class="headerlink" href="#renamed-tools" title="Permanent link">&para;</a></h2>
+<p>Bublex used to be called Synaptik, and its tools were called <code>synaptik_*</code>. They are now <code>bublex_*</code>. Calls to the old
+names still work as hidden aliases, and the endpoint <code>/mcp</code> did not change. Use the new names when you next edit a
+client's allow list, then reconnect the client. See <a href="../../getting-started/move-to-github/">Move to GitHub and older installs</a>.</p>
+<h2 id="what-is-not-available-through-mcp">What is not available through MCP<a class="headerlink" href="#what-is-not-available-through-mcp" title="Permanent link">&para;</a></h2>
+<p>Some things stay in the app on purpose, because they need a person to look first or would expose more of your
+computer than an assistant needs: the database browser, restoring backups and backup passphrases, file system
+browsing, file uploads, prompt editing, debug logs, the update button, the access token itself and choosing which
+AI provider runs a feature.</p>
+<h2 id="for-api-and-mcp-users">For API and MCP users<a class="headerlink" href="#for-api-and-mcp-users" title="Permanent link">&para;</a></h2>
+<p><strong>Protocol.</strong> Streamable HTTP with JSON-RPC at <code>/mcp</code>: <code>initialize</code> (protocol versions <code>2025-06-18</code>, <code>2025-03-26</code>,
+<code>2024-11-05</code>), <code>tools/list</code> (every tool carries <code>annotations</code>: <code>readOnlyHint</code> and <code>destructiveHint</code>, and tools that change data also <code>idempotentHint</code>; optional <code>toolset</code>) and
+<code>tools/call</code> (a failing tool is a result with <code>isError: true</code>). Notifications get <code>202 Accepted</code>. A <code>GET</code> with
+<code>Accept: text/event-stream</code> returns <code>405</code>; a plain <code>GET</code> returns server metadata with the names of the tools that
+are offered (switched-off features are left out, as in <code>tools/list</code>). The server does not announce changes of the
+tool list (<code>listChanged</code> is <code>false</code>): a client sees a changed switch when it connects again.</p>
+<p><strong>What the list costs.</strong> <code>GET /api/mcp/status</code> lists the offered tools with <code>tokens</code> (about, characters / 4),
+<code>toolsets</code> (<code>read</code>, <code>core</code>), <code>calls</code>, <code>errors</code>, <code>last_used</code>, <code>topic</code> (the group Settings → MCP → Tools lists it
+in) and <code>topic_feature</code> (the feature switch that topic stands for, or <code>null</code> for a core topic), the <code>hidden_tools</code> with <code>feature</code>, <code>feature_key</code>, <code>tokens</code> and
+<code>topic</code>, and the totals <code>tokens_offered</code> and <code>tokens_hidden</code>. Every row also has <code>order</code> (its place in the server's
+list) and the offered rows <code>required</code>; <code>deselected_tools</code> (same fields as <code>tools</code>) are the tools turned off by hand,
+with <code>tokens_deselected</code>, and a hidden row says with <code>deselected</code> whether it is also turned off by hand.
+<code>GET /api/mcp-settings/tools</code> returns the choice (<code>off</code>, <code>required</code>, <code>customized</code>), <code>preset</code> (<code>all</code>, <code>core</code>, <code>read</code> when
+the choice equals that preset, else <code>custom</code>) and <code>presets</code> (key, label, description and the tool names of each, from
+the same definitions as <code>?toolset=</code> plus the required tools); <code>PUT /api/mcp-settings/tools</code> with <code>{"off": [...]}</code>
+replaces the choice, <code>{"off": []}</code> turns every tool on, <code>{"preset": "core"}</code> sets it to exactly that preset, and an
+unknown or required tool or an unknown preset is refused with <code>422</code>.
+No MCP tool reads or changes the choice: an assistant must not decide which tools it is offered.
+<code>GET /api/admin/features</code> adds to every switch
+<code>mcp_tools</code>, <code>mcp_tokens</code> and <code>mcp_tools_offered</code>. <code>POST /api/mcp/usage/reset</code> forgets the call counts.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">TOKEN</span><span class="o">=</span>&lt;token<span class="w"> </span>from<span class="w"> </span>Settings<span class="w"> </span>→<span class="w"> </span>MCP&gt;
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>curl<span class="w"> </span>-s<span class="w"> </span>http://localhost:8000/mcp<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"bublex_search_notes","arguments":{"query":"renewal","limit":5}}}'</span>
+</code></pre></div>
+<p><strong>Local access.</strong> The backend listens on <code>127.0.0.1</code>. If you put it behind a proxy, add the host name to
+<code>BUBLEX_ALLOWED_HOSTS</code>. Requests that do not come from this computer always need a login or token (see
+<a href="../../settings/security/">Security and login</a>); the MCP token keeps working for <code>/mcp</code>.</p>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>401 Unauthorized</code></td>
+<td>The token is missing, wrong or was regenerated. Copy it again from Settings → MCP.</td>
+</tr>
+<tr>
+<td><code>403</code> "Host not allowed"</td>
+<td>The host name is not <code>localhost</code>, <code>127.0.0.1</code> or <code>[::1]</code>. Add it to <code>BUBLEX_ALLOWED_HOSTS</code>.</td>
+</tr>
+<tr>
+<td><code>403</code> "Cross-site request blocked"</td>
+<td>A web page tried to call the endpoint. This is intended.</td>
+</tr>
+<tr>
+<td><code>415</code></td>
+<td><code>POST /mcp</code> was not sent as <code>Content-Type: application/json</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Scripts can read the token with <code>curl -s http://localhost:8000/api/mcp-settings</code> (field <code>token</code>) or
+<code>./scripts/bublex.sh status --json</code> (<code>mcp.token</code>). Neither is available through MCP.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../account-health/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Account health">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Account health
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../linkedin-outreach/" class="md-footer__link md-footer__link--next" aria-label="Next: LinkedIn outreach">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                LinkedIn outreach
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.path", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "Version 2.4.0"}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/javascripts/mermaid.min.js"></script>
+      
+        <script src="../../assets/javascripts/mermaid-init.js"></script>
+      
+    
+  </body>
+</html>

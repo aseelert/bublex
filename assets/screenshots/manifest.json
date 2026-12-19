@@ -1,0 +1,735 @@
+{
+ "generated": "2026-12-15",
+ "viewport": "1440x900",
+ "deviceScaleFactor": 2,
+ "screenshots": [
+  {
+   "file": "account-health.png",
+   "title": "Account health: score, reasons and the manual settings",
+   "doc": "docs/features/account-page.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "account-linkedin.png",
+   "title": "LinkedIn outreach for an account",
+   "doc": "docs/features/linkedin-outreach.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "account-page-dark.png",
+   "title": "Account page in dark mode",
+   "doc": "docs/features/account-page.md",
+   "layout": "bubble",
+   "mode": "dark"
+  },
+  {
+   "file": "account-page-links.png",
+   "title": "Account page: opportunities and links",
+   "doc": "docs/features/account-page.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "account-page.png",
+   "title": "Account page: team, contacts, activities, opportunities, links",
+   "doc": "docs/features/account-page.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "activities-calendar.png",
+   "title": "Activities calendar: week view with whole-day and timed activities, filter chips",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "activities-private.png",
+   "title": "Activities with Include private: personal accounts in their own Private box",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "activities.png",
+   "title": "Activities board: open, in progress, done",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "activity-quick.png",
+   "title": "The activity window: status, owner and due date change right there",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "ai-activity-dock.png",
+   "title": "The AI indicator in the dock: what runs, on which provider and model",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "cleanup-bulk.png",
+   "title": "Clean-up: overdue activities grouped by account, three selected for a bulk change",
+   "doc": "docs/features/cleanup.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "cleanup.png",
+   "title": "Clean-up: one group at a time, with search, account filter and Show more",
+   "doc": "docs/features/cleanup.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "data-storage.png",
+   "title": "Data storage: database, search index and backups this Bublex uses",
+   "doc": "docs/settings/admin.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-note-chip.png",
+   "title": "Under the note title: the note might count for a goal",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-review-list.png",
+   "title": "To review: source, goal and the proposed text",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-review.png",
+   "title": "The review window: source, goal, title and summary",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-view.png",
+   "title": "A goal opened: full description, status and achievements with copy buttons",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals-year-review.png",
+   "title": "Year review: a critical question with three answers, the first one recommended",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "goals.png",
+   "title": "Goals: this year's goals in groups, status counts and a note to review",
+   "doc": "docs/features/goals.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-card-views.png",
+   "title": "Home cards in different views: gauge, funnel, donut and tiles",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-charts.png",
+   "title": "Home with chart cards: lines, donut, trend list, bars and grouped lists",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-dark.png",
+   "title": "Home in dark mode",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "dark"
+  },
+  {
+   "file": "home-edit-panel.png",
+   "title": "The gear panel of a card: view tiles, data, size and style",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-edit.png",
+   "title": "Home in Edit dashboard mode",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-gallery.png",
+   "title": "Add card: a picture of every card type",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-layouts.png",
+   "title": "Edit dashboard: the Layouts menu",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home-notes-dark.png",
+   "title": "Notes workspace in dark mode",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "dark"
+  },
+  {
+   "file": "home-notes.png",
+   "title": "Notes workspace: accounts, notes, the open note and its context",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "home.png",
+   "title": "Home: today at a glance, capture tiles and the account bubbles",
+   "doc": "docs/features/index.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "linkedin.png",
+   "title": "LinkedIn outreach: contacts and message drafts per account",
+   "doc": "docs/features/linkedin-outreach.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "manager-report.png",
+   "title": "Manager report: accounts, activities and highlights for a period",
+   "doc": "docs/features/manager-report.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-attachment-image.png",
+   "title": "An attached image opened in the viewer",
+   "doc": "docs/features/attachments.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-lineage.png",
+   "title": "Lineage of a note: what it follows and what follows it",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-merge.png",
+   "title": "Merge several notes into one",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-merged.png",
+   "title": "A merged note: the originals are archived, the text stays as a version",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-new-from-template.png",
+   "title": "Starting a note from a template",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-onsite.png",
+   "title": "On-site note with location and photos",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-promises.png",
+   "title": "Promises in a note: ours and the customer's, ready to become activities",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-related-suggestions.png",
+   "title": "Related notes next to an open note: linked notes as chips, suggestions with what they share, Link and Hide",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-sensitive.png",
+   "title": "A sensitive note: only the title shows in lists and search",
+   "doc": "docs/features/sensitive-notes.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-sizing.png",
+   "title": "A note with files: spreadsheet, CSV and a Teams transcript",
+   "doc": "docs/features/attachments.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-stack-drop.png",
+   "title": "A note card dropped onto another: stack it under that note or merge the two",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-stack-frame.png",
+   "title": "A stack of notes: notes put under a note, in a frame, opened",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-tag-picker.png",
+   "title": "Tag picker: the most used tags first, the rest under More tags",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-tile-hide.png",
+   "title": "The AI summary tile with Hide this tile and the fold arrow (pointer on the tile)",
+   "doc": "docs/features/insights-rail.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "note-versions.png",
+   "title": "Version history of a note",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "notes-related-group.png",
+   "title": "Linked notes grouped in the notes list: folded, with the kinds of links",
+   "doc": "docs/features/note-lineage.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "notes-stack.png",
+   "title": "Notes list with related notes stacked under their parent",
+   "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "notifications.png",
+   "title": "Notifications: what needs attention, with snooze and dismiss",
+   "doc": "docs/features/today-and-notifications.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "opportunities-dark.png",
+   "title": "Opportunities in dark mode",
+   "doc": "docs/settings/opportunities-links.md",
+   "layout": "bubble",
+   "mode": "dark"
+  },
+  {
+   "file": "opportunities-list.png",
+   "title": "Opportunities: list view",
+   "doc": "docs/settings/opportunities-links.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "opportunities.png",
+   "title": "Opportunities: the pipeline as a board",
+   "doc": "docs/settings/opportunities-links.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "pipeline-review.png",
+   "title": "Pipeline review: go through stale opportunities one by one",
+   "doc": "docs/settings/opportunities-links.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "products-heatmap.png",
+   "title": "Products: which account talks about which product",
+   "doc": "docs/features/products-heatmap.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "search-wiki-pages.png",
+   "title": "Search: wiki pages above the notes",
+   "doc": "docs/features/wiki-folder.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "search.png",
+   "title": "Search across notes with hybrid ranking",
+   "doc": "docs/features/search.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-account-people.png",
+   "title": "Accounts: people on an account, chosen ones on top, everybody grouped by role",
+   "doc": "docs/settings/accounts-clusters.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-accounts.png",
+   "title": "Accounts",
+   "doc": "docs/settings/accounts-clusters.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-activities.png",
+   "title": "Activities: auto-archive and the Today thresholds",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-admin-features.png",
+   "title": "Admin, Features: one tab per area, each with how many switches are on",
+   "doc": "docs/settings/admin.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-admin-mcp-cost.png",
+   "title": "Admin, Features: the MCP tools and tokens every switch decides",
+   "doc": "docs/settings/admin.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-admin.png",
+   "title": "Admin: the tabs Status, Features and Migrations, Status open",
+   "doc": "docs/settings/admin.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-ai-connection.png",
+   "title": "AI connection and models (local Ollama)",
+   "doc": "docs/settings/ai-ollama.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-ai-prompts.png",
+   "title": "AI prompts: one fold per feature, Summary open",
+   "doc": "docs/settings/prompts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-ai-switches.png",
+   "title": "AI: the card \"AI on or off\" with the AI, search by meaning and external models switches",
+   "doc": "docs/settings/ai-ollama.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-appearance.png",
+   "title": "Appearance: light, dark or system",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-archive-select.png",
+   "title": "Archive: archived activities by month, three selected to restore or delete",
+   "doc": "docs/features/archive.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-archive.png",
+   "title": "Archive: archived notes by month, with tabs, filters and Restore",
+   "doc": "docs/features/archive.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-backup.png",
+   "title": "Backup and scheduler",
+   "doc": "docs/settings/backup.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-calendar.png",
+   "title": "Calendar feeds and imports",
+   "doc": "docs/features/calendar.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-clusters.png",
+   "title": "Clusters: groups of accounts",
+   "doc": "docs/settings/accounts-clusters.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-customers.png",
+   "title": "Customer contacts",
+   "doc": "docs/settings/customers.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-databases.png",
+   "title": "Databases: browse the SQLite and Milvus data",
+   "doc": "docs/settings/debug-databases.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-debug.png",
+   "title": "Debug: the backend log with search, level chips, Copy and Download",
+   "doc": "docs/settings/debug-databases.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-email-capture.png",
+   "title": "E-mail capture",
+   "doc": "docs/features/email-capture.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-images.png",
+   "title": "Images and attachments",
+   "doc": "docs/settings/images.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-import-export.png",
+   "title": "Import and export",
+   "doc": "docs/features/account-export-import.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-linkedin.png",
+   "title": "LinkedIn prompts and contacts",
+   "doc": "docs/features/linkedin-outreach.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-mcp-presets.png",
+   "title": "MCP, tab Tools: the presets Everything, Daily work, Read only and Custom",
+   "doc": "docs/features/mcp-service.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-mcp-tool-choice.png",
+   "title": "MCP, tab Tools: tools turned off by hand, with the live summary of what is offered",
+   "doc": "docs/features/mcp-service.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-mcp-tool-list.png",
+   "title": "MCP: the tool list of one connection (your choice by default, or only Daily work or Read only)",
+   "doc": "docs/features/mcp-service.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-mcp-tools.png",
+   "title": "MCP, tab Tools: the tools folded by topic, with search, ranking and call counts",
+   "doc": "docs/features/mcp-service.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-mcp.png",
+   "title": "MCP: connect other AI tools to your notes",
+   "doc": "docs/features/mcp-service.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-my-sources-overview.png",
+   "title": "My sources: the tabs and the Overview with one tile per source",
+   "doc": "docs/features/personal-sources.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-note-tiles.png",
+   "title": "Settings, Appearance: which tiles show next to a note",
+   "doc": "docs/features/insights-rail.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-opportunities.png",
+   "title": "Opportunities and links",
+   "doc": "docs/settings/opportunities-links.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-overview.png",
+   "title": "Settings overview",
+   "doc": "docs/settings/index.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-people.png",
+   "title": "People on your side",
+   "doc": "docs/settings/people-roles.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-product-highlights.png",
+   "title": "Product highlights",
+   "doc": "docs/settings/product-highlights.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-roles.png",
+   "title": "Roles",
+   "doc": "docs/settings/people-roles.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-sponsorship.png",
+   "title": "Sponsorship: plan, note limit and sponsor token",
+   "doc": "docs/settings/sponsorship.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-voice-notes.png",
+   "title": "Voice notes",
+   "doc": "docs/features/voice-notes.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-wiki-folder-check.png",
+   "title": "My sources: the folder check of a markdown wiki",
+   "doc": "docs/features/wiki-folder.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-accounts.png",
+   "title": "Account Performance: activity per account",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-advanced.png",
+   "title": "Statistics: account heat, months, engagement and growth",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-runtime.png",
+   "title": "Statistics: how long activities take from open to done, with a timeline",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-trending.png",
+   "title": "Statistics: trending tags, products and accounts, sensitive notes as counts",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics-weekly.png",
+   "title": "Statistics: weekly curves, activity calendar and rhythm",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "statistics.png",
+   "title": "Statistics: notes, activities and usage",
+   "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "today-dark.png",
+   "title": "Today in dark mode",
+   "doc": "docs/features/today-and-notifications.md",
+   "layout": "bubble",
+   "mode": "dark"
+  },
+  {
+   "file": "today-snooze.png",
+   "title": "Today: the snooze menu on a line",
+   "doc": "docs/features/today-and-notifications.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "today.png",
+   "title": "Today: overdue, due this week, stale accounts and opportunities",
+   "doc": "docs/features/today-and-notifications.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "wiki-notes-that-name-it.png",
+   "title": "Wiki: the notes that name the product of a page",
+   "doc": "docs/features/wiki-folder.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "wiki-page-picture.png",
+   "title": "Wiki: a page with a picture from the wiki folder",
+   "doc": "docs/features/wiki-folder.md",
+   "layout": "bubble",
+   "mode": "light"
+  }
+ ]
+}
