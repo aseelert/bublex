@@ -55,11 +55,15 @@ The toolbar filters are remembered between sessions.
 | **Show archived** | Also lists archived activities. Off by default. |
 | **Include private** | Also lists activities of [personal accounts](sensitive-notes.md). They sit in their own **Private** box at the end of every group (and of every board column), so you always see what is private. Off by default. |
 
+![Activities with Include private: personal accounts in their own Private box](../assets/screenshots/activities-private.png)
+
 Every active filter also shows as a removable chip under the toolbar (owner, account, status, due, search, archived). Click the **x** on a chip to remove that filter, or **Clear all**. **Save view** next to the chips stores the current filters, grouping and sort under a name; pick it again later from the same menu (the views are shared with the assistant, see below). The eye button masks account names for screen sharing (see [Privacy](sensitive-notes.md)).
 
 ### Calendar
 
 Choose **Calendar** next to List and Board to see the activities by due date. **Week** shows a day per column with a row for whole-day activities and the timed ones in order of start time; **Month** shows the whole month. Use the arrows and **Today** to move. Click an activity to open it. Drag it to another day to change its due date (the time stays); a message offers **Undo**. The calendar uses the same filters as the list. Activities without a due date are not shown; a note under the grid says how many there are.
+
+![Activities calendar: week view with whole-day and timed activities](../assets/screenshots/activities-calendar.png)
 
 ### Choosing people (the person picker)
 
