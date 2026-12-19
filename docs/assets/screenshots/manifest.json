@@ -592,13 +592,6 @@
    "mode": "light"
   },
   {
-   "file": "settings-my-sources.png",
-   "title": "My sources (off by default)",
-   "doc": "docs/features/personal-sources.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
    "file": "settings-note-tiles.png",
    "title": "Settings, Appearance: which tiles show next to a note",
    "doc": "docs/features/insights-rail.md",
