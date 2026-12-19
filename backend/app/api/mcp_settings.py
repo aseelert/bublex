@@ -11,11 +11,17 @@ Endpoints:
     POST /api/mcp-settings/regenerate-token   - Replace the token. The old one stops working at once, every
                                                 MCP client must be updated.
     GET  /api/mcp-settings/tools              - The tools turned off by hand (Settings → MCP → Tools):
-                                                ``{off: [names], required: [names], customized}``. ``required`` can
-                                                never be turned off. Every other tool is offered unless a feature
-                                                switch hides it.
+                                                ``{off: [names], required: [names], customized, preset, presets}``.
+                                                ``required`` can never be turned off. Every other tool is offered
+                                                unless a feature switch hides it. ``presets`` are Everything (``all``),
+                                                Daily work (``core``) and Read only (``read``) with their tools: the
+                                                same definitions as ``?toolset=`` plus the required tools.
+                                                ``preset`` is the preset the choice equals, else ``custom`` (read off
+                                                the choice, not stored).
     PUT  /api/mcp-settings/tools              - ``{off: [names]}`` replaces the choice; ``{off: []}`` is "Reset to
-                                                default". 422 for an unknown tool or a required one. Takes effect at
+                                                default". ``{preset: "core"}`` instead sets the choice to exactly that
+                                                preset (every other tool off; not together with a non-empty ``off``).
+                                                422 for an unknown tool, a required one or an unknown preset. Takes effect at
                                                 once for tools/list, tools/call (a call to a tool that is off is
                                                 refused), every toolset (``?toolset=`` narrows the choice further) and
                                                 the AI Bubbler. Old ``synaptik_*`` names are accepted.
@@ -75,21 +81,33 @@ def regenerate_mcp_token(db: Session = Depends(get_db)) -> McpSettingsResponse:
     return _response(db, mcp_token.regenerate_token(db))
 
 
+class McpToolPreset(BaseModel):
+    key: str
+    label: str
+    description: str
+    tools: List[str] = Field(default_factory=list, description="The tools the preset offers before the feature switches.")
+
+
 class McpToolSelection(BaseModel):
     off: List[str] = Field(default_factory=list, description="Tools turned off by hand: not offered, calls refused.")
     required: List[str] = Field(default_factory=list, description="Tools every assistant needs; they cannot be turned off.")
     customized: bool = Field(False, description="True when at least one tool is turned off by hand.")
+    preset: str = Field("all", description="The preset the choice equals (all, core, read), else custom.")
+    presets: List[McpToolPreset] = Field(default_factory=list, description="Everything, Daily work and Read only with their tools.")
 
 
 class McpToolSelectionUpdate(BaseModel):
     off: List[str] = Field(default_factory=list, max_length=1000)
+    preset: Optional[str] = Field(None, description="Set the choice to exactly this preset (all, core, read) instead of sending off.")
 
 
 def _selection(off) -> McpToolSelection:
     from app.api import mcp_features
 
     off = sorted(off)
-    return McpToolSelection(off=off, required=list(mcp_features.REQUIRED_TOOLS), customized=bool(off))
+    return McpToolSelection(off=off, required=list(mcp_features.REQUIRED_TOOLS), customized=bool(off),
+                            preset=mcp_features.active_preset(off),
+                            presets=[McpToolPreset(**p) for p in mcp_features.presets()])
 
 
 @router.get("/mcp-settings/tools", response_model=McpToolSelection)
@@ -102,10 +120,16 @@ def get_mcp_tool_selection(db: Session = Depends(get_db)) -> McpToolSelection:
 
 @router.put("/mcp-settings/tools", response_model=McpToolSelection)
 def put_mcp_tool_selection(body: McpToolSelectionUpdate, db: Session = Depends(get_db)) -> McpToolSelection:
-    """Replace the tools turned off by hand; an empty list offers every tool again."""
+    """Replace the tools turned off by hand; an empty list offers every tool again. ``preset`` sets the choice to
+    exactly that preset."""
     from app.api import mcp_features
 
     try:
-        return _selection(mcp_features.set_deselected_tools(db, body.off))
-    except mcp_features.ToolSelectionError as exc:
+        off = body.off
+        if body.preset is not None:
+            if off:
+                raise mcp_features.ToolSelectionError("Send either a preset or a list of tools to turn off, not both.")
+            off = mcp_features.preset_off(body.preset)
+        return _selection(mcp_features.set_deselected_tools(db, off))
+    except (mcp_features.ToolSelectionError, mcp_features.PresetError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

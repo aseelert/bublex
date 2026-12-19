@@ -329,3 +329,17 @@ html[data-layout="bubble"] .bx-set-main .bz-tool-why:hover{text-decoration:under
 html[data-layout="bubble"] .bx-set-main .bz-ai-download code.bz-model-tag{display:inline-block;max-width:170px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 html[data-layout="bubble"] .bx-set-main .bz-ai-download .bz-table td,
 html[data-layout="bubble"] .bx-set-main .bz-ai-download .bz-table th{padding-left:4px;padding-right:4px}
+
+/* Settings → MCP → Tools: the preset bar (Everything · Daily work · Read only · Custom); the active one has the ring */
+html[data-layout="bubble"] .bx-set-main .bz-mcp-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 14px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-preset{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;margin:0;padding:10px 13px;border:0;border-radius:14px;background:var(--bx-soft);color:var(--bx-ink);text-align:left;cursor:pointer;font:inherit;transition:box-shadow .12s,background .12s}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-preset:hover{box-shadow:0 0 0 1.5px var(--bx-line, rgba(23,22,42,.18))}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-preset:focus-visible{outline:2px solid var(--bx-acc);outline-offset:2px}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-preset.is-active{background:var(--bx-acc2);box-shadow:0 0 0 2px var(--bx-acc);cursor:default}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-preset-t{display:inline-flex;align-items:center;gap:6px;font:700 13.5px var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-preset.is-active .bz-mcp-preset-t{color:var(--bx-acc-ink)}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-preset-n{font:600 12px var(--bx-text);color:var(--bx-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html[data-layout="bubble"] .bx-set-main .bz-mcp-preset-d{font:500 11.5px/1.35 var(--bx-text);color:var(--bx-ink2);opacity:.85}
+@container (max-width:640px){
+  html[data-layout="bubble"] .bx-set-main .bz-mcp-presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

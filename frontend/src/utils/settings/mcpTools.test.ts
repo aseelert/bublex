@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { McpStatus, McpTool } from '../../services/api/mcp.api';
+import type { McpStatus, McpTool, McpToolPreset } from '../../services/api/mcp.api';
 import {
+  activePreset, knownTools, presetCost, presetOff,
   applySelection, filterTools, groupTools, offList, rankTools, selectionSummary, setTopic, shortCount, toggleTool, toolChoiceRows, topicState,
 } from './mcpTools';
 
@@ -118,5 +119,52 @@ describe('MCP tool choice', () => {
     expect(reset.deselected_tools).toEqual([]);
     expect(reset.tools.length).toBe(4);
     expect(offList(reset)).toEqual([]);
+  });
+});
+
+describe('MCP presets', () => {
+  const status: McpStatus = {
+    running: true, name: 'bublex', version: '1', endpoint: '', transport: '', protocol_versions: [],
+    tools: [
+      tool('bublex_find', 'Find and overview', { required: true }),
+      tool('bublex_list_notes', 'Notes', { tokens: 200 }),
+      tool('bublex_create_note', 'Notes', { kind: 'write', tokens: 400 }),
+      tool('bublex_delete_note', 'Notes', { kind: 'delete' }),
+    ],
+    deselected_tools: [],
+    hidden_tools: [{ name: 'bublex_list_goals', feature: 'Goals', feature_key: 'goals', tokens: 300 }],
+  };
+  const presets: McpToolPreset[] = [
+    { key: 'all', label: 'Everything', description: '', tools: ['bublex_find', 'bublex_list_notes', 'bublex_create_note', 'bublex_delete_note', 'bublex_list_goals'] },
+    { key: 'core', label: 'Daily work', description: '', tools: ['bublex_find', 'bublex_list_notes', 'bublex_create_note'] },
+    { key: 'read', label: 'Read only', description: '', tools: ['bublex_find', 'bublex_list_notes'] },
+  ];
+
+  it('knows every tool, also the hidden ones', () => {
+    expect(knownTools(status)).toEqual(['bublex_create_note', 'bublex_delete_note', 'bublex_find', 'bublex_list_goals', 'bublex_list_notes']);
+  });
+
+  it('turns off everything outside a preset, hidden tools included, required tools never', () => {
+    expect(presetOff(status, presets[0])).toEqual([]);
+    expect(presetOff(status, presets[2])).toEqual(['bublex_create_note', 'bublex_delete_note', 'bublex_list_goals']);
+    expect(presetOff(status, { ...presets[2], tools: ['bublex_list_notes'] })).not.toContain('bublex_find');
+  });
+
+  it('reads the active preset off the choice, and anything else is custom', () => {
+    expect(activePreset(status, presets)).toBe('all');
+    const read = applySelection(status, presetOff(status, presets[2]));
+    expect(activePreset(read, presets)).toBe('read');
+    const core = applySelection(status, presetOff(status, presets[1]));
+    expect(activePreset(core, presets)).toBe('core');
+    // one more tool turned on: Read only plus create_note is Daily work, plus delete_note is custom
+    expect(activePreset(applySelection(read, toggleTool(offList(read), 'bublex_create_note', true)), presets)).toBe('core');
+    expect(activePreset(applySelection(read, toggleTool(offList(read), 'bublex_delete_note', true)), presets)).toBe('custom');
+    expect(activePreset(status, [])).toBe('custom');
+    expect(activePreset(null, presets)).toBe('custom');
+  });
+
+  it('counts what a preset offers with the current switches', () => {
+    expect(presetCost(status, presets[0])).toEqual({ tools: 4, tokens: 800 });  // the hidden Goals tool does not count
+    expect(presetCost(status, presets[2])).toEqual({ tools: 2, tokens: 300 });
   });
 });

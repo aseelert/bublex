@@ -1,27 +1,35 @@
 /**
  * Settings → MCP → Tools: every tool of the server, folded by topic (utils/settings/mcpTools.ts), with the hand-made
  * choice of which tools are offered at all.
+ * The preset bar on top (Everything · Daily work · Read only · Custom) sets the choice to exactly one preset in one
+ * click (with Undo); the active one is read off the choice, so a changed checkbox shows Custom.
  * A checkbox per tool and per topic turns tools on or off for every MCP client and the AI Bubbler (saved at once,
- * PUT /api/mcp-settings/tools); "Reset to default" offers everything again (with Undo). The summary line says how many
- * tools and tokens the choice offers. Required tools (bublex_find, bublex_get_sponsorship) cannot be turned off; tools
+ * PUT /api/mcp-settings/tools). The summary line says how many tools and tokens the choice offers. Required tools (bublex_find, bublex_get_sponsorship) cannot be turned off; tools
  * of a switched-off feature stay off and link to their switch.
  * The topics are closed at first (remembered for the browser session), a search opens every topic with a match, and
  * "Most used" / "Largest" show one ranked list. A click on a row shows the whole description.
  */
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ChevronDown, RotateCcw, Search, X } from 'lucide-react';
-import type { McpStatus, McpToolKind } from '../../../services/api/mcp.api';
+import { AlertTriangle, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import type { McpStatus, McpToolKind, McpToolPreset } from '../../../services/api/mcp.api';
 import { featuresLink } from '../../../utils/settings/featuresLink';
 import {
-  filterTools, groupTools, isChoosable, offList, rankTools, selectionSummary, setTopic, shortCount, toggleTool, toolChoiceRows, topicState,
-  type ToolChoiceRow, type ToolKindFilter, type ToolOrder,
+  activePreset, filterTools, groupTools, isChoosable, offList, presetCost, rankTools, selectionSummary, setTopic, shortCount, toggleTool,
+  toolChoiceRows, topicState, type ToolChoiceRow, type ToolKindFilter, type ToolOrder,
 } from '../../../utils/settings/mcpTools';
 
 const KIND_META: Record<McpToolKind, { label: string; hint: string }> = {
   read: { label: 'Read', hint: 'Look things up, no changes' },
   write: { label: 'Create / update', hint: 'Adds or edits data' },
   delete: { label: 'Delete', hint: 'Removes data immediately' },
+};
+
+/** One short line per preset under its name (the backend's description is the tooltip). */
+const PRESET_HINTS: Record<string, string> = {
+  all: 'Every tool that is switched on',
+  core: 'Read and search, plus create and edit',
+  read: 'Find, read and search; nothing changes',
 };
 
 const OPEN_KEY = 'bx-mcp-tool-groups';
@@ -109,13 +117,15 @@ function TopicCheck({ rows, topic, onChange }: { rows: ToolChoiceRow[]; topic: s
   );
 }
 
-export function McpToolsCard({ status, onResetUsage, onChangeSelection, onResetSelection, selectionError }: {
+export function McpToolsCard({ status, presets, onResetUsage, onChangeSelection, onApplyPreset, selectionError }: {
   status: McpStatus | null;
+  /** Everything, Daily work, Read only with their tools (GET /api/mcp-settings/tools); empty until loaded. */
+  presets: McpToolPreset[];
   onResetUsage: () => void;
   /** Save a new list of tools turned off by hand (the page updates at once). */
   onChangeSelection: (off: string[]) => void;
-  /** "Reset to default": offer every tool again. */
-  onResetSelection: () => void;
+  /** Set the choice to exactly one preset (with Undo). */
+  onApplyPreset: (preset: McpToolPreset) => void;
   selectionError?: string | null;
 }) {
   const [kind, setKind] = useState<ToolKindFilter>('all');
@@ -141,6 +151,14 @@ export function McpToolsCard({ status, onResetUsage, onChangeSelection, onResetS
   const hidden = status?.hidden_tools ?? [];
   const hiddenFeatures = [...new Set(hidden.map((t) => t.feature).filter(Boolean))].sort();
   const toggle = (name: string, on: boolean) => onChangeSelection(toggleTool(off, name, on));
+  const active = useMemo(() => activePreset(status, presets), [status, presets]);
+  /** Custom: open every topic (topic view, no search) so the ticks below are in reach. */
+  const editByHand = () => {
+    setOrder('default');
+    setQuery('');
+    setOpenGroups(new Set(allTopics));
+    requestAnimationFrame(() => document.querySelector('[data-testid="mcp-tool-groups"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  };
 
   return (
     <div className="bz-card bz-mcp-tools">
@@ -153,6 +171,44 @@ export function McpToolsCard({ status, onResetUsage, onChangeSelection, onResetS
         </div>
       </div>
 
+      {presets.length > 0 && (
+        <div className="bz-mcp-presets" role="radiogroup" aria-label="Tool preset" data-testid="mcp-presets">
+          {presets.map((p) => {
+            const cost = presetCost(status, p);
+            const on = active === p.key;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                className={`bz-mcp-preset ${on ? 'is-active' : ''}`}
+                onClick={() => { if (!on) onApplyPreset(p); }}
+                title={on ? `${p.label} is your choice now. ${p.description}` : `Offer exactly the ${p.label} tools. ${p.description} Undo for a few seconds.`}
+                data-testid={`mcp-preset-${p.key}`}
+              >
+                <span className="bz-mcp-preset-t">{p.label}</span>
+                <span className="bz-mcp-preset-n">{status ? `${cost.tools} tools · ~${shortCount(cost.tokens)} tokens` : '–'}</span>
+                <span className="bz-mcp-preset-d">{PRESET_HINTS[p.key] ?? p.description}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={active === 'custom'}
+            className={`bz-mcp-preset ${active === 'custom' ? 'is-active' : ''}`}
+            onClick={editByHand}
+            title={active === 'custom' ? 'Your own choice: tools ticked one by one below' : 'Tick or untick any tool below to make your own choice'}
+            data-testid="mcp-preset-custom"
+          >
+            <span className="bz-mcp-preset-t"><SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" /> Custom</span>
+            <span className="bz-mcp-preset-n">{active === 'custom' && status ? `${summary.offered} tools · ~${shortCount(summary.tokens)} tokens` : 'Your own ticks'}</span>
+            <span className="bz-mcp-preset-d">{active === 'custom' ? 'Ticked one by one below' : 'Change any checkbox below'}</span>
+          </button>
+        </div>
+      )}
+
       <div className="bz-mcp-summary" data-testid="mcp-tools-summary">
         <span>
           {status ? <b>{summary.offered} of {summary.total} tools offered, about {shortCount(summary.tokens)} tokens</b> : 'Loading tools…'}
@@ -160,11 +216,6 @@ export function McpToolsCard({ status, onResetUsage, onChangeSelection, onResetS
           {status && summary.switchedOff > 0 && <> · {summary.switchedOff} hidden by switches</>}
           {status && <> · {totalCalls > 0 ? `${num(totalCalls)} ${totalCalls === 1 ? 'call' : 'calls'} counted` : 'no calls counted'}{day(status.usage_since) ? ` since ${day(status.usage_since)}` : ''}</>}
         </span>
-        {status && off.length > 0 && (
-          <button type="button" className="bz-pill" onClick={onResetSelection} data-testid="mcp-tools-reset" title="Offer every tool again (feature switches still decide)">
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Reset to default
-          </button>
-        )}
         {status && order === 'default' && !searching && (
           <button type="button" className="bz-link" onClick={() => setOpenGroups(allOpen ? new Set() : new Set(allTopics))} aria-expanded={allOpen}>
             {allOpen ? 'Hide all' : 'Show all'}
@@ -172,8 +223,8 @@ export function McpToolsCard({ status, onResetUsage, onChangeSelection, onResetS
         )}
       </div>
       <p className="bz-sub bz-mcp-choice">
-        Tick the tools assistants may use. A tool you turn off is not offered to any MCP client or the AI Bubbler, and a call to it is refused.
-        The short lists a connection can pick on the Connect tab (Daily work, Read only) only contain tools that are on here.
+        Pick a preset or tick the tools one by one. A tool that is off is not offered to any MCP client or the AI Bubbler, and a call to it is refused.
+        This is the one place that decides for every assistant; a connection set up with a shorter list on the Connect tab gets only the tools of that list that are on here.
         {' '}<b>bublex_find</b> and <b>bublex_get_sponsorship</b> are required and stay on.
       </p>
       {selectionError && <div className="bz-note bz-note-bad" role="alert"><div><small>{selectionError}</small></div></div>}

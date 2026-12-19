@@ -1960,14 +1960,14 @@ def mcp_status(request: Request) -> Dict[str, Any]:
         flag = mcp_features.blocked_by(name, off)
         # the group Settings → MCP lists the tool in, and the switch that group stands for (None for the core)
         topic, topic_feature = mcp_features.tool_topic(name, labels)
-        base = {"name": name, "description": tool["description"], "kind": _tool_kind(name), "tokens": costs[name],
-                "topic": topic, "topic_feature": topic_feature, "order": len(tools) + len(deselected) + len(hidden)}
+        common = {"name": name, "description": tool["description"], "kind": _tool_kind(name), "tokens": costs[name],
+                  "topic": topic, "topic_feature": topic_feature, "order": len(tools) + len(deselected) + len(hidden)}
         if flag:  # ``deselected``: also turned off by hand, so it stays off when the switch is turned on again
-            hidden.append({**base, "feature": labels.get(flag, ""), "feature_key": flag, "deselected": name in picked_off})
+            hidden.append({**common, "feature": labels.get(flag, ""), "feature_key": flag, "deselected": name in picked_off})
             continue
         row = used["tools"].get(name) or {}
         (deselected if name in picked_off else tools).append({
-            **base, "required": name in mcp_features.REQUIRED_TOOLS,
+            **common, "required": name in mcp_features.REQUIRED_TOOLS,
             "toolsets": [key for key, names in sets.items() if name in names],
             "calls": int(row.get("calls") or 0), "errors": int(row.get("errors") or 0), "last_used": row.get("last_used"),
         })

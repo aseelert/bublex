@@ -378,3 +378,54 @@ def set_deselected_tools(db: Session, names: Sequence[str]) -> List[str]:
 def deselected_message(name: str) -> str:
     return (f"{name} is turned off in Settings → MCP → Tools, so it is not offered to assistants. "
             "Turn it on there to use it.")
+
+
+# --------------------------------------------------------------------------- presets (Settings → MCP → Tools)
+#
+# A preset sets the hand-made choice to exactly one toolset, the same definitions a connection asks for with
+# ``?toolset=`` (``mcp_common.toolset_names``), plus ``REQUIRED_TOOLS``. Nothing extra is stored: the active preset is
+# read off the choice (``active_preset``), and any other choice is "custom". Feature switches still decide on top.
+
+PRESETS: Tuple[Tuple[str, str, str], ...] = (
+    ("all", "Everything", "Every tool that is switched on."),
+    ("core", "Daily work", "Find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities."),
+    ("read", "Read only", "Find, read and search; nothing is changed."),
+)
+CUSTOM_PRESET = "custom"
+
+
+class PresetError(ValueError):
+    pass
+
+
+def preset_tools(key: str) -> Set[str]:
+    """The tools a preset offers (before the feature switches): its toolset plus the required tools."""
+    from app.api import mcp_common
+    from app.api.mcp import TOOLS, _tool_kind
+
+    if key not in {k for k, _, _ in PRESETS}:
+        raise PresetError(f"Unknown preset '{key}'. Use one of: {', '.join(k for k, _, _ in PRESETS)}.")
+    return set(mcp_common.toolset_names(key, TOOLS, _tool_kind)) | set(REQUIRED_TOOLS)
+
+
+def preset_off(key: str) -> List[str]:
+    """What ``set_deselected_tools`` stores for a preset: every known tool outside it."""
+    from app.api.mcp import TOOLS
+
+    keep = preset_tools(key)
+    return sorted(t["name"] for t in TOOLS if t["name"] not in keep)
+
+
+def active_preset(off: Sequence[str]) -> str:
+    """The preset whose choice equals ``off`` (the tools turned off by hand), or ``custom``."""
+    wanted = set(off)
+    for key, _, _ in PRESETS:
+        if set(preset_off(key)) == wanted:
+            return key
+    return CUSTOM_PRESET
+
+
+def presets() -> List[Dict[str, object]]:
+    """Every preset with its tools (sorted), for Settings → MCP → Tools."""
+    return [{"key": key, "label": label, "description": text, "tools": sorted(preset_tools(key))}
+            for key, label, text in PRESETS]

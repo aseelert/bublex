@@ -9,7 +9,7 @@
  * them into one list with a state per tool; `applySelection` moves the rows after a change, so every count on the page
  * (Connect tab included) follows at once, before the server answers.
  */
-import type { McpHiddenTool, McpStatus, McpTool, McpToolKind } from '../../services/api/mcp.api';
+import type { McpHiddenTool, McpPresetKey, McpStatus, McpTool, McpToolKind, McpToolPreset } from '../../services/api/mcp.api';
 
 export type ToolKindFilter = 'all' | McpToolKind;
 export type ToolOrder = 'default' | 'used' | 'size';
@@ -172,4 +172,40 @@ export function applySelection(status: McpStatus, off: string[]): McpStatus {
   const sum = (list: { tokens?: number }[]) => list.reduce((s, t) => s + (t.tokens ?? 0), 0);
   const hidden: McpHiddenTool[] = (status.hidden_tools ?? []).map((t) => ({ ...t, deselected: offSet.has(t.name) }));
   return { ...status, tools, deselected_tools: deselected, hidden_tools: hidden, tokens_offered: sum(tools), tokens_deselected: sum(deselected) };
+}
+
+// ------------------------------------------------------------------ presets
+
+export type PresetChoice = McpPresetKey | 'custom';
+
+/** Every tool the server knows, in all three lists (offered, turned off by hand, hidden by a switch). */
+export function knownTools(status: McpStatus | null): string[] {
+  if (!status) return [];
+  return [...new Set([
+    ...status.tools.map((t) => t.name),
+    ...(status.deselected_tools ?? []).map((t) => t.name),
+    ...(status.hidden_tools ?? []).map((t) => t.name),
+  ])].sort();
+}
+
+/** The off list that makes the choice exactly this preset: every known tool outside it (required tools never). */
+export function presetOff(status: McpStatus | null, preset: McpToolPreset): string[] {
+  const keep = new Set(preset.tools);
+  const required = new Set((status?.tools ?? []).filter((t) => t.required).map((t) => t.name));
+  return knownTools(status).filter((n) => !keep.has(n) && !required.has(n));
+}
+
+/** The preset whose choice equals the current one, else `custom`. */
+export function activePreset(status: McpStatus | null, presets: McpToolPreset[]): PresetChoice {
+  if (!status || presets.length === 0) return 'custom';
+  const off = offList(status).join('\n');
+  return presets.find((p) => presetOff(status, p).join('\n') === off)?.key ?? 'custom';
+}
+
+/** What a preset would offer with the current feature switches: tools and about how many tokens. */
+export function presetCost(status: McpStatus | null, preset: McpToolPreset): { tools: number; tokens: number } {
+  if (!status) return { tools: 0, tokens: 0 };
+  const keep = new Set(preset.tools);
+  const rows = [...status.tools, ...(status.deselected_tools ?? [])].filter((t) => keep.has(t.name));
+  return { tools: rows.length, tokens: rows.reduce((s, t) => s + (t.tokens ?? 0), 0) };
 }

@@ -1,12 +1,18 @@
 /**
  * Settings → MCP service: two tabs, kept in `?tab=` (SettingsTabs; card → tab map in settingsSearch.ts).
  *   Connect  server URL and tool counts, the access token, the snippets per client, example questions
- *   Tools    every tool, folded by topic, with search, ranking, the call counts and the checkboxes that decide which
- *            tools are offered at all (McpToolsCard; saved at once with PUT /api/mcp-settings/tools)
+ *   Tools    the presets (Everything, Daily work, Read only, Custom) and every tool, folded by topic, with search,
+ *            ranking, the call counts and the checkboxes that decide which tools are offered at all (McpToolsCard;
+ *            saved at once with PUT /api/mcp-settings/tools). This is the one place that decides for every assistant.
+ * The Connect tab copies the setup without a toolset by default ("Your choice"); a shorter list per connection stays
+ * possible for advanced use and only narrows the choice of the Tools tab.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Eye, EyeOff, Plug, RefreshCw, Wrench } from 'lucide-react';
-import { getMcpSettings, getMcpStatus, regenerateMcpToken, resetMcpUsage, setMcpToolSelection, type McpSettings, type McpStatus, type McpTool, type McpToolKind } from '../../../services/api/mcp.api';
+import {
+  getMcpSettings, getMcpStatus, getMcpToolSelection, regenerateMcpToken, resetMcpUsage, setMcpToolSelection,
+  type McpSettings, type McpStatus, type McpTool, type McpToolKind, type McpToolPreset,
+} from '../../../services/api/mcp.api';
 import { showUndoToast } from '../../common/UndoToast';
 import { SectionHeader } from './SectionHeader';
 import { McpToolsCard } from './McpToolsCard';
@@ -14,7 +20,7 @@ import { buildSnippets, maskToken, type SnippetToolset } from './mcpSnippets';
 import { confirmDialog } from '../../common/confirmDialog';
 import { SettingsTabs, SettingsTabPanel, useSettingsTab, type SettingsTabItem } from '../SettingsTabs';
 import { SECTION_TABS } from '../settingsSearch';
-import { applySelection, offList, shortCount } from '../../../utils/settings/mcpTools';
+import { activePreset, applySelection, offList, presetOff, shortCount } from '../../../utils/settings/mcpTools';
 
 const FALLBACK_URL = 'http://localhost:8000/mcp';
 /** The tabs of MCP; the ids are the `?tab=` values and the card → tab map in settingsSearch.ts. */
@@ -59,12 +65,13 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 
 type Client = 'claude-code' | 'claude-desktop' | 'bob';
 
-/** The tool lists a connection can ask for. `all` is every tool that is switched on. */
+/** The tool lists a connection can ask for. `all` (no `?toolset=`) is the choice of the Tools tab, the default. */
 const TOOL_LISTS: { id: SnippetToolset; label: string; hint: string }[] = [
-  { id: 'all', label: 'Everything', hint: 'every tool that is switched on' },
-  { id: 'core', label: 'Daily work', hint: 'find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities' },
-  { id: 'read', label: 'Read only', hint: 'find, read and search; nothing is changed' },
+  { id: 'all', label: 'Your choice', hint: 'this client gets every tool you chose on the Tools tab, and follows when you change it there' },
+  { id: 'core', label: 'Daily work', hint: 'this client gets only the Daily work tools (find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities) of your choice' },
+  { id: 'read', label: 'Read only', hint: 'this client gets only the read-only tools (find, read and search; nothing is changed) of your choice' },
 ];
+const PRESET_NAMES: Record<string, string> = { all: 'Everything', core: 'Daily work', read: 'Read only', custom: 'Custom' };
 
 const num = (n: number) => n.toLocaleString('en-US');
 const inList = (tool: McpTool, list: SnippetToolset) => list === 'all' || (tool.toolsets ?? []).includes(list);
@@ -90,6 +97,7 @@ export function McpSection() {
   const [regenerating, setRegenerating] = useState(false);
   const [tokenError, setTokenError] = useState<string | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
+  const [presets, setPresets] = useState<McpToolPreset[]>([]);
   // the newest status, so quick clicks in a row each build on the one before (the page updates before the server answers)
   const statusRef = useRef<McpStatus | null>(null);
   statusRef.current = status;
@@ -99,7 +107,9 @@ export function McpSection() {
   useEffect(() => {
     getMcpStatus().then(setStatus).catch(() => setError(true));
     getMcpSettings().then(setSettings).catch(() => setTokenError('Could not load the MCP token.'));
+    getMcpToolSelection().then((sel) => setPresets(sel.presets ?? [])).catch(() => undefined); // no presets: the bar stays hidden
   }, []);
+  const choice = useMemo(() => activePreset(status, presets), [status, presets]);
 
   const url = status?.endpoint ?? FALLBACK_URL;
   // Bob's alwaysAllow and the counts follow the tool list chosen for the connection
@@ -161,9 +171,9 @@ export function McpSection() {
   };
 
   /** Save the tools turned off by hand; every count on the page follows at once, a failed save shows what the server keeps. */
-  const saveSelection = async (off: string[]) => {
+  const saveSelection = async (off: string[]): Promise<boolean> => {
     const before = statusRef.current;
-    if (!before) return;
+    if (!before) return false;
     const next = applySelection(before, off);
     statusRef.current = next;
     setStatus(next);
@@ -178,18 +188,23 @@ export function McpSection() {
       const truth = await getMcpStatus().catch(() => before);
       statusRef.current = truth;
       setStatus(truth);
-      return;
+      return false;
     }
     getMcpStatus().then((fresh) => { if (statusRef.current === next) setStatus(fresh); }).catch(() => undefined);
+    return true;
   };
 
-  const resetSelection = async () => {
-    const previous = offList(statusRef.current);
-    if (previous.length === 0) return;
-    await saveSelection([]);
+  /** Set the choice to exactly one preset; Undo puts the choice before it back (a custom one too). */
+  const applyPreset = async (preset: McpToolPreset) => {
+    const before = statusRef.current;
+    if (!before) return;
+    const previous = offList(before);
+    const was = PRESET_NAMES[activePreset(before, presets)];
+    if (!(await saveSelection(presetOff(before, preset)))) return;
+    const offered = statusRef.current?.tools.length ?? 0;
     showUndoToast({
-      message: `Every tool is offered again (${previous.length} ${previous.length === 1 ? 'was' : 'were'} turned off).`,
-      onUndo: () => saveSelection(previous),
+      message: `Tools set to ${preset.label}: ${offered} offered (was ${was}).`,
+      onUndo: () => { void saveSelection(previous); },
     });
   };
 
@@ -251,7 +266,8 @@ export function McpSection() {
                         The tool list costs a model about <b>{num(status.tokens_offered)} tokens</b> each time an assistant loads all of it.
                         {hiddenTools.length > 0 && <> Switched-off features keep {hiddenTools.length} more {hiddenTools.length === 1 ? 'tool' : 'tools'} (about {num(status.tokens_hidden ?? 0)} tokens) out of it.</>}
                         {(status.deselected_tools?.length ?? 0) > 0 && <> You turned off {status.deselected_tools?.length} more by hand (about {num(status.tokens_deselected ?? 0)} tokens).</>}
-                        {' '}Which tools are offered is decided in Settings → Admin → Features (every switch there shows its tools and tokens) and, tool by tool, on the Tools tab.
+                        {' '}Which tools are offered is decided in Settings → Admin → Features (every switch there shows its tools and tokens) and on the Tools tab
+                        {presets.length > 0 && status ? <> (now: <b>{PRESET_NAMES[choice]}</b>)</> : null}.
                       {' '}<button type="button" className="bz-link" onClick={() => setTab('tools')}>See all tools</button>
                       </p>
                     )}
@@ -318,9 +334,11 @@ export function McpSection() {
                 <p className="bz-sub">
                   {status ? <><b>{listTools.length} tools, about {num(tokensOf(listTools))} tokens</b>: </> : null}
                   {TOOL_LISTS.find((l) => l.id === toolList)?.hint}.
-                  {' '}A shorter list saves tokens with every request and helps small models pick the right tool.
-                  It only shortens what the assistant is offered: a tool that is switched on can still be called by name.
-                  To take the delete, import and maintenance tools away from every assistant, switch them off in Settings → Admin → Features.
+                  {toolList === 'all'
+                    ? <>{' '}To offer fewer tools to every assistant, pick a preset or untick tools on the{' '}
+                        <button type="button" className="bz-link" onClick={() => setTab('tools')}>Tools tab</button>.</>
+                    : <>{' '}For advanced use: the setup gets <code>?toolset={toolList}</code>, so this one client is offered a shorter list than the others.
+                        It only shortens the list: a tool that is on can still be called by name. Most people only need <b>Your choice</b>.</>}
                 </p>
               </div>
               {client === 'claude-code' && (
@@ -385,7 +403,7 @@ export function McpSection() {
         )}
 
         {tab === 'tools' && (
-          <McpToolsCard status={status} onResetUsage={resetUsage} onChangeSelection={saveSelection} onResetSelection={resetSelection} selectionError={selectionError} />
+          <McpToolsCard status={status} presets={presets} onResetUsage={resetUsage} onChangeSelection={saveSelection} onApplyPreset={applyPreset} selectionError={selectionError} />
         )}
       </SettingsTabPanel>
     </div>

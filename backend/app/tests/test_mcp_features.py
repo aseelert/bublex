@@ -177,6 +177,11 @@ def test_features_api_says_which_tools_and_tokens_a_switch_decides():
         client.put("/api/admin/features/mcp_admin_tools", json={"enabled": True})
 
 
+def test_status_endpoint_is_the_server_url():
+    """The Connect tab builds the copied setup from ``endpoint``; it must stay the URL (it once held the last tool row)."""
+    assert client.get("/api/mcp/status").json()["endpoint"] == "http://testserver/mcp"
+
+
 def test_status_reports_tokens_toolsets_and_hidden_tools():
     body = client.get("/api/mcp/status").json()
     tools = {t["name"]: t for t in body["tools"]}
@@ -250,12 +255,14 @@ def _pick_off(names):
 
 
 def test_a_tool_turned_off_by_hand_is_not_listed_and_a_call_is_refused():
-    assert client.get("/api/mcp-settings/tools").json() == {
-        "off": [], "required": list(mcp_features.REQUIRED_TOOLS), "customized": False}
+    start = client.get("/api/mcp-settings/tools").json()
+    assert {k: start[k] for k in ("off", "required", "customized", "preset")} == {
+        "off": [], "required": list(mcp_features.REQUIRED_TOOLS), "customized": False, "preset": "all"}
     assert "bublex_list_tags" in _listed()
     body = _pick_off(["bublex_list_tags", "bublex_get_week_review"]).json()
     try:
         assert body["off"] == ["bublex_get_week_review", "bublex_list_tags"] and body["customized"] is True
+        assert body["preset"] == "custom"
         assert client.get("/api/mcp-settings/tools").json()["off"] == body["off"]  # stored, read back by a new session
         listed = _listed()
         assert "bublex_list_tags" not in listed and "bublex_get_week_review" not in listed
@@ -284,7 +291,8 @@ def test_a_tool_turned_off_by_hand_is_not_listed_and_a_call_is_refused():
         # the switches page does not list these rows as switches
         assert not any(f["key"].startswith(mcp_features.TOOL_OFF_PREFIX) for f in client.get("/api/admin/features").json())
     finally:
-        assert _pick_off([]).json() == {"off": [], "required": list(mcp_features.REQUIRED_TOOLS), "customized": False}
+        reset = _pick_off([]).json()
+        assert (reset["off"], reset["customized"], reset["preset"]) == ([], False, "all")
     # Reset to default offers everything again
     assert "bublex_list_tags" in _listed() and not _call("bublex_list_tags").get("isError")
     assert client.get("/api/mcp/status").json()["deselected_tools"] == []
@@ -350,3 +358,57 @@ def test_a_switched_off_feature_wins_and_the_hand_made_choice_survives_it():
     finally:
         _pick_off([])
     assert "bublex_list_goals" in _listed()
+
+
+# ---------------------------------------------------------------- presets (Settings → MCP → Tools)
+
+
+def _rpc_names(url="/mcp"):
+    rpc = client.post(url, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()
+    return {t["name"] for t in rpc["result"]["tools"]}
+
+
+def test_presets_come_from_the_toolsets_and_applying_one_gives_exactly_its_tools():
+    every = {t["name"] for t in mcp_api.TOOLS}
+    body = client.get("/api/mcp-settings/tools").json()
+    presets = {p["key"]: p for p in body["presets"]}
+    assert list(presets) == ["all", "core", "read"] and body["preset"] == "all"
+    assert [p["label"] for p in body["presets"]] == ["Everything", "Daily work", "Read only"]
+    # one source of truth: a preset is the toolset of ?toolset= plus the required tools
+    for key in ("core", "read"):
+        assert set(presets[key]["tools"]) == mcp_common_toolset(key) | set(mcp_features.REQUIRED_TOOLS)
+    assert set(presets["all"]["tools"]) == every
+    try:
+        for key in ("read", "core", "all"):
+            out = client.put("/api/mcp-settings/tools", json={"preset": key})
+            assert out.status_code == 200, out.text
+            out = out.json()
+            assert out["preset"] == key and client.get("/api/mcp-settings/tools").json()["preset"] == key
+            assert set(out["off"]) == every - set(presets[key]["tools"])
+            # what MCP clients are offered is exactly the preset (every feature the default test DB needs is on)
+            assert _rpc_names() == set(mcp_features.enabled_tool_names(presets[key]["tools"]))
+        # Read only: nothing that changes data, and the toolset of a connection still narrows it
+        client.put("/api/mcp-settings/tools", json={"preset": "read"})
+        assert "bublex_create_note" not in _rpc_names() and "bublex_get_sponsorship" in _rpc_names()
+        assert _call("bublex_create_note", {"title": "x", "content": "y", "account_id": 1})["isError"]
+        assert _rpc_names("/mcp?toolset=core") == _rpc_names() - {"bublex_get_sponsorship"}
+        # one tick more and the choice is custom; ticking it off again is the preset again (derived, not stored)
+        off = client.get("/api/mcp-settings/tools").json()["off"]
+        assert _pick_off([n for n in off if n != "bublex_list_tags"]).json()["preset"] == "custom"
+        assert _pick_off(off).json()["preset"] == "read"
+    finally:
+        _pick_off([])
+    assert client.get("/api/mcp-settings/tools").json()["preset"] == "all"
+
+
+def test_bad_preset_requests_are_refused_and_keep_the_choice():
+    for body in ({"preset": "custom"}, {"preset": "nope"}, {"preset": "read", "off": ["bublex_list_tags"]}):
+        response = client.put("/api/mcp-settings/tools", json=body)
+        assert response.status_code == 422, body
+    assert client.get("/api/mcp-settings/tools").json()["off"] == []
+
+
+def mcp_common_toolset(key):
+    from app.api import mcp_common
+
+    return set(mcp_common.toolset_names(key, mcp_api.TOOLS, mcp_api._tool_kind))
