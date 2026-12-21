@@ -123,13 +123,13 @@ The Bublex Mac app is not an install of its own. It is a small menu bar app (App
 
 ## Docker (Mac, Linux, NAS, server)
 
-Bublex runs in one container, built from the Bublex folder with `docker compose up -d --build`. It works with Docker, [OrbStack](https://orbstack.dev) or Docker Desktop on a Mac, with [Podman](https://podman.io), and on a home server or NAS. The container serves the web interface itself, at <http://localhost:8000>. Your data stays outside the container, in two folders.
+Bublex runs in one container, from the ready-made image on Docker Hub ([`aseelert/bublex`](https://hub.docker.com/r/aseelert/bublex), `amd64` and `arm64`): get `compose.yaml` and run `docker compose up -d`. It works with Docker, [OrbStack](https://orbstack.dev) or Docker Desktop on a Mac, with [Podman](https://podman.io), and on a home server or NAS. The container serves the web interface itself, at <http://localhost:8000>. Your data stays outside the container, in two folders.
 
 **Good for:** Linux, a NAS or home server, one Bublex for several devices, and Mac users who want Bublex kept apart from the rest of the computer.
 
 **Pros**
 
-- Nothing to install on the machine besides Docker (or Podman) and the Bublex folder.
+- Nothing to install on the machine besides Docker (or Podman) and one file, `compose.yaml`. No build: the image comes ready-made from Docker Hub.
 - The login is always on, and HTTPS is built in three ways: a self-signed certificate, your own certificate, or Caddy in front.
 - Starts again by itself with Docker (`restart: unless-stopped`).
 - Data and backups in two folders you choose; `docker compose down` keeps them.
@@ -137,13 +137,12 @@ Bublex runs in one container, built from the Bublex folder with `docker compose 
 
 **Cons**
 
-- No ready-made image to download yet: you build it from the Bublex folder (a few minutes; about 8 minutes on a small NAS).
 - **Update now** in the app is not available: the program is part of the image.
 - The data folder must be on a local disk or a Docker volume, never on a network share. Bublex refuses to start on such a folder.
 - Podman does not start the container again after the computer restarts, unless you set that up (see [Podman](install-docker.md#podman)).
 - Tried on a Mac with OrbStack, with Podman 5.8 on a Mac, and on a Synology DS918+. Not tried yet: QNAP, Windows, a data or backup folder on a network share, the Ollama container.
 
-**Updates.** Make a backup first (**Settings → Backup → Run backup now**), then `git pull` and `docker compose up -d --build` in the Bublex folder. Database updates run when the container starts.
+**Updates.** Make a backup first (**Settings → Backup → Run backup now**), then `docker compose pull` and `docker compose up -d` in the folder with `compose.yaml`. Database updates run when the container starts.
 
 **AI (Ollama).** The container uses the Ollama of the machine it runs on. On Linux and a NAS, Ollama must listen on more than `127.0.0.1`. An Ollama on another computer works with `OLLAMA_BASE_URL`. On a NAS, do not run Ollama: the processor is too slow for a language model. Use an Ollama on another computer, or switch **AI** off in **Settings → Admin → Features**; Bublex then finds notes by words. Single AI features can already use Claude or an OpenAI-compatible service with your own key ([AI in your notes](../features/ai-services.md#choose-the-model-per-feature)); an outside model for all AI functions is planned ([#113](https://github.com/aseelert/bublex/issues/113)).
 
@@ -187,9 +186,9 @@ The table puts the ways next to each other. "From source" means the Mac install 
 | | Homebrew | From source (Mac) | Docker / Podman | Windows |
 |---|---|---|---|---|
 | **Runs on** | Mac | Mac | Mac, Linux, NAS, server | Windows |
-| **Install effort** | Lowest: a few commands | About 15 minutes, you install the tools | Docker plus one build of a few minutes | About as long as from source, in PowerShell |
+| **Install effort** | Lowest: a few commands | About 15 minutes, you install the tools | Docker plus one `docker compose up -d` | About as long as from source, in PowerShell |
 | **Version you get** | Releases only | Newest `main` | What you pulled with `git pull` | What you pulled with `git pull` |
-| **Updates** | `bublex upgrade`, backup first | `./scripts/bublex.sh update` or **Update now**, backup first | `git pull` + `docker compose up -d --build`, backup by hand | By hand, backup by hand |
+| **Updates** | `bublex upgrade`, backup first | `./scripts/bublex.sh update` or **Update now**, backup first | `docker compose pull` + `docker compose up -d`, backup by hand | By hand, backup by hand |
 | **Starts by itself** | `brew services` (not tested yet) | Mac app in Login Items | Yes with Docker; Podman needs a step after a restart | No |
 | **Mac app** | Not tested yet | Yes, **On this Mac** | Yes, **On another machine** | Not available |
 | **From other devices** | Login always; bring your own HTTPS (proxy or VPN) | Login always; bring your own HTTPS | Login always; HTTPS built in | Login always; bring your own HTTPS |

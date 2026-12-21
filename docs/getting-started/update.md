@@ -45,17 +45,17 @@ The version is shown at the top right of the app, for example `v1.2.0 - 778801a`
 
 === "Container (Docker)"
 
-    In the Bublex folder, after a backup (Settings → Backup → Run backup now):
+    In the folder with `compose.yaml`, after a backup (Settings → Backup → Run backup now):
 
     ```bash
-    git pull
+    docker compose pull
     ```
 
     ```bash
-    docker compose up -d --build
+    docker compose up -d
     ```
 
-    Your data stays in the two mounted folders. "Update now" in the app is not available in a container. See [Run in a container](install-docker.md).
+    Your data stays in the two mounted folders. "Update now" in the app is not available in a container. You built the image yourself? Then `git pull` and `docker compose -f compose.yaml -f docker/compose.build.yaml up -d --build`. See [Run in a container](install-docker.md#update).
 
 === "Homebrew (beta)"
 

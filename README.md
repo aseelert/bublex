@@ -102,7 +102,13 @@ Open <http://localhost:5173>. Other commands: `./scripts/bublex.sh status | stop
 - **Example data:** on the first start Bublex offers a fictional example database, or you start empty. See [Example data](docs/getting-started/starter-databases.md).
 - **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --prebuilt` installs the ready-made app (no Xcode; `--install` builds it yourself) that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app) and [the app with a Homebrew install](docs/getting-started/install-homebrew.md#the-mac-app).
 - **Windows:** see the [Windows guide](docs/getting-started/install-windows.md).
-- **Container (Docker, OrbStack, Podman, NAS):** `docker compose up -d --build` in the Bublex folder, then open <http://localhost:8000>. Your data stays in two folders outside the container. See [Run in a container](docs/getting-started/install-docker.md).
+- **Container (Docker, OrbStack, Podman, NAS):** the ready-made image is on Docker Hub, [`aseelert/bublex`](https://hub.docker.com/r/aseelert/bublex) (`amd64`, `arm64`). Get [`compose.yaml`](compose.yaml) and start it, then open <http://localhost:8000>:
+
+  ```bash
+  curl -fsSLO https://raw.githubusercontent.com/aseelert/bublex/main/compose.yaml && docker compose up -d
+  ```
+
+  Your data stays in two folders outside the container. Every setting is listed in [Docker variables](https://aseelert.github.io/bublex/getting-started/docker-variables/); building the image yourself is in [Run in a container](https://aseelert.github.io/bublex/getting-started/install-docker/#build-the-image-yourself).
 - **Update:** `bublex upgrade` (Homebrew) or `./scripts/bublex.sh update` (git) backs up first. See [Update Bublex](docs/getting-started/update.md).
 
 ## Your data
