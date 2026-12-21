@@ -407,7 +407,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
             </h3>
             <span
               className={`bx-pill ${connected ? 'is-on' : ''}`}
-              title={connected ? (current?.external ? `The Bublex MCP server has ${status.mcp_tool_total} tools. ${current.label.split(' (')[0].split(' · ')[0]} uses ${toolsInUse} of them, with no limit; change the selection in the settings. Anything that changes data asks first.` : `The Bublex MCP server has ${status.mcp_tool_total} tools. The local model uses ${toolsInUse} of them (a preset or your own ticks; small local models work best with ${status.max_tools} or fewer); change them in the settings. Anything that changes data asks first.`) : 'Not connected: check Ollama or the provider'}
+              title={connected ? (current?.external ? `The Bublex MCP server has ${status.mcp_tool_total} tools. ${current.label.split(' (')[0].split(' · ')[0]} uses ${toolsInUse} of them, with no limit; change the selection in the settings. Anything that changes data asks first.` : `The Bublex MCP server has ${status.mcp_tool_total} tools. The local model uses ${toolsInUse} of them (a preset or your own ticks); change them in the settings. Anything that changes data asks first.`) : 'Not connected: check Ollama or the provider'}
             >
               {connected ? (bothOpen ? `${toolsInUse}` : `${status.mcp_tool_total} tools`) : (bothOpen ? '!' : 'Not connected')}
             </span>

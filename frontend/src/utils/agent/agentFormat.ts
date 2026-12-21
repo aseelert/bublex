@@ -241,10 +241,16 @@ export function toggleTool(selected: string[], name: string, max: number | null 
   return max !== null && selected.length >= max ? selected : [...selected, name];
 }
 
-/** The warning under the local tool list when more tools are picked than small local models handle well, else null. */
-export function localToolWarning(count: number, recommended: number | null): string | null {
-  if (recommended === null || count <= recommended) return null;
-  return `${count} tools is more than the ${recommended} small local models handle well: they may pick the wrong tool. Larger models (qwen3 32B, llama3.1 70B, mistral-small) cope fine.`;
+/** The warning under the local tool list when the selected tool definitions are large (only a warning, never a limit), else null. */
+export function localToolWarning(tokens: number, hint: number | null): string | null {
+  if (hint === null || tokens <= hint) return null;
+  const k = `${Math.round(tokens / 1000)}k`;
+  return `The tool descriptions alone are about ${k} tokens, sent with every message. Bublex gives the model a context window that fits them, which needs more memory and makes answers slower; small models may also pick the wrong tool more often. Fine for larger models with a long context; otherwise choose a smaller preset.`;
+}
+
+/** "~9k tokens" for the tools header (under 1,000: "~800 tokens"). */
+export function tokenLabel(tokens: number): string {
+  return tokens < 1000 ? `~${tokens} tokens` : `~${Math.round(tokens / 1000)}k tokens`;
 }
 
 /** "25 of 111" (local, limited) or "all 111" / "87 of 111" (external, no limit): the header text for the chosen model. */

@@ -37,7 +37,7 @@ export interface AgentStatus {
   mcp_connected: boolean;
   tool_count: number;
   tool_counts: { local: number; external: number };
-  /** Recommended most for the local model (a warning, not a limit). */
+  /** Size of the Small model preset with the wiki tools (not a limit). */
   max_tools: number;
   tool_preset?: string;
   mcp_tool_total: number;
@@ -145,14 +145,14 @@ export const setAgentSystemPrompt = async (prompt: string | null): Promise<void>
   await apiClient.put('/agent/system-prompt', { prompt });
 };
 
-export interface AgentToolInfo { name: string; description: string; kind: 'read' | 'write' | 'delete'; selected: boolean; default: boolean }
+export interface AgentToolInfo { name: string; description: string; kind: 'read' | 'write' | 'delete'; selected: boolean; default: boolean; tokens: number }
 export type ToolScope = 'local' | 'external';
 /** A tool preset of the AI Bubbler: small (the day-to-day set), all (Everything), core (Daily work) or read (Read only). */
-export interface AgentToolPreset { key: string; label: string; description: string; count: number }
-/** `max` is null (no hard limit); `recommended_max` is 27 for the local model (a warning only), null for external.
+export interface AgentToolPreset { key: string; label: string; description: string; count: number; tokens?: number }
+/** `max` is null (no hard limit); `token_hint` (12000 for the local model, null for external): above it a warning, never a limit.
  * `preset` is the preset in use or `custom` for a hand-picked list. */
 export interface AgentToolCatalog {
-  scope: ToolScope; max: number | null; recommended_max: number | null; is_default: boolean;
+  scope: ToolScope; max: number | null; token_hint: number | null; is_default: boolean;
   preset: string; presets: AgentToolPreset[]; tools: AgentToolInfo[];
 }
 

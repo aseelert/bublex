@@ -20,8 +20,10 @@ Gated by the feature flag ``agent_chat`` (default off).
     POST   /api/agent/providers/models       {provider_id? | kind, base_url, api_key} -> {models: [...]}  model discovery
     POST   /api/agent/providers/test         {provider_id} -> {ok, message}
     GET    /api/agent/tools?scope=local|external   every tool the user can pick: name, description, kind read|write|delete, selected, default;
-                                             preset (small|core|read|all|custom) and presets [{key, label, description, count}];
-                                             recommended_max (27 for local, null for external); max is null (no hard limit).
+                                             preset (small|core|read|all|custom) and presets [{key, label, description, count, tokens}];
+                                             tokens per tool (about, as in Settings → MCP); token_hint (12000 for local, null for
+                                             external): above it the settings explain that the local model needs a larger context
+                                             window; max is null (no hard limit). Local chats size Ollama's num_ctx to fit the tools.
                                              local (built-in Ollama): default preset "small" (25 day-to-day tools, plus the two wiki tools while
                                              Personal sources is on). external (Claude, ChatGPT, Bob): default preset "all".
     PUT    /api/agent/tools                  {tools: [names] | null, scope} or {preset, scope}: a list is "custom", null restores the
@@ -119,7 +121,7 @@ def status(db: Session = Depends(get_db)):
         "tool_count": len(agent_service.tool_specs("local")),
         "tool_counts": {"local": len(agent_service.tool_specs("local")), "external": len(agent_service.tool_specs("external"))},
         "mcp_tool_total": len(TOOL_HANDLERS),
-        "max_tools": agent_service.MAX_TOOLS,  # recommended most for the local model (a warning, not a limit)
+        "max_tools": agent_service.MAX_TOOLS,  # size of the small preset (not a limit)
         "tool_preset": agent_service.active_preset("local"),
         "tools": [{"name": t["name"], "write": t["write"]} for t in agent_service.tool_specs("local")],
         "local": {"id": agent_providers.LOCAL_ID, "name": "Local Ollama", "kind": "ollama", "model": ollama.model,
@@ -309,9 +311,10 @@ def discover_models(body: ModelsBody, db: Session = Depends(get_db)):
 
 def _tools_payload(scope: str) -> Dict[str, Any]:
     preset = agent_service.active_preset(scope)
-    return {"scope": scope, "max": agent_service.tool_limit(scope), "recommended_max": agent_service.recommended_max(scope),
+    return {"scope": scope, "max": agent_service.tool_limit(scope), "token_hint": agent_service.token_hint(scope),
             "is_default": preset == agent_service.DEFAULT_PRESET[scope], "preset": preset,
-            "presets": [{**p, "count": agent_service.preset_count(p["key"])} for p in agent_service.presets()],
+            "presets": [{**p, "count": agent_service.preset_count(p["key"]), "tokens": agent_service.preset_tokens(p["key"])}
+                        for p in agent_service.presets()],
             "tools": agent_service.catalog(scope)}
 
 

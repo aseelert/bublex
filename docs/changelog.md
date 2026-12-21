@@ -10,9 +10,15 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Changed
 
+- **My AI Bubbler: the tool warning looks at size, not at a count of 27.** The local tab of **Tools** shows about how many tokens the selected tool descriptions take (in the header and on each preset card) and warns only above about 12,000 tokens, which *Everything* is and *Daily work* is not. It stays a warning; nothing is blocked. API: `GET /api/agent/tools` returns `tokens` per tool and per preset and `token_hint` (12000 local, null external) instead of `recommended_max`. MCP: no change. No database change, no feature flag.
+
 - **My AI Bubbler: the local model is no longer limited to 27 tools.** Under the gear, **Tools** now offers presets for both the local model and Claude, ChatGPT and Bob: **Small model** (the 25 day-to-day tools, still the default for Ollama), **Everything**, **Daily work**, **Read only** (the same sets as Settings → MCP → Tools) and **Custom** (your own ticks, any number). A preset is saved by its name and follows new tools. Above 27 local tools a warning explains that small models pick worse; larger local models can use every tool. API: `GET /api/agent/tools` returns `preset`, `presets` (with `count`) and `recommended_max`, `max` is now always `null`; `PUT /api/agent/tools` takes `{preset, scope}` and accepts lists of any length (no 422 above 27). `GET /api/agent/status` adds `tool_preset`. MCP: no change (the AI Bubbler is a client of the MCP tools). No database change (the choice is kept in the assistant settings file), no feature flag.
 - **Docs: two ready Compose files for the Docker Hub image.** *Run in a container → Start it* now shows a **Simple** `compose.yaml` with only what Bublex needs (image, port, the two folders, the way to Ollama) and an **Advanced** one that reads every setting from `.env` through `env_file`, with a sample `.env` (fixed version, own folders, network, self-signed HTTPS, Ollama elsewhere). Both were started with Docker and reported `healthy`. The Docker Hub description (`docker/DOCKERHUB.md`) shows the simple file too. Docs only: no API or MCP change, no database change, no migration, no feature flag.
 - **Docs: long shell commands over several lines.** Commands such as `docker run`, the `curl` calls of the REST API, MCP and example-data pages, `claude mcp add`, the restore and upgrade-check scripts are split with `\` line breaks (JSON bodies indented), and trailing comments moved above the command, so they read on a phone and still paste as they are. Docs only: no API or MCP change, no database change, no migration, no feature flag.
+
+### Fixed
+
+- **My AI Bubbler: large tool selections no longer overflow the local model.** The local chat always asked Ollama for a 16,384-token context, too small for *Everything* (about 27,000 tokens of tool descriptions). The context is now sized for each message to fit the system prompt, the chat and the tools plus room for the answer (at least 16,384, at most 131,072). No database change.
 
 ## [2.5.0] - 2026-12-21 (the commit tagged v2.5.0)
 

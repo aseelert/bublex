@@ -50,7 +50,9 @@ _CLAUDE_ADAPTIVE_4 = re.compile(r"^claude-(?:opus-4-[6-8]|sonnet-4-6)(?:-|$)", r
 #   local    the built-in Ollama. Small local models cope badly with 100+ tools, so the default is a day-to-day set
 #            (find and read, notes and activities, people / customers / relations / opportunities, no deletes;
 #            25 tools, plus the two wiki tools while Personal sources is on). There is no hard limit: a larger
-#            local model can use a bigger preset or any hand-picked list; above MAX_TOOLS the settings show a warning.
+#            local model can use a bigger preset or any hand-picked list. What matters is not the number of tools but the size
+#            of their definitions: above TOOL_TOKENS_HINT the settings explain that the model needs a larger context
+#            window and more memory, and _ollama_turn sizes num_ctx so the definitions and the chat always fit.
 #   external Claude, ChatGPT and Bob: every tool by default and no limit (they cope with it). Anything that is not a
 #            plain read, deletes included, still waits for the user's Confirm.
 # Both scopes offer the presets below (the MCP presets of Settings → MCP → Tools plus the small set) or a custom list.
@@ -68,7 +70,11 @@ DEFAULT_WRITE_TOOLS = [
     "bublex_create_opportunity", "bublex_update_opportunity",
 ]
 DEFAULT_TOOLS = DEFAULT_READ_TOOLS + DEFAULT_WRITE_TOOLS
-MAX_TOOLS = 27  # local scope: recommended most; more definitions than this and small local models start picking wrong tools
+MAX_TOOLS = 27  # size of the small preset with the two wiki tools (kept for the status payload; no longer a limit)
+TOOL_TOKENS_HINT = 12000  # local scope: tool definitions above this need a larger context window and more memory
+OLLAMA_MIN_CTX = 16384
+OLLAMA_MAX_CTX = 131072
+OLLAMA_ANSWER_RESERVE = 4096
 # Tool presets of the AI Bubbler: "small" is the day-to-day set above; the others are the MCP presets (mcp_features.PRESETS).
 SMALL_PRESET = "small"
 CUSTOM_PRESET = "custom"
@@ -155,12 +161,22 @@ def scope_for(provider: Optional[Dict[str, Any]]) -> str:
 
 
 def tool_limit(scope: str) -> Optional[int]:
-    """No hard limit in either scope any more; see ``recommended_max`` for the local warning."""
+    """No hard limit in either scope; see ``token_hint`` for the local note."""
     return None
 
 
-def recommended_max(scope: str) -> Optional[int]:
-    return MAX_TOOLS if scope == "local" else None
+def token_hint(scope: str) -> Optional[int]:
+    """Tokens of tool definitions above which the settings explain the cost for the local model (None: no note)."""
+    return TOOL_TOKENS_HINT if scope == "local" else None
+
+
+def ollama_context(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> int:
+    """num_ctx for one local turn: the system prompt, chat and tool definitions plus room for the answer, rounded up to
+    2048, at least OLLAMA_MIN_CTX (the old fixed value) and at most OLLAMA_MAX_CTX. Characters / 3.5 is a cautious
+    token estimate. Without this, a big tool selection (Everything is about 27,000 tokens) would not fit."""
+    used = int(len(json.dumps(messages, ensure_ascii=False)) / 3.5) + int(len(json.dumps(tools, ensure_ascii=False)) / 3.5)
+    needed = -(-(used + OLLAMA_ANSWER_RESERVE) // 2048) * 2048
+    return max(OLLAMA_MIN_CTX, min(OLLAMA_MAX_CTX, needed))
 
 
 def presets() -> List[Dict[str, str]]:
@@ -184,6 +200,16 @@ def preset_count(key: str) -> int:
     """How many tools a preset offers now (after the feature switches and Settings → MCP → Tools)."""
     available = _all_tools()
     return len(available) if key == "all" else sum(1 for n in _preset_names(key) if n in available)
+
+
+def preset_tokens(key: str) -> int:
+    """About how many tokens the definitions of a preset's offered tools cost (as in Settings → MCP)."""
+    from app.api import mcp_features
+
+    available = _all_tools()
+    costs = mcp_features.tool_costs()
+    names = list(available) if key == "all" else [n for n in _preset_names(key) if n in available]
+    return sum(costs.get(n, 0) for n in names)
 
 
 def validate_preset(key: str) -> str:
@@ -226,8 +252,12 @@ def validate_tools(names: List[str], scope: str = "local") -> List[str]:
 
 def catalog(scope: str = "local") -> List[Dict[str, Any]]:
     """Every tool the user can choose from: name, description, kind (read|write|delete) and whether it is selected."""
+    from app.api import mcp_features
+
     selected = set(active_tool_names(scope))
-    return [{"name": n, "description": t["description"], "kind": tool_kind(n), "selected": n in selected, "default": n in DEFAULT_TOOLS}
+    costs = mcp_features.tool_costs()
+    return [{"name": n, "description": t["description"], "kind": tool_kind(n), "selected": n in selected, "default": n in DEFAULT_TOOLS,
+             "tokens": costs.get(n, 0)}
             for n, t in sorted(_all_tools().items())]
 
 
@@ -523,8 +553,8 @@ def _ollama_turn(provider: Dict[str, Any], system: str, transcript: List[Dict[st
     body = {
         "model": provider["model"], "messages": messages, "stream": False,
         "tools": [{"type": "function", "function": {"name": s["name"], "description": s["description"], "parameters": s["schema"]}} for s in specs],
-        "options": {"num_ctx": 16384},
     }
+    body["options"] = {"num_ctx": ollama_context(messages, body["tools"])}
     data = _post(f"{provider['base_url']}/api/chat", json=body)
     message = data.get("message") or {}
     calls = [{"id": f"call_{uuid.uuid4().hex[:8]}", "name": (c.get("function") or {}).get("name", ""), "arguments": _args((c.get("function") or {}).get("arguments"))}

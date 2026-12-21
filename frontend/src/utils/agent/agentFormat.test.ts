@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_URL, toolCountLabel, appendDictation, defaultUrlFor, expiryLabel, parseBobKeyFile, argDisplay, argsSummary, buildNameIndex, extractSources, humanKey, orderedArgs, toggleTool, localToolWarning, jqLines, modelHint, nextSize, parseResult, resultHeadline, toViewNode, toolLabel, normalizeToolName } from './agentFormat';
+import { DEFAULT_URL, toolCountLabel, appendDictation, defaultUrlFor, expiryLabel, parseBobKeyFile, argDisplay, argsSummary, buildNameIndex, extractSources, humanKey, orderedArgs, toggleTool, localToolWarning, tokenLabel, jqLines, modelHint, nextSize, parseResult, resultHeadline, toViewNode, toolLabel, normalizeToolName } from './agentFormat';
 
 describe('agentFormat', () => {
   it('labels known tools and falls back to a readable name', () => {
@@ -75,9 +75,11 @@ describe('agentFormat', () => {
     expect(toolCountLabel(111, 111)).toBe('all 111 tools');
   });
   it('warns, without limiting, when the local model gets many tools', () => {
-    expect(localToolWarning(27, 27)).toBeNull();
-    expect(localToolWarning(150, null)).toBeNull(); // Claude, ChatGPT and Bob
-    expect(localToolWarning(40, 27)).toContain('40 tools is more than the 27');
+    expect(localToolWarning(9078, 12000)).toBeNull(); // Daily work: no warning
+    expect(localToolWarning(27000, null)).toBeNull(); // Claude, ChatGPT and Bob
+    expect(localToolWarning(26932, 12000)).toContain('about 27k tokens');
+    expect(tokenLabel(800)).toBe('~800 tokens');
+    expect(tokenLabel(9078)).toBe('~9k tokens');
   });
   it('names ids in a confirmation from earlier tool results', () => {
     const names = buildNameIndex([
