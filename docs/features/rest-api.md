@@ -31,7 +31,10 @@ curl -s http://localhost:8000/api/accounts | head -c 400
 # Create a note on account 1
 curl -s -X POST http://localhost:8000/api/accounts/1/notes \
   -H 'Content-Type: application/json' \
-  -d '{"title": "Call with Acme Retail", "content": "Next step: send the offer by 15.12.2026"}'
+  -d '{
+        "title": "Call with Acme Retail",
+        "content": "Next step: send the offer by 15.12.2026"
+      }'
 
 # Mark an activity as completed
 curl -s -X PUT http://localhost:8000/api/action-items/42 \

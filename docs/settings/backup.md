@@ -127,8 +127,11 @@ never deletes or overwrites your files.
 If Bublex does not start, stop the backend and run from the `backend` folder:
 
 ```bash
-venv/bin/python scripts/restore_database.py ../database/backups/notes_2026-10-06.db
-venv/bin/python scripts/restore_database.py ../database/backups/notes_2026-10-06.db.enc   # encrypted
+venv/bin/python scripts/restore_database.py \
+  ../database/backups/notes_2026-10-06.db
+# An encrypted backup
+venv/bin/python scripts/restore_database.py \
+  ../database/backups/notes_2026-10-06.db.enc
 ```
 
 The script checks the backup first, keeps a safety copy and then swaps it in. `--check` only verifies. The passphrase

@@ -244,7 +244,8 @@ check runs for every change that adds a migration.
 You can check a **copy** of your own database the same way, before you update (from the Bublex folder):
 
 ```bash
-python3 scripts/release/check_upgrade.py --no-snapshots --database ~/Desktop/notes-copy.db
+python3 scripts/release/check_upgrade.py \
+  --no-snapshots --database ~/Desktop/notes-copy.db
 ```
 
 Take the copy from a backup, or with `sqlite3 database/structured/notes.db ".backup '$HOME/Desktop/notes-copy.db'"`.

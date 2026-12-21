@@ -27,7 +27,8 @@ cd ~/GitHub/bublex
 
 ```bash
 git clone https://github.com/aseelert/bublex.git /tmp/bublex-new
-BUBLEX_CHECKOUT=~/GitHub/<your old checkout> /tmp/bublex-new/scripts/migrate-to-github.sh
+BUBLEX_CHECKOUT=~/GitHub/<your old checkout> \
+  /tmp/bublex-new/scripts/migrate-to-github.sh
 ```
 
 Options: `--dry-run` only shows the checks, `--yes` skips the questions, `--force` continues with uncommitted changes (those code changes are not covered by the data backup), `--data <choice>` answers the data question below.
@@ -75,7 +76,8 @@ What is worth doing, and what you can skip:
 **Homebrew (beta) users:** the data lives outside the formula, so reinstalling keeps it:
 
 ```bash
-brew uninstall bublex          # the formula from the old tap (or: brew uninstall synaptik)
+# The formula from the old tap (or: brew uninstall synaptik)
+brew uninstall bublex
 brew untap <old tap>           # see `brew tap`
 brew tap aseelert/bublex https://github.com/aseelert/bublex.git
 brew trust --formula aseelert/bublex/bublex
@@ -100,7 +102,8 @@ Run these in Terminal, one block after the other. Change the first line to your 
 ```bash
 cd ~/GitHub/<your checkout>
 mkdir -p ~/bublex-migration-backup
-sqlite3 database/structured/notes.db ".backup '$HOME/bublex-migration-backup/notes.db'"
+sqlite3 database/structured/notes.db \
+  ".backup '$HOME/bublex-migration-backup/notes.db'"
 ```
 
 **2. Get the new version and install what changed:**
@@ -139,7 +142,9 @@ On the first start it takes over your preferences and the login item; if macOS a
 
 ```bash
 claude mcp remove synaptik --scope user
-claude mcp add --transport http --scope user bublex http://localhost:8000/mcp --header "Authorization: Bearer <your token>"
+claude mcp add --transport http --scope user \
+  bublex http://localhost:8000/mcp \
+  --header "Authorization: Bearer <your token>"
 ```
 
 Copy the exact command with your token from **Settings → MCP**. For Claude Desktop and Bob Shell, copy the new configuration from the same page (the server key is now `bublex`) and restart the client.

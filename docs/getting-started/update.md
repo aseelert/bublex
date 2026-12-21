@@ -17,7 +17,8 @@ The version is shown at the top right of the app, for example `v1.2.0 - 778801a`
 
     ```bash
     ./scripts/bublex.sh update --check     # show what would happen, change nothing
-    ./scripts/bublex.sh update             # show the plan and the backup folder, then ask
+    # Show the plan and the backup folder, then ask
+    ./scripts/bublex.sh update
     ./scripts/bublex.sh update --yes       # no question
     ./scripts/bublex.sh update --no-restart  # do not restart afterwards
     ```
@@ -37,7 +38,8 @@ The version is shown at the top right of the app, for example `v1.2.0 - 778801a`
     ```bash
     cd ~/GitHub/bublex
     git pull
-    ./scripts/bublex.sh setup      # only needed when packages changed, harmless otherwise
+    # Only needed when packages changed, harmless otherwise
+    ./scripts/bublex.sh setup
     ./scripts/bublex.sh restart
     ```
 

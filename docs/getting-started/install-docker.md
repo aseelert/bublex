@@ -183,7 +183,11 @@ Three ways. Pick the one that fits where Bublex runs.
 The second and third way use an extra Compose file from the `docker` folder of the repository. Without a checkout, fetch them next to `compose.yaml` first:
 
 ```bash
-mkdir -p docker && for f in compose.tls.yaml compose.caddy.yaml Caddyfile compose.ollama.yaml compose.build.yaml env.example; do curl -fsSL -o docker/$f https://raw.githubusercontent.com/aseelert/bublex/main/docker/$f; done
+mkdir -p docker
+for f in compose.tls.yaml compose.caddy.yaml Caddyfile \
+         compose.ollama.yaml compose.build.yaml env.example; do
+  curl -fsSL -o "docker/$f" "https://raw.githubusercontent.com/aseelert/bublex/main/docker/$f"
+done
 ```
 
 | Way | Good for | The browser |
@@ -355,7 +359,14 @@ Your data stays in the two folders; database migrations run when the container s
 ## Without Compose
 
 ```bash
-docker run -d --name bublex --restart unless-stopped --init -p 127.0.0.1:8000:8000 -v bublex-data:/data -v bublex-backups:/backups --add-host host.docker.internal:host-gateway -e TZ=Europe/Berlin docker.io/aseelert/bublex:latest
+docker run -d --name bublex \
+  --restart unless-stopped --init \
+  -p 127.0.0.1:8000:8000 \
+  -v bublex-data:/data \
+  -v bublex-backups:/backups \
+  --add-host host.docker.internal:host-gateway \
+  -e TZ=Europe/Berlin \
+  docker.io/aseelert/bublex:latest
 ```
 
 Add more settings with `-e NAME=value` ([Docker variables](docker-variables.md)). To update: `docker pull docker.io/aseelert/bublex:latest`, then `docker rm -f bublex` and the same `docker run` again; the data stays in the two volumes.

@@ -72,7 +72,8 @@ A script or tool that calls the [REST API](../features/rest-api.md) cannot type 
 3. Send it with every request:
 
 ```bash
-curl -H "Authorization: Bearer bbx_your_token" http://localhost:8000/api/accounts
+curl -H "Authorization: Bearer bbx_your_token" \
+  http://localhost:8000/api/accounts
 ```
 
 Delete a token to switch that script off. AI assistants keep using the [MCP token](../features/mcp-service.md#the-access-token), which is separate.

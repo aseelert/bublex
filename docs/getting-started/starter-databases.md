@@ -52,15 +52,20 @@ The backup is checked first, a safety copy of the empty database is kept and the
 ## For API users
 
 ```bash
-curl http://localhost:8000/api/starter                                   # is it empty? which templates?
+# Is it empty? Which templates?
+curl http://localhost:8000/api/starter
 curl -X POST http://localhost:8000/api/starter/example/load \
      -H 'content-type: application/json' -d '{"confirm": true}'
 ```
 
 ```bash
 curl -X POST http://localhost:8000/api/starter/restore-backup \
-     -H 'content-type: application/json' -d '{"filename": "notes_2026-12-01.db", "confirm": true}'
-curl -X POST http://localhost:8000/api/starter/restore-upload -F confirm=true -F file=@notes_2026-12-01.db.enc --form-string passphrase=...
+     -H 'content-type: application/json' \
+     -d '{"filename": "notes_2026-12-01.db", "confirm": true}'
+curl -X POST http://localhost:8000/api/starter/restore-upload \
+     -F confirm=true \
+     -F file=@notes_2026-12-01.db.enc \
+     --form-string passphrase=...
 ```
 
 `409` means the installation already has data, `403` that restore is switched off. There is no MCP tool for this or for restoring: an assistant cannot replace a database.
