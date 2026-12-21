@@ -15,7 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Optional
 
-BACKEND_VERSION = "2.4.0"
+BACKEND_VERSION = "2.5.0"
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 

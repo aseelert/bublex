@@ -1,6 +1,6 @@
 # HTTPS with Caddy in front of Bublex. Caddy gets and renews the certificate by itself.
 #
-#   docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d --build
+#   docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d
 #
 # In .env:
 #   BUBLEX_DOMAIN=notes.example.com     the name you open Bublex with (default: localhost)

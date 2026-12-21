@@ -1,22 +1,22 @@
-# Bublex in a container. Start it in this folder with:
+# Bublex in a container, from the ready-made image on Docker Hub (docker.io/aseelert/bublex, amd64 and arm64).
+# Put this file into an empty folder and start it there with:
 #
-#   docker compose up -d --build
+#   docker compose up -d
 #
-# then open http://localhost:8000 and read the setup code with:  docker compose logs bublex
+# then open http://localhost:8000 and read the setup code with:  docker compose logs bublex | grep "Setup code"
+# Update:  docker compose pull && docker compose up -d   (your data stays in the two folders)
 #
-# Settings go into a file named .env next to this one (docker/env.example lists them all).
+# Settings go into a file named .env next to this one. Every variable: https://aseelert.github.io/bublex/getting-started/docker-variables/
 # The two folders: without a setting they are the Docker volumes bublex-data and bublex-backups.
-# BUBLEX_DATA and BUBLEX_BACKUPS replace them with folders on this machine (a path that starts with / or ./). Full guide: docs/getting-started/install-docker.md
+# BUBLEX_DATA and BUBLEX_BACKUPS replace them with folders on this machine (a path that starts with / or ./).
+# Build the image yourself from a checkout instead: docker compose -f compose.yaml -f docker/compose.build.yaml up -d --build
+# Full guide: https://aseelert.github.io/bublex/getting-started/install-docker/
 name: bublex
 
 services:
   bublex:
-    image: ${BUBLEX_IMAGE:-bublex:local}
-    build:
-      context: .
-      args:
-        APP_GIT_COMMIT: ${APP_GIT_COMMIT:-}
-        APP_GIT_BRANCH: ${APP_GIT_BRANCH:-}
+    # A fixed version instead of the newest: BUBLEX_IMAGE=docker.io/aseelert/bublex:2.5.0
+    image: ${BUBLEX_IMAGE:-docker.io/aseelert/bublex:latest}
     container_name: bublex
     init: true
     restart: unless-stopped
@@ -33,8 +33,10 @@ services:
       # For your own certificate add docker/compose.tls.yaml; for a proxy docker/compose.caddy.yaml.
       BUBLEX_TLS: ${BUBLEX_TLS:-}
       BUBLEX_TLS_NAMES: ${BUBLEX_TLS_NAMES:-}
-      # Shown in Settings as the way to update. This file builds the image from the checkout.
-      BUBLEX_UPGRADE_COMMAND: ${BUBLEX_UPGRADE_COMMAND:-git pull && docker compose up -d --build}
+      # The address people open Bublex with (links in calendar feeds), for example https://nas.lan:8000
+      BUBLEX_PUBLIC_URL: ${BUBLEX_PUBLIC_URL:-}
+      # Shown in Settings as the way to update. Empty: "docker compose pull && docker compose up -d".
+      BUBLEX_UPGRADE_COMMAND: ${BUBLEX_UPGRADE_COMMAND:-}
     volumes:
       - ${BUBLEX_DATA:-bublex-data}:/data
       - ${BUBLEX_BACKUPS:-bublex-backups}:/backups

@@ -1,6 +1,6 @@
 # HTTPS with your own certificate, served by Bublex itself (no proxy).
 #
-#   docker compose -f compose.yaml -f docker/compose.tls.yaml up -d --build
+#   docker compose -f compose.yaml -f docker/compose.tls.yaml up -d
 #
 # In .env name the folder that holds the two files:
 #   BUBLEX_CERTS=/path/to/the/folder

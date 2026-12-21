@@ -2,27 +2,38 @@
 
 Bublex can run in one container: on your own computer with Docker Desktop, OrbStack or Podman, or on a home server or NAS. The container holds the program. Your data stays outside it, in two folders you choose.
 
+The ready-made image is on Docker Hub: [`aseelert/bublex`](https://hub.docker.com/r/aseelert/bublex), for Intel/AMD (`amd64`) and ARM (`arm64`) processors. Pull it; you only need the Bublex source if you want to [build the image yourself](#build-the-image-yourself).
+
 Not sure a container is the right way for you? [Which way to install](choose-install.md) compares all ways.
 
 !!! note "Status"
-    New. There is no ready-made image to download yet: you build it from the Bublex folder with one command. Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and run on a Synology DS918+ (see [Synology](#synology)). Also tried with Podman 5.8 on the same Mac. Not tried yet: QNAP, Windows, a data or backup folder on a network share, and the Ollama container file. The Mac app as a window for a container was tried on the same Mac, against a self-signed container reached as `localhost` and under another name; not yet against a real NAS. What was tried and what not is listed in [What was tried](#what-was-tried).
+    New. The image on Docker Hub is built from each release (tags `2.5.0`, `2.5` and `latest`). Built and tried on a Mac with Apple Silicon (OrbStack), with Docker volumes and with folders on the Mac, and with the three HTTPS ways (Caddy with its own authority, not with Let's Encrypt). The image for Intel/AMD processors was built and run on a Synology DS918+ (see [Synology](#synology)). Also tried with Podman 5.8 on the same Mac. Not tried yet: QNAP, Windows, a data or backup folder on a network share, and the Ollama container file. The Mac app as a window for a container was tried on the same Mac, against a self-signed container reached as `localhost` and under another name; not yet against a real NAS. What was tried and what not is listed in [What was tried](#what-was-tried).
 
 ## What you need
 
 - Docker with Compose (`docker compose version` answers), or Podman with `podman compose` (see [Podman](#podman)).
-- The Bublex folder (a `git clone` of the repository).
-- About 2 GB of disk space for the build; the finished image has about 1 GB.
+- About 1 GB of disk space for the image, plus your data.
 - For the AI functions: [Ollama](requirements.md), on the same machine or another one.
 
 ## Start it
 
-In the Bublex folder:
+1. Make a folder for Bublex and get the Compose file into it:
 
-```bash
-docker compose up -d --build
-```
+    ```bash
+    mkdir bublex && cd bublex
+    ```
 
-The first build takes a few minutes. Then:
+    ```bash
+    curl -fsSLO https://raw.githubusercontent.com/aseelert/bublex/main/compose.yaml
+    ```
+
+2. Start it. Compose pulls `docker.io/aseelert/bublex:latest` the first time:
+
+    ```bash
+    docker compose up -d
+    ```
+
+Then:
 
 1. Open <http://localhost:8000>.
 2. Bublex shows **Set a password** and asks for a setup code. Read it from the log:
@@ -42,7 +53,7 @@ A container always asks for the login. The details are in [Security and login](.
 | `/data` | The database, the search index, attachments, settings, the login file, the backup key and the logs | Docker volume `bublex-data` |
 | `/backups` | The daily backups | Docker volume `bublex-backups` |
 
-To use your own folders instead, create a file named `.env` next to `compose.yaml` (the file `docker/env.example` lists every setting):
+To use your own folders instead, create a file named `.env` next to `compose.yaml` ([Docker variables](docker-variables.md) lists every setting, [`docker/env.example`](https://github.com/aseelert/bublex/blob/main/docker/env.example) is a commented sample):
 
 ```bash
 BUBLEX_DATA=/volume1/docker/bublex/data
@@ -73,6 +84,12 @@ and open `http://<name-or-address-of-the-machine>:8000`, or better `https://` af
 ## HTTPS
 
 Three ways. Pick the one that fits where Bublex runs.
+
+The second and third way use an extra Compose file from the `docker` folder of the repository. Without a checkout, fetch them next to `compose.yaml` first:
+
+```bash
+mkdir -p docker && for f in compose.tls.yaml compose.caddy.yaml Caddyfile compose.ollama.yaml compose.build.yaml env.example; do curl -fsSL -o docker/$f https://raw.githubusercontent.com/aseelert/bublex/main/docker/$f; done
+```
 
 | Way | Good for | The browser |
 |---|---|---|
@@ -116,7 +133,7 @@ BUBLEX_TLS_KEY_FILE=privkey.pem
 ```
 
 ```bash
-docker compose -f compose.yaml -f docker/compose.tls.yaml up -d --build
+docker compose -f compose.yaml -f docker/compose.tls.yaml up -d
 ```
 
 Open `https://<name in the certificate>:8000`.
@@ -146,7 +163,7 @@ BUBLEX_DOMAIN=nas.lan
 Start both:
 
 ```bash
-docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d --build
+docker compose -f compose.yaml -f docker/compose.caddy.yaml up -d
 ```
 
 Open `https://notes.example.com` (or `https://nas.lan`).
@@ -198,7 +215,7 @@ The container uses the Ollama of the machine it runs on, at `http://host.docker.
 - **Ollama on another machine:** set `OLLAMA_BASE_URL=http://that-machine:11434` in `.env`.
 - **Podman:** the host is called `host.containers.internal`; set `OLLAMA_BASE_URL=http://host.containers.internal:11434`.
 - **No Ollama at all (a NAS without a strong CPU or graphics card):** let a provider write the text instead. Add Claude or an OpenAI-compatible server under **Settings → AI & prompts → External AI providers**, switch on **Settings → Admin → Features → External models for AI features**, then choose it once under **Settings → AI → Models per feature → Default for all features**. The text of the notes that go into a request leaves your network, see [Choose the model per feature](../features/ai-services.md#choose-the-model-per-feature).
-- **Ollama in a container too:** `docker compose -f compose.yaml -f docker/compose.ollama.yaml up -d --build`. The file shows how to pull the two models. Without a graphics card in the container this is slow.
+- **Ollama in a container too:** `docker compose -f compose.yaml -f docker/compose.ollama.yaml up -d`. The file shows how to pull the two models. Without a graphics card in the container this is slow.
 
 Without Ollama Bublex works; only the AI functions wait. On a NAS without AI, switch **AI** (or only **Search by meaning (vector store)**) off in Settings → Admin → Features: Bublex then runs without the vector store and finds notes by words, see [Search without meaning](../features/search.md#search-without-meaning).
 
@@ -214,17 +231,21 @@ A database made with a newer SQLite (for example on a Mac) can have a word index
 
 ## Update
 
-In the Bublex folder, after a backup:
+Make a backup first (Settings → Backup → **Run backup now**). Then, in the folder with `compose.yaml`:
 
 ```bash
-git pull
+docker compose pull
 ```
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
 Your data stays in the two folders; database migrations run when the container starts. Settings → Admin shows these commands too. "Update now" in the app is not available in a container, because the program is part of the image.
+
+- `latest` is the newest release. To stay on one version, set `BUBLEX_IMAGE=docker.io/aseelert/bublex:2.5.0` in `.env`, and change the number when you want to update. `2.5` follows the fixes of 2.5.
+- The releases and what changed: [Changelog](../changelog.md).
+- You built the image yourself? See [Build the image yourself](#build-the-image-yourself).
 
 ## Everyday commands
 
@@ -239,11 +260,25 @@ Your data stays in the two folders; database migrations run when the container s
 ## Without Compose
 
 ```bash
-docker build -t bublex:local .
+docker run -d --name bublex --restart unless-stopped --init -p 127.0.0.1:8000:8000 -v bublex-data:/data -v bublex-backups:/backups --add-host host.docker.internal:host-gateway -e TZ=Europe/Berlin docker.io/aseelert/bublex:latest
 ```
 
+Add more settings with `-e NAME=value` ([Docker variables](docker-variables.md)). To update: `docker pull docker.io/aseelert/bublex:latest`, then `docker rm -f bublex` and the same `docker run` again; the data stays in the two volumes.
+
+## Build the image yourself
+
+Only needed when you change the code or cannot reach Docker Hub. You need the Bublex folder (`git clone https://github.com/aseelert/bublex.git`) and about 2 GB of disk space for the build. In that folder:
+
 ```bash
-docker run -d --name bublex --restart unless-stopped -p 127.0.0.1:8000:8000 -v bublex-data:/data -v bublex-backups:/backups bublex:local
+docker compose -f compose.yaml -f docker/compose.build.yaml up -d --build
+```
+
+The first build takes a few minutes. `docker/compose.build.yaml` names the image `bublex:local` and sets the update command shown in Settings to `git pull` and the same build. Add the HTTPS or Ollama files with more `-f` as usual. To update: `git pull`, then the same command.
+
+Without Compose:
+
+```bash
+docker build -t bublex:local .
 ```
 
 To move the image to a NAS that cannot build it, build for its processor and copy the file:
@@ -262,12 +297,12 @@ On the NAS, load `bublex-image.tar.gz` as an image and start a container from it
 
 The same `compose.yaml` works with Podman: tried with Podman 5.8 on a Mac (see [What was tried](#what-was-tried)). The differences:
 
-- Start it with `podman compose up -d --build`. `podman compose` hands the file to a compose program: `docker-compose` when it is installed, otherwise `podman-compose`. On a Mac, start the Podman machine first (`podman machine start`).
+- Start it with `podman compose up -d`. `podman compose` hands the file to a compose program: `docker-compose` when it is installed, otherwise `podman-compose`. On a Mac, start the Podman machine first (`podman machine start`).
 - Read the setup code with `podman compose logs bublex | grep "Setup code"` or `podman exec bublex cat /data/config/setup-code.txt`. The setup page notices Podman and shows the `podman compose` command. In [Everyday commands](#everyday-commands) and in Settings → Admin replace `docker` with `podman`, for example `podman exec -it bublex python -m app.auth_cli reset-password`.
 - **Health:** Podman drops the `HEALTHCHECK` of an image it builds in its own format (OCI), which is what `podman-compose` and `podman build` do. `compose.yaml` therefore repeats the health check, so `podman ps` shows `healthy` as well. Without Compose, start the container with `--health-cmd "python -m app.container health"`, or build with `podman build --format docker`.
 - **Ollama on the host:** the line `host.docker.internal:host-gateway` in `compose.yaml` needs Podman 5.3 or newer. With an older Podman remove the `extra_hosts` lines and set `OLLAMA_BASE_URL=http://host.containers.internal:11434`.
 - **Rootless Podman** (the normal case) maps the users of the container to a range of your own user. Named volumes (the default) just work. With your own folders (`BUBLEX_DATA`), the files in them belong to that range on the host, not to your user; that is expected. On a Mac the folders must be under `/Users`, which the Podman machine shares.
-- **Build fails with `unable to retrieve auth token: invalid username/password`:** an old Docker Hub login is stored for Podman. Run `podman logout docker.io` and build again; the base images are public.
+- **Pull or build fails with `unable to retrieve auth token: invalid username/password`:** an old Docker Hub login is stored for Podman. Run `podman logout docker.io` and try again; the images are public.
 - **After a restart of the computer** Podman does not start containers by itself, also with `restart: unless-stopped`: on a Mac run `podman machine start`, then `podman compose up -d`; on Linux enable `podman-restart.service` for your user.
 
 ## Synology
@@ -275,8 +310,8 @@ The same `compose.yaml` works with Podman: tried with Podman 5.8 on a Mac (see [
 Tried on a DS918+ with DSM 7.4 and **Container Manager** (it brings Docker and Compose).
 
 1. Switch on SSH (Control Panel → Terminal & SNMP) and log in as an administrator. `docker` is in `/usr/local/bin`; if `docker` is not found, run `export PATH=$PATH:/usr/local/bin` or use `sudo`.
-2. Put the Bublex folder into a shared folder, for example `/volume1/docker/bublex/app`, and make two folders next to it: `data` and `backups`.
-3. Write `.env` in the Bublex folder:
+2. Make a folder, for example `/volume1/docker/bublex/app`, put `compose.yaml` into it (`curl -fsSLO https://raw.githubusercontent.com/aseelert/bublex/main/compose.yaml`), and make two folders next to it: `data` and `backups`.
+3. Write `.env` in that folder:
 
     ```bash
     BUBLEX_DATA=/volume1/docker/bublex/data
@@ -289,7 +324,7 @@ Tried on a DS918+ with DSM 7.4 and **Container Manager** (it brings Docker and C
     TZ=Europe/Berlin
     ```
 
-4. `docker compose up -d --build`. The first build takes a few minutes on a small NAS.
+4. `docker compose up -d`. Compose pulls the `amd64` or `arm64` image that fits the NAS.
 5. Open `https://<address of the NAS>:8000` and set the password with the setup code (`docker compose logs bublex`).
 
 **AI on a NAS.** A NAS processor is too slow for a language model, so do not run the Ollama container there. Either point `OLLAMA_BASE_URL` in `.env` to an Ollama on another computer in your network (it must listen on more than `127.0.0.1`, see [AI (Ollama)](#ai-ollama)), or switch AI off in Settings → Admin → Features (**AI**): Bublex then works without it, search by words included, and the Doctor does not report Ollama as missing.
@@ -311,7 +346,7 @@ If you run Bublex on another NAS or on a network share, a short note in an [issu
 
 ## Good to know
 
-- **What is in the image:** the backend, the built web interface and the Python packages, on Debian, for Intel/AMD (`amd64`) and ARM (`arm64`) processors. No data.
+- **What is in the image:** the backend, the built web interface and the Python packages, on Debian, for Intel/AMD (`amd64`) and ARM (`arm64`) processors. No data. Tags: the version (`2.5.0`), the minor version (`2.5`) and `latest`.
 - **Not root:** the container starts as root only to make the two folders belong to `PUID:PGID`, then runs Bublex as that user without any extra rights.
 - **Health:** Docker shows the container as `healthy` when `http://localhost:8000/health` answers. The check is in the image and, for Podman, in `compose.yaml` too.
 - **MCP:** the address is `http(s)://<machine>:8000/mcp` with the token from Settings → MCP.
@@ -320,11 +355,13 @@ If you run Bublex on another NAS or on a network share, a short note in an [issu
 
 ## For developers
 
-- Files: `Dockerfile`, `compose.yaml`, `docker/entrypoint.sh`, `docker/env.example`, `docker/compose.tls.yaml`, `docker/compose.caddy.yaml`, `docker/Caddyfile`, `docker/compose.ollama.yaml`, `.dockerignore`.
+- Image: [`docker.io/aseelert/bublex`](https://hub.docker.com/r/aseelert/bublex), built from the release tag for `linux/amd64` and `linux/arm64` (`docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP_VERSION=… --build-arg APP_GIT_COMMIT=… --push`). Its Docker Hub description is `docker/DOCKERHUB.md`.
+- Every variable: [Docker variables](docker-variables.md).
+- Files: `Dockerfile`, `compose.yaml`, `docker/compose.build.yaml`, `docker/entrypoint.sh`, `docker/env.example`, `docker/compose.tls.yaml`, `docker/compose.caddy.yaml`, `docker/Caddyfile`, `docker/compose.ollama.yaml`, `.dockerignore`.
 - Settings the image sets: `BUBLEX_INSTALL=docker`, `BUBLEX_LOGIN=required`, `BUBLEX_ALLOWED_HOSTS=*`, `BUBLEX_SERVE_FRONTEND=1`, `BUBLEX_DATA_DIR=/data`, `BUBLEX_STATE_DIR=/data/config`, `BUBLEX_LOG_DIR=/data/logs`, `BACKUP_DIR=/backups`, `BUBLEX_SECRET_STORE=file`.
 - `BUBLEX_ALLOWED_HOSTS=*` accepts every host name, because a container cannot know under which name it is reached. It is honoured only together with `BUBLEX_LOGIN=required`; without the forced login it is ignored and the host names must be listed.
 - `BUBLEX_STATE_DIR` is one folder for what normally lives in `~/.bublex` and `~/.config/bublex`.
 - The container starts with `python -m app.container serve` (`backend/app/container.py`): the storage check (`BUBLEX_SKIP_STORAGE_CHECK=1` switches it off), then HTTPS from `backend/app/tls.py`, then uvicorn. The health check is `python -m app.container health`.
 - HTTPS settings: `BUBLEX_TLS=selfsigned` with `BUBLEX_TLS_NAMES`, or `BUBLEX_TLS_CERT` and `BUBLEX_TLS_KEY` (paths in the container). `BUBLEX_TRUSTED_PROXIES` is a comma separated list of addresses or ranges; only from those is `X-Forwarded-For` believed (only its last entry that is not a trusted proxy) and `X-Forwarded-Proto: https`, so addresses Bublex builds itself stay on `https://`.
 - The files of the web interface are sent gzip-compressed when the browser accepts it (`backend/app/frontend_static.py`); API answers are not. Caddy compresses everything.
-- The version shown in the app comes from the build arguments `APP_GIT_COMMIT` and `APP_GIT_BRANCH`: `APP_GIT_COMMIT=$(git rev-parse --short HEAD) docker compose build`.
+- The version shown in the app comes from the build arguments `APP_GIT_COMMIT` and `APP_GIT_BRANCH`: `APP_GIT_COMMIT=$(git rev-parse --short HEAD) docker compose -f compose.yaml -f docker/compose.build.yaml build`.

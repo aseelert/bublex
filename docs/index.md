@@ -112,7 +112,7 @@ Bublex is a notes app for people who look after customer accounts. Write down wh
 
 ## Quick install (macOS)
 
-You need Python 3.11, Node.js 18 or newer, Git and Ollama. The [install guide](getting-started/install-macos.md) explains every step; Windows users follow the [Windows guide](getting-started/install-windows.md). Homebrew, Docker and the Mac app are compared in [Which way to install](getting-started/choose-install.md).
+You need Python 3.11, Node.js 18 or newer, Git and Ollama. The [install guide](getting-started/install-macos.md) explains every step; Windows users follow the [Windows guide](getting-started/install-windows.md). Homebrew, Docker and the Mac app are compared in [Which way to install](getting-started/choose-install.md). On Linux, a NAS or a server, use the ready-made image from Docker Hub ([`aseelert/bublex`](https://hub.docker.com/r/aseelert/bublex)): see [Run in a container](getting-started/install-docker.md).
 
 ```bash
 mkdir -p ~/GitHub && cd ~/GitHub

@@ -2,10 +2,13 @@
 # check=skip=SecretsUsedInArgOrEnv
 # Bublex in one container: the backend serves the API, the MCP endpoint and the built web interface on port 8000.
 # Data lives outside the image, on two mounts: /data (database, search index, settings, logs) and /backups.
-# Build and run: see docs/getting-started/install-docker.md, or `docker compose up -d --build` in this folder.
+# Ready-made image: docker.io/aseelert/bublex (amd64, arm64). Build it yourself:
+#   docker compose -f compose.yaml -f docker/compose.build.yaml up -d --build
+# Guide: https://aseelert.github.io/bublex/getting-started/install-docker/
 
 # ---- 1. the web interface
-FROM node:22-bookworm-slim AS web
+# Built on the machine's own processor: the files of the web interface are the same for every platform.
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS web
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -26,9 +29,14 @@ RUN sed '/^# Development\/Testing Dependencies/,$d' /tmp/requirements.txt > /tmp
 FROM python:3.11-slim-bookworm
 ARG APP_GIT_COMMIT=""
 ARG APP_GIT_BRANCH=""
+ARG APP_VERSION=""
 LABEL org.opencontainers.image.title="Bublex" \
       org.opencontainers.image.description="Where notes become answers: local notes, activities and AI answers" \
       org.opencontainers.image.source="https://github.com/aseelert/bublex" \
+      org.opencontainers.image.url="https://hub.docker.com/r/aseelert/bublex" \
+      org.opencontainers.image.documentation="https://aseelert.github.io/bublex/getting-started/install-docker/" \
+      org.opencontainers.image.licenses="Elastic-2.0" \
+      org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${APP_GIT_COMMIT}"
 
 # git: the update check reads the release tags with `git ls-remote`. tzdata: backups run at local time (TZ).

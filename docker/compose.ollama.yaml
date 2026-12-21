@@ -1,6 +1,6 @@
 # Optional: run Ollama in a container next to Bublex instead of on the host.
 #
-#   docker compose -f compose.yaml -f docker/compose.ollama.yaml up -d --build
+#   docker compose -f compose.yaml -f docker/compose.ollama.yaml up -d
 #   docker compose -f compose.yaml -f docker/compose.ollama.yaml exec ollama ollama pull llama3.2
 #   docker compose -f compose.yaml -f docker/compose.ollama.yaml exec ollama ollama pull mxbai-embed-large
 #
