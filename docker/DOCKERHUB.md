@@ -20,16 +20,36 @@ Platforms: `linux/amd64` (Intel/AMD, most NAS) and `linux/arm64` (Apple Silicon,
 
 ## Quick start with Compose (recommended)
 
+Save this as `compose.yaml` in an empty folder. It has only what Bublex needs:
+
+```yaml
+services:
+  bublex:
+    image: docker.io/aseelert/bublex:latest
+    container_name: bublex
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8000:8000"   # only this machine can open it
+    volumes:
+      - bublex-data:/data         # database, search index, settings, logs
+      - bublex-backups:/backups   # the daily backups
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach Ollama on this machine
+
+volumes:
+  bublex-data:
+  bublex-backups:
+```
+
 ```bash
-mkdir bublex && cd bublex
-curl -fsSLO https://raw.githubusercontent.com/aseelert/bublex/main/compose.yaml
 docker compose up -d
 docker compose logs bublex | grep "Setup code"
 ```
 
 Open <http://localhost:8000>, enter the setup code and choose a password (at least 12 characters). The login is always on in the container.
 
-Settings go into a file `.env` next to `compose.yaml` ([all variables](https://aseelert.github.io/bublex/getting-started/docker-variables/), [commented sample](https://github.com/aseelert/bublex/blob/main/docker/env.example)).
+For your own folders, HTTPS and every other setting, use the **advanced** `compose.yaml` with a `.env` file from the guide (https://aseelert.github.io/bublex/getting-started/install-docker/#start-it), or the repository's [compose.yaml](https://github.com/aseelert/bublex/blob/main/compose.yaml) ([all variables](https://aseelert.github.io/bublex/getting-started/docker-variables/), [commented sample](https://github.com/aseelert/bublex/blob/main/docker/env.example)).
 
 ## Quick start with `docker run`
 

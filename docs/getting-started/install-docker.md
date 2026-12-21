@@ -17,21 +17,116 @@ Not sure a container is the right way for you? [Which way to install](choose-ins
 
 ## Start it
 
-1. Make a folder for Bublex and get the Compose file into it:
+Make a folder for Bublex, put a file named `compose.yaml` into it, and start it there. Pick one of the two files below: **Simple** has only what Bublex needs, **Advanced** takes its settings from a `.env` file.
 
-    ```bash
-    mkdir bublex && cd bublex
+```bash
+mkdir bublex && cd bublex
+```
+
+=== "Simple"
+
+    Only the required parts: the image from Docker Hub, the port, the two folders (as Docker volumes) and the way to the Ollama on this machine. Save it as `compose.yaml`:
+
+    ```yaml
+    services:
+      bublex:
+        image: docker.io/aseelert/bublex:latest
+        container_name: bublex
+        restart: unless-stopped
+        init: true
+        ports:
+          - "127.0.0.1:8000:8000"   # only this machine can open it
+        volumes:
+          - bublex-data:/data         # database, search index, settings, logs
+          - bublex-backups:/backups   # the daily backups
+        extra_hosts:
+          - "host.docker.internal:host-gateway"   # reach Ollama on this machine
+
+    volumes:
+      bublex-data:
+      bublex-backups:
     ```
 
-    ```bash
-    curl -fsSLO https://raw.githubusercontent.com/aseelert/bublex/main/compose.yaml
-    ```
-
-2. Start it. Compose pulls `docker.io/aseelert/bublex:latest` the first time:
+    Start it. Compose pulls the image the first time:
 
     ```bash
     docker compose up -d
     ```
+
+    To change a setting later, add it under `environment:`, for example `TZ: Europe/Berlin`, or switch to **Advanced**.
+
+=== "Advanced (with .env)"
+
+    A fixed version, your own folders, the network, HTTPS and every other setting come from a file named `.env` next to `compose.yaml`. `env_file` hands every line of `.env` to Bublex, so any [Docker variable](docker-variables.md) works without changing `compose.yaml`. Save it as `compose.yaml`:
+
+    ```yaml
+    name: bublex
+
+    services:
+      bublex:
+        image: ${BUBLEX_IMAGE:-docker.io/aseelert/bublex:latest}
+        container_name: bublex
+        restart: unless-stopped
+        init: true
+        stop_grace_period: 30s
+        env_file: .env                     # every setting in .env reaches Bublex
+        ports:
+          - "${BUBLEX_BIND:-127.0.0.1}:${BUBLEX_PORT:-8000}:8000"
+        volumes:
+          - ${BUBLEX_DATA:-bublex-data}:/data
+          - ${BUBLEX_BACKUPS:-bublex-backups}:/backups
+        extra_hosts:
+          - "host.docker.internal:host-gateway"
+        security_opt:
+          - no-new-privileges:true
+        cap_drop:
+          - ALL
+        cap_add:          # only for the start: own the two folders, then run as PUID:PGID
+          - CHOWN
+          - DAC_OVERRIDE
+          - FOWNER
+          - SETUID
+          - SETGID
+
+    volumes:
+      bublex-data:
+        name: bublex-data
+      bublex-backups:
+        name: bublex-backups
+    ```
+
+    And `.env` next to it. Every line is optional; delete what you do not need:
+
+    ```bash
+    # The image: a fixed version instead of the newest
+    BUBLEX_IMAGE=docker.io/aseelert/bublex:2.5.0
+
+    # Your own folders instead of Docker volumes, and who owns the files (id your-user)
+    BUBLEX_DATA=/srv/bublex/data
+    BUBLEX_BACKUPS=/srv/bublex/backups
+    PUID=1000
+    PGID=1000
+    TZ=Europe/Berlin
+
+    # Open it to the network, with a self-signed HTTPS certificate
+    BUBLEX_BIND=0.0.0.0
+    BUBLEX_TLS=selfsigned
+    BUBLEX_TLS_NAMES=nas.lan,192.168.1.20
+    BUBLEX_PUBLIC_URL=https://nas.lan:8000
+
+    # Ollama on another computer
+    OLLAMA_BASE_URL=http://192.168.1.30:11434
+    ```
+
+    Start it:
+
+    ```bash
+    docker compose up -d
+    ```
+
+    After you change `.env`, run `docker compose up -d` again; Compose starts the container anew with the new settings.
+
+The `compose.yaml` of the repository is the advanced file with the HTTPS and Ollama extras of the next sections (`docker/compose.tls.yaml`, `docker/compose.caddy.yaml`, `docker/compose.ollama.yaml`); it passes only the main settings, not every line of `.env`. To use it instead: `curl -fsSLO https://raw.githubusercontent.com/aseelert/bublex/main/compose.yaml`.
 
 Then:
 
@@ -53,7 +148,7 @@ A container always asks for the login. The details are in [Security and login](.
 | `/data` | The database, the search index, attachments, settings, the login file, the backup key and the logs | Docker volume `bublex-data` |
 | `/backups` | The daily backups | Docker volume `bublex-backups` |
 
-To use your own folders instead, create a file named `.env` next to `compose.yaml` ([Docker variables](docker-variables.md) lists every setting, [`docker/env.example`](https://github.com/aseelert/bublex/blob/main/docker/env.example) is a commented sample):
+To use your own folders instead, use the **Advanced** file of [Start it](#start-it) and put the folders into `.env` next to `compose.yaml` ([Docker variables](docker-variables.md) lists every setting, [`docker/env.example`](https://github.com/aseelert/bublex/blob/main/docker/env.example) is a commented sample):
 
 ```bash
 BUBLEX_DATA=/volume1/docker/bublex/data
