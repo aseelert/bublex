@@ -228,7 +228,7 @@ def test_rest_mcp_and_the_bubbler(world, tmp_path, monkeypatch):
 
         # My AI Bubbler: the wiki tools are part of the local default while Personal sources is on
         names = agent_service.active_tool_names("local")
-        assert {"bublex_search_wiki", "bublex_get_wiki_page"} <= set(names) and len(names) == 27 == agent_service.MAX_TOOLS
+        assert {"bublex_search_wiki", "bublex_get_wiki_page"} <= set(names) and len(names) == 27 == agent_service.MAX_TOOLS  # the small preset fills the recommended most
         assert "WIKI:" in agent_service.system_prompt("local")
         text, ok = agent_service.run_tool(db, "bublex_search_wiki", {"query": "replication", "limit": 20})
         assert ok and "Workshop" in text and "Review" in text and "Plan" not in text

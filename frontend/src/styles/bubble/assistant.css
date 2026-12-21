@@ -157,6 +157,11 @@ html[data-layout="bubble"] .bx-tools [role="tablist"]{background:var(--bx-card);
 html[data-layout="bubble"] .bx-tools [role="tab"]{border-radius:13px;height:26px}
 html[data-layout="bubble"] .bx-tools [role="tab"][aria-selected="true"]{background:var(--bx-acc2);color:var(--bx-acc-ink);box-shadow:none}
 html[data-layout="bubble"] .bx-tools ul{border:0;border-radius:14px;background:var(--bx-card)}
+html[data-layout="bubble"] .bx-tools .bx-tool-preset{background:var(--bx-card);border-radius:12px;box-shadow:none}
+html[data-layout="bubble"] .bx-tools .bx-tool-preset:hover{box-shadow:0 0 0 1.5px var(--bx-line)}
+html[data-layout="bubble"] .bx-tools .bx-tool-preset:focus-visible{outline:2px solid var(--bx-acc);outline-offset:2px}
+html[data-layout="bubble"] .bx-tools .bx-tool-preset.is-active{background:var(--bx-acc2);box-shadow:0 0 0 2px var(--bx-acc)}
+html[data-layout="bubble"] .bx-tools .bx-tool-preset.is-active span{color:var(--bx-acc-ink)}
 html[data-layout="bubble"] .bx-tools li{border-color:var(--bx-line)}
 html[data-layout="bubble"] .bx-tools li label span.rounded{border-radius:9px;padding:1px 8px}
 html[data-layout="bubble"] .bx-settings .text-emerald-600,html[data-layout="bubble"] .bx-settings .text-emerald-700{color:var(--bx-mint-ink)}

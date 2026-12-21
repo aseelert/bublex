@@ -19,9 +19,13 @@ Gated by the feature flag ``agent_chat`` (default off).
     POST   /api/agent/bob/check              full check incl. one short Bob run (key accepted, Bublex MCP answers)
     POST   /api/agent/providers/models       {provider_id? | kind, base_url, api_key} -> {models: [...]}  model discovery
     POST   /api/agent/providers/test         {provider_id} -> {ok, message}
-    GET    /api/agent/tools?scope=local|external   every tool the user can pick: name, description, kind read|write|delete, selected, default.
-                                             local (built-in Ollama): default 25 day-to-day tools (plus the two wiki tools while Personal sources is on), max 27. external (Claude, ChatGPT, Bob): all tools, no limit.
-    PUT    /api/agent/tools                  {tools: [names] | null, scope}  null restores the scope's default; 422 above 27 (local) or for an unknown tool
+    GET    /api/agent/tools?scope=local|external   every tool the user can pick: name, description, kind read|write|delete, selected, default;
+                                             preset (small|core|read|all|custom) and presets [{key, label, description, count}];
+                                             recommended_max (27 for local, null for external); max is null (no hard limit).
+                                             local (built-in Ollama): default preset "small" (25 day-to-day tools, plus the two wiki tools while
+                                             Personal sources is on). external (Claude, ChatGPT, Bob): default preset "all".
+    PUT    /api/agent/tools                  {tools: [names] | null, scope} or {preset, scope}: a list is "custom", null restores the
+                                             scope's default, a preset follows new tools; 422 for an unknown tool or preset or both at once
     PUT    /api/agent/system-prompt          {prompt|null}  (null/empty restores the built-in prompt)
 
 MCP: not exposed. It is a client of the MCP tools, not a data resource (see test_mcp_parity NOT_EXPOSED).
@@ -92,7 +96,8 @@ class PromptBody(BaseModel):
 
 class ToolsBody(BaseModel):
     tools: Optional[List[str]] = None  # null restores the default set
-    scope: str = "local"               # local = built-in Ollama (max 27), external = Claude / ChatGPT / Bob (all by default, no limit)
+    scope: str = "local"               # local = built-in Ollama (small set by default), external = Claude / ChatGPT / Bob (all by default)
+    preset: Optional[str] = None       # small | core | read | all: use this preset instead of a list (not together with tools)
 
 
 @router.get("/agent/status")
@@ -114,7 +119,8 @@ def status(db: Session = Depends(get_db)):
         "tool_count": len(agent_service.tool_specs("local")),
         "tool_counts": {"local": len(agent_service.tool_specs("local")), "external": len(agent_service.tool_specs("external"))},
         "mcp_tool_total": len(TOOL_HANDLERS),
-        "max_tools": agent_service.MAX_TOOLS,
+        "max_tools": agent_service.MAX_TOOLS,  # recommended most for the local model (a warning, not a limit)
+        "tool_preset": agent_service.active_preset("local"),
         "tools": [{"name": t["name"], "write": t["write"]} for t in agent_service.tool_specs("local")],
         "local": {"id": agent_providers.LOCAL_ID, "name": "Local Ollama", "kind": "ollama", "model": ollama.model,
                   "connected": connected, "models": models, "external": False},
@@ -302,7 +308,10 @@ def discover_models(body: ModelsBody, db: Session = Depends(get_db)):
 
 
 def _tools_payload(scope: str) -> Dict[str, Any]:
-    return {"scope": scope, "max": agent_service.tool_limit(scope), "is_default": agent_providers.get_tools(scope) is None,
+    preset = agent_service.active_preset(scope)
+    return {"scope": scope, "max": agent_service.tool_limit(scope), "recommended_max": agent_service.recommended_max(scope),
+            "is_default": preset == agent_service.DEFAULT_PRESET[scope], "preset": preset,
+            "presets": [{**p, "count": agent_service.preset_count(p["key"])} for p in agent_service.presets()],
             "tools": agent_service.catalog(scope)}
 
 
@@ -321,7 +330,12 @@ def get_tools(scope: str = "local", db: Session = Depends(get_db)):
 def set_tools(body: ToolsBody, db: Session = Depends(get_db)):
     scope = _scope(body.scope)
     try:
-        agent_providers.set_tools(None if body.tools is None else agent_service.validate_tools(body.tools, scope), scope)
+        if body.preset is not None:
+            if body.tools is not None:
+                raise ValueError("Send either a preset or a list of tools, not both.")
+            agent_providers.set_tools_preset(agent_service.validate_preset(body.preset), scope)
+        else:
+            agent_providers.set_tools(None if body.tools is None else agent_service.validate_tools(body.tools, scope), scope)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     return _tools_payload(scope)

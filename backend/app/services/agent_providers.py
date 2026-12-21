@@ -361,11 +361,29 @@ def get_tools(scope: str = "local") -> Optional[List[str]]:
 
 
 def set_tools(tools: Optional[List[str]], scope: str = "local") -> None:
+    """Store a hand-picked list (or None for the default). A stored preset is cleared: the two never apply together."""
     key = _tools_key(scope)
     with _lock:
         data = _read()
+        data.pop(key + "_preset", None)
         if tools is None:
             data.pop(key, None)
         else:
             data[key] = list(tools)
+        _write(data)
+
+
+def get_tools_preset(scope: str = "local") -> Optional[str]:
+    """The tool preset chosen for ``scope`` (``small``, ``core``, ``read`` or ``all``), or None (default or a hand-picked list)."""
+    value = _read().get(_tools_key(scope) + "_preset")
+    return value if isinstance(value, str) and value else None
+
+
+def set_tools_preset(preset: str, scope: str = "local") -> None:
+    """Store a preset by its key; its tool list is worked out on every call, so new tools join it. Clears a hand-picked list."""
+    key = _tools_key(scope)
+    with _lock:
+        data = _read()
+        data.pop(key, None)
+        data[key + "_preset"] = preset
         _write(data)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_URL, toolCountLabel, appendDictation, defaultUrlFor, expiryLabel, parseBobKeyFile, argDisplay, argsSummary, buildNameIndex, extractSources, humanKey, orderedArgs, toggleTool, jqLines, modelHint, nextSize, parseResult, resultHeadline, toViewNode, toolLabel, normalizeToolName } from './agentFormat';
+import { DEFAULT_URL, toolCountLabel, appendDictation, defaultUrlFor, expiryLabel, parseBobKeyFile, argDisplay, argsSummary, buildNameIndex, extractSources, humanKey, orderedArgs, toggleTool, localToolWarning, jqLines, modelHint, nextSize, parseResult, resultHeadline, toViewNode, toolLabel, normalizeToolName } from './agentFormat';
 
 describe('agentFormat', () => {
   it('labels known tools and falls back to a readable name', () => {
@@ -73,6 +73,11 @@ describe('agentFormat', () => {
     expect(toggleTool(full, 'extra', null)).toHaveLength(26); // no limit for Claude, ChatGPT and Bob
     expect(toolCountLabel(25, 111)).toBe('25 of 111 tools');
     expect(toolCountLabel(111, 111)).toBe('all 111 tools');
+  });
+  it('warns, without limiting, when the local model gets many tools', () => {
+    expect(localToolWarning(27, 27)).toBeNull();
+    expect(localToolWarning(150, null)).toBeNull(); // Claude, ChatGPT and Bob
+    expect(localToolWarning(40, 27)).toContain('40 tools is more than the 27');
   });
   it('names ids in a confirmation from earlier tool results', () => {
     const names = buildNameIndex([
