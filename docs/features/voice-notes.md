@@ -24,7 +24,8 @@ everything is in place, the app tells you what is missing instead of failing.
    your model:
 
     ```bash
-    cd backend && ./venv/bin/python -c "from faster_whisper import download_model; download_model('small')"
+    cd backend
+    ./venv/bin/python -c "from faster_whisper import download_model; download_model('small')"
     ```
 
 4. Click **Check again**. When it says *Ready*, you are done.

@@ -464,7 +464,10 @@ No MCP tool reads or changes the choice: an assistant must not decide which tool
 TOKEN=<token from Settings → MCP>
 curl -s http://localhost:8000/mcp -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"bublex_search_notes","arguments":{"query":"renewal","limit":5}}}'
+  -d '{
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": "bublex_search_notes", "arguments": {"query": "renewal", "limit": 5}}
+      }'
 ```
 
 **Local access.** The backend listens on `127.0.0.1`. If you put it behind a proxy, add the host name to

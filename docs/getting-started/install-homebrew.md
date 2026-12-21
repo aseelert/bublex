@@ -11,7 +11,8 @@ Not sure Homebrew is the right way for you? [Which way to install](choose-instal
 
 ```bash
 brew tap aseelert/bublex https://github.com/aseelert/bublex.git
-brew trust --formula aseelert/bublex/bublex   # Homebrew 6+ asks you to trust a tap that is not official
+# Homebrew 6+ asks you to trust a tap that is not official
+brew trust --formula aseelert/bublex/bublex
 brew install bublex
 ollama pull llama3.2 && ollama pull mxbai-embed-large
 bublex doctor
@@ -94,7 +95,8 @@ The committed formula points at a release tag. To test it without a release, a s
 ```bash
 ruby -c Formula/bublex.rb
 brew tap-new --no-git local/bublex-test
-cp Formula/bublex.rb "$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/"
+cp Formula/bublex.rb \
+  "$(brew --repository)/Library/Taps/local/homebrew-bublex-test/Formula/"
 brew style local/bublex-test/bublex
 brew audit --strict --new local/bublex-test/bublex
 
@@ -102,7 +104,8 @@ brew audit --strict --new local/bublex-test/bublex
 packaging/homebrew/local-test.sh /tmp/bublex-brewtest v1.0.0
 
 # --ignore-dependencies keeps Homebrew from upgrading your other formulae
-brew install --verbose --ignore-dependencies --build-from-source --without-ollama local/bublex-test/bublex
+brew install --verbose --ignore-dependencies --build-from-source --without-ollama \
+  local/bublex-test/bublex
 
 export BUBLEX_DATA_DIR=/tmp/bublex-brewdata BACKEND_PORT=8121 FRONTEND_PORT=5181
 bublex start

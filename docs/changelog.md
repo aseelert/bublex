@@ -8,6 +8,11 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
+### Changed
+
+- **Docs: two ready Compose files for the Docker Hub image.** *Run in a container → Start it* now shows a **Simple** `compose.yaml` with only what Bublex needs (image, port, the two folders, the way to Ollama) and an **Advanced** one that reads every setting from `.env` through `env_file`, with a sample `.env` (fixed version, own folders, network, self-signed HTTPS, Ollama elsewhere). Both were started with Docker and reported `healthy`. The Docker Hub description (`docker/DOCKERHUB.md`) shows the simple file too. Docs only: no API or MCP change, no database change, no migration, no feature flag.
+- **Docs: long shell commands over several lines.** Commands such as `docker run`, the `curl` calls of the REST API, MCP and example-data pages, `claude mcp add`, the restore and upgrade-check scripts are split with `\` line breaks (JSON bodies indented), and trailing comments moved above the command, so they read on a phone and still paste as they are. Docs only: no API or MCP change, no database change, no migration, no feature flag.
+
 ## [2.5.0] - 2026-12-21 (the commit tagged v2.5.0)
 
 ### Release summary

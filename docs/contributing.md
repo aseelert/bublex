@@ -29,7 +29,8 @@ cd backend  && ./venv/bin/python -m pytest && cd ..
 cd frontend && npx tsc --noEmit -p . && npx vitest run && cd ..
 
 # 4. Commit only the files you changed and publish the branch
-git add <the files you changed>             # avoid "git add -A": stray files slip in
+# Avoid "git add -A": stray files slip in
+git add <the files you changed>
 git commit -m "What changed, in one line"
 git push -u origin fix/short-description
 
@@ -73,7 +74,8 @@ The web interface keeps per-device view settings (notes order, layout, collapsed
 The screenshots in these docs come from a throw-away demo with made-up accounts and people, never from real data:
 
 ```bash
-./scripts/demo/run_demo.sh fresh        # separate backend (:8100) and web interface (:5174), seeded
+# Separate backend (:8100) and web interface (:5174), seeded
+./scripts/demo/run_demo.sh fresh
 ./scripts/demo/run_demo.sh screenshots  # writes docs/assets/screenshots/
 ./scripts/demo/run_demo.sh stop
 ```
@@ -85,7 +87,8 @@ Before publishing, `python3 scripts/release/check_public.py` scans the files for
 ## Preview the docs
 
 ```bash
-python3 -m venv /tmp/docsvenv && /tmp/docsvenv/bin/pip install -r docs/requirements.txt
+python3 -m venv /tmp/docsvenv
+/tmp/docsvenv/bin/pip install -r docs/requirements.txt
 /tmp/docsvenv/bin/mkdocs serve            # http://127.0.0.1:8000, reloads on save
 /tmp/docsvenv/bin/mkdocs build --strict   # the same check the publish step runs
 ```
