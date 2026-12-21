@@ -90,10 +90,12 @@ Under the gear, **Tools** has one tab for the local model and one for the extern
 
 1. Click the gear in the panel header and scroll to **Tools**.
 2. Pick the tab: **Local model (Ollama)** or **Claude, ChatGPT, Bob**.
-3. Click a preset. It is saved at once, and each card shows how many tools it gives. To make your own choice, tick or untick tools in the list and click **Save tools**; the choice is then shown as **Custom**.
+3. Click a preset. It is saved at once, and each card shows how many tools it gives and about how many tokens their descriptions take. To make your own choice, tick or untick tools in the list and click **Save tools**; the choice is then shown as **Custom**.
 4. **Restore default** goes back to *Small model* (local) or *Everything* (external).
 
-Small local models choose worse the more tools they see, so *Small model* is the default for Ollama. If you run a larger model (for example qwen3 32B, llama3.1 70B or mistral-small), pick *Daily work* or *Everything*: there is no limit. Above 27 tools the local tab shows a short warning, nothing more.
+Small local models choose worse the more tools they see, so *Small model* is the default for Ollama. If you run a larger model (for example qwen3 32B, llama3.1 70B or mistral-small), pick *Daily work* or *Everything*: there is no limit.
+
+What costs is not the number of tools but the length of their descriptions, which go to the model with every message. The header of the list shows this size. *Small model* and *Daily work* take about 8,000 to 9,000 tokens; *Everything* about 27,000. Above 12,000 tokens the local tab shows a warning (only a warning, you can still save). Bublex gives the local model a context window large enough for the tools and the chat, so nothing is cut off, but a larger window needs more memory and makes answers slower.
 
 A preset follows new tools: when Bublex gets a new tool that belongs to it, the assistant gets it too. Tools that are switched off in Settings → MCP → Tools, or by a feature switch, are never offered, whatever the preset. While [My sources](personal-sources.md) is on, the two wiki tools (search the wiki, read a wiki page) are part of *Small model*, so the assistant can answer from [your wiki](wiki-folder.md#ask-my-ai-bubbler). It opens the page when the search passage does not hold the full answer, and is reminded once when it skips that. Tools that move whole files are never offered.
 
