@@ -78,7 +78,24 @@ Bob cannot write to Bublex. When it wants to change something it proposes it, an
 
 ### Tools
 
-The local model gets a day-to-day set of 25 tools, because small models choose worse when they see many tools; you can choose up to 27. While [My sources](personal-sources.md) is on, the two wiki tools (search the wiki, read a wiki page) are part of the starting set, so the assistant can answer from [your wiki](wiki-folder.md#ask-my-ai-bubbler). It opens the page when the search passage does not hold the full answer, and is reminded once when it skips that. The starting set covers finding and reading accounts, people, notes and activities, creating and updating notes, activities, contacts and opportunities, and linking notes. It has no delete tools. External models (Claude, OpenAI-compatible, Bob Shell) get every offered tool by default. Under the gear, **Tools** has one tab for each, with its own selection. Tools that move whole files are never offered.
+Under the gear, **Tools** has one tab for the local model and one for the external models (Claude, OpenAI-compatible, Bob Shell). Each tab has its own choice:
+
+| Preset | What the assistant gets |
+|---|---|
+| **Small model** | A day-to-day set of 25 tools: finding and reading accounts, people, notes and activities, creating and updating notes, activities, contacts and opportunities, and linking notes. No delete tools. The default for the local model. |
+| **Everything** | Every tool that is switched on. The default for the external models. |
+| **Daily work** | The *Daily work* set of [MCP service](mcp-service.md): find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities. |
+| **Read only** | Find, read and search; nothing is changed. |
+| **Custom** | Tick or untick any tool in the list, then click **Save tools**. |
+
+1. Click the gear in the panel header and scroll to **Tools**.
+2. Pick the tab: **Local model (Ollama)** or **Claude, ChatGPT, Bob**.
+3. Click a preset. It is saved at once, and each card shows how many tools it gives. To make your own choice, tick or untick tools in the list and click **Save tools**; the choice is then shown as **Custom**.
+4. **Restore default** goes back to *Small model* (local) or *Everything* (external).
+
+Small local models choose worse the more tools they see, so *Small model* is the default for Ollama. If you run a larger model (for example qwen3 32B, llama3.1 70B or mistral-small), pick *Daily work* or *Everything*: there is no limit. Above 27 tools the local tab shows a short warning, nothing more.
+
+A preset follows new tools: when Bublex gets a new tool that belongs to it, the assistant gets it too. Tools that are switched off in Settings → MCP → Tools, or by a feature switch, are never offered, whatever the preset. While [My sources](personal-sources.md) is on, the two wiki tools (search the wiki, read a wiki page) are part of *Small model*, so the assistant can answer from [your wiki](wiki-folder.md#ask-my-ai-bubbler). It opens the page when the search passage does not hold the full answer, and is reminded once when it skips that. Tools that move whole files are never offered.
 
 ## Good to know
 

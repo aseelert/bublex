@@ -37,7 +37,9 @@ export interface AgentStatus {
   mcp_connected: boolean;
   tool_count: number;
   tool_counts: { local: number; external: number };
+  /** Recommended most for the local model (a warning, not a limit). */
   max_tools: number;
+  tool_preset?: string;
   mcp_tool_total: number;
   tools: { name: string; write: boolean }[];
   local: AgentProvider & { connected: boolean; models: string[] };
@@ -145,14 +147,24 @@ export const setAgentSystemPrompt = async (prompt: string | null): Promise<void>
 
 export interface AgentToolInfo { name: string; description: string; kind: 'read' | 'write' | 'delete'; selected: boolean; default: boolean }
 export type ToolScope = 'local' | 'external';
-/** `max` is null for the external scope: Claude, ChatGPT and Bob have no limit. */
-export interface AgentToolCatalog { scope: ToolScope; max: number | null; is_default: boolean; tools: AgentToolInfo[] }
+/** A tool preset of the AI Bubbler: small (the day-to-day set), all (Everything), core (Daily work) or read (Read only). */
+export interface AgentToolPreset { key: string; label: string; description: string; count: number }
+/** `max` is null (no hard limit); `recommended_max` is 27 for the local model (a warning only), null for external.
+ * `preset` is the preset in use or `custom` for a hand-picked list. */
+export interface AgentToolCatalog {
+  scope: ToolScope; max: number | null; recommended_max: number | null; is_default: boolean;
+  preset: string; presets: AgentToolPreset[]; tools: AgentToolInfo[];
+}
 
 export const getAgentTools = async (scope: ToolScope = 'local'): Promise<AgentToolCatalog> => (await apiClient.get('/agent/tools', { params: { scope } })).data;
 
 /** `null` restores the default set. */
 export const setAgentTools = async (tools: string[] | null, scope: ToolScope = 'local'): Promise<AgentToolCatalog> =>
   (await apiClient.put('/agent/tools', { tools, scope })).data;
+
+/** Use a preset (small, all, core, read) for this scope; it follows new tools. A later list makes it custom again. */
+export const setAgentToolPreset = async (preset: string, scope: ToolScope = 'local'): Promise<AgentToolCatalog> =>
+  (await apiClient.put('/agent/tools', { preset, scope })).data;
 
 /** Model discovery: the provider is asked which models it offers (a saved provider uses its stored key). */
 export const discoverAgentModels = async (input: { provider_id?: string; kind?: ProviderKind; base_url?: string; api_key?: string }): Promise<string[]> =>

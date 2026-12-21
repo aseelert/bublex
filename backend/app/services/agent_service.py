@@ -48,10 +48,12 @@ _CLAUDE_ADAPTIVE_4 = re.compile(r"^claude-(?:opus-4-[6-8]|sonnet-4-6)(?:-|$)", r
 
 # Two tool scopes:
 #   local    the built-in Ollama. Small local models cope badly with 100+ tools, so the default is a day-to-day set
-#            of at most MAX_TOOLS (find and read, notes and activities, people / customers / relations / opportunities,
-#            no deletes; 25 tools, plus the two wiki tools while Personal sources is on) and the user can pick at most MAX_TOOLS.
+#            (find and read, notes and activities, people / customers / relations / opportunities, no deletes;
+#            25 tools, plus the two wiki tools while Personal sources is on). There is no hard limit: a larger
+#            local model can use a bigger preset or any hand-picked list; above MAX_TOOLS the settings show a warning.
 #   external Claude, ChatGPT and Bob: every tool by default and no limit (they cope with it). Anything that is not a
 #            plain read, deletes included, still waits for the user's Confirm.
+# Both scopes offer the presets below (the MCP presets of Settings → MCP → Tools plus the small set) or a custom list.
 DEFAULT_READ_TOOLS = [
     "bublex_find", "bublex_get_account_overview", "bublex_get_person_overview", "bublex_get_customer_overview",
     "bublex_list_accounts", "bublex_list_people", "bublex_list_notes", "bublex_get_note", "bublex_search_notes",
@@ -66,7 +68,11 @@ DEFAULT_WRITE_TOOLS = [
     "bublex_create_opportunity", "bublex_update_opportunity",
 ]
 DEFAULT_TOOLS = DEFAULT_READ_TOOLS + DEFAULT_WRITE_TOOLS
-MAX_TOOLS = 27  # local scope only: more definitions than this and small local models start picking wrong tools
+MAX_TOOLS = 27  # local scope: recommended most; more definitions than this and small local models start picking wrong tools
+# Tool presets of the AI Bubbler: "small" is the day-to-day set above; the others are the MCP presets (mcp_features.PRESETS).
+SMALL_PRESET = "small"
+CUSTOM_PRESET = "custom"
+DEFAULT_PRESET = {"local": SMALL_PRESET, "external": "all"}
 # Never offered: they carry whole files as base64 or move whole accounts around.
 EXCLUDED_TOOLS = {"bublex_export_account", "bublex_import_account", "bublex_preview_account_import", "bublex_run_email_watcher"}
 
@@ -149,27 +155,69 @@ def scope_for(provider: Optional[Dict[str, Any]]) -> str:
 
 
 def tool_limit(scope: str) -> Optional[int]:
+    """No hard limit in either scope any more; see ``recommended_max`` for the local warning."""
+    return None
+
+
+def recommended_max(scope: str) -> Optional[int]:
     return MAX_TOOLS if scope == "local" else None
 
 
-def active_tool_names(scope: str = "local") -> List[str]:
-    """The tools the agent may use now. local: the user's choice or the day-to-day default, at most MAX_TOOLS.
-    external: the user's choice or every tool that is offered, no limit."""
+def presets() -> List[Dict[str, str]]:
+    """The presets the user can pick for the AI Bubbler: the small day-to-day set and the MCP presets."""
+    from app.api import mcp_features
+
+    small = {"key": SMALL_PRESET, "label": "Small model",
+             "description": "The 25 day-to-day tools (plus the two wiki tools while Personal sources is on): best for small local models."}
+    return [small] + [{"key": k, "label": label, "description": text} for k, label, text in mcp_features.PRESETS]
+
+
+def _preset_names(key: str) -> List[str]:
+    from app.api import mcp_features
+
+    if key == SMALL_PRESET:
+        return list(DEFAULT_TOOLS)
+    return sorted(mcp_features.preset_tools(key))
+
+
+def preset_count(key: str) -> int:
+    """How many tools a preset offers now (after the feature switches and Settings → MCP → Tools)."""
     available = _all_tools()
-    chosen = agent_providers.get_tools(scope)
-    if scope == "external":
-        names = list(available) if chosen is None else chosen
-        return [n for n in dict.fromkeys(names) if n in available]
-    names = DEFAULT_TOOLS if chosen is None else chosen
-    return [n for n in dict.fromkeys(names) if n in available][:MAX_TOOLS]
+    return len(available) if key == "all" else sum(1 for n in _preset_names(key) if n in available)
+
+
+def validate_preset(key: str) -> str:
+    keys = [p["key"] for p in presets()]
+    if key not in keys:
+        raise ValueError(f"Unknown preset '{key}'. Use one of: {', '.join(keys)}.")
+    return key
+
+
+def active_preset(scope: str = "local") -> str:
+    """The preset in use for ``scope``: a stored preset, the scope's default when nothing is stored, else custom."""
+    stored = agent_providers.get_tools_preset(scope)
+    if stored and stored in {p["key"] for p in presets()}:
+        return stored
+    return DEFAULT_PRESET[scope] if agent_providers.get_tools(scope) is None else CUSTOM_PRESET
+
+
+def active_tool_names(scope: str = "local") -> List[str]:
+    """The tools the agent may use now: the preset in use (default: small for local, all for external) or the
+    user's own list, minus whatever is not offered (feature switches, Settings → MCP → Tools). No hard limit."""
+    available = _all_tools()
+    preset = active_preset(scope)
+    if preset == CUSTOM_PRESET:
+        names = agent_providers.get_tools(scope) or []
+    elif preset == "all":
+        names = list(available)
+    else:
+        names = _preset_names(preset)
+    return [n for n in dict.fromkeys(names) if n in available]
 
 
 def validate_tools(names: List[str], scope: str = "local") -> List[str]:
-    """Raise ValueError when the selection is too long (local only) or names a tool that is not offered."""
+    """Raise ValueError when the selection names a tool that is not offered."""
     names = list(dict.fromkeys(branding.canonical_tool_name(n) for n in names))
-    limit = tool_limit(scope)
-    if limit is not None and len(names) > limit:
-        raise ValueError(f"At most {limit} tools can be selected for the local model (you picked {len(names)}).")
     unknown = [n for n in names if n not in _all_tools()]
     if unknown:
         raise ValueError(f"Not available to the assistant: {', '.join(unknown)}")

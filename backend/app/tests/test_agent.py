@@ -218,9 +218,10 @@ def test_default_tool_list_has_no_delete_tools():
     assert {"bublex_find", "bublex_create_note"} <= set(names) and len(names) <= agent_service.MAX_TOOLS
 
 
-def test_tools_can_be_chosen_up_to_the_limit():
+def test_tools_can_be_chosen_freely():
     body = client.get("/api/agent/tools").json()
-    assert body["max"] == 27 and body["is_default"] is True  # 25 day-to-day tools and room for the two wiki tools
+    assert body["max"] is None and body["recommended_max"] == 27 and body["is_default"] is True  # a warning, not a limit
+    assert body["preset"] == "small"
     kinds = {t["name"]: t["kind"] for t in body["tools"]}
     assert kinds["bublex_delete_note"] == "delete" and kinds["bublex_find"] == "read"
     assert "bublex_export_account" not in kinds and "bublex_transcribe_audio" not in kinds  # file payloads are never offered
@@ -228,8 +229,10 @@ def test_tools_can_be_chosen_up_to_the_limit():
     assert ok.status_code == 200 and [t["name"] for t in ok.json()["tools"] if t["selected"]] == ["bublex_delete_note", "bublex_find"]
     assert [t["name"] for t in agent_service.tool_specs()] == ["bublex_find", "bublex_delete_note"]
     assert agent_service.is_write("bublex_delete_note") is True  # a delete still waits for the user
-    too_many = list(kinds)[:28]
-    assert client.put("/api/agent/tools", json={"tools": too_many}).status_code == 422
+    assert client.get("/api/agent/tools").json()["preset"] == "custom"
+    many = list(kinds)[:40]  # above the recommended 27: allowed for larger local models
+    r = client.put("/api/agent/tools", json={"tools": many})
+    assert r.status_code == 200 and sum(t["selected"] for t in r.json()["tools"]) == 40
     assert client.put("/api/agent/tools", json={"tools": ["bublex_nope"]}).status_code == 422
     assert client.put("/api/agent/tools", json={"tools": None}).json()["is_default"] is True
 
@@ -658,10 +661,11 @@ def test_bob_cannot_list_models():
 
 # ----------------------------------------------------------------------------------------- tool scopes
 
-def test_the_limit_of_25_is_only_for_the_local_model():
+def test_the_small_default_is_only_for_the_local_model():
     local = client.get("/api/agent/tools?scope=local").json()
     external = client.get("/api/agent/tools?scope=external").json()
-    assert local["max"] == 27 and external["max"] is None
+    assert local["max"] is None and external["max"] is None and local["recommended_max"] == 27 and external["recommended_max"] is None
+    assert local["preset"] == "small" and external["preset"] == "all"
     assert sum(t["selected"] for t in local["tools"]) == 25
     # Claude, ChatGPT and Bob get every offered tool by default, deletes included
     assert all(t["selected"] for t in external["tools"]) and external["is_default"] is True
@@ -675,8 +679,33 @@ def test_external_selection_has_no_limit_and_is_kept_apart_from_local():
     r = client.put("/api/agent/tools", json={"scope": "external", "tools": names[:60]})
     assert r.status_code == 200 and sum(t["selected"] for t in r.json()["tools"]) == 60
     assert client.get("/api/agent/tools?scope=local").json()["is_default"] is True  # local untouched
-    assert client.put("/api/agent/tools", json={"scope": "local", "tools": names[:28]}).status_code == 422  # still limited
+    assert client.put("/api/agent/tools", json={"scope": "local", "tools": names[:28]}).status_code == 200  # no hard limit
+    client.put("/api/agent/tools", json={"scope": "local", "tools": None})
     assert client.put("/api/agent/tools", json={"scope": "external", "tools": None}).json()["is_default"] is True
+
+
+def test_the_local_model_can_use_a_preset():
+    """A larger local model is not stuck at 27 tools; it can use Everything, Daily work or Read only."""
+    body = client.get("/api/agent/tools?scope=local").json()
+    keys = [p["key"] for p in body["presets"]]
+    assert keys == ["small", "all", "core", "read"]
+    counts = {p["key"]: p["count"] for p in body["presets"]}
+    assert counts["all"] == len(body["tools"]) > 100 and counts["small"] == 25
+    r = client.put("/api/agent/tools", json={"scope": "local", "preset": "all"})
+    assert r.status_code == 200 and r.json()["preset"] == "all" and r.json()["is_default"] is False
+    assert all(t["selected"] for t in r.json()["tools"])
+    assert len(agent_service.tool_specs("local")) == counts["all"]
+    r = client.put("/api/agent/tools", json={"scope": "local", "preset": "read"})
+    assert r.json()["preset"] == "read" and all(t["kind"] == "read" for t in r.json()["tools"] if t["selected"])
+    core = client.put("/api/agent/tools", json={"scope": "local", "preset": "core"}).json()
+    assert sum(t["selected"] for t in core["tools"]) == counts["core"]
+    assert client.get("/api/agent/tools?scope=external").json()["preset"] == "all"  # the other scope is untouched
+    assert client.put("/api/agent/tools", json={"scope": "local", "preset": "nope"}).status_code == 422
+    assert client.put("/api/agent/tools", json={"scope": "local", "preset": "all", "tools": ["bublex_find"]}).status_code == 422
+    # a hand-picked list replaces the preset, and null goes back to the small default
+    assert client.put("/api/agent/tools", json={"scope": "local", "tools": ["bublex_find"]}).json()["preset"] == "custom"
+    back = client.put("/api/agent/tools", json={"scope": "local", "tools": None}).json()
+    assert back["preset"] == "small" and back["is_default"] is True
 
 
 def test_each_provider_gets_the_tools_of_its_scope(monkeypatch):
