@@ -499,31 +499,36 @@ def apply_customers(call: Dict[str, Any], chosen: List[Dict[str, Any]], execute:
 
 def _post(url: str, *, optional_params: Tuple[str, ...] = (), **kwargs: Any) -> Dict[str, Any]:
     """One provider request. Inside a run that can be stopped (the Bubbler stream, or any request tracked in
-    ``ai_activity``) a stop closes the connection, so the provider stops writing, and raises AgentStopped."""
+    ``ai_activity``) a stop closes the connection, so the provider stops writing, and raises AgentStopped. A short
+    outage of the provider is tried again (``ai_http.wait_to_retry``)."""
     from app.services.ai_switch import require_ai
 
     require_ai()  # AI switched off: nothing is sent to a provider
-    try:
-        stop = _STOP.get()
-        if stop is None:
-            with httpx.Client(timeout=HTTP_TIMEOUT) as client:
-                response = client.post(url, **kwargs)
-        else:
-            _check_stopped()
-            try:
-                response = ai_http.post(url, stop=stop, timeout=HTTP_TIMEOUT, **kwargs)
-            except ai_activity.AiStopped:
-                raise AgentStopped from None
-    except httpx.HTTPError as exc:
-        raise AgentError(f"Could not reach {url}: {exc}") from exc
+    stop = _STOP.get()
+    tries = 0
+    while True:
+        tries += 1
+        try:
+            if stop is None:
+                with httpx.Client(timeout=HTTP_TIMEOUT) as client:
+                    response = client.post(url, **kwargs)
+            else:
+                _check_stopped()
+                try:
+                    response = ai_http.post(url, stop=stop, timeout=HTTP_TIMEOUT, **kwargs)
+                except ai_activity.AiStopped:
+                    raise AgentStopped from None
+        except httpx.HTTPError as exc:
+            raise AgentError(f"Could not reach {url}: {exc}") from exc
+        if not ai_http.wait_to_retry(response.status_code, tries, stop):
+            break
     if response.status_code >= 400:
-        detail = response.text[:300]
-        lower = detail.lower()
+        lower = response.text[:300].lower()
         if (response.status_code in (400, 422) and any(key in lower for key in optional_params)
                 and re.search(r"unsupported|not support|unknown|unrecognized|extra inputs|unexpected", lower)):
             body = {key: value for key, value in kwargs.pop("json").items() if key not in optional_params}
             return _post(url, json=body, **kwargs)
-        raise AgentError(f"The provider answered {response.status_code}: {detail}")
+        raise AgentError(f"The provider answered {ai_http.error_text(response)}")
     try:
         return response.json()
     except ValueError as exc:
@@ -664,7 +669,8 @@ def stream_text(provider: Dict[str, Any], system: str, transcript: List[Dict[str
 
     A set ``stop`` flag or closing the generator closes the connection, so the provider stops writing; the flag
     raises ``ai_activity.AiStopped``. Provider and network errors raise AgentError. Like ``_post``, a request that is
-    refused because of an optional key (``reasoning_effort``, ``thinking``, ...) is sent again without it."""
+    refused because of an optional key (``reasoning_effort``, ``thinking``, ...) is sent again without it, and a
+    short outage is tried again."""
     kind = provider["kind"]
     if kind == "anthropic":
         url, body, headers, optional = _anthropic_request(provider, system, transcript, [], max_tokens)
@@ -673,7 +679,9 @@ def stream_text(provider: Dict[str, Any], system: str, transcript: List[Dict[str
     else:
         raise AgentError(f"{provider.get('name') or kind} cannot stream.")
     body["stream"] = True
+    tries = 0
     while True:
+        tries += 1
         try:
             lines = ai_http.post_lines(url, stop=stop, timeout=HTTP_TIMEOUT, json=body, headers=headers)
             for event in _sse_events(lines):
@@ -692,15 +700,16 @@ def stream_text(provider: Dict[str, Any], system: str, transcript: List[Dict[str
                     yield text
             return
         except httpx.HTTPStatusError as exc:
-            detail = exc.response.text[:300]
-            lower = detail.lower()
+            lower = exc.response.text[:300].lower()
             retry = exc.response.status_code in (400, 422) and any(key in lower for key in optional) \
                 and re.search(r"unsupported|not support|unknown|unrecognized|extra inputs|unexpected", lower)
             if retry:
                 body = {key: value for key, value in body.items() if key not in optional}
                 optional = ()
                 continue
-            raise AgentError(f"The provider answered {exc.response.status_code}: {detail}") from exc
+            if ai_http.wait_to_retry(exc.response.status_code, tries, stop):
+                continue
+            raise AgentError(f"The provider answered {ai_http.error_text(exc.response)}") from exc
         except httpx.HTTPError as exc:
             raise AgentError(f"Could not reach {url}: {exc}") from exc
 
@@ -1008,7 +1017,7 @@ def _get(client: httpx.Client, url: str, **kwargs: Any) -> Dict[str, Any]:
     if response.status_code in (401, 403):
         raise AgentError("The server refused the API key (check the key and that it may list models).")
     if response.status_code >= 400:
-        raise AgentError(f"The provider answered {response.status_code}: {response.text[:200]}")
+        raise AgentError(f"The provider answered {ai_http.error_text(response)}")
     return response.json()
 
 

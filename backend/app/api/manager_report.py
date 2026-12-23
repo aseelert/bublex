@@ -152,8 +152,8 @@ def chat_with_report(
         
         try:
             response = complete(full_prompt, feature="manager_report")
-        except AiStopped:
-            context.messages.pop()  # the question that was stopped is not part of the conversation
+        except Exception:
+            context.messages.pop()  # a question without an answer (stopped or failed) is not part of the conversation
             raise
         
         # Add assistant response to context

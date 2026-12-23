@@ -209,7 +209,7 @@ def embed(text: str, cfg: Optional[Dict[str, Any]] = None, key: Optional[str] = 
     if response.status_code in (401, 403):
         raise EmbeddingProviderError("The embeddings server refused the API key.")
     if response.status_code >= 400:
-        raise EmbeddingProviderError(f"The embeddings server answered {response.status_code}: {response.text[:200]}")
+        raise EmbeddingProviderError(f"The embeddings server answered {ai_http.error_text(response)}")
     try:
         vector = response.json()["data"][0]["embedding"]
     except (ValueError, KeyError, IndexError, TypeError):
