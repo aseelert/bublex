@@ -9,6 +9,8 @@ httpx>=0.26.0,<0.27.0
 pymilvus[milvus_lite]>=2.6.6,<3.0.0
 # milvus-lite 3.x cannot open existing milvus_lite.db files (it expects a data directory): stay on 2.x
 milvus-lite>=2.4.0,<3.0.0
+# milvus-lite 2.x imports pkg_resources, which newer setuptools no longer contain (#249)
+setuptools<81
 schedule>=1.2.0,<2.0.0
 Pillow>=10.2.0,<11.0.0
 cryptography>=44.0.0,<51.0.0  # encrypted backups (AES-256-GCM, scrypt); run ./scripts/bublex.sh setup after pulling
