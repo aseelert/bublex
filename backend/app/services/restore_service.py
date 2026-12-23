@@ -47,7 +47,11 @@ logger = logging.getLogger(__name__)
 _lock = threading.Lock()
 _state: Dict[str, Any] = {"in_progress": False, "last": None}
 
-_COUNTED_TABLES = ("accounts", "notes", "action_items", "persons", "customers", "note_images")
+_COUNTED_TABLES = (
+    "accounts", "notes", "action_items", "persons", "customers", "note_images",
+    # content a user can have without any note or account; the "is this installation empty" check needs it (api/starter.py)
+    "opportunities", "goals", "goal_groups", "clusters", "linkedin_contacts", "product_highlights", "saved_views",
+)
 
 
 class RestoreFailed(BackupError):

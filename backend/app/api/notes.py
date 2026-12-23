@@ -15,6 +15,8 @@ Endpoints:
                                            a different stored value answers 409 with
                                            ``detail = {code: "edit_conflict", message, current_updated_at, current: <note>}``
                                            and changes nothing; absent = last write wins (old behaviour).
+                                           ``overwrite: true`` ("Keep my version") always stores the replaced
+                                           text as a version, also within the 90 seconds between two versions.
     PUT  /notes/{note_id}/position       - Update note position (drag-and-drop)
     POST /notes/{note_id}/embedding      - Force regenerate embedding
     DELETE /notes/{note_id}              - Delete note (also deletes from Milvus)
@@ -39,8 +41,7 @@ union with ``assigned_person_id``, empty entries ignored, non-integers answer 42
 
 Key Functions:
     - _upsert_note_embedding(): Generates and stores embeddings in Milvus
-    - _cleanup_orphaned_images(): Removes images no longer in note content
-    - _extract_image_ids_from_content(): Parses markdown for image references
+    - app/services/image_refs.py: which note still needs a picture
     - _get_note_opportunity_titles(): Gets linked opportunity titles for context
 
 Embedding Flow (on create/update):
@@ -53,7 +54,7 @@ Embedding Flow (on create/update):
 Image Handling:
     - Images are stored as BLOBs in note_images table
     - Referenced in content as markdown: ![alt](/api/images/{uuid})
-    - Orphaned images (removed from content) are auto-deleted on save
+    - Images removed from content are deleted on save once no note and no saved version shows them
 
 Related Files:
     - app/models/note.py: Note, NoteAssignment, NoteTag models
@@ -70,6 +71,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from fastapi.encoders import jsonable_encoder
+from app.services import image_refs
 from app.services.optimistic_lock import EditConflict, check_expected
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from sqlalchemy import func, text, or_
@@ -79,7 +81,6 @@ from app.api.note_versions import snapshot_before_update
 from app.database import get_db
 from app.models.account import Account as AccountModel
 from app.models.note import Note as NoteModel, NoteAssignment, NoteTag
-from app.models.note_image import NoteImage as NoteImageModel
 from app.models.person import Person as PersonModel
 from app.models.customer import Customer as CustomerModel
 from app.schemas.note import MetadataSuggestRequest, MetadataSuggestions, Note, NoteCreate, NoteUpdate
@@ -157,83 +158,6 @@ def _parent_ref(parent: Optional[NoteModel]) -> Optional[dict]:
         "tags": [tag.tag_name for tag in parent.tags],
         "embedding_status": parent.embedding_status,
     }
-
-
-def _extract_image_ids_from_content(content: str) -> set[str]:
-    """
-    Extract image IDs from note content (markdown image references).
-    
-    Args:
-        content: Note content with markdown image references like ![alt](/api/images/{uuid})
-    
-    Returns:
-        Set of image IDs (UUIDs) found in the content
-    """
-    if not content:
-        return set()
-    
-    import re
-    # Pattern to match markdown image syntax: ![alt](/api/images/{uuid})
-    # Also matches plain URLs: /api/images/{uuid}
-    # UUID format: 8-4-4-4-12 hex chars with dashes (36 chars total)
-    # Example: /api/images/550e8400-e29b-41d4-a716-446655440000
-    pattern = r'/api/images/([a-f0-9-]{36})'
-    matches = re.findall(pattern, content, re.IGNORECASE)
-    return set(matches)
-
-
-def _cleanup_orphaned_images(note_id: int, content: str, db: Session):
-    """
-    Delete images that are no longer referenced in the note content.
-    Also link referenced images to the note if they're not already linked.
-    
-    Args:
-        note_id: ID of the note
-        content: Updated note content
-        db: Database session
-    """
-    # Extract image IDs from current content
-    referenced_image_ids = _extract_image_ids_from_content(content)
-    
-    # Find all images currently linked to this note
-    linked_images = db.query(NoteImageModel).filter(NoteImageModel.note_id == note_id).all()
-    
-    # Delete images that are no longer referenced.
-    # NOTE: only inline content images are cleaned up this way. File attachments
-    # (kind='file', e.g. PDFs / Office docs / Teams transcripts) are intentional
-    # attachments that never appear as ![](...) in the content, so they must be
-    # preserved across note saves.
-    deleted_count = 0
-    for img in linked_images:
-        if getattr(img, "kind", "image") == "file":
-            continue
-        if img.id not in referenced_image_ids:
-            logger.info(f"Deleting orphaned image {img.id} from note {note_id} (no longer in content)")
-            db.delete(img)
-            deleted_count += 1
-    
-    if deleted_count > 0:
-        logger.info(f"Deleted {deleted_count} orphaned image(s) from note {note_id}")
-    
-    # Link referenced images to this note if they exist but aren't linked
-    for image_id in referenced_image_ids:
-        img = db.query(NoteImageModel).filter(NoteImageModel.id == image_id).first()
-        if img:
-            if img.note_id != note_id:
-                # Link this image to the note
-                img.note_id = note_id
-                logger.info(f"Linking image {image_id} to note {note_id}")
-        else:
-            logger.warning(f"Image {image_id} referenced in note {note_id} but not found in database")
-    
-    # Also clean up images that are referenced but not yet linked to this note
-    # Link them if they exist
-    for image_id in referenced_image_ids:
-        img = db.query(NoteImageModel).filter(NoteImageModel.id == image_id).first()
-        if img and img.note_id != note_id:
-            # Link this image to the note
-            img.note_id = note_id
-            logger.info(f"Linking image {image_id} to note {note_id}")
 
 
 def _get_note_opportunity_titles(account: AccountModel, note_id: int) -> List[str]:
@@ -809,7 +733,7 @@ def create_note(account_id: int, note: NoteCreate, db: Session = Depends(get_db)
 
     # Link any images referenced in content to this note
     if db_note.content:
-        _cleanup_orphaned_images(db_note.id, db_note.content, db)
+        image_refs.sync_note_images(db, db_note)
 
     db.commit()
     db.refresh(db_note)
@@ -902,13 +826,14 @@ def update_note(note_id: int, note_update: NoteUpdate, db: Session = Depends(get
 
     # Snapshot the previous title/content as a version (throttled so autosave does not
     # spam). Added to the session here, so it commits atomically with the update below.
-    changes = note_update.model_dump(exclude_unset=True, exclude={"expected_updated_at"})
+    changes = note_update.model_dump(exclude_unset=True, exclude={"expected_updated_at", "overwrite"})
     if "title" in changes or "content" in changes:
         snapshot_before_update(
             db_note,
             changes["title"] if "title" in changes else db_note.title,
             changes["content"] if "content" in changes else db_note.content,
             db,
+            replaces_other_edit=note_update.overwrite,
         )
 
     # Handle account_id change if provided
@@ -925,7 +850,7 @@ def update_note(note_id: int, note_update: NoteUpdate, db: Session = Depends(get
             logger.info(f"Note {note_id} moved from account {db_note.account_id} to account {new_account_id}")
 
     # Update basic fields (excluding account_id which was handled above)
-    update_data = note_update.model_dump(exclude_unset=True, exclude={"assigned_person_ids", "customer_ids", "tags", "account_id", "expected_updated_at"})
+    update_data = note_update.model_dump(exclude_unset=True, exclude={"assigned_person_ids", "customer_ids", "tags", "account_id", "expected_updated_at", "overwrite"})
     for field, value in update_data.items():
         setattr(db_note, field, value)
 
@@ -967,9 +892,9 @@ def update_note(note_id: int, note_update: NoteUpdate, db: Session = Depends(get
             tag = NoteTag(note_id=note_id, tag_name=tag_name)
             db.add(tag)
 
-    # Clean up orphaned images if content was updated
+    # Pictures that left the text: kept for the history or for another note, else deleted
     if "content" in update_data:
-        _cleanup_orphaned_images(note_id, db_note.content or "", db)
+        image_refs.sync_note_images(db, db_note)
 
     db.commit()
     db.refresh(db_note)

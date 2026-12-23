@@ -42,15 +42,12 @@ import { ListItemNode, ListNode, INSERT_UNORDERED_LIST_COMMAND, INSERT_ORDERED_L
 import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
 import { TablePlugin } from '@lexical/react/LexicalTablePlugin';
 import {
-  TableNode, TableRowNode, TableCellNode, TableCellHeaderStates,
-  $createTableNode, $createTableRowNode, $createTableCellNode, $isTableNode, $isTableRowNode, $isTableCellNode,
-  $createTableNodeWithDimensions,
+  TableNode, TableRowNode, TableCellNode, $createTableNodeWithDimensions,
 } from '@lexical/table';
 import { CodeNode, CodeHighlightNode, $createCodeNode, $isCodeNode } from '@lexical/code';
 import { MarkNode } from '@lexical/mark';
 import { LinkNode, TOGGLE_LINK_COMMAND } from '@lexical/link';
-import { $convertFromMarkdownString, $convertToMarkdownString, TRANSFORMERS as BASE_TRANSFORMERS } from '@lexical/markdown';
-import type { ElementTransformer } from '@lexical/markdown';
+import { $convertFromMarkdownString } from '@lexical/markdown';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import { $findMatchingParent, mergeRegister } from '@lexical/utils';
@@ -59,95 +56,10 @@ import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { FORMAT_TEXT_COMMAND, $getSelection, $isRangeSelection, INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND, $createParagraphNode, $createTextNode } from 'lexical';
 import { uploadImage, getImageUrl } from '../../services/api';
 import { EditorHint } from '../common/SmartTextarea';
+import { $exportMarkdown, $importMarkdown, EDITOR_TRANSFORMERS } from './editorMarkdown';
 import { $indentSelection, $outdentSelection } from './lexicalTabIndent';
 import { isOutside } from '../../utils/floatingLayer';
 import { showToast } from '../common/Toast';
-
-// ---- Markdown tables -------------------------------------------------------------------------
-// Lexical's stock markdown has no tables, so "| a | b |" lines used to show as raw text. Tables are
-// found in the markdown before the import (replaced by a placeholder line), turned into real table
-// nodes afterwards, and written back as a normal pipe table on export.
-const TABLE_SEPARATOR_RE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
-const TABLE_ROW_RE = /^\s*\|.*\|\s*$/;
-const TABLE_PLACEHOLDER = '@@bxe-table:';
-
-function splitTableRow(line: string): string[] {
-  const t = line.trim().replace(/^\|/, '').replace(/\|$/, '');
-  return t.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
-}
-
-/** Pull pipe tables out of `markdown`; returns the text with placeholders and the parsed tables. */
-export function extractMarkdownTables(markdown: string): { text: string; tables: string[][][] } {
-  const lines = markdown.split('\n');
-  const out: string[] = [];
-  const tables: string[][][] = [];
-  let fence = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    if (!fence && TABLE_ROW_RE.test(line) && i + 1 < lines.length && TABLE_SEPARATOR_RE.test(lines[i + 1]) && lines[i + 1].includes('|')) {
-      const rows = [splitTableRow(line)];
-      let j = i + 2;
-      while (j < lines.length && TABLE_ROW_RE.test(lines[j])) rows.push(splitTableRow(lines[j++]));
-      const width = Math.max(...rows.map((r) => r.length));
-      tables.push(rows.map((r) => Array.from({ length: width }, (_, k) => r[k] ?? '')));
-      out.push('', `${TABLE_PLACEHOLDER}${tables.length - 1}`, '');
-      i = j - 1;
-    } else {
-      out.push(line);
-    }
-  }
-  return { text: out.join('\n'), tables };
-}
-
-function $buildTable(rows: string[][]): TableNode {
-  const table = $createTableNode();
-  rows.forEach((cells, r) => {
-    const row = $createTableRowNode();
-    cells.forEach((text) => {
-      const cell = $createTableCellNode(r === 0 ? TableCellHeaderStates.ROW : TableCellHeaderStates.NO_STATUS);
-      const para = $createParagraphNode();
-      const tmp = $createParagraphNode();
-      if (text) $convertFromMarkdownString(text, BASE_TRANSFORMERS, tmp);
-      tmp.getChildren().forEach((n) => para.append(n));
-      cell.append(para);
-      row.append(cell);
-    });
-    table.append(row);
-  });
-  return table;
-}
-
-/** Replace the placeholder paragraphs left by extractMarkdownTables with real tables. */
-function $insertExtractedTables(tables: string[][][]) {
-  if (tables.length === 0) return;
-  $getRoot().getChildren().forEach((node) => {
-    const text = node.getTextContent();
-    if (!text.startsWith(TABLE_PLACEHOLDER)) return;
-    const rows = tables[Number(text.slice(TABLE_PLACEHOLDER.length))];
-    if (rows) node.replace($buildTable(rows));
-  });
-}
-
-const TABLE_TRANSFORMER: ElementTransformer = {
-  dependencies: [TableNode, TableRowNode, TableCellNode],
-  export: (node, exportChildren) => {
-    if (!$isTableNode(node)) return null;
-    const rows = node.getChildren().filter($isTableRowNode).map((row) =>
-      row.getChildren().filter($isTableCellNode).map((cell) =>
-        cell.getChildren().map((c) => ('getChildren' in c ? exportChildren(c as any) : c.getTextContent())).join(' ').replace(/\|/g, '\\|').replace(/\n/g, ' ').trim()),
-    );
-    if (rows.length === 0) return null;
-    const fmt = (cells: string[]) => `| ${cells.join(' | ')} |`;
-    const sep = fmt(rows[0].map(() => '---'));
-    return [fmt(rows[0]), sep, ...rows.slice(1).map(fmt)].join('\n');
-  },
-  regExp: /(?!)/, // typing never creates a table; the Table button inserts a real one
-  replace: () => false,
-  type: 'element',
-};
-
-const TRANSFORMERS = [TABLE_TRANSFORMER, ...BASE_TRANSFORMERS];
 
 // Toolbar component for formatting buttons
 function ToolbarPlugin({
@@ -642,7 +554,7 @@ function MarkdownSyncPlugin({
   const baseline = useRef<{ original: string; normalized: string } | null>(null);
   const exportMarkdown = useCallback((importSettled = false) => {
     editor.getEditorState().read(() => {
-      const markdown = $convertToMarkdownString(TRANSFORMERS);
+      const markdown = $exportMarkdown();
       if (importSettled === true) baseline.current = { original: lastInternalValue.current, normalized: markdown };
       const base = baseline.current;
       if (base && markdown === base.normalized && lastInternalValue.current === base.original) return;
@@ -676,9 +588,7 @@ function MarkdownSyncPlugin({
       root.clear();
       if (value) {
         try {
-          const { text, tables } = extractMarkdownTables(value);
-          $convertFromMarkdownString(text, TRANSFORMERS);
-          $insertExtractedTables(tables);
+          $importMarkdown(value);
           console.log('MarkdownSyncPlugin: Import successful');
         } catch (error) {
           console.error('MarkdownSyncPlugin: Import failed:', error);
@@ -868,7 +778,7 @@ function ImagePastePlugin({
             const selection = $getSelection();
             const anchorBlock = $isRangeSelection(selection) ? selection.anchor.getNode().getTopLevelElement() : null;
             const container = $createParagraphNode();
-            $convertFromMarkdownString(imageMarkdown, TRANSFORMERS, container);
+            $convertFromMarkdownString(imageMarkdown, EDITOR_TRANSFORMERS, container);
             const imageBlock = $createParagraphNode();
             container.getChildren().forEach((n) => imageBlock.append(n));
             if (anchorBlock) anchorBlock.insertAfter(imageBlock);
@@ -934,7 +844,7 @@ function ImagePastePlugin({
                       // rest of the document content is preserved, then move the
                       // resulting nodes into the document as proper nodes.
                       const container = $createParagraphNode();
-                      $convertFromMarkdownString(imageMarkdown, TRANSFORMERS, container);
+                      $convertFromMarkdownString(imageMarkdown, EDITOR_TRANSFORMERS, container);
                       const imageBlock = $createParagraphNode();
                       container.getChildren().forEach((n) => imageBlock.append(n));
 
@@ -1174,7 +1084,7 @@ export default function LexicalEditor({
           <CheckListPlugin />
           <TablePlugin />
           <LinkPlugin validateUrl={validateUrl} />
-          <MarkdownShortcutPlugin transformers={TRANSFORMERS} />
+          <MarkdownShortcutPlugin transformers={EDITOR_TRANSFORMERS} />
           <FormattingPlugin />
           <MarkdownSyncPlugin value={value} onChange={onChange} />
           <ImagePastePlugin noteId={noteId || null} onImageUpload={onImageUpload} />
