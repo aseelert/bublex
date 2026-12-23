@@ -73,7 +73,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from sqlalchemy import text
+from sqlalchemy import not_, or_, text
 from sqlalchemy.orm import Session
 
 from app.models.account import Account, OPPORTUNITY_STAGES, normalize_opportunity_extras
@@ -97,6 +97,7 @@ from app.schemas.account_export import (
     BundleFormatError,
     parse_bundle,
 )
+from app.services import image_refs
 from app.services.audit_note import AUDIT_TAG, AUDIT_TAGS
 
 logger = logging.getLogger(__name__)
@@ -255,7 +256,8 @@ def export_account(
 ) -> Dict[str, Any]:
     """Build the bundle (a JSON-ready dict) of one account.
 
-    Only rows of ``account_id`` are read; nothing of any other account ends up in the result.
+    Only rows of ``account_id`` are read; nothing of any other account ends up in the result
+    (except a picture that a note of this account shows but a note of another account owns: copied text).
     ``include_sensitive=True`` is refused unless ``encrypted=True`` (the caller guarantees that
     the bundle is encrypted before it leaves the machine).
     """
@@ -331,8 +333,19 @@ def export_account(
         images_by_note: Dict[int, List[NoteImage]] = {}
         if "attachments" in want and exported_ids:
             for chunk in _chunks(exported_ids):
-                for image in db.query(NoteImage).filter(NoteImage.note_id.in_(chunk)).order_by(NoteImage.created_at, NoteImage.id):
+                images = db.query(NoteImage).filter(NoteImage.note_id.in_(chunk))
+                if "note_versions" not in want:  # pictures the notes no longer show belong to their old versions
+                    images = images.filter(not_(image_refs.only_in_history()))
+                for image in images.order_by(NoteImage.created_at, NoteImage.id):
                     images_by_note.setdefault(image.note_id, []).append(image)
+            # A picture in the text can belong to a note that is not exported (copied text): it goes with this note.
+            packed = {image.id for images in images_by_note.values() for image in images}
+            for n in notes:
+                missing = image_refs.image_ids_in(n.content) - packed if n.id in note_ref else set()
+                if missing:
+                    for image in db.query(NoteImage).filter(NoteImage.id.in_(missing), image_refs.is_picture()).order_by(NoteImage.created_at, NoteImage.id):
+                        images_by_note.setdefault(n.id, []).append(image)
+                        packed.add(image.id)
         versions_by_note: Dict[int, List[NoteVersion]] = {}
         if "note_versions" in want and exported_ids:
             for chunk in _chunks(exported_ids):
@@ -995,7 +1008,9 @@ class _Run:
         if self.has("attachments") and entry.attachments:
             have = {
                 ((i.original_filename or i.filename), i.size_bytes if i.size_bytes is not None else len(i.data or b""))
-                for i in self.db.query(NoteImage).filter(NoteImage.note_id == note.id)
+                for i in self.db.query(NoteImage).filter(
+                    or_(NoteImage.note_id == note.id, NoteImage.id.in_(image_refs.image_ids_in(note.content)))  # also one of another note
+                )
             }
             fresh = []
             for a in entry.attachments:
