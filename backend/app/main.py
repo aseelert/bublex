@@ -428,6 +428,8 @@ app.add_middleware(RequestGuardMiddleware)
 # Include routers
 # Before accounts: /accounts/import must never be read as /accounts/{account_id}
 app.include_router(account_export.router, prefix=API_V1_PREFIX, tags=["account-export"])
+from app.api import share  # noqa: E402
+app.include_router(share.router, prefix=API_V1_PREFIX, tags=["share"])
 app.include_router(accounts.router, prefix=API_V1_PREFIX, tags=["accounts"])
 from app.api import archive as archive_api  # noqa: E402
 app.include_router(archive_api.router, prefix=API_V1_PREFIX, tags=["archive"])

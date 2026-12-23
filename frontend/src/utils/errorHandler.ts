@@ -49,7 +49,7 @@ export function getErrorMessage(error: unknown): string {
     const data = error.response.data as ApiErrorResponse;
     
     // Structured API error response
-    if (data.message) {
+    if (data?.message) {
       // If there are validation errors, format them nicely
       if (data.errors && data.errors.length > 0) {
         const fieldErrors = data.errors
@@ -69,6 +69,11 @@ export function getErrorMessage(error: unknown): string {
       return data.message;
     }
     
+    // FastAPI's own errors: a text, or an object with the text in `message`
+    const detail = (error.response.data as { detail?: string | { message?: string } } | undefined)?.detail;
+    const text = typeof detail === 'string' ? detail : detail?.message;
+    if (typeof text === 'string' && text) return text;
+
     // Fallback to status text
     return error.response.statusText || `Error ${error.response.status}`;
   }

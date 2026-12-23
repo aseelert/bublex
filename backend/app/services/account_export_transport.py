@@ -27,6 +27,7 @@ from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
 from app import backup_crypto
+from app.schemas.share import SHARE_KIND
 from app.backup_crypto import BackupError
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,10 @@ ENCRYPTED_EXTENSION = ".bublex-account.enc"
 # Files written before the rename (Synaptik): still accepted on import.
 LEGACY_EXTENSION = ".synaptik-account"
 LEGACY_ENCRYPTED_EXTENSION = ".synaptik-account.enc"
+# Groups, accounts, people and contacts for a colleague (services/share_transport.py)
+SHARE_EXTENSION = ".bublex-share"
+ENCRYPTED_SHARE_EXTENSION = ".bublex-share.enc"
+FILE_EXTENSIONS = (EXTENSION, ENCRYPTED_EXTENSION, LEGACY_EXTENSION, LEGACY_ENCRYPTED_EXTENSION, SHARE_EXTENSION, ENCRYPTED_SHARE_EXTENSION)
 EXPORT_FOLDER = "account-exports"
 MIN_PASSPHRASE_LENGTH = backup_crypto.MIN_BUNDLE_PASSPHRASE_LENGTH
 DEFAULT_MAX_ATTACHMENT_MB = 25
@@ -186,25 +191,35 @@ def supported_schema_version() -> Optional[int]:
     return None
 
 
-def decode_bundle(data: bytes, passphrase: Optional[str]) -> Dict[str, Any]:
-    """File bytes -> bundle dict. Raises ``BundleRejected`` / ``BundleTooNew``; messages never quote the passphrase."""
+def decode_file(data: bytes, passphrase: Optional[str], what: str = "an account export") -> Dict[str, Any]:
+    """File bytes (plain or encrypted JSON) -> dict. Raises ``BundleRejected``; messages never quote the passphrase."""
     head = data[:16]
     if backup_crypto.has_backup_magic(head):
-        raise BundleRejected("This is an encrypted database backup, not an account export.")
+        raise BundleRejected(f"This is an encrypted database backup, not {what}.")
     if head.startswith(SQLITE_MAGIC):
-        raise BundleRejected("This is a database file, not an account export.")
+        raise BundleRejected(f"This is a database file, not {what}.")
     if backup_crypto.has_bundle_magic(head):
         if not passphrase:
-            raise BundleRejected("This account export is encrypted: a passphrase is required.")
+            raise BundleRejected("This file is encrypted: a passphrase is required.")
         try:
             data = backup_crypto.decrypt_bytes(data, passphrase)
         except BackupError as exc:
             raise BundleRejected(str(exc)) from None
     try:
-        bundle = json.loads(data.decode("utf-8-sig"))
+        content = json.loads(data.decode("utf-8-sig"))
     except (UnicodeDecodeError, ValueError):
-        raise BundleRejected("This file is not a Bublex account export.") from None
-    if not isinstance(bundle, dict) or "schema_version" not in bundle or "account" not in bundle:
+        content = None
+    if not isinstance(content, dict):
+        raise BundleRejected(f"This file is not {what}.")
+    return content
+
+
+def decode_bundle(data: bytes, passphrase: Optional[str]) -> Dict[str, Any]:
+    """File bytes -> account bundle. Raises ``BundleRejected`` / ``BundleTooNew``."""
+    bundle = decode_file(data, passphrase)
+    if bundle.get("kind") == SHARE_KIND:
+        raise BundleRejected("This is a share file with groups, accounts or people. Import it under Settings, Import / Export, \"Share with a colleague\".")
+    if "schema_version" not in bundle or "account" not in bundle:
         raise BundleRejected("This file is not a Bublex account export (no schema_version or account).")
     version = bundle.get("schema_version")
     if not isinstance(version, int) or isinstance(version, bool) or version < 1:
@@ -301,7 +316,7 @@ def unique_path(folder: str, filename: str) -> str:
     path = os.path.join(folder, filename)
     if not os.path.exists(path):
         return path
-    cut = filename.index(LEGACY_EXTENSION if LEGACY_EXTENSION in filename else EXTENSION)
+    cut = filename.index(next(ext for ext in (LEGACY_EXTENSION, SHARE_EXTENSION, EXTENSION) if ext in filename))
     stem, ext = filename[:cut], filename[cut:]
     n = 2
     while os.path.exists(os.path.join(folder, f"{stem}-{n}{ext}")):
@@ -327,6 +342,6 @@ def resolve_export_file(folder: str, name: str) -> str:
         raise BundleRejected(f"file_path must be a file inside the account-exports folder ({root})")
     if not os.path.isfile(real):
         raise BundleRejected(f"No such file in the account-exports folder: {os.path.basename(real)}")
-    if not real.endswith((EXTENSION, ENCRYPTED_EXTENSION, LEGACY_EXTENSION, LEGACY_ENCRYPTED_EXTENSION)):
-        raise BundleRejected(f"Only {EXTENSION} and {ENCRYPTED_EXTENSION} files (and the older {LEGACY_EXTENSION}) can be imported this way")
+    if not real.endswith(FILE_EXTENSIONS):
+        raise BundleRejected(f"Only {EXTENSION} and {SHARE_EXTENSION} files, plain or encrypted (.enc), and the older {LEGACY_EXTENSION} can be imported this way")
     return real

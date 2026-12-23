@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
+### Added
+
+- **Share groups, accounts, people and customer contacts with a colleague.** Settings → Import / Export has two new cards. **Share with a colleague** puts any mix of records, single or all, into one `.bublex-share` file, on request encrypted with a passphrase and without notes or activities. **Import from a colleague** shows every record first: use the one you have (found by e-mail or name), create it, or leave it out, and choose which accounts each person and contact belongs to and which groups an account is in. Nothing you have is overwritten; empty fields are filled, new records get new ids, a taken name becomes *Name (2)*, and a second import adds nothing. **Everything, 1:1** adds notes, attachments, versions, links, activities, recurring activities, opportunities, account health and LinkedIn of the chosen accounts, links between accounts included; imported notes count towards the free note limit. See [Share with a colleague](features/share.md). API: `POST /api/share/export/preview`, `/api/share/export`, `/api/share/import/preview`, `/api/share/import`. MCP: `bublex_export_share`, `bublex_preview_share_import`, `bublex_import_share` (behind `mcp_admin_tools`). No new feature flag; 1:1 uses `account_export_import` (off by default). No database change.
+
 ### Changed
 
 - **My AI Bubbler: the tool warning looks at size, not at a count of 27.** The local tab of **Tools** shows about how many tokens the selected tool descriptions take (in the header and on each preset card) and warns only above about 12,000 tokens, which *Everything* is and *Daily work* is not. It stays a warning; nothing is blocked. API: `GET /api/agent/tools` returns `tokens` per tool and per preset and `token_hint` (12000 local, null external) instead of `recommended_max`. MCP: no change. No database change, no feature flag.
@@ -18,6 +22,8 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Fixed
 
+- **Account export files keep more.** The last-changed date of activities, who archived them, *never auto-archive*, and the dates of opportunities survive an export and import. Two people with the same name on one note stay two people in a 1:1 share file. Older files can still be imported. API: new optional fields in the file, no new endpoint. MCP: no change. No database change.
+- **Error messages show the reason.** Where the server gave a reason in `detail`, many screens showed only *Bad Request*, for example when an encrypted account file needs its passphrase; now the reason is shown. No API or MCP change, no database change.
 - **My AI Bubbler: large tool selections no longer overflow the local model.** The local chat always asked Ollama for a 16,384-token context, too small for *Everything* (about 27,000 tokens of tool descriptions). The context is now sized for each message to fit the system prompt, the chat and the tools plus room for the answer (at least 16,384, at most 131,072). No database change.
 
 ## [2.5.0] - 2026-12-21 (the commit tagged v2.5.0)

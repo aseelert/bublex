@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { buildErrorReport, getErrorDetails } from './errorHandler';
+import { buildErrorReport, getErrorDetails, getErrorMessage } from './errorHandler';
 
 describe('buildErrorReport', () => {
   const now = new Date('2026-10-08T10:00:00Z');
@@ -37,5 +37,20 @@ describe('getErrorDetails for plain errors', () => {
     const details = getErrorDetails(new Error('render failed'));
     expect(details.message).toBe('render failed');
     expect(details.details).toContain('render failed');
+  });
+});
+
+const failed = (data: unknown) => ({ isAxiosError: true, response: { status: 400, statusText: 'Bad Request', data } });
+
+describe('getErrorMessage', () => {
+  it('shows the reason the server gives, whichever shape it has', () => {
+    expect(getErrorMessage(failed({ message: 'Name is taken' }))).toBe('Name is taken');
+    expect(getErrorMessage(failed({ detail: 'This file is encrypted' }))).toBe('This file is encrypted');
+    expect(getErrorMessage(failed({ detail: { message: 'The import is blocked', blockers: [] } }))).toBe('The import is blocked');
+  });
+
+  it('falls back to the status when there is no text', () => {
+    expect(getErrorMessage(failed({ detail: [{ msg: 'x' }] }))).toBe('Bad Request');
+    expect(getErrorMessage(failed(undefined))).toBe('Bad Request');
   });
 });

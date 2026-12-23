@@ -66,6 +66,8 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-recent-emails', section: 'email-capture', title: "Recent e-mails", keywords: 'history' },
   { id: 'sc-import-account-file', section: 'import-export', title: "Import an account file", keywords: 'account import' },
   { id: 'sc-export-account', section: 'import-export', title: "Export an account", keywords: 'account export passphrase encrypted file' },
+  { id: 'sc-share-export', section: 'import-export', title: "Share with a colleague", keywords: 'export share groups clusters accounts people customers contacts everything 1:1 full file' },
+  { id: 'sc-share-import', section: 'import-export', title: "Import from a colleague", keywords: 'import share groups clusters accounts people customers contacts assign file' },
   { id: 'sc-merge-duplicates', section: 'import-export', title: "Merge duplicates", keywords: 'duplicate accounts people' },
   { id: 'sc-import-csv', section: 'import-export', title: "Import accounts and people from CSV", keywords: 'csv spreadsheet' },
   { id: 'sc-export-notes', section: 'import-export', title: "Export notes or accounts", keywords: 'csv json markdown' },

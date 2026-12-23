@@ -69,9 +69,9 @@ import json
 import logging
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -244,6 +244,31 @@ def _audit_note_ids(db: Session, account_id: int) -> set:
 # --------------------------------------------------------------------------- export
 
 
+@dataclass
+class SharedExport:
+    """People and contacts live outside the bundle; ``*_ref`` returns (and registers) the ref of a record.
+
+    ``note_refs`` / ``activity_refs`` / ``opportunity_refs`` are filled with database id -> (account id, ref), so the
+    caller can write the links between two accounts, which no single bundle can hold.
+    """
+
+    person_ref: Callable[[Person], str]
+    customer_ref: Callable[[Customer], str]
+    note_refs: Dict[int, Tuple[int, str]] = field(default_factory=dict)
+    activity_refs: Dict[int, Tuple[int, str]] = field(default_factory=dict)
+    opportunity_refs: Dict[int, Tuple[int, str]] = field(default_factory=dict)
+
+
+@dataclass
+class SharedImport:
+    """The account, people and contacts a share file import already resolved (None: created by the real run)."""
+
+    account: Optional[Account]
+    account_name: str
+    persons: Dict[str, Optional[Person]]
+    customers: Dict[str, Optional[Customer]]
+
+
 def export_account(
     db: Session,
     account_id: int,
@@ -252,8 +277,12 @@ def export_account(
     encrypted: bool = False,
     include_attachments: bool = True,
     max_attachment_mb: float = 25,
+    shared: Optional[SharedExport] = None,
 ) -> Dict[str, Any]:
     """Build the bundle (a JSON-ready dict) of one account.
+
+    ``shared`` is set when the bundle is one of several inside a share file (``share_service``): people and
+    customer contacts are then written once for the whole file, and the bundle only refers to them.
 
     Only rows of ``account_id`` are read; nothing of any other account ends up in the result.
     ``include_sensitive=True`` is refused unless ``encrypted=True`` (the caller guarantees that
@@ -284,15 +313,20 @@ def export_account(
     team_person_ids = {p.id for p in account.assigned_persons}
     team_customer_ids = {c.id for c in account.assigned_customers}
 
-    def add_person(person: Person) -> None:
+    def add_person(person: Person) -> Optional[str]:
+        if shared is not None:
+            return shared.person_ref(person)
         if person.id not in people:
             people[person.id] = {
                 "name": person.name,
                 "role": person.role.name if person.role is not None else (person.role_type or None),
                 "on_account": person.id in team_person_ids,
             }
+        return None
 
     def add_customer(customer: Customer) -> str:
+        if shared is not None:
+            return shared.customer_ref(customer)
         if customer.id not in customers:
             customers[customer.id] = {
                 "ref": f"c{len(customers) + 1}",
@@ -327,6 +361,8 @@ def export_account(
             if include_sensitive or not n.is_sensitive:
                 note_ref[n.id] = refs[n.id]
         exported_ids = list(note_ref)
+        if shared is not None:
+            shared.note_refs.update({note_id: (account.id, ref) for note_id, ref in note_ref.items()})
 
         images_by_note: Dict[int, List[NoteImage]] = {}
         if "attachments" in want and exported_ids:
@@ -349,7 +385,7 @@ def export_account(
                         )
                     else:
                         omitted_links += 1
-            if omitted_links:
+            if omitted_links and shared is None:  # a share file writes these links itself
                 warnings.append(
                     f"{omitted_links} link(s) to notes outside this export (other accounts or left-out sensitive notes) were not included."
                 )
@@ -361,10 +397,13 @@ def export_account(
                 continue
             tag_names = sorted({t.tag_name for t in n.tags if t.tag_name and t.tag_name not in AUDIT_TAGS})
             person_names: List[str] = []
+            person_refs: List[str] = []
             if "people" in want:
                 for assignment in n.assignments:
                     if assignment.person is not None:
-                        add_person(assignment.person)
+                        ref = add_person(assignment.person)
+                        if ref:
+                            person_refs.append(ref)
                         person_names.append(assignment.person.name)
             customer_refs: List[str] = []
             if "customers" in want:
@@ -408,6 +447,7 @@ def export_account(
                 "is_archived": bool(n.is_archived),
                 "tags": tag_names if "tags" in want else [],
                 "person_names": person_names,
+                "person_refs": person_refs,
                 "customer_refs": customer_refs,
                 "parent_ref": note_ref.get(n.parent_note_id) if n.parent_note_id else None,
                 "location_city": n.location_city,
@@ -460,11 +500,16 @@ def export_account(
         items = db.query(ActionItem).filter(ActionItem.account_id == account.id).order_by(ActionItem.position, ActionItem.id).all()
         for index, a in enumerate(items, start=1):
             activity_ref[a.id] = f"a{index}"
+            if shared is not None:
+                shared.activity_refs[a.id] = (account.id, f"a{index}")
             person_names = []
+            person_refs = []
             if "people" in want:
                 for assignment in a.person_assignments:
                     if assignment.person is not None:
-                        add_person(assignment.person)
+                        ref = add_person(assignment.person)
+                        if ref:
+                            person_refs.append(ref)
                         person_names.append(assignment.person.name)
             activity_entries.append({
                 "ref": f"a{index}",
@@ -476,10 +521,14 @@ def export_account(
                 "due_end_time": _iso(a.due_end_time),
                 "include_in_calendar": a.include_in_calendar is not False,
                 "created_at": _ts(a.created_at),
+                "updated_at": _ts(a.updated_at),
+                "archived_by": a.archived_by,
+                "auto_archive_exempt": bool(a.auto_archive_exempt),
                 "completed_at": _ts(a.completed_at),
                 "is_archived": bool(a.is_archived),
                 "archived_at": _ts(a.archived_at),
                 "person_names": person_names,
+                "person_refs": person_refs,
                 "note_refs": [note_ref[l.note_id] for l in a.note_assignments if l.note_id in note_ref],
                 "customer_refs": [add_customer(c) for c in a.assigned_customers] if "customers" in want else [],
                 "recurring_ref": recurring_ref.get(a.parent_recurring_id) if a.parent_recurring_id else None,
@@ -494,6 +543,8 @@ def export_account(
             .all()
         )
         for index, o in enumerate(rows, start=1):
+            if shared is not None:
+                shared.opportunity_refs[o.id] = (account.id, f"o{index}")
             opportunity_entries.append({
                 "ref": f"o{index}",
                 "title": o.title,
@@ -504,6 +555,8 @@ def export_account(
                 "currency": o.currency,
                 "last_checked": _iso(o.last_checked),
                 "archived": bool(o.archived),
+                "created_at": _ts(o.created_at),
+                "updated_at": _ts(o.updated_at),
                 "note_refs": [note_ref[nid] for nid in o.note_ids if nid in note_ref],
                 "activity_refs": [activity_ref[aid] for aid in o.action_item_ids if aid in activity_ref],
             })
@@ -579,11 +632,12 @@ class _NoteSlot:
 class _Run:
     """One import (or preview). ``dry`` runs the same decisions without writing anything."""
 
-    def __init__(self, db: Session, bundle: AccountBundle, options: Dict[str, Any], dry: bool):
+    def __init__(self, db: Session, bundle: AccountBundle, options: Dict[str, Any], dry: bool, shared: Optional[SharedImport] = None):
         self.db = db
         self.bundle = bundle
         self.opts = options
         self.dry = dry
+        self.shared = shared
         self.mode: str = options["mode"]
         self.warnings: List[str] = []
         self.blockers: List[str] = []
@@ -602,6 +656,7 @@ class _Run:
         self.note_slots: Dict[str, _NoteSlot] = {}
         self.recurring_slots: Dict[str, Tuple[Optional[RecurringActionItem], bool]] = {}
         self.activity_slots: Dict[str, Tuple[Optional[ActionItem], bool]] = {}
+        self.opportunity_slots: Dict[str, Tuple[Optional[Opportunity], bool]] = {}
 
         sections = list(options["sections"])
         missing = [s for s in sections if s not in bundle.sections]
@@ -621,9 +676,20 @@ class _Run:
     def _bump(self, counter: Dict[str, int], section: str, n: int = 1) -> None:
         counter[section] = counter.get(section, 0) + n
 
+    def persons_of(self, entry) -> List[Person]:
+        """The people named on a note or activity: by ref inside a share file, else by name."""
+        if self.shared is not None:
+            found = [self.shared.persons.get(ref) for ref in dict.fromkeys(entry.person_refs)]
+        else:
+            found = [self.persons.get(name.strip().casefold()) for name in dict.fromkeys(entry.person_names)]
+        return list(dict.fromkeys(p for p in found if p is not None))
+
     # ---- target account
 
     def resolve_target(self) -> None:
+        if self.shared is not None:
+            self.account, self.target_name = self.shared.account, self.shared.account_name
+            return
         bundle_name = self.bundle.account.name
         if self.mode == "new":
             self.target_name = f"{bundle_name} (imported {date.today().isoformat()})"
@@ -662,6 +728,8 @@ class _Run:
         return [{"imported_at": _ts(r.imported_at), "mode": r.mode, "account_id": r.account_id} for r in rows]
 
     def create_or_update_account(self) -> None:
+        if self.shared is not None:
+            return
         meta = self.bundle.account
         if self.account is None:
             self.account = Account(
@@ -685,7 +753,7 @@ class _Run:
     # ---- people and customers
 
     def import_people(self) -> None:
-        if not self.has("people"):
+        if not self.has("people") or self.shared is not None:
             return
         by_name: Dict[str, Person] = {}
         for person in self.db.query(Person).order_by(Person.id).all():
@@ -735,6 +803,9 @@ class _Run:
                     self.account.assigned_persons.append(person)
 
     def import_customers(self) -> None:
+        if self.shared is not None:
+            self.customer_by_ref = dict(self.shared.customers)
+            return
         if not self.has("customers") or self.opts["customers"] == "skip":
             if self.has("customers"):
                 self.warnings.append("Customer contacts are skipped on request; notes and activities lose their customer assignments.")
@@ -945,10 +1016,8 @@ class _Run:
             for tag in dict.fromkeys(tag_names):
                 self.db.add(NoteTag(note_id=note.id, tag_name=tag))
             if self.has("people"):
-                for name in dict.fromkeys(entry.person_names):
-                    person = self.persons.get(name.strip().casefold())
-                    if person is not None:
-                        self.db.add(NoteAssignment(note_id=note.id, person_id=person.id))
+                for person in self.persons_of(entry):
+                    self.db.add(NoteAssignment(note_id=note.id, person_id=person.id))
             if self.has("customers"):
                 for ref in dict.fromkeys(entry.customer_refs):
                     customer = self.customer_by_ref.get(ref)
@@ -1211,14 +1280,15 @@ class _Run:
                 position=position,
                 is_archived=bool(entry.is_archived),
                 archived_at=_dt(entry.archived_at),
-                archived_by="user" if entry.is_archived else None,
+                archived_by=(entry.archived_by or "user")[:10] if entry.is_archived else None,
+                auto_archive_exempt=bool(entry.auto_archive_exempt),
                 completed_at=_dt(entry.completed_at),
                 parent_recurring_id=recurring[0].id if recurring and recurring[0] is not None else None,
             )
             created = _dt(entry.created_at)
             if created:
                 item.created_at = created
-                item.updated_at = created
+                item.updated_at = _dt(entry.updated_at) or created
             position += 1
             self.db.add(item)
             self.db.flush()
@@ -1231,10 +1301,8 @@ class _Run:
                     if slot is not None and slot.db_id:
                         self.db.add(ActionItemNote(action_item_id=item.id, note_id=slot.db_id))
             if self.has("people"):
-                for name in dict.fromkeys(entry.person_names):
-                    person = self.persons.get(name.strip().casefold())
-                    if person is not None:
-                        self.db.add(ActionItemPerson(action_item_id=item.id, person_id=person.id))
+                for person in self.persons_of(entry):
+                    self.db.add(ActionItemPerson(action_item_id=item.id, person_id=person.id))
             if self.has("customers"):
                 for ref in dict.fromkeys(entry.customer_refs):
                     customer = self.customer_by_ref.get(ref)
@@ -1254,6 +1322,8 @@ class _Run:
             key = opportunity_key(entry.link, entry.title)
             if key in existing:
                 self._bump(self.skipped, "opportunities")
+                if entry.ref and existing[key] is not None:
+                    self.opportunity_slots[entry.ref] = (existing[key], False)
                 continue
             self._bump(self.created, "opportunities")
             if self.dry:
@@ -1275,10 +1345,16 @@ class _Run:
                 last_checked=_date(extras.get("last_checked")),
                 position=position,
             )
+            opp_created = _dt(entry.created_at)
+            if opp_created:
+                opp.created_at = opp_created
+                opp.updated_at = _dt(entry.updated_at) or opp_created
             position += 1
             self.db.add(opp)
             self.db.flush()
             existing[key] = opp
+            if entry.ref:
+                self.opportunity_slots[entry.ref] = (opp, True)
             if self.has("notes"):
                 ids = [self.note_slots[r].db_id for r in entry.note_refs if r in self.note_slots and self.note_slots[r].db_id]
                 for nid in dict.fromkeys(ids):
@@ -1451,6 +1527,57 @@ def _queue_reindex(db: Session, note_ids: List[int]) -> int:
         return 0
 
 
+def _finish_import(db: Session, run: _Run) -> Tuple[Dict[str, Any], List[int]]:
+    """Write the audit note and the ``account_imports`` row (no commit). Returns the result and the notes to index."""
+    import_date = date.today().isoformat()
+    counts = {
+        "created": dict(run.created),
+        "skipped_existing": dict(run.skipped),
+        "archived_by_replace": dict(run.archived),
+    }
+    # the audit note: first in the account's list, tagged so that it cannot be deleted
+    db.execute(text("UPDATE notes SET position = position + 1 WHERE account_id = :a"), {"a": run.account.id})
+    audit = Note(
+        account_id=run.account.id,
+        title=f"Account import {import_date}",
+        content=_audit_text(run, import_date, counts),
+        position=0,
+        meeting_type="internal",
+    )
+    db.add(audit)
+    db.flush()
+    db.add(NoteTag(note_id=audit.id, tag_name=AUDIT_TAG))
+    record = AccountImport(
+        bundle_id=run.bundle.bundle_id,
+        account_id=run.account.id,
+        mode=run.mode,
+        source_json=json.dumps({
+            "account_name": run.bundle.account.name,
+            "exported_at": run.bundle.exported_at,
+            "schema_version": run.bundle.schema_version,
+            "source": run.bundle.source.model_dump(),
+            "sections": run.sections,
+        }),
+        counts_json=json.dumps(counts),
+        audit_note_id=audit.id,
+    )
+    db.add(record)
+    db.flush()
+    result = {
+        "import_id": record.id,
+        "account_id": run.account.id,
+        "account_name": run.account.name,
+        "mode": run.mode,
+        "created": counts["created"],
+        "skipped_existing": counts["skipped_existing"],
+        "archived_by_replace": counts["archived_by_replace"],
+        "redacted": {"notes": run.redacted},
+        "warnings": run.warnings,
+        "audit_note_id": audit.id,
+    }
+    return result, run.new_note_ids + [audit.id]
+
+
 @as_source("import")
 def import_bundle(db: Session, bundle: Dict[str, Any], options: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Import a bundle into the database of ``db`` (one transaction; nothing is written on failure).
@@ -1467,53 +1594,7 @@ def import_bundle(db: Session, bundle: Dict[str, Any], options: Optional[Dict[st
             raise ImportBlocked(["This bundle was imported before. Importing it again as a new account needs allow_reimport."])
     try:
         run.execute()
-        import_date = date.today().isoformat()
-        counts = {
-            "created": dict(run.created),
-            "skipped_existing": dict(run.skipped),
-            "archived_by_replace": dict(run.archived),
-        }
-        # the audit note: first in the account's list, tagged so that it cannot be deleted
-        db.execute(text("UPDATE notes SET position = position + 1 WHERE account_id = :a"), {"a": run.account.id})
-        audit = Note(
-            account_id=run.account.id,
-            title=f"Account import {import_date}",
-            content=_audit_text(run, import_date, counts),
-            position=0,
-            meeting_type="internal",
-        )
-        db.add(audit)
-        db.flush()
-        db.add(NoteTag(note_id=audit.id, tag_name=AUDIT_TAG))
-        record = AccountImport(
-            bundle_id=parsed.bundle_id,
-            account_id=run.account.id,
-            mode=run.mode,
-            source_json=json.dumps({
-                "account_name": parsed.account.name,
-                "exported_at": parsed.exported_at,
-                "schema_version": parsed.schema_version,
-                "source": parsed.source.model_dump(),
-                "sections": run.sections,
-            }),
-            counts_json=json.dumps(counts),
-            audit_note_id=audit.id,
-        )
-        db.add(record)
-        db.flush()
-        result = {
-            "import_id": record.id,
-            "account_id": run.account.id,
-            "account_name": run.account.name,
-            "mode": run.mode,
-            "created": counts["created"],
-            "skipped_existing": counts["skipped_existing"],
-            "archived_by_replace": counts["archived_by_replace"],
-            "redacted": {"notes": run.redacted},
-            "warnings": run.warnings,
-            "audit_note_id": audit.id,
-        }
-        queue_ids = run.new_note_ids + [audit.id]
+        result, queue_ids = _finish_import(db, run)
         db.commit()
     except Exception:
         db.rollback()
