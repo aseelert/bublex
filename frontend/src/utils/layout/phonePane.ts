@@ -1,5 +1,5 @@
-/** Phone width: the workspace shows one pane at a time (styles/bubble/phone.css uses the same width). */
-export const PHONE_MAX = 760;
+/** Phone width and a window too narrow for three columns: the workspace shows one pane at a time (styles/bubble/phone.css uses the same width). */
+export const PHONE_MAX = 900;
 export const PHONE_QUERY = `(max-width: ${PHONE_MAX}px)`;
 
 export type Pane = 'accounts' | 'notes' | 'note';

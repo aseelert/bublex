@@ -49,7 +49,8 @@ html[data-layout="bubble"] :is(h1,h2,h3,h4){font-family:var(--bx-display);letter
 html[data-layout="bubble"] :is(.prose,.lexical-content,[data-note-scroll]) :is(h1,h2,h3,h4){font-family:var(--bx-display)}
 
 /* ---------------------------------------------------------------- dock */
-.bx-dock{position:fixed;left:0;top:0;bottom:0;width:var(--bx-dock);z-index:60;display:flex;flex-direction:column;align-items:center;
+/* below every window and its backdrop (z-index 40 and up) */
+.bx-dock{position:fixed;left:0;top:0;bottom:0;width:var(--bx-dock);z-index:35;display:flex;flex-direction:column;align-items:center;
   padding:16px 0 14px;gap:6px;background:var(--bx-bg)}
 .bx-dock-logo{display:grid;place-items:center;margin-bottom:12px;border-radius:50%;transition:transform .2s}
 .bx-dock-logo:hover{transform:scale(1.06) rotate(-4deg)}
@@ -81,8 +82,12 @@ html[data-layout="bubble"] :is(.prose,.lexical-content,[data-note-scroll]) :is(h
   font:700 12px var(--bx-text);margin-top:6px}
 .bx-dock-update{position:absolute;top:0;right:0;width:9px;height:9px;border-radius:50%;background:var(--bx-alert);border:2px solid var(--bx-bg)}
 html[data-layout="bubble"] .notif-panel{border-radius:20px;box-shadow:0 20px 60px rgba(23,22,42,.18);border-color:var(--bx-line)}
-@media (max-height:760px){.bx-dock{gap:2px;padding-top:10px}.bx-dock-items,.bx-dock-tools{gap:2px}.bx-dock-logo{margin-bottom:6px}
-  .bx-dock-btn,.bx-dock .notif-bell,.bx-dock .filter-btn,.bx-dock .topnav-tool{width:38px;height:38px}}
+@media (max-height:900px){.bx-dock{gap:2px;padding-top:10px}.bx-dock-items,.bx-dock-tools{gap:2px}.bx-dock-logo{margin-bottom:6px}
+  .bx-dock-btn,.bx-dock .notif-bell,.bx-dock .filter-btn,.bx-dock .topnav-tool{width:38px;height:38px;flex:none}
+  /* a low window: the dock scrolls; its labels are fixed, so the scroll box does not cut them */
+  .bx-dock{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.bx-dock::-webkit-scrollbar{display:none}
+  .bx-dock > *{flex:none}.bx-dock-items{flex:1 0 auto}
+  .bx-dock .bx-tip{position:fixed;left:calc(var(--bx-dock) - 6px);top:auto;transform:none !important}}
 
 /* ---------------------------------------------------------------- workspace */
 .bx-ws{flex:1;min-height:0;display:flex;gap:12px;padding:12px 12px 12px 0;background:var(--bx-bg)}
@@ -602,7 +607,7 @@ html[data-layout="bubble"] .bx-board.bx-home-board{align-items:stretch}
 .st-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:#8aa0b8}
 .st-dot.st-open{background:#3B82F6}.st-dot.st-in_progress{background:#E5A11A}.st-dot.st-completed{background:#22A06B}.st-dot.st-cancelled{background:#9CA3AF}
 .bx-kc-status{position:relative}
-.bx-kc-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;min-width:150px;padding:5px;border-radius:14px;background:var(--bx-card);box-shadow:0 0 0 1px var(--bx-line),0 14px 40px rgba(23,22,42,.18)}
+.bx-kc-menu{position:fixed;z-index:110;min-width:150px;padding:5px;border-radius:14px;background:var(--bx-card);box-shadow:0 0 0 1px var(--bx-line),0 14px 40px rgba(23,22,42,.18)}
 .bx-kc-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:var(--bx-ink);font:500 13px var(--bx-text);text-align:left;cursor:pointer}
 .bx-kc-menu button:hover,.bx-kc-menu button:focus-visible{background:var(--bx-soft)}
 .bx-kc-menu button svg{margin-left:auto;color:var(--bx-acc)}

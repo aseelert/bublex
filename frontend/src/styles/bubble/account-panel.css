@@ -104,13 +104,13 @@ html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li > :is(button,a).p-1\.5,h
 @media (hover:none){html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li > :is(button,a).p-1\.5,html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) li > button.p-1{opacity:1 !important;pointer-events:auto !important}}
 
 /* people: the role select sits under the name, not squeezed beside it */
-html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)){display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;column-gap:10px;row-gap:0;align-items:center}
-html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > :nth-child(1){grid-row:1 / span 2;grid-column:1}
-html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > :nth-child(2){grid-row:1;grid-column:2;align-self:end}
-html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > button.bx-sel{grid-row:2;grid-column:2;width:fit-content;max-width:100%;height:22px;margin:0 0 0 -8px;padding:0 6px 0 8px;border:0;background:transparent;font-size:12px;color:var(--bx-mute);align-self:start}
-html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > button.bx-sel:hover{background:var(--bx-line);color:var(--bx-ink)}
-html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > button.p-1\.5:nth-of-type(2){grid-row:1 / span 2;grid-column:3}
-html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team li:not(:has(input)) > :nth-child(5){grid-row:1 / span 2;grid-column:4}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team ul.divide-y > li:not(:has(input)){display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;column-gap:10px;row-gap:0;align-items:center}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team ul.divide-y > li:not(:has(input)) > :nth-child(1){grid-row:1 / span 2;grid-column:1}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team ul.divide-y > li:not(:has(input)) > :nth-child(2){grid-row:1;grid-column:2;align-self:end}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team ul.divide-y > li:not(:has(input)) > button.bx-sel{grid-row:2;grid-column:2;width:fit-content;max-width:100%;height:22px;margin:0 0 0 -8px;padding:0 6px 0 8px;border:0;background:transparent;font-size:12px;color:var(--bx-mute);align-self:start}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team ul.divide-y > li:not(:has(input)) > button.bx-sel:hover{background:var(--bx-line);color:var(--bx-ink)}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team ul.divide-y > li:not(:has(input)) > button.p-1\.5:nth-of-type(2){grid-row:1 / span 2;grid-column:3}
+html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #team ul.divide-y > li:not(:has(input)) > :nth-child(5){grid-row:1 / span 2;grid-column:4}
 html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) #customers li{flex-wrap:wrap}
 /* pipeline summary: two tiles per row */
 html[data-layout="bubble"] :is(.bx-apanel,.bx-stack) :is(#links,#opportunities) .grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px}

@@ -149,8 +149,8 @@ On a narrow screen the workspace shows **one part at a time**: your accounts, th
 **Put Bublex on the home screen:** open Bublex in the browser of the phone, then choose **Share → Add to Home Screen** (iPhone) or **Menu → Add to home screen** (Android). It gets its own icon and name.
 
 - The phone needs a connection to the computer Bublex runs on; there is no offline copy on the phone. Set a [password](../settings/security.md) before you open Bublex to other devices.
-- The view switches by the width of the window (760 px or less), so a very narrow window on a computer shows it too.
-- Reading and writing notes and Home are made for the phone. Other pages work, but some, such as Activities, Statistics and Settings, are wider than the screen: swipe them sideways.
+- The view switches by the width of the window (900 px or less), so a tablet or a narrow window on a computer shows it too.
+- Every page fits the width of a phone. In **Search** the button **Show** opens the *Refine* card, in **Settings** the button **All sections** opens the list. The board of Opportunities and the calendar scroll sideways.
 
 ### One layout: Bubble
 

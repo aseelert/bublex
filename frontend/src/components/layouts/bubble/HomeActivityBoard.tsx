@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
@@ -143,13 +144,26 @@ function BoardCard({ item, masked, personal, accountName, due, overdue, onStatus
 function StatusMenu({ status, onPick, label }: { status: ActionItemStatus; onPick: (s: ActionItemStatus) => void; label: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // Next to the button but outside the column, which scrolls and would cut it off
+  useLayoutEffect(() => {
+    const menu = menuRef.current, btn = ref.current?.getBoundingClientRect();
+    if (!open || !menu || !btn) return;
+    const { offsetHeight: h, offsetWidth: w } = menu;
+    const below = btn.bottom + 4;
+    menu.style.top = `${below + h > window.innerHeight - 8 ? Math.max(8, btn.top - h - 4) : below}px`;
+    menu.style.left = `${Math.max(8, btn.right - w)}px`;
+  }, [open]);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node) && !menuRef.current?.contains(e.target as Node)) setOpen(false); };
+    const away = () => setOpen(false);
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+    window.addEventListener('scroll', away, true);
+    window.addEventListener('resize', away);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); window.removeEventListener('scroll', away, true); window.removeEventListener('resize', away); };
   }, [open]);
   return (
     <div className="bx-kc-status" ref={ref} onPointerDown={(e) => e.stopPropagation()}>
@@ -158,15 +172,16 @@ function StatusMenu({ status, onPick, label }: { status: ActionItemStatus; onPic
         onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}>
         <i className={`st-dot st-${status}`} aria-hidden="true" /><ChevronDown className="w-3 h-3" />
       </button>
-      {open && (
-        <div className="bx-kc-menu" role="menu">
+      {open && createPortal(
+        <div className="bx-kc-menu" role="menu" ref={menuRef}>
           {HOME_BOARD_STATUSES.map((s) => (
             <button key={s.key} type="button" role="menuitemradio" aria-checked={s.key === status}
               onClick={(e) => { e.stopPropagation(); setOpen(false); onPick(s.key); }}>
               <i className={`st-dot st-${s.key}`} aria-hidden="true" />{s.label}{s.key === status && <Check className="w-3.5 h-3.5" />}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
