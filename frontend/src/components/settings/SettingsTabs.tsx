@@ -150,7 +150,8 @@ export function useSettingsTab({ scope, tabs, defaultTab, param = TAB_PARAM }: U
       takePendingTab(scope);
       select(detail.tab);
     };
-    const onPop = () => setActive(pickTab(list, readTabParam(window.location.search, param), defaultTab));
+    // Settings stays loaded behind the other pages: their addresses say nothing about its tabs
+    const onPop = () => { if (onSettingsPage()) setActive(pickTab(list, readTabParam(window.location.search, param), defaultTab)); };
     window.addEventListener(SETTINGS_TAB_EVENT, onRequest);
     window.addEventListener('popstate', onPop);
     return () => {
