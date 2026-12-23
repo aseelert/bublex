@@ -53,6 +53,7 @@ import {
 } from '../../services/api';
 import type { Account, Person, Cluster, Role, CustomerWithAccounts, BackupSettings, BackupRunResponse, BackupFileInfo } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
+import { oneAtATime } from '../../utils/oneAtATime';
 import { checkDuplicates, type DuplicateCheckRequest, type DuplicateKind, type DuplicateMatch } from '../../services/api/duplicates.api';
 import { matchesToWarnAbout } from '../../utils/duplicates/duplicateWarning';
 
@@ -421,9 +422,11 @@ export function useSettingsPage() {
         });
         setBackupSettings(updated);
         setMessage({ type: 'success', text: 'Backup settings saved successfully' });
+        return updated;
       } catch (error) {
         console.error('Failed to save backup settings:', error);
         setMessage({ type: 'error', text: `Backup settings were not saved: ${getErrorMessage(error)}` });
+        return null;
       }
     },
     []
@@ -573,6 +576,7 @@ export function useSettingsPage() {
     });
   };
 
+  const [createOnce] = useState(oneAtATime); // a double click on Create makes one record
   const handleCreateAccount = useCallback(
     async (data: {
       name: string;
@@ -582,7 +586,7 @@ export function useSettingsPage() {
       clusterIds: number[];
       assignedPersonIds?: number[];
       isPersonal?: boolean;
-    }) => {
+    }) => createOnce(async () => {
       try {
         await createAccount({
           name: data.name.trim(),
@@ -601,7 +605,7 @@ export function useSettingsPage() {
       } catch (error) {
         return refused(error, 'Failed to create account');
       }
-    },
+    }),
     [loadAccounts, loadPersons, loadClusters]
   );
 
@@ -654,7 +658,7 @@ export function useSettingsPage() {
   );
 
   const handleCreatePerson = useCallback(
-    async (data: { name: string; roleId: number | undefined; accountIds: number[] }) => {
+    async (data: { name: string; roleId: number | undefined; accountIds: number[] }) => createOnce(async () => {
       if (!(await mayCreate({ kind: 'person', name: data.name.trim() }))) return false;
       try {
         const newPerson = await createPerson({ name: data.name.trim(), role_id: data.roleId });
@@ -667,7 +671,7 @@ export function useSettingsPage() {
       } catch (error) {
         return refused(error, 'Failed to create person');
       }
-    },
+    }),
     [loadPersons, loadAccounts]
   );
 
@@ -716,7 +720,7 @@ export function useSettingsPage() {
       phone?: string;
       address?: string;
       accountIds: number[];
-    }) => {
+    }) => createOnce(async () => {
       if (!(await mayCreate({ kind: 'customer', name: data.name.trim(), email: data.email }))) return false;
       try {
         const newCustomer = await createCustomer({
@@ -735,7 +739,7 @@ export function useSettingsPage() {
       } catch (error) {
         return refused(error, 'Failed to create customer');
       }
-    },
+    }),
     [loadCustomers]
   );
 

@@ -208,7 +208,7 @@ function LinkNote({ item, onFixed, onFail }: FixProps) {
           <div className="cu-list">
             {shown.map((n) => (
               <button key={n.id} type="button" className="cu-pick" disabled={busy}
-                onClick={() => void run(() => updateOpportunity(fix.opportunity_id, { note_ids: [n.id] }))}>
+                onClick={() => void run(() => updateOpportunity(fix.opportunity_id, { add_note_ids: [n.id] }))}>
                 {n.title || '(untitled)'}
               </button>
             ))}

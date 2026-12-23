@@ -127,7 +127,7 @@ export default function TeamCard({ account, allPersons, roles, onAccountChange, 
 
   const createAndAdd = async (close: () => void) => {
     const name = newName.trim();
-    if (!name) return;
+    if (!name || creating) return;
     setCreating(true);
     try {
       const person = await createPerson({ name, role_id: newRoleId === '' ? undefined : newRoleId });

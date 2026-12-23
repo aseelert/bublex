@@ -593,7 +593,8 @@ export function useNoteEditorLogic({
       const known = knownOpportunityIds.current;
       const plan = planNoteOpportunities(stored, selected, title && link ? { title, link } : null, known, noteId);
       for (const id of plan.onNote) known.add(id);
-      for (const { id, note_ids } of plan.update) await updateAccountOpportunity(id, { note_ids });
+      for (const id of plan.link) await updateAccountOpportunity(id, { add_note_ids: [noteId] });
+      for (const id of plan.unlink) await updateAccountOpportunity(id, { remove_note_ids: [noteId] });
       for (const entry of plan.create) {
         const { id } = await createAccountOpportunity({ ...entry, account_id: accountId });
         if (id !== undefined) known.add(id);

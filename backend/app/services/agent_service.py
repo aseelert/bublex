@@ -361,7 +361,7 @@ def scope_violation(db: Session, name: str, arguments: Dict[str, Any], account_i
                 return f"The {kind} {value} belongs to another account. This chat is limited to one account."
             if owner is None:
                 return f"The {kind} {value} was not found on this account."
-    for value in arguments.get("note_ids") or []:
+    for value in [v for key in ("note_ids", "add_note_ids", "remove_note_ids") for v in arguments.get(key) or []]:
         owner = _record_account(db, "note", value)
         if owner is not None and owner != account_id:
             return f"The note {value} belongs to another account. This chat is limited to one account."

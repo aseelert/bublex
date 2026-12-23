@@ -10,7 +10,8 @@ Endpoints:
     GET    /api/opportunities           - List all opportunities/links across accounts
     GET    /api/opportunities/{id}      - Get single opportunity details
     POST   /api/opportunities           - Create new opportunity/link
-    PUT    /api/opportunities/{id}      - Update opportunity/link (also note_ids and action_item_ids, each replaces the list)
+    PUT    /api/opportunities/{id}      - Update opportunity/link (also note_ids and action_item_ids, each replaces the list;
+                                          add_note_ids / remove_note_ids change single notes and leave the others)
     DELETE /api/opportunities/{id}      - Delete opportunity/link
     POST   /api/opportunities/{id}/archive - Archive opportunity/link
     POST   /api/opportunities/{id}/unarchive - Unarchive opportunity/link
@@ -127,6 +128,9 @@ class OpportunityUpdate(BaseModel):
     link: Optional[str] = Field(None, min_length=1, max_length=2000)
     account_id: Optional[int] = None
     note_ids: Optional[List[int]] = None
+    # Link or unlink single notes: two windows that each change their own note do not undo each other
+    add_note_ids: List[int] = Field(default_factory=list)
+    remove_note_ids: List[int] = Field(default_factory=list)
     # Activities linked to the opportunity (e.g. the next step added in the pipeline review); replaces the list
     action_item_ids: Optional[List[int]] = None
     archived: Optional[bool] = None
@@ -476,6 +480,8 @@ def update_opportunity(
         opp.link = opportunity.link.strip()
     if opportunity.note_ids is not None:
         opp.set_note_ids(_check_notes(db, opportunity.note_ids))
+    if opportunity.add_note_ids or opportunity.remove_note_ids:
+        opp.change_note_ids(_check_notes(db, opportunity.add_note_ids), opportunity.remove_note_ids)
     if opportunity.action_item_ids is not None:
         wanted = list(dict.fromkeys(opportunity.action_item_ids))
         found = {i for (i,) in db.query(ActionItemModel.id).filter(ActionItemModel.id.in_(wanted)).all()} if wanted else set()
