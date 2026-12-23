@@ -2004,10 +2004,10 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_update_opportunity",
-        "description": "Update an opportunity link: title, link, linked notes (add_note_ids / remove_note_ids; note_ids replaces the list), linked activities (action_item_ids, replaces the list), archived flag, pipeline details (stage, outcome, amount, currency, last_checked; null clears), or move it to another account (account_id).",
+        "description": "Update an opportunity link. add_note_ids / remove_note_ids change single notes; note_ids and action_item_ids (e.g. its next step) replace the list; null clears a pipeline field; account_id moves it.",
         "inputSchema": _schema(
             {
-                "opportunity_id": {"type": ["integer", "string"], "description": "Integer id from bublex_list_opportunities (the old '<account_id>:<index>' form is still accepted for now)"},
+                "opportunity_id": {"type": ["integer", "string"], "description": "Id from bublex_list_opportunities"},
                 "title": {"type": "string", "minLength": 1},
                 "link": {"type": "string", "minLength": 1},
                 "account_id": _POSITIVE_ID,
