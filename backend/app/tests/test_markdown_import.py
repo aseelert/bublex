@@ -227,7 +227,7 @@ def test_an_import_that_does_not_fit_writes_nothing(account, monkeypatch):
 def test_properties_keep_their_lines():
     plan = _plan("---\n# made by a tool\ntitle: X\ntags: [a]\naliases:\nstatus: 'open'\nTasks:\n- [ ] call Alex\n- [x] send offer\n---\nb")
     assert (plan.title, plan.tags) == ("X", ["a"])
-    assert plan.content == "- status: open\n- Tasks:\n  - [ ] call Alex\n  - [x] send offer\n\nb"
+    assert plan.content == "- made by a tool\n- status: open\n- Tasks:\n  - [ ] call Alex\n  - [x] send offer\n\nb"
     for text in ("---\nOpen questions:\n\n---\nrest", "---\n# Heading\nstatus: open\n---\nrest"):
         assert _plan(text).content == text
 
@@ -239,7 +239,7 @@ def test_odd_dates_and_names_do_not_stop_the_import(account):
 
 @pytest.mark.parametrize("text,name", [
     ("```npm i``` is it\n![[a.png]]", "a.png"), ("![](Shot%20%231.png)", "Shot #1.png"), ("![](a.png#small)", "a.png"),
-    ("| ![[a.png\\|300]] |", "a.png"), ("``` \ncode\n```\n![[a.png]]", "a.png"),
+    ("| ![[a.png\\|300]] |", "a.png"), ("``` \ncode\n```\n![[a.png]]", "a.png"), ("- ```\n  code\n  ```\n![[a.png]]", "a.png"),
 ])
 def test_pictures_in_unusual_places(text, name):
     source = markdown_import.Source(name, None, _png())
@@ -286,3 +286,57 @@ def test_an_unreadable_zip_does_not_stop_the_others(account, monkeypatch):
     monkeypatch.setattr(markdown_import, "_read_zip", damaged)
     r = _send(account, [("x.zip", None, b"PK"), ("ok.md", None, b"fine")])
     assert r.status_code == 200 and r.json()["new"] == 1 and len(r.json()["skipped"]) == 1
+
+
+def test_a_comment_line_between_properties_keeps_its_text():
+    plan = _plan("---\nDate: Monday\n# Decision: we cancel the contract\n---\nbody")
+    assert plan.content == "- Date: Monday\n- Decision: we cancel the contract\n\nbody"
+
+
+@pytest.mark.parametrize("first,second", [(["a.png"], ["a.png", "b.png"]), (["a.png", "b.png"], ["b.png"]), ([], ["a.png", "b.png"])])
+def test_a_picture_that_came_along_only_once_makes_no_second_note(account, first, second):
+    data = {"a.png": _png(), "b.png": _png("blue")}
+    for day, names in enumerate((first, second)):
+        files = [("n.md", 1767225600 + day * 86400, b"![x](a.png) ![y](b.png)"), *((n, None, data[n]) for n in names)]
+        assert _send(account, files).json()["new"] == (0 if day else 1)
+
+
+def test_the_same_text_with_a_picture_of_another_name_is_another_note(account):
+    for day, name in enumerate(("a.png", "b.png")):
+        files = [("n.md", 1767225600 + day * 86400, f"![plan]({name})".encode()), *([(name, None, _png())] if day else [])]
+        assert _send(account, files).json()["new"] == 1
+
+
+def test_a_stored_picture_without_its_file_does_not_stop_the_import(account, monkeypatch):
+    from app.services import attachment_store
+
+    files = [("n.md", 1767225600, b"![](a.png)"), ("a.png", None, _png())]
+    assert _send(account, files).json()["new"] == 1
+
+    read = attachment_store.read_bytes
+
+    def gone(image):
+        if image.note_id:
+            raise attachment_store.AttachmentFileMissing("a.png")
+        return read(image)
+
+    monkeypatch.setattr(attachment_store, "read_bytes", gone)
+    again = _send(account, [("n.md", 1767312000, b"![](a.png)"), files[1]], dry_run=True)
+    assert again.status_code == 200 and again.json()["existing"] == 1
+
+
+def test_a_missing_picture_is_never_replaced_by_one_of_the_same_name(account, monkeypatch):
+    pictures = _pictures("V/P2/images/image1.png")
+    assert pictures.find("V/P1/n.md", "images/image1.png") is None
+    assert pictures.find("V/P1/n.md", "image1.png") is not None  # Obsidian: the name alone, there once
+    assert _pictures("image1.png").find("n.md", "images/image1.png") is not None  # files picked one by one
+
+    zips = [("A.zip", None, _zip([("n.md", None, b"![a](images/image1.png) ![b](image1.png)")])),
+            ("B.zip", None, _zip([("m.md", None, b"m"), ("images/image1.png", None, _png())]))]
+    answer = _send(account, zips, dry_run=True).json()
+    assert answer["images"] == 0 and [m["image"] for m in answer["missing_images"]] == ["images/image1.png", "image1.png"]
+
+    monkeypatch.setattr(markdown_import, "MAX_IMAGE_BYTES", len(_png()))
+    files = [("V/P1/n.md", None, b"![](image1.png)"), ("V/P1/image1.png", None, _png() + b"0"), ("V/P2/image1.png", None, _png())]
+    answer = _send(account, files, dry_run=True).json()
+    assert answer["images"] == 0 and len(answer["missing_images"]) == 1 and len(answer["skipped"]) == 1

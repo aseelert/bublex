@@ -53,9 +53,11 @@ _NOTION_ID = re.compile(r"\s+[0-9a-f]{32}$")
 # Groups: 1 wiki target, 2 alt text, 3 target in <>, 4 plain target. Lengths are bounded: the cost stays linear.
 _IMAGE = re.compile(r"!\[\[([^\[\]|\n]{1,500})(?:\|[^\]\n]{0,200})?\]\]"
                     r"|!\[([^\]\n]{0,500})\]\((?:<([^>\n]{1,500})>|((?:[^()\n]|\([^()\n]{0,200}\)){1,500}?))(?:[ \t]+\"[^\"\n]{0,500}\")?\)")
-_FENCE = re.compile(r"[ \t]*(`{3,}(?=[^`]*$)|~{3,})")
+_FENCE = re.compile(r"(?:[ \t]|[-*+][ \t]|\d{1,9}[.)][ \t])*(`{3,}(?=[^`]*$)|~{3,})")
 _INLINE_CODE = re.compile(r"(?<!`)(`{1,3})(?!`)[^\n]{1,300}?(?<!`)\1(?!`)")
 _STORED_IMAGE = re.compile(r"/api/images/([0-9a-fA-F-]{36})")
+_UUID = re.compile(r"[0-9a-fA-F-]{36}")
+_ZIP_FOLDER = re.compile(r"\.zip( \(\d+\))?$", re.I)
 
 
 class ImportRefused(ValueError):
@@ -204,7 +206,9 @@ class _Property:
         return _plain(self.first)
 
     def as_text(self, key: str) -> str:
-        """The property as a list entry of the note, with the lines below it unchanged."""
+        """The property as a list entry of the note, with the lines below it unchanged. A comment keeps its text."""
+        if key.startswith("#"):
+            return f"- {self.first}"
         first = "" if _BLOCK_TEXT.match(self.first) else _plain(self.first)
         below = textwrap.indent(textwrap.dedent("\n".join(self.lines)), "  ")
         return f"- {key}: {first}".rstrip() + (f"\n{below}" if below else "")
@@ -212,11 +216,12 @@ class _Property:
 
 def _frontmatter(block: str) -> Optional[Dict[str, _Property]]:
     """The properties of a frontmatter block: ``key: value``, ``key: [a, b]``, lists and indented lines below a key.
+    A comment line is kept under the key ``#<number>``.
     None when the block is text between two lines: something else stands there, or a key without a value and no
     property that Bublex knows."""
     found: Dict[str, _Property] = {}
     last = None
-    comment = False
+    comments = 0
     for line in block.split("\n"):
         if not line.strip():
             continue
@@ -226,14 +231,15 @@ def _frontmatter(block: str) -> Optional[Dict[str, _Property]]:
             last.lines.append(line)
             continue
         if line[0] == "#":
-            comment = True
+            comments += 1
+            found[f"#{comments}"] = _Property(line.lstrip("#").strip())
             continue
         pair = _PROPERTY.match(line)
         if not pair or pair.group(1).strip() in found:
             return None
         last = found[pair.group(1).strip()] = _Property((pair.group(2) or "").strip())
     known = any(key.lower() in _KNOWN for key in found)
-    if not known and (comment or any(not p.first and not p.lines for p in found.values())):
+    if not known and (comments or any(not p.first and not p.lines for p in found.values())):
         return None
     return found
 
@@ -340,10 +346,19 @@ def _outside_code(content: str, change: Any) -> str:
     return "".join(out)
 
 
+def _zip_of(path: str) -> str:
+    """The .zip a file came from when several files were uploaded, else ""."""
+    first, folder, _ = path.partition("/")
+    return first if folder and _ZIP_FOLDER.search(first) else ""
+
+
 class _Pictures:
-    """The uploaded pictures, found by the path a note uses or, as Obsidian does, by the file name alone."""
+    """The uploaded pictures, found by the path a note uses or, as Obsidian does, by the file name alone.
+    A picture that was left out is here without data: a note that uses it must not get another one."""
 
     def __init__(self, sources: Iterable[Source]):
+        sources = list(sources)
+        self.no_folders = not any("/" in source.path for source in sources)
         self.by_path: Dict[str, List[Source]] = {}
         self.by_name: Dict[str, List[Source]] = {}
         for source in sources:
@@ -351,7 +366,9 @@ class _Pictures:
             self.by_name.setdefault(PurePosixPath(source.path).name.lower(), []).append(source)
 
     def find(self, note_path: str, target: str) -> Optional[Source]:
-        """From the folder of the note, then from each folder above it (a vault path), then a name that is there once."""
+        """From the folder of the note, then from each folder above it (a vault path), then a name that is there once.
+        The name alone counts when the note gives no folder, or when the files came without folders; and only inside
+        the same .zip."""
         target = target.lstrip("/")
         for folder in PurePosixPath(note_path).parents:
             parts: List[str] = []
@@ -361,7 +378,9 @@ class _Pictures:
             there = self.by_path.get(path.lower())
             if there:  # "A.png" and "a.png" side by side: only the exact name counts
                 return there[0] if len(there) == 1 else next((s for s in there if s.path == path), None)
-        named = self.by_name.get(PurePosixPath(target).name.lower(), [])
+        if "/" in target and not (self.no_folders and "/" not in note_path):
+            return None
+        named = [s for s in self.by_name.get(PurePosixPath(target).name.lower(), []) if _zip_of(s.path) == _zip_of(note_path)]
         return named[0] if len(named) == 1 else None
 
     def attach(self, plan: _Plan) -> None:
@@ -400,7 +419,7 @@ def _natural(path: str) -> List[Any]:
 
 def _key_text(content: Optional[str]) -> str:
     """The text with each picture as its name: the address differs between a file and its imported note."""
-    named = _IMAGE.sub(lambda m: f"({m.group(2) or PurePosixPath(_targets(m)[0]).stem})".lower(), content or "")
+    named = _IMAGE.sub(lambda m: f"({m.group(2) or PurePosixPath(_targets(m)[0]).stem.replace(']', '')})".lower(), content or "")
     return re.sub(r"\s+", " ", _nfc(named)).strip()
 
 
@@ -414,10 +433,38 @@ def _hash(data: Optional[bytes]) -> Optional[str]:
     return hashlib.sha256(data).hexdigest() if data else None
 
 
-def _same_pictures(db: Session, image_ids: List[str], hashes: Tuple[Optional[str], ...]) -> bool:
-    """Does a note with these stored pictures show the ones of the file? A picture that is gone counts as the same."""
-    stored = {_hash(image.data) for image in db.query(NoteImage).filter(NoteImage.id.in_(image_ids))} if hashes and image_ids else set()
-    return not stored or None in stored or stored == set(hashes)
+def _picture_refs(content: Optional[str]) -> List[str]:
+    """Every picture of a text in its order: the id of a stored one, else the name of the file it refers to."""
+    refs = []
+    for match in _IMAGE.finditer(content or ""):
+        target = _targets(match)[0]
+        stored = _STORED_IMAGE.match(target)
+        refs.append(stored.group(1) if stored else PurePosixPath(target).name.lower())
+    return refs
+
+
+def _same_pictures(db: Session, content: Optional[str], plan: _Plan) -> bool:
+    """Do a stored note and a file with the same text show the same pictures? Compared one by one: by content, or by
+    name when one of the two imports came without the file. A picture that is gone counts as the same."""
+    ours, theirs = _picture_refs(content), _picture_refs(plan.content)
+    if len(ours) != len(theirs):
+        return False
+    stored = {image.id: image for image in db.query(NoteImage).filter(NoteImage.id.in_(ours))} if ours else {}
+    fresh = {image.id: image for image in plan.images}
+    for old_ref, new_ref in zip(ours, theirs):
+        old, new = stored.get(old_ref), fresh.get(new_ref)
+        if old and new:
+            try:
+                before = _hash(old.data)
+            except FileNotFoundError:  # kept in a folder, and the file is gone
+                before = None
+            if before and before != _hash(new.data):
+                return False
+        elif not _UUID.fullmatch(old_ref) or old:
+            names = [_nfc(image.original_filename or "").lower() if image else ref for image, ref in ((old, old_ref), (new, new_ref))]
+            if names[0] != names[1]:
+                return False
+    return True
 
 
 def run_import(db: Session, account_id: int, sources: List[Source], skipped: List[Dict[str, str]], dry_run: bool) -> Dict[str, Any]:
@@ -425,15 +472,16 @@ def run_import(db: Session, account_id: int, sources: List[Source], skipped: Lis
     account = db.query(Account).filter(Account.id == account_id).first()
     if account is None:
         raise LookupError("Account not found")
-    pictures = _Pictures(s for s in sources if s.path.lower().endswith(IMAGE_TYPES))
+    left_out = [Source(s["path"], None, b"") for s in skipped]
+    pictures = _Pictures(s for s in sources + left_out if s.path.lower().endswith(IMAGE_TYPES))
     notes = sorted((s for s in sources if s.path.lower().endswith(NOTE_TYPES)), key=lambda s: _natural(s.path))
     plans = [_parse(s) for s in notes]
 
     dates = set()
-    texts: Dict[Tuple[str, str], List[List[str]]] = {}  # title and text: the pictures of each note that has them
+    texts: Dict[Tuple[str, str], List[str]] = {}  # title and text: each note that has them
     for title, content, created in db.query(Note.title, Note.content, Note.created_at).filter(Note.account_id == account_id):
         dates.add((title, _key_date(created)))
-        texts.setdefault((title, _key_text(content)), []).append(_STORED_IMAGE.findall(content or ""))
+        texts.setdefault((title, _key_text(content)), []).append(content or "")
     new: List[_Plan] = []
     rows: List[Dict[str, Any]] = []
     batch = set()
@@ -445,7 +493,7 @@ def run_import(db: Session, account_id: int, sources: List[Source], skipped: Lis
             hashes = tuple(_hash(image.data) for image in plan.images)
             known = (same, hashes) in batch  # two files with the same title, text and pictures become one note
             batch.add((same, hashes))
-            known = known or any(_same_pictures(db, ids, hashes) for ids in texts.get(same, []))
+            known = known or any(_same_pictures(db, content, plan) for content in texts.get(same, []))
         if not known:
             new.append(plan)
         rows.append({"path": plan.path, "title": plan.title, "status": "exists" if known else "new"})
