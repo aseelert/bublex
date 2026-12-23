@@ -20,12 +20,12 @@ vi.mock('../services/api', () => ({
   getPersons: () => later([]),
 }));
 let layout: LayoutProps;
-let editor: { accountId: number; startRecording?: boolean } | null = null;
+let editor: { accountId: number; startRecording?: boolean; onOpenExistingNote: (id: number) => Promise<void> } | null = null;
 let navigate: NavigateFunction;
 vi.mock('./layouts/BubbleLayout', () => ({ default: (props: LayoutProps) => { layout = props; return null; } }));
 vi.mock('./common/TopNav', () => ({ default: () => null }));
 vi.mock('./ai/AccountBubbler', () => ({ default: () => null }));
-vi.mock('./common/lazyModals', () => ({ NoteEditor: (props: { accountId: number; startRecording?: boolean }) => { editor = props; return null; } }));
+vi.mock('./common/lazyModals', () => ({ NoteEditor: (props: { accountId: number; startRecording?: boolean; onOpenExistingNote: (id: number) => Promise<void> }) => { editor = props; return null; } }));
 
 import MainPage from './MainPage';
 
@@ -74,6 +74,25 @@ describe('browser history of the notes page', () => {
     delete notes[21];
     await back();
     expect(shown()).toEqual([2, undefined]);
+  });
+
+  it.each([['another note', '?account=2&note=22', 22], ['the account', '?account=2', undefined]])('shows the account when the address moves on to %s during the first load', async (_, address, note) => {
+    delay = 40;
+    window.history.pushState(null, '', '/?account=2&note=21');
+    render(<BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Nav /><MainPage /></BrowserRouter>);
+    await settle(10);
+    act(() => { navigate(`/${address}`); });
+    await settle(300);
+    expect(shown()).toEqual([2, note]);
+  });
+
+  it('opens an existing note of another account together with its account', async () => {
+    await open('/?account=1&note=11');
+    act(() => { navigate('/?account=1&note=11&new=1'); });
+    await settle();
+    await act(async () => { await editor!.onOpenExistingNote(21); });
+    await settle();
+    expect(shown()).toEqual([2, 21]);
   });
 
   it('ignores the newest note of an account that was left meanwhile', async () => {

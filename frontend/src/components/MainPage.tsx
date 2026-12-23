@@ -177,7 +177,10 @@ function MainPage() {
     const atStart = selectionNow.current;
     const show = async (accountId: number, note?: Note) => {
       const account = await getAccount(accountId);
-      if (selectionNow.current !== atStart) return; // something was chosen while this loaded
+      if (selectionNow.current !== atStart) { // something was chosen while this loaded, maybe in this very account
+        if (selectionNow.current.startsWith(`${account.id}/`)) setSelectedAccount(cur => cur ?? account);
+        return;
+      }
       setSelectedAccountId(account.id);
       setSelectedAccount(account);
       if (!note) return;
@@ -216,7 +219,7 @@ function MainPage() {
       try {
         const note = await getNote(targetId);
         if (cancelled) return;
-        if (note.account_id !== selectedAccountId) {
+        if (note.account_id !== selectedAccount?.id) { // not the id from the address: that one may still be loading
           const account = await getAccount(note.account_id);
           if (cancelled) return;
           setSelectedAccountId(note.account_id);
@@ -305,7 +308,7 @@ function MainPage() {
         if (newest && now.get('account') === String(account.id) && now.get('note') === (openNote ? String(openNote) : null)) {
           if (openNote && newest.id !== openNote) phone.show('notes', `?account=${account.id}&note=${newest.id}`);
           setSelectedNoteId(newest.id);
-          setSelectedNote(newest);
+          setSelectedNote(cur => newerNote(cur, newest));
         }
       } catch (error) {
         console.error('Failed to auto-select note:', error);
@@ -551,7 +554,9 @@ function MainPage() {
             // Duplicate warning -> "Open existing": leave the editor without saving and show that note.
             handleCloseNoteEditor();
             try {
-              handleNoteSelect(await getNote(noteId));
+              const existing = await getNote(noteId);
+              if (existing.account_id === selectedAccountId) handleNoteSelect(existing);
+              else phone.show('note', `?account=${existing.account_id}&note=${existing.id}`); // the address opens it with its account
             } catch (error) {
               console.error('Failed to open existing note:', error);
             }
