@@ -3,16 +3,23 @@ import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import { useHotkey } from '../../hooks/useHotkeys';
 import { Link } from 'react-router-dom';
 import { BookOpen, Check, RefreshCw, Search, Settings as SettingsIcon } from 'lucide-react';
-import type { PersonalSourcesStatus, WikiPage as WikiPageData, WikiPageRef } from '../../services/api';
+import type { PersonalSourcesStatus, WikiPage as WikiPageData, WikiPageRef, WikiSearchHit } from '../../services/api';
+import { searchTextHtml } from '../../utils/search/searchHighlight';
+import { wikiMatchLabel, wikiTerms } from '../../utils/search/wikiHits';
+import { formatDateDe } from '../../utils/products/heatmap';
+import { getString, setString } from '../../utils/storage';
+import AiBubbles from '../common/AiBubbles';
 import { plural, wikiHref } from './shared';
 import WikiReader, { KIND_ICON } from './WikiReader';
-import { KIND_LABEL, KIND_ORDER, classifyPage, countByKind, filterByKind, type WikiKind } from './wikiIndex';
+import { KIND_LABEL, KIND_ORDER, classifyPage, countByKind, filterByKind, type WikiKind, type WikiSort } from './wikiIndex';
 import { sourcesSettingsLink } from '../../utils/settings/sourcesTabs';
 
 export interface WikiBubbleProps {
   found: boolean;
   all: WikiPageRef[] | null;
-  hits: WikiPageRef[] | null;
+  /** Search hits, best first; null without a search. */
+  hits: WikiSearchHit[] | null;
+  searching?: boolean;
   query: string;
   setQuery: (q: string) => void;
   current: string | null;
@@ -54,13 +61,18 @@ export function WikiEmpty() {
   );
 }
 
+const SORT_KEY = 'bublex.wiki.sort';
+
 /** The Bubble wiki: overview tiles, then a pages card (search, filters, rows) and the reader card. */
 export default function WikiBubble(p: WikiBubbleProps) {
   const [kind, setKind] = useState<WikiKind | null>(null);
   const search = useRef<HTMLInputElement>(null);
-  const shown = p.hits ?? p.all ?? [];
+  const [sort, setSortState] = useState<WikiSort>(() => (getString(SORT_KEY) === 'recent' ? 'recent' : 'title'));
+  const setSort = (s: WikiSort) => { setSortState(s); setString(SORT_KEY, s); };
+  const shown: (WikiPageRef & Partial<WikiSearchHit>)[] = p.hits ?? p.all ?? [];
+  const terms = useMemo(() => wikiTerms(p.query), [p.query]);
   const counts = useMemo(() => countByKind(shown), [shown]);
-  const rows = useMemo(() => filterByKind(shown, kind), [shown, kind]);
+  const rows = useMemo(() => filterByKind(shown, kind, p.hits ? 'given' : sort), [shown, kind, p.hits, sort]);
 
   // "/" jumps to the search, like on the other pages (shortcut registry; a page in a background tab does not react)
   const tabActive = useIsActiveTab();
@@ -126,16 +138,33 @@ export default function WikiBubble(p: WikiBubbleProps) {
                   <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => setKind(kind === k ? null : k)}>{KIND_LABEL[k]} <span>{counts[k]}</span></button>
                 ))}
               </div>
+              <div className="bx-wiki-sort" role="group" aria-label="Sort pages">
+                {p.hits ? <span>{p.searching ? 'Searching…' : 'Best match first'}</span> : (
+                  <>
+                    <button type="button" className={sort === 'title' ? 'on' : ''} aria-pressed={sort === 'title'} onClick={() => setSort('title')}>A to Z</button>
+                    <button type="button" className={sort === 'recent' ? 'on' : ''} aria-pressed={sort === 'recent'} onClick={() => setSort('recent')}>Recently changed</button>
+                  </>
+                )}
+              </div>
               <nav className="bx-wiki-rows">
-                {p.all === null && !p.error && <p className="bx-wiki-none">Loading…</p>}
-                {p.all && rows.length === 0 && <p className="bx-wiki-none">{p.hits ? 'No page matches.' : 'No pages in this filter.'}</p>}
+                {p.all === null && !p.error && <AiBubbles variant="field" label="Loading the pages" />}
+                {p.searching && rows.length === 0 && <AiBubbles variant="field" label="Searching the wiki" />}
+                {p.all && !p.searching && rows.length === 0 && <p className="bx-wiki-none">{p.hits ? 'No page matches.' : 'No pages in this filter.'}</p>}
                 {rows.map((r) => {
                   const k = classifyPage(r);
                   const Icon = KIND_ICON[k];
+                  const match = r.match ? wikiMatchLabel({ match: r.match, score: r.score }) : null;
                   return (
                     <Link key={r.slug} to={wikiHref(r.slug)} aria-current={r.slug === p.current ? 'page' : undefined} className={`bx-wiki-row ${r.slug === p.current ? 'on' : ''}`} title={r.title}>
                       <span className={`bx-wiki-ico k-${k}`}><Icon className="w-4 h-4" /></span>
-                      <span className="bx-wiki-row-t"><b>{r.title}</b><em>{r.slug === r.title ? KIND_LABEL[k] : `${KIND_LABEL[k]} · ${r.slug}`}</em></span>
+                      <span className="bx-wiki-row-t">
+                        <b>{r.title}</b>
+                        <em>
+                          {match && <span className={`bx-wiki-match is-${match.tone}`} title={match.title}>{match.text}</span>}
+                          {!match && sort === 'recent' && r.modified ? `${KIND_LABEL[k]} · ${formatDateDe(r.modified)}` : r.slug === r.title ? KIND_LABEL[k] : `${KIND_LABEL[k]} · ${r.slug}`}
+                        </em>
+                        {r.snippet && <span className="bx-wiki-snip" dangerouslySetInnerHTML={{ __html: searchTextHtml(r.snippet, terms) }} />}
+                      </span>
                     </Link>
                   );
                 })}
