@@ -41,6 +41,7 @@ export * from './notifications.api';
 export * from './starter.api';
 export * from './setup.api';
 export * from './account-export.api';
+export * from './share.api';
 export * from './history.api';
 export * from './personal-sources.api';
 export * from './linkedin.api';

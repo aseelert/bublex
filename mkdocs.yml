@@ -125,6 +125,7 @@ nav:
           - Account page: features/account-page.md
           - Archive and restore: features/archive.md
           - Saved views: features/saved-views.md
+          - Share with a colleague: features/share.md
           - Account export and import: features/account-export-import.md
           - Merge, CSV import and data export: features/merge-import-export.md
       - Activities: features/activities.md

@@ -47,6 +47,7 @@ describe('getErrorMessage for server answers', () => {
   it('shows the reason the server gives', () => {
     expect(getErrorMessage(failure({ detail: 'the passphrase must have at least 10 characters' }))).toBe('the passphrase must have at least 10 characters');
     expect(getErrorMessage(failure({ detail: [{ msg: 'too long' }, { msg: 'not a colour' }] }))).toBe('too long, not a colour');
+    expect(getErrorMessage(failure({ detail: { message: 'The import is blocked', blockers: [] } }))).toBe('The import is blocked');
   });
 
   it('falls back to the status text without a reason', () => {

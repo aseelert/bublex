@@ -194,7 +194,7 @@ divided by four).
 | **Outgoing webhooks** (`webhooks`) | Off | Calls a URL when a note is created, an activity is completed or an opportunity changes stage. See [Webhooks](../features/webhooks.md). |
 | **Agent chat** (`agent_chat`) | Off | My AI Bubbler on every page. See [My AI Bubbler](../features/agent-chat.md). |
 | **External models for AI features** (`ai_external_features`) | Off | Lets each AI feature run on Claude, an OpenAI-compatible server or Bob Shell instead of the local Ollama. The text of that feature is then sent to the provider. |
-| **Account export and import** (`account_export_import`) | Off | Hand one account over as a file. See [Account export and import](../features/account-export-import.md). |
+| **Account export and import** (`account_export_import`) | Off | Hand one account over as a file. See [Account export and import](../features/account-export-import.md). Also needed for *Everything, 1:1* in [Share with a colleague](../features/share.md). |
 | **Restore from the UI** (`backup_restore`) | On | The Restore and Undo buttons in Backup. The command-line restore always works. |
 | **Encrypted backups** (`backup_encryption`) | Off | Passphrase-encrypted backup files. See [Backup](backup.md#encrypt-backups). |
 | **Assistants: delete, import and maintenance tools** (`mcp_admin_tools`) | On | Offers assistants (MCP clients and the AI Bubbler) the tools that delete records, import or export whole files, rebuild the search index, run or change auto-archive, move the attachment storage and set up webhooks. Off: these tools are not listed and a call is refused; the read-only status tools stay. See [Fewer tools, fewer tokens](../features/mcp-service.md#fewer-tools-fewer-tokens). |

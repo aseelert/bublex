@@ -135,6 +135,7 @@ class BundleNote(_Entry):
     is_archived: bool = False
     tags: List[str] = Field(default_factory=list)
     person_names: List[str] = Field(default_factory=list)
+    person_refs: List[str] = Field(default_factory=list)  # only inside a share file (schemas/share.py)
     customer_refs: List[str] = Field(default_factory=list)
     parent_ref: Optional[str] = None
     location_city: Optional[str] = None
@@ -154,10 +155,14 @@ class BundleActivity(_Entry):
     due_end_time: Optional[str] = None
     include_in_calendar: bool = True
     created_at: Optional[str] = None
+    updated_at: Optional[str] = None
     completed_at: Optional[str] = None
     is_archived: bool = False
     archived_at: Optional[str] = None
+    archived_by: Optional[str] = None
+    auto_archive_exempt: bool = False
     person_names: List[str] = Field(default_factory=list)
+    person_refs: List[str] = Field(default_factory=list)  # only inside a share file (schemas/share.py)
     note_refs: List[str] = Field(default_factory=list)
     customer_refs: List[str] = Field(default_factory=list)
     recurring_ref: Optional[str] = None
@@ -186,6 +191,8 @@ class BundleOpportunity(_Entry):
     currency: Optional[str] = None
     last_checked: Optional[str] = None
     archived: bool = False
+    created_at: Optional[str] = None
+    updated_at: Optional[str] = None
     note_refs: List[str] = Field(default_factory=list)
     activity_refs: List[str] = Field(default_factory=list)
 

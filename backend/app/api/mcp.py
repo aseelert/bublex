@@ -51,6 +51,7 @@ from app.api.mcp_manage import MANAGE_HANDLERS, MANAGE_TOOLS, _duplicates
 from app.services import webhooks
 from app.api.mcp_personal_sources import PERSONAL_SOURCES_HANDLERS, PERSONAL_SOURCES_TOOLS
 from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
+from app.api.mcp_share import SHARE_HANDLERS, SHARE_TOOLS
 from app.api.mcp_webhooks import WEBHOOK_HANDLERS, WEBHOOK_TOOLS
 from app.api.mcp_goals import GOAL_HANDLERS, GOAL_TOOLS
 from app.api.opportunities import purge_account_refs, purge_action_item_refs, purge_note_refs
@@ -1633,6 +1634,8 @@ TOOLS.extend(LINKEDIN_TOOLS)
 TOOL_HANDLERS.update(LINKEDIN_HANDLERS)
 TOOLS.extend(WEBHOOK_TOOLS)
 TOOL_HANDLERS.update(WEBHOOK_HANDLERS)
+TOOLS.extend(SHARE_TOOLS)
+TOOL_HANDLERS.update(SHARE_HANDLERS)
 # Yearly goals and their achievements (flag goals).
 TOOLS.extend(GOAL_TOOLS)
 TOOL_HANDLERS.update(GOAL_HANDLERS)
@@ -1923,7 +1926,7 @@ def _tool_kind(name: str) -> str:
         "bublex_stop_ai_task", "bublex_copy_goals", "bublex_start_goal_review", "bublex_goal_review_proposal", "bublex_goal_review_answer", "bublex_goal_review_status",
     ):
         return "write"
-    if name == "bublex_export_account":
+    if name in ("bublex_export_account", "bublex_export_share"):
         return "write"  # writes a file into the backup folder
     if "_delete_" in name:
         return "delete"

@@ -417,6 +417,20 @@
    "mode": "light"
   },
   {
+   "file": "settings-share-export.png",
+   "title": "Share groups, accounts, people and customer contacts as a file",
+   "doc": "docs/features/share.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-share-import.png",
+   "title": "Import from a colleague: what happens with every record, and who belongs to which account",
+   "doc": "docs/features/share.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-account-people.png",
    "title": "Accounts: people on an account, chosen ones on top, everybody grouped by role",
    "doc": "docs/settings/accounts-clusters.md",
