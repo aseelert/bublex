@@ -218,18 +218,12 @@ export const ActivityTrendsTab: React.FC<ActivityTrendsTabProps> = ({
         <h4 className="text-sm font-semibold text-apple-gray-900 mb-4">Notes by Meeting Type</h4>
         <p className="text-xs text-apple-gray-500 mb-3">Distribution of notes across meeting types</p>
         <div className="grid grid-cols-3 gap-4">
-          <div className="text-center">
-            <p className="text-2xl font-bold text-apple-gray-900">{notesStats.by_meeting_type.internal || 0}</p>
-            <p className="text-sm text-apple-gray-600 mt-1">Internal</p>
-          </div>
-          <div className="text-center">
-            <p className="text-2xl font-bold text-apple-gray-900">{notesStats.by_meeting_type.online || 0}</p>
-            <p className="text-sm text-apple-gray-600 mt-1">Online</p>
-          </div>
-          <div className="text-center">
-            <p className="text-2xl font-bold text-apple-gray-900">{notesStats.by_meeting_type.onsite || 0}</p>
-            <p className="text-sm text-apple-gray-600 mt-1">Onsite</p>
-          </div>
+          {([['internal', 'Internal'], ['customer', 'Online'], ['onsite', 'Onsite'], ['partner', 'Partner'], ['email', 'E-mail'], ['generic', 'Unspecified']] as const).map(([type, label]) => (
+            <div key={type} className="text-center">
+              <p className="text-2xl font-bold text-apple-gray-900">{notesStats.by_meeting_type[type] || 0}</p>
+              <p className="text-sm text-apple-gray-600 mt-1">{label}</p>
+            </div>
+          ))}
         </div>
       </div>
 

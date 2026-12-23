@@ -81,7 +81,8 @@ apiClient.interceptors.response.use(
       const now = Date.now();
       if (shouldToast(lastToastAt, now)) {
         lastToastAt = now;
-        showToast(paused ? String(body.detail) : `The server hit a problem (error ${status}). Please try again; if it keeps failing, check the server logs.`, 'error');
+        // 502 = the AI or another server failed, and `detail` says why
+        showToast(paused || (status === 502 && typeof body?.detail === 'string') ? String(body.detail) : `The server hit a problem (error ${status}). Please try again; if it keeps failing, check the server logs.`, 'error');
       }
     }
     return Promise.reject(error);

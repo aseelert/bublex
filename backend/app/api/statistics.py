@@ -105,6 +105,11 @@ def _get_date_range_from_period(period: str) -> tuple[datetime, datetime]:
         return datetime(2000, 1, 1, tzinfo=timezone.utc), datetime.now(timezone.utc) + timedelta(days=1)
 
 
+def _berlin(moment: datetime) -> datetime:
+    """A range limit as the user's date: Monday 00:00 in Berlin is still Sunday in UTC."""
+    return moment.astimezone(ZoneInfo("Europe/Berlin"))
+
+
 def _get_custom_date_range(start_date: str, end_date: str) -> tuple[datetime, datetime]:
     """
     Parse custom date range from ISO format strings (YYYY-MM-DD).
@@ -427,7 +432,7 @@ def get_notes_statistics(
         - end_date: Custom end date in ISO format (YYYY-MM-DD) - takes priority over date_range
     
     Returns:
-        - by_meeting_type: Breakdown by meeting type (internal, online, onsite, partner)
+        - by_meeting_type: Breakdown by meeting type (customer = online meetings, onsite, email, partner, internal, generic)
         - by_week: Notes per week for last 12 weeks
         - by_account: Top 10 accounts by note count
         - by_month: Notes per month for last 6 months
@@ -479,10 +484,10 @@ def get_notes_statistics(
         count = count_query.scalar()
         
         by_week.append({
-            "week_start": week_start.strftime("%Y-%m-%d"),
-            "week_end": (week_end - timedelta(days=1)).strftime("%Y-%m-%d"),
+            "week_start": _berlin(week_start).strftime("%Y-%m-%d"),
+            "week_end": (_berlin(week_end) - timedelta(days=1)).strftime("%Y-%m-%d"),
             "count": count or 0,
-            "label": f"Week {week_start.strftime('%b %d')}"
+            "label": f"Week {_berlin(week_start).strftime('%b %d')}"
         })
     
     # By account (top 10) - with date filter
@@ -650,8 +655,8 @@ def get_activities_statistics(
         partner = partner_query.scalar()
         
         by_week.append({
-            "week_start": week_start.strftime("%Y-%m-%d"),
-            "week_label": f"Week {week_start.strftime('%b %d')}",
+            "week_start": _berlin(week_start).strftime("%Y-%m-%d"),
+            "week_label": f"Week {_berlin(week_start).strftime('%b %d')}",
             "internal": internal or 0,
             "online": online or 0,
             "onsite": onsite or 0,
@@ -746,8 +751,8 @@ def get_performance_metrics(
         partner = partner_query.scalar()
         
         weekly_summary.append({
-            "week_start": week_start.strftime("%Y-%m-%d"),
-            "week_label": week_start.strftime("%b %d, %Y"),
+            "week_start": _berlin(week_start).strftime("%Y-%m-%d"),
+            "week_label": _berlin(week_start).strftime("%b %d, %Y"),
             "is_current_week": week_offset == 0,
             "total_notes": total or 0,
             "internal": internal or 0,

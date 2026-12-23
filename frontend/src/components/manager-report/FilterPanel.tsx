@@ -9,6 +9,7 @@ import IncludePrivateChip, { PersonalLock } from '../common/IncludePrivateChip';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import AccountPickerModal from '../common/AccountPickerModal';
 import { DateRangePicker, formatDateRangeDisplay, type DateRangePreset, type CustomDateRange } from '../common/DateRangePicker';
+import { presetOf, presetPeriod } from '../../utils/reportPeriod';
 import type { ManagerReportFilters, ActionItemStatus } from '../../types';
 
 interface FilterPanelProps {
@@ -28,99 +29,12 @@ export default function FilterPanel({
   const [includePrivate, setIncludePrivate] = useIncludePrivate('manager-report');
   const [showAccountSelector, setShowAccountSelector] = useState(false);
   const [showDateRangePicker, setShowDateRangePicker] = useState(false);
-  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>('custom');
-  const [customDateRange, setCustomDateRange] = useState<CustomDateRange>({
-    start: filters.dateRange.start,
-    end: filters.dateRange.end,
-  });
+  // The period shown is the one the report uses, wherever it was set (saved, Week in review)
+  const dateRangePreset = presetOf(filters.dateRange);
 
-  const handleDateRangeApply = (preset: DateRangePreset, customRange: CustomDateRange) => {
-    setDateRangePreset(preset);
-    
-    // Calculate actual dates based on preset or use custom range
-    let start: string;
-    let end: string;
-    
-    if (preset === 'custom' && customRange.start && customRange.end) {
-      start = customRange.start;
-      end = customRange.end;
-      setCustomDateRange(customRange);
-    } else {
-      const today = new Date();
-      let startDate: Date;
-      let endDate: Date;
-      
-      switch (preset) {
-        case 'this_week':
-          // ISO 8601: Week starts on Monday (German standard)
-          // getDay() returns 0 for Sunday, 1 for Monday, etc.
-          const dayOfWeek = today.getDay();
-          const daysFromMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1; // If Sunday, go back 6 days
-          startDate = new Date(today);
-          startDate.setDate(startDate.getDate() - daysFromMonday);
-          startDate.setHours(0, 0, 0, 0);
-          endDate = new Date(startDate);
-          endDate.setDate(endDate.getDate() + 6);
-          endDate.setHours(23, 59, 59, 999);
-          break;
-        case 'last_week':
-          // ISO 8601: Last week Monday to Sunday
-          // First, find this week's Monday
-          const todayDayOfWeek = today.getDay();
-          const daysFromThisMonday = todayDayOfWeek === 0 ? 6 : todayDayOfWeek - 1;
-          const thisWeekMonday = new Date(today);
-          thisWeekMonday.setDate(thisWeekMonday.getDate() - daysFromThisMonday);
-          // Then go back 7 days to get last week's Monday
-          startDate = new Date(thisWeekMonday);
-          startDate.setDate(startDate.getDate() - 7);
-          startDate.setHours(0, 0, 0, 0);
-          // Last week's Sunday is 6 days after last week's Monday
-          endDate = new Date(startDate);
-          endDate.setDate(endDate.getDate() + 6);
-          endDate.setHours(23, 59, 59, 999);
-          break;
-        case 'this_month':
-          startDate = new Date(today.getFullYear(), today.getMonth(), 1);
-          startDate.setHours(0, 0, 0, 0);
-          endDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-          endDate.setHours(23, 59, 59, 999);
-          break;
-        case 'this_year':
-          startDate = new Date(today.getFullYear(), 0, 1);
-          startDate.setHours(0, 0, 0, 0);
-          endDate = new Date(today.getFullYear(), 11, 31);
-          endDate.setHours(23, 59, 59, 999);
-          break;
-        case 'all':
-        default:
-          // For "all", use a very wide range
-          startDate = new Date(2020, 0, 1);
-          startDate.setHours(0, 0, 0, 0);
-          endDate = new Date(today);
-          endDate.setHours(23, 59, 59, 999);
-          break;
-      }
-      
-      // Use local date formatting to avoid timezone conversion issues
-      // Format as YYYY-MM-DD without timezone conversion
-      const formatLocalDate = (date: Date): string => {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-      };
-      
-      start = formatLocalDate(startDate);
-      end = formatLocalDate(endDate);
-      
-      // Update customDateRange with calculated dates so they show in the calendar
-      setCustomDateRange({ start, end });
-    }
-    
-    onFiltersChange({
-      ...filters,
-      dateRange: { start, end },
-    });
+  const handleDateRangeApply = (preset: DateRangePreset, custom: CustomDateRange = filters.dateRange) => {
+    const own = preset === 'custom' && custom.start && custom.end;
+    onFiltersChange({ ...filters, dateRange: own ? { start: custom.start!, end: custom.end! } : presetPeriod(preset) });
   };
 
   const toggleAccount = (accountId: number) => {
@@ -233,7 +147,7 @@ export default function FilterPanel({
                 role="radio"
                 aria-checked={dateRangePreset === id}
                 className={`mr-chip ${dateRangePreset === id ? 'on' : ''}`}
-                onClick={() => handleDateRangeApply(id, customDateRange)}
+                onClick={() => handleDateRangeApply(id)}
               >
                 {label}
               </button>
@@ -253,14 +167,14 @@ export default function FilterPanel({
             onClick={() => setShowDateRangePicker(true)}
             className="mr-range"
           >
-            {formatDateRangeDisplay(dateRangePreset, customDateRange)}
+            {formatDateRangeDisplay(dateRangePreset, filters.dateRange)}
           </button>
         </section>
 
         {showDateRangePicker && (
           <DateRangePicker
             selectedPreset={dateRangePreset}
-            customRange={customDateRange}
+            customRange={filters.dateRange}
             onApply={handleDateRangeApply}
             onClose={() => setShowDateRangePicker(false)}
           />

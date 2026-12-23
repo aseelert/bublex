@@ -20,7 +20,7 @@ The **Manager report** gathers your notes, opportunities and activities for a pe
     | **Full note text** | Uses the full text from the search index for richer, but slower, answers. Off = titles and details only, which is fast. |
     | **Include private** | Also include [personal accounts](sensitive-notes.md). |
 
-5. Click **Generate report**. A summary shows the period, the number of accounts and notes, and open versus completed activities. The latest report appears as a document in the middle.
+5. Click **Generate report**. A summary shows the period, the number of accounts and notes, and open versus completed activities. The report appears as a document in the middle; a longer answer from the chat takes its place.
 6. **Chat** with the AI on the right. Start with a quick prompt, for example *What are the key highlights?*, *Which accounts need attention?* or *Create a concise executive summary*. Type your own question and press **Enter** (**Shift+Enter** for a new line). Each answer has a **Copy** button.
 7. **Export report** downloads the report and the chat as a Markdown file, for example `manager-report-2026-06-01-to-2026-06-24.md`.
 

@@ -507,12 +507,8 @@ export interface AccountStats {
 }
 
 export interface NotesStatistics {
-  by_meeting_type: {
-    internal: number;
-    online: number;
-    onsite: number;
-    partner: number;
-  };
+  /** customer = online meetings */
+  by_meeting_type: Record<'customer' | 'onsite' | 'email' | 'partner' | 'internal' | 'generic', number>;
   by_week: WeeklyStats[];
   by_account: AccountStats[];
   by_month: MonthlyStats[];
