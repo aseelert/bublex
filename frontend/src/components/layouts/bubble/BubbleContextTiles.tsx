@@ -518,7 +518,7 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
     try { await createOpportunity({ title, link, account_id: accountId, note_ids: [note.id] }); setNewLinkTitle(''); setNewLinkUrl(''); setAddingExtLink(false); loadExtOpps(); } catch { /* ignore */ }
   };
   const removeExtLink = async (o: Opportunity) => {
-    try { await updateOpportunity(o.id, { note_ids: (o.note_ids ?? []).filter(n => n !== note.id) }); loadExtOpps(); } catch { /* ignore */ }
+    try { await updateOpportunity(o.id, { remove_note_ids: [note.id] }); loadExtOpps(); } catch { /* ignore */ }
   };
 
   const onFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {

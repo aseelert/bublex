@@ -1,8 +1,9 @@
 import type { SalesforceOpportunity } from '../../types';
 
 export interface NoteOpportunityChanges {
-  /** Existing entries whose note list changes. */
-  update: { id: number; note_ids: number[] }[];
+  /** Existing entries that gain this note, and those that lose it. */
+  link: number[];
+  unlink: number[];
   /** Entries that do not exist on the account yet. */
   create: { title: string; link: string; note_ids: number[] }[];
   /** Existing entries that are on the note after the save because the editor has them. */
@@ -49,14 +50,15 @@ export function planNoteOpportunities(
     add(draft, sameLink.find((o) => o.id !== undefined && wanted.has(o.id)) ?? sameLink[0]);
   }
 
-  const update: NoteOpportunityChanges['update'] = [];
+  const link: number[] = [];
+  const unlink: number[] = [];
   for (const { id, note_ids: noteIds = [] } of existing) {
     if (id === undefined) continue;
     const linked = noteIds.includes(noteId);
-    if (wanted.has(id) && !linked) update.push({ id, note_ids: [...noteIds, noteId] });
-    else if (linked && known.has(id) && !wanted.has(id)) update.push({ id, note_ids: noteIds.filter((n) => n !== noteId) });
+    if (wanted.has(id) && !linked) link.push(id);
+    else if (linked && known.has(id) && !wanted.has(id)) unlink.push(id);
   }
-  return { update, create, onNote: [...wanted] };
+  return { link, unlink, create, onNote: [...wanted] };
 }
 
 /** Gives typed entries the id of their stored row, so taking one off the note later finds the right row. */

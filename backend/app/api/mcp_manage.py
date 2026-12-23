@@ -970,6 +970,7 @@ def _update_opportunity(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     if args.get("account_id") and args["account_id"] != row.account_id:
         target = _get(db, AccountModel, args["account_id"], "Account")
     note_ids = _check_notes(db, args["note_ids"] or []) if "note_ids" in args else None
+    add_note_ids = _check_notes(db, args.get("add_note_ids") or [])
     action_item_ids = None
     if "action_item_ids" in args:
         from app.models.action_item import ActionItem as ActionItemModel
@@ -981,6 +982,8 @@ def _update_opportunity(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         row.link = _name(args, "link")
     if note_ids is not None:
         row.set_note_ids(note_ids)
+    if add_note_ids or args.get("remove_note_ids"):
+        row.change_note_ids(add_note_ids, args.get("remove_note_ids") or [])
     if action_item_ids is not None:
         row.set_action_item_ids(action_item_ids)
     if "archived" in args:
@@ -2001,14 +2004,16 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_update_opportunity",
-        "description": "Update an opportunity link: title, link, linked notes, linked activities (action_item_ids, e.g. its next step; replaces the list), archived flag, pipeline details (stage, outcome, amount, currency, last_checked; null clears), or move it to another account (account_id).",
+        "description": "Update an opportunity link. add_note_ids / remove_note_ids change single notes; note_ids and action_item_ids (e.g. its next step) replace the list; null clears a pipeline field; account_id moves it.",
         "inputSchema": _schema(
             {
-                "opportunity_id": {"type": ["integer", "string"], "description": "Integer id from bublex_list_opportunities (the old '<account_id>:<index>' form is still accepted for now)"},
+                "opportunity_id": {"type": ["integer", "string"], "description": "Id from bublex_list_opportunities"},
                 "title": {"type": "string", "minLength": 1},
                 "link": {"type": "string", "minLength": 1},
                 "account_id": _POSITIVE_ID,
                 "note_ids": INT_LIST,
+                "add_note_ids": INT_LIST,
+                "remove_note_ids": INT_LIST,
                 "action_item_ids": INT_LIST,
                 "archived": {"type": "boolean"},
                 "amount": {"type": ["number", "null"], "minimum": 0},

@@ -67,6 +67,6 @@ If you stop halfway, the review continues where you left off on the same day.
 
 ## For API and MCP users
 
-- `GET /api/opportunities` (`stale_days`, stage and type filters), `GET /api/opportunities/summary`, `PUT /api/opportunities/{id}` (stage, outcome, amount, currency, last_checked, and `action_item_ids` to replace the linked activities).
-- MCP: `bublex_list_opportunities` (filters `stage`, `outcome`, `stale_days`), `bublex_get_opportunity_summary`, `bublex_create_opportunity`, `bublex_update_opportunity` (also `action_item_ids`), `bublex_delete_opportunity`.
+- `GET /api/opportunities` (`stale_days`, stage and type filters), `GET /api/opportunities/summary`, `PUT /api/opportunities/{id}` (stage, outcome, amount, currency, last_checked, `add_note_ids` and `remove_note_ids` for single notes, and `action_item_ids` to replace the linked activities).
+- MCP: `bublex_list_opportunities` (filters `stage`, `outcome`, `stale_days`), `bublex_get_opportunity_summary`, `bublex_create_opportunity`, `bublex_update_opportunity` (also `add_note_ids`, `remove_note_ids`, `action_item_ids`), `bublex_delete_opportunity`.
 - No feature flag.

@@ -49,9 +49,7 @@ export default function ExistingLinksModal({ accountId, noteId, onClose, onAssig
     setBusy(true); setError('');
     const failed: number[] = [];
     for (const id of picked) {
-      const o = items?.find(x => x.id === id);
-      if (!o) continue;
-      try { await updateOpportunity(id, { note_ids: [...(o.note_ids ?? []), noteId] }); } catch { failed.push(id); }
+      try { await updateOpportunity(id, { add_note_ids: [noteId] }); } catch { failed.push(id); }
     }
     setBusy(false);
     if (picked.size > failed.length) onAssigned();

@@ -126,6 +126,11 @@ class Opportunity(Base):
         have = {link.note_id for link in self.note_links}
         self.note_links.extend(OpportunityNote(note_id=nid) for nid in wanted if nid not in have)
 
+    def change_note_ids(self, add, remove):
+        """Link ``add`` and unlink ``remove``; every other linked note stays."""
+        gone = set(remove)
+        self.set_note_ids([nid for nid in self.note_ids if nid not in gone] + list(add))
+
     def set_action_item_ids(self, action_item_ids):
         wanted = list(dict.fromkeys(action_item_ids))
         keep = set(wanted)

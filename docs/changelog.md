@@ -6,7 +6,24 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 ## [Unreleased]
 
-Changes since release **v2.5.1** (2026-12-23, the commit tagged `v2.5.1`).
+Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
+
+## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
+
+### Release summary
+
+- **Five small fixes from #270**, on top of 2.5.1: private names on Home, pasted text in the capture window, unsaved backup settings, double clicks on *Create*, and links between notes and opportunities in two windows. #270 stays open for the rest.
+- **Migrations in this release:** none. No database change since 2.5.1.
+- **Feature flags:** none new.
+- **Upgrading:** Homebrew: `bublex stop`, then `bublex upgrade` (backup first). Clone: *Update now* (backup first), or `git pull`, then `./scripts/bublex.sh restart` (coming from 2.5.0 or older, run `./scripts/bublex.sh setup` before the restart).
+
+### Fixed
+
+- **Hide personal accounts works at once on Home (#270),** also when the next request fails: the account pickers and cards no longer show them. No database change, no API or MCP change.
+- **Capture window: pasted text is not lost (#270).** Esc, the X and a click beside the window ask before they close it while it holds text; the same for a Teams transcript. No database change, no API or MCP change.
+- **Run backup now keeps unsaved backup settings (#270).** A changed time, folder or retention stays in the form until you save it. No database change, no API or MCP change.
+- **A double click on Create makes one record (#270):** accounts, people and customers in Settings, team and contacts on the account page. No database change, no API or MCP change.
+- **Two windows no longer undo each other's link between a note and an opportunity (#270).** API: `PUT /api/opportunities/{id}` accepts `add_note_ids` and `remove_note_ids`, which leave the other notes alone; `note_ids` still replaces the list. MCP: the same two arguments on `bublex_update_opportunity`. No database change, no feature flag.
 
 ### Fixed
 

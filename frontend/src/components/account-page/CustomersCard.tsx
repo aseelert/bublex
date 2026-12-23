@@ -131,7 +131,7 @@ export default function CustomersCard({ account, allCustomers, onAccountChange, 
 
   const createAndAdd = async (close: () => void) => {
     const name = form.name.trim();
-    if (!name) return;
+    if (!name || creating) return;
     setCreating(true);
     try {
       const customer = await createCustomer({
