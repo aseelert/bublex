@@ -350,7 +350,7 @@ html[data-layout="bubble"] .act-card:hover .act-actions,html[data-layout="bubble
 @media (hover:none){html[data-layout="bubble"] .act-actions{opacity:1}}
 /* the owner stays where it is; the actions appear to its left. Only the texts beside them get shorter: the row keeps its height */
 @media (min-width:901px){html[data-layout="bubble"] .act-card:is(:hover,:focus-within) .act-card-row :is(h3,p){padding-right:130px}}
-@media (min-width:901px) and (hover:none){html[data-layout="bubble"] .act-card-row :is(h3,p){padding-right:130px}}
+@media (min-width:901px) and (hover:none){html[data-layout="bubble"] .act-card .act-card-row :is(h3,p){padding-right:130px}}
 /* Activity window: quick status / owner / due date and a calmer text block (both layouts) */
 .aiv .aiv-title{font-size:22px;line-height:1.3;font-weight:650;letter-spacing:-.01em;color:var(--color-text-primary)}
 .aiv-quick{display:grid;grid-template-columns:1fr;gap:12px;padding:14px;margin:4px 0 16px;border-radius:16px;background:var(--color-bg-secondary)}

@@ -93,7 +93,8 @@ html[data-layout="bubble"] .notif-panel{border-radius:20px;box-shadow:0 20px 60p
   html[data-layout="bubble"] .bx-dock.is-labelled{padding-right:652px}
   .bx-dock::-webkit-scrollbar{display:none}
   .bx-dock > *{flex:none;pointer-events:auto}.bx-dock-items{flex:1 0 auto}
-  .bx-dock-items,.bx-dock-tools{align-self:stretch}}
+  .bx-dock-items,.bx-dock-tools{align-self:stretch}
+  .bx-dock .bx-tip{width:max-content;max-width:600px;white-space:normal}}
 
 /* ---------------------------------------------------------------- workspace */
 .bx-ws{flex:1;min-height:0;display:flex;gap:12px;padding:12px 12px 12px 0;background:var(--bx-bg)}
