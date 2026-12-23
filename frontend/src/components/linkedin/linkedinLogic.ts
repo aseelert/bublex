@@ -3,7 +3,7 @@
  * counting, per-account statistics for the landing page and the choices
  * (prompt, templates, language …) that are remembered per browser.
  */
-import type { LinkedInContact, LinkedInContactStatus, LinkedInOutreach } from '../../services/api/linkedin.api';
+import type { LinkedInContact, LinkedInContactStatus, LinkedInFollowUp, LinkedInOutreach } from '../../services/api/linkedin.api';
 import { appStorage } from '../../utils/storage';
 
 /** LinkedIn caps connection-request notes at 300 characters. */
@@ -39,16 +39,17 @@ export function initials(name: string): string {
 
 // ---------- contacts ----------
 
-export type ContactFilter = 'all' | 'todo' | 'sent' | 'replied';
+export type ContactFilter = 'all' | 'due' | 'todo' | 'sent' | 'replied';
 export const CONTACT_FILTERS: Array<{ id: ContactFilter; label: string }> = [
   { id: 'all', label: 'All' },
+  { id: 'due', label: 'Your turn' },
   { id: 'todo', label: 'To contact' },
   { id: 'sent', label: 'Sent' },
   { id: 'replied', label: 'Replied' },
 ];
 
 /** To contact = nothing sent yet; Replied = responded; Sent = everything in between (sent, accepted, ghosted). */
-export function contactBucket(status: LinkedInContactStatus | null | undefined): Exclude<ContactFilter, 'all'> {
+export function contactBucket(status: LinkedInContactStatus | null | undefined): Exclude<ContactFilter, 'all' | 'due'> {
   if (!status) return 'todo';
   return status === 'responded' ? 'replied' : 'sent';
 }
@@ -57,16 +58,46 @@ export function filterContacts(contacts: LinkedInContact[], opts: { query?: stri
   const q = (opts.query ?? '').trim().toLowerCase();
   const filter = opts.filter ?? 'all';
   return contacts.filter(c => {
-    if (filter !== 'all' && contactBucket(c.status) !== filter) return false;
+    if (filter === 'due' ? !c.follow_up : filter !== 'all' && contactBucket(c.status) !== filter) return false;
     if (!q) return true;
     return `${c.name} ${c.title ?? ''}`.toLowerCase().includes(q);
   });
 }
 
 export function countByFilter(contacts: LinkedInContact[]): Record<ContactFilter, number> {
-  const out: Record<ContactFilter, number> = { all: contacts.length, todo: 0, sent: 0, replied: 0 };
+  const out: Record<ContactFilter, number> = { all: contacts.length, due: contacts.filter(c => c.follow_up).length, todo: 0, sent: 0, replied: 0 };
   for (const c of contacts) out[contactBucket(c.status)] += 1;
   return out;
+}
+
+// ---------- your turn ----------
+
+const REASON_ORDER: LinkedInFollowUp['reason'][] = ['reply', 'first_message', 'nudge'];
+
+/** Contacts it is the user's turn to write to: replies first, then new connections, then unanswered; longest waiting first. */
+export function dueContacts(contacts: LinkedInContact[]): Array<LinkedInContact & { follow_up: LinkedInFollowUp }> {
+  return contacts
+    .filter((c): c is LinkedInContact & { follow_up: LinkedInFollowUp } => !!c.follow_up)
+    .sort((a, b) => REASON_ORDER.indexOf(a.follow_up.reason) - REASON_ORDER.indexOf(b.follow_up.reason)
+      || b.follow_up.days - a.follow_up.days || a.name.localeCompare(b.name));
+}
+
+const ago = (days: number) => (days < 1 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`);
+
+export function followUpText({ reason, days }: LinkedInFollowUp): string {
+  if (reason === 'reply') return `Replied ${ago(days)}, answer now`;
+  if (reason === 'first_message') return `Accepted ${ago(days)}, no message yet`;
+  return `No answer for ${days} days`;
+}
+
+// ---------- additional instructions ----------
+
+/** Adds a line to the instructions, or takes it out again when it is already there. */
+export function toggleLine(text: string, line: string): string {
+  const lines = text.split('\n');
+  return lines.includes(line)
+    ? lines.filter(l => l !== line).join('\n')
+    : [text.trimEnd(), line].filter(Boolean).join('\n');
 }
 
 // ---------- characters ----------
