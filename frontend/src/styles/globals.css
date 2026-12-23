@@ -47,6 +47,7 @@
 @import './goals.css';
 @import './a11y.css';
 @import './bubble/dark.css';
+@import './bubble/phone.css';
 
 @tailwind base;
 @tailwind components;
