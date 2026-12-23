@@ -28,6 +28,8 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
+from app.services.data_location import nearest_existing
+
 router = APIRouter()
 
 
@@ -63,7 +65,10 @@ def get_home_directory() -> dict:
 
 
 @router.get("/filesystem/list", response_model=DirectoryListResponse)
-def list_directories(path: str = Query(default=None, description="Directory path to list")):
+def list_directories(
+    path: str = Query(default=None, description="Directory path to list"),
+    nearest: bool = Query(default=False, description="Open the nearest existing folder above when the path does not exist"),
+):
     """
     List subdirectories in the given path.
     
@@ -80,6 +85,8 @@ def list_directories(path: str = Query(default=None, description="Directory path
     try:
         # Resolve and validate path
         dir_path = Path(path).resolve()
+        if nearest:
+            dir_path = nearest_existing(dir_path)
         
         # Check if path exists and is a directory
         if not dir_path.exists():
@@ -135,6 +142,8 @@ def list_directories(path: str = Query(default=None, description="Directory path
             files=files
         )
         
+    except HTTPException:
+        raise
     except PermissionError:
         raise HTTPException(status_code=403, detail="Permission denied")
     except Exception as e:
