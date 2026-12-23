@@ -17,6 +17,8 @@ import AiBubbles from './AiBubbles';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
+import { useNewsEnabled, usePersonalSourcesEnabled, usePresalesLoopEnabled } from '../personal-sources/usePersonalSourcesEnabled';
+import { ADD_ACCOUNT_PATH } from './NoAccountYet';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import { ACCOUNT_NAME_CLASS, maskAccountText, useAccountMask } from '../../utils/account/accountMask';
 import { comboKeys } from '../../utils/hotkeys/hotkeys';
@@ -34,6 +36,9 @@ interface Props { onClose: () => void }
 export default function CommandPalette({ onClose }: Props) {
   const navigate = useNavigate();
   const flag = useFeatureFlags();
+  const wikiOn = usePersonalSourcesEnabled();
+  const newsOn = useNewsEnabled();
+  const loopOn = usePresalesLoopEnabled();
   const { toggleMode, resolvedMode } = useLayoutContext();
   const masked = useAccountMask();
   const [query, setQuery] = useState('');
@@ -98,6 +103,8 @@ export default function CommandPalette({ onClose }: Props) {
   const pages: Array<[string, string, string, boolean?]> = [
     ['Home', '/home', 'dashboard board'], ['Notes', '/', 'workspace accounts'], ['Today', '/today', 'overdue due digest', flag('today_digest')],
     ['Activities', '/activity', 'tasks todo action items'], ['Search', '/search', 'find'], ['Opportunities', '/opportunities', 'pipeline deals'],
+    ['Goals', '/goals', 'targets achievements year', flag('goals')], ['Wiki', '/wiki', 'knowledge pages', !!wikiOn], ['News', '/news', 'headlines feeds', !!newsOn],
+    ['PreSales Loop', '/presales-loop', 'presales', !!loopOn], ['LinkedIn outreach', '/linkedin', 'linkedin messages contacts', flag('linkedin_outreach')],
     ['Statistics', '/statistics', 'numbers charts'], ['Manager report', '/manager-report', 'report'], ['Clean-up', '/cleanup', 'tidy duplicates'], ['Settings', '/settings', 'preferences admin'],
   ];
   const pageItems: Cmd[] = pages.filter((p) => p[3] !== false).map(([title, path, keywords]) => ({
@@ -123,8 +130,9 @@ export default function CommandPalette({ onClose }: Props) {
   }));
 
   const q = query.trim();
+  const addAccount: Cmd = { key: 'a:add-account', kind: 'action', title: 'Add account', subtitle: 'There is no account yet', run: () => go(ADD_ACCOUNT_PATH) };
   const items: Cmd[] = pick
-    ? filterPaletteItems(accountItems, q, 50)
+    ? accounts?.length === 0 ? [addAccount] : filterPaletteItems(accountItems, q, 50)
     : q
       ? filterPaletteItems([...actions, ...pageItems, ...accountItems, ...activityItems], q, 25).concat(noteHits)
       : [...recentItems, ...actions, ...pageItems];

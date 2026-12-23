@@ -96,6 +96,10 @@ class BackupError(Exception):
     """A backup or restore could not be completed or failed verification."""
 
 
+class UnreadableBackupError(BackupError):
+    """The file is not a Bublex database, or it is damaged."""
+
+
 def backup_name_pattern(base_filename: str, extension: Union[str, Sequence[str]] = ".db") -> "re.Pattern[str]":
     """Regex matching exactly ``<base>_YYYY-MM-DD<ext>`` (the only names retention may delete).
 
@@ -131,21 +135,21 @@ def verify_sqlite(path: str, min_tables: Optional[Set[str]] = None, max_tables: 
     try:
         conn = sqlite3.connect(f"file:{Path(path).resolve().as_posix()}?mode=ro", uri=True, timeout=30)
     except sqlite3.Error as exc:
-        raise BackupError(f"cannot open {path}: {exc}") from exc
+        raise UnreadableBackupError(f"cannot open {path}: {exc}") from exc
     try:
         try:
             result = [row[0] for row in conn.execute("PRAGMA integrity_check").fetchall()]
             tables = _table_names(conn)
         except sqlite3.Error as exc:
-            raise BackupError(f"{path} is not a readable SQLite database: {exc}") from exc
+            raise UnreadableBackupError(f"{path} is not a readable SQLite database: {exc}") from exc
     finally:
         conn.close()
     if result != ["ok"]:
-        raise BackupError(f"integrity_check failed for {path}: {'; '.join(map(str, result[:5]))}")
+        raise UnreadableBackupError(f"integrity_check failed for {path}: {'; '.join(map(str, result[:5]))}")
     if min_tables is not None and not min_tables <= tables:
-        raise BackupError(f"{path} is missing tables: {sorted(min_tables - tables)}")
+        raise UnreadableBackupError(f"{path} is missing tables: {sorted(min_tables - tables)}")
     if max_tables is not None and not tables <= max_tables:
-        raise BackupError(f"{path} has unexpected tables: {sorted(tables - max_tables)}")
+        raise UnreadableBackupError(f"{path} has unexpected tables: {sorted(tables - max_tables)}")
     return tables
 
 

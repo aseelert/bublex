@@ -24,10 +24,7 @@ Click **Continue**. See [Choose where your data lives](starter-databases.md#choo
 ![Home with the example data](../assets/screenshots/home.png)
 *Home: today at a glance, quick capture and your accounts as bubbles.*
 
-Starting empty? Home shows a **Getting started** card with five steps: add your first account, write your first note, connect the AI (it checks that Ollama answers and has models), load the Example data, and connect an MCP client (tick that one yourself). The steps tick themselves as you go, and the small **x** on the card hides it for good.
-
-![Home with the Getting started card at the top](../assets/screenshots/home.png)
-*The Getting started card on an empty installation.*
+Starting empty? Home shows a **Getting started** card with five steps: add your first account, write your first note, connect the AI (it checks that Ollama answers and has the chat model), load the Example data, and connect an MCP client (tick that one yourself). The steps tick themselves as you go, and the small **x** on the card hides it for good.
 
 Create your first account:
 
@@ -38,7 +35,7 @@ Create your first account:
 *Accounts in Settings.*
 
 !!! tip "People and contacts"
-    Add your colleagues under **Settings → People** and the customer's people under **Settings → Customer contacts**. You can also create them on the fly while writing a note. See [People & roles](../settings/people-roles.md) and [Customer contacts](../settings/customers.md).
+    Add your colleagues under **Settings → People** and the customer's people under **Settings → Customers**. You can also create them on the fly while writing a note. See [People & roles](../settings/people-roles.md) and [Customer contacts](../settings/customers.md).
 
 ## 2. Write a note
 
@@ -61,7 +58,7 @@ If it fails, check that Ollama runs and the models are downloaded (**Settings �
 
 ## 4. Turn a next step into an activity
 
-Notes often end with something to do. Click **Activity** on the AI summary: the AI drafts a follow-up activity with a title, a due date and the people of the note. Check it and save. Or use **Find promises** to collect every commitment in the note at once (see [Promises](../features/promises.md)).
+Notes often end with something to do. Click **Activity** on the AI summary (in a narrow tile only its list icon shows): the AI drafts a follow-up activity with a title, a due date and the people of the note. Check it and save. Or use **Find promises** to collect every commitment in the note at once (see [Promises](../features/promises.md)).
 
 All activities are on the **Activities** page, as a list or a board. See [Activities](../features/activities.md).
 
@@ -80,7 +77,7 @@ See [Search](../features/search.md).
 
 ## 7. Write a status for your manager
 
-Open **Manager report**, pick the accounts and a period (for example *This week*) and click **Generate**. Then ask the AI for highlights, risks or an executive summary, and export the result.
+Open **Manager report**, pick the accounts and a period (for example *This week*) and click **Generate report**. Then ask the AI for highlights, risks or an executive summary, and export the result.
 
 ![Manager report](../assets/screenshots/manager-report.png)
 *The manager report turns your notes into a status.*
@@ -92,7 +89,7 @@ See [Manager report](../features/manager-report.md) and [Week in review](../feat
 - [Home and the workspace](../features/workspace-layouts.md): the dock, layouts and dark mode
 - [Account page](../features/account-page.md): everything about one account in one place
 - [Opportunities](../features/opportunities.md): your pipeline and the weekly review
-- [My AI Bubbler](../features/agent-chat.md): a chat that looks things up and drafts notes for you
+- [My AI Bubbler](../features/agent-chat.md): a chat that looks things up and drafts notes for you (off by default; switch it on in Settings → Admin → Features)
 - [MCP service](../features/mcp-service.md): use Bublex from Claude or other AI tools
 - [Backup](../settings/backup.md): change the daily backup, or restore one
 - [Update Bublex](update.md)

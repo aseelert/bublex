@@ -223,9 +223,14 @@ show the button.
 **Obsidian must know the vault.** The button hands Obsidian a link with the full path of the file
 (`obsidian://open?path=...`). Obsidian opens it only when the folder is one of its vaults, that is, a folder you
 opened in Obsidian before. For any other folder Obsidian shows *Vault not found*, even when the folder has its own
-`.obsidian` settings (for example a vault cloned from Git). Bublex reads Obsidian's list of vaults on this computer
-and, when the vault is not in it, says so under the button. Fix it once: in Obsidian choose **Open folder as vault**
-and pick the folder that holds `.obsidian` (not the `wiki/` folder inside it).
+`.obsidian` settings (for example a vault cloned from Git). Bublex reads Obsidian's list of vaults on this computer.
+When the vault is not in it, the button is called **Add vault to Obsidian** instead. Do this once:
+
+1. Click **Add vault to Obsidian**. Obsidian shows its list of vaults.
+2. Next to **Open folder as vault**, click **Open**.
+3. Choose the folder shown under the button (**Copy** copies its path; on a Mac, press ⌘⇧G in the folder window and
+   paste it). It is the folder that holds `.obsidian`, not the `wiki/` folder inside it.
+4. Go back to Bublex. The button is now **Open in Obsidian** and opens the page.
 
 **How it was checked (18.12.2026, Obsidian in Applications, macOS):**
 
@@ -275,7 +280,8 @@ then only topic pages and pages that name the account are used, also from a know
 
 - REST: `GET /api/personal-sources/wiki/check` (the folder check), `GET /api/personal-sources/wiki/pages?q=`,
   `GET /api/personal-sources/wiki/pages/{slug}` (a slug is the file name, or `folder/name` when the name is used twice;
-  the answer carries `path`, the file below the wiki folder, and `obsidian_url` inside a vault). All answer `403`
+  the answer carries `path`, the file below the wiki folder, and, inside a vault,
+  `obsidian_url`, `obsidian_vault` (its folder) and `obsidian_vault_known`). All answer `403`
   while Personal sources is off.
 - `GET /api/personal-sources/wiki/search?q=&account_ids=&account_id=&include_private=&limit=`: pages by words and by
   meaning, each with `match` (`title`, `words`, `meaning`, `some_words`), `snippet`, `score`, `account_id`, `account`,

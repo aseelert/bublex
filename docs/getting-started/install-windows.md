@@ -64,7 +64,7 @@ Check that the environment uses Python 3.11:
 
 ```powershell
 python --version    # Python 3.11.x
-where python        # ...\bublex\backend\venv\Scripts\python.exe
+where.exe python    # ...\bublex\backend\venv\Scripts\python.exe
 ```
 
 !!! warning "`activate` is blocked?"

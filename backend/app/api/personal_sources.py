@@ -43,7 +43,8 @@ Endpoints:
 * ``GET  /api/personal-sources/wiki/pages/{slug}``       one page: markdown whose wiki links point to ``/wiki/<slug>``,
                                                          the pages that link to it, and the matching account id; its
                                                          pictures inside the wiki folders point to ``wiki/files/...``;
-                                                         inside an Obsidian vault also ``obsidian_url`` and
+                                                         inside an Obsidian vault also ``obsidian_url``,
+                                                         ``obsidian_vault`` (the folder that holds ``.obsidian``) and
                                                          ``obsidian_vault_known`` (does Obsidian know that vault:
                                                          true / false, null when Obsidian's vault list is not there)
 * ``GET  /api/personal-sources/wiki/topics``              the products and tags whose name matches a general wiki page
@@ -574,19 +575,25 @@ def wiki_search(db: Session, query: str = "", account_id: Optional[int] = None, 
                           include_private=include_private, limit=limit, loop=_loop_for(cfg, db) if account_id is not None else None)
 
 
-def obsidian_url(path: Any) -> Optional[str]:
-    """``obsidian://open?path=...`` for a file inside an Obsidian vault (a folder with ``.obsidian`` at or above
-    the file), else None. Opening the link starts Obsidian on that note; Bublex itself writes nothing."""
+def obsidian_vault(path: Any) -> Optional[str]:
+    """The Obsidian vault a file is in: the nearest folder above it that holds ``.obsidian``, else None."""
     from pathlib import Path
 
     try:
-        file = Path(path).resolve()
-        for folder in file.parents:
+        for folder in Path(path).resolve().parents:
             if (folder / ".obsidian").is_dir():
-                return "obsidian://open?path=" + quote(str(file), safe="")
+                return str(folder)
     except OSError:
         pass
     return None
+
+
+def obsidian_url(path: Any) -> Optional[str]:
+    """``obsidian://open?path=...`` for a file inside an Obsidian vault, else None. Opening the link starts Obsidian
+    on that note; Bublex itself writes nothing."""
+    from pathlib import Path
+
+    return "obsidian://open?path=" + quote(str(Path(path).resolve()), safe="") if obsidian_vault(path) else None
 
 
 def obsidian_config_files() -> List[Any]:
@@ -676,7 +683,8 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None, include
             # page names often have spaces ("Kim Lee"): an encoded link stays a markdown link
             "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug, picture_href=picture_url),
             "backlinks": wiki.backlinks(slug), "account_id": account_id, "url": f"/wiki/{quote(slug, safe='')}",
-            "obsidian_url": link, "obsidian_vault_known": obsidian_vault_known(wiki.page(slug)) if link else None,
+            "obsidian_url": link, "obsidian_vault": obsidian_vault(wiki.page(slug)),
+            "obsidian_vault_known": obsidian_vault_known(wiki.page(slug)) if link else None,
             "named_in": notes_naming(db, cfg, wiki, slug, include_private=include_private, limit=notes_limit)}
 
 

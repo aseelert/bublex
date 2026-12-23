@@ -88,3 +88,21 @@ def test_content_query_falls_back_to_keyword_retrieval(note_ids):
     assert "error" not in result
     assert result["retrieval"] == "keyword" and result["notice"] == KEYWORD_FALLBACK_NOTICE
     assert note_id in [r["note_id"] for r in result["results"]]
+
+
+@pytest.mark.parametrize("installed, missing", [
+    (["mistral:latest"], "llama3.2"),
+    (["llama3.2:1b"], "llama3.2"),  # Ollama reads a name without a tag as :latest
+    (["llama3.2:latest"], None),
+])
+def test_status_names_the_chat_model_ollama_does_not_have(monkeypatch, installed, missing):
+    import httpx
+
+    answer = {"models": [{"name": name} for name in installed]}
+    real = httpx.Client
+    monkeypatch.setattr(ai_status.httpx, "Client", lambda **kw: real(
+        base_url=kw["base_url"], transport=httpx.MockTransport(lambda request: httpx.Response(200, json=answer))))
+    monkeypatch.setattr(svc, "OLLAMA_MODEL", "llama3.2")
+    ai = client.get("/api/index/activity").json()["ai"]
+    assert ai["reachable"] is True and ai["missing_model"] == missing
+    assert client.get("/api/ai-settings/ollama-status").json()["missing_model"] == missing

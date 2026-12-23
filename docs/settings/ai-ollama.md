@@ -290,7 +290,7 @@ embedding model the stored vectors came from, and a warning when that differs fr
   `{"error": "ai_stopped", "detail": "Stopped by you. Nothing was saved."}` (a streamed answer ends with the same as an
   `error` event), and nothing it had prepared is saved. A request whose connection is closed by the client stops its
   model call in the same way.
-- REST: `GET /api/index/activity` also carries `ai: {reachable, reason, message, checked_at}`; AI endpoints answer `503` with `{"error": "ai_unavailable", "detail": "Ollama is not reachable"}` when Ollama cannot be reached.
+- REST: `GET /api/index/activity` also carries `ai: {reachable, reason, message, checked_at, missing_model}` (`missing_model` names the default chat model while Ollama does not have it); AI endpoints answer `503` with `{"error": "ai_unavailable", "detail": "Ollama is not reachable"}` when Ollama cannot be reached.
 - MCP: `bublex_get_ai_activity` (the same fields: which feature runs on which provider and model, whether Ollama is reachable, and `tasks`), `bublex_stop_ai_task` (`id` from `tasks`, or `all: true`), `bublex_get_index_health`, `bublex_reindex_notes`. Provider settings and routing are
   not available through MCP.
 - Environment defaults: `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`, `OLLAMA_TIMEOUT`, `OLLAMA_NUM_CTX`.

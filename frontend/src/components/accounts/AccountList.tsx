@@ -10,6 +10,7 @@ import { getAccounts, getPersons, getUserPreferences, updateUserPreferences } fr
 import type { Account, Person } from '../../types';
 import { getAccountBrand } from '../../utils/account';
 import ModalDialog from '../common/ModalDialog';
+import NoAccountYet from '../common/NoAccountYet';
 import TopNav from '../common/TopNav';
 import BxSelect from '../common/BxSelect';
 
@@ -428,8 +429,7 @@ function AccountList() {
 
         {filteredAccounts.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-apple-gray-600 mb-4">No accounts found</p>
-            <p className="text-sm text-apple-gray-500">Use Settings page to import CSV data</p>
+            {accounts.length === 0 ? <NoAccountYet /> : <p className="text-apple-gray-600">No accounts found</p>}
             </div>
           )}
         </div>
