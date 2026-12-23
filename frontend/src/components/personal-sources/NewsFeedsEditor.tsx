@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { CheckCircle2, Globe, Loader2, Plus, Trash2, XCircle } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { CheckCircle2, Globe, Plus, Trash2, XCircle } from 'lucide-react';
+import AiBubbles from '../common/AiBubbles';
 import { checkNewsFeed, type FeedCheckResult, type NewsFeed } from '../../services/api';
 import { errorText } from './shared';
 import { feedAddressHint, newGoogleFeeds } from './googleNews';
@@ -28,6 +29,7 @@ type Check = { state: 'idle' } | { state: 'checking' } | FeedCheckResult & { sta
 /**
  * News feeds as rows: name, https address, accounts (* = all). A new address is tried before it is added (reachable?
  * readable as RSS/Atom? how many items, what is the newest one?), and every row has a Check button to try it again.
+ * The address of a web page is replaced by the feed that page names.
  * The check is one request to that address, made by the backend with the same rules as the sync.
  */
 export default function NewsFeedsEditor({ feeds, onChange, accountListId, enabled, accountNames = [], saveState = 'idle' }: {
@@ -44,6 +46,10 @@ export default function NewsFeedsEditor({ feeds, onChange, accountListId, enable
 }) {
   const [draft, setDraft] = useState({ name: '', url: '', accounts: '*' });
   const [checks, setChecks] = useState<Record<string, Check>>({});
+  const [adding, setAdding] = useState(false);
+  const [draftInfo, setDraftInfo] = useState('');
+  const current = useRef(feeds); // the list as it is when a check answers
+  current.current = feeds;
   const [picking, setPicking] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const [pickInfo, setPickInfo] = useState('');
@@ -65,11 +71,12 @@ export default function NewsFeedsEditor({ feeds, onChange, accountListId, enable
     }
   };
 
-  const check = async (url: string) => {
+  const check = async (url: string): Promise<FeedCheckResult> => {
     setChecks((c) => ({ ...c, [url]: { state: 'checking' } }));
     try {
       const r = await checkNewsFeed(url);
-      setChecks((c) => ({ ...c, [url]: { ...r, state: 'done' } }));
+      // a web page: the result belongs to the feed it names
+      setChecks((c) => ({ ...c, [url]: { state: 'idle' }, [r.feed_url ?? url]: { ...r, state: 'done' } }));
       return r;
     } catch (error) {
       const r = { ok: false, error: errorText(error, 'Could not check the feed.') };
@@ -79,23 +86,36 @@ export default function NewsFeedsEditor({ feeds, onChange, accountListId, enable
   };
 
   const update = (i: number, patch: Partial<NewsFeed>) => onChange(feeds.map((f, j) => (j === i ? { ...f, ...patch } : f)));
+  const checkRow = async (i: number) => {
+    const { url } = feeds[i];
+    const { feed_url } = await check(url);
+    if (!feed_url) return;
+    if (current.current.some((f) => f.url === feed_url)) {
+      setChecks((c) => ({ ...c, [url]: { ok: false, error: 'This is a web page, and its feed is already in the list. You can remove this row.', state: 'done' } }));
+    } else {
+      onChange(current.current.map((f) => (f.url === url ? { ...f, url: feed_url } : f)));
+    }
+  };
   const remove = (i: number) => onChange(feeds.filter((_, j) => j !== i));
   const draftUrl = draft.url.trim();
   const draftOk = isHttps(draftUrl) && !feeds.some((f) => f.url === draftUrl);
 
   const add = async () => {
-    if (!draftOk) return;
-    const result = enabled ? await check(draftUrl) : { ok: true };
+    if (!draftOk || adding) return;
+    setAdding(true);
+    const result: FeedCheckResult = enabled ? await check(draftUrl) : { ok: true };
+    setAdding(false);
+    const url = result.feed_url ?? draftUrl;
+    if (current.current.some((f) => f.url === url)) { setDraftInfo(`The feed of this page (${url}) is already in the list.`); return; }
     // Added either way (the user may know better, or be offline), but a failed check stays visible on the row.
-    onChange([...feeds, { name: draft.name.trim() || feedNameFromUrl(draftUrl), url: draftUrl, accounts: textToAccounts(draft.accounts) }]);
+    onChange([...current.current, { name: draft.name.trim() || feedNameFromUrl(draftUrl), url, accounts: textToAccounts(draft.accounts) }]);
     setDraft({ name: '', url: '', accounts: '*' });
-    return result;
   };
 
   const status = (url: string) => {
     const c = checks[url];
     if (!c || c.state === 'idle') return null;
-    if (c.state === 'checking') return <span className="inline-flex items-center gap-1 text-xs text-apple-gray-500"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking…</span>;
+    if (c.state === 'checking') return <span className="inline-flex items-center gap-1 text-xs text-apple-gray-500"><AiBubbles variant="dots" label="Checking" /> Checking…</span>;
     return c.ok
       ? <span className="inline-flex items-start gap-1 text-xs text-green-700"><CheckCircle2 className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" /> Reachable · {c.items} items{c.latest_title ? ` · newest: “${c.latest_title}”` : ''}{c.latest_date ? ` (${c.latest_date})` : ''}</span>
       : <span className="inline-flex items-start gap-1 text-xs text-amber-700"><XCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" /> {c.error}</span>;
@@ -124,7 +144,7 @@ export default function NewsFeedsEditor({ feeds, onChange, accountListId, enable
               <input aria-label={`Accounts of feed ${i + 1}`} className={box} list={accountListId} defaultValue={accountsToText(f.accounts)}
                 key={`${i}-${accountsToText(f.accounts)}`} onBlur={(e) => update(i, { accounts: textToAccounts(e.target.value) })} />
               <div className="flex gap-2">
-                <button type="button" disabled={!enabled || !isHttps(f.url) || checks[f.url]?.state === 'checking'} onClick={() => void check(f.url)}
+                <button type="button" disabled={!enabled || !isHttps(f.url) || checks[f.url]?.state === 'checking'} onClick={() => void checkRow(i)}
                   title={enabled ? 'Try this feed now' : 'Switch on “News feeds for accounts” in Settings → Admin → Features to check feeds'}
                   className="rounded-lg bg-apple-gray-100 px-2.5 py-1.5 text-sm font-medium text-apple-gray-800 hover:bg-apple-gray-200 disabled:opacity-50">Check</button>
                 <button type="button" onClick={() => remove(i)} aria-label={`Remove feed ${f.name}`}
@@ -143,15 +163,16 @@ export default function NewsFeedsEditor({ feeds, onChange, accountListId, enable
       <div className="mt-3 rounded-lg border border-dashed border-apple-gray-300 p-3">
         <div className="grid grid-cols-1 lg:grid-cols-[10rem_1fr_14rem_auto] gap-2 items-center">
           <input aria-label="New feed name" className={box} placeholder="name (optional)" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-          <input aria-label="New feed address" className={`${box} font-mono`} placeholder="https://… (RSS or Atom)" value={draft.url} spellCheck={false}
-            onChange={(e) => setDraft({ ...draft, url: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(); } }} />
+          <input aria-label="New feed address" className={`${box} font-mono`} placeholder="https://… (feed or website)" value={draft.url} spellCheck={false}
+            onChange={(e) => { setDraft({ ...draft, url: e.target.value }); setDraftInfo(''); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(); } }} />
           <input aria-label="New feed accounts" className={box} list={accountListId} value={draft.accounts} onChange={(e) => setDraft({ ...draft, accounts: e.target.value })} />
-          <button type="button" disabled={!draftOk} onClick={() => void add()}
+          <button type="button" disabled={!draftOk || adding} onClick={() => void add()}
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-50">
-            <Plus className="w-4 h-4" /> Check and add
+            {adding ? <AiBubbles variant="dots" label="Checking" /> : <Plus className="w-4 h-4" />} Check and add
           </button>
         </div>
         {feedAddressHint(draftUrl) && <p className="mt-1.5 text-xs text-amber-700">{feedAddressHint(draftUrl)}</p>}
+        {draftInfo && <p className="mt-1.5 text-xs text-amber-700" role="status">{draftInfo}</p>}
         {draftUrl && isHttps(draftUrl) && feeds.some((f) => f.url === draftUrl) && <p className="mt-1.5 text-xs text-amber-700">This feed is already in the list.</p>}
       </div>
 

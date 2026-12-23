@@ -140,3 +140,65 @@ def test_mcp_options_and_errors_follow_the_flag():
         assert "error" in res or res["result"].get("isError")
     finally:
         client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})
+
+
+# ── whose turn it is, the day a message was sent, profile addresses ──
+def test_follow_up_due_rules():
+    from datetime import datetime, timedelta
+
+    from app.models.linkedin import follow_up_due
+
+    now = datetime(2026, 12, 20, 12)
+    ago = lambda d: now - timedelta(days=d)  # noqa: E731
+
+    def due(status, changed, last):
+        f = follow_up_due(status, None if changed is None else ago(changed), None if last is None else ago(last), now)
+        return f and (f["reason"], f["days"])
+
+    assert due(None, None, None) is None and due("ghosted", 1, 10) is None
+    assert due("sent", 7, 7) == ("nudge", 7) and due("sent", 6, 6) is None
+    assert due("sent", 30, 3) is None                              # written to again three days ago
+    assert due("sent", 45, 45) == ("nudge", 45) and due("sent", 46, 46) is None
+    assert due("accepted", 1, 4) == ("first_message", 1)           # accepted, no message since
+    assert due("accepted", 9, 3) is None and due("accepted", 20, 8) == ("nudge", 8)
+    assert due("responded", 0, 5) == ("reply", 0)                  # they wrote last
+    assert due("responded", 9, 8) is None                          # we answered
+
+
+def test_a_message_logged_later_counts_from_the_day_it_was_sent():
+    from datetime import datetime, timedelta
+
+    c = _contact()
+    day = (datetime.utcnow() - timedelta(days=10)).date().isoformat()
+    body = {"account_id": c["account_id"], "contact_id": c["id"], "message": "Hello Erika"}
+    saved = client.post("/api/linkedin/outreaches", json={**body, "sent_on": day})
+    assert saved.status_code == 201 and saved.json()["created_at"].startswith(day)
+    listed = client.get("/api/linkedin/contacts", params={"account_id": c["account_id"], "follow_up_due": True}).json()
+    assert [(x["id"], x["status"], x["follow_up"]["reason"]) for x in listed] == [(c["id"], "sent", "nudge")]
+    assert listed[0]["status_changed_at"].startswith(day)
+    # a new message today: nothing is due any more
+    assert client.post("/api/linkedin/outreaches", json=body).status_code == 201
+    assert client.get("/api/linkedin/contacts", params={"account_id": c["account_id"], "follow_up_due": True}).json() == []
+    tomorrow = (datetime.utcnow() + timedelta(days=2)).date().isoformat()
+    assert client.post("/api/linkedin/outreaches", json={**body, "sent_on": tomorrow}).status_code == 422
+
+
+def test_profile_address_is_a_web_address():
+    c = _contact()
+    put = lambda url: client.put(f"/api/linkedin/contacts/{c['id']}", json={"linkedin_url": url})  # noqa: E731
+    assert put("www.linkedin.com/in/example").json()["linkedin_url"] == "https://www.linkedin.com/in/example"
+    assert put("https://www.linkedin.com/in/x").json()["linkedin_url"] == "https://www.linkedin.com/in/x"
+    assert put("  ").json()["linkedin_url"] is None
+    assert put("javascript:alert(1)").status_code == 422
+
+
+def test_mcp_returns_a_person_who_is_already_tracked_and_lists_who_is_due():
+    c = _contact()
+    client.put(f"/api/linkedin/contacts/{c['id']}", json={"status": "accepted", "linkedin_url": "https://www.linkedin.com/in/erika"})
+    call = lambda name, args: _mcp(name, args)["result"]["structuredContent"]  # noqa: E731
+    again = call("bublex_create_linkedin_contact", {"account_id": c["account_id"], "name": "E. Muster", "linkedin_url": "linkedin.com/in/erika/"})
+    assert again["created"] is False and again["id"] == c["id"]
+    other = call("bublex_create_linkedin_contact", {"account_id": c["account_id"], "name": "erika muster", "allow_duplicate": True})
+    assert other["id"] != c["id"]
+    due = call("bublex_list_linkedin_contacts", {"account_id": c["account_id"], "follow_up_due": True})["items"]
+    assert [(x["id"], x["follow_up"]["reason"]) for x in due] == [(c["id"], "first_message")]

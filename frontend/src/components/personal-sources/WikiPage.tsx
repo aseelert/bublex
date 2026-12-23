@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { featuresLink } from '../../utils/settings/featuresLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getPersonalSources, getWikiPage, getWikiPages, syncPersonalSources, type PersonalSourcesStatus, type WikiPage as WikiPageData, type WikiPageRef } from '../../services/api';
+import { getPersonalSources, getWikiPage, getWikiPages, searchWiki, syncPersonalSources, type PersonalSourcesStatus, type WikiPage as WikiPageData, type WikiPageRef, type WikiSearchHit } from '../../services/api';
 import WikiBubble from './WikiBubble';
 import { usePersonalSourcesEnabled } from './usePersonalSourcesEnabled';
 import PersonalSourcesLayout from './PersonalSourcesLayout';
@@ -31,7 +31,8 @@ export default function WikiPage() {
   const [all, setAll] = useState<WikiPageRef[] | null>(null);
   const [found, setFound] = useState(true);
   const [query, setQuery] = useState('');
-  const [hits, setHits] = useState<WikiPageRef[] | null>(null);
+  const [hits, setHits] = useState<WikiSearchHit[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [page, setPage] = useState<WikiPageData | null>(null);
   const [error, setError] = useState('');
   const main = useRef<HTMLDivElement>(null);
@@ -76,13 +77,16 @@ export default function WikiPage() {
   };
 
   useEffect(() => {
-    if (!enabled || !query.trim()) { setHits(null); return; }
+    if (!enabled || !query.trim()) { setHits(null); setSearching(false); return; }
     let cancelled = false;
+    setSearching(true);
     const t = window.setTimeout(() => {
-      getWikiPages(query)
+      // by words and by meaning; the list shows the pages of personal accounts too, so the search finds them
+      searchWiki({ q: query.trim(), include_private: true, limit: 50 })
         .then((r) => { if (!cancelled) setHits(r.pages); })
-        .catch(() => { if (!cancelled) setHits([]); });
-    }, 250);
+        .catch(() => { if (!cancelled) setHits([]); })
+        .finally(() => { if (!cancelled) setSearching(false); });
+    }, 300);
     return () => { cancelled = true; window.clearTimeout(t); };
   }, [enabled, query]);
 
@@ -119,7 +123,7 @@ export default function WikiPage() {
         </div>
       )}
       {enabled && (
-        <WikiBubble found={found} all={all} hits={hits} query={query} setQuery={setQuery} current={current} page={page} error={error}
+        <WikiBubble found={found} all={all} hits={hits} searching={searching} query={query} setQuery={setQuery} current={current} page={page} error={error}
           status={status} syncing={syncing} syncNote={syncNote} onSync={syncNow} onContentClick={onContentClick} mainRef={main}
           includePrivate={includePrivate} onIncludePrivate={setIncludePrivate} />
       )}

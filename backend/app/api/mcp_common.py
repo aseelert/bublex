@@ -301,6 +301,7 @@ ADMIN_SWITCH_TOOLS = {
     "bublex_reindex_notes", "bublex_run_auto_archive", "bublex_restore_auto_archived",
     "bublex_update_auto_archive_settings", "bublex_update_attachment_storage", "bublex_update_goal_settings",
     "bublex_export_account", "bublex_import_account", "bublex_preview_account_import",
+    "bublex_export_share", "bublex_preview_share_import", "bublex_import_share",
     "bublex_preview_csv_import", "bublex_import_csv",
     "bublex_create_webhook", "bublex_update_webhook", "bublex_test_webhook",
 }

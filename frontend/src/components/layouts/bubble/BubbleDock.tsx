@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRovingTabindex } from '../../../hooks/useRovingTabindex';
 import { Link, useLocation } from 'react-router-dom';
-import {  BookOpen, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3, Trophy, ArrowDown, ArrowUp, Eye, EyeOff, ListOrdered, X } from 'lucide-react';
+import { BookOpen, Newspaper, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3, Trophy, ArrowDown, ArrowUp, Eye, EyeOff, ListOrdered, X } from 'lucide-react';
 import BubbleMark from './BubbleMark';
 import { getJSON, setJSON } from '../../../utils/storage';
 import { PHONE_MAX, type PaneState } from '../../../utils/layout/phonePane';
@@ -49,6 +49,7 @@ interface Props {
   linkedInEnabled: boolean;
   goalsEnabled?: boolean;
   wikiEnabled: boolean;
+  newsEnabled?: boolean;
   /** The tools that open popups: AI activity chip, filters, notifications, light/dark. */
   tools: ReactNode;
   versionLabel?: string;
@@ -109,6 +110,7 @@ export default function BubbleDock(p: Props) {
     { to: '/statistics', label: 'Statistics', icon: <BarChart3 /> },
     { to: '/goals', label: 'Goals', icon: <Trophy />, show: p.goalsEnabled !== false, tip: 'Goals: this year\'s goals and what counts for them' },
     { to: '/wiki', label: 'Wiki', icon: <BookOpen />, show: p.wikiEnabled },
+    { to: '/news', label: 'News', icon: <Newspaper />, show: !!p.newsEnabled, tip: 'News: the latest headlines about your accounts' },
     { to: '/presales-loop', label: 'PreSales Loop', icon: <Repeat2 />, show: p.presalesLoopEnabled },
     { to: '/linkedin', label: 'LinkedIn outreach', icon: <Linkedin />, show: p.linkedInEnabled },
   ];

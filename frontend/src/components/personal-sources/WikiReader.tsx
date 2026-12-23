@@ -49,6 +49,7 @@ export default function WikiReader({ page, onContentClick, includePrivate = fals
           <span className={`bx-wiki-pill k-${kind}`}>{singular[kind]}</span>
           {page.type && page.type.toLowerCase() !== kind && <span className="bx-wiki-pill k-other">{page.type}</span>}
           <span className="bx-wiki-path" title={page.path ?? page.slug}>{page.path ?? page.slug}</span>
+          {page.modified && <span className="bx-wiki-changed">Changed {formatDateDe(page.modified)}</span>}
         </div>
         <h1>{page.title}</h1>
         {page.account_id && (

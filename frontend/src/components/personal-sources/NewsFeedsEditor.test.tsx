@@ -42,6 +42,34 @@ describe('NewsFeedsEditor', () => {
     expect(onChange.mock.calls[0][0]).toEqual([{ name: 'blog.example', url: 'https://blog.example/feed/atom.xml', accounts: ['*'] }]);
   });
 
+  it('adds the feed a web page names, not the page', async () => {
+    const onChange = vi.fn();
+    api.checkNewsFeed.mockResolvedValue({ ok: true, items: 3, feed_url: 'https://news.example/rss.xml' });
+    render(<NewsFeedsEditor feeds={FEEDS} onChange={onChange} enabled />);
+    fireEvent.change(screen.getByLabelText('New feed address'), { target: { value: 'https://news.example/' } });
+    fireEvent.click(screen.getByRole('button', { name: /check and add/i }));
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    expect(onChange.mock.calls[0][0][1]).toEqual({ name: 'news.example', url: 'https://news.example/rss.xml', accounts: ['*'] });
+  });
+
+  it('does not add the feed of a web page twice', async () => {
+    const onChange = vi.fn();
+    api.checkNewsFeed.mockResolvedValue({ ok: true, items: 3, feed_url: FEEDS[0].url });
+    render(<NewsFeedsEditor feeds={FEEDS} onChange={onChange} enabled />);
+    fireEvent.change(screen.getByLabelText('New feed address'), { target: { value: 'https://x.example/' } });
+    fireEvent.click(screen.getByRole('button', { name: /check and add/i }));
+    await screen.findByText(/already in the list/);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('Check replaces the address of a web page by its feed', async () => {
+    const onChange = vi.fn();
+    api.checkNewsFeed.mockResolvedValue({ ok: true, items: 3, feed_url: 'https://news.example/rss.xml' });
+    render(<NewsFeedsEditor feeds={[{ name: 'News', url: 'https://news.example/', accounts: ['*'] }]} onChange={onChange} enabled />);
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith([{ name: 'News', url: 'https://news.example/rss.xml', accounts: ['*'] }]));
+  });
+
   it('hints when the address looks like a web page', () => {
     render(<NewsFeedsEditor feeds={[]} onChange={vi.fn()} enabled />);
     fireEvent.change(screen.getByLabelText('New feed address'), { target: { value: 'https://a.example/news.html' } });

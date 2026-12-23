@@ -14,6 +14,8 @@
 #   $BUBLEX_DATA_DIR  (default: ~/Library/Application Support/Bublex on macOS,
 #                        ~/.local/share/bublex on Linux; an existing Synaptik folder is used or moved,
 #                        and the old SYNAPTIK_DATA_DIR still works)
+#   A folder chosen in Bublex at the first start is remembered in <default folder>/data-location. The database, search
+#   index and backups are then there; run/ and logs/ stay in the default folder, so stop and restart always find them.
 #     structured/notes.db        SQLite database
 #     unstructured/milvus_data   Milvus Lite vector index
 #     backups/                   backups (pre-upgrade backups in backups/pre-update/)
@@ -32,55 +34,75 @@ done
 unset _legacy _new
 
 APP_DIR="${BUBLEX_APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
-if [[ -z "${BUBLEX_DATA_DIR:-}" ]]; then
+# DATA_DIR is the folder in use. BUBLEX_DATA_DIR is only passed on when you set it yourself: the backend then treats the
+# folder as fixed. Otherwise it reads the data-location file, which can change while Bublex runs.
+DATA_DIR="${BUBLEX_DATA_DIR:-}"
+HOME_DIR="${DATA_DIR}"   # run/ and logs/
+if [[ -z "${DATA_DIR}" ]]; then
   if [[ "$(uname -s)" == "Darwin" ]]; then
-    BUBLEX_DATA_DIR="${HOME}/Library/Application Support/Bublex"
-    LEGACY_DATA_DIR="${HOME}/Library/Application Support/Synaptik"
+    DATA_DIR="${HOME}/Library/Application Support/Bublex"
+    LEGACY_DIR="${HOME}/Library/Application Support/Synaptik"
   else
-    BUBLEX_DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/bublex"
-    LEGACY_DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/synaptik"
+    DATA_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/bublex"
+    LEGACY_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/synaptik"
   fi
   # An existing Synaptik data folder is moved once (rename, then a symlink at the old path; never copy and delete)
   # unless BUBLEX_MIGRATE_DIRS=0; then it simply stays in use.
-  if [[ ! -e "${BUBLEX_DATA_DIR}" && -d "${LEGACY_DATA_DIR}" && ! -L "${LEGACY_DATA_DIR}" ]]; then
-    if [[ "${BUBLEX_MIGRATE_DIRS:-1}" == "1" ]] && mv "${LEGACY_DATA_DIR}" "${BUBLEX_DATA_DIR}" 2>/dev/null; then
-      ln -s "${BUBLEX_DATA_DIR}" "${LEGACY_DATA_DIR}" 2>/dev/null || true
+  if [[ ! -e "${DATA_DIR}" && -d "${LEGACY_DIR}" && ! -L "${LEGACY_DIR}" ]]; then
+    if [[ "${BUBLEX_MIGRATE_DIRS:-1}" == "1" ]] && mv "${LEGACY_DIR}" "${DATA_DIR}" 2>/dev/null; then
+      ln -s "${DATA_DIR}" "${LEGACY_DIR}" 2>/dev/null || true
     else
-      BUBLEX_DATA_DIR="${LEGACY_DATA_DIR}"
+      DATA_DIR="${LEGACY_DIR}"
     fi
+  fi
+  HOME_DIR="${DATA_DIR}"
+  export BUBLEX_DEFAULT_DATA_DIR="${DATA_DIR}"
+  export BUBLEX_DATA_LOCATION_FILE="${DATA_DIR}/data-location"
+  if [[ -f "${BUBLEX_DATA_LOCATION_FILE}" ]]; then
+    _chosen="$(head -n 1 "${BUBLEX_DATA_LOCATION_FILE}" | tr -d '\r')"
+    _chosen="${_chosen/#\~/${HOME}}"
+    if [[ -n "${_chosen}" && -d "${_chosen}" ]]; then
+      DATA_DIR="${_chosen}"
+    elif [[ -n "${_chosen}" ]]; then
+      DATA_MISSING="${_chosen}"
+      echo "WARNING: your data folder ${_chosen} was not found. Connect the drive, or open Bublex to choose a folder." >&2
+    fi
+    unset _chosen
   fi
 fi
 
 export BUBLEX_INSTALL=homebrew
-export BUBLEX_DATA_DIR
-export DATABASE_URL="${DATABASE_URL:-sqlite:///${BUBLEX_DATA_DIR}/structured/notes.db}"
-export MILVUS_DATA_PATH="${MILVUS_DATA_PATH:-${BUBLEX_DATA_DIR}/unstructured/milvus_data}"
-export BACKUP_DIR="${BACKUP_DIR:-${BUBLEX_DATA_DIR}/backups}"
-export BUBLEX_RUN_DIR="${BUBLEX_RUN_DIR:-${BUBLEX_DATA_DIR}/run}"
-export BUBLEX_LOG_DIR="${BUBLEX_LOG_DIR:-${BUBLEX_DATA_DIR}/logs}"
+# DATABASE_URL, MILVUS_DATA_PATH and BACKUP_DIR work as before when you set them; the backend derives the same defaults.
+DB_FILE="${DATABASE_URL:-sqlite:///${DATA_DIR}/structured/notes.db}"
+DB_FILE="${DB_FILE#sqlite:///}"
+VECTOR_DIR="${MILVUS_DATA_PATH:-${DATA_DIR}/unstructured/milvus_data}"
+BACKUPS="${BACKUP_DIR:-${DATA_DIR}/backups}"
+export BUBLEX_RUN_DIR="${BUBLEX_RUN_DIR:-${HOME_DIR}/run}"
+export BUBLEX_LOG_DIR="${BUBLEX_LOG_DIR:-${HOME_DIR}/logs}"
 export BUBLEX_RELOAD="${BUBLEX_RELOAD:-0}"   # installed code does not change: no auto-reload watcher
 
-# Print the SQLite file path from DATABASE_URL (sqlite:///path).
-db_file() { printf '%s' "${DATABASE_URL#sqlite:///}"; }
-
 ensure_dirs() {
-  mkdir -p "${BUBLEX_DATA_DIR}/structured" "${BUBLEX_DATA_DIR}/unstructured" \
-           "${BACKUP_DIR}" "${BUBLEX_RUN_DIR}" "${BUBLEX_LOG_DIR}"
+  mkdir -p "${DATA_DIR}/structured" "${DATA_DIR}/unstructured" \
+           "${BACKUPS}" "${BUBLEX_RUN_DIR}" "${BUBLEX_LOG_DIR}"
 }
 
 backend_running() { curl -fs -m 2 --noproxy '*' "http://127.0.0.1:${BACKEND_PORT:-8000}/api/admin/version" >/dev/null 2>&1; }
 
 backup_before_upgrade() {
   local stamp dest db ok
+  if [[ -n "${DATA_MISSING:-}" ]]; then
+    echo "The data folder ${DATA_MISSING} was not found, so there is nothing to back up. Connect the drive and try again. Not upgrading." >&2
+    return 1
+  fi
   # A live copy of the Milvus Lite file can be torn: no consistent vector backup, so no upgrade. Check this
   # first, so a refused backup does not leave a half-filled folder behind.
-  if [[ -d "${MILVUS_DATA_PATH}" ]] && backend_running; then
+  if [[ -d "${VECTOR_DIR}" ]] && backend_running; then
     echo "The backend is running, so the vector index cannot be copied consistently. Run 'bublex stop' and try again. Not upgrading." >&2
     return 1
   fi
   stamp="$(date +%Y-%m-%d_%H%M%S)"
-  dest="${BACKUP_DIR}/pre-update/${stamp}_brew-${APP_GIT_COMMIT:-unknown}"
-  db="$(db_file)"
+  dest="${BACKUPS}/pre-update/${stamp}_brew-${APP_GIT_COMMIT:-unknown}"
+  db="${DB_FILE}"
   echo "Backup folder: ${dest}"
   mkdir -p "${dest}" || { echo "Cannot create ${dest}. Not upgrading." >&2; return 1; }
 
@@ -94,13 +116,13 @@ backup_before_upgrade() {
     echo "  SQLite : no database yet at ${db}, nothing to back up"
   fi
 
-  if [[ -d "${MILVUS_DATA_PATH}" ]]; then
-    cp -R "${MILVUS_DATA_PATH}" "${dest}/milvus_data" || { echo "Milvus backup failed. Not upgrading." >&2; return 1; }
+  if [[ -d "${VECTOR_DIR}" ]]; then
+    cp -R "${VECTOR_DIR}" "${dest}/milvus_data" || { echo "Milvus backup failed. Not upgrading." >&2; return 1; }
     echo "  Milvus : ${dest}/milvus_data"
   else
-    echo "  Milvus : no vector index yet at ${MILVUS_DATA_PATH}, nothing to back up"
+    echo "  Milvus : no vector index yet at ${VECTOR_DIR}, nothing to back up"
   fi
-  echo "Restore: stop Bublex, copy these files back to ${BUBLEX_DATA_DIR}, start again."
+  echo "Restore: stop Bublex, copy these files back to ${DATA_DIR}, start again."
 }
 
 case "${1:-help}" in
@@ -110,7 +132,7 @@ case "${1:-help}" in
     backup_before_upgrade || exit 1
     brew upgrade bublex && echo "Upgraded. Run 'bublex restart' to use the new version (migrations run at start)."
     ;;
-  data-dir) echo "${BUBLEX_DATA_DIR}" ;;
+  data-dir) echo "${DATA_DIR}" ;;
   foreground)
     # For `brew services`: launchd wants a process that stays. Start both services, wait, stop on SIGTERM.
     ensure_dirs

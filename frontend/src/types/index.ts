@@ -888,6 +888,7 @@ export interface StarterListing {
 }
 
 export * from './accountExport';
+export * from './share';
 
 /**
  * Login (login screen and Settings -> Security). Mirrors backend/app/api/auth.py.
