@@ -19,7 +19,8 @@ import {
   createPerson,
   updatePersonAccounts,
   getAccount,
-  updateAccount,
+  createOpportunity as createAccountOpportunity,
+  updateOpportunity as updateAccountOpportunity,
   regenerateNoteEmbedding,
   rewriteNote,
   linkImagesToNote,
@@ -56,6 +57,7 @@ import {
 } from '../../../utils/editor/noteDraft';
 import type { DraftFields, NoteDraft } from '../../../utils/editor/noteDraft';
 import { clampTitle } from '../../../utils/editor/noteTitle';
+import { planNoteOpportunities, withStoredIds } from '../../../utils/opportunity/noteOpportunities';
 import { useEscapeClose } from '../../../hooks/useDialogClose';
 import { getTodayDate } from './NoteEditorTypes';
 import type { NoteEditorProps } from './NoteEditorTypes';
@@ -139,6 +141,7 @@ export function useNoteEditorLogic({
   const [accountCustomerIds, setAccountCustomerIds] = useState<Set<number>>(new Set());
   const [tagInput, setTagInput] = useState('');
   const [noteOpportunities, setNoteOpportunities] = useState<SalesforceOpportunity[]>([]);
+  const removedOpportunityIds = useRef(new Set<number>()); // taken off the note in this editor, not saved yet or saved
   const [allOpportunities, setAllOpportunities] = useState<SalesforceOpportunity[]>([]);
   const [opportunityTitle, setOpportunityTitle] = useState('');
   const [opportunityLink, setOpportunityLink] = useState('');
@@ -553,6 +556,7 @@ export function useNoteEditorLogic({
     try {
       const account = await getAccount(accountId);
       setAllOpportunities(account.salesforce_opportunities || []);
+      removedOpportunityIds.current.clear();
       const sourceNoteId = note?.id ?? duplicateFrom?.id;
       if (!sourceNoteId) {
         setNoteOpportunities([]);
@@ -576,6 +580,20 @@ export function useNoteEditorLogic({
     }
   };
 
+  // Save which opportunities and links belong to the note: only the entries that change, never the account's whole list
+  const saveNoteOpportunities = async (existing: SalesforceOpportunity[], noteId: number) => {
+    const title = opportunityTitle.trim();
+    const link = opportunityLink.trim();
+    const plan = planNoteOpportunities(existing, noteOpportunities, title && link ? { title, link } : null, removedOpportunityIds.current, noteId);
+    for (const { id, note_ids } of plan.update) await updateAccountOpportunity(id, { note_ids });
+    const stored = [...existing];
+    for (const entry of plan.create) {
+      const { id } = await createAccountOpportunity({ ...entry, account_id: accountId });
+      stored.push({ ...entry, id });
+    }
+    setNoteOpportunities((prev) => withStoredIds(prev, stored));
+  };
+
   // Main save function
   const saveNote = async (closeAfter: boolean, silent = false): Promise<boolean> => {
     try {
@@ -589,17 +607,8 @@ export function useNoteEditorLogic({
 
       const account = await getAccount(accountId);
       const existingOpps = account.salesforce_opportunities || [];
-      const draftTitle = opportunityTitle.trim();
-      const draftLink = opportunityLink.trim();
       const targetId = note?.id ?? autoSavedNoteId;
       if (editConflict && !overwriteOnceRef.current) return false; // wait for the user's choice in the conflict dialog
-      const opportunitiesToSave =
-        draftTitle && draftLink
-          ? [
-              ...noteOpportunities,
-              { title: draftTitle, link: draftLink, note_ids: targetId ? [targetId] : [] },
-            ]
-          : noteOpportunities;
 
       let savedNote: Note | undefined;
 
@@ -627,7 +636,7 @@ export function useNoteEditorLogic({
         overwriteOnceRef.current = false;
         let updatedNote: Note;
         try {
-          updatedNote = await updateNote(targetId, withExpectedUpdatedAt(update, lockBaseRef.current, overwrite));
+          updatedNote = await updateNote(targetId, withExpectedUpdatedAt(overwrite ? { ...update, overwrite: true } : update, lockBaseRef.current, overwrite));
         } catch (error) {
           const conflict = parseEditConflict<Note>(error);
           if (!conflict) throw error;
@@ -649,44 +658,7 @@ export function useNoteEditorLogic({
           }
         }
 
-        // Update opportunities
-        const updatedOpps = existingOpps.map((opportunity) => {
-          if (!opportunity.note_ids?.includes(targetId)) {
-            return opportunity;
-          }
-          return {
-            ...opportunity,
-            note_ids: (opportunity.note_ids || []).filter((id) => id !== targetId),
-          };
-        });
-        
-        const mergedOpps = opportunitiesToSave.map((opportunity) => {
-          const existing = updatedOpps.find((item) => item.link === opportunity.link);
-          if (existing) {
-            return {
-              ...existing,
-              note_ids: Array.from(new Set([...(existing.note_ids || []), targetId])),
-            };
-          }
-          return {
-            ...opportunity,
-            note_ids: [targetId],
-          };
-        });
-        
-        const deduped = [...updatedOpps, ...mergedOpps].reduce((acc, opportunity) => {
-          const existing = acc.find((item) => item.link === opportunity.link);
-          if (existing) {
-            existing.note_ids = Array.from(
-              new Set([...(existing.note_ids || []), ...(opportunity.note_ids || [])])
-            );
-            return acc;
-          }
-          acc.push(opportunity);
-          return acc;
-        }, [] as SalesforceOpportunity[]);
-        
-        await updateAccount(accountId, { salesforce_opportunities: deduped });
+        await saveNoteOpportunities(existingOpps, targetId);
       } else {
         // Create new note
         const contentStr = typeof content === 'string' ? content : String(content || '');
@@ -725,35 +697,7 @@ export function useNoteEditorLogic({
           }
         }
 
-        if (opportunitiesToSave.length > 0) {
-          const mergedOpps = opportunitiesToSave.map((opportunity) => {
-            const existing = existingOpps.find((item) => item.link === opportunity.link);
-            if (existing) {
-              return {
-                ...existing,
-                note_ids: Array.from(new Set([...(existing.note_ids || []), createdNote.id])),
-              };
-            }
-            return {
-              ...opportunity,
-              note_ids: [createdNote.id],
-            };
-          });
-          
-          const deduped = [...existingOpps, ...mergedOpps].reduce((acc, opportunity) => {
-            const existing = acc.find((item) => item.link === opportunity.link);
-            if (existing) {
-              existing.note_ids = Array.from(
-                new Set([...(existing.note_ids || []), ...(opportunity.note_ids || [])])
-              );
-              return acc;
-            }
-            acc.push(opportunity);
-            return acc;
-          }, [] as SalesforceOpportunity[]);
-          
-          await updateAccount(accountId, { salesforce_opportunities: deduped });
-        }
+        await saveNoteOpportunities(existingOpps, createdNote.id);
       }
 
       // Update initial state reference
@@ -1272,11 +1216,14 @@ export function useNoteEditorLogic({
   };
 
   const removeOpportunity = (index: number) => {
+    const id = noteOpportunities[index]?.id;
+    if (id !== undefined) removedOpportunityIds.current.add(id);
     setNoteOpportunities((prev) => prev.filter((_, idx) => idx !== index));
   };
 
   const assignExistingOpportunity = (opportunity: SalesforceOpportunity) => {
     const noteId = note?.id;
+    if (opportunity.id !== undefined) removedOpportunityIds.current.delete(opportunity.id);
     setNoteOpportunities((prev) => [
       ...prev,
       {
@@ -1292,7 +1239,7 @@ export function useNoteEditorLogic({
   const availableOpportunities = allOpportunities.filter(
     (opportunity) =>
       !opportunity.note_ids?.includes(note?.id || -1) &&
-      !noteOpportunities.some((item) => item.link === opportunity.link)
+      !noteOpportunities.some((item) => (item.id === undefined ? item.link === opportunity.link : item.id === opportunity.id))
   );
 
   const filteredPersons = [...persons].sort((a, b) => {
