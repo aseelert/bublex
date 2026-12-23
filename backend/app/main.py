@@ -198,6 +198,7 @@ def start_backup_scheduler():
     # Catch up on startup (the app may not have been running at the scheduled time)
     run_auto_archive()
     run_history_prune()
+    run_recurring_action_items()
     threading.Thread(target=run_sponsor_refresh, daemon=True).start()  # an outside call: never hold up the start
 
     # Run initial log cleanup on startup

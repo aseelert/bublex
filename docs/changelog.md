@@ -10,6 +10,7 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Added
 
+- **Recurring activities have a window (#211).** **Activities → Recurring** lists what repeats with its next date, and adds, edits, pauses, resumes and deletes it; until now only the API and MCP could. No API change in shape, no new MCP tool. No database change, no feature flag.
 - **Add account where an account is missing (#224).** *New note* on Home, the notes list, LinkedIn and the command palette offer **Add account** when there is none yet, instead of *No account found*. No database change, no API or MCP change, no feature flag.
 - **More pages in the command palette (#219).** Goals, Wiki, News, PreSales Loop and LinkedIn outreach open with ⌘K / Ctrl+K when they are switched on. No database change, no API or MCP change.
 - **Import notes from Markdown files (#245).** Settings → Import / Export takes a folder, single files or a `.zip` (for example from Obsidian or Notion) and makes notes of one account from them, with title, created date, tags and pictures. A preview shows the new notes, those already there and the room left under the free note limit; an import that does not fit writes nothing, and running it again creates no duplicates. API: new `POST /api/import/markdown`. MCP: no new tool (assistants use `bublex_create_note`). No database change, no feature flag.
@@ -39,6 +40,7 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Fixed
 
+- **Recurring activities keep their date (#211).** A monthly or quarterly one on the 29th to 31st now uses the last day of a shorter month instead of always the 28th. When Bublex was off at 06:00 the activity is created at the next start, and the rhythm no longer moves to that later day. Resuming a paused one does not make up for missed dates. API and MCP: a monthly template without `recurrence_day` remembers the day of its first date. No database change.
 - **"AI ready" only when the chat model is there (#221).** With Ollama running but without the chosen chat model, the AI button in the dock is amber and reads *AI model missing*, and the step *Connect the AI* stays open and names the model. API: `GET /api/index/activity` (`ai.missing_model`) and `GET /api/ai-settings/ollama-status` (`missing_model`). MCP: `bublex_get_ai_activity` returns the same field. No database change.
 - **Clear words in the welcome window (#226).** A file that is not a Bublex backup is refused with its own name, no longer with a temporary path of the server, and the Example card no longer names a wrong number of accounts. No database change.
 - **The Quick start matches the app (#227).** Names of buttons and pages corrected; `where.exe python` in the Windows guide.

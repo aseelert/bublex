@@ -56,4 +56,5 @@ export * from './attachment-storage.api';
 export * from './webhooks.api';
 export * from './merge-export.api';
 export * from './goals.api';
+export * from './recurring-activities.api';
 export * from './auth.api';

@@ -97,6 +97,21 @@
 .gl-x{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--color-text-tertiary);cursor:pointer}
 .gl-x:hover{background:var(--color-bg-secondary)}
 .gl-x svg{width:18px;height:18px}
+/* Activities, "Recurring" (RecurringActivities.tsx): same window as the goals */
+.rec-dlg{width:min(680px,94vw) !important;max-width:none !important;max-height:90vh;overflow:auto}
+.rec-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rec-list li{display:flex;align-items:center;gap:4px;padding:10px 0;border-bottom:1px solid var(--color-border-light)}
+.rec-list li:last-child{border-bottom:0}
+.rec-list li.is-off :is(.rec-tx,.rec-next){opacity:.55}
+.rec-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rec-tx b{font-size:14px;overflow-wrap:anywhere}
+.rec-tx small{font-size:12.5px;color:var(--color-text-tertiary)}
+.rec-next{font-size:12.5px;font-weight:600;white-space:nowrap;margin:0 8px}
+.rec-list .gl-x{flex:none}
+.rec-list .gl-x svg{width:16px;height:16px}
+.rec-add{display:inline-flex;align-items:center;gap:6px}
+.rec-add svg{width:16px;height:16px}
+@media (max-width:560px){.rec-list li{flex-wrap:wrap}.rec-tx{flex-basis:100%}.rec-next{margin:0 auto 0 0}}
 .gl-dlg-body{display:flex;flex-direction:column;gap:12px}
 .gl-field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
 .gl-field > span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-tertiary)}

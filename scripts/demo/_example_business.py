@@ -177,13 +177,13 @@ ACTIVITIES = [
 # a few activities archived by hand (title prefixes of ACTIVITIES, status completed)
 ARCHIVED_BY_USER = ["Share the grid data findings", "Send the compliance questionnaire"]
 
-# account, title, description, pattern, recurrence_day (weekday 0-6 for weekly, day of month for monthly), next date offset
+# account, title, description, pattern, day of month (None: the day of the first date), first date offset
 RECURRING = [
-    ("Acme Retail", "Weekly pilot sync", "Status round with the customer team", "weekly", 1, 3),
-    ("Evergreen Bank", "Monatliches Steering-Meeting", "Steering mit Fachbereich und IT, Protokoll am selben Tag", "monthly", 12, 10),
-    ("Northwind Logistics", "Check-in mit dem Integrationspartner", "Stand der Konnektoren und offene Risiken", "biweekly", 3, 5),
-    ("Harbor Insurance", "Quartalsplanung vorbereiten", "Zahlen, Risiken und Wünsche für das nächste Quartal sammeln", "quarterly", 1, 25),
-    ("Bluefield Energy", "Backup- und Betriebsbericht prüfen", "Monatlicher Blick auf Laufzeiten und Alarme", "monthly", 2, 7),
+    ("Acme Retail", "Weekly pilot sync", "Status round with the customer team", "weekly", None, 3),
+    ("Evergreen Bank", "Monatliches Steering-Meeting", "Steering mit Fachbereich und IT, Protokoll am selben Tag", "monthly", None, 10),
+    ("Northwind Logistics", "Check-in mit dem Integrationspartner", "Stand der Konnektoren und offene Risiken", "biweekly", None, 5),
+    ("Harbor Insurance", "Quartalsplanung vorbereiten", "Zahlen, Risiken und Wünsche für das nächste Quartal sammeln", "quarterly", None, 25),
+    ("Bluefield Energy", "Backup- und Betriebsbericht prüfen", "Monatlicher Blick auf Laufzeiten und Alarme", "monthly", None, 7),
 ]
 
 # account, customer first name, status, note, days since the status changed
