@@ -4,11 +4,13 @@
  * (GET /api/archive?kind=..., 50 rows at a time with "Show more"), rows are grouped by month under sticky,
  * foldable headers, and notes and activities can be selected to restore (with Undo) or delete for good
  * (asks first) in one go. For an archived account you can also remove just its content and keep the account.
- * `?tab=notes|activities|accounts|people|contacts|clusters` in the address opens that tab.
+ * The last tab, Recently deleted, holds deleted notes (services/note_bin.py): restore them or delete them for good.
+ * It shows while the feature `recently_deleted` is on or something is still in it.
+ * `?tab=notes|activities|accounts|people|contacts|clusters|deleted` in the address opens that tab.
  */
 import AiBubbles from '../../common/AiBubbles';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, Search, X } from 'lucide-react';
+import { Archive, Search, Trash2, X } from 'lucide-react';
 import {
   archiveEntity, bulkActionItems, bulkNotes, deleteArchived, deleteCluster, deleteCustomer, deletePerson,
   getArchiveCounts, getArchivePage, restoreEntity,
@@ -22,12 +24,13 @@ import BulkActionBar from '../../common/BulkActionBar';
 import IncludePrivateChip from '../../common/IncludePrivateChip';
 import { showToast } from '../../common/Toast';
 import { showUndoToast } from '../../common/UndoToast';
-import { archiveNote, deleteNote, unarchiveNote } from '../../../services/api/notes.api';
+import { archiveNote, deleteNote, restoreDeletedNotes, unarchiveNote } from '../../../services/api/notes.api';
 import { archiveActionItem, deleteActionItem, unarchiveActionItem } from '../../../services/api/action-items.api';
 import { maskAccountText } from '../../../utils/account/accountMask';
+import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
 import { useIncludePrivate } from '../../../hooks/useIncludePrivate';
 import {
-  ARCHIVE_TABS, buildArchiveQuery, chunkIds, defaultTab, EMPTY_FILTERS, hasFilters, monthLabel, PAGE_SIZE, rowCountLabel, yearsOf,
+  ARCHIVE_TABS, BULK_MAX, bulkKindOf, buildArchiveQuery, chunkIds, defaultTab, EMPTY_FILTERS, hasFilters, monthLabel, PAGE_SIZE, rowCountLabel, yearsOf,
   type ArchiveFilterState,
 } from '../../../utils/archive/archiveView';
 import ArchiveList from './archive/ArchiveList';
@@ -40,15 +43,16 @@ interface ArchiveSectionProps {
 /** Entity kinds of the tabs -> the archive/restore API kind. */
 const ENTITY: Partial<Record<ArchiveListKind, ArchiveKind>> = { accounts: 'account', people: 'person', contacts: 'customer', clusters: 'cluster' };
 const ENTITY_LABEL: Record<ArchiveListKind, string> = {
-  notes: 'Note', activities: 'Activity', accounts: 'Account', people: 'Person', contacts: 'Customer contact', clusters: 'Group',
+  notes: 'Note', activities: 'Activity', accounts: 'Account', people: 'Person', contacts: 'Customer contact', clusters: 'Group', deleted: 'Note',
 };
 const EMPTY_TEXT: Record<ArchiveListKind, string> = {
   notes: 'No archived notes.', activities: 'No archived activities.', accounts: 'No archived accounts.',
   people: 'No archived people.', contacts: 'No archived customer contacts.', clusters: 'No archived groups.',
+  deleted: 'No deleted notes.',
 };
 /** Settings search cards point at these ids (settingsSearch.ts). */
 const SEARCH_ID: Partial<Record<ArchiveListKind, string>> = {
-  notes: 'sc-archived-notes', activities: 'sc-archived-activities', accounts: 'sc-archived-accounts',
+  notes: 'sc-archived-notes', activities: 'sc-archived-activities', accounts: 'sc-archived-accounts', deleted: 'sc-recently-deleted',
 };
 
 const titleOf = (item: ArchiveItem): string => ('title' in item ? item.title : (item as ArchiveNamedItem).name);
@@ -76,7 +80,9 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [lifecycle, setLifecycle] = useState<{ id: number; name: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<ArchiveItem | null>(null);
-  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  /** The rows the "delete permanently" question is about. */
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState<number[] | null>(null);
+  const binEnabled = useFeatureFlags()('recently_deleted');
   const seq = useRef(0);
 
   const f = useMemo(() => ({ ...filters, includePrivate }), [filters, includePrivate]);
@@ -174,6 +180,14 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
     const name = tab === 'accounts' ? maskAccountText(titleOf(item)) : titleOf(item);
     setRowBusy(item.id, true);
     try {
+      if (tab === 'deleted') {
+        const { ok } = await restoreDeletedNotes([item.id]);
+        await removed([item.id]);
+        if (ok) showToast(`Note “${name}” restored.`, 'success');
+        else showToast(`“${name}” is no longer in Recently deleted.`, 'error');
+        setRowBusy(item.id, false);
+        return;
+      }
       let undo: () => Promise<unknown>;
       if (tab === 'notes') { await unarchiveNote(item.id); undo = () => archiveNote(item.id); }
       else if (tab === 'activities') { await unarchiveActionItem(item.id); undo = () => archiveActionItem(item.id); }
@@ -197,7 +211,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
     setConfirmDelete(null);
     setRowBusy(item.id, true);
     try {
-      if (tab === 'notes') await deleteNote(item.id);
+      if (tab === 'notes' || tab === 'deleted') await deleteNote(item.id, 'gone');
       else if (tab === 'activities') await deleteActionItem(item.id);
       else if (tab === 'people') await deletePerson(item.id);
       else if (tab === 'contacts') await deleteCustomer(item.id);
@@ -210,8 +224,8 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
     setRowBusy(item.id, false);
   };
 
-  // ---- many rows (notes and activities)
-  const bulkKind = tab === 'notes' || tab === 'activities' ? tab : null;
+  // ---- many rows (notes, activities and deleted notes)
+  const bulkKind = bulkKindOf(tab);
   const bulkRestore = async () => {
     if (!bulkKind) return;
     const ids = [...selected];
@@ -220,7 +234,8 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
     let failed = 0;
     try {
       for (const part of chunkIds(ids)) {
-        const answer = bulkKind === 'notes' ? await bulkNotes(part, 'unarchive') : await bulkActionItems(part, 'unarchive');
+        const answer = bulkKind === 'deleted' ? await restoreDeletedNotes(part)
+          : bulkKind === 'notes' ? await bulkNotes(part, 'unarchive') : await bulkActionItems(part, 'unarchive');
         answer.results.forEach((r) => { if (r.status === 'ok') ok.push(r.id); else failed += 1; });
       }
     } catch {
@@ -229,7 +244,8 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
     setBulkBusy(false);
     await removed(ok);
     if (failed) showToast(`${failed} could not be restored; they stay selected.`, 'error');
-    if (ok.length) {
+    if (ok.length && bulkKind === 'deleted') showToast(`${rowCountLabel(bulkKind, ok.length)} restored.`, 'success');
+    else if (ok.length) {
       showUndoToast({
         message: `${rowCountLabel(bulkKind, ok.length)} restored.`,
         onUndo: async () => {
@@ -245,9 +261,9 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
   };
 
   const bulkDelete = async () => {
-    if (!bulkKind) return;
-    setConfirmBulkDelete(false);
-    const ids = [...selected];
+    const ids = confirmBulkDelete;
+    if (!bulkKind || !ids) return;
+    setConfirmBulkDelete(null);
     setBulkBusy(true);
     const ok: number[] = [];
     const reasons: string[] = [];
@@ -265,15 +281,32 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
     if (reasons.length) showToast(`${reasons.length} not deleted: ${[...new Set(reasons)].join('; ')}`, 'error', 8000);
   };
 
+  /** Every deleted note that matches the filters, not only the rows loaded so far. */
+  const askDeleteAll = async () => {
+    setBulkBusy(true);
+    try {
+      const ids: number[] = [];
+      for (;;) {
+        const page = await getArchivePage(buildArchiveQuery('deleted', f, ids.length, BULK_MAX));
+        ids.push(...page.items.map((r) => r.id));
+        if (!page.has_more || page.items.length === 0) break;
+      }
+      setConfirmBulkDelete(ids);
+    } catch {
+      showToast('Could not read Recently deleted. Try again.', 'error');
+    }
+    setBulkBusy(false);
+  };
+
   // ---- filters
   const setFilter = <K extends keyof ArchiveFilterState>(key: K, value: ArchiveFilterState[K]) => setFilters((cur) => ({ ...cur, [key]: value }));
   const switchTab = (kind: ArchiveListKind) => {
     if (kind === tab) return;
     setFilters((cur) => ({
       ...cur,
-      accountId: kind === 'notes' || kind === 'activities' ? cur.accountId : null,
+      accountId: bulkKindOf(kind) ? cur.accountId : null,
       source: kind === 'activities' ? cur.source : '',
-      sensitive: kind === 'notes' ? cur.sensitive : '',
+      sensitive: kind === 'notes' || kind === 'deleted' ? cur.sensitive : '',
     }));
     setCollapsed(new Set());
     setItems([]);
@@ -301,9 +334,10 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
   });
   const allInView = items.length > 0 && items.every((r) => selected.has(r.id));
 
+  const tabs = ARCHIVE_TABS.filter((t) => t.kind !== 'deleted' || binEnabled || tab === 'deleted' || (counts?.deleted ?? 0) > 0);
   const filtered = hasFilters({ ...filters, q: search });
   const grandTotal = counts?.total ?? 0;
-  const kindLabel = ARCHIVE_TABS.find((t) => t.kind === tab)?.label.toLowerCase() ?? '';
+  const kindLabel = tab === 'deleted' ? (total === 1 ? 'deleted note' : 'deleted notes') : ARCHIVE_TABS.find((t) => t.kind === tab)?.label.toLowerCase() ?? '';
   const accountsFacet = facets?.accounts ?? [];
   const selectedAccountMissing = filters.accountId !== null && !accountsFacet.some((a) => a.id === filters.accountId);
   const periodKnown = years.some((y) => y.year === filters.period || y.months.some((m) => m.month === filters.period));
@@ -315,7 +349,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
         description="Archived accounts, notes, activities, people, customer contacts and groups. They are hidden everywhere else but nothing is lost: restore brings them back exactly as they were."
       />
 
-      {counts && grandTotal === 0 && !includePrivate ? (
+      {counts && grandTotal === 0 && !counts.deleted && tab !== 'deleted' && !includePrivate ? (
         <div className="arc-list arc-box"><div className="arc-empty">
           <Archive className="w-6 h-6 mx-auto mb-2" />
           Nothing is archived. Use Archive instead of Delete on a note, activity, account, person, customer or group and it will show up here.
@@ -324,7 +358,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
       ) : (
         <>
           <div className="arc-tabs" role="tablist" aria-label="What is archived">
-            {ARCHIVE_TABS.map((t) => (
+            {tabs.map((t) => (
               <button key={t.kind} id={SEARCH_ID[t.kind]} type="button" role="tab" aria-selected={tab === t.kind} className={tab === t.kind ? 'on' : ''}
                 onClick={() => switchTab(t.kind)} data-testid={`archive-tab-${t.kind}`}>
                 {t.label}<span className="arc-tab-n">{counts ? fmt(counts[t.kind]) : '…'}</span>
@@ -336,9 +370,9 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
             <label className="arc-search">
               <Search className="w-4 h-4" aria-hidden="true" />
               <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder={tab === 'notes' || tab === 'activities' ? 'Search titles and accounts…' : 'Search names…'} aria-label="Search the archive" />
+                placeholder={bulkKind ? 'Search titles and accounts…' : 'Search names…'} aria-label="Search the archive" />
             </label>
-            {(tab === 'notes' || tab === 'activities') && (
+            {bulkKind && (
               <select className="arc-sel" aria-label="Account" value={filters.accountId ?? ''}
                 onChange={(e) => setFilter('accountId', e.target.value ? Number(e.target.value) : null)}>
                 <option value="">All accounts</option>
@@ -346,7 +380,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
                 {accountsFacet.map((a) => <option key={a.id} value={a.id}>{maskAccountText(a.name)}{a.is_personal ? ' (private)' : ''} ({fmt(a.count)})</option>)}
               </select>
             )}
-            <select className="arc-sel" aria-label={tab === 'notes' ? 'Last changed in' : 'Archived in'} value={filters.period}
+            <select className="arc-sel" aria-label={tab === 'notes' ? 'Last changed in' : tab === 'deleted' ? 'Deleted in' : 'Archived in'} value={filters.period}
               onChange={(e) => setFilter('period', e.target.value)}>
               <option value="">Any time</option>
               {filters.period && !periodKnown && (
@@ -369,7 +403,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
                 ))}
               </div>
             )}
-            {tab === 'notes' && (
+            {(tab === 'notes' || tab === 'deleted') && (
               <select className="arc-sel" aria-label="Sensitive notes" value={filters.sensitive} onChange={(e) => setFilter('sensitive', e.target.value as ArchiveFilterState['sensitive'])}>
                 <option value="">All notes</option>
                 <option value="hide">Without sensitive</option>
@@ -389,12 +423,18 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
                 <>
                   {items.length < total ? `${fmt(items.length)} of ${fmt(total)}` : fmt(total)} {kindLabel}{filtered ? ' match the filters' : ''}
                   {tab === 'notes' && filters.sort !== 'name' ? ' · grouped by last change (Bublex does not record when a note was archived)' : ''}
+                  {tab === 'deleted' ? ' · they stay here, and count for the free note limit, until you delete them for good' : ''}
                 </>
               )}
               {filtered && (
                 <button type="button" className="arc-clear" onClick={clearFilters}><X className="w-3.5 h-3.5" aria-hidden="true" /> Clear filters</button>
               )}
             </p>
+            {tab === 'deleted' && items.length > 0 && (
+              <button type="button" className="alc-btn bulk-del ml-auto text-sm" disabled={bulkBusy} onClick={() => void askDeleteAll()} data-testid="bin-delete-all">
+                <Trash2 className="w-4 h-4" aria-hidden="true" /> {filtered ? `Delete these ${fmt(total)}…` : 'Delete all…'}
+              </button>
+            )}
             <IncludePrivateChip value={includePrivate} onChange={setIncludePrivate} />
           </div>
 
@@ -440,7 +480,7 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
 
       {bulkKind && selected.size > 0 && (
         <BulkActionBar
-          kind={bulkKind}
+          kind={bulkKind === 'activities' ? 'activities' : 'notes'}
           fixed
           count={selected.size}
           allInView={allInView}
@@ -448,27 +488,28 @@ export function ArchiveSection({ onChanged }: ArchiveSectionProps) {
           onToggleAll={() => toggleRows(items.map((r) => r.id), !allInView)}
           onClear={() => setSelected(new Set())}
           onUnarchive={() => void bulkRestore()}
-          onDelete={() => setConfirmBulkDelete(true)}
+          onDelete={() => setConfirmBulkDelete([...selected])}
         />
       )}
 
       {confirmBulkDelete && bulkKind && (
         <ModalDialog
-          title={`Delete ${rowCountLabel(bulkKind, selected.size)} permanently?`}
-          message={bulkKind === 'notes'
-            ? 'The selected notes, their versions, files and links are deleted for good. This cannot be undone. Restore is only possible while they are archived.'
+          title={`Delete ${rowCountLabel(bulkKind, confirmBulkDelete.length)} permanently?`}
+          message={bulkKind === 'deleted' ? 'These notes, their versions, files and links are deleted for good. This cannot be undone.'
+            : bulkKind === 'notes' ? 'The selected notes, their versions, files and links are deleted for good. This cannot be undone. Restore is only possible while they are archived.'
             : 'The selected activities and their links to notes, people and opportunities are deleted for good. This cannot be undone. Restore is only possible while they are archived.'}
           confirmLabel="Delete permanently"
           cancelLabel="Cancel"
           onConfirm={() => void bulkDelete()}
-          onCancel={() => setConfirmBulkDelete(false)}
+          onCancel={() => setConfirmBulkDelete(null)}
         />
       )}
       {confirmDelete && tab && (
         <ModalDialog
           title={`Delete ${ENTITY_LABEL[tab].toLowerCase()} “${titleOf(confirmDelete)}” permanently?`}
           message={
-            tab === 'notes' ? 'The note, its versions and its files are deleted for good. This cannot be undone. Restore is only possible while it is archived.'
+            tab === 'deleted' ? 'The note, its versions, files and links are deleted for good. This cannot be undone.'
+              : tab === 'notes' ? 'The note, its versions and its files are deleted for good. This cannot be undone. Restore is only possible while it is archived.'
               : tab === 'activities' ? 'The activity and its links to notes, people and opportunities are deleted for good. This cannot be undone. Restore is only possible while it is archived.'
                 : tab === 'clusters' ? 'The group is deleted for good; its accounts stay but lose the group. This cannot be undone. Restore is only possible while it is archived.'
                   : `${titleOf(confirmDelete)} will be deleted for good and removed from every note and activity. This cannot be undone. Restore is only possible while it is archived.`

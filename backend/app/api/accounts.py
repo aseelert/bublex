@@ -88,7 +88,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.opportunities import purge_account_refs
-from app.database import get_db
+from app.database import get_db, including_deleted_notes
 from app.models.account import Account as AccountModel
 from app.models.action_item import ActionItem as ActionItemModel, ActionItemStatus
 from app.models.note import Note as NoteModel
@@ -557,7 +557,8 @@ def delete_account(account_id: int, db: Session = Depends(get_db)):
     from app.services.embedding_queue import forget_notes
     from app.services.image_refs import rehome_shared_images
 
-    note_ids = [row[0] for row in db.query(NoteModel.id).filter(NoteModel.account_id == account_id).all()]
+    with including_deleted_notes(db):  # those in Recently deleted go too
+        note_ids = [row[0] for row in db.query(NoteModel.id).filter(NoteModel.account_id == account_id).all()]
     rehome_shared_images(db, note_ids)  # pictures that notes of other accounts use stay with those notes
     db.delete(db_account)
     db.commit()

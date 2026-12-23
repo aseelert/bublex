@@ -234,7 +234,7 @@ async def get_sqlite_stats():
                     {"id": r[0], "name": r[1], "note_id": r[2], "account_id": r[3], "kind": r[4], "bytes": int(r[5] or 0)}
                     for r in conn.execute(text(
                         f"SELECT i.id, COALESCE(i.original_filename, i.filename), i.note_id, n.account_id, COALESCE(i.kind, 'image'), {size_expr} AS sz "
-                        "FROM note_images i LEFT JOIN notes n ON n.id = i.note_id ORDER BY sz DESC LIMIT 10"
+                        "FROM note_images i LEFT JOIN notes n ON n.id = i.note_id WHERE n.deleted_at IS NULL ORDER BY sz DESC LIMIT 10"
                     )).fetchall()
                 ]
                 attachments = {

@@ -38,7 +38,7 @@ def parent_link(db: Session, note_id: int) -> Optional[NoteLinkModel]:
     )
 
 
-def _ancestors(db: Session, note_id: int) -> Set[int]:
+def ancestors(db: Session, note_id: int) -> Set[int]:
     """All notes above ``note_id`` in its stack (its parent, the parent's parent ...)."""
     seen: Set[int] = set()
     current = note_id
@@ -65,7 +65,7 @@ def stack_note(db: Session, note_id: int, under_note_id: int) -> Dict[str, Any]:
     under = _note(db, under_note_id)
     if note.account_id != under.account_id:
         raise StackError("Only notes of the same account can be stacked")
-    if note_id in _ancestors(db, under_note_id):
+    if note_id in ancestors(db, under_note_id):
         raise StackError(f"'{under.title}' is already stacked under '{note.title}'; that would make a loop")
     previous = parent_link(db, note_id)
     previous_under = previous.source_note_id if previous else None

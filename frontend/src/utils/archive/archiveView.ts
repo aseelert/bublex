@@ -2,24 +2,23 @@
  * Pure helpers of Settings -> Archive (no React, unit tested): tabs, month groups, the honest date line,
  * the month/year filter, the request parameters and the id chunks for the bulk calls (at most 200 ids each).
  */
-import type { ArchiveCounts, ArchiveListKind, ArchiveQuery, ArchiveSort } from '../../services/api/archive.api';
+import type { ArchiveBulkKind, ArchiveCounts, ArchiveListKind, ArchiveQuery, ArchiveSort } from '../../services/api/archive.api';
 import { formatArchiveDate } from '../account/archivePlan';
 
 export interface ArchiveTab {
   kind: ArchiveListKind;
   label: string;
-  /** Notes and activities: select rows, restore or delete many at once. */
-  bulk: boolean;
 }
 
 /** Notes and activities first: they are the ones that grow into the thousands. */
 export const ARCHIVE_TABS: ArchiveTab[] = [
-  { kind: 'notes', label: 'Notes', bulk: true },
-  { kind: 'activities', label: 'Activities', bulk: true },
-  { kind: 'accounts', label: 'Accounts', bulk: false },
-  { kind: 'people', label: 'People', bulk: false },
-  { kind: 'contacts', label: 'Customer contacts', bulk: false },
-  { kind: 'clusters', label: 'Groups', bulk: false },
+  { kind: 'notes', label: 'Notes' },
+  { kind: 'activities', label: 'Activities' },
+  { kind: 'accounts', label: 'Accounts' },
+  { kind: 'people', label: 'People' },
+  { kind: 'contacts', label: 'Customer contacts' },
+  { kind: 'clusters', label: 'Groups' },
+  { kind: 'deleted', label: 'Recently deleted' },
 ];
 
 export const PAGE_SIZE = 50;
@@ -65,10 +64,15 @@ export function groupByMonth<T>(rows: readonly T[], dateOf: (row: T) => string |
   return out;
 }
 
-/** "Archived 03.11.2026", or "Last changed 03.11.2026" when no archive time is recorded (notes). */
-export function dateLine(row: { date: string | null; date_kind: 'archived' | 'changed' }): string {
+/** The kinds you can select rows of and that have an account, or null for the others. */
+export const bulkKindOf = (kind: ArchiveListKind | null): ArchiveBulkKind | null =>
+  (kind === 'notes' || kind === 'activities' || kind === 'deleted' ? kind : null);
+
+/** "Archived 03.11.2026", "Deleted …" in Recently deleted, or "Last changed …" when no archive time is recorded (notes). */
+export function dateLine(row: { date: string | null; date_kind: 'archived' | 'changed' | 'deleted' }): string {
   const when = formatArchiveDate(row.date);
   if (!when) return row.date_kind === 'changed' ? 'Last change unknown' : 'Archive date unknown';
+  if (row.date_kind === 'deleted') return `Deleted ${when}`;
   return row.date_kind === 'changed' ? `Last changed ${when}` : `Archived ${when}`;
 }
 
@@ -128,7 +132,7 @@ export function buildArchiveQuery(kind: ArchiveListKind, f: ArchiveFilterState, 
     from: range.from,
     to: range.to,
     source: kind === 'activities' && f.source ? f.source : undefined,
-    sensitive: kind === 'notes' && f.sensitive ? f.sensitive : undefined,
+    sensitive: (kind === 'notes' || kind === 'deleted') && f.sensitive ? f.sensitive : undefined,
     include_private: f.includePrivate || undefined,
     sort: f.sort === 'recent' ? undefined : f.sort,
     offset: offset || undefined,
@@ -145,7 +149,7 @@ export function chunkIds(ids: readonly number[], size: number = BULK_MAX): numbe
 }
 
 /** "1 note" / "37 notes" / "1 activity" ... for toasts and dialogs. */
-export function rowCountLabel(kind: 'notes' | 'activities', n: number): string {
-  if (kind === 'notes') return `${n} note${n === 1 ? '' : 's'}`;
+export function rowCountLabel(kind: ArchiveBulkKind, n: number): string {
+  if (kind !== 'activities') return `${n} note${n === 1 ? '' : 's'}`;
   return `${n} ${n === 1 ? 'activity' : 'activities'}`;
 }

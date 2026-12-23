@@ -65,7 +65,9 @@ export interface ArchiveOverview {
 
 /* ---- Archive page at scale: one kind at a time, filtered and paged (GET /api/archive?kind=...) ---- */
 
-export type ArchiveListKind = 'notes' | 'activities' | 'accounts' | 'people' | 'contacts' | 'clusters';
+export type ArchiveListKind = 'notes' | 'activities' | 'accounts' | 'people' | 'contacts' | 'clusters' | 'deleted';
+/** The kinds with many rows: select, restore and delete several at once. `deleted` = notes in Recently deleted. */
+export type ArchiveBulkKind = 'notes' | 'activities' | 'deleted';
 
 export interface ArchiveCounts {
   notes: number;
@@ -74,15 +76,17 @@ export interface ArchiveCounts {
   people: number;
   contacts: number;
   clusters: number;
+  /** Archived rows; `deleted` (notes in Recently deleted) is not part of it. */
   total: number;
+  deleted: number;
 }
 
 /** `date` is what the list sorts and groups by: the archive time, or the last change when no archive time is
- *  recorded (`date_kind: 'changed'`; always so for notes). */
+ *  recorded (`date_kind: 'changed'`; always so for archived notes), or when a note was deleted. */
 interface ArchiveItemBase {
   id: number;
   date: string | null;
-  date_kind: 'archived' | 'changed';
+  date_kind: 'archived' | 'changed' | 'deleted';
   archived_at: string | null;
 }
 export interface ArchiveNoteItem extends ArchiveItemBase {
@@ -141,7 +145,7 @@ export interface ArchiveQuery {
 }
 
 export interface ArchiveDeleteAnswer {
-  kind: 'notes' | 'activities';
+  kind: ArchiveBulkKind;
   total: number;
   ok: number;
   failed: number;
@@ -189,6 +193,6 @@ export const getArchivePage = async (query: ArchiveQuery): Promise<ArchivePage> 
 export const getArchiveCounts = async (includePrivate = false): Promise<ArchiveCounts> =>
   (await apiClient.get('/archive/counts', { params: includePrivate ? { include_private: true } : {} })).data;
 
-/** Permanently deletes up to 200 ARCHIVED notes or activities (one result per id). */
-export const deleteArchived = async (kind: 'notes' | 'activities', ids: number[]): Promise<ArchiveDeleteAnswer> =>
+/** Permanently deletes up to 200 ARCHIVED notes or activities, or notes in Recently deleted (one result per id). */
+export const deleteArchived = async (kind: ArchiveBulkKind, ids: number[]): Promise<ArchiveDeleteAnswer> =>
   (await apiClient.post('/archive/delete', { kind, ids })).data;

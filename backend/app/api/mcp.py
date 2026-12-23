@@ -22,7 +22,7 @@ from app import branding
 from app.services.account_look import normalize_hex, normalize_icon_name
 from app.services import entity_history
 from app.services import mcp_usage
-from app.database import SessionLocal
+from app.database import SessionLocal, including_deleted_notes
 from app.models.account import Account as AccountModel
 from app.schemas.action_item import check_due_times
 from app.models.action_item import (
@@ -35,7 +35,7 @@ from app.models.customer import Customer as CustomerModel
 from app.models.note_image import NoteImage as NoteImageModel
 from app.api.note_versions import add_note_version, cleanup_old_versions
 from app.models.note_version import NoteVersion
-from app.models.note_link import NoteLink as NoteLinkModel
+from app.models.note_visibility import shown
 from app.models.note import Note as NoteModel, NoteAssignment, NoteTag
 from app.models.person import Person as PersonModel
 from app.services.action_item_archive import set_archived
@@ -54,7 +54,7 @@ from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
 from app.api.mcp_share import SHARE_HANDLERS, SHARE_TOOLS
 from app.api.mcp_webhooks import WEBHOOK_HANDLERS, WEBHOOK_TOOLS
 from app.api.mcp_goals import GOAL_HANDLERS, GOAL_TOOLS
-from app.api.opportunities import purge_account_refs, purge_action_item_refs, purge_note_refs
+from app.api.opportunities import purge_account_refs, purge_action_item_refs
 from app.api.mcp_overview import (
     OVERVIEW_HANDLERS,
     OVERVIEW_TOOLS,
@@ -410,8 +410,8 @@ TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_delete_note",
-        "description": "Delete a note and clean up its images, note links, opportunity references, and embeddings.",
-        "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"]),
+        "description": "Delete a note with its files, versions and links. Says if restorable.",
+        "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}, "permanent": {"type": "boolean"}}, ["note_id"]),
     },
     {
         "name": "bublex_delete_action_item",
@@ -1249,7 +1249,7 @@ def _update_note_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _set_action_notes(db: Session, item: ActionItemModel, note_ids: List[int]) -> None:
     _notes_for_account(db, item.account_id, note_ids, linked_note_ids(db, item.id))
-    db.query(ActionItemNote).filter(ActionItemNote.action_item_id == item.id).delete()
+    db.query(ActionItemNote).filter(ActionItemNote.action_item_id == item.id, shown(ActionItemNote)).delete(synchronize_session=False)
     for note_id in dict.fromkeys(note_ids):
         db.add(ActionItemNote(action_item_id=item.id, note_id=note_id))
 
@@ -1366,38 +1366,10 @@ def _update_action_item_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]
 
 
 def _delete_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import note_bin
+
     note_id = int(args["note_id"])
-    note = db.query(NoteModel).filter(NoteModel.id == note_id).first()
-    if not note:
-        raise ValueError("Note not found")
-    from app.services.audit_note import ensure_note_deletable
-
-    ensure_note_deletable(db, note_id)  # the audit note of an account import cannot be deleted
-
-    from app.services import attachment_store
-    images_deleted = attachment_store.delete_for_notes(db, [note_id])
-    note_links_deleted = (
-        db.query(NoteLinkModel)
-        .filter((NoteLinkModel.source_note_id == note_id) | (NoteLinkModel.target_note_id == note_id))
-        .delete(synchronize_session=False)
-    )
-    opportunity_refs_removed = purge_note_refs(db, note_id)
-
-    db.delete(note)
-    db.commit()
-    # After the commit (see embedding_queue.forget_notes); never raises if Milvus is offline.
-    from app.services.embedding_queue import forget_notes
-
-    embedding_deleted = forget_notes([note_id])
-    return {
-        "deleted": True,
-        "resource": "note",
-        "note_id": note_id,
-        "images_deleted": images_deleted,
-        "note_links_deleted": note_links_deleted,
-        "opportunity_refs_removed": opportunity_refs_removed,
-        "embedding_deleted": embedding_deleted,
-    }
+    return {"deleted": True, "resource": "note", "note_id": note_id, **note_bin.delete_note(db, note_id, args.get("permanent"))}
 
 
 def _delete_action_item(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1429,7 +1401,8 @@ def _delete_account(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.services.image_refs import rehome_shared_images
 
     # The account's notes are deleted with it (ORM cascade): remove their vectors afterwards.
-    note_ids = [row[0] for row in db.query(NoteModel.id).filter(NoteModel.account_id == account_id).all()]
+    with including_deleted_notes(db):  # those in Recently deleted go too
+        note_ids = [row[0] for row in db.query(NoteModel.id).filter(NoteModel.account_id == account_id).all()]
     rehome_shared_images(db, note_ids)  # pictures that notes of other accounts use stay with those notes
     db.delete(account)
     db.commit()
