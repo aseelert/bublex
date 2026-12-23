@@ -52,6 +52,7 @@ NOT_EXPOSED = {
     "database": "database administration",
     "backup-settings": "admin scheduler settings, restore and encryption keys; only the read-only bublex_list_backups is exposed, restoring replaces the database and stays a person's decision in the UI",
     "starter": "loading a starter database or restoring an existing backup (first start, also an uploaded file) replaces an empty installation; a person decides that in the UI (it is a restore, which stays out of MCP)",
+    "setup": "where the database and the backups live is asked once at the first start; a person decides that in the UI (bublex_get_storage_info shows the result)",
     "filesystem": "server filesystem browser for the UI",
     "statistics": "dashboard aggregates, the overview tools cover the questions",
     "user-activity": "UI telemetry",

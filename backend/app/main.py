@@ -51,7 +51,7 @@ from app.services.text_generation import TextGenerationError
 from app.sponsor import NoteLimitReached
 import schedule
 
-from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage, webhooks
+from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage, webhooks, setup
 from app.config import API_V1_PREFIX, CORS_ORIGINS, BACKUP_TIME, AUTO_ARCHIVE_TIME
 from app import frontend_static
 from app.database import init_db
@@ -73,7 +73,11 @@ def start_backup_scheduler():
             from scripts.backup_databases import run_backup as execute_backup
             from app.database import SessionLocal
             from app.models.backup_settings import BackupSettings as BackupSettingsModel
-            from app.config import BACKUP_DIR, BACKUP_RETENTION_DAYS
+            from app.config import BACKUP_DIR, BACKUP_RETENTION_DAYS, DATA_LOCATION_MISSING
+
+            if DATA_LOCATION_MISSING is not None:
+                logger.warning("Scheduled backup skipped: the data folder %s was not found", DATA_LOCATION_MISSING)
+                return
             
             # Get backup settings from database
             db = SessionLocal()
@@ -406,6 +410,27 @@ async def pause_during_restore(request: Request, call_next):
     return await call_next(request)
 
 
+# What still answers while the chosen data folder is missing: the setup screen, the login and the health checks.
+_WITHOUT_DATA_FOLDER = tuple(f"{API_V1_PREFIX}/{name}" for name in ("setup", "auth", "filesystem", "admin/version"))
+
+
+@app.middleware("http")
+async def wait_for_data_folder(request: Request, call_next):
+    """The chosen data folder is not there (a drive that is not connected): refuse everything that would read or write
+    the stand-in database, so no note ends up in the wrong place. See services/data_location.py."""
+    from app import config
+
+    path = request.url.path
+    if (
+        config.DATA_LOCATION_MISSING is not None
+        and path.startswith((f"{API_V1_PREFIX}/", "/mcp"))
+        and not any(path == p or path.startswith(p + "/") for p in _WITHOUT_DATA_FOLDER)
+    ):
+        message = f"The data folder {config.DATA_LOCATION_MISSING} was not found. Connect the drive or choose a folder in Bublex."
+        return JSONResponse(status_code=503, content={"error": "data_folder_missing", "detail": message, "message": message})
+    return await call_next(request)
+
+
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
@@ -460,6 +485,7 @@ app.include_router(activity_settings.router, prefix=API_V1_PREFIX, tags=["activi
 app.include_router(email_capture.router, prefix=API_V1_PREFIX, tags=["email-capture"])
 app.include_router(calendar.router, prefix=API_V1_PREFIX, tags=["calendar"])
 app.include_router(starter.router, prefix=API_V1_PREFIX, tags=["starter"])
+app.include_router(setup.router, prefix=API_V1_PREFIX, tags=["setup"])
 app.include_router(voice.router, prefix=API_V1_PREFIX, tags=["voice"])
 app.include_router(filesystem.router, prefix=API_V1_PREFIX, tags=["filesystem"])
 app.include_router(manager_report.router, prefix=API_V1_PREFIX, tags=["manager-report"])

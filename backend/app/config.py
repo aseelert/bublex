@@ -5,9 +5,11 @@ Application Configuration
 Central configuration file for all application settings.
 
 Environment Variables (all optional with defaults):
-    - BUBLEX_DATA_DIR: folder that holds all data (default: <project>/database). scripts/bublex.sh sets it from
-      the file database/data-location, which scripts/migrate-to-github.sh writes when you keep your data elsewhere.
-      The three paths below default to folders inside it.
+    - BUBLEX_DATA_DIR: folder that holds all data. When it is not set, the folder named in the data-location file is
+      used (written by the first-start setup, services/data_location.py, and by scripts/migrate-to-github.sh), else
+      the default folder. The three paths below default to folders inside it.
+    - BUBLEX_DEFAULT_DATA_DIR / BUBLEX_DATA_LOCATION_FILE: the default folder (<project>/database) and the
+      data-location file (<project>/database/data-location). The Homebrew command points both outside the prefix.
     - DATABASE_URL: SQLite database (default: sqlite:///<data dir>/structured/notes.db)
     - MILVUS_DATA_PATH: Milvus Lite data directory (default: <data dir>/unstructured/milvus_data)
     - BACKUP_DIR: backups (default: <data dir>/backups)
@@ -50,6 +52,7 @@ Note:
 """
 import os
 from pathlib import Path
+from typing import Optional
 from app import branding
 
 # Base directory
@@ -58,15 +61,51 @@ BASE_DIR = Path(__file__).parent.parent.parent
 # Log files (app.log, uvicorn.log). The Homebrew install sets BUBLEX_LOG_DIR so nothing is written into the prefix.
 LOGS_DIR = Path(branding.env("LOG_DIR") or (BASE_DIR / "logs"))
 
-# Where the data lives: <project>/database unless BUBLEX_DATA_DIR points elsewhere (data kept in another folder).
-DATA_DIR = Path(os.path.expanduser(branding.env("DATA_DIR") or str(BASE_DIR / "database")))
+DEFAULT_DATA_DIR = Path(os.path.expanduser(branding.env("DEFAULT_DATA_DIR") or str(BASE_DIR / "database")))
+DATA_LOCATION_FILE = Path(os.path.expanduser(branding.env("DATA_LOCATION_FILE") or str(BASE_DIR / "database" / "data-location")))
 
-# Database Configuration
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR / 'structured' / 'notes.db'}")
+
+def read_data_location() -> Optional[Path]:
+    """The folder named in the data-location file, or None when there is no such file (or it is empty)."""
+    try:
+        lines = DATA_LOCATION_FILE.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    name = lines[0].strip() if lines else ""
+    return Path(os.path.expanduser(name)) if name else None
+
+
+def set_data_dir(folder: Path, source: str) -> None:
+    """Derive every data path from ``folder``. A path set by its own environment variable stays.
+
+    Runs once at import and again when the first-start setup picks another folder, so other modules must read
+    these as ``config.X`` when they need them and never copy them with ``from app.config import X``
+    (``test_data_location.py`` fails otherwise)."""
+    global DATA_DIR, DATA_DIR_SOURCE, DATABASE_URL, MILVUS_DATA_PATH, BACKUP_DIR
+    DATA_DIR = Path(folder)
+    DATA_DIR_SOURCE = source  # "environment" | "data_location_file" | "default"
+    DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR / 'structured' / 'notes.db'}")
+    MILVUS_DATA_PATH = os.getenv("MILVUS_DATA_PATH", str(DATA_DIR / "unstructured" / "milvus_data"))
+    BACKUP_DIR = os.getenv("BACKUP_DIR", str(DATA_DIR / "backups"))
+
+
+# Set when the data-location file names a folder that is not there (a drive that is not connected). Bublex then runs on
+# the default folder but answers only the setup routes, so nobody writes notes into the wrong database.
+DATA_LOCATION_MISSING: Optional[Path] = None
+
+if branding.env("DATA_DIR"):
+    set_data_dir(Path(os.path.expanduser(branding.env("DATA_DIR"))), "environment")
+else:
+    _chosen = read_data_location()
+    if _chosen is not None and _chosen.is_dir():
+        set_data_dir(_chosen, "data_location_file")
+    else:
+        DATA_LOCATION_MISSING = _chosen
+        set_data_dir(DEFAULT_DATA_DIR, "default")
+
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
 
-# Milvus Configuration
-MILVUS_DATA_PATH = os.getenv("MILVUS_DATA_PATH", str(DATA_DIR / "unstructured" / "milvus_data"))
+# Milvus Configuration (MILVUS_DATA_PATH: see set_data_dir)
 # Versioned: v1 ("notes_embeddings") used the L2 metric; v2 uses inner product on normalized vectors
 # (cosine). A metric cannot change in place, so the old collection is kept as the legacy source.
 MILVUS_LEGACY_COLLECTION_NAME = "notes_embeddings"
@@ -171,7 +210,6 @@ CORS_ORIGINS = [
 ]
 
 # Backup Configuration
-BACKUP_DIR = os.getenv("BACKUP_DIR", str(DATA_DIR / "backups"))
 BACKUP_RETENTION_DAYS = int(os.getenv("BACKUP_RETENTION_DAYS", "7"))
 BACKUP_TIME = os.getenv("BACKUP_TIME", "02:00")  # Default: 2 AM
 # Account export/import (#113): largest .bublex-account file the import endpoints accept, in MB (413 above it)

@@ -8,8 +8,13 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
+### Added
+
+- **First start: choose where your data and backups live.** A new, empty Bublex opens with a window that shows the data folder and the exact database file, lets you pick another folder, and asks if a daily backup should run and where its files go. Both have a suggestion. It takes effect at once, without a restart. A folder that already holds a Bublex database is recognised and can be used as it is; a cloud folder for the live database gets a warning. In a container, or when `BUBLEX_DATA_DIR`, `DATABASE_URL` or `MILVUS_DATA_PATH` is set, the folder is fixed and only the backup is asked. Installations with data are not asked and keep their folder. API: `GET` and `POST /api/setup`, `POST /api/setup/check`, `POST /api/setup/retry`. MCP: not exposed on purpose (an assistant cannot move a database). No database change (the choice is kept in the text file `data-location`, the answer in `setup-done.json`), no migration, no feature flag.
+
 ### Changed
 
+- **A missing data folder is no longer replaced by an empty database.** When the folder named in `data-location` is not there (for example a drive that is not connected), Bublex says so and offers **Try again** or another folder; until then the API and MCP answer `503` `data_folder_missing`. Before, it started with the default folder and only the log said why. The Homebrew command refuses `bublex upgrade` in that state. No database change.
 - **My AI Bubbler: the tool warning looks at size, not at a count of 27.** The local tab of **Tools** shows about how many tokens the selected tool descriptions take (in the header and on each preset card) and warns only above about 12,000 tokens, which *Everything* is and *Daily work* is not. It stays a warning; nothing is blocked. API: `GET /api/agent/tools` returns `tokens` per tool and per preset and `token_hint` (12000 local, null external) instead of `recommended_max`. MCP: no change. No database change, no feature flag.
 
 - **My AI Bubbler: the local model is no longer limited to 27 tools.** Under the gear, **Tools** now offers presets for both the local model and Claude, ChatGPT and Bob: **Small model** (the 25 day-to-day tools, still the default for Ollama), **Everything**, **Daily work**, **Read only** (the same sets as Settings → MCP → Tools) and **Custom** (your own ticks, any number). A preset is saved by its name and follows new tools. Above 27 local tools a warning explains that small models pick worse; larger local models can use every tool. API: `GET /api/agent/tools` returns `preset`, `presets` (with `count`) and `recommended_max`, `max` is now always `null`; `PUT /api/agent/tools` takes `{preset, scope}` and accepts lists of any length (no 422 above 27). `GET /api/agent/status` adds `tool_preset`. MCP: no change (the AI Bubbler is a client of the MCP tools). No database change (the choice is kept in the assistant settings file), no feature flag.
@@ -18,6 +23,7 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Fixed
 
+- **Error messages say why.** Many windows (restore with a wrong passphrase, backup encryption, account import, the first-start window) showed only *Bad Request* or *Conflict*, although the server sent the reason. They now show it. No API or MCP change, no database change.
 - **My AI Bubbler: large tool selections no longer overflow the local model.** The local chat always asked Ollama for a 16,384-token context, too small for *Everything* (about 27,000 tokens of tool descriptions). The context is now sized for each message to fit the system prompt, the chat and the tools plus room for the answer (at least 16,384, at most 131,072). No database change.
 
 ## [2.5.0] - 2026-12-21 (the commit tagged v2.5.0)

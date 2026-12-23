@@ -110,7 +110,7 @@ nav:
       - Run in a container (Docker): getting-started/install-docker.md
       - Docker variables: getting-started/docker-variables.md
       - Quick start: getting-started/quickstart.md
-      - Example data: getting-started/starter-databases.md
+      - First start and example data: getting-started/starter-databases.md
       - Update Bublex: getting-started/update.md
       - Moving to GitHub and from older versions: getting-started/move-to-github.md
   - Daily work:

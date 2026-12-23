@@ -72,7 +72,8 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new CustomEvent('bublex:note-limit', { detail: { detail: String(body.detail ?? ''), count: Number(body.count), limit: Number(body.limit) } }));
     }
 
-    if (isServerError(status) && !isQuietUrl(config?.url)) {
+    // The first-start window already says that the data folder is missing (components/common/FirstStartSetup.tsx)
+    if (isServerError(status) && body?.error !== 'data_folder_missing' && !isQuietUrl(config?.url)) {
       const now = Date.now();
       if (shouldToast(lastToastAt, now)) {
         lastToastAt = now;

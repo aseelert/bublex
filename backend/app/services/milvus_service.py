@@ -91,8 +91,8 @@ except Exception as _exc:  # noqa: BLE001 - ImportError, or a broken native buil
     DataType = MilvusClient = None  # type: ignore[assignment,misc]
     PYMILVUS_ERROR = f"{type(_exc).__name__}: {_exc}"
 
+from app import config
 from app.config import (
-    MILVUS_DATA_PATH,
     MILVUS_COLLECTION_NAME,
     MILVUS_EMBEDDING_DIMENSION,
     MILVUS_LEGACY_COLLECTION_NAME,
@@ -119,8 +119,8 @@ _CLIENTS_LOCK = threading.Lock()
 
 
 def lite_uri() -> str:
-    """Path of the Milvus Lite file (read at call time, so tests can point MILVUS_DATA_PATH elsewhere)."""
-    return f"{MILVUS_DATA_PATH}/milvus_lite.db"
+    """Path of the Milvus Lite file (read at call time: the first-start setup and tests point it elsewhere)."""
+    return f"{config.MILVUS_DATA_PATH}/milvus_lite.db"
 
 
 def get_client(uri: Optional[str] = None) -> MilvusClient:

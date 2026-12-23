@@ -7,7 +7,15 @@ Bublex is installed and <http://localhost:5173> is open. This 10-minute tour sho
 
 ## 1. Start with example data, or with your own account
 
-On the very first start Bublex asks how you want to begin:
+On the very first start a window **Welcome to Bublex** asks two things, both with a suggestion you can keep:
+
+1. **Where to keep your data.** The window shows the folder and the exact database file. Click **Browse** or type a path to use another folder, for example `Documents/Bublex`.
+2. **Daily backup.** Leave it on and choose the backup folder, or switch it off. A folder on another drive or in a synced folder also helps when the disk breaks.
+
+![The first-start window: data folder and daily backup](../assets/screenshots/first-start-setup.png)
+*Where your data and backups go, before you write the first note.*
+
+Click **Continue**. See [Choose where your data lives](starter-databases.md#choose-where-your-data-lives) for the details. Then Bublex asks how you want to begin:
 
 - **Example** loads a made-up company world with accounts such as *Acme Retail*, *Bluefield Energy* and *Harbor Insurance*, people, notes, activities and opportunities. This is the fastest way to see every feature. See [Example data](starter-databases.md).
 - **Restore an existing database** brings back a Bublex backup from the backup folder or from a file on disk (asks for the passphrase when it is encrypted). See [Example data](starter-databases.md#restore-an-existing-database).
@@ -86,5 +94,5 @@ See [Manager report](../features/manager-report.md) and [Week in review](../feat
 - [Opportunities](../features/opportunities.md): your pipeline and the weekly review
 - [My AI Bubbler](../features/agent-chat.md): a chat that looks things up and drafts notes for you
 - [MCP service](../features/mcp-service.md): use Bublex from Claude or other AI tools
-- [Backup](../settings/backup.md): switch on the daily backup
+- [Backup](../settings/backup.md): change the daily backup, or restore one
 - [Update Bublex](update.md)

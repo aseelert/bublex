@@ -95,6 +95,13 @@
    "mode": "light"
   },
   {
+   "file": "first-start-setup.png",
+   "title": "First start: where the data and the daily backup go",
+   "doc": "docs/getting-started/starter-databases.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "goals-note-chip.png",
    "title": "Under the note title: the note might count for a goal",
    "doc": "docs/features/goals.md",

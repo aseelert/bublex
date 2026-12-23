@@ -114,7 +114,7 @@ card in **Settings → Admin**.
 
 | Row | What it tells you |
 | --- | --- |
-| **Data folder** | The folder that holds your data, and where that choice came from: the default `database` folder of the code, `database/data-location` (written by the move script) or `BUBLEX_DATA_DIR`. |
+| **Data folder** | The folder that holds your data, and where that choice came from: the default `database` folder of the code, the folder chosen at the first start or by the move script (kept in the file `data-location`), or `BUBLEX_DATA_DIR`. |
 | **Database (SQLite)** | The live `notes.db`: size, number of notes and accounts, and whether all database migrations are applied. |
 | **Search index (Milvus Lite)** | The `milvus_lite.db` file and how many notes are indexed. |
 | **Backups** | The backup folder from **Settings → Backup & Scheduler**, whether the daily backup is on and when the last one ran. |

@@ -70,19 +70,19 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BACKEND_DIR="${ROOT_DIR}/backend"
 FRONTEND_DIR="${ROOT_DIR}/frontend"
 
-# Data kept in another folder (written by scripts/migrate-to-github.sh): database/data-location holds its path.
-# BUBLEX_DATA_DIR set in the environment wins. The backend derives the database, vector and backup paths from it.
-DATA_LOCATION_FILE="${ROOT_DIR}/database/data-location"
-if [[ -z "${BUBLEX_DATA_DIR:-}" && -f "${DATA_LOCATION_FILE}" ]]; then
-  _data_dir="$(head -n 1 "${DATA_LOCATION_FILE}" | tr -d '\r')"
-  _data_dir="${_data_dir/#\~/${HOME}}"
-  if [[ -n "${_data_dir}" && -d "${_data_dir}" ]]; then
-    export BUBLEX_DATA_DIR="${_data_dir}"
-  elif [[ -n "${_data_dir}" ]]; then
-    echo "WARNING: database/data-location points at ${_data_dir}, which does not exist. Using ${ROOT_DIR}/database." >&2
+# The data folder: BUBLEX_DATA_DIR, else the folder named in the data-location file (written by the first-start setup and
+# by scripts/migrate-to-github.sh), else the default. The backend reads the same file itself (backend/app/config.py), so
+# the choice is not exported: it can change while Bublex runs. Here it is only shown.
+DATA_LOCATION_FILE="${BUBLEX_DATA_LOCATION_FILE:-${ROOT_DIR}/database/data-location}"
+data_folder() {
+  local dir="${BUBLEX_DATA_DIR:-}"
+  if [[ -z "${dir}" && -f "${DATA_LOCATION_FILE}" ]]; then
+    dir="$(head -n 1 "${DATA_LOCATION_FILE}" | tr -d '\r')"
+    dir="${dir/#\~/${HOME}}"
+    [[ -z "${dir}" || -d "${dir}" ]] || dir="${dir} (NOT FOUND: connect the drive, or open Bublex to choose a folder)"
   fi
-  unset _data_dir
-fi
+  printf '%s' "${dir:-${BUBLEX_DEFAULT_DATA_DIR:-${ROOT_DIR}/database}}"
+}
 
 RUN_DIR="${BUBLEX_RUN_DIR:-${ROOT_DIR}/.run}"
 LOG_DIR="${RUN_DIR}/logs"
@@ -873,7 +873,7 @@ cmd_doctor_local() {
   doctor_port "Backend" "${BACKEND_PORT}" is_backend_pid || bad=1
   if [[ ${SINGLE_PORT} -eq 0 ]]; then doctor_port "Frontend" "${FRONTEND_PORT}" is_frontend_pid || bad=1; fi
   doctor_ollama
-  info "Data folder: ${BUBLEX_DATA_DIR:-${ROOT_DIR}/database}"
+  info "Data folder: $(data_folder)"
   if [[ ${bad} -eq 0 ]]; then
     ok "Ready. Start it with: $( [[ ${BREW_INSTALL} -eq 1 ]] && echo "bublex start" || echo "./scripts/bublex.sh start" )"
   else
@@ -983,7 +983,7 @@ main() {
     status)
       if [[ "${1:-}" == "--json" ]]; then status_report json; else
         status_report text
-        echo "Data folder: ${BUBLEX_DATA_DIR:-${ROOT_DIR}/database}"
+        echo "Data folder: $(data_folder)"
       fi
       ;;
     logs)

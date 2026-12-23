@@ -52,7 +52,8 @@ from app.db_backup import BackupError, resolve_sqlite_path
 from app.features import is_enabled
 from app.services import backup_service, restore_service
 from app.models.backup_settings import BackupSettings as BackupSettingsModel
-from app.config import BACKUP_DIR, BACKUP_RETENTION_DAYS, BACKUP_TIME
+from app import config
+from app.config import BACKUP_RETENTION_DAYS, BACKUP_TIME
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -124,7 +125,7 @@ def _settings_row(db: Session) -> BackupSettingsModel:
         settings = BackupSettingsModel(
             id=1,
             backup_enabled=True,
-            backup_directory=BACKUP_DIR,
+            backup_directory=config.BACKUP_DIR,
             backup_time=BACKUP_TIME,
             retention_days=BACKUP_RETENTION_DAYS,
             last_backup_at=None,
@@ -163,7 +164,7 @@ def get_backup_settings(db: Session = Depends(get_db)):
         settings = BackupSettingsModel(
             id=1,
             backup_enabled=True,
-            backup_directory=BACKUP_DIR,
+            backup_directory=config.BACKUP_DIR,
             backup_time=BACKUP_TIME,
             retention_days=BACKUP_RETENTION_DAYS,
             last_backup_at=None
@@ -202,7 +203,7 @@ def update_backup_settings(
         settings = BackupSettingsModel(
             id=1,
             backup_enabled=update.backup_enabled if update.backup_enabled is not None else True,
-            backup_directory=update.backup_directory if update.backup_directory is not None else BACKUP_DIR,
+            backup_directory=update.backup_directory if update.backup_directory is not None else config.BACKUP_DIR,
             backup_time=update.backup_time if update.backup_time is not None else BACKUP_TIME,
             retention_days=update.retention_days if update.retention_days is not None else BACKUP_RETENTION_DAYS,
             last_backup_at=None
@@ -238,7 +239,7 @@ def run_backup_now(db: Session = Depends(get_db)):
             settings = BackupSettingsModel(
                 id=1,
                 backup_enabled=True,
-                backup_directory=BACKUP_DIR,
+                backup_directory=config.BACKUP_DIR,
                 backup_time=BACKUP_TIME,
                 retention_days=BACKUP_RETENTION_DAYS
             )
