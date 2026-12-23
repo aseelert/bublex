@@ -143,7 +143,7 @@ If the note was saved somewhere else after you opened it (a second window or tab
 
 ### Duplicate warnings
 
-Before a new note is saved for the first time, and when you create a new person, customer contact or opportunity link from the editor, Bublex checks whether it already exists. If it does, you can **open or use the existing one**, **save anyway**, or **cancel**. Nothing is ever merged or blocked.
+Before a new note is saved for the first time, and when you create a new person, customer contact or opportunity link from the editor (or a person or contact in Settings), Bublex checks whether it already exists. If it does, you can **open or use the existing one**, **save anyway**, or **cancel**. Nothing is ever merged or blocked.
 
 | Kind | Counts as the same when |
 | --- | --- |
@@ -181,7 +181,7 @@ Pinning does not change the date of the note. In *Custom* order a pinned note ke
 
 ### The note's … menu
 
-Besides PDF and versions, the **…** menu of a note has **Pin to top**, **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**.
+Besides PDF and versions, the **…** menu of a note has **Pin to top**, **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**. Deleting is final, unless you switch on [Recently deleted](archive.md#recently-deleted).
 
 ### Select several notes
 
@@ -199,7 +199,7 @@ One action takes at most 200 notes. Sensitive notes work like any other note her
 - **Titles are limited to 200 characters.** A counter next to the title (*37 / 200*) turns amber at 180 and red at 200; longer text is cut when you type or paste it. Older notes with longer titles stay as they are until you edit the title. Lists show a long title shortened, with the full title as hover text.
 - On a narrow window the note header folds its secondary buttons into the **...** menu, the notes toolbar folds *Select* and *Chat* into one **...** button.
 - Version history keeps the 50 newest versions plus the first one. To avoid one version per keystroke, a new version is recorded at most about every 90 seconds. Two changes are always recorded: **Keep my version**, and taking a picture out of the text.
-- A picture you take out of the text is deleted only when no version of the note and no other note shows it. Restoring an older version brings its pictures back.
+- A picture you pasted and take out of the text again is deleted only when no version of the note and no other note shows it. Restoring an older version brings its pictures back. A picture added with **Attach file** stays until you delete it.
 - Web addresses are kept exactly as you type them, also with `_` or `*` in them. Lists indented by 2 or 3 spaces or by a tab keep their levels; the editor writes them with 4 spaces per level.
 - A note edited after it was created shows "updated DD.MM.YYYY HH:MM" next to its date.
 - A **sensitive** note exports only its title and details to PDF, unless you reveal it first. See [Privacy on screen](sensitive-notes.md).

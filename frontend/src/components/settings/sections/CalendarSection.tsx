@@ -18,6 +18,8 @@ import { getCalendarInfo, importIcsEvent, previewIcs } from '../../../services/a
 import { feedUrl, isLocalUrl, toWebcal } from '../../../utils/calendar/calendarUrls';
 import type { Account, CalendarImportEvent, CalendarImportPreview, CalendarImportResult, CalendarInfo, Person } from '../../../types';
 import BxSelect from '../../common/BxSelect';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
+import { getErrorMessage } from '../../../utils/errorHandler';
 
 interface CalendarSectionProps {
   accounts: Account[];
@@ -25,10 +27,7 @@ interface CalendarSectionProps {
   onMessage: (message: { type: 'success' | 'error'; text: string }) => void;
 }
 
-const errorText = (error: unknown, fallback: string) => {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-  return typeof detail === 'string' ? detail : fallback;
-};
+const errorText = (error: unknown, fallback: string) => `${fallback.replace(/\.$/, '')}: ${getErrorMessage(error)}`;
 
 const card = 'bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5';
 const input = 'w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500 bg-surface';
@@ -43,6 +42,7 @@ export function CalendarSection({ accounts, persons, onMessage }: CalendarSectio
 
   const [file, setFile] = useState<File | null>(null);
   const [rawText, setRawText] = useState('');
+  useUnsavedInput(!!rawText.trim());
   const [preview, setPreview] = useState<CalendarImportPreview | null>(null);
   const [selectedUid, setSelectedUid] = useState<string>('');
   const [accountId, setAccountId] = useState<number | ''>('');

@@ -8,6 +8,7 @@ import {
 import { queryKeys } from '../../../lib/query/queryKeys';
 import { OUTSIDE_WARNING, embeddingSummary, reindexHint } from '../../../utils/ai/embeddingProvider';
 import AiBubbles from '../../common/AiBubbles';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 type ApiError = { response?: { status?: number; data?: { detail?: unknown; error?: string } } };
 
@@ -35,6 +36,8 @@ export function EmbeddingProviderCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  useUnsavedInput(!!status && (kind !== status.provider || (kind === 'openai' && (!!apiKey || baseUrl !== status.base_url
+    || model !== status.model || size !== (status.request_dimensions ? String(status.dimensions) : '')))), true);
 
   const apply = useCallback((s: EmbeddingProviderStatus) => {
     setStatus(s);

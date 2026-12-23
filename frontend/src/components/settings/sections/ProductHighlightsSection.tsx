@@ -6,11 +6,12 @@ import { SettingsTabs, SettingsTabPanel, useSettingsTab } from '../SettingsTabs'
 import { AlphaJump } from './LongList';
 import { groupByLetter, matchesQuery } from '../../../utils/settings/longLists';
 import { showUndoToast } from '../../common/UndoToast';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 interface ProductHighlightsSectionProps {
   productHighlights: ProductHighlight[];
-  onCreateHighlight: (name: string, isCompetitor: boolean) => Promise<void>;
-  onUpdateHighlight: (highlight: ProductHighlight) => Promise<void>;
+  onCreateHighlight: (name: string, isCompetitor: boolean) => Promise<boolean>;
+  onUpdateHighlight: (highlight: ProductHighlight) => Promise<boolean>;
   onDeleteHighlight: (highlight: ProductHighlight) => Promise<void>;
 }
 
@@ -35,6 +36,8 @@ export function ProductHighlightsSection({
   // New highlight state
   const [newProductName, setNewProductName] = useState('');
   const [newProductIsCompetitor, setNewProductIsCompetitor] = useState(false);
+  useUnsavedForm(showNewHighlightForm ? 'new' : null, [newProductName, newProductIsCompetitor]);
+  useUnsavedForm(editingHighlight?.id ?? null, editingHighlight);
 
   const [tab, setTab] = useSettingsTab({ scope: 'product-highlights', tabs: KIND_TABS, defaultTab: 'own', param: 'ptab' });
   const kind = tab as Kind;
@@ -59,7 +62,7 @@ export function ProductHighlightsSection({
     e.preventDefault();
     if (!newProductName.trim()) return;
 
-    await onCreateHighlight(newProductName.trim(), newProductIsCompetitor);
+    if (!(await onCreateHighlight(newProductName.trim(), newProductIsCompetitor))) return;
     setTab(newProductIsCompetitor ? 'competitor' : 'own'); // show the tab the new name went to
     setShowNewHighlightForm(false);
     setNewProductName('');
@@ -68,7 +71,7 @@ export function ProductHighlightsSection({
 
   const handleUpdate = async () => {
     if (!editingHighlight) return;
-    await onUpdateHighlight(editingHighlight);
+    if (!(await onUpdateHighlight(editingHighlight))) return;
     setEditingHighlight(null);
   };
 
@@ -84,10 +87,10 @@ export function ProductHighlightsSection({
 
   // Move a name to the other tab in one click; Undo moves it back.
   const handleToggleKind = async (highlight: ProductHighlight) => {
-    await onUpdateHighlight({ ...highlight, is_competitor: !highlight.is_competitor });
+    if (!(await onUpdateHighlight({ ...highlight, is_competitor: !highlight.is_competitor }))) return;
     showUndoToast({
       message: `${highlight.product_name} is now ${highlight.is_competitor ? 'an own product' : 'a competitor'}`,
-      onUndo: () => onUpdateHighlight(highlight),
+      onUndo: async () => { await onUpdateHighlight(highlight); },
     });
   };
 
@@ -189,7 +192,7 @@ export function ProductHighlightsSection({
         }
         actions={
           !showNewHighlightForm && (
-            <button onClick={() => setShowNewHighlightForm(true)} className={primaryActionClass}>
+            <button data-opens="sc-new-product-name" onClick={() => setShowNewHighlightForm(true)} className={primaryActionClass}>
               <Plus className="w-4 h-4" />
               Add Product
             </button>

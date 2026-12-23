@@ -40,12 +40,13 @@ Tables Created:
 import json
 import logging
 from contextlib import contextmanager
+from functools import wraps
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import LoaderCriteriaOption, Session, sessionmaker
 
 from app import branding
 from app.config import DATABASE_URL
@@ -190,10 +191,50 @@ def _legacy_begin():
     return begin_without_foreign_keys(engine)
 
 
+# ``session.info`` key: this session also sees the notes in Recently deleted (app/models/note_visibility.py)
+INCLUDE_DELETED = "include_deleted_notes"
+
+
+@contextmanager
+def including_deleted_notes(db: Session):
+    """Queries of ``db`` also return notes in Recently deleted, and the rows that hang on them, inside this block."""
+    before = db.info.get(INCLUDE_DELETED)
+    db.info[INCLUDE_DELETED] = True
+    try:
+        yield
+    finally:
+        db.info[INCLUDE_DELETED] = before
+
+
+def sees_deleted_notes(func):
+    """Decorator form of ``including_deleted_notes`` for functions that take the session first."""
+    @wraps(func)
+    def wrapper(db, *args, **kwargs):
+        with including_deleted_notes(db):
+            return func(db, *args, **kwargs)
+    return wrapper
+
+
+class AppSession(Session):
+    def delete(self, instance) -> None:
+        """Delete with the complete ORM cascade: also what hangs on notes in Recently deleted, which a collection
+        loaded earlier does not hold."""
+        state = inspect(instance)
+        if state.persistent:
+            loaded = [r.key for r in state.mapper.relationships
+                      if r.cascade.delete and r.key in state.dict and not state.attrs[r.key].history.has_changes()]
+            if loaded:
+                self.expire(instance, loaded)
+        # a query that hid deleted notes left that rule on the object, for its lazy collections
+        state.load_options = tuple(o for o in state.load_options if not isinstance(o, LoaderCriteriaOption))
+        with including_deleted_notes(self):
+            super().delete(instance)
+
+
 # Create session factory
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+SessionLocal = sessionmaker(class_=AppSession, autocommit=False, autoflush=False, bind=engine)
 # For background threads (long busy timeout, see above). Never use it inside a request.
-BackgroundSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=background_engine)
+BackgroundSessionLocal = sessionmaker(class_=AppSession, autocommit=False, autoflush=False, bind=background_engine)
 
 
 @event.listens_for(Session, "before_commit")

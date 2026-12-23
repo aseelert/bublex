@@ -285,13 +285,13 @@ export interface NoteUpdate {
   account_id?: number;
   title?: string;
   content?: string;
-  due_date?: string;
+  due_date?: string | null;
   position?: number;
   meeting_type?: MeetingType;
   is_sensitive?: boolean;
   location_visited?: boolean;  // Kept for backward compatibility
-  location_city?: string;
-  location_address?: string;
+  location_city?: string | null;
+  location_address?: string | null;
   parent_note_id?: number;
   assigned_person_ids?: number[];
   customer_ids?: number[];
@@ -384,7 +384,7 @@ export interface ActionItemCreate {
   account_id?: number | null;
   note_ids?: number[];
   title: string;
-  description?: string;
+  description?: string | null;
   status?: ActionItemStatus;
   assigned_person_ids?: number[];
   customer_ids?: number[];
@@ -396,7 +396,7 @@ export interface ActionItemCreate {
 
 export interface ActionItemUpdate {
   title?: string;
-  description?: string;
+  description?: string | null;
   status?: ActionItemStatus;
   assigned_person_ids?: number[];
   customer_ids?: number[];
@@ -507,12 +507,8 @@ export interface AccountStats {
 }
 
 export interface NotesStatistics {
-  by_meeting_type: {
-    internal: number;
-    online: number;
-    onsite: number;
-    partner: number;
-  };
+  /** customer = online meetings */
+  by_meeting_type: Record<'customer' | 'onsite' | 'email' | 'partner' | 'internal' | 'generic', number>;
   by_week: WeeklyStats[];
   by_account: AccountStats[];
   by_month: MonthlyStats[];

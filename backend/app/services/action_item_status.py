@@ -4,9 +4,11 @@ Every code path that assigns an activity's status goes through ``set_status`` so
 ``completed_at`` (the clock for auto-archiving, see auto_archive.py) is maintained in one place.
 """
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Optional, Set
 
-from app.models.action_item import ActionItem, ActionItemStatus
+from sqlalchemy.orm import Session
+
+from app.models.action_item import ActionItem, ActionItemNote, ActionItemStatus
 
 
 def utcnow() -> datetime:
@@ -32,3 +34,8 @@ def set_status(item: ActionItem, status: ActionItemStatus, now: Optional[datetim
             item.auto_archive_exempt = False
     else:
         item.completed_at = None
+
+
+def linked_note_ids(db: Session, action_item_id: int) -> Set[int]:
+    """Notes an activity is linked to now. They may stay linked when a note was moved to another account."""
+    return {row.note_id for row in db.query(ActionItemNote.note_id).filter(ActionItemNote.action_item_id == action_item_id)}

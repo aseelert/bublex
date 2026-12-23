@@ -11,6 +11,7 @@ import { STARTER_DISMISSED_KEY, describeCounts, looksEncrypted, needsPassword, p
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { appStorage } from '../../utils/storage';
 import { getErrorMessage } from '../../utils/errorHandler';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 const readDismissed = (): boolean => {
   try {
@@ -75,10 +76,12 @@ function StarterDataDialog() {
     };
   }, []);
 
-  // Esc closes for now without remembering it ("Skip" is what remembers).
-  useEscapeClose(() => setClosed(true), !closed && !loading && !restoreBusy);
-
-  if (closed || !shouldOfferStarter(listing, readDismissed(), requested)) return null;
+  const shown = !closed && shouldOfferStarter(listing, readDismissed(), requested);
+  // Esc closes for now without remembering it ("Skip" is what remembers). Not shown: Esc belongs to the other windows.
+  useEscapeClose(() => setClosed(true), shown && !loading && !restoreBusy);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(boxRef, shown);
+  if (!shown) return null;
 
   const dismiss = () => {
     try {
@@ -113,8 +116,8 @@ function StarterDataDialog() {
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-label="Start with data">
-      <div role="presentation" className="modal-content max-w-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Start with data">
+      <div ref={boxRef} role="presentation" className="modal-content max-w-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 mb-2">
           <h2 className="text-xl font-semibold text-apple-gray-900">Welcome to Bublex</h2>
           <button onClick={dismiss} className="p-1.5 hover:bg-apple-gray-100 rounded-lg" aria-label="Start empty" disabled={loading !== null || restoreBusy}>

@@ -3,6 +3,7 @@ import { Lock, Save } from 'lucide-react';
 import type { BackupSettings } from '../../../types';
 import { updateBackupEncryption } from '../../../services/api/backup.api';
 import { getErrorMessage } from '../../../utils/errorHandler';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 interface BackupEncryptionCardProps {
   backupSettings: BackupSettings;
@@ -15,6 +16,7 @@ interface BackupEncryptionCardProps {
  */
 export function BackupEncryptionCard({ backupSettings, onUpdated }: BackupEncryptionCardProps) {
   const [passphrase, setPassphrase] = useState('');
+  useUnsavedInput(!!passphrase);
   const [replaceKey, setReplaceKey] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);

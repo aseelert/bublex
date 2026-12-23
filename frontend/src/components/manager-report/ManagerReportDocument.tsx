@@ -1,7 +1,7 @@
 /**
  * ManagerReportDocument
- * The latest generated report as a document card (middle column). It shows the
- * assistant answer that the chat marks as the report; same state, no extra API calls.
+ * The latest report as a document card (middle column): the generated one, then the
+ * assistant answer that the chat marks as the report.
  */
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';

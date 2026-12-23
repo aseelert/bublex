@@ -535,6 +535,14 @@ def _archive(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _restore(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    if args.get("kind") == "note":
+        from app.services import note_bin
+
+        note_id = int(args["id"])
+        result = note_bin.restore_notes(db, [note_id])[0]
+        if result["status"] != "ok":
+            raise ValueError(f"Note {note_id} is {result['reason']}")
+        return {"restored": True, "kind": "note", "id": note_id}
     kind, row = _archive_target(db, args)
     archive_service.set_archived(db, row, False)
     return {"restored": True, "kind": kind, "id": row.id, "name": row.name, "archived_at": None}
@@ -1782,8 +1790,8 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_restore",
-        "description": "Restore an archived account, person, customer contact or cluster (kind + id) exactly as it was. Idempotent.",
-        "inputSchema": _schema({"kind": {"type": "string", "enum": list(ARCHIVE_KINDS)}, "id": _POSITIVE_ID}, ["kind", "id"]),
+        "description": "Restore an archived account, person, customer contact or cluster, or a deleted note.",
+        "inputSchema": _schema({"kind": {"type": "string", "enum": [*ARCHIVE_KINDS, "note"]}, "id": _POSITIVE_ID}, ["kind", "id"]),
     },
     {
         "name": "bublex_get_account_impact",
@@ -1801,7 +1809,7 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
             "from/to: YYYY-MM-DD. Titles only."
         ),
         "inputSchema": _schema({
-            "kind": {"type": "string", "enum": ["accounts", "people", "contacts", "clusters", "notes", "activities"]},
+            "kind": {"type": "string", "enum": ["accounts", "people", "contacts", "clusters", "notes", "activities", "deleted"]},
             "query": {"type": "string"},
             "account_id": _POSITIVE_ID,
             "from": {"type": "string"},

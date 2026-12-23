@@ -5,6 +5,7 @@ import { card as cardBase, errorText, inputClass as input } from '../../personal
 import LinesField from '../../personal-sources/LinesField';
 import { aliasesToText, applyChanges, choiceOf, DONT_SYNC, matchCounts, SOURCE_LABEL, textToAliases, visibleRows, type MatchChoice } from './accountMatches';
 import BxSelect from '../../common/BxSelect';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 const card = `${cardBase} p-5`;
 const secondary = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-apple-gray-100 text-apple-gray-800 text-sm font-medium hover:bg-apple-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
@@ -32,6 +33,7 @@ export default function AccountMatchesCard({ savedMap, aliases, refreshKey, onSa
   const [error, setError] = useState('');
   const [changes, setChanges] = useState<Record<string, MatchChoice>>({});
   const [aliasText, setAliasText] = useState(() => aliasesToText(aliases));
+  useUnsavedInput(Object.keys(changes).length > 0 || aliasText !== aliasesToText(aliases), true);
   const [onlyUnmatched, setOnlyUnmatched] = useState(false);
   const [query, setQuery] = useState('');
   const [showAliases, setShowAliases] = useState(false);

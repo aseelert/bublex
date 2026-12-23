@@ -22,6 +22,7 @@ import {
   shouldToast,
 } from '../../utils/api/requestPolicy';
 import { isAuthUrl, isLoginRequired } from '../../utils/auth/auth';
+import { rejectedFields } from '../../utils/errorHandler';
 import { announceLoginRequired } from '../../utils/auth/loginRequired';
 
 export const NETWORK_ERROR_EVENT = 'bublex:network-error';
@@ -71,6 +72,8 @@ apiClient.interceptors.response.use(
 
     // The free note limit: one dialog for every way of creating a note (components/common/NoteLimitDialog.tsx)
     const body = error?.response?.data;
+    // Windows show `detail` as text; a rejected field answers with a list, which React cannot show
+    if (Array.isArray(body?.detail) && !isAuthUrl(config?.url)) body.detail = rejectedFields(body.detail);
     if (status === 402 && body?.error === 'note_limit' && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('bublex:note-limit', { detail: { detail: String(body.detail ?? ''), count: Number(body.count), limit: Number(body.limit) } }));
     }
@@ -81,7 +84,8 @@ apiClient.interceptors.response.use(
       const now = Date.now();
       if (shouldToast(lastToastAt, now)) {
         lastToastAt = now;
-        showToast(paused ? String(body.detail) : `The server hit a problem (error ${status}). Please try again; if it keeps failing, check the server logs.`, 'error');
+        // 502 = the AI or another server failed, and `detail` says why
+        showToast(paused || (status === 502 && typeof body?.detail === 'string') ? String(body.detail) : `The server hit a problem (error ${status}). Please try again; if it keeps failing, check the server logs.`, 'error');
       }
     }
     return Promise.reject(error);
