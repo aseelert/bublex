@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime, time, timedelta
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Set
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import func, or_
@@ -39,7 +39,7 @@ from app.models.note_visibility import shown
 from app.models.note import Note as NoteModel, NoteAssignment, NoteTag
 from app.models.person import Person as PersonModel
 from app.services.action_item_archive import set_archived
-from app.services.action_item_status import set_status
+from app.services.action_item_status import linked_note_ids, set_status
 from app.services.archive_filter import apply_archive_flags, exclude_archived_accounts, exclude_personal_accounts
 from app.services.person_filter import parse_person_ids
 from app.services import content_guidelines
@@ -679,13 +679,14 @@ def _customers(db: Session, ids: Optional[List[int]]) -> List[CustomerModel]:
     return customers
 
 
-def _notes_for_account(db: Session, account_id: int, ids: Optional[List[int]]) -> List[NoteModel]:
+def _notes_for_account(db: Session, account_id: int, ids: Optional[List[int]], linked: Set[int]) -> List[NoteModel]:
+    """The notes of these ids. One of another account is refused, unless it is in ``linked`` (moved away later)."""
     unique_ids = list(dict.fromkeys(ids or []))
     if not unique_ids:
         return []
     notes = db.query(NoteModel).filter(NoteModel.id.in_(unique_ids)).all()
     missing = [note_id for note_id in unique_ids if note_id not in {note.id for note in notes}]
-    wrong_account = [note.id for note in notes if note.account_id != account_id]
+    wrong_account = [note.id for note in notes if note.account_id != account_id and note.id not in linked]
     if missing:
         raise ValueError(f"Unknown note ids: {missing}")
     if wrong_account:
@@ -1247,7 +1248,7 @@ def _update_note_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _set_action_notes(db: Session, item: ActionItemModel, note_ids: List[int]) -> None:
-    _notes_for_account(db, item.account_id, note_ids)
+    _notes_for_account(db, item.account_id, note_ids, linked_note_ids(db, item.id))
     db.query(ActionItemNote).filter(ActionItemNote.action_item_id == item.id, shown(ActionItemNote)).delete(synchronize_session=False)
     for note_id in dict.fromkeys(note_ids):
         db.add(ActionItemNote(action_item_id=item.id, note_id=note_id))

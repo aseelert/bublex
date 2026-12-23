@@ -32,8 +32,8 @@ from sqlalchemy import or_, and_
 from app.database import get_db
 from app.features import is_enabled
 from app.services.action_item_archive import set_archived
-from app.services.action_item_status import set_status
-from app.services.default_account import get_or_create_default_account
+from app.services.action_item_status import linked_note_ids, set_status
+from app.services.default_account import default_account_name, find_default_account, get_or_create_default_account
 from app.models.account import Account as AccountModel
 from app.services.archive_filter import exclude_archived_accounts, exclude_personal_accounts
 from app.models.note import Note as NoteModel
@@ -282,10 +282,9 @@ def bulk_action_items_endpoint(
 
 @router.get("/action-items/default-account")
 def get_default_activity_account(db: Session = Depends(get_db)):
-    """Account used for activities created without an account (created on first use)."""
-    account = get_or_create_default_account(db)
-    db.commit()
-    return {"id": account.id, "name": account.name}
+    """Account used for activities created without an account. ``id`` is null until the first one creates it."""
+    account = find_default_account(db)
+    return {"id": account.id if account else None, "name": account.name if account else default_account_name()}
 
 
 @router.get("/action-items/{action_item_id}", response_model=ActionItem)
@@ -559,16 +558,17 @@ def update_action_item(
 
     # Update note assignments if note_ids provided
     if note_ids is not None:
+        linked = linked_note_ids(db, action_item_id)
         # Delete existing note assignments
         db.query(ActionItemNote).filter(ActionItemNote.action_item_id == action_item_id, shown(ActionItemNote)).delete(synchronize_session=False)
         
-        # Verify notes exist and belong to same account
+        # Verify notes exist and belong to same account; one that was moved away later stays linked
         if note_ids:
             notes = db.query(NoteModel).filter(NoteModel.id.in_(note_ids)).all()
             if len(notes) != len(note_ids):
                 raise HTTPException(status_code=404, detail="One or more notes not found")
             for note in notes:
-                if note.account_id != db_action_item.account_id:
+                if note.account_id != db_action_item.account_id and note.id not in linked:
                     raise HTTPException(status_code=400, detail=f"Note {note.id} does not belong to the same account")
             
             # Add new note assignments

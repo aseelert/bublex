@@ -6,6 +6,7 @@ import type { ActionItem, ActionItemStatus } from '../../../types';
 import { updateActionItem } from '../../../services/api/action-items.api';
 import { showUndoToast } from '../../common/UndoToast';
 import { showToast } from '../../common/Toast';
+import { parseEditConflict, withExpectedUpdatedAt } from '../../../utils/editConflict';
 import { PersonalLock } from '../../common/IncludePrivateChip';
 import { PRIVATE_ACTIVITY_TITLE, toggleUnhidden, useUnhiddenRows } from '../../../utils/account/personalAccounts';
 import { ACCOUNT_NAME_CLASS } from '../../../utils/account/accountMask';
@@ -49,9 +50,14 @@ export default function HomeActivityBoard({
       showUndoToast({
         message: masked(item) ? `Private activity moved to ${label}.` : `"${item.title}" moved to ${label}.`,
         onUndo: async () => {
-          patch(before);
-          const back = await updateActionItem(item.id, { status: before });
-          onItemsChange((prev) => prev.map((x) => (x.id === item.id ? { ...x, ...back } : x)));
+          try {
+            const back = await updateActionItem(item.id, withExpectedUpdatedAt({ status: before }, saved.updated_at));
+            onItemsChange((prev) => prev.map((x) => (x.id === item.id ? { ...x, ...back } : x)));
+          } catch (err) {
+            const current = parseEditConflict<ActionItem>(err)?.current;
+            if (current) onItemsChange((prev) => prev.map((x) => (x.id === item.id ? { ...x, ...current } : x)));
+            showToast(current ? 'Not undone: the activity was changed in the meantime.' : 'The status could not be changed.', 'error');
+          }
         },
       });
     } catch {

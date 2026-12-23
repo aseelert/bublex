@@ -256,7 +256,10 @@ def test_title_and_rewrite_call_sites(monkeypatch):
     assert client.post("/api/ai/generate-title", json={"content": "Some note about a meeting"}).status_code == 200
     account = client.post("/api/accounts", json={"name": "Rewrite Corp"}).json()
     assert client.post("/api/ai/rewrite-note", json={"content": "text to rewrite", "account_id": account["id"], "target_language": "en"}).status_code == 200
-    assert seen == ["title", "rewrite"]
+    # a general activity has no account yet
+    assert client.post("/api/ai/rewrite-note", json={"content": "text to rewrite", "account_id": None, "target_language": "en"}).status_code == 200
+    assert client.post("/api/ai/rewrite-note", json={"content": "text to rewrite", "account_id": 999999}).status_code == 404
+    assert seen == ["title", "rewrite", "rewrite"]
 
 
 def test_prompt_critique_and_activity_draft_call_sites(monkeypatch):
