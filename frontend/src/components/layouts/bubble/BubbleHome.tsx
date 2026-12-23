@@ -1,3 +1,4 @@
+import { useIsActiveTab } from '../../../contexts/PageTabsContext';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { featuresLink } from '../../../utils/settings/featuresLink';
 import { aiSwitchesLink } from '../../../utils/settings/aiSwitchesLink';
@@ -191,16 +192,18 @@ export default function BubbleHome() {
   const [includePrivate, setIncludePrivate] = useIncludePrivate('home');
   const hidePersonal = useHidePersonalAccounts();
   const [reload, setReload] = useState(0);
+  const shown = useIsActiveTab();
   useAgentDataChanged(({ kinds }) => {
     if (kinds.some((kind) => ['account', 'note', 'activity', 'opportunity'].includes(kind))) setReload((key) => key + 1);
   });
   useEffect(() => {
+    if (!shown) return; // Home stays open behind other pages: load again when it comes back
     // The account list always carries personal accounts (unless hidden); the cross-account numbers leave them out
     getAccounts().then(setAccounts).catch(() => setAccounts([]));
     getAccountsHealth(undefined, includePrivate).then(setHealth).catch(() => setHealth({}));
     getActionItems(includePrivate ? { include_private: true } : undefined).then(setItems).catch(() => setItems([]));
     getOpportunities(includePrivate ? { include_private: true } : undefined).then(setOpps).catch(() => setOpps([]));
-  }, [includePrivate, hidePersonal, reload]);
+  }, [includePrivate, hidePersonal, reload, shown]);
   // Personal accounts take part in the bubbles, recent list and health counts only with "Include private"
   const shownAccounts = useMemo(() => (accounts ?? []).filter((a) => includePrivate || !a.is_personal), [accounts, includePrivate]);
 

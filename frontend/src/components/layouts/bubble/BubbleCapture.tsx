@@ -40,7 +40,7 @@ export function AccountPickDialog({ accounts, title, onPick, onClose }: { accoun
       <ul className="bx-pick">
         {list.map((a) => <li key={a.id}><button onClick={() => onPick(a.id)}>{a.name}<small>{a.notes_count ?? 0} notes</small></button></li>)}
         {!accounts && <li><AiBubbles variant="field" label="Loading accounts" /></li>}
-        {accounts?.length === 0 && <li><NoAccountYet /></li>}
+        {accounts?.length === 0 && <li><NoAccountYet onLeave={onClose} /></li>}
         {!!accounts?.length && list.length === 0 && <li className="bx-none">No account found</li>}
       </ul>
     </Dialog>
