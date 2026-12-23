@@ -7,13 +7,16 @@ contacted and how they reacted.
 
 Endpoints:
     POST   /api/linkedin/generate            - Generate an outreach message
-    GET    /api/linkedin/contacts            - List contacts (?account_id=), incl. their outreaches
+    GET    /api/linkedin/contacts            - List contacts (?account_id=), incl. their outreaches; ?follow_up_due=true:
+                                               only those it is the user's turn to write to, most urgent first
+                                               (``follow_up``: reason reply / first_message / nudge, since, days)
     POST   /api/linkedin/contacts            - Create a contact
     PUT    /api/linkedin/contacts/{id}       - Update a contact (status, name, url, …)
     PUT    /api/linkedin/contacts/{id}/info  - Save pasted info about a contact + summarize it (TL;DR)
     DELETE /api/linkedin/contacts/{id}       - Delete a contact (its outreaches are kept, unlinked)
     GET    /api/linkedin/outreaches          - List outreaches (?account_id=)
-    POST   /api/linkedin/outreaches          - Save an outreach (optionally linked to a contact)
+    POST   /api/linkedin/outreaches          - Save an outreach (optionally linked to a contact); ``sent_on`` = the day
+                                               it was sent, when that was not today
     PUT    /api/linkedin/outreaches/{id}     - Update the message (the recipient is fixed once saved)
     DELETE /api/linkedin/outreaches/{id}     - Delete an outreach
 
@@ -34,19 +37,19 @@ Related Files:
 """
 import re
 import logging
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 from typing import List, Optional, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict
-from sqlalchemy.orm import Session
+from pydantic import BaseModel, ConfigDict, field_validator
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import func
 
 from app.database import get_db
 from app.features import is_enabled
 from app.models.account import Account as AccountModel
 from app.models.note import Note as NoteModel
-from app.models.linkedin import LinkedInContact, LinkedInOutreach, LINKEDIN_CONTACT_STATUSES
+from app.models.linkedin import FOLLOW_UP_REASONS, LINKEDIN_CONTACT_STATUSES, LinkedInContact, LinkedInOutreach
 from app.models.ai_settings import (
     load_linkedin_outreach_prompts, load_linkedin_outreach_templates, load_linkedin_outreach_products,
 )
@@ -120,6 +123,13 @@ class OutreachSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class FollowUp(BaseModel):
+    """Why it is the user's turn to write (see ``follow_up_due`` in models/linkedin.py)."""
+    reason: Literal["reply", "first_message", "nudge"]
+    since: datetime
+    days: int
+
+
 class ContactResponse(BaseModel):
     id: int
     account_id: int
@@ -136,8 +146,22 @@ class ContactResponse(BaseModel):
     info: Optional[str] = None
     info_tldr: Optional[str] = None
     info_updated_at: Optional[datetime] = None
+    # Computed; null when nothing is due.
+    follow_up: Optional[FollowUp] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+def _profile_url(value: Optional[str]) -> Optional[str]:
+    """A profile address is shown as a link: add a missing https://, refuse anything that is not a web address."""
+    url = (value or "").strip()
+    if not url:
+        return None
+    if re.match(r"https?://", url, re.IGNORECASE):
+        return url
+    if re.match(r"[a-z][a-z0-9+-]*:", url, re.IGNORECASE) or "://" in url:
+        raise ValueError("The LinkedIn profile must be a web address (https://...)")
+    return f"https://{url}"
 
 
 class ContactCreate(BaseModel):
@@ -150,6 +174,8 @@ class ContactCreate(BaseModel):
     status: Optional[ContactStatus] = None
     notes: Optional[str] = None
 
+    _url = field_validator("linkedin_url")(_profile_url)
+
 
 class ContactUpdate(BaseModel):
     name: Optional[str] = None
@@ -159,6 +185,8 @@ class ContactUpdate(BaseModel):
     # Sent explicitly as null to clear the status; omitted to leave unchanged.
     status: Optional[ContactStatus] = None
     notes: Optional[str] = None
+
+    _url = field_validator("linkedin_url")(_profile_url)
 
 
 class ContactInfoUpdate(BaseModel):
@@ -189,6 +217,16 @@ class OutreachCreate(BaseModel):
     template_names: Optional[str] = None
     product_names: Optional[str] = None
     llm_model_used: Optional[str] = None
+    # The day it was sent (YYYY-MM-DD) when it is logged later; default now.
+    sent_on: Optional[date] = None
+
+    @field_validator("sent_on")
+    @classmethod
+    def _not_in_the_future(cls, value: Optional[date]) -> Optional[date]:
+        # a day of slack: "today" of the user can be tomorrow in UTC
+        if value and value > datetime.utcnow().date() + timedelta(days=1):
+            raise ValueError("The day a message was sent cannot be in the future")
+        return value
 
 
 class OutreachUpdate(BaseModel):
@@ -430,13 +468,18 @@ def generate_outreach(request: GenerateRequest, db: Session = Depends(get_db)):
 # ── Contacts ─────────────────────────────────────────────────────────────────
 
 @router.get("/linkedin/contacts", response_model=List[ContactResponse])
-def list_contacts(account_id: Optional[int] = None, include_private: bool = False, db: Session = Depends(get_db)):
-    q = db.query(LinkedInContact)
+def list_contacts(account_id: Optional[int] = None, include_private: bool = False, follow_up_due: bool = False,
+                  db: Session = Depends(get_db)):
+    q = db.query(LinkedInContact).options(selectinload(LinkedInContact.outreaches))
     if account_id is not None:
         q = q.filter(LinkedInContact.account_id == account_id)
     else:
         q = exclude_personal_accounts(exclude_archived_accounts(q, LinkedInContact.account_id), LinkedInContact.account_id, include_private)
-    return q.order_by(LinkedInContact.created_at.desc()).all()
+    contacts = q.order_by(LinkedInContact.created_at.desc()).all()
+    if follow_up_due:
+        due = [(c.follow_up, c) for c in contacts]
+        contacts = [c for f, c in sorted((x for x in due if x[0]), key=lambda x: (FOLLOW_UP_REASONS.index(x[0]["reason"]), -x[0]["days"]))]
+    return contacts
 
 
 @router.post("/linkedin/contacts", response_model=ContactResponse, status_code=201)
@@ -543,6 +586,9 @@ def create_outreach(payload: OutreachCreate, db: Session = Depends(get_db)):
     if not payload.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty")
     recipient_name = None
+    # an earlier day is kept as noon UTC, which is that day in nearly every time zone; today is simply now
+    earlier = payload.sent_on is not None and payload.sent_on < datetime.utcnow().date()
+    sent_at = datetime.combine(payload.sent_on, time(12)) if earlier else None
     if payload.contact_id is not None:
         contact = _get_contact(db, payload.contact_id)
         if contact.account_id != payload.account_id:
@@ -551,9 +597,10 @@ def create_outreach(payload: OutreachCreate, db: Session = Depends(get_db)):
         # First outreach to a not-yet-contacted person marks them as sent.
         if not contact.status:
             contact.status = "sent"
-            contact.status_changed_at = func.now()
+            contact.status_changed_at = sent_at or func.now()
     outreach = LinkedInOutreach(**{
-        **payload.model_dump(),
+        **payload.model_dump(exclude={"sent_on"}),
+        **({"created_at": sent_at} if sent_at else {}),
         "message": payload.message.strip(),
         "recipient_name": recipient_name,
     })

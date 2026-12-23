@@ -47,7 +47,7 @@ import { LayoutProvider } from './contexts/LayoutContext';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
 import SkipLink from './components/common/SkipLink';
 import AppStatus from './components/common/AppStatus';
-import StarterDataDialog from './components/common/StarterDataDialog';
+import FirstStart from './components/common/FirstStartSetup';
 import UpdateProgressDialog from './components/common/UpdateProgressDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
@@ -74,6 +74,7 @@ const LinkedInLandingPage =lazy(() => import('./components/linkedin/LinkedInLand
 const ManagerReportPage = lazy(() => import('./components/manager-report/ManagerReportPage'));
 const PresalesLoopPage = lazy(() => import('./components/personal-sources/PresalesLoopPage'));
 const WikiPage = lazy(() => import('./components/personal-sources/WikiPage'));
+const NewsPage = lazy(() => import('./components/personal-sources/NewsPage'));
 const StatisticsPage = lazy(() => import('./components/statistics/StatisticsPage'));
 const GoalsPage = lazy(() => import('./components/goals/GoalsPage'));
 // Legacy components - kept for reference
@@ -119,6 +120,7 @@ function PageRoutes({ location }: { location: Location }) {
       <Route path="/presales-loop" element={<PresalesLoopPage />} />
       <Route path="/wiki" element={<WikiPage />} />
       <Route path="/wiki/:slug" element={<WikiPage />} />
+      <Route path="/news" element={<NewsPage />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/accounts/:id" element={<AccountPage />} />
       <Route path="/linkedin" element={<LinkedInGate page><LinkedInLandingPage /></LinkedInGate>} />
@@ -214,7 +216,7 @@ function App() {
               <AccountMaskGuard />
               <AppStatus />
               <AiSwitchSync />
-              <StarterDataDialog />
+              <FirstStart />
               <UpdateProgressDialog />
               <RoutedPages />
               <AgentChat />

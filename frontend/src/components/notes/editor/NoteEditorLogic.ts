@@ -19,7 +19,8 @@ import {
   createPerson,
   updatePersonAccounts,
   getAccount,
-  updateAccount,
+  createOpportunity as createAccountOpportunity,
+  updateOpportunity as updateAccountOpportunity,
   regenerateNoteEmbedding,
   rewriteNote,
   linkImagesToNote,
@@ -56,6 +57,7 @@ import {
 } from '../../../utils/editor/noteDraft';
 import type { DraftFields, NoteDraft } from '../../../utils/editor/noteDraft';
 import { clampTitle } from '../../../utils/editor/noteTitle';
+import { planNoteOpportunities, withStoredIds } from '../../../utils/opportunity/noteOpportunities';
 import { useEscapeClose } from '../../../hooks/useDialogClose';
 import { getTodayDate } from './NoteEditorTypes';
 import type { NoteEditorProps } from './NoteEditorTypes';
@@ -139,9 +141,13 @@ export function useNoteEditorLogic({
   const [accountCustomerIds, setAccountCustomerIds] = useState<Set<number>>(new Set());
   const [tagInput, setTagInput] = useState('');
   const [noteOpportunities, setNoteOpportunities] = useState<SalesforceOpportunity[]>([]);
+  const knownOpportunityIds = useRef(new Set<number>()); // found on the note, or put there by a save of this editor
+  const opportunitySaves = useRef<Promise<void>>(Promise.resolve());
   const [allOpportunities, setAllOpportunities] = useState<SalesforceOpportunity[]>([]);
   const [opportunityTitle, setOpportunityTitle] = useState('');
   const [opportunityLink, setOpportunityLink] = useState('');
+  const opportunityInput = useRef({ selected: noteOpportunities, title: '', link: '' });
+  opportunityInput.current = { selected: noteOpportunities, title: opportunityTitle.trim(), link: opportunityLink.trim() };
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [autoSavedNoteId, setAutoSavedNoteId] = useState<number | null>(note?.id ?? null);
@@ -553,6 +559,7 @@ export function useNoteEditorLogic({
     try {
       const account = await getAccount(accountId);
       setAllOpportunities(account.salesforce_opportunities || []);
+      knownOpportunityIds.current.clear();
       const sourceNoteId = note?.id ?? duplicateFrom?.id;
       if (!sourceNoteId) {
         setNoteOpportunities([]);
@@ -569,11 +576,35 @@ export function useNoteEditorLogic({
           }))
         );
       } else {
+        for (const { id } of related || []) if (id !== undefined) knownOpportunityIds.current.add(id);
         setNoteOpportunities(related || []);
       }
     } catch (error) {
       console.error('Failed to load opportunities:', error);
     }
+  };
+
+  // Save which opportunities and links belong to the note: only the entries that change, never the account's whole list
+  const saveNoteOpportunities = (noteId: number): Promise<void> => {
+    const save = async () => {
+      const account = await getAccount(accountId);
+      const stored = [...(account.salesforce_opportunities || [])];
+      const { selected, title, link } = opportunityInput.current; // an auto-save may have started before the last change
+      const known = knownOpportunityIds.current;
+      const plan = planNoteOpportunities(stored, selected, title && link ? { title, link } : null, known, noteId);
+      for (const id of plan.onNote) known.add(id);
+      for (const { id, note_ids } of plan.update) await updateAccountOpportunity(id, { note_ids });
+      for (const entry of plan.create) {
+        const { id } = await createAccountOpportunity({ ...entry, account_id: accountId });
+        if (id !== undefined) known.add(id);
+        stored.push({ ...entry, id });
+      }
+      setNoteOpportunities((prev) => withStoredIds(prev, stored));
+    };
+    // One after the other: a second save has to see the entries the first one created
+    const saved = opportunitySaves.current.then(save);
+    opportunitySaves.current = saved.catch(() => undefined);
+    return saved;
   };
 
   // Main save function
@@ -587,19 +618,8 @@ export function useNoteEditorLogic({
         return false;
       }
 
-      const account = await getAccount(accountId);
-      const existingOpps = account.salesforce_opportunities || [];
-      const draftTitle = opportunityTitle.trim();
-      const draftLink = opportunityLink.trim();
       const targetId = note?.id ?? autoSavedNoteId;
       if (editConflict && !overwriteOnceRef.current) return false; // wait for the user's choice in the conflict dialog
-      const opportunitiesToSave =
-        draftTitle && draftLink
-          ? [
-              ...noteOpportunities,
-              { title: draftTitle, link: draftLink, note_ids: targetId ? [targetId] : [] },
-            ]
-          : noteOpportunities;
 
       let savedNote: Note | undefined;
 
@@ -627,7 +647,7 @@ export function useNoteEditorLogic({
         overwriteOnceRef.current = false;
         let updatedNote: Note;
         try {
-          updatedNote = await updateNote(targetId, withExpectedUpdatedAt(update, lockBaseRef.current, overwrite));
+          updatedNote = await updateNote(targetId, withExpectedUpdatedAt(overwrite ? { ...update, overwrite: true } : update, lockBaseRef.current, overwrite));
         } catch (error) {
           const conflict = parseEditConflict<Note>(error);
           if (!conflict) throw error;
@@ -649,44 +669,7 @@ export function useNoteEditorLogic({
           }
         }
 
-        // Update opportunities
-        const updatedOpps = existingOpps.map((opportunity) => {
-          if (!opportunity.note_ids?.includes(targetId)) {
-            return opportunity;
-          }
-          return {
-            ...opportunity,
-            note_ids: (opportunity.note_ids || []).filter((id) => id !== targetId),
-          };
-        });
-        
-        const mergedOpps = opportunitiesToSave.map((opportunity) => {
-          const existing = updatedOpps.find((item) => item.link === opportunity.link);
-          if (existing) {
-            return {
-              ...existing,
-              note_ids: Array.from(new Set([...(existing.note_ids || []), targetId])),
-            };
-          }
-          return {
-            ...opportunity,
-            note_ids: [targetId],
-          };
-        });
-        
-        const deduped = [...updatedOpps, ...mergedOpps].reduce((acc, opportunity) => {
-          const existing = acc.find((item) => item.link === opportunity.link);
-          if (existing) {
-            existing.note_ids = Array.from(
-              new Set([...(existing.note_ids || []), ...(opportunity.note_ids || [])])
-            );
-            return acc;
-          }
-          acc.push(opportunity);
-          return acc;
-        }, [] as SalesforceOpportunity[]);
-        
-        await updateAccount(accountId, { salesforce_opportunities: deduped });
+        await saveNoteOpportunities(targetId);
       } else {
         // Create new note
         const contentStr = typeof content === 'string' ? content : String(content || '');
@@ -725,35 +708,7 @@ export function useNoteEditorLogic({
           }
         }
 
-        if (opportunitiesToSave.length > 0) {
-          const mergedOpps = opportunitiesToSave.map((opportunity) => {
-            const existing = existingOpps.find((item) => item.link === opportunity.link);
-            if (existing) {
-              return {
-                ...existing,
-                note_ids: Array.from(new Set([...(existing.note_ids || []), createdNote.id])),
-              };
-            }
-            return {
-              ...opportunity,
-              note_ids: [createdNote.id],
-            };
-          });
-          
-          const deduped = [...existingOpps, ...mergedOpps].reduce((acc, opportunity) => {
-            const existing = acc.find((item) => item.link === opportunity.link);
-            if (existing) {
-              existing.note_ids = Array.from(
-                new Set([...(existing.note_ids || []), ...(opportunity.note_ids || [])])
-              );
-              return acc;
-            }
-            acc.push(opportunity);
-            return acc;
-          }, [] as SalesforceOpportunity[]);
-          
-          await updateAccount(accountId, { salesforce_opportunities: deduped });
-        }
+        await saveNoteOpportunities(createdNote.id);
       }
 
       // Update initial state reference
@@ -1292,7 +1247,7 @@ export function useNoteEditorLogic({
   const availableOpportunities = allOpportunities.filter(
     (opportunity) =>
       !opportunity.note_ids?.includes(note?.id || -1) &&
-      !noteOpportunities.some((item) => item.link === opportunity.link)
+      !noteOpportunities.some((item) => (item.id === undefined ? item.link === opportunity.link : item.id === opportunity.id))
   );
 
   const filteredPersons = [...persons].sort((a, b) => {

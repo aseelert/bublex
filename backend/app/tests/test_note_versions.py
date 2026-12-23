@@ -75,6 +75,16 @@ def test_edit_after_throttle_window_creates_another_version():
     assert [v["content"] for v in versions] == ["v1", "v0"]
 
 
+def test_keep_my_version_always_keeps_the_replaced_text():
+    """#188: the other window's save made a history entry seconds ago, so the 90-second throttle would skip this one."""
+    note_id = _new_note("v0")
+    _edit(note_id, content="text of the other window")
+    _edit(note_id, content="my text", overwrite=True)
+    assert [v["content"] for v in _versions(note_id)] == ["text of the other window", "v0"]
+    _edit(note_id, content="my text", overwrite=True)  # nothing replaced: no entry
+    assert len(_versions(note_id)) == 2
+
+
 def test_unchanged_save_creates_no_version():
     note_id = _new_note("same")
     _edit(note_id, title="Versioned", content="same")

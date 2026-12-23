@@ -54,7 +54,7 @@ Each platform has one way we suggest first. The last column says why.
 
 **AI (Ollama).** Homebrew installs Ollama with Bublex; add `--without-ollama` if you already run the Ollama app. The two models you pull yourself, once.
 
-**Backups and data.** Everything is in `~/Library/Application Support/Bublex` (change it with `BUBLEX_DATA_DIR`): the database, the search index, logs and backups. Daily backups are set up in [Settings → Backup](../settings/backup.md); they run while Bublex runs.
+**Backups and data.** Everything is in `~/Library/Application Support/Bublex`, or in the folder you [choose at the first start](starter-databases.md#choose-where-your-data-lives): the database, the search index and backups. Daily backups are set up in [Settings → Backup](../settings/backup.md); they run while Bublex runs.
 
 **Remote access and login.** Made for this Mac. No login on this computer unless you switch **Require login** on; any request from another computer always needs the login. See [Security and login](../settings/security.md).
 

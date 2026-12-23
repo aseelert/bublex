@@ -186,21 +186,22 @@ RECURRING = [
     ("Bluefield Energy", "Backup- und Betriebsbericht prüfen", "Monatlicher Blick auf Laufzeiten und Alarme", "monthly", 2, 7),
 ]
 
-# account, customer first name, title, status, note
+# account, customer first name, status, note, days since the status changed
 LINKEDIN_CONTACTS = [
-    ("Acme Retail", "Dana", "accepted", "Sieht die Plattform als Chefsache, antwortet schnell auf Nachrichten."),
-    ("Acme Retail", "Priya", "responded", "Interessiert an einem Austausch mit anderen Datenverantwortlichen."),
-    ("Evergreen Bank", "Liam", "sent", "Sicherheitsarchitekt, folgt Veröffentlichungen zu Datenschutz."),
-    ("Harbor Insurance", "Sofia", "accepted", "Spricht auf Branchenkonferenzen über Datenstrategie."),
-    ("Northwind Logistics", "Elena", "ghosted", "Keine Reaktion seit drei Wochen, besser über den Einkauf gehen."),
-    ("Cedar Health", "Miriam", "sent", "Medizininformatik, Thema FHIR und Datenschutz."),
-    ("Skyline Airways", "Hugo", "responded", "Hat nach der Referenzarchitektur gefragt."),
+    ("Acme Retail", "Dana", "accepted", "Sieht die Plattform als Chefsache, antwortet schnell auf Nachrichten.", 12),
+    ("Acme Retail", "Priya", "responded", "Interessiert an einem Austausch mit anderen Datenverantwortlichen.", 2),
+    ("Evergreen Bank", "Liam", "sent", "Sicherheitsarchitekt, folgt Veröffentlichungen zu Datenschutz.", 10),
+    ("Harbor Insurance", "Sofia", "accepted", "Spricht auf Branchenkonferenzen über Datenstrategie.", 3),
+    ("Northwind Logistics", "Elena", "ghosted", "Keine Reaktion seit drei Wochen, besser über den Einkauf gehen.", 21),
+    ("Cedar Health", "Miriam", "sent", "Medizininformatik, Thema FHIR und Datenschutz.", 4),
+    ("Skyline Airways", "Hugo", "responded", "Hat nach der Referenzarchitektur gefragt.", 1),
 ]
+# account, customer first name, message, days since it was sent
 LINKEDIN_OUTREACH = [
-    ("Acme Retail", "Dana", "Hallo Dana, danke für den guten Austausch im Kickoff. Anbei die Zusammenfassung der drei Anwendungsfälle, die wir priorisiert haben. Wenn es hilft, bringe ich im nächsten Termin ein kurzes Beispiel aus einem ähnlichen Vorhaben mit."),
-    ("Harbor Insurance", "Sofia", "Hi Sofia, great to see your talk on claims data strategy. We are looking at similar quality problems in motor claims, happy to share what worked and what did not."),
-    ("Skyline Airways", "Hugo", "Hallo Hugo, wie besprochen schicke ich Ihnen die Referenzarchitektur für Flugbetriebsdaten. Gerne gehen wir sie in 30 Minuten gemeinsam durch."),
-    ("Evergreen Bank", "Liam", "Hi Liam, thanks for sending the security questionnaire. I am collecting the answers on data residency and will come back to you by Friday."),
+    ("Acme Retail", "Dana", "Hallo Dana, danke für den guten Austausch im Kickoff. Anbei die Zusammenfassung der drei Anwendungsfälle, die wir priorisiert haben. Wenn es hilft, bringe ich im nächsten Termin ein kurzes Beispiel aus einem ähnlichen Vorhaben mit.", 9),
+    ("Harbor Insurance", "Sofia", "Hi Sofia, great to see your talk on claims data strategy. We are looking at similar quality problems in motor claims, happy to share what worked and what did not.", 8),
+    ("Skyline Airways", "Hugo", "Hallo Hugo, wie besprochen schicke ich Ihnen die Referenzarchitektur für Flugbetriebsdaten. Gerne gehen wir sie in 30 Minuten gemeinsam durch.", 5),
+    ("Evergreen Bank", "Liam", "Hi Liam, thanks for sending the security questionnaire. I am collecting the answers on data residency and will come back to you by Friday.", 10),
 ]
 
 # name, description, meeting type, tags, content

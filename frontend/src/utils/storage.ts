@@ -75,6 +75,8 @@ export const REGISTRY = {
   notesStacksOpen: view,
   // Search: the wiki pages above the notes are folded ('1') or open
   searchWikiFolded: view,
+  // Wiki page: the list by title or by last change
+  'bublex.wiki.sort': view,
   // Goals page: which goals are opened
   goalsOpen: view,
   goalReviewStrictness: view,

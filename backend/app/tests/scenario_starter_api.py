@@ -38,6 +38,36 @@ def test_list_confirm_unknown_and_flag():
     client.put("/api/admin/features/backup_restore", json={"enabled": True})
 
 
+def _refused():
+    assert client.get("/api/starter").json()["is_empty"] is False
+    assert client.post("/api/starter/example/load", json={"confirm": True}).status_code == 409
+    assert client.post("/api/starter/restore-backup", json={"filename": "notes_2026-12-01.db", "confirm": True}).status_code == 409
+
+
+def test_own_content_is_never_replaced():
+    """#182: one own account, goal, opportunity or cluster is enough to refuse the example data."""
+    account = client.post("/api/accounts", json={"name": "Tulip Trading"}).json()["id"]
+    _refused()
+    deal = client.post("/api/opportunities", json={"title": "Deal", "link": "https://example.com/deal", "account_id": account})
+    assert deal.status_code == 200, deal.text
+    assert [a["name"] for a in client.get("/api/accounts").json()] == ["Tulip Trading"]
+    assert client.delete(f"/api/accounts/{account}").status_code == 204
+    assert client.get("/api/starter").json()["is_empty"] is True
+
+    goal = client.post("/api/goals", json={"title": "Ten workshops", "year": date.today().year})
+    assert goal.status_code in (200, 201), goal.text
+    _refused()
+    assert client.delete(f"/api/goals/{goal.json()['id']}").status_code in (200, 204)
+    cluster = client.post("/api/clusters", json={"name": "North"})
+    assert cluster.status_code in (200, 201), cluster.text
+    _refused()
+    client.delete(f"/api/clusters/{cluster.json()['id']}")
+
+    counts = restore_service.table_counts(starter_api.resolve_sqlite_path())
+    assert starter_api.is_empty_installation(counts) is True
+    assert starter_api.is_empty_installation({**counts, "goals": None}) is False  # could not be counted: refuse
+
+
 def test_load_example_shifts_dates_and_refuses_a_second_load(monkeypatch):
     built = starter_api.built_on("example")
     assert built is not None

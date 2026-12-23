@@ -38,7 +38,7 @@ COVERED = {
     "goals": ("goal", CRUD),
 }
 # Covered by a differently named read tool.
-SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history", "merge": "merge_records", "data-export": "export_data", "import": "import_csv", "sponsor": "get_sponsorship"}
+SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "share": "export_share", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history", "merge": "merge_records", "data-export": "export_data", "import": "import_csv", "sponsor": "get_sponsorship"}
 
 # Deliberately not exposed through MCP. Add a reason; do not add a tag just to silence the test.
 NOT_EXPOSED = {
@@ -52,6 +52,7 @@ NOT_EXPOSED = {
     "database": "database administration",
     "backup-settings": "admin scheduler settings, restore and encryption keys; only the read-only bublex_list_backups is exposed, restoring replaces the database and stays a person's decision in the UI",
     "starter": "loading a starter database or restoring an existing backup (first start, also an uploaded file) replaces an empty installation; a person decides that in the UI (it is a restore, which stays out of MCP)",
+    "setup": "where the database and the backups live, and moving them, is a person's decision in the UI (bublex_get_storage_info shows the result)",
     "filesystem": "server filesystem browser for the UI",
     "statistics": "dashboard aggregates, the overview tools cover the questions",
     "user-activity": "UI telemetry",

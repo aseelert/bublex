@@ -18,13 +18,16 @@ import type { OutreachPrompt, LinkedInOutreachTemplate } from '../../services/ap
 import type { Note } from '../../types';
 import AiBubbles from '../common/AiBubbles';
 import AiStopButton from '../common/AiStopButton';
+import { localDate } from '../../utils/localDate';
 import { isDarkMode, pastelAvatar } from '../../utils/bubbleAvatar';
-import { CONNECTION_NOTE_LIMIT, fmtDate, initials, type CharInfo } from './linkedinLogic';
+import NewsOpeners from './NewsOpeners';
+import { CONNECTION_NOTE_LIMIT, fmtDate, followUpText, initials, normalizeUrl, type CharInfo } from './linkedinLogic';
 import { STATUS_ORDER, STATUS_TONE } from './linkedinStatus';
 
 export interface DraftMeta { prompt: string; templates: string[]; products: string[]; model?: string }
 
 interface Props {
+  accountId: number;
   contact: LinkedInContact | null;
   busy: boolean;
   onStatus: (c: LinkedInContact, s: LinkedInContactStatus) => void;
@@ -52,6 +55,8 @@ interface Props {
   onSelectNotes: (ids: number[]) => void;
   additionalContext: string;
   onAdditionalContext: (v: string) => void;
+  contextOpen: boolean;
+  onContextOpen: (open: boolean) => void;
 
   generating: boolean;
   onStopGenerate: () => void;
@@ -67,7 +72,8 @@ interface Props {
   alreadySaved: boolean;
   isFollowUp: boolean;
   onSaveDraft: () => void;
-  onLogManual: (text: string) => Promise<boolean>;
+  /** `sentOn` (YYYY-MM-DD) only for an earlier day. */
+  onLogManual: (text: string, sentOn?: string) => Promise<boolean>;
   copied: string | null;
   onCopy: (key: string, text: string) => void;
   error: string | null;
@@ -140,11 +146,12 @@ function ContactCard({ contact, busy, onStatus, onEdit, onDelete, onOpenInfo }: 
           <span className="bx-lx-who-sub">
             <span className={`bx-lx-status is-${st.tone}`}>{st.label}</span>
             {contact.status && <small>since {fmtDate(contact.status_changed_at || contact.created_at)}</small>}
+            {contact.follow_up && <span className={`bx-lx-due-why is-${contact.follow_up.reason}`}>{followUpText(contact.follow_up)}</span>}
           </span>
         </div>
         <div className="bx-lx-who-actions">
           {contact.linkedin_url && (
-            <a className="bx-lx-btn is-li" href={contact.linkedin_url} target="_blank" rel="noopener noreferrer">
+            <a className="bx-lx-btn is-li" href={normalizeUrl(contact.linkedin_url)} target="_blank" rel="noopener noreferrer">
               <Linkedin className="w-3.5 h-3.5" /> Profile
             </a>
           )}
@@ -211,7 +218,7 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: R
 }
 
 function AiFlow(p: Props) {
-  const [ctxOpen, setCtxOpen] = useState(false);
+  const ctxOpen = p.contextOpen;
   const hasDraft = !!p.message.trim();
 
   return (
@@ -263,7 +270,7 @@ function AiFlow(p: Props) {
                 </button>
               ))}
             </div>
-            <button type="button" className="bx-lx-link" onClick={() => setCtxOpen(o => !o)} aria-expanded={ctxOpen}>
+            <button type="button" className="bx-lx-link" onClick={() => p.onContextOpen(!ctxOpen)} aria-expanded={ctxOpen}>
               Context and notes <ChevronDown className={`w-3.5 h-3.5${ctxOpen ? ' is-open' : ''}`} />
             </button>
           </div>
@@ -294,6 +301,7 @@ function AiFlow(p: Props) {
                 </div>
               )}
               <small className="bx-lx-fine">Archived and sensitive notes are never sent to the AI.</small>
+              <NewsOpeners accountId={p.accountId} text={p.additionalContext} onText={p.onAdditionalContext} />
               <label className="bx-lx-field">
                 <span>Additional instructions</span>
                 <textarea rows={2} value={p.additionalContext} onChange={e => p.onAdditionalContext(e.target.value)} placeholder="e.g. We met at the Nimbus Summit booth, mention the webinar next month" />
@@ -394,9 +402,13 @@ function Draft(p: Props) {
 
 // ---------------------------------------------------------------- log tab
 
-function LogForm({ contact, saving, onLog }: { contact: LinkedInContact | null; saving: boolean; onLog: (text: string) => Promise<boolean> }) {
+function LogForm({ contact, saving, onLog }: { contact: LinkedInContact | null; saving: boolean; onLog: (text: string, sentOn?: string) => Promise<boolean> }) {
   const [text, setText] = useState('');
-  const submit = async () => { if (await onLog(text)) setText(''); };
+  const today = localDate();
+  const [sentOn, setSentOn] = useState(today);
+  const submit = async () => {
+    if (await onLog(text, sentOn && sentOn < today ? sentOn : undefined)) { setText(''); setSentOn(today); }
+  };
   return (
     <section className="bx-lx-card2 bx-lx-log">
       <h3>Log a message I sent myself</h3>
@@ -410,6 +422,7 @@ function LogForm({ contact, saving, onLog }: { contact: LinkedInContact | null; 
         aria-label="Message you sent"
       />
       <div className="bx-lx-draft-actions">
+        <label className="bx-lx-senton">Sent on <input type="date" value={sentOn} max={today} onChange={e => setSentOn(e.target.value)} /></label>
         <small className="bx-lx-hint">{text.length} characters</small>
         <span className="grow" />
         <button type="button" className="bx-lx-btn is-dark" disabled={!contact || !text.trim() || saving} onClick={submit}

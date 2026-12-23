@@ -54,6 +54,11 @@ def _pick(args: Dict[str, Any], keys: List[str]) -> Dict[str, Any]:
     return {k: args[k] for k in keys if k in args}
 
 
+def _same_profile(a: Any, b: Any) -> bool:
+    key = lambda u: str(u or "").split("?")[0].rstrip("/").casefold().split("://")[-1].removeprefix("www.")  # noqa: E731
+    return bool(a) and key(a) == key(b)
+
+
 CONTACT_FIELDS = ["name", "title", "linkedin_url", "customer_id", "status", "notes"]
 GENERATE_FIELDS = [
     "account_id", "prompt_id", "template_ids", "product_ids", "include_account_details", "note_ids",
@@ -64,7 +69,7 @@ GENERATE_FIELDS = [
 def _list_contacts(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.api import linkedin as api
 
-    rows = _call(db, lambda: api.list_contacts(args.get("account_id"), bool(args.get("include_private")), db))
+    rows = _call(db, lambda: api.list_contacts(args.get("account_id"), bool(args.get("include_private")), bool(args.get("follow_up_due")), db))
     return {"contacts": [_dump(api.ContactResponse, c) for c in rows]}
 
 
@@ -72,6 +77,13 @@ def _create_contact(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.api import linkedin as api
 
     payload = api.ContactCreate(**_pick(args, ["account_id", *CONTACT_FIELDS]))
+    if not args.get("allow_duplicate"):
+        rows = _call(db, lambda: api.list_contacts(payload.account_id, True, False, db))
+        same = next((c for c in rows if c.name.strip().casefold() == payload.name.strip().casefold()
+                     or (payload.linkedin_url and _same_profile(c.linkedin_url, payload.linkedin_url))), None)
+        if same:
+            return {"created": False, "reason": "This person is already tracked on the account; use bublex_update_linkedin_contact or pass allow_duplicate",
+                    **_dump(api.ContactResponse, same)}
     return _dump(api.ContactResponse, _call(db, lambda: api.create_contact(payload, db)))
 
 
@@ -109,7 +121,7 @@ def _list_outreaches(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 def _create_outreach(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.api import linkedin as api
 
-    keys = ["account_id", "contact_id", "message", "prompt_name", "template_names", "product_names", "llm_model_used"]
+    keys = ["account_id", "contact_id", "message", "prompt_name", "template_names", "product_names", "llm_model_used", "sent_on"]
     payload = api.OutreachCreate(**_pick(args, keys))
     return _call(db, lambda: api.create_outreach(payload, db)).model_dump(mode="json")
 
@@ -162,14 +174,16 @@ LINKEDIN_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "bublex_list_linkedin_contacts",
         "description": (
-            "List the LinkedIn contacts tracked for an account (all accounts without account_id): name, title, LinkedIn URL, "
-            "status (sent/accepted/responded/ghosted), notes, pasted info with its TL;DR, and their logged outreaches."
+            "List the LinkedIn contacts of an account (all accounts without account_id): name, title, URL, "
+            "status, notes, pasted info with its TL;DR, logged outreaches, and follow_up (why it is "
+            "the user's turn to write: reply, first_message or nudge). follow_up_due: only those, most urgent first."
         ),
-        "inputSchema": _schema({"account_id": _ID, "include_private": {"type": "boolean", "default": False, "description": "Without account_id: also personal (private) accounts; left out by default."}}),
+        "inputSchema": _schema({"account_id": _ID, "include_private": {"type": "boolean", "default": False, "description": "Without account_id: also personal accounts."},
+                                "follow_up_due": {"type": "boolean"}}),
     },
     {
         "name": "bublex_create_linkedin_contact",
-        "description": "Add a person to track for LinkedIn outreach on an account. status is optional (set automatically to sent when the first outreach is logged).",
+        "description": "Track a person for LinkedIn outreach on an account. status becomes sent when the first outreach is logged. Someone already tracked there (same name or profile) is returned with created: false.",
         "inputSchema": _schema(
             {
                 "account_id": _ID,
@@ -179,13 +193,14 @@ LINKEDIN_TOOLS: List[Dict[str, Any]] = [
                 "customer_id": {"type": ["integer", "null"], "description": "Link to a customer contact of the account."},
                 "status": _STATUS,
                 "notes": {"type": ["string", "null"]},
+                "allow_duplicate": {"type": "boolean"},
             },
             ["account_id", "name"],
         ),
     },
     {
         "name": "bublex_update_linkedin_contact",
-        "description": "Update a LinkedIn contact: status (null clears it), name, title, LinkedIn URL, notes or the linked customer contact. Only the given fields change.",
+        "description": "Update a LinkedIn contact: status (null clears it), name, title, LinkedIn URL, notes or the linked customer contact. Only given fields change.",
         "inputSchema": _schema(
             {
                 "contact_id": _ID,
@@ -202,8 +217,8 @@ LINKEDIN_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "bublex_update_linkedin_contact_info",
         "description": (
-            "Save pasted info about a LinkedIn contact (profile text, posts, CV, notes). The local model condenses it into a TL;DR "
-            "that is used when drafting outreach. Nothing is saved if the summary fails. An empty info clears both."
+            "Save pasted info about a LinkedIn contact (profile, posts, CV). The local model condenses it into a TL;DR "
+            "for drafting outreach. Nothing is saved if the summary fails. An empty info clears both."
         ),
         "inputSchema": _schema({"contact_id": _ID, "info": {"type": ["string", "null"]}}, ["contact_id"]),
     },
@@ -215,12 +230,12 @@ LINKEDIN_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "bublex_list_linkedin_outreaches",
         "description": "List logged LinkedIn outreach messages, newest first (all accounts without account_id).",
-        "inputSchema": _schema({"account_id": _ID, "include_private": {"type": "boolean", "default": False, "description": "Without account_id: also personal (private) accounts; left out by default."}}),
+        "inputSchema": _schema({"account_id": _ID, "include_private": {"type": "boolean", "default": False, "description": "Without account_id: also personal accounts."}}),
     },
     {
         "name": "bublex_create_linkedin_outreach",
         "description": (
-            "Log a LinkedIn outreach message. Works for a message you wrote or sent yourself (just account_id and message) as well as for a "
+            "Log a LinkedIn outreach message: one the user sent themself (account_id and message) or a "
             "generated draft (also pass prompt_name, template_names, product_names, llm_model_used from bublex_generate_linkedin_outreach). "
             "With contact_id the message is linked to that person and a contact without status becomes sent."
         ),
@@ -233,6 +248,7 @@ LINKEDIN_TOOLS: List[Dict[str, Any]] = [
                 "template_names": {"type": ["string", "null"]},
                 "product_names": {"type": ["string", "null"]},
                 "llm_model_used": {"type": ["string", "null"]},
+                "sent_on": {"type": "string", "description": "YYYY-MM-DD, if sent earlier."},
             },
             ["account_id", "message"],
         ),

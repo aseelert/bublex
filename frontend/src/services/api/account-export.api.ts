@@ -15,7 +15,7 @@ import type {
 import { fallbackExportName, messageFromErrorBody, parseContentDisposition } from '../../utils/accountExport/files';
 
 /** With responseType "blob" an error body is a Blob too: turn it back into the JSON the error handler expects. */
-async function readBlobError(error: unknown): Promise<never> {
+export async function readBlobError(error: unknown): Promise<never> {
   if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
     const text = await error.response.data.text();
     const message = messageFromErrorBody(text);
