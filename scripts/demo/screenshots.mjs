@@ -628,7 +628,7 @@ await shot('data-storage', 'Data storage: database, search index and backups thi
 // Only an empty installation shows this window, so the picture uses a fixed example answer of /api/setup.
 const SETUP_ROUTE = '**/api/setup{,/check}';
 await shot('first-start-setup', 'First start: where the data and the daily backup go', 'docs/getting-started/starter-databases.md', async (p) => {
-  const folder = '/Users/alex/Documents/Bublex', database = `${folder}/structured/notes.db`;
+  const folder = '/Users/alex/Bublex', database = `${folder}/structured/notes.db`;
   await p.route(SETUP_ROUTE, (r) => r.fulfill({ json: r.request().url().endsWith('/check')
     ? { data: { folder, database, error: null, warning: null, existing: null, free_bytes: 350e9, browse_from: folder }, backup: null }
     : { needed: true, missing_folder: null, data: { folder, database, default_folder: folder, source: 'default', fixed_by: null },

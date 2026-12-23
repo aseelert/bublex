@@ -9,7 +9,7 @@ Bublex is installed and <http://localhost:5173> is open. This 10-minute tour sho
 
 On the very first start a window **Welcome to Bublex** asks two things, both with a suggestion you can keep:
 
-1. **Where to keep your data.** The window shows the folder and the exact database file. Click **Browse** or type a path to use another folder, for example `Documents/Bublex`.
+1. **Where to keep your data.** The window shows the folder and the exact database file. Click **Browse** or type a path to use another folder, for example a folder `Bublex` in your home folder.
 2. **Daily backup.** Leave it on and choose the backup folder, or switch it off. A folder on another drive or in a synced folder also helps when the disk breaks.
 
 ![The first-start window: data folder and daily backup](../assets/screenshots/first-start-setup.png)

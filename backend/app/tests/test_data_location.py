@@ -216,3 +216,14 @@ def test_homebrew_command_does_not_fix_the_folder():
     exported = re.findall(r"^\s*export (\w+)", WRAPPER.read_text(), re.M)
     assert not {"BUBLEX_DATA_DIR", "DATABASE_URL", "MILVUS_DATA_PATH", "BACKUP_DIR"} & set(exported)
     assert {"BUBLEX_DEFAULT_DATA_DIR", "BUBLEX_DATA_LOCATION_FILE"} <= set(exported)
+
+
+def test_documents_kept_in_icloud_gets_the_sync_warning(tmp_path, monkeypatch):
+    from app.services import data_location
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    folder = tmp_path / "Documents" / "Bublex"
+    assert data_location.check_data_folder(str(folder))["warning"] is None
+    (tmp_path / "Library/Mobile Documents/com~apple~CloudDocs/Documents").mkdir(parents=True)
+    assert "iCloud Drive" in data_location.check_data_folder(str(folder))["warning"]
+    assert data_location.check_data_folder(str(tmp_path / "Bublex"))["warning"] is None

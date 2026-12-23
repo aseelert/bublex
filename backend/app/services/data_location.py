@@ -127,14 +127,30 @@ def _folder_error(folder: Path) -> Optional[str]:
     return None
 
 
+def _icloud_home_folder(folder: Path) -> bool:
+    """In Documents or Desktop while macOS keeps both in iCloud (they then also exist in the iCloud Drive folder)."""
+    home = Path.home()
+    try:
+        return any(_inside(folder, home / name) and (home / "Library/Mobile Documents/com~apple~CloudDocs" / name).exists()
+                   for name in ("Documents", "Desktop"))
+    except OSError:  # macOS does not let us look
+        return False
+
+
 def _sync_warning(folder: Path) -> Optional[str]:
+    if _icloud_home_folder(folder):
+        return _synced_by("iCloud Drive")
     for part in folder.parts:
         name = part.lower()
         hit = SYNC_FOLDERS.get(name) or next((v for k, v in SYNC_FOLDERS.items() if k != "box" and name.startswith(k)), None)
         if hit:
-            return (f"This folder is synced by {hit}. Syncing a database while it is in use can damage it. "
-                    "Keep the database on this computer and put the backups into the synced folder instead.")
+            return _synced_by(hit)
     return None
+
+
+def _synced_by(service: str) -> str:
+    return (f"This folder is synced by {service}. Syncing a database while it is in use can damage it. "
+            "Keep the database on this computer and put the backups into the synced folder instead.")
 
 
 def check_data_folder(chosen: str) -> Dict[str, Any]:

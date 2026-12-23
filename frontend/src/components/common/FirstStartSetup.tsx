@@ -102,7 +102,7 @@ function SetupDialog({ status }: { status: SetupStatus }) {
             <p>If you moved the folder, choose its new place. An empty folder starts a new database; the old one is not changed.</p>
           </div>
         ) : (
-          <p className="text-sm text-apple-gray-600 mb-4">Your notes stay on the computer that runs Bublex. Choose where, or keep the suggestion.</p>
+          <p className="text-sm text-apple-gray-600 mb-4">Your notes stay on the computer that runs Bublex.{!fixed && ' Choose where, or keep the suggestion.'}</p>
         )}
 
         <section className="rounded-xl border border-apple-gray-200 p-4">
