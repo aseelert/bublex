@@ -107,7 +107,7 @@ The entrypoint also reads `BUBLEX_DATA_DIR`, `BUBLEX_STATE_DIR`, `BUBLEX_LOG_DIR
 | Variable | Default | What it does |
 |---|---|---|
 | `BACKUP_DIR` | `/backups` (set by the image); app default `<data dir>/backups` | Folder for the nightly backups; in a container it must stay the mounted `/backups`. No prefix. |
-| `BACKUP_TIME` | `02:00` | Default time (HH:MM, container time zone) of the nightly backup until it is changed in Settings, Backups. |
+| `BACKUP_TIME` | `02:00` | Default time (HH:MM, container time zone) of the nightly backup. Another time saved in Settings, Backups wins. |
 | `BACKUP_RETENTION_DAYS` | `7` | Default number of days backups are kept until it is changed in Settings, Backups. |
 | `BUBLEX_BACKUP_PASSPHRASE` | not set | Passphrase for encrypted backups; wins over the key file. Pass it as a secret, not in a shared file. |
 | `BACKUP_KEY_FILE` | not set → `<state dir>/backup.key` (`/data/config/backup.key`) | File that holds the backup passphrase; keep it outside the backup folder. No prefix. |

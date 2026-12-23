@@ -25,9 +25,9 @@ does not move.
 The first-start window already asks for this (see [First start](../getting-started/starter-databases.md#choose-where-your-data-lives)). To change it later:
 
 1. Switch on **Automated backups**.
-2. Choose the **backup folder** (**Browse**). Subfolders are created as needed.
-3. Set the **time** (24 hours, for example `02:00`) and the **retention** in days (1 to 365).
-4. Click **Save settings**.
+2. Choose the **backup folder** (**Browse**). Subfolders are created as needed. A folder that cannot be written is refused with the reason.
+3. Set the **time** (24 hours, for example `02:00`) and the **retention** in days (1 to 365; a longer time saved earlier stays until you change it).
+4. Click **Save settings**. A new time is used at once, without a restart.
 
 !!! warning "Bublex must be running"
     The schedule runs inside Bublex. If your computer sleeps or Bublex is stopped at that time, that day's backup is
@@ -84,6 +84,7 @@ environment variable `BUBLEX_BACKUP_PASSPHRASE` instead. It is never stored in t
 - If you lose both the key file and the passphrase, nobody can open the encrypted backups. Keep the passphrase safe.
 - If encryption is on but no passphrase is found, the backup **fails and says so**; it never writes a plain file.
 - Encrypted backups can always be restored, even if the feature is switched off later.
+- Switching the feature **Encrypted backups** off does not stop the encryption. While it is on, the card stays here with **Turn off**.
 
 ## Attachment storage: in the database or in a folder
 

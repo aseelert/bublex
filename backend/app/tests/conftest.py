@@ -130,3 +130,22 @@ def _no_write_lock_left_behind():
                 pytrace=False,
             )
         time.sleep(0.05)
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _no_index_state_left_behind():
+    """Notes that a test module marked as indexed by another embedding model, or as waiting for the index, stay in the
+    shared database. The next modules would then search words only, or see one more waiting note (#250)."""
+    yield
+    database = sys.modules.get("app.database")
+    if database is None or database.engine.url.get_backend_name() != "sqlite":
+        return
+    from sqlalchemy import text
+    from sqlalchemy.exc import OperationalError
+
+    try:
+        with database.engine.begin() as connection:
+            connection.execute(text("UPDATE notes SET embedding_model = NULL, embedding_status = NULL "
+                                    "WHERE embedding_model IS NOT NULL OR embedding_status IS NOT NULL"))
+    except OperationalError:  # the module used a database without notes
+        pass
