@@ -39,7 +39,9 @@ import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import TopNav from '../common/TopNav';
 import ModalDialog from '../common/ModalDialog';
 import PanelErrorBoundary from '../common/PanelErrorBoundary';
+import { showToast } from '../common/Toast';
 import { hasUnsavedInput, mayLeave } from '../../hooks/useUnsavedInput';
+import DuplicateWarningDialog from '../common/DuplicateWarningDialog';
 import { usePageTabs } from '../../contexts/PageTabsContext';
 
 const SQLiteBrowser = lazy(() => import('../dev-tools/SQLiteBrowser').then((m) => ({ default: m.SQLiteBrowser })));
@@ -59,6 +61,7 @@ function SettingsPage() {
     setDatabasesExpanded,
     confirmDialog,
     setConfirmDialog,
+    duplicates,
     ollamaStatus,
     testing,
     autoSaveStatus,
@@ -142,7 +145,15 @@ function SettingsPage() {
     return t ? { ...t, key: location.key } : null;
   }, [location.search, location.key]);
   useEffect(() => { if (featuresTarget) void selectSection('admin'); }, [featuresTarget]); // eslint-disable-line react-hooks/exhaustive-deps
-  const openFeatures = async () => { if (await selectSection('admin')) navigate(featuresLink()); };
+  const openFeatures = async (feature?: string) => {
+    const leave = await selectSection('admin');
+    if (leave) navigate(featuresLink(feature));
+    return leave;
+  };
+  const explainMissing = async (title: string, { feature, reason }: { feature?: string; reason?: string }) => {
+    if (feature && !(await openFeatures(feature))) return;
+    showToast(feature ? `"${title}" is part of a feature that is off. Switch it on here.` : `"${title}": ${reason ?? 'this card is not shown right now.'}`);
+  };
   // The link to the card "AI on or off" (every greyed AI control leads there while AI is off): open AI, the section scrolls
   const aiSwitchesTarget = useMemo(() => (isAiSwitchesTarget(location.search) ? location.key : null), [location.search, location.key]);
   useEffect(() => { if (aiSwitchesTarget) void selectSection('ai'); }, [aiSwitchesTarget]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -186,6 +197,7 @@ function SettingsPage() {
           <SettingsNav
             active={activeSection}
             onSelect={selectSection}
+            onMissing={explainMissing}
             linkedInEnabled={linkedInEnabled}
             status={status}
             debugExpanded={debugExpanded}
@@ -214,7 +226,7 @@ function SettingsPage() {
             <PanelErrorBoundary panel="settings section" resetKey={activeSection}>
             <Suspense fallback={<AiBubbles variant="field" label="Loading…" />}>
             {activeSection === 'overview' && (
-              <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} onOpenFeatures={openFeatures} />
+              <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} onOpenFeatures={() => void openFeatures()} />
             )}
             {activeSection === 'appearance' && <AppearanceSection />}
             {activeSection === 'admin' && <AdminSection target={featuresTarget} />}
@@ -303,7 +315,7 @@ function SettingsPage() {
             {activeSection === 'calendar' && <CalendarSection accounts={accounts} persons={persons} onMessage={setMessage} />}
 
             {activeSection === 'email-capture' && <EmailCaptureSection accounts={accounts} onMessage={setMessage} />}
-            {activeSection === 'my-sources' && <MySourcesSection onMessage={setMessage} onOpenFeatures={openFeatures} />}
+            {activeSection === 'my-sources' && <MySourcesSection onMessage={setMessage} onOpenFeatures={() => void openFeatures()} />}
 
             {activeSection === 'opportunities' && (
               <OpportunitiesSection
@@ -393,6 +405,9 @@ function SettingsPage() {
         </div>
       </div>
 
+      {duplicates && (
+        <DuplicateWarningDialog kind={duplicates.kind} matches={duplicates.matches} onCreateAnyway={() => duplicates.answer(true)} onCancel={() => duplicates.answer(false)} />
+      )}
       {confirmDialog && (
         <ModalDialog
           title={confirmDialog.title}

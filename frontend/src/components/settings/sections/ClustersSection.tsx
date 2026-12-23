@@ -9,8 +9,8 @@ interface ClustersSectionProps {
   clusters: Cluster[];
   clusterAccounts: Record<number, Account[]>;
   accounts: Account[];
-  onCreateCluster: (data: { name: string; description?: string }, accountIds?: number[]) => Promise<void>;
-  onUpdateCluster: (cluster: Cluster, accountIds?: number[]) => Promise<void>;
+  onCreateCluster: (data: { name: string; description?: string }, accountIds?: number[]) => Promise<boolean>;
+  onUpdateCluster: (cluster: Cluster, accountIds?: number[]) => Promise<boolean>;
   onArchiveCluster: (cluster: Cluster) => Promise<void>;
   onDeleteCluster: (cluster: Cluster) => Promise<void>;
 }
@@ -64,13 +64,13 @@ export function ClustersSection({
   );
 
   const handleCreate = async () => {
-    await onCreateCluster(
+    if (!(await onCreateCluster(
       {
         name: newClusterName.trim(),
         description: newClusterDescription.trim() || undefined,
       },
       newClusterAccountIds
-    );
+    ))) return;
     setShowNewClusterForm(false);
     setNewClusterName('');
     setNewClusterDescription('');
@@ -79,7 +79,7 @@ export function ClustersSection({
 
   const handleUpdate = async () => {
     if (!editingCluster) return;
-    await onUpdateCluster(editingCluster, editingAccountIds);
+    if (!(await onUpdateCluster(editingCluster, editingAccountIds))) return;
     setEditingCluster(null);
     setEditingAccountIds([]);
   };
@@ -103,7 +103,7 @@ export function ClustersSection({
         description="Group accounts into clusters. Assign accounts to a cluster here, or pick clusters from the Accounts section — both stay in sync."
         actions={
           !showNewClusterForm && (
-            <button onClick={() => setShowNewClusterForm(true)} className={primaryActionClass}>
+            <button data-opens="sc-new-cluster" onClick={() => setShowNewClusterForm(true)} className={primaryActionClass}>
               <Plus className="w-4 h-4" />
               New Cluster
             </button>
