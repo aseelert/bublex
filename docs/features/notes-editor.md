@@ -135,7 +135,7 @@ Add Salesforce, Box, SharePoint, Mural, monday.com and other links to a note. Th
 If the note was saved somewhere else after you opened it (a second window or tab, another computer, or an AI client through MCP), saving does not silently overwrite it. Bublex shows **This was changed elsewhere** with three choices:
 
 - **Reload** puts the newer saved version into the editor and drops your edits.
-- **Keep my version** saves your text over the newer one. The newer text stays in the version history.
+- **Keep my version** saves your text over the newer one. The newer text always goes into the version history, so you can bring it back.
 - **Cancel** leaves the editor as it is so you can copy what you need first.
 
 !!! warning "Drafts on a shared computer"
@@ -159,13 +159,23 @@ Every time you change a note's title or text, the previous state is kept. Open *
 ![Version history of a note](../assets/screenshots/note-versions.png)
 *Comparing two versions of a note.*
 
+### Pin a note
+
+Keep the notes you need every day at the top of an account.
+
+1. Point at a note in the notes list and click the **pin**. In an open note, choose **… → Pin to top**.
+2. The note moves to the **Pinned** group above all others, in every sort order.
+3. Click the pin again, or choose **… → Unpin**, to put it back.
+
+Pinning does not change the date of the note. In *Custom* order a pinned note keeps its own place for when you unpin it. A stack is shown under *Pinned* when one of its notes is pinned.
+
 ### Export as PDF
 
 **… → Export as PDF** saves the open note as an A4 PDF. It contains the title, the details (account, type, dates, people, contacts, tags), the text, a table of the note's activities and the list of linked notes. The file is made in your browser; nothing is sent anywhere. Chrome, Edge and the Bublex Mac app ask where to save it; Safari and Firefox download it.
 
 ### The note's … menu
 
-Besides PDF and versions, the **…** menu of a note has **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**.
+Besides PDF and versions, the **…** menu of a note has **Pin to top**, **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**.
 
 ### Select several notes
 
@@ -182,7 +192,9 @@ One action takes at most 200 notes. Sensitive notes work like any other note her
 
 - **Titles are limited to 200 characters.** A counter next to the title (*37 / 200*) turns amber at 180 and red at 200; longer text is cut when you type or paste it. Older notes with longer titles stay as they are until you edit the title. Lists show a long title shortened, with the full title as hover text.
 - On a narrow window the note header folds its secondary buttons into the **...** menu, the notes toolbar folds *Select* and *Chat* into one **...** button.
-- Version history keeps the 50 newest versions plus the first one. To avoid one version per keystroke, a new version is recorded at most about every 90 seconds.
+- Version history keeps the 50 newest versions plus the first one. To avoid one version per keystroke, a new version is recorded at most about every 90 seconds. Two changes are always recorded: **Keep my version**, and taking a picture out of the text.
+- A picture you take out of the text is deleted only when no version of the note and no other note shows it. Restoring an older version brings its pictures back.
+- Web addresses are kept exactly as you type them, also with `_` or `*` in them. Lists indented by 2 or 3 spaces or by a tab keep their levels; the editor writes them with 4 spaces per level.
 - A note edited after it was created shows "updated DD.MM.YYYY HH:MM" next to its date.
 - A **sensitive** note exports only its title and details to PDF, unless you reveal it first. See [Privacy on screen](sensitive-notes.md).
 - Pictures in the PDF show as "[image]"; emoji may be left out.
@@ -192,7 +204,8 @@ One action takes at most 200 notes. Sensitive notes work like any other note her
 
 ## For API and MCP users
 
-- Notes: `GET/POST /api/notes`, `PUT /api/notes/{id}`; `GET /api/accounts/{id}/notes` filters by `assigned_person_id` or `person_ids`. Assignees are `assigned_person_ids` and `customer_ids`; unknown ids answer `404`.
+- Notes: `GET/POST /api/notes`, `PUT /api/notes/{id}`; `GET /api/accounts/{id}/notes` filters by `assigned_person_id` or `person_ids`. `pinned=true` lists only pinned notes, `pinned_first=true` puts them before the others. Assignees are `assigned_person_ids` and `customer_ids`; unknown ids answer `404`.
+- Pins: `PUT /api/notes/{id}/pin` and `/unpin`; notes carry `is_pinned`. MCP: `is_pinned` in `bublex_update_note`, `pinned` in `bublex_list_notes`.
 - Bulk: `POST /api/notes/bulk` with `{"ids": [...], "action": "archive" | "unarchive" | "add_tag" | "remove_tag" | "assign_person" | "unassign_person" | "move", "tag", "person_id", "account_id", "dry_run"}`: up to 200 notes, one transaction, one `ok` / `failed` result per id, optional `Idempotency-Key` header. MCP: `bublex_bulk_update_notes` (same arguments, `note_ids`, `dry_run` to preview).
 - Duplicates: `POST /api/duplicates/check`.
 - MCP: `bublex_list_notes`, `bublex_get_note`, `bublex_create_note`, `bublex_update_note` (with `add_update` to add news on top of a note), `bublex_delete_note`, `bublex_check_duplicates`, `bublex_suggest_note_metadata`, and `bublex_list/create/update/delete_note_template` for templates. Notes written by AI clients follow the [formatting guide](mcp-service.md).

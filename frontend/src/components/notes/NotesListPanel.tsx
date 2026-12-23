@@ -23,10 +23,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { DndContext, DragOverlay, closestCenter, pointerWithin, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { getAccountNotesPage, getNote, updateNotePosition, getAccounts, getPersons, bulkNotes } from '../../services/api';
+import { getAccountNotesPage, getNote, setNotePinned, updateNotePosition, getAccounts, getPersons, bulkNotes } from '../../services/api';
 import BulkActionBar from '../common/BulkActionBar';
 import { useTagOptions } from '../../hooks/useTagOptions';
 import * as sel from '../../utils/selection/selection';
@@ -43,6 +43,7 @@ import WindowedItem, { WindowRootContext } from './WindowedItem';
 import { shouldVirtualize } from '../../utils/layout/listWindow';
 import StackOrMergeDialog from './StackOrMergeDialog';
 import { STACKED, buildRelatedStackItems, buildStackItems, initialSort, lineRepeatsThread, threadPairs, stackParents, stackRoot, wouldLoop, type StackEntry } from '../../utils/notes/noteStacks';
+import { pinnedFirst, reorderUnpinned } from '../../utils/notes/notePins';
 import { showUndoToast } from '../common/UndoToast';
 import AiBubbles from '../common/AiBubbles';
 import { useEscapeClose } from '../../hooks/useDialogClose';
@@ -54,7 +55,7 @@ import { useListHotkeys } from '../../hooks/useListHotkeys';
 import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import SinceLastVisitCard from './SinceLastVisitCard';
 import { neighboursOf } from '../../utils/noteNeighbours';
-import { groupByDate, parseCollapsed } from '../../utils/noteDateGroups';
+import { groupByDate, parseCollapsed, type DateSection } from '../../utils/noteDateGroups';
 import { usePersonalSourcesEnabled } from '../personal-sources/usePersonalSourcesEnabled';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import {
@@ -84,6 +85,8 @@ interface NotesListPanelProps {
   onNoteSelect: (note: Note) => void;
   /** Open the editor for a note (the e shortcut in the list). */
   onNoteEdit?: (note: Note) => void;
+  /** A note was pinned or unpinned in the list (the open note shows it too). */
+  onNotePinned?: (noteId: number, pinned: boolean) => void;
   onNewNote: () => void;
   onToggleAIChat: () => void;
   /** Show the account page in the content area (optionally scrolled to a block). */
@@ -119,6 +122,7 @@ function SortableNoteCard({
   note,
   isSelected,
   onNoteSelect,
+  onTogglePin,
   accountBrandColor,
   maskAccountNames,
   accounts,
@@ -126,6 +130,7 @@ function SortableNoteCard({
   note: Note;
   isSelected: boolean;
   onNoteSelect: (note: Note) => void;
+  onTogglePin?: (note: Note) => void;
   accountBrandColor: string;
   maskAccountNames: boolean;
   accounts: Account[];
@@ -146,6 +151,7 @@ function SortableNoteCard({
         note={note}
         isSelected={isSelected}
         onClick={() => onNoteSelect(note)}
+        onTogglePin={onTogglePin && (() => onTogglePin(note))}
         dragHandleProps={{ ...attributes, ...listeners }}
         accountBrandColor={accountBrandColor}
         maskAccountNames={maskAccountNames}
@@ -174,6 +180,7 @@ function NotesListPanel({
   selectedNoteId,
   onNoteSelect,
   onNoteEdit,
+  onNotePinned,
   onNewNote,
   onToggleAIChat,
   onOpenAccountPage,
@@ -299,7 +306,7 @@ function NotesListPanel({
   // Server-side order: the three sort modes are real API sorts, so every page continues the same list.
   const apiSort = sortOrder === 'custom' ? 'position' : sortOrder;
   const fetchPage = (skip: number, limit: number) =>
-    getAccountNotesPage(account!.id, { sort: apiSort, skip, limit });
+    getAccountNotesPage(account!.id, { sort: apiSort, pinned_first: true, skip, limit });
 
   const applyPage = (items: Note[], pageTotal: number | null, more: boolean) => {
     loadedCount.current = items.length;
@@ -308,13 +315,13 @@ function NotesListPanel({
     setHasMore(more);
   };
 
-  const loadNotes = async () => {
+  const loadNotes = async ({ quiet = false } = {}) => {
     if (!account) return;
     const id = ++requestId.current;
     // Switching account starts at the first page; a refresh keeps as many notes as were already loaded.
     const sameAccount = loadedAccountId.current === account.id;
     const want = sameAccount ? reloadTarget(loadedCount.current) : NOTES_PAGE_SIZE;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     try {
       const result = await fetchNotePages(fetchPage, { want, start: 0 });
       if (id !== requestId.current) return;
@@ -384,8 +391,7 @@ function NotesListPanel({
     const { active, over } = event;
 
     if (over && active.id !== over.id) {
-      // Positions are written as list indexes, so the whole list must be loaded first: the loaded
-      // notes are a prefix of the order, which keeps the indexes of the dragged notes valid.
+      // Positions are written as list indexes, so the whole list must be loaded first.
       let current = notes;
       if (hasMore) {
         try {
@@ -397,11 +403,8 @@ function NotesListPanel({
           return;
         }
       }
-      const oldIndex = current.findIndex((note) => note.id === active.id);
-      const newIndex = current.findIndex((note) => note.id === over.id);
-      if (oldIndex < 0 || newIndex < 0) return;
-
-      const newNotes = arrayMove(current, oldIndex, newIndex);
+      const newNotes = reorderUnpinned(current, active.id, over.id);
+      if (!newNotes) return;
       setNotes(newNotes);
 
       try {
@@ -487,7 +490,9 @@ function NotesListPanel({
   // into its thread (utils/notes/noteStacks.ts buildRelatedStackItems); off = stacks only.
   const relatedGroups = featureEnabled('related_note_stacks');
   const toItems = (list: Note[]): NoteListItem[] => (relatedGroups ? buildRelatedStackItems(list, noteLinks) : buildStackItems(list, noteLinks));
-  const activeNoteItems = toItems(activeNotes);
+  // Pinned notes come first in every sort; a stack is pinned when one of its notes is
+  const { pinned: pinnedItems, rest: otherItems } = pinnedFirst(toItems(activeNotes), item => itemNotes(item).some(n => n.is_pinned));
+  const activeNoteItems = [...pinnedItems, ...otherItems];
   const archivedNoteItems = toItems(archivedNotes);
   // Drag onto another card works in the date orders (in Custom order dragging sorts) and not while selecting
   // Drop a card onto another to stack or merge: in every order (in Custom the grip still reorders), not while selecting.
@@ -563,6 +568,21 @@ function NotesListPanel({
       await refreshLinks([note.id]);
     }
   };
+
+  const togglePin = async (note: Note) => {
+    const pinned = !note.is_pinned;
+    const show = (value: boolean) => setNotes(cur => cur.map(n => (n.id === note.id ? { ...n, is_pinned: value } : n)));
+    show(pinned); // at once; the server's order is read below
+    try {
+      await setNotePinned(note.id, pinned);
+      onNotePinned?.(note.id, pinned);
+      await loadNotes({ quiet: true });
+    } catch {
+      show(!pinned);
+      showToast(pinned ? 'The note could not be pinned.' : 'The note could not be unpinned.', 'error');
+    }
+  };
+  const onTogglePin = selectMode ? undefined : togglePin;
 
   const noteOfDrag = (id: unknown): Note | undefined => notes.find(n => `note-${n.id}` === String(id));
   const customCollision: CollisionDetection = (args) => {
@@ -648,6 +668,7 @@ function NotesListPanel({
             note={note}
             isSelected={note.id === selectedNoteId}
             onNoteSelect={onNoteSelect}
+            onTogglePin={onTogglePin}
             accountBrandColor={bgColor}
             maskAccountNames={maskAccountNames}
             accounts={accounts}
@@ -659,6 +680,7 @@ function NotesListPanel({
           note={note}
           isSelected={note.id === selectedNoteId}
           onNoteSelect={onNoteSelect}
+          onTogglePin={onTogglePin}
           accountBrandColor={bgColor}
           maskAccountNames={maskAccountNames}
           accounts={accounts}
@@ -670,6 +692,7 @@ function NotesListPanel({
           note={note}
           isSelected={note.id === selectedNoteId}
           onClick={() => onNoteSelect(note)}
+          onTogglePin={onTogglePin && (() => onTogglePin(note))}
           accountBrandColor={bgColor}
           maskAccountNames={maskAccountNames}
           accounts={accounts}
@@ -681,6 +704,7 @@ function NotesListPanel({
         note={note}
         isSelected={note.id === selectedNoteId}
         onClick={() => onNoteSelect(note)}
+        onTogglePin={onTogglePin && (() => onTogglePin(note))}
         accountBrandColor={bgColor}
         maskAccountNames={maskAccountNames}
         accounts={accounts}
@@ -965,6 +989,25 @@ function NotesListPanel({
             </button>
           </div>
         ) : (() => {
+          const renderSection = (section: DateSection<(typeof activeNoteItems)[number]>) => {
+            const holdsSelected = section.items.some(item => itemNotes(item).some(n => n.id === selectedNoteId));
+            // A fold always works; a group folded before the open note moved into it opens again
+            const folded = collapsedDates.has(section.key) && (!holdsSelected || foldedWith.current.get(section.key) === selectedNoteId);
+            const count = section.items.reduce((c, item) => c + itemNotes(item).length, 0);
+            return (
+              <div key={section.key} className="nl-dategroup">
+                <button type="button" className="nl-datehead" aria-expanded={!folded} onClick={() => toggleDateGroup(section.key)}
+                  title={folded ? 'Show these notes' : 'Fold these notes'}>
+                  {folded ? <ChevronRight className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  <span>{section.label}</span>
+                  {folded && <b>{count}</b>}
+                  <i aria-hidden="true" />
+                </button>
+                {!folded && section.items.map(item => renderNoteItem(item, false))}
+              </div>
+            );
+          };
+          const pinnedSection = pinnedItems.length > 0 && renderSection({ key: 'pinned', label: 'Pinned', items: pinnedItems });
           return (
             <>
               {/* Active Notes */}
@@ -972,27 +1015,11 @@ function NotesListPanel({
                 // Date sort mode (created or updated): drag a card onto another one to stack or merge.
                 // Outlook-style date separators; each can be folded, the one holding the open note stays open
                 <DndContext sensors={dropSensors} collisionDetection={pointerWithin} onDragStart={onDropStart} onDragEnd={onDropEnd} onDragCancel={() => setDragId(null)}>
-                  {groupByDate(activeNoteItems, item => {
+                  {pinnedSection}
+                  {groupByDate(otherItems, item => {
                     const n = itemLead(item);
                     return sortOrder === 'created' ? n.created_at : n.updated_at;
-                  }).map(section => {
-                    const holdsSelected = section.items.some(item => itemNotes(item).some(n => n.id === selectedNoteId));
-                    // A fold always works; a group folded before the open note moved into it opens again
-                    const folded = collapsedDates.has(section.key) && (!holdsSelected || foldedWith.current.get(section.key) === selectedNoteId);
-                    const count = section.items.reduce((c, item) => c + itemNotes(item).length, 0);
-                    return (
-                      <div key={section.key} className="nl-dategroup">
-                        <button type="button" className="nl-datehead" aria-expanded={!folded} onClick={() => toggleDateGroup(section.key)}
-                          title={folded ? 'Show these notes' : 'Fold these notes'}>
-                          {folded ? <ChevronRight className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                          <span>{section.label}</span>
-                          {folded && <b>{count}</b>}
-                          <i aria-hidden="true" />
-                        </button>
-                        {!folded && section.items.map(item => renderNoteItem(item, false))}
-                      </div>
-                    );
-                  })}
+                  }).map(renderSection)}
                   <DragOverlay dropAnimation={null}>
                     {dragId !== null && (
                       <div className="ndrag-ghost"><Layers aria-hidden="true" /><span>{noteTitle(dragId)}</span></div>
@@ -1010,8 +1037,9 @@ function NotesListPanel({
                   onDragEnd={(e) => { setReordering(false); if (typeof e.active.id === 'string') onDropEnd(e); else void handleDragEnd(e); }}
                   onDragCancel={() => { setDragId(null); setReordering(false); }}
                 >
-                  <SortableContext items={activeNotes.map((note) => note.id)} strategy={verticalListSortingStrategy}>
-                    {activeNoteItems.map(item => renderNoteItem(item, true))}
+                  {pinnedSection}
+                  <SortableContext items={otherItems.flatMap(item => itemNotes(item).map(n => n.id))} strategy={verticalListSortingStrategy}>
+                    {otherItems.map(item => renderNoteItem(item, true))}
                   </SortableContext>
                   <DragOverlay dropAnimation={null}>
                     {dragId !== null && (

@@ -447,6 +447,7 @@ function MainPage() {
           selectedNoteId,
           onNoteSelect: handleNoteSelect,
           onNoteEdit: handleEditNote,
+          onNotePinned: (noteId, pinned) => setSelectedNote(cur => (cur?.id === noteId ? { ...cur, is_pinned: pinned } : cur)),
           onNewNote: handleNewNote,
           onToggleAIChat: handleToggleAIChat,
           onOpenAccountPage: (section) => { setOpenOppId(null); setAccountView({ section: section ?? null }); },

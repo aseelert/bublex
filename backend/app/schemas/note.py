@@ -71,6 +71,8 @@ class NoteUpdate(BaseModel):
     tags: Optional[List[str]] = None
     # Optimistic locking: the updated_at the client loaded. A different stored value gives 409.
     expected_updated_at: Optional[str] = None
+    # "Keep my version" after a 409: the text being replaced always goes into the version history (no 90-second throttle).
+    overwrite: bool = False
 
 
 class Note(NoteBase):
@@ -84,6 +86,7 @@ class Note(NoteBase):
     meeting_type: str = MeetingType.INTERNAL.value
     created_at: datetime
     updated_at: datetime
+    is_pinned: bool = False  # change it with PUT /notes/{id}/pin and /unpin
     embedding_ready: Optional[bool] = None
     # Background indexing state: pending / indexed / failed (None = never tracked)
     embedding_status: Optional[str] = None
