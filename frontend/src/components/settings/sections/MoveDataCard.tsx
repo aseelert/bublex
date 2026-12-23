@@ -4,6 +4,7 @@ import AiBubbles from '../../common/AiBubbles';
 import { DirectoryPicker } from '../../common/DirectoryPicker';
 import { confirmDialog } from '../../common/confirmDialog';
 import { checkMove, getMove, startMove } from '../../../services/api';
+import { databasePause } from '../../../services/api/client';
 import type { MovePlan, MoveState, MoveWhat } from '../../../services/api/setup.api';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { getErrorMessage } from '../../../utils/errorHandler';
@@ -94,6 +95,7 @@ export function MoveDataCard() {
 function MoveWindow({ move }: { move: MoveState }) {
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box);
+  useEffect(() => { databasePause.expected = true; return () => { databasePause.expected = false; }; }, []);
   const done = move.state === 'done';
   return (
     <div className="modal-backdrop" style={{ zIndex: 400 }} role="dialog" aria-modal="true" aria-labelledby="move-title" data-testid="move-window">

@@ -405,7 +405,7 @@ async def pause_during_restore(request: Request, call_next):
         return JSONResponse(
             status_code=503,
             headers={"Retry-After": "5"},
-            content={"detail": "The database is being restored or moved. Try again in a few seconds."},
+            content={"error": "database_paused", "detail": "The database is being restored or moved. Try again in a few seconds."},
         )
     return await call_next(request)
 
