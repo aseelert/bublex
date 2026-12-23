@@ -38,6 +38,7 @@ What a note gets:
 | Title | `title` at the top of the file (frontmatter), else the file name |
 | Created date | `created` or `date` in the frontmatter, else the date of the file |
 | Tags | `tags` in the frontmatter |
+| First lines of the text | Every other property of the frontmatter, for example `status: open`, so nothing is lost |
 | Pictures | PNG, JPEG, GIF and WebP files in the folder that the text shows (`![](plan.png)` or `![[plan.png]]`) |
 
 Good to know:
@@ -45,6 +46,7 @@ Good to know:
 - **All or nothing.** If the notes do not fit under the free note limit, nothing is written.
 - **Run it again any time.** A note counts as *already there* when the account has one with the same title and the same text or the same created date. So notes you edited in Bublex are not imported twice, and they are not changed. A file you edited in the other app gets a new date and comes in as a new note, unless its frontmatter has a date.
 - Links between notes (`[[Other note]]`) stay as text. Tags inside the text (`#tag`) stay in the text.
+- A picture that is not found, or whose name exists more than once in the folder, is listed in the preview; the note keeps the reference.
 - Hidden folders such as `.obsidian` and other file types are ignored. Limits: 5,000 files and 200 MB per import, 2 MB per note, 20 MB per picture.
 - Imported notes are not checked against your goals by themselves and send no webhooks.
 

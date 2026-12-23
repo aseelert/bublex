@@ -104,6 +104,76 @@ def test_running_it_again_creates_nothing_even_after_an_edit(account):
     assert len(_notes(account)) == 2
 
 
+def _plan(text, path="Note.md"):
+    return markdown_import._parse(markdown_import.Source(path, None, text if isinstance(text, bytes) else text.encode()))
+
+
+def test_no_text_is_lost_at_the_top_of_a_file():
+    prose = "---\nWe decided to go\n\n---\nrest"
+    assert _plan(prose).content == prose
+    assert _plan("---\nImportant decision: go\n\n---\nrest").content == "- Important decision: go\n\nrest"
+    assert _plan("---\n---\nReal text\n\n---\nmore").content == "Real text\n\n---\nmore"
+    plan = _plan("---\ntitle: >-\n  Long\n  title\nstatus: open\naliases:\n  - A\n  - B\ncreated: soon\ntags: x\n---\nText")
+    assert (plan.title, plan.tags) == ("Long title", ["x"])
+    assert plan.content == "- status: open\n- aliases: A, B\n- created: soon\n\nText"
+
+
+def test_encodings():
+    assert _plan("Grüße".encode("utf-16")).content == "Grüße"
+    assert _plan("Grüße".encode("cp1252")).content == "Grüße"
+    assert _plan("Grüße aus Köln ".encode() + b"\xff").content.startswith("Grüße aus Köln")
+
+
+def _pictures(*paths):
+    return markdown_import._Pictures(markdown_import.Source(p, None, _png()) for p in paths)
+
+
+def test_the_right_picture_is_found():
+    pictures = _pictures("Vault/A/image.png", "Vault/B/image.png", "Vault/plan (1).png", "Vault/Übersicht.png")
+    assert pictures.find("Vault/Notes/a.md", "B/image.png").path == "Vault/B/image.png"
+    assert pictures.find("Vault/Notes/a.md", "image.png") is None  # two of them: said as missing, not guessed
+    for text in ("![x](plan (1).png)", "![x](<plan (1).png>)", "![x](plan%20(1).png)", "![[U\u0308bersicht.png]]", '![x](plan%20(1).png "Plan")'):
+        plan = _plan(text, "Vault/Notes/a.md")
+        pictures.attach(plan)
+        assert len(plan.images) == 1 and plan.content.endswith(f"/api/images/{plan.images[0].id})"), text
+
+
+def test_code_stays_as_it_is():
+    text = "`![[p.png]]`\n\n```md\n![[p.png]]\n```\n![[p.png]]"
+    plan = _plan(text, "a.md")
+    _pictures("p.png").attach(plan)
+    assert plan.content.startswith(text[:-len("![[p.png]]")]) and plan.content.count("/api/images/") == 1
+
+
+def test_crafted_text_is_read_in_time():
+    import time
+
+    start = time.perf_counter()
+    for bad in ("![[" * 40000, "![](" * 30000, "![](" + "(" * 60000, "`" * 60000, "![](a" + "(b)" * 30000):
+        _pictures("p.png").attach(_plan(bad))
+    assert time.perf_counter() - start < 5
+
+
+def test_two_notes_that_only_hold_a_picture(account):
+    other = io.BytesIO()
+    Image.new("RGB", (4, 4), "blue").save(other, "PNG")
+    files = [("A/Scan.md", None, b"![](one.png)"), ("A/one.png", None, _png()), ("B/Scan.md", None, b"![](two.png)"), ("B/two.png", None, other.getvalue()),
+             ("C/Scan.md", None, b"![](one.png)"), ("C/one.png", None, other.getvalue())]
+    assert _send(account, files).json()["new"] == 3
+    assert _send(account, files).json()["new"] == 0
+
+
+def test_zip_from_a_mac_and_damaged_zips(account):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        archive.writestr("MXXller.md", "Text")
+        archive.writestr("inner.zip", b"x")
+    mac = out.getvalue().replace(b"MXXller", "Müller".encode())
+    body = _send(account, [("mac.zip", None, mac), ("bad.zip", None, b"PK not a zip")]).json()
+    assert [n["title"] for n in body["notes"]] == ["Müller"]
+    assert [s["path"] for s in body["skipped"]] == ["mac.zip/inner.zip", "bad.zip"]
+
+
 def test_same_title_in_two_folders_are_two_notes(account):
     files = [("A/Meeting.md", 1767225600, b"first"), ("B/Meeting.md", 1767225600, b"second"), ("C/Meeting.md", 1767225600, b"second")]
     assert _send(account, files).json()["new"] == 2

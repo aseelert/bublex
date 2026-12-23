@@ -6,15 +6,19 @@ Import a folder of Markdown files as notes of one account
 ``run_import`` plans the notes, says what it would do (``dry_run``) or does it in one transaction: all notes or none.
 
 * Title: the frontmatter ``title``, else the file name (without the id Notion appends). Tags: the frontmatter ``tags``.
-  Created: the frontmatter ``created`` or ``date``, else the date of the file. The rest of the text stays as it is.
+  Created: the frontmatter ``created`` or ``date``, else the date of the file. Other properties become lines at the top of the
+  text; the rest of the text stays as it is.
 * A picture the text refers to and that came along (``![](a.png)``, ``![[a.png]]``) is stored with the note.
 * Already there = a note of the account with the same title and the same text or the same created date. So the same
   import can run again, also after the imported notes were edited in Bublex.
 * The free note limit is asked first (app/sponsor.py); an import that does not fit writes nothing.
 """
+import hashlib
 import re
+import unicodedata
 import uuid
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import PurePosixPath
@@ -39,9 +43,13 @@ MAX_TOTAL_BYTES = 200 * 1024 * 1024
 NOTE_TYPES = (".md", ".markdown")
 IMAGE_TYPES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 
-_FRONTMATTER = re.compile(r"\A---[ \t]*\n(.*?)\n---[ \t]*(?:\n|\Z)", re.S)
+_FRONTMATTER = re.compile(r"\A---[ \t]*\n(?:(.*?)\n)??---[ \t]*(?:\n|\Z)", re.S)
+_PROPERTY = re.compile(r"([^\s:#-][^:]*):(?:\s+(.*))?$")
 _NOTION_ID = re.compile(r"\s+[0-9a-f]{32}$")
-_IMAGE = re.compile(r"!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(<?([^)>\n]+?)>?(?:\s+\"[^\"]*\")?\)")
+# Groups: 1 wiki target, 2 alt text, 3 target in <>, 4 plain target. Lengths are bounded: the cost stays linear.
+_IMAGE = re.compile(r"!\[\[([^\]|\n]{1,500})(?:\|[^\]\n]{0,200})?\]\]"
+                    r"|!\[([^\]\n]{0,500})\]\((?:<([^>\n]{1,500})>|((?:[^()\n]|\([^()\n]{0,200}\)){1,500}?))(?:[ \t]+\"[^\"\n]{0,500}\")?\)")
+_CODE = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n]*\n.*?(?:^[ \t]*\1[^\n]*$|\Z)|`[^`\n]{1,1000}`", re.S | re.M)
 
 
 class ImportRefused(ValueError):
@@ -65,9 +73,15 @@ class _Plan:
     tags: List[str]
     created: Optional[datetime]
     images: List[NoteImage] = field(default_factory=list)
+    missing: List[str] = field(default_factory=list)
 
 
 # ------------------------------------------------------------------------------ reading
+
+def _nfc(value: str) -> str:
+    """macOS writes "ü" in file names as two characters; texts mostly hold one."""
+    return unicodedata.normalize("NFC", value)
+
 
 def _wanted(path: str) -> bool:
     parts = PurePosixPath(path).parts
@@ -83,21 +97,23 @@ class _Collector:
         self.sources: List[Source] = []
         self.skipped: List[Dict[str, str]] = []
         self.total = 0
+        self.seen = 0
 
     def add(self, path: str, modified: Optional[datetime], stream: Any) -> None:
-        path = path.replace("\\", "/").lstrip("/")
+        path = _nfc(path.replace("\\", "/").lstrip("/"))
         if not _wanted(path):
             return
-        if len(self.sources) >= MAX_FILES:
+        self.seen += 1
+        if self.seen > MAX_FILES:
             raise ImportRefused(f"More than {MAX_FILES} files. Import the folder in parts.")
         limit = _limit(path)
         data = stream.read(limit + 1)  # never trusts a size written in the file
-        if len(data) > limit:
-            self.skipped.append({"path": path, "reason": f"larger than {limit // (1024 * 1024)} MB"})
-            return
         self.total += len(data)
         if self.total > MAX_TOTAL_BYTES:
             raise ImportRefused(f"The files are larger than {MAX_TOTAL_BYTES // (1024 * 1024)} MB together. Import the folder in parts.")
+        if len(data) > limit:
+            self.skipped.append({"path": path, "reason": f"larger than {limit // (1024 * 1024)} MB"})
+            return
         self.sources.append(Source(path, modified, data))
 
 
@@ -105,24 +121,42 @@ def read_uploads(files: Iterable[Tuple[str, Optional[float], Any]]) -> Tuple[Lis
     """``files``: (path, last change in seconds since 1970 or None, binary stream). A .zip is opened.
     Returns the files to import and those left out with the reason. Other file types are ignored."""
     out = _Collector()
+    broken = False
     for path, modified, stream in files:
-        if path.lower().endswith(".zip"):
-            _read_zip(stream, out)
-        else:
+        if not path.lower().endswith(".zip"):
             out.add(path, _utc(modified), stream)
+            continue
+        before = len(out.sources), len(out.skipped)
+        try:
+            _read_zip(path, stream, out)
+        except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, EOFError):  # RuntimeError: password
+            broken = True
+            del out.sources[before[0]:], out.skipped[before[1]:]  # nothing from half an archive
+            out.skipped.append({"path": path, "reason": "cannot be read, it may be damaged or protected with a password"})
+    if broken and not out.sources:
+        raise ImportRefused("This .zip cannot be read. It may be damaged or protected with a password.")
     return out.sources, out.skipped
 
 
-def _read_zip(stream: Any, out: _Collector) -> None:
-    try:
-        with zipfile.ZipFile(stream) as archive:
-            for info in archive.infolist():
-                if info.is_dir() or not _wanted(info.filename):
-                    continue
+def _read_zip(path: str, stream: Any, out: _Collector) -> None:
+    with zipfile.ZipFile(stream) as archive:
+        for info in archive.infolist():
+            name = _zip_name(info)
+            if name.lower().endswith(".zip"):
+                out.skipped.append({"path": f"{path}/{name}", "reason": "a .zip inside a .zip, unpack it first"})
+            elif not info.is_dir() and _wanted(name):
                 with archive.open(info) as member:
-                    out.add(info.filename, _zip_date(info), member)
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError) as exc:  # RuntimeError: password
-        raise ImportRefused("This .zip cannot be read. It may be damaged or protected with a password.") from exc
+                    out.add(name, _zip_date(info), member)
+
+
+def _zip_name(info: zipfile.ZipInfo) -> str:
+    """The Mac writes UTF-8 names without the flag that says so; Python then reads them as cp437 ("M├╝ller")."""
+    if info.flag_bits & 0x800:
+        return info.filename
+    try:
+        return info.filename.encode("cp437").decode("utf-8")
+    except UnicodeError:
+        return info.filename
 
 
 def _utc(seconds: Optional[float]) -> Optional[datetime]:
@@ -134,30 +168,40 @@ def _utc(seconds: Optional[float]) -> Optional[datetime]:
 
 def _zip_date(info: zipfile.ZipInfo) -> Optional[datetime]:
     try:
-        return datetime(*info.date_time) if info.date_time[0] > 1980 else None  # 1980 = the .zip has no date
-    except ValueError:
+        if info.date_time[0] <= 1980:  # the .zip has no date
+            return None
+        return datetime(*info.date_time).astimezone(timezone.utc).replace(tzinfo=None)  # a .zip holds local time
+    except (OverflowError, OSError, ValueError):
         return None
 
 
 # ------------------------------------------------------------------------------ one file
 
-def _frontmatter(block: str) -> Dict[str, Any]:
-    """The simple keys of a frontmatter block: ``key: value``, ``key: [a, b]`` and lists with ``-`` lines."""
+def _frontmatter(block: str) -> Optional[Dict[str, Any]]:
+    """The properties of a frontmatter block: ``key: value``, ``key: [a, b]``, lists and indented lines below a key.
+    None when a line is something else: then the block is text between two lines, not frontmatter."""
     values: Dict[str, Any] = {}
     key = None
     for line in block.split("\n"):
-        item = re.match(r"\s*-\s+(.+)$", line)
-        if item and key and isinstance(values.get(key), list):
-            values[key].append(_plain(item.group(1)))
+        if not line.strip():
             continue
-        pair = re.match(r"([A-Za-z][\w -]*):\s*(.*)$", line)
+        if line[0] in " \t" or re.match(r"-\s", line):
+            if key is None:
+                return None
+            old = values[key]
+            item = _plain(re.sub(r"^-\s+", "", line.strip()))
+            values[key] = (old if isinstance(old, list) else [old] if old else []) + [item]
+            continue
+        pair = _PROPERTY.match(line)
         if not pair:
-            continue
-        key, value = pair.group(1).strip().lower(), pair.group(2).strip()
+            return None
+        key, value = pair.group(1).strip(), (pair.group(2) or "").strip()
+        if key in values:
+            return None
         if value.startswith("[") and value.endswith("]"):
             values[key] = [_plain(v) for v in value[1:-1].split(",") if v.strip()]
         else:
-            values[key] = _plain(value) if value else []
+            values[key] = "" if re.fullmatch(r"[|>][+-]?", value) else _plain(value)
     return values
 
 
@@ -184,60 +228,93 @@ def _tags(value: Any) -> List[str]:
     return list(dict.fromkeys(t for t in (p.strip().lstrip("#")[:100] for p in parts) if t))
 
 
-def _parse(source: Source) -> _Plan:
+def _decode(data: bytes) -> str:
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16", errors="replace")
     try:
-        body = source.data.decode("utf-8-sig")
+        return data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        body = source.data.decode("cp1252", errors="replace")
-    body = body.replace("\r\n", "\n").replace("\x00", "")
+        text_ = data.decode("utf-8-sig", errors="replace")
+        lost = text_.count("\ufffd")
+        # a few damaged bytes in a UTF-8 file, or a file in Windows encoding
+        return text_ if sum(ch > "\x7f" for ch in text_) - lost > lost else data.decode("cp1252", errors="replace")
+
+
+def _parse(source: Source) -> _Plan:
+    body = _decode(source.data).replace("\r\n", "\n").replace("\x00", "")
     match = _FRONTMATTER.match(body)
-    meta = _frontmatter(match.group(1)) if match else {}
-    if match:
+    found = _frontmatter(match.group(1) or "") if match else None
+    if match and found is not None:
         body = body[match.end():]
-    title = meta.get("title") if isinstance(meta.get("title"), str) else ""
-    title = (title or _NOTION_ID.sub("", PurePosixPath(source.path).stem)).strip()[:500] or "Untitled"
+    left = dict(found or {})  # what Bublex has no field for stays in the text
+    names = {key.lower(): key for key in left}
+
+    def take(name: str, read: Any) -> Any:
+        value = read(left[names[name]]) if name in names else None
+        if value:
+            del left[names[name]]
+        return value
+
+    title = take("title", lambda v: " ".join(v).strip() if isinstance(v, list) else v.strip())
+    tags = list(dict.fromkeys((take("tags", _tags) or []) + (take("tag", _tags) or [])))
+    created = take("created", _date) or take("date", _date) or source.modified
+    title = _nfc(title or _NOTION_ID.sub("", PurePosixPath(source.path).stem)).strip()[:500] or "Untitled"
     body = body.strip("\n")
     first, _, rest = body.partition("\n")
-    if first.strip() == f"# {title}":  # the title is shown above the text already
+    if _nfc(first.strip()) == f"# {title}":  # the title is shown above the text already
         body = rest.strip("\n")
-    return _Plan(source.path, title, body, _tags(meta.get("tags", meta.get("tag"))),
-                 _date(meta.get("created")) or _date(meta.get("date")) or source.modified)
+    lines = [f"- {key}: {', '.join(value) if isinstance(value, list) else value}" for key, value in left.items() if value]
+    return _Plan(source.path, title, "\n\n".join(part for part in ("\n".join(lines), body) if part), tags, created)
 
 
 # ------------------------------------------------------------------------------ pictures
+
+def _target(match: "re.Match[str]") -> str:
+    return _nfc(unquote((match.group(1) or match.group(3) or match.group(4) or "").strip()))
+
+
+def _outside_code(content: str, change: Any) -> str:
+    """``change`` applied to the text, not to code blocks and `code`."""
+    out, position = [], 0
+    for code in _CODE.finditer(content):
+        out += [change(content[position:code.start()]), code.group(0)]
+        position = code.end()
+    return "".join(out + [change(content[position:])])
+
 
 class _Pictures:
     """The uploaded pictures, found by the path a note uses or, as Obsidian does, by the file name alone."""
 
     def __init__(self, sources: Iterable[Source]):
         self.by_path = {s.path.lower(): s for s in sources}
-        self.by_name: Dict[str, Source] = {}
+        self.by_name: Dict[str, List[Source]] = {}
         for source in self.by_path.values():
-            self.by_name.setdefault(PurePosixPath(source.path).name.lower(), source)
-        self.missing: set = set()
+            self.by_name.setdefault(PurePosixPath(source.path).name.lower(), []).append(source)
 
     def find(self, note_path: str, target: str) -> Optional[Source]:
-        target = unquote(target.strip()).lower()
-        parts: List[str] = []
-        for part in (PurePosixPath(note_path.lower()).parent / target).parts:
-            if part == "..":
-                parts = parts[:-1]
-            else:
-                parts.append(part)
-        return self.by_path.get("/".join(parts)) or self.by_path.get(target) or self.by_name.get(PurePosixPath(target).name)
+        """From the folder of the note, then from each folder above it (a vault path), then a name that is there once."""
+        target = target.lower().lstrip("/")
+        for folder in PurePosixPath(note_path.lower()).parents:
+            parts: List[str] = []
+            for part in (folder / target).parts:
+                parts = parts[:-1] if part == ".." else parts + [part]
+            if "/".join(parts) in self.by_path:
+                return self.by_path["/".join(parts)]
+        named = self.by_name.get(PurePosixPath(target).name, [])
+        return named[0] if len(named) == 1 else None
 
     def attach(self, plan: _Plan) -> None:
         """Replace every reference to an uploaded picture by the stored picture (``plan.images``)."""
         stored: Dict[str, NoteImage] = {}
 
         def swap(match: "re.Match[str]") -> str:
-            target = match.group(1) or match.group(3)
+            target = _target(match)
             if re.match(r"[a-z][a-z0-9+.-]*:|/api/", target, re.I) or not target.lower().split("#")[0].endswith(IMAGE_TYPES):
                 return match.group(0)
             source = self.find(plan.path, target)
             mime = detect_raster_mime(source.data) if source else None
             if not mime:
-                self.missing.add((plan.path, target))
+                plan.missing.append(target)
                 return match.group(0)
             image = stored.get(source.path)
             if image is None:
@@ -249,7 +326,7 @@ class _Pictures:
             alt = (match.group(2) or PurePosixPath(source.path).stem).replace("]", "")
             return f"![{alt}](/api/images/{image.id})"
 
-        plan.content = _IMAGE.sub(swap, plan.content)
+        plan.content = _outside_code(plan.content, lambda part: _IMAGE.sub(swap, part))
         plan.images = list(stored.values())
 
 
@@ -261,8 +338,9 @@ def _natural(path: str) -> List[Any]:
 
 
 def _key_text(content: Optional[str]) -> str:
-    """The text without picture references: they differ between a file and its imported note."""
-    return re.sub(r"\s+", " ", _IMAGE.sub("", content or "")).strip()
+    """The text with each picture as its name: the address differs between a file and its imported note."""
+    named = _IMAGE.sub(lambda m: f"({m.group(2) or PurePosixPath(_target(m)).stem})".lower(), content or "")
+    return re.sub(r"\s+", " ", _nfc(named)).strip()
 
 
 def _key_date(value: Any) -> Optional[str]:
@@ -285,12 +363,17 @@ def run_import(db: Session, account_id: int, sources: List[Source], skipped: Lis
         there.update(((title, "text", _key_text(content)), (title, "date", _key_date(created))))
     new: List[_Plan] = []
     rows: List[Dict[str, Any]] = []
+    batch = set()
     for plan in plans:
-        same_text = (plan.title, "text", _key_text(plan.content))
-        known = same_text in there or (plan.created is not None and (plan.title, "date", _key_date(plan.created)) in there)
+        known = (plan.title, "text", _key_text(plan.content)) in there or (
+            plan.created is not None and (plan.title, "date", _key_date(plan.created)) in there)
         if not known:
-            there.add(same_text)  # two files with the same title and text become one note
+            same = (plan.title, _key_text(plan.content))
             pictures.attach(plan)
+            same += tuple(hashlib.sha256(image.data).hexdigest() for image in plan.images)
+            known = same in batch  # two files with the same title, text and pictures become one note
+            batch.add(same)
+        if not known:
             new.append(plan)
         rows.append({"path": plan.path, "title": plan.title, "status": "exists" if known else "new"})
 
@@ -300,7 +383,7 @@ def run_import(db: Session, account_id: int, sources: List[Source], skipped: Lis
         "files": len(plans), "new": len(new), "existing": len(plans) - len(new), "images": sum(len(p.images) for p in new),
         "room": room, "fits": room is None or len(new) <= room,
         "notes": rows, "skipped": skipped,
-        "missing_images": [{"path": path, "image": target} for path, target in sorted(pictures.missing)],
+        "missing_images": [{"path": p.path, "image": target} for p in new for target in dict.fromkeys(p.missing)],
         "created_ids": [],
     }
     if dry_run or not new:
