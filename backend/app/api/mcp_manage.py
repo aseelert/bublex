@@ -1189,6 +1189,7 @@ def _create_recurring(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _update_recurring(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     item = _get(db, RecurringActionItemModel, args["recurring_action_item_id"], "Recurring action item")
+    was_running = item.is_running
     if "title" in args:
         item.title = _name(args, "title")
     if "description" in args:
@@ -1206,6 +1207,8 @@ def _update_recurring(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         if parsed is None:
             raise ValueError("next_generation_date cannot be empty")
         item.next_generation_date = parsed
+    elif item.is_running and not was_running:
+        item.skip_to(date.today())  # resumed: dates missed during the pause are not made up for
     db.commit()
     db.refresh(item)
     return {"recurring_action_item": _recurring(item)}
@@ -2136,7 +2139,7 @@ MANAGE_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_create_recurring_action_item",
-        "description": "Create a recurring activity for an account. recurrence_day is weekday 0-6 (weekly) or day of month 1-31 (monthly).",
+        "description": "Create a recurring activity. Weekly: next_generation_date sets the weekday; recurrence_day = day of month.",
         "inputSchema": _schema(
             {
                 "account_id": _POSITIVE_ID,

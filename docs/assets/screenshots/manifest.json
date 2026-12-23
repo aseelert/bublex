@@ -53,6 +53,13 @@
    "mode": "light"
   },
   {
+   "file": "activities-recurring.png",
+   "title": "Recurring activities: what repeats, how often and the next date",
+   "doc": "docs/features/activities.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "activities.png",
    "title": "Activities board: open, in progress, done",
    "doc": "docs/features/activities.md",

@@ -41,6 +41,7 @@ import {
   ClipboardList,
   Archive,
   CalendarPlus,
+  Repeat,
   Lock,
   Check,
   CheckSquare,
@@ -72,6 +73,7 @@ import KanbanBoard from '../activities/KanbanBoard';
 import ActivityCalendar from './ActivityCalendar';
 import FilterChips from './FilterChips';
 import ActivityViewsMenu from './ActivityViewsMenu';
+import RecurringActivities from './RecurringActivities';
 import { buildChips, fromActivityViewFilters, toActivityViewFilters, type FilterChip } from '../../utils/activityViews';
 import type { CalendarView } from '../../utils/activityCalendar';
 import type { SavedView } from '../../services/api/saved-views.api';
@@ -112,6 +114,7 @@ function ActivityDashboard() {
   const [selectMode, setSelectMode] = useState(false);
   const [selection, setSelection] = useState<sel.SelectionState>(sel.emptySelection);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [showRecurring, setShowRecurring] = useState(false);
   useEffect(() => { setSelection((cur) => sel.prune(cur, actionItems.map((i) => i.id))); }, [actionItems]);
   useEffect(() => {
     if (!selectMode) return;
@@ -737,6 +740,10 @@ function ActivityDashboard() {
               ))}
             </div>
 
+            <button type="button" className="act-feed" title="Activities that repeat: weekly calls, monthly reports" onClick={() => setShowRecurring(true)}>
+              <Repeat className="w-4 h-4" />
+              Recurring
+            </button>
             {icsEnabled && (
               <button type="button" className="act-feed" onClick={() => setShowFeed((v) => !v)} aria-expanded={showFeed}>
                 <CalendarPlus className="w-4 h-4" />
@@ -1030,6 +1037,15 @@ function ActivityDashboard() {
           onStatus={(status) => void runBulk({ action: 'set_status', params: { status }, verb: 'Updated', optimistic: (i) => ({ ...i, status }) })}
           onDueDate={(due) => void runBulk({ action: 'set_due_date', params: { due_date: due }, verb: 'Updated', optimistic: (i) => ({ ...i, due_date: due ?? undefined }) })}
           onMove={(accountId) => void runBulk({ action: 'move', params: { account_id: accountId }, verb: 'Moved', optimistic: (i) => ({ ...i, account_id: accountId }) })}
+        />
+      )}
+
+      {showRecurring && (
+        <RecurringActivities
+          accounts={accounts}
+          includePrivate={includePrivate}
+          accountId={filterAccountIds.length === 1 ? filterAccountIds[0] : undefined}
+          onClose={() => setShowRecurring(false)}
         />
       )}
 

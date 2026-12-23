@@ -260,6 +260,11 @@ await shot('activities-calendar', 'Activities calendar: week view with whole-day
   await go(p, '/activity', 1800);
   await p.locator('[data-testid="activity-calendar"]').waitFor();
 });
+await shot('activities-recurring', 'Recurring activities: what repeats, how often and the next date', 'docs/features/activities.md', async (p) => {
+  await go(p, '/activity', 1800);
+  await p.getByRole('button', { name: 'Recurring', exact: true }).click();
+  await p.locator('.rec-list li').first().waitFor();
+});
 await shot('activities-private', 'Activities with Include private: personal accounts in their own Private box', 'docs/features/activities.md', async (p) => {
   await p.evaluate(() => sessionStorage.setItem('includePrivate:activities', '1'));
   await go(p, '/activity', 1800);

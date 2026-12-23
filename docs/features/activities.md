@@ -134,10 +134,28 @@ If the model is not available, a plain draft *Follow up: <note title>* opens ins
 
 To find every promise in a note at once, use [Promises](promises.md).
 
+## Activities that repeat
+
+For a weekly call or a monthly report, let Bublex create the activity for you.
+
+![The Recurring activities window with templates and their next dates](../assets/screenshots/activities-recurring.png)
+*What repeats, how often, and when the next activity comes.*
+
+1. Open **Activities** and click **Recurring**.
+2. Click **New recurring activity**, type a title and choose the account.
+3. Choose under **Repeat** how often: every day, week, two weeks, month or three months. **First on** is the first date; the weekday or the day of the month comes from it.
+4. Click **Save**.
+
+On each date Bublex adds a normal activity that is due that day. The buttons in the list **pause** (and resume), **edit** and **delete** a recurring activity. Activities it already created always stay.
+
+- Activities are created at 06:00, or when Bublex starts later that day. If Bublex was off for some time, you get one activity, not one for every missed date, and the rhythm stays the same.
+- The 29th, 30th or 31st falls on the last day of a shorter month.
+- A pause skips its dates. Archived accounts get no new activities.
+- The account of a recurring activity cannot be changed: delete it and add it to the other account.
+
 ## Good to know
 
 - **Activities without an account** are stored on a built-in account called **General Activities**. It is created on first use and is left out of per-account statistics, so general work does not distort customer numbers.
-- **Recurring activities**: a template with a title, account and rhythm (daily, weekly, every two weeks, monthly or quarterly) creates new activities on schedule. Each generated activity is a normal activity. An archived template stops creating new ones; the ones it already made stay.
 - **Every number has its word.** The Activities badge and the line under the page title say what they count: for example **50 open across 20 accounts · 15 overdue · 30 archived**. *Open* means open or in progress and not archived; *overdue* is open and due before today; *archived* is counted separately and never inside *open*. The chip next to the title (**80 shown**) only counts the rows listed below, so it changes with your filters and with *Show archived*. The numbers on the dock badge, the page, the statistics and the MCP tools come from one definition on the server, so they always agree. The *Today* badge is a different thing: it counts what needs attention (overdue or due today, quiet accounts, search index), so it is not the number of open activities.
 - The red badge on an account in the accounts list counts its open and in-progress activities that are not archived.
 - Archiving does not change *Updated*, so an archived old activity does not look new in the [Manager report](manager-report.md).
@@ -155,6 +173,6 @@ Click an activity or `Tab` into the list, then `j` / `k` move the highlight, `En
 - Activities without an account: leave out `account_id` (or send `null`) on `POST /api/action-items`. `GET /api/action-items/default-account` returns that account; its `id` is `null` until the first such activity creates it. Rename it with `DEFAULT_ACTIVITY_ACCOUNT_NAME`.
 - `POST /api/ai/suggest-activity` with `{"note_id": …}` returns a draft and saves nothing (feature *AI activity from note*, on).
 - Conflicts: send the `updated_at` you loaded as `expected_updated_at` in the body of `PUT /api/action-items/{id}`. If the activity changed since, the answer is `409` with `detail = {code: "edit_conflict", message, current_updated_at, current}` and nothing is changed; without the field the last write wins. The activity editor does this for you and shows **This was changed elsewhere** with **Reload** (take the newer version), **Keep my version** (overwrite) and **Cancel**. `bublex_update_action_item` takes the same optional `expected_updated_at` and answers a conflict as an error result (`isError`) with `current_updated_at`.
-- Recurring templates: `/api/recurring-action-items` (`is_archived` via `PATCH`).
+- Recurring templates: `/api/recurring-action-items` (`is_active: false` pauses, `is_archived` via `PATCH`). Weekly rhythms use the weekday of `next_generation_date`, monthly and quarterly ones `recurrence_day` (1 to 31; left out: the day of the first date).
 - Saved views: scope `activities` with `person_ids`, `account_ids`, `statuses`, `due`, `search`, `show_archived`, `order_by`, `group_by` via `/api/saved-views` or `bublex_create_saved_view`. Moving an activity in the calendar uses `PUT /api/action-items/{id}` with `due_date`.
 - MCP: `bublex_list_action_items`, `bublex_create_action_item`, `bublex_update_action_item` (`due_time`, `due_end_time`, `include_in_calendar`, `is_archived`), `bublex_delete_action_item`, and the `bublex_*_recurring_action_item(s)` tools. See [MCP service](mcp-service.md).

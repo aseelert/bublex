@@ -71,9 +71,7 @@ def generate_action_items_from_recurring(db: Session = None) -> int:
                 
                 db.add(new_action_item)
                 
-                # Update recurring item's last and next generation dates
-                recurring_item.last_generated_date = today
-                recurring_item.next_generation_date = recurring_item.calculate_next_generation_date(today)
+                recurring_item.advance(today)
                 
                 generated_count += 1
                 logger.info(
