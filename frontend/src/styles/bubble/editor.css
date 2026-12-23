@@ -95,7 +95,7 @@ html[data-layout="bubble"] .bxe-ed-scrim .bxe-lex [contenteditable="true"] :is(u
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-lex [contenteditable="true"] li{margin:4px 0;padding-left:3px}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-lex [contenteditable="true"] li::marker{color:var(--bx-faint)}
 /* the item that only holds a nested list has no bullet or number of its own */
-html[data-layout="bubble"] .bxe-ed-scrim .bxe-lex [contenteditable="true"] li:has(> :is(ul, ol):only-child)::marker{content:""}
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-lex [contenteditable="true"] li:has(> :is(ul, ol):only-child){list-style:none}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-lex [contenteditable="true"] a{color:var(--bx-acc)}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-lex [contenteditable="true"] code{background:var(--bx-soft);color:var(--bx-ink2);border-radius:6px;padding:1px 5px;font-size:.9em}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-lex [contenteditable="true"] blockquote{border-left:3px solid var(--bx-acc2);background:var(--bx-soft);border-radius:0 12px 12px 0;padding:6px 14px;color:var(--bx-ink2);margin:0 0 10px}
