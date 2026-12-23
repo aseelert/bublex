@@ -15,6 +15,8 @@ It is a tool for working on the Bublex code. The Bublex app itself does not use 
 5. To ask for a change, comment `@openfabriq <what to change>` on the pull request, or request changes in a review.
 6. Merge it yourself. The factory never merges and never deploys.
 
+**Tester, on trial:** each new factory pull request gets the label `needs-test`. A tester agent tries it in a browser, comments a verdict ("would merge" or "would not merge") and sets `tested` or `test-failed`. It cannot merge or change anything. Compare its verdicts with your own for a week or two before giving it more rights. Run `openfabriq apply` after merging, so the new labels are created.
+
 ## Good to know
 
 - **Checks before a pull request leaves the Mac:** the TypeScript check, the vitest suite and the full backend test suite. A change that fails them after two tries goes to you with `needs-human`, not to GitHub.

@@ -4,7 +4,7 @@ when:
 agent: implementer
 reviewed_by: reviewer # reads the change before the pull request opens; past review_rounds, a person takes over
 can:
-  - create_pull_request
+  - create_pull_request: [needs-test] # starts the tester (trial)
   - add_comment
   - remove_labels: [ready-for-agent]
   - add_labels: [needs-info]
