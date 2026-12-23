@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import AccountsSidebar from '../accounts/AccountsSidebar';
 import NotesListPanel from '../notes/NotesListPanel';
@@ -21,6 +22,7 @@ import { getString, setString } from '../../utils/storage';
  * the only layout.
  */
 export default function BubbleLayout({ accountsSidebar, notesList, noteContent, accountPage, phone }: LayoutProps) {
+  const navigate = useNavigate();
   const { note, account } = noteContent;
   const [sideFolded, setSideCollapsed] = useState<boolean>(() => {
     try { return getString('bentoSideCollapsed') === 'true'; } catch { return false; }
@@ -56,6 +58,12 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
     else document.documentElement.removeAttribute('data-side-collapsed');
   };
 
+  const openOpportunity = (id: number) => {
+    if (!note) { navigate(`/opportunities/${id}`); return; } // it is shown in place of the note: without one, on its own page
+    if (phone.pane) closePanel();
+    noteContent.onOpenOpportunity?.(id);
+  };
+
   const sidePanel = panel && panelAccount ? (
     <BubbleAccountPanel
       account={panelAccount}
@@ -66,7 +74,7 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
       onSectionChange={(section) => { setPanel({ section, focusId: null }); try { setString('bxAccountPanelSection', section); } catch { /* ignore */ } }}
       onClose={closePanel}
       onAccountChange={notesList.onAccountUpdate}
-      onOpenOpportunity={(id) => { if (phone.pane) closePanel(); noteContent.onOpenOpportunity?.(id); }}
+      onOpenOpportunity={openOpportunity}
       onOpenAccountPage={(block) => { closePanel(); notesList.onOpenAccountPage?.(block); }}
     />
   ) : null;

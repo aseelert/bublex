@@ -322,7 +322,7 @@ function MainPage() {
     // Optionally fetch the full note data in the background to ensure we have the latest version
     try {
       const fullNote = await getNote(note.id);
-      setSelectedNote(fullNote);
+      setSelectedNote((shown) => (shown?.id === note.id ? fullNote : shown)); // another note may be open by now
       
       // Also refresh the account to ensure we have the latest opportunities/links
       if (selectedAccountId && selectedAccount) {
