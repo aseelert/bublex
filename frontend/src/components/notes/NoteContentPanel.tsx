@@ -1,5 +1,6 @@
 import { pastelAvatar, isDarkMode } from '../../utils/bubbleAvatar';
 import { useState, useEffect, useRef } from 'react';
+import { useTaskTicks } from '../../hooks/useTaskTicks';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { useCancelableRequest } from '../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../utils/ai/aiStop';
@@ -136,6 +137,7 @@ function NoteContentPanel({
   const [isRegeneratingEmbedding, setIsRegeneratingEmbedding] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const taskTicks = useTaskTicks(note, onNoteUpdate);
   const [isPinning, setIsPinning] = useState(false);
   const [isTogglingSensitive, setIsTogglingSensitive] = useState(false);
   // Session-only reveal for sensitive notes. Defaults to masked, resets on
@@ -888,7 +890,8 @@ function NoteContentPanel({
         })()}
         
         <NoteViewer
-          note={note}
+          note={taskTicks.content === note.content ? note : { ...note, content: taskTicks.content }}
+          onToggleTask={taskTicks.toggle}
           accountId={account.id}
           account={account}
           opportunities={account.salesforce_opportunities || []}
