@@ -84,12 +84,13 @@ async function mask(page) {
 /**
  * Define one screenshot. `run(page)` navigates and prepares the screen; the picture is taken afterwards.
  * `mode` chooses the look (light or dark); `doc` is the docs page the picture belongs to. `clip` is a rectangle or a
- * function of the page that returns one (for a part whose position depends on the screen).
+ * function of the page that returns one (for a part whose position depends on the screen). `phone` takes it at phone width.
  */
-async function shot(file, title, doc, run, { mode = 'light', fullPage = false, clip, element } = {}) {
+async function shot(file, title, doc, run, { mode = 'light', fullPage = false, clip, element, phone = false } = {}) {
   if (ONLY && !file.includes(ONLY)) return;
   try {
     const { page } = await contextFor(mode);
+    await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 900 });
     await run(page);
     await settle(page, 600);
     await mask(page);
@@ -133,6 +134,13 @@ console.log(`Photographing ${BASE} (API ${API}) -> ${OUT}`);
 await shot('home', 'Home: today at a glance, capture tiles and the account bubbles', 'docs/features/index.md', (p) => go(p, '/home', 1800));
 await shot('home-notes', 'Notes workspace: accounts, notes, the open note and its context', 'docs/features/notes-editor.md', (p) => go(p, noteUrl(acme, workshop), 1800));
 // Hide a context tile: the pointer on the AI summary tile shows the eye (hide on every note) next to the fold arrow.
+// Phone width: one pane at a time, the dock at the bottom.
+await shot('phone-note', 'An open note at phone width: Back to the notes, the note, the dock at the bottom', 'docs/features/workspace-layouts.md',
+  (p) => go(p, noteUrl(acme, workshop), 1800), { phone: true });
+await shot('phone-notes', 'The notes of an account at phone width', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, noteUrl(acme, workshop), 1200);
+  await p.getByRole('button', { name: 'Notes', exact: true }).click();
+}, { phone: true });
 await shot('note-tile-hide', 'The AI summary tile with Hide this tile and the fold arrow (pointer on the tile)', 'docs/features/insights-rail.md', async (p) => {
   await go(p, noteUrl(acme, workshop), 1800);
   await p.locator('.bento-side .t-ai .bento-thide').hover();
