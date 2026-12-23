@@ -8,8 +8,8 @@ class Bublex < Formula
   # A git url (not a tarball) with a tag and its commit: the tap and the source use the same git login.
   url "https://github.com/aseelert/bublex.git",
       using:    :git,
-      tag:      "v2.5.0",                                       # the release tag
-      revision: "4e32c6601ce53fa91314002869854c2d3ad88f37"      # the full commit of that tag
+      tag:      "v2.5.1",                                       # the release tag
+      revision: "e99ba00fe956033d1227da308e1d2fa7f9df9edd"      # the full commit of that tag
   license :cannot_represent
   head "https://github.com/aseelert/bublex.git", branch: "main"
 
