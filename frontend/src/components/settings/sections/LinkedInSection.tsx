@@ -5,6 +5,7 @@ import { getAISettings, updateAISettings, critiquePrompt } from '../../../servic
 import { PromptCard } from './PromptCard';
 import { SectionHeader } from './SectionHeader';
 import { confirmDialog } from '../../common/confirmDialog';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 const PROMPT_DESCRIPTION =
   'Selectable in the LinkedIn outreach page. Placeholders: {account_context} (account details + selected notes), {recipient} (name, role, earlier messages), ' +
@@ -58,6 +59,7 @@ export function LinkedInSection() {
     linkedin_outreach_prompts: [], linkedin_outreach_templates: [], linkedin_outreach_products: [],
   });
   const [open, setOpen] = useState<Set<string>>(new Set());
+  useUnsavedInput(!!drafts && JSON.stringify(drafts) !== JSON.stringify(saved));
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [critiquingKey, setCritiquingKey] = useState<string | null>(null);

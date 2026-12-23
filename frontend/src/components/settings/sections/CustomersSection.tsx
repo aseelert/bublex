@@ -7,6 +7,7 @@ import { PersonalLock } from '../../common/IncludePrivateChip';
 import { SectionHeader, primaryActionClass, InitialsAvatar, StatTiles, ExpandableChips, DangerZone, SheetTitle } from './SectionHeader';
 import { AccountBadge, FoldAllButtons, FoldGroup, WindowRoot, WindowedRow, shouldWindow, useFoldState } from './LongList';
 import { groupByKeys, matchesQuery } from '../../../utils/settings/longLists';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 interface CustomersSectionProps {
   customers: CustomerWithAccounts[];
@@ -18,11 +19,11 @@ interface CustomersSectionProps {
     phone?: string;
     address?: string;
     accountIds: number[];
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   onUpdateCustomer: (
     customer: CustomerWithAccounts,
     accountIds: number[]
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onArchiveCustomer: (customer: CustomerWithAccounts) => Promise<void>;
   onDeleteCustomer: (customer: CustomerWithAccounts) => Promise<void>;
 }
@@ -60,6 +61,8 @@ export function CustomersSection({
 
   // Editing customer state
   const [editingAccountIds, setEditingAccountIds] = useState<number[]>([]);
+  useUnsavedForm(showNewCustomerForm ? 'new' : null, [newName, newTitle, newEmail, newPhone, newAddress, newAccountIds]);
+  useUnsavedForm(editingCustomer?.id ?? null, [editingCustomer, editingAccountIds]);
 
   const searching = customerSearchQuery.trim() !== '';
   const fold = useFoldState('customers', { openFirst: OPEN_FIRST, forceOpen: searching });
@@ -109,14 +112,14 @@ export function CustomersSection({
   };
 
   const handleCreate = async () => {
-    await onCreateCustomer({
+    if (!(await onCreateCustomer({
       name: newName,
       title: newTitle.trim() || undefined,
       email: newEmail.trim() || undefined,
       phone: newPhone.trim() || undefined,
       address: newAddress.trim() || undefined,
       accountIds: newAccountIds,
-    });
+    }))) return;
     resetNewForm();
   };
 
@@ -128,7 +131,7 @@ export function CustomersSection({
 
   const handleUpdate = async () => {
     if (!editingCustomer) return;
-    await onUpdateCustomer(editingCustomer, editingAccountIds);
+    if (!(await onUpdateCustomer(editingCustomer, editingAccountIds))) return;
     setEditingCustomer(null);
     setEditingGroup(null);
     setEditingAccountIds([]);
@@ -309,7 +312,7 @@ export function CustomersSection({
         title={`Customers (${filteredCustomers.length}${customerSearchQuery ? ` / ${customers.length}` : ''})`}
         description="External customer contacts, grouped by account. Assign each contact to one or more accounts."
         actions={
-          <button onClick={() => setShowNewCustomerForm(true)} className={primaryActionClass}>
+          <button data-opens="sc-new-customer" onClick={() => setShowNewCustomerForm(true)} className={primaryActionClass}>
             <Plus className="w-4 h-4" />
             New Customer
           </button>

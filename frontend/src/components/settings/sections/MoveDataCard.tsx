@@ -9,6 +9,7 @@ import type { MovePlan, MoveState, MoveWhat } from '../../../services/api/setup.
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { getErrorMessage } from '../../../utils/errorHandler';
 import { MOVE_CHOICES, confirmText, doneText, planText, stepText } from '../../../utils/onboarding/moveData';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 const CHECK_DELAY_MS = 300;
 const POLL_MS = 700;
@@ -21,6 +22,7 @@ export function MoveDataCard() {
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [move, setMove] = useState<MoveState | null>(null);
+  useUnsavedInput(!!folder.trim() && move?.state !== 'done', true);
 
   useEffect(() => { getMove().then((m) => { if (m.state === 'running') setMove(m); }).catch(() => undefined); }, []);
 

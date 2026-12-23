@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, FileText, ListChecks, Sparkles, X } from 'lucide-react';
-import { useEscapeClose } from '../../hooks/useDialogClose';
+import { useDialogClose } from '../../hooks/useDialogClose';
+import UnsavedChangesDialog from '../common/UnsavedChangesDialog';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { draftAchievement, getGoalGroups, redraftAchievement, type Goal, type GoalAchievement, type GoalGroup, type GoalInput, type GoalStatus } from '../../services/api/goals.api';
 import AiModelPill from '../common/AiModelPill';
@@ -12,21 +13,31 @@ import { useCancelableRequest } from '../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../utils/ai/aiStop';
 import { ACHIEVEMENT_LIMIT, achievementLength, germanDay, lengthTone, STATUS_LABEL } from '../../utils/goals/goals';
 
-function Shell({ title, onClose, children, footer, wide = false }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode; wide?: boolean }) {
-  useEscapeClose(onClose);
+/** `values`: what can be typed or chosen in the window. When it differs from the start, closing asks first (#191).
+ * `footer` gets the function that closes with this question. */
+function Shell({ title, onClose, children, footer, wide = false, values = null }: {
+  title: string; onClose: () => void; children: React.ReactNode; footer: (close: () => void) => React.ReactNode; wide?: boolean; values?: unknown;
+}) {
+  const now = JSON.stringify(values);
+  const [start] = useState(now);
+  const closing = useDialogClose({ dirty: now !== start, onClose });
+  const close = closing.requestClose;
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box);
   return (
-    <div role="presentation" className="modal-backdrop" onClick={onClose}>
+    <>
+    <div role="presentation" className="modal-backdrop" onClick={close}>
       <div ref={box} className={`modal-content gl-dlg${wide ? ' gl-dlg-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="gl-dlg-head">
           <h3>{title}</h3>
-          <button type="button" className="gl-x" onClick={onClose} aria-label="Close"><X /></button>
+          <button type="button" className="gl-x" onClick={close} aria-label="Close"><X /></button>
         </div>
         <div className="gl-dlg-body">{children}</div>
-        <div className="gl-dlg-foot">{footer}</div>
+        <div className="gl-dlg-foot">{footer(close)}</div>
       </div>
     </div>
+    {closing.confirming && <UnsavedChangesDialog onDiscard={closing.discard} onKeepEditing={closing.keepEditing} />}
+    </>
   );
 }
 
@@ -86,9 +97,9 @@ export function GoalDialog({ goal, year, years, groups = [], groupId = null, onS
     }
   };
   return (
-    <Shell title={goal ? 'Edit goal' : 'New goal'} onClose={onClose} footer={(
+    <Shell title={goal ? 'Edit goal' : 'New goal'} values={[title, text, goalYear, status, group, newGroup]} onClose={onClose} footer={(close) => (
       <>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={close}>Cancel</button>
         <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy}>
           {busy ? <AiBubbles variant="dots" label="Saving" /> : goal ? 'Save' : 'Add goal'}
         </button>
@@ -171,9 +182,9 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
     }
   };
   return (
-    <Shell title={achievement ? 'Edit achievement' : 'Add achievement'} onClose={onClose} footer={(
+    <Shell title={achievement ? 'Edit achievement' : 'Add achievement'} values={[title, description, day, target]} onClose={onClose} footer={(close) => (
       <>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={close}>Cancel</button>
         <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy}>
           {busy ? <AiBubbles variant="dots" label="Saving" /> : achievement ? 'Save' : 'Add'}
         </button>
@@ -233,10 +244,10 @@ export function GoalToolDialog({ url, label, onSave, onClose }: {
     }
   };
   return (
-    <Shell title="Your goal tool" onClose={onClose} footer={(
+    <Shell title="Your goal tool" values={[name, link]} onClose={onClose} footer={(close) => (
       <>
         {url && <button type="button" className="btn btn-secondary gl-dlg-left" onClick={() => void save(true)} disabled={busy}>Remove link</button>}
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={close}>Cancel</button>
         <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy}>
           {busy ? <AiBubbles variant="dots" label="Saving" /> : 'Save'}
         </button>
@@ -366,11 +377,11 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
   };
 
   return (
-    <Shell wide title={heading} onClose={onClose} footer={(
+    <Shell wide title={heading} values={[goalId, title, description, day]} onClose={onClose} footer={(close) => (
       <>
         {onDismiss && <button type="button" className="btn btn-secondary gl-dismiss" onClick={() => void dismiss()} disabled={busy}>Not for a goal</button>}
         <span className="gl-foot-gap" />
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={close}>Cancel</button>
         <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={busy || drafting} data-testid="review-save">
           {busy ? <AiBubbles variant="dots" label="Saving" /> : saveLabel}
         </button>
@@ -484,9 +495,9 @@ export function CopyGoalsDialog({ fromYear, toYear, load, onCopy, onClose }: {
     }
   };
   return (
-    <Shell title={`Copy goals from ${fromYear}`} onClose={onClose} footer={(
+    <Shell title={`Copy goals from ${fromYear}`} onClose={onClose} footer={(close) => (
       <>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={close}>Cancel</button>
         <button type="button" className="btn btn-primary" onClick={() => void copy()} disabled={busy || picked.size === 0} data-testid="copy-goals-confirm">
           {busy ? <AiBubbles variant="dots" label="Copying" /> : `Copy ${picked.size} goal${picked.size === 1 ? '' : 's'} to ${toYear}`}
         </button>

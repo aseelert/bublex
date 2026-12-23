@@ -8,17 +8,15 @@ import type { CaptureKind } from './captureKind';
 import AiBubbles from '../../common/AiBubbles';
 import BxSelect from '../../common/BxSelect';
 import NoAccountYet from '../../common/NoAccountYet';
+import { useEscapeClose } from '../../../hooks/useDialogClose';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { parseTranscript, transcriptTitle, transcriptToNote } from '../../../utils/teamsTranscript';
 
-/** Shell of every Bubble dialog on the Home board: backdrop, Escape, focus on open. */
+/** Shell of every Bubble dialog on the Home board: backdrop, Escape, focus on open and back on close. */
 function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    ref.current?.focus();
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscapeClose(onClose);
+  useFocusTrap(ref, true, ref);
   return (
     <div role="presentation" className="bx-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`bx-modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>

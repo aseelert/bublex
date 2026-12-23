@@ -52,6 +52,22 @@ describe('SettingsTabs', () => {
     expect(window.location.search).toBe('?section=admin');
   });
 
+  it('keeps its tab when Back is pressed on another page while Settings stays loaded', () => {
+    render(<Bar />);
+    fireEvent.click(screen.getByRole('tab', { name: /Features/ }));
+    go('/activity');
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+    expect(screen.getByRole('tabpanel').textContent).toBe('panel features');
+  });
+
+  it('keeps its tab when Back lands on a Settings address without a tab', () => {
+    render(<Bar />);
+    fireEvent.click(screen.getByRole('tab', { name: /Features/ }));
+    go('/settings');
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')); });
+    expect(screen.getByRole('tabpanel').textContent).toBe('panel features');
+  });
+
   it('ignores an unknown ?tab=', () => {
     go('/settings?section=admin&tab=models');
     render(<Bar />);

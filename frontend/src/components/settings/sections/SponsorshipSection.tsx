@@ -20,6 +20,7 @@ import {
 import { formatDay, limitReason, sponsorPill, sponsorValidity, usagePercent } from '../../../utils/sponsor';
 import ModalDialog from '../../common/ModalDialog';
 import AiBubbles from '../../common/AiBubbles';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 interface SponsorshipSectionProps {
   onMessage: (message: { type: 'success' | 'error'; text: string }) => void;
@@ -35,6 +36,7 @@ function errorText(error: unknown, fallback: string): string {
 export function SponsorshipSection({ onMessage }: SponsorshipSectionProps) {
   const [status, setStatus] = useState<SponsorStatus | null>(null);
   const [token, setToken] = useState('');
+  useUnsavedInput(!!token.trim());
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);

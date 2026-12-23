@@ -20,6 +20,7 @@ export default function ManagerReportPage() {
   const {
     filters,
     reportData,
+    reportText,
     messages,
     loading,
     error,
@@ -56,15 +57,6 @@ export default function ManagerReportPage() {
       void sendMessage(`Start the report with this week in review and build on it:\n${text}`);
     }
   }, [weekStart, reportData, loading]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Auto-generate report on mount if filters are set
-  useEffect(() => {
-    // Check if we have valid filters (not default)
-    const hasCustomFilters = filters.accountIds.length > 0;
-    if (hasCustomFilters && !reportData && messages.length === 0) {
-      generateReport();
-    }
-  }, []); // Only run on mount
 
   const handleExport = async () => {
     if (!reportData) return;
@@ -130,7 +122,7 @@ export default function ManagerReportPage() {
 
         {/* Middle: report document */}
         <ManagerReportDocument
-          content={docIndex >= 0 ? messages[docIndex].content : null}
+          content={docIndex >= 0 ? messages[docIndex].content : reportText}
           reportData={reportData}
           loading={loading}
           onExport={reportData ? handleExport : undefined}
