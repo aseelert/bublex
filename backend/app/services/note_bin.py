@@ -101,6 +101,8 @@ def restore_notes(db: Session, ids: Iterable[int]) -> List[Dict[str, Any]]:
                 continue
             _drop_outdated_stack_links(db, note_id)
             db.execute(text("UPDATE notes SET deleted_at = NULL WHERE id = :id"), {"id": note_id})
+            image_refs.claim_free_images(db, note)  # a picture it shares may belong to a note that is still deleted
+            db.flush()
             _record(db, note, "restore")
             restored.append(note_id)
             results.append({"id": note_id, "status": "ok"})

@@ -7,6 +7,7 @@ A picture in a note is a ``note_images`` row that belongs to one note (``note_id
 when nothing shows it any more. Everything that drops pictures asks here first:
 
 - ``sync_note_images``: after a note's text was saved.
+- ``claim_free_images``: after a note came back from Recently deleted.
 - ``rehome_shared_images``: before notes are deleted, so a picture another note uses moves to that note.
 - ``only_in_history``: SQL condition for pictures that are kept for the version history only; the picture lists
   and the account export leave them out.
@@ -92,6 +93,13 @@ def sync_note_images(db: Session, note: Note) -> None:
                 db.delete(image)
             elif user != note.id:
                 _move(db, image, user)
+    claim_free_images(db, note)
+
+
+@sees_deleted_notes
+def claim_free_images(db: Session, note: Note) -> None:
+    """Link the pictures the text of a note shows to it, when no other note shows them: see ``sync_note_images``."""
+    shown = image_ids_in(note.content)
     if shown:
         of_deleted = NoteImage.note_id.in_(select(Note.id).where(Note.deleted_at.is_not(None)))
         free = or_(NoteImage.note_id.is_(None), only_in_history(), of_deleted)

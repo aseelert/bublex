@@ -321,6 +321,35 @@ def test_deleting_an_account_leaves_the_picture_to_a_deleted_note_elsewhere():
     assert client.get(url).status_code == 200
 
 
+@pytest.mark.parametrize("back", [0, 1])
+def test_one_of_two_deleted_notes_comes_back_with_the_picture_both_show(back):
+    account = _account("Picture Harbor Insurance")
+    notes = [_note(account, "First"), _note(account, "Second")]
+    url = _picture(notes[0])
+    for note in notes:
+        _save(note, f"![plan]({url})")
+    for note in notes:
+        _delete(note)
+    for note in (notes[back], notes[1 - back]):
+        assert client.post("/api/notes/restore", json={"ids": [note]}).json()["ok"] == 1
+        assert client.get(url).status_code == 200
+
+
+def test_an_account_file_can_be_imported_while_its_note_is_deleted():
+    account = _account("Picture Export Acme Retail")
+    note = _note(account, "Plan")
+    url = _picture(note)
+    _save(note, f"![plan]({url})")
+    with SessionLocal() as db:
+        set_enabled(db, "account_export_import", True)
+    bundle = client.post(f"/api/accounts/{account}/export", json={}).json()
+    _delete(note)
+    answer = client.post("/api/accounts/import", files={"file": ("a.json", json.dumps(bundle))})
+    assert answer.status_code == 200, answer.text
+    assert _scalar("SELECT count(*) FROM notes WHERE title = 'Plan' AND deleted_at IS NULL") == 1
+    assert _scalar("SELECT count(*) FROM note_images WHERE filename = :f", f=f"{url[-36:]}.png") == 2  # the old one, and its own
+
+
 def test_an_installation_with_only_deleted_notes_is_not_empty():
     from app.api.starter import is_empty_installation
 
