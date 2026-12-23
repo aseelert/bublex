@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ArrowRightLeft, Search, X } from 'lucide-react';
 import type { Account, Note } from '../../types';
 import { updateNote } from '../../services/api';
@@ -6,6 +6,8 @@ import { showToast } from '../common/Toast';
 import { PersonalLock } from '../common/IncludePrivateChip';
 import { moveConfirmation } from '../../utils/account/personalAccounts';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
+import { useEscapeClose } from '../../hooks/useDialogClose';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface Props {
   note: Note;
@@ -25,6 +27,9 @@ export default function NoteMoveDialog({ note, from, accounts, onClose, onMoved 
   const [target, setTarget] = useState<Account | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEscapeClose(onClose);
+  useFocusTrap(boxRef);
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return accounts.filter((a) => a.id !== from.id && (!q || a.name.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
@@ -47,7 +52,7 @@ export default function NoteMoveDialog({ note, from, accounts, onClose, onMoved 
 
   return (
     <div role="presentation" className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content alc" role="dialog" aria-label="Move note" onClick={(e) => e.stopPropagation()}>
+      <div ref={boxRef} className="modal-content alc" role="dialog" aria-modal="true" aria-label="Move note" onClick={(e) => e.stopPropagation()}>
         <div className="alc-head">
           <div>
             <h3><ArrowRightLeft className="w-5 h-5 inline mr-2" />Move note to another account</h3>

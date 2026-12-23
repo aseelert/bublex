@@ -16,6 +16,7 @@ import {
   type SystemPrompt,
 } from '../../../services/api/prompts.api';
 import { PROMPTS, promptsOf, type PromptField } from '../../../utils/settings/aiPrompts';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 export function useAiPrompts() {
   const [prompts, setPrompts] = useState<Record<PromptField, string> | null>(null);
@@ -32,6 +33,7 @@ export function useAiPrompts() {
   const [apps, setApps] = useState<PromptApplication[]>([]);
   const [customPrompts, setCustomPrompts] = useState<CustomPrompt[]>([]);
   const [assignments, setAssignments] = useState<PromptAssignment[]>([]);
+  useUnsavedInput(!!prompts && Object.entries(prompts).some(([field, text]) => text !== (savedPrompts[field] ?? text)));
 
   const reloadLibrary = useCallback(async () => {
     // Independent calls: one failing (e.g. a backend that predates /prompts/system) must not

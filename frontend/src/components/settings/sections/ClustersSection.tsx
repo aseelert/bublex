@@ -3,6 +3,7 @@ import { Plus, Search, Edit2, Trash2, Check, Archive } from 'lucide-react';
 import type { Cluster, Account } from '../../../types';
 import { getAccountBrand } from '../../../utils/account';
 import { SectionHeader, primaryActionClass, InitialsAvatar, StatTiles, ExpandableChips, DangerZone, SheetTitle } from './SectionHeader';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 interface ClustersSectionProps {
   clusters: Cluster[];
@@ -34,6 +35,8 @@ export function ClustersSection({
 
   // Edit cluster account selection
   const [editingAccountIds, setEditingAccountIds] = useState<number[]>([]);
+  useUnsavedForm(showNewClusterForm ? 'new' : null, [newClusterName, newClusterDescription, newClusterAccountIds]);
+  useUnsavedForm(editingCluster?.id ?? null, [editingCluster, editingAccountIds]);
 
   const toggleNewAccount = (accountId: number) => {
     setNewClusterAccountIds((prev) =>

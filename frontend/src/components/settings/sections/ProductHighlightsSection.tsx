@@ -6,6 +6,7 @@ import { SettingsTabs, SettingsTabPanel, useSettingsTab } from '../SettingsTabs'
 import { AlphaJump } from './LongList';
 import { groupByLetter, matchesQuery } from '../../../utils/settings/longLists';
 import { showUndoToast } from '../../common/UndoToast';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 interface ProductHighlightsSectionProps {
   productHighlights: ProductHighlight[];
@@ -35,6 +36,8 @@ export function ProductHighlightsSection({
   // New highlight state
   const [newProductName, setNewProductName] = useState('');
   const [newProductIsCompetitor, setNewProductIsCompetitor] = useState(false);
+  useUnsavedForm(showNewHighlightForm ? 'new' : null, [newProductName, newProductIsCompetitor]);
+  useUnsavedForm(editingHighlight?.id ?? null, editingHighlight);
 
   const [tab, setTab] = useSettingsTab({ scope: 'product-highlights', tabs: KIND_TABS, defaultTab: 'own', param: 'ptab' });
   const kind = tab as Kind;

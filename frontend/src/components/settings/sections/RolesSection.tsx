@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Search, Edit2, Trash2 } from 'lucide-react';
 import type { Role, Person } from '../../../types';
 import { SectionHeader, primaryActionClass, StatTiles, ExpandableChips, DangerZone, SheetTitle } from './SectionHeader';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 interface RolesSectionProps {
   roles: Role[];
@@ -28,6 +29,8 @@ export function RolesSection({
   const [newRoleName, setNewRoleName] = useState('');
   const [newRoleDescription, setNewRoleDescription] = useState('');
   const [newRoleColor, setNewRoleColor] = useState(DEFAULT_ROLE_COLOR);
+  useUnsavedForm(showNewRoleForm ? 'new' : null, [newRoleName, newRoleDescription, newRoleColor]);
+  useUnsavedForm(editingRole?.id ?? null, editingRole);
 
   const filteredRoles = roles.filter(role =>
     role.name.toLowerCase().includes(roleSearchQuery.toLowerCase()) ||

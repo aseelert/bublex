@@ -8,6 +8,7 @@ import BxSelect from '../../common/BxSelect';
 import { FoldAllButtons, FoldGroup, WindowRoot, WindowedRow, shouldWindow, useFoldState } from './LongList';
 import { groupByKeys, matchesQuery } from '../../../utils/settings/longLists';
 import { ACCOUNT_NAME_CLASS } from '../../../utils/account/accountMask';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 const NO_ROLE = 'No role';
 /** Roles open when nobody folded or opened one yet. */
@@ -54,6 +55,8 @@ export function PersonsSection({
   
   // Editing person state
   const [editingPersonAccountIds, setEditingPersonAccountIds] = useState<number[]>([]);
+  useUnsavedForm(showNewPersonForm ? 'new' : null, [newPersonName, newPersonRoleId, newPersonAccountIds]);
+  useUnsavedForm(editingPerson?.id ?? null, [editingPerson, editingPersonAccountIds]);
 
   const handleToggleMainFilter = async (person: Person) => {
     try {

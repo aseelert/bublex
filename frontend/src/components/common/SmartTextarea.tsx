@@ -33,6 +33,24 @@ export function EditorHint({ released, text, className = '' }: { released?: bool
   );
 }
 
+let pressed = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => { pressed = true; }, true);
+  for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, () => { pressed = false; }, true);
+}
+
+/** Runs `then` now, or after the click that is under way: the page must not move while a button is pressed (#189). */
+function whenReleased(then: () => void) {
+  if (!pressed) { then(); return; }
+  const done = () => {
+    window.removeEventListener('pointerup', done);
+    window.removeEventListener('pointercancel', done);
+    setTimeout(then, 0);
+  };
+  window.addEventListener('pointerup', done);
+  window.addEventListener('pointercancel', done);
+}
+
 const SmartTextarea = forwardRef<HTMLTextAreaElement, SmartTextareaProps>(function SmartTextarea(
   { onSave, autoGrow = true, showHint = true, onKeyDown, onPaste, onBlur, onFocus, value, ...rest },
   ref,
@@ -68,7 +86,7 @@ const SmartTextarea = forwardRef<HTMLTextAreaElement, SmartTextareaProps>(functi
           handlers.onPaste(e);
         }}
         onBlur={(e) => {
-          setFocused(false);
+          whenReleased(() => { if (document.activeElement !== innerRef.current) setFocused(false); });
           handlers.onBlur();
           onBlur?.(e);
         }}

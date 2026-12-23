@@ -7,6 +7,7 @@ import { PersonalLock } from '../../common/IncludePrivateChip';
 import { SectionHeader, primaryActionClass, InitialsAvatar, StatTiles, ExpandableChips, DangerZone, SheetTitle } from './SectionHeader';
 import { AccountBadge, FoldAllButtons, FoldGroup, WindowRoot, WindowedRow, shouldWindow, useFoldState } from './LongList';
 import { groupByKeys, matchesQuery } from '../../../utils/settings/longLists';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 interface CustomersSectionProps {
   customers: CustomerWithAccounts[];
@@ -60,6 +61,8 @@ export function CustomersSection({
 
   // Editing customer state
   const [editingAccountIds, setEditingAccountIds] = useState<number[]>([]);
+  useUnsavedForm(showNewCustomerForm ? 'new' : null, [newName, newTitle, newEmail, newPhone, newAddress, newAccountIds]);
+  useUnsavedForm(editingCustomer?.id ?? null, [editingCustomer, editingAccountIds]);
 
   const searching = customerSearchQuery.trim() !== '';
   const fold = useFoldState('customers', { openFirst: OPEN_FIRST, forceOpen: searching });

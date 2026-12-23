@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -17,16 +17,25 @@ export function focusableIn(root: HTMLElement): HTMLElement[] {
  * - On close: focus returns to the element that was focused before it opened (if still in the page).
  */
 export function useFocusTrap(ref: RefObject<HTMLElement>, active: boolean = true, initialFocus?: RefObject<HTMLElement>): void {
+  // Remembered while rendering: `autoFocus` moves the focus into the dialog before the effect runs
+  const opener = useRef<HTMLElement | null>(null);
+  const wasActive = useRef(false);
+  const firstInside = useRef<Element | null>(null);
+  if (active && !wasActive.current) opener.current = document.activeElement as HTMLElement | null;
+  wasActive.current = active;
   useEffect(() => {
     const root = ref.current;
     if (!active || !root) return;
-    const opener = document.activeElement as HTMLElement | null;
 
     if (!root.contains(document.activeElement)) {
-      const first = initialFocus?.current ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusableIn(root)[0];
+      // the effect can run again for the same open dialog (React StrictMode): keep the field that had the focus
+      const before = firstInside.current && root.contains(firstInside.current) ? firstInside.current as HTMLElement : null;
+      const first = before ?? initialFocus?.current ?? root.querySelector<HTMLElement>('[data-autofocus]') ?? focusableIn(root)[0];
       if (first) first.focus();
       else { root.setAttribute('tabindex', '-1'); root.focus(); }
     }
+
+    firstInside.current = document.activeElement;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
@@ -41,7 +50,8 @@ export function useFocusTrap(ref: RefObject<HTMLElement>, active: boolean = true
     root.addEventListener('keydown', onKeyDown);
     return () => {
       root.removeEventListener('keydown', onKeyDown);
-      if (opener && opener !== document.body && document.contains(opener)) opener.focus();
+      const back = opener.current;
+      if (back && back !== document.body && document.contains(back)) back.focus();
     };
   }, [ref, active]); // eslint-disable-line react-hooks/exhaustive-deps
 }

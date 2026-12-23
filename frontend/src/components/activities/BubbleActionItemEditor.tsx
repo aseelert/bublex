@@ -37,6 +37,7 @@ import { Avatar, useDismiss } from '../notes/editor/BubbleNoteEditor';
 import { getRoleLabel } from './PersonAvatar';
 import { addMinutes, archivedLabel, dueSummary, dueTimesError, endOptions, quickDates, shiftEnd, startOptions } from './activityUtils';
 import BxSelect from '../common/BxSelect';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 const STATUSES: ReadonlyArray<readonly [ActionItemStatus, string]> = [
   ['open', 'Open'], ['in_progress', 'In progress'], ['completed', 'Completed'], ['cancelled', 'Cancelled'],
@@ -270,6 +271,9 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
   const rewriteRef = useRef<HTMLDivElement | null>(null);
   const dateRef = useRef<HTMLInputElement | null>(null);
   useDismiss(rewriteRef, rewriteMenu, () => setRewriteMenu(false));
+  const boxRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  useFocusTrap(boxRef, true, titleRef);
 
   useEffect(() => {
     let live = true;
@@ -306,7 +310,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
 
   return (
     <div role="presentation" className="bxe-ed-scrim bxa-ed" onClick={s.requestClose} data-testid="bubble-activity-editor">
-      <div className="bxe-ed" role="dialog" aria-label={item ? 'Edit activity' : 'New activity'} onClick={(e) => e.stopPropagation()}>
+      <div ref={boxRef} className="bxe-ed" role="dialog" aria-modal="true" aria-label={item ? 'Edit activity' : 'New activity'} onClick={(e) => e.stopPropagation()}>
         {/* ---------- top bar ---------- */}
         <div className="bxe-ed-bar">
           <LexicalFormatBar disabled={!rich} />
@@ -388,6 +392,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
               <label htmlFor="activity-title" className="sr-only">Title (required)</label>
               <input
                 id="activity-title"
+                ref={titleRef}
                 type="text"
                 value={s.title}
                 onChange={(e) => s.setTitle(e.target.value)}
