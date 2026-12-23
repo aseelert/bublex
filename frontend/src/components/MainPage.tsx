@@ -1,3 +1,4 @@
+import { newerNote } from '../utils/notes/newerNote';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { getNote, getAccount, getAccountNotes, getMostRecentNote, getPersons } from '../services/api';
@@ -49,7 +50,7 @@ function MainPage() {
     const touchesNote = noteId !== null && change.noteIds.includes(noteId);
     const touchesAccount = accountId !== null && (change.accountIds.includes(accountId) || touchesNote || !change.accountIds.length);
     if (touchesNote && change.kinds.includes('note')) {
-      getNote(noteId).then((fresh) => { if (openRef.current.noteId === fresh.id) setSelectedNote(fresh); }).catch((error) => {
+      getNote(noteId).then((fresh) => { if (openRef.current.noteId === fresh.id) setSelectedNote(cur => newerNote(cur, fresh)); }).catch((error) => {
         if (error?.response?.status === 404 && openRef.current.noteId === noteId) {
           setSelectedNote(null);
           setSelectedNoteId(null);
@@ -174,7 +175,7 @@ function MainPage() {
             try {
               const note = await getNote(parseInt(noteIdParam));
               setSelectedNoteId(parseInt(noteIdParam));
-              setSelectedNote(note);
+              setSelectedNote(cur => newerNote(cur, note));
               
               // Refresh account to ensure we have the latest opportunities/links
               const refreshedAccount = await getAccount(parseInt(accountIdParam));
@@ -191,7 +192,7 @@ function MainPage() {
         try {
           const note = await getNote(parseInt(noteIdParam));
           setSelectedNoteId(parseInt(noteIdParam));
-          setSelectedNote(note);
+          setSelectedNote(cur => newerNote(cur, note));
           
           // Load the account for this note (refresh to ensure we have latest opportunities/links)
           const account = await getAccount(note.account_id);
@@ -301,7 +302,8 @@ function MainPage() {
     // Optionally fetch the full note data in the background to ensure we have the latest version
     try {
       const fullNote = await getNote(note.id);
-      setSelectedNote(fullNote);
+      // The user may have opened another note, or ticked a checkbox in this one, while it loaded
+      setSelectedNote(cur => (cur?.id === fullNote.id ? newerNote(cur, fullNote) : cur));
       
       // Also refresh the account to ensure we have the latest opportunities/links
       if (selectedAccountId && selectedAccount) {
