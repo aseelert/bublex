@@ -5,6 +5,8 @@ import type { Account } from '../../../types';
 import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
 import { setFeatureFlag } from '../../../services/api';
 import { ImportPanel, useAccountExportEnabled } from '../../account-export';
+import { ShareExportCard } from './ShareExportCard';
+import { ShareImportCard } from './ShareImportCard';
 import { SectionHeader } from './SectionHeader';
 import BxSelect from '../../common/BxSelect';
 import { CsvImportWizardCard, ExportDataCard, MergeDuplicatesCard } from './DataToolsCards';
@@ -40,7 +42,7 @@ export function ImportExportSection({ accounts, onOpenAdmin }: ImportExportSecti
     <div className="space-y-6 bz-impexp">
       <SectionHeader
         title="Import / Export"
-        description="Hand over one account as a file, or bring such a file in. The file holds only that account."
+        description="Share groups, accounts, people and customer contacts as a file, hand over whole accounts, or bring such files in."
         badge={enabled !== null ? <span className={`bz-status ${enabled ? '' : 'bz-status-off'}`}>● Account export {enabled ? 'on' : 'off'}</span> : undefined}
       />
 
@@ -69,6 +71,8 @@ export function ImportExportSection({ accounts, onOpenAdmin }: ImportExportSecti
         </div>
       </div>
 
+      <ShareExportCard fullEnabled={!!enabled} />
+      <ShareImportCard />
       <ExportDataCard />
       <CsvImportWizardCard />
       <MergeDuplicatesCard />

@@ -57,11 +57,11 @@ export function newGoogleFeeds(accountNames: string[], existing: NewsFeed[], opt
   return { add, skipped };
 }
 
-/** Does this address look like a feed a person can add, or is it a web page (no feed in it)? Only a hint. */
+/** What happens with an address that is no feed address by its looks. Only a hint. */
 export function feedAddressHint(url: string): string | null {
   const u = url.trim();
   if (!u) return null;
   if (!/^https:\/\//i.test(u)) return 'Only https addresses are fetched.';
-  if (/\.(html?|php|aspx?)(\?|$)/i.test(u) && !/(rss|atom|feed)/i.test(u)) return 'This looks like a web page. Use the address of its RSS or Atom feed.';
+  if (/\.(html?|php|aspx?)(\?|$)/i.test(u) && !/(rss|atom|feed)/i.test(u)) return 'This looks like a web page. Bublex looks for the feed it names.';
   return null;
 }

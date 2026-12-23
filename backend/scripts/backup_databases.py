@@ -41,7 +41,8 @@ import sys
 backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, backend_dir)
 
-from app.config import BACKUP_DIR, BACKUP_RETENTION_DAYS
+from app import config
+from app.config import BACKUP_RETENTION_DAYS
 from app.services import backup_service
 from app.db_backup import (
     BackupError,
@@ -218,7 +219,7 @@ def run_backup(
     """
     # Use provided values or fall back to config defaults
     if backup_dir is None:
-        backup_dir = BACKUP_DIR
+        backup_dir = config.BACKUP_DIR
     if retention_days is None:
         retention_days = BACKUP_RETENTION_DAYS
 

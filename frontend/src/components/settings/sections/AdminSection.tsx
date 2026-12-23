@@ -14,6 +14,7 @@ import { SectionHeader } from './SectionHeader';
 import { UpdateCheckCard } from './UpdateCheckCard';
 import { StoragePanel } from '../../common/StorageInfo';
 import DoctorCard from '../../common/DoctorCard';
+import { MoveDataCard } from './MoveDataCard';
 import { FeatureSwitches } from './FeatureSwitches';
 import { SettingsTabs, SettingsTabPanel, useSettingsTab } from '../SettingsTabs';
 import { SECTION_TABS } from '../settingsSearch';
@@ -190,6 +191,8 @@ export function AdminSection({ target = null }: { target?: AdminFeaturesTarget |
               <p className="text-xs text-apple-gray-500 mb-2">The database, search index and backup folder this Bublex uses right now. Check it before a migration, an update or a restore.</p>
               <StoragePanel />
             </div>
+
+            <MoveDataCard />
           </>
         )}
 

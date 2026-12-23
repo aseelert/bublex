@@ -9,8 +9,8 @@ brought up to the current schema like an older backup.
 * ``example`` - three made-up accounts with a few people, customer contacts, notes (lineage, links,
                  blockers, tags), activities, opportunities and Box / Mural links. Fictional only.
 
-A template can be loaded only into an **empty** installation (no notes, activities, customers or
-people, at most the default account). It never replaces data. Restore must be switched on
+A template can be loaded only into an **empty** installation (no account, note, activity, contact, colleague,
+opportunity, goal, cluster, LinkedIn contact, product or saved view). It never replaces data. Restore must be switched on
 (feature flag ``backup_restore``); this is not available through MCP on purpose.
 
 Endpoints:
@@ -139,14 +139,11 @@ def shift_dates(live_path: str, days: int) -> int:
 
 
 def is_empty_installation(counts: Dict[str, Any]) -> bool:
-    """No notes, activities, customers or people, and at most the default account."""
-    return (
-        (counts.get("accounts") or 0) <= 1
-        and not (counts.get("notes") or 0)
-        and not (counts.get("action_items") or 0)
-        and not (counts.get("customers") or 0)
-        and not (counts.get("persons") or 0)
-    )
+    """Nothing the user made: every counted table (``restore_service.table_counts``) is there and has no row.
+
+    A new database has none of them, not even an account. A table that could not be counted (``None``) means "not
+    empty", because loading replaces the whole database."""
+    return bool(counts) and all(count == 0 for count in counts.values())
 
 
 @router.get("")

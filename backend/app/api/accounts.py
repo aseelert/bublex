@@ -555,8 +555,10 @@ def delete_account(account_id: int, db: Session = Depends(get_db)):
     # The account's notes go with it (ORM cascade): remember them so their vectors can be removed.
     from app.models.note import Note as NoteModel
     from app.services.embedding_queue import forget_notes
+    from app.services.image_refs import rehome_shared_images
 
     note_ids = [row[0] for row in db.query(NoteModel.id).filter(NoteModel.account_id == account_id).all()]
+    rehome_shared_images(db, note_ids)  # pictures that notes of other accounts use stay with those notes
     db.delete(db_account)
     db.commit()
     forget_notes(note_ids)  # after the commit; never raises

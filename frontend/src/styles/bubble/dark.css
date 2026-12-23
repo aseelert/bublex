@@ -111,7 +111,7 @@
 :root[data-mode="dark"][data-layout="bubble"] .bx-lx-bot,
 :root[data-mode="dark"][data-layout="bubble"] .bx-lx-btn.is-acc,
 :root[data-mode="dark"][data-layout="bubble"] .bx-lx-btn.is-acc:hover:not(:disabled),
-:root[data-mode="dark"][data-layout="bubble"] .bx-lx-bubble,
+:root[data-mode="dark"][data-layout="bubble"] .bx-lx-bubble:not(.is-note),
 :root[data-mode="dark"][data-layout="bubble"] .bx-lx-card:hover .bx-lx-open,
 :root[data-mode="dark"][data-layout="bubble"] .bx-lx-gen,
 :root[data-mode="dark"][data-layout="bubble"] .bx-lx-modal .btn-primary,

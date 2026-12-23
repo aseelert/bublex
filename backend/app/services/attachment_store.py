@@ -182,10 +182,14 @@ def _remove_quietly(path: str) -> None:
 
 
 def delete_for_notes(db: Session, note_ids: List[int]) -> int:
-    """Bulk-delete the attachment rows of notes and (after commit) their files. Returns the number of rows."""
+    """Bulk-delete the attachment rows of notes and (after commit) their files. Returns the number of rows.
+    A picture another note still uses moves to that note instead."""
     if not note_ids:
         return 0
     from app.models.note_image import NoteImage
+    from app.services.image_refs import rehome_shared_images
+
+    rehome_shared_images(db, note_ids)
 
     paths = [p for (p,) in db.query(NoteImage.storage_path).filter(NoteImage.note_id.in_(note_ids), NoteImage.storage_path.isnot(None)).all()]
     count = db.query(NoteImage).filter(NoteImage.note_id.in_(note_ids)).delete(synchronize_session=False)

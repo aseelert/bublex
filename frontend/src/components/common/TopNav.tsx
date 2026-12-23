@@ -7,7 +7,7 @@ import NotificationCenter from '../common/NotificationCenter';
 import AiActivityIndicator from '../common/AiActivityIndicator';
 import ModeQuickToggle from '../common/ModeQuickToggle';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
-import { usePersonalSourcesEnabled, usePresalesLoopEnabled } from '../personal-sources/usePersonalSourcesEnabled';
+import { useNewsEnabled, usePersonalSourcesEnabled, usePresalesLoopEnabled } from '../personal-sources/usePersonalSourcesEnabled';
 import BubbleDock from '../layouts/bubble/BubbleDock';
 import CreditMarker from './CreditMarker';
 import StorageInfoButton from './StorageInfo';
@@ -44,6 +44,7 @@ function TopNavInner({ filters, onFiltersChange }: TopNavProps) {
   const path = location.pathname;
   const todayEnabled = useFeatureFlags()('today_digest');
   const presalesLoopEnabled = usePresalesLoopEnabled();
+  const newsEnabled = useNewsEnabled();
   const personalSourcesEnabled = usePersonalSourcesEnabled();
   const linkedInEnabled = useFeatureFlags()('linkedin_outreach');
   const goalsEnabled = useFeatureFlags()('goals');
@@ -151,6 +152,7 @@ function TopNavInner({ filters, onFiltersChange }: TopNavProps) {
       linkedInEnabled={linkedInEnabled}
       goalsEnabled={goalsEnabled}
       wikiEnabled={!!personalSourcesEnabled}
+      newsEnabled={!!newsEnabled}
       versionLabel={appVersion ? versionLabel(appVersion) : undefined}
       versionTitle={appVersion ? versionTooltip(appVersion, updateInfo?.checked_at, updateInfo?.status) : undefined}
       updateDot={showUpdateDot(updateInfo?.status)}
