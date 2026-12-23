@@ -52,6 +52,7 @@ import {
   type ProductHighlight,
 } from '../../services/api';
 import type { Account, Person, Cluster, Role, CustomerWithAccounts, BackupSettings, BackupRunResponse, BackupFileInfo } from '../../types';
+import { getErrorMessage } from '../../utils/errorHandler';
 
 export type SettingsSection =
   | 'overview'
@@ -406,7 +407,7 @@ export function useSettingsPage() {
         setMessage({ type: 'success', text: 'Backup settings saved successfully' });
       } catch (error) {
         console.error('Failed to save backup settings:', error);
-        setMessage({ type: 'error', text: 'Failed to save backup settings' });
+        setMessage({ type: 'error', text: `Backup settings were not saved: ${getErrorMessage(error)}` });
       }
     },
     []

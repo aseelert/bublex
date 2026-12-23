@@ -487,6 +487,17 @@ await shot('settings-archive-select', 'Archive: archived activities by month, th
   for (let i = 0; i < Math.min(3, await checks.count()); i++) await checks.nth(i).check();
   await settle(p, 400);
 });
+// The preview of a Markdown import: three made-up files, nothing is written.
+await shot('settings-import-markdown', 'Import notes from Markdown files: preview of a folder with new notes', 'docs/features/merge-import-export.md', async (p) => {
+  await go(p, settingsUrl('import-export'), 1500);
+  const card = p.getByTestId('markdown-import');
+  await card.getByLabel('Account for the notes').first().click();
+  await p.getByRole('option', { name: 'Acme Retail', exact: true }).click();
+  await card.getByLabel('Markdown files or zip').setInputFiles(['Kickoff', 'Workshop agenda', 'Pricing questions'].map((name) => (
+    { name: `${name}.md`, mimeType: 'text/markdown', buffer: Buffer.from(`${name} with Alex Morgan`) })));
+  await card.getByRole('button', { name: 'Import 3 notes' }).waitFor();
+  await p.mouse.move(0, 0);
+}, { element: '[data-testid="markdown-import"]' });
 // What the MCP tool list costs: the tools and tokens on every feature switch, and the tool list of one connection.
 await shot('settings-admin-mcp-cost', 'Admin, Features: the MCP tools and tokens every switch decides', 'docs/settings/admin.md', async (p) => {
   await go(p, '/settings?section=admin&tab=features&area=ai', 1500);

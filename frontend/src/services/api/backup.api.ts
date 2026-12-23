@@ -67,8 +67,8 @@ export const getHomeDirectory = async (): Promise<{ path: string }> => {
   return response.data;
 };
 
-export const listDirectories = async (path?: string): Promise<DirectoryListResponse> => {
-  const response = await apiClient.get('/filesystem/list', { params: path ? { path } : {} });
+export const listDirectories = async (path?: string, nearest = false): Promise<DirectoryListResponse> => {
+  const response = await apiClient.get('/filesystem/list', { params: path ? { path, ...(nearest ? { nearest: true } : {}) } : {} });
   return response.data;
 };
 

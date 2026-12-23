@@ -187,14 +187,20 @@ def check_backup_folder(chosen: str) -> Dict[str, Any]:
         out["error"] = "Enter the full path of the folder, starting with /."
     else:
         folder = Path(os.path.normpath(folder))
-        out["folder"], out["browse_from"] = str(folder), str(nearest_existing(folder))
-        out["error"] = container.backup_dir_problem(str(folder)) or _folder_error(folder)
+        out["folder"] = str(folder)
+        try:
+            out["browse_from"] = str(nearest_existing(folder))
+            out["error"] = container.backup_dir_problem(str(folder)) or _folder_error(folder)
+        except OSError as exc:
+            out["error"] = f"The folder cannot be used: {exc.strerror or exc}"
     return out
 
 
 def status() -> Dict[str, Any]:
     from app.database import SessionLocal
     from app.models.backup_settings import BackupSettings
+    from app.services.backup_schedule import backup_time
+    from app.services.backup_service import resolve_backup_dir
 
     missing = config.DATA_LOCATION_MISSING
     empty = is_empty()
@@ -203,15 +209,14 @@ def status() -> Dict[str, Any]:
         enabled = bool(row.backup_enabled) if row else True
         folder = row.backup_directory if row and row.backup_directory else config.BACKUP_DIR
         retention = row.retention_days if row else config.BACKUP_RETENTION_DAYS
-    from app.services.backup_service import resolve_backup_dir
-
+        time = backup_time(row.backup_time if row else None)
     done = (Path(config.DATA_DIR) / DONE_FILE).is_file()
     return {
         "needed": bool(missing) or (empty and not done),
         "missing_folder": str(missing) if missing else None,
         "data": {"folder": str(config.DATA_DIR), "database": resolve_sqlite_path(),
                  "default_folder": str(config.DEFAULT_DATA_DIR), "source": config.DATA_DIR_SOURCE, "fixed_by": fixed_by()},
-        "backups": {"enabled": enabled, "folder": resolve_backup_dir(folder), "time": config.BACKUP_TIME,
+        "backups": {"enabled": enabled, "folder": resolve_backup_dir(folder), "time": time,
                     "retention_days": retention, "follows_data_folder": not os.getenv("BACKUP_DIR")},
     }
 

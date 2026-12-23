@@ -37,17 +37,17 @@ export function DirectoryPicker({ currentPath, onSelect, onClose, title = 'Selec
   useEffect(() => {
     // Always start at the current path (which should be absolute from backend)
     if (currentPath) {
-      loadDirectory(currentPath);
+      loadDirectory(currentPath, true); // a folder that does not exist yet: open the nearest one above it
     } else {
       loadHomeDirectory();
     }
   }, []);
 
-  const loadDirectory = async (path?: string) => {
+  const loadDirectory = async (path?: string, nearest = false) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await listDirectories(path);
+      const data = await listDirectories(path, nearest);
       setDirectoryData(data);
     } catch (err) {
       setError('Failed to load directory. Trying home directory...');
