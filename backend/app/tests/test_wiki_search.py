@@ -18,7 +18,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.api import personal_sources as personal_sources_api  # noqa: E402
-from app.api.personal_sources import obsidian_url, obsidian_vault_known  # noqa: E402
+from app.api.personal_sources import obsidian_url, obsidian_vault, obsidian_vault_known  # noqa: E402
 from app.database import SessionLocal, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.account import Account  # noqa: E402
@@ -160,6 +160,8 @@ def test_open_in_obsidian_only_inside_a_vault(tmp_path):
     url = obsidian_url(k / "features" / "Replication.md")
     assert url.startswith("obsidian://open?path=") and url.endswith("features%2FReplication.md") and " " not in url
     assert obsidian_url(v / "Themes" / "Replication theme.md") is None
+    assert obsidian_vault(k / "features" / "Replication.md") == str((tmp_path / "vault").resolve())  # not the wiki folder in it
+    assert obsidian_vault(v / "Themes" / "Replication theme.md") is None
 
 
 def test_open_in_obsidian_says_whether_obsidian_knows_the_vault(tmp_path, monkeypatch):
@@ -215,6 +217,7 @@ def test_rest_mcp_and_the_bubbler(world, tmp_path, monkeypatch):
         assert page["obsidian_url"].startswith("obsidian://open?path=") and page["url"] == "/wiki/Replication"
         assert page["obsidian_vault_known"] is None                     # no Obsidian vault list on this test machine
         workshop = client.get("/api/personal-sources/wiki/pages/Workshop").json()
+        assert page["obsidian_vault"] == str((tmp_path / "vault").resolve()) and workshop["obsidian_vault"] is None
         assert workshop["obsidian_url"] is None and workshop["obsidian_vault_known"] is None
         assert client.get("/api/personal-sources/wiki/pages/Review", params={"account_id": tall.id}).status_code == 404
         theme = client.get("/api/personal-sources/wiki/pages/Replication%20theme", params={"account_id": tall.id}).json()
@@ -223,7 +226,7 @@ def test_rest_mcp_and_the_bubbler(world, tmp_path, monkeypatch):
         hits = _mcp("bublex_search_wiki", {"query": "replication", "account_id": tall.id, "limit": 20})["structuredContent"]
         assert "Workshop" in titles(hits) and "Review" not in titles(hits) and all(p["snippet"] for p in hits["pages"])
         mcp_page = _mcp("bublex_get_wiki_page", {"slug": "Replication"})["structuredContent"]
-        assert "obsidian_url" not in mcp_page and "obsidian_vault_known" not in mcp_page
+        assert not [key for key in mcp_page if key.startswith("obsidian")]
         assert _mcp("bublex_get_wiki_page", {"slug": "Review", "account_id": tall.id}).get("isError") is True
 
         # My AI Bubbler: the wiki tools are part of the local default while Personal sources is on
