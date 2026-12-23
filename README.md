@@ -48,7 +48,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Keep something private on screen | **Sensitive notes**, personal accounts, mask account names | [Privacy on screen](docs/features/sensitive-notes.md) |
 | Share with a colleague | Groups, accounts, people and customer contacts as **one file**, single or all, matched with what the colleague already has; optionally everything 1:1 | [Share with a colleague](docs/features/share.md) |
 | Hand over an account | **Export and import** one account as a file, optionally encrypted | [Account export and import](docs/features/account-export-import.md) |
-| Tidy and move data | **Merge** duplicates, **map CSV columns** on import, **export** notes and accounts | [Merge, CSV import and data export](docs/features/merge-import-export.md) |
+| Tidy and move data | **Merge** duplicates, import a folder of **Markdown notes**, **map CSV columns** on import, **export** notes and accounts | [Merge, CSV import and data export](docs/features/merge-import-export.md) |
 | Use Bublex from Claude or another AI client | **MCP service** at `http://localhost:8000/mcp` | [MCP service](docs/features/mcp-service.md) |
 | Keep an e-mail or invitation with the account | **E-mail capture** and **Calendar (ICS)** | [E-mail capture](docs/features/email-capture.md) · [Calendar](docs/features/calendar.md) |
 | Dictate a note | **Voice notes**, transcribed on your computer | [Voice notes](docs/features/voice-notes.md) |
