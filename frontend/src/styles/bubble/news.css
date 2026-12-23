@@ -3,6 +3,8 @@ html[data-layout="bubble"] .bx-newsp{flex:1;min-height:0;overflow-y:auto;font-fa
 html[data-layout="bubble"] .bx-newsp-wrap{max-width:1040px;margin:0 auto;padding:6px 22px 32px 12px;display:flex;flex-direction:column;gap:16px}
 html[data-layout="bubble"] .bx-newsp-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 html[data-layout="bubble"] .bx-newsp-tools .bx-wiki-search{flex:1 1 240px;margin:0;background:var(--bx-card);box-shadow:var(--bx-sh)}
+/* dark: every input gets the soft surface (dark.css), so the round field has it too */
+html[data-mode="dark"][data-layout="bubble"] .bx-newsp-tools .bx-wiki-search{background:var(--bx-soft)}
 html[data-layout="bubble"] .bx-newsp-tools .bx-wiki-chips{padding:0}
 html[data-layout="bubble"] .bx-newsp-tools .bx-wiki-chips button{height:34px;padding:0 14px}
 html[data-layout="bubble"] .bx-newsp-select{max-width:240px}

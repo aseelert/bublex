@@ -159,6 +159,15 @@ Which notes are listed:
 Bublex still writes nothing into the wiki folder. The links are worked out when you open a note or a page (the list of
 products and tags with a page is kept for a minute).
 
+## Find a page in the Wiki
+
+Type a word or a question in the search field of the **Wiki** page. It searches like
+[Search](#find-wiki-pages-in-search): the best match comes first, with a passage and why it matched, and by meaning
+once the wiki is synced.
+
+Without a search, **A to Z** and **Recently changed** sort the list, and Bublex remembers your choice. The date is the
+day the file was last changed; an open page shows it as *Changed DD.MM.YYYY*.
+
 ## Find wiki pages in Search
 
 ![Search: wiki pages above the notes, each with a passage and why it matched](../assets/screenshots/search-wiki-pages.png)
@@ -284,6 +293,7 @@ then only topic pages and pages that name the account are used, also from a know
   a file that is no picture or a picture over 20 MB answers `404`. The page's `markdown` points its pictures here;
   `bublex_get_wiki_page` returns the same markdown, so an MCP client sees each picture's address. Pictures are not an
   MCP tool of their own (binary files).
+- Pages in the list and a single page have `modified`, the time the file was last changed.
 - `GET /api/personal-sources` has `status.wiki.pages`.
 - MCP: `bublex_check_wiki`, `bublex_search_wiki` (`query`, `account_id`, `include_private`, `limit`),
   `bublex_get_wiki_page` (`slug`, `account_id`, `include_private`), `bublex_get_wiki_topics`, `bublex_get_account_wiki`.

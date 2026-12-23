@@ -221,6 +221,13 @@
    "mode": "light"
   },
   {
+   "file": "news.png",
+   "title": "News: the headlines of all feeds by day, with the accounts each one is about",
+   "doc": "docs/features/personal-sources.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "note-attachment-image.png",
    "title": "An attached image opened in the viewer",
    "doc": "docs/features/attachments.md",

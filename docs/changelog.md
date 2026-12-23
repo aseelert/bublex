@@ -8,6 +8,14 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
+### Added
+
+- **News: one page for the headlines of all feeds.** With *News feeds for accounts* on, **News** in the dock shows every headline by day with the accounts it is about, a search, *About my accounts* and an account filter. The LinkedIn sign next to an account starts a message that opens with the headline. News about personal accounts needs *Include private*. API: `GET /api/personal-sources/news` (`q`, `include_private`, `limit`, `refresh`). MCP: `bublex_get_account_news` works without `account_id` (`query`, `include_private`, `limit`) and never downloads. No database change, no new flag (`personal_sources_news`, off by default).
+- **News feeds: the address of a website is enough.** *Check and add* finds the feed a web page names. API: `POST /api/personal-sources/news/check` returns `feed_url`. MCP: no change. No database change.
+- **LinkedIn: Your turn.** The start page and a filter on each account show who to write to next: someone replied, someone accepted and got no message, or there was no answer for 7 days. API: `follow_up` on contacts, `GET /api/linkedin/contacts?follow_up_due=true`. MCP: `follow_up` and `follow_up_due` on `bublex_list_linkedin_contacts`. Worked out from existing dates, no database change, no flag.
+- **LinkedIn: date, correct and open with news.** A message you sent earlier can be logged with its date (*Sent on*), the pencil in the history corrects a message, and headlines about the account can open a draft. API and MCP: `sent_on` when logging a message. No database change, no flag.
+- **Wiki: search by meaning and recently changed pages.** The search of the Wiki page finds pages by words and by meaning and shows the passage; the list sorts by *A to Z* or *Recently changed*. API: `modified` on wiki pages. MCP: no change. No database change, no flag.
+
 ### Changed
 
 - **My AI Bubbler: the tool warning looks at size, not at a count of 27.** The local tab of **Tools** shows about how many tokens the selected tool descriptions take (in the header and on each preset card) and warns only above about 12,000 tokens, which *Everything* is and *Daily work* is not. It stays a warning; nothing is blocked. API: `GET /api/agent/tools` returns `tokens` per tool and per preset and `token_hint` (12000 local, null external) instead of `recommended_max`. MCP: no change. No database change, no feature flag.
@@ -17,6 +25,10 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 - **Docs: long shell commands over several lines.** Commands such as `docker run`, the `curl` calls of the REST API, MCP and example-data pages, `claude mcp add`, the restore and upgrade-check scripts are split with `\` line breaks (JSON bodies indented), and trailing comments moved above the command, so they read on a phone and still paste as they are. Docs only: no API or MCP change, no database change, no migration, no feature flag.
 
 ### Fixed
+
+- **News: headlines survive a feed that fails.** When a feed could not be read during a refresh, its earlier headlines disappeared; now they stay and the feed is listed as failed. No database change.
+- **LinkedIn over MCP: no double contacts.** `bublex_create_linkedin_contact` returns the person already tracked on the account (`created: false`) unless `allow_duplicate` is set. `linkedin_url` accepts web addresses only (API and MCP). No database change.
+- **LinkedIn: your notes on a contact are readable in dark mode.** They were dark text on a dark bubble in the history. No database change.
 
 - **My AI Bubbler: large tool selections no longer overflow the local model.** The local chat always asked Ollama for a 16,384-token context, too small for *Everything* (about 27,000 tokens of tool descriptions). The context is now sized for each message to fit the system prompt, the chat and the tools plus room for the answer (at least 16,384, at most 131,072). No database change.
 

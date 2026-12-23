@@ -490,7 +490,7 @@ await shot('settings-wiki-folder-check', 'My sources: the folder check of a mark
   await setFlag('personal_sources', true);
   await putSources({ wiki: { enabled: true, path: resolve(here, 'example_wiki', 'Knowledge') } });
   try {
-    await go(p, settingsUrl('my-sources'), 1800);
+    await go(p, settingsUrl('my-sources&tab=wiki'), 1800);
     await p.getByTestId('wiki-check-report').waitFor({ timeout: 15000 });
     await p.getByRole('button', { name: /^Details/ }).click();
     await settle(p, 400);
@@ -511,6 +511,33 @@ await shot('settings-my-sources-overview', 'My sources: the tabs and the Overvie
     await settle(p, 600);
   } finally {
     await putSources({ wiki: { enabled: false, path: '' }, news: { feeds: [] } });
+    await setFlag('personal_sources', false);
+  }
+});
+// The News page: the answer of the API is made up here, because the example feeds do not exist and nothing is downloaded.
+await shot('news', 'News: the headlines of all feeds by day, with the accounts each one is about', 'docs/features/personal-sources.md', async (p) => {
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  const about = (...names) => names.map((name) => ({ id: acct(name).id, name }));
+  const item = (source, title, days, summary, accounts) => ({ source, title, summary, accounts, date: day(days), link: 'https://example.org/news' });
+  const items = [
+    item('Retail weekly', 'Acme Retail opens a new logistics centre and plans live stock data in every store', 0, 'The retailer wants to show the stock of all 240 stores in the app by summer.', about('Acme Retail')),
+    item('Harbor Insurance newsroom', 'Harbor Insurance settles motor claims in one day', 0, 'A new claims team combines photos, workshop data and history.', about('Harbor Insurance')),
+    item('Data platform blog', 'Stream Hub 5.2: shorter failover and a new lineage view', 1, 'Release notes of the made-up product.', []),
+    item('Skyline Airways press', 'Skyline Airways brings forward its paperless cockpit', 1, 'All crews get the new tablet application from March.', about('Skyline Airways')),
+    item('Retail weekly', 'Northwind Logistics and Acme Retail share one delivery network', 3, 'Both companies expect 15 percent fewer trips.', about('Acme Retail', 'Northwind Logistics')),
+    item('Harbor Insurance newsroom', 'Harbor Insurance names a new chief data officer', 5, '', about('Harbor Insurance')),
+  ];
+  const body = { enabled: true, fetched_at: new Date().toISOString(), outdated: false, errors: [], sources: [...new Set(items.map((i) => i.source))], items, total: items.length };
+  const route = /\/api\/personal-sources\/news(\?|$)/;
+  await setFlag('personal_sources', true);
+  await setFlag('personal_sources_news', true);
+  await p.route(route, (r) => r.fulfill({ json: body }));
+  try {
+    await go(p, '/news', 1500);
+    await p.getByTestId('news-row').first().waitFor({ timeout: 15000 });
+  } finally {
+    await p.unroute(route);
+    await setFlag('personal_sources_news', false);
     await setFlag('personal_sources', false);
   }
 });
