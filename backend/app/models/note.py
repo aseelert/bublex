@@ -110,6 +110,8 @@ class Note(Base):
     parent_note_id = Column(Integer, ForeignKey("notes.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    # In Recently deleted since (NULL = a normal note). Hidden from every query: app/models/note_visibility.py
+    deleted_at = Column(DateTime, nullable=True, index=True)
 
     # Pinned = a row in user_favorites (services/note_pins.py writes it). Read-only here.
     is_pinned = column_property(

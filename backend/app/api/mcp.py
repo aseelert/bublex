@@ -35,7 +35,6 @@ from app.models.customer import Customer as CustomerModel
 from app.models.note_image import NoteImage as NoteImageModel
 from app.api.note_versions import add_note_version, cleanup_old_versions
 from app.models.note_version import NoteVersion
-from app.models.note_link import NoteLink as NoteLinkModel
 from app.models.note import Note as NoteModel, NoteAssignment, NoteTag
 from app.models.person import Person as PersonModel
 from app.services.action_item_archive import set_archived
@@ -53,7 +52,7 @@ from app.api.mcp_personal_sources import PERSONAL_SOURCES_HANDLERS, PERSONAL_SOU
 from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
 from app.api.mcp_webhooks import WEBHOOK_HANDLERS, WEBHOOK_TOOLS
 from app.api.mcp_goals import GOAL_HANDLERS, GOAL_TOOLS
-from app.api.opportunities import purge_account_refs, purge_action_item_refs, purge_note_refs
+from app.api.opportunities import purge_account_refs, purge_action_item_refs
 from app.api.mcp_overview import (
     OVERVIEW_HANDLERS,
     OVERVIEW_TOOLS,
@@ -409,8 +408,8 @@ TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_delete_note",
-        "description": "Delete a note and clean up its images, note links, opportunity references, and embeddings.",
-        "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"]),
+        "description": "Delete a note with its files, versions and links. The answer says if it can be restored.",
+        "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}, "permanent": {"type": "boolean"}}, ["note_id"]),
     },
     {
         "name": "bublex_delete_action_item",
@@ -1364,38 +1363,10 @@ def _update_action_item_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]
 
 
 def _delete_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import note_bin
+
     note_id = int(args["note_id"])
-    note = db.query(NoteModel).filter(NoteModel.id == note_id).first()
-    if not note:
-        raise ValueError("Note not found")
-    from app.services.audit_note import ensure_note_deletable
-
-    ensure_note_deletable(db, note_id)  # the audit note of an account import cannot be deleted
-
-    from app.services import attachment_store
-    images_deleted = attachment_store.delete_for_notes(db, [note_id])
-    note_links_deleted = (
-        db.query(NoteLinkModel)
-        .filter((NoteLinkModel.source_note_id == note_id) | (NoteLinkModel.target_note_id == note_id))
-        .delete(synchronize_session=False)
-    )
-    opportunity_refs_removed = purge_note_refs(db, note_id)
-
-    db.delete(note)
-    db.commit()
-    # After the commit (see embedding_queue.forget_notes); never raises if Milvus is offline.
-    from app.services.embedding_queue import forget_notes
-
-    embedding_deleted = forget_notes([note_id])
-    return {
-        "deleted": True,
-        "resource": "note",
-        "note_id": note_id,
-        "images_deleted": images_deleted,
-        "note_links_deleted": note_links_deleted,
-        "opportunity_refs_removed": opportunity_refs_removed,
-        "embedding_deleted": embedding_deleted,
-    }
+    return {"deleted": True, "resource": "note", "note_id": note_id, **note_bin.delete_note(db, note_id, args.get("permanent"))}
 
 
 def _delete_action_item(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:

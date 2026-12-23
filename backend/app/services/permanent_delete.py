@@ -12,7 +12,7 @@ rows, then the note with its ORM-cascaded children (tags, people, versions). Act
 the activity with its ORM-cascaded children (people, note links).
 """
 import logging
-from typing import Optional
+from typing import Dict, Optional
 
 from sqlalchemy.orm import Session
 
@@ -30,8 +30,8 @@ def note_delete_blocker(db: Session, note_id: int) -> Optional[str]:
     return AUDIT_NOTE_DELETE_MESSAGE if is_audit_note(db, note_id) else None
 
 
-def delete_note_row(db: Session, note: Note) -> None:
-    """Delete one note and everything that hangs on it (no commit)."""
+def delete_note_row(db: Session, note: Note) -> Dict[str, int]:
+    """Delete one note and everything that hangs on it (no commit). Returns how many of each went with it."""
     from app.api.opportunities import purge_note_refs
     from app.models.note_link import NoteLink
     from app.services import attachment_store
@@ -53,6 +53,7 @@ def delete_note_row(db: Session, note: Note) -> None:
     if refs:
         logger.info("Removed note %s from %s opportunity link(s)", note_id, refs)
     db.delete(note)
+    return {"images_deleted": images, "note_links_deleted": links, "opportunity_refs_removed": refs}
 
 
 def delete_action_item_row(db: Session, item: ActionItem) -> None:

@@ -18,6 +18,7 @@ from typing import Any, Dict, Iterable, List, Optional
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.database import sees_deleted_notes
 from app.models.account import Account, person_accounts
 from app.models.action_item import ActionItem, ActionItemStatus
 from app.models.cluster import Cluster, account_clusters
@@ -69,6 +70,7 @@ def _count(db: Session, query) -> int:
     return int(db.execute(query).scalar() or 0)
 
 
+@sees_deleted_notes
 def account_impact(db: Session, account: Account) -> Dict[str, Any]:
     """What archive / purge / delete of this account touches."""
     aid = account.id
@@ -176,6 +178,7 @@ def take_backup(db: Session, account_id: int) -> str:
     return dest
 
 
+@sees_deleted_notes
 def purge_account_content(db: Session, account: Account, confirm_name: str, include: Optional[Iterable[str]] = None) -> Dict[str, Any]:
     """Permanently delete content of an ARCHIVED account (see module docstring); returns backup path and counts."""
     from app.api.opportunities import purge_account_refs

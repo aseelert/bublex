@@ -471,6 +471,10 @@ function MainPage() {
             setSelectedNote(updatedNote);
             setRefreshNotesList(prev => prev + 1);
           },
+          onNoteRestored: () => {
+            setRefreshNotesList(prev => prev + 1);
+            setRefreshAccountsList(prev => prev + 1);
+          },
           onNoteDeleted: () => {
             setSelectedNoteId(null);
             setSelectedNote(null);

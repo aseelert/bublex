@@ -417,6 +417,7 @@ def fts_search(
     if match is None or not fts_exists(db):
         return None
     sql = f"SELECT rowid, bm25({FTS_TABLE}, 10.0, 1.0, 4.0) AS rank FROM {FTS_TABLE} WHERE {FTS_TABLE} MATCH :q"
+    sql += " AND rowid NOT IN (SELECT id FROM notes WHERE deleted_at IS NOT NULL)"  # raw SQL: not covered by note_visibility
     params = {"q": match, "limit": limit}
     if note_ids is not None:
         sql += " AND rowid IN (SELECT value FROM json_each(:ids))"

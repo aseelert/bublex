@@ -1,0 +1,204 @@
+"""Recently deleted (#244): a deleted note is gone everywhere, comes back complete, and can be deleted for good."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+_DB_PATH = os.path.join(tempfile.gettempdir(), "bublex_note_bin.db")
+if os.path.exists(_DB_PATH):
+    os.remove(_DB_PATH)
+os.environ["DATABASE_URL"] = f"sqlite:///{_DB_PATH}"
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from app.database import SessionLocal, engine, init_db  # noqa: E402
+from app.features import set_enabled  # noqa: E402
+from app.main import app  # noqa: E402
+
+init_db()
+client = TestClient(app)
+PROBE = os.path.join(os.path.dirname(__file__), "note_bin_probe.py")
+
+
+@pytest.fixture(autouse=True)
+def _bin_on():
+    _switch(True)
+    yield
+    _switch(False)
+
+
+def _switch(value):
+    with SessionLocal() as db:
+        set_enabled(db, "recently_deleted", value)
+
+
+def _post(path, body):
+    r = client.post(f"/api{path}", json=body)
+    assert r.status_code in (200, 201), r.text
+    return r.json()
+
+
+def _account(name):
+    return _post("/accounts", {"name": name})["id"]
+
+
+def _note(account_id, title, **more):
+    return _post(f"/accounts/{account_id}/notes", {"title": title, "content": f"{title} text", **more})["id"]
+
+
+def _delete(note_id, **params):
+    assert client.delete(f"/api/notes/{note_id}", params=params).status_code == 204
+
+
+def _scalar(sql, **params):
+    with engine.connect() as conn:
+        return conn.execute(text(sql), params).scalar()
+
+
+def _bin(**params):
+    r = client.get("/api/archive", params={"kind": "deleted", **params})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _mcp(name, arguments):
+    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
+    return r.json()["result"]
+
+
+def test_deleted_note_comes_back_complete():
+    acc = _account("Bin Acme Retail")
+    person = _post("/persons", {"name": "Bin Alex Morgan"})["id"]
+    other = _note(acc, "Other")
+    note = _note(acc, "Kickoff", tags=["bin-tag"], assigned_person_ids=[person])
+    client.put(f"/api/notes/{note}", json={"content": "second version"})
+    client.put(f"/api/notes/{note}/pin")
+    _post(f"/notes/{note}/links", {"target_note_id": other})
+    parts = ("", "/links", "/versions")
+    volatile = {"embedding_ready", "embedding_status"}
+
+    def read():
+        body = [client.get(f"/api/notes/{note}{p}").json() for p in parts]
+        body[0] = {k: v for k, v in body[0].items() if k not in volatile}
+        return body
+
+    before = read()
+    _delete(note)
+    assert client.get(f"/api/notes/{note}").status_code == 404
+    assert client.put(f"/api/notes/{note}", json={"title": "x"}).status_code == 404
+    assert client.delete(f"/api/notes/{note}").status_code == 404
+    assert client.get(f"/api/notes/{other}/links").json() == []
+
+    page = _bin(account_id=acc)
+    assert [(r["id"], r["title"], r["date_kind"]) for r in page["items"]] == [(note, "Kickoff", "deleted")]
+    assert "second version" not in json.dumps(page)
+    assert page["counts"]["deleted"] >= 1 and page["counts"]["total"] == sum(v for k, v in page["counts"].items() if k not in ("total", "deleted"))
+
+    answer = _post("/notes/restore", {"ids": [note, 999999]})
+    assert (answer["ok"], answer["failed"]) == (1, 1)
+    assert read() == before  # text, tags, people, pin, links, versions and the updated date
+    assert _bin(account_id=acc)["total"] == 0
+
+
+def test_permanent_delete_and_switch_off():
+    acc = _account("Bin Bluefield Energy")
+    first, second, third = (_note(acc, t) for t in ("One", "Two", "Three"))
+    _delete(first)
+    _delete(first, permanent=True)  # reaches a note in the bin
+    _delete(second, permanent=True)
+    _switch(False)
+    _delete(third)
+    assert _scalar("SELECT count(*) FROM notes WHERE account_id = :a", a=acc) == 0
+
+
+def test_bulk_delete_takes_only_notes_in_the_bin():
+    acc = _account("Bin Harbor Insurance")
+    gone, live = _note(acc, "Gone"), _note(acc, "Live")
+    _delete(gone)
+    results = {r["id"]: r["status"] for r in _post("/archive/delete", {"kind": "deleted", "ids": [gone, live]})["results"]}
+    assert results == {gone: "ok", live: "failed"}
+    assert _scalar("SELECT count(*) FROM notes WHERE id = :i", i=gone) == 0
+    assert client.get(f"/api/notes/{live}").status_code == 200
+
+
+def test_deleting_an_account_or_person_leaves_nothing_behind():
+    acc = _account("Bin Account To Delete")
+    person = _post("/persons", {"name": "Bin Priya Nair"})["id"]
+    note = _note(acc, "In the bin", tags=["x"], assigned_person_ids=[person])
+    _delete(note)
+    assert client.delete(f"/api/persons/{person}").status_code in (200, 204)
+    assert _scalar("SELECT count(*) FROM note_assignments WHERE note_id = :i", i=note) == 0
+    assert _scalar("SELECT count(*) FROM notes WHERE id = :i", i=note) == 1
+    assert client.delete(f"/api/accounts/{acc}").status_code in (200, 204)
+    for table in ("notes WHERE id", "note_tags WHERE note_id", "note_versions WHERE note_id"):
+        assert _scalar(f"SELECT count(*) FROM {table} = :i", i=note) == 0
+    with engine.connect() as conn:
+        assert conn.execute(text("PRAGMA foreign_key_check")).fetchall() == []
+
+
+def test_merged_account_takes_its_deleted_notes_along():
+    target, source = _account("Bin Target"), _account("Bin Source")
+    note = _note(source, "Moves in the bin")
+    _delete(note)
+    r = client.post("/api/merge/account", json={"target_id": target, "source_ids": [source]})
+    assert r.status_code == 200, r.text
+    assert [i["id"] for i in _bin(account_id=target)["items"]] == [note]
+    assert _post("/notes/restore", {"ids": [note]})["ok"] == 1
+    assert client.get(f"/api/notes/{note}").json()["account_id"] == target
+
+
+def test_restore_keeps_a_newer_place_in_a_stack():
+    acc = _account("Bin Stacks")
+    old, new, child = _note(acc, "Old"), _note(acc, "New"), _note(acc, "Child")
+    link = "SELECT group_concat(source_note_id) FROM note_links WHERE target_note_id = :i AND link_type = 'stacked'"
+    assert client.post(f"/api/notes/{child}/stack", json={"under_note_id": old}).status_code == 200
+    _delete(old)
+    assert client.post(f"/api/notes/{child}/stack", json={"under_note_id": new}).status_code == 200
+    assert _post("/notes/restore", {"ids": [old]})["ok"] == 1
+    assert _scalar(link, i=child) == str(new)
+
+
+def test_mcp_deletes_lists_and_restores():
+    acc = _account("Bin Assistants")
+    note = _note(acc, "From an assistant", is_sensitive=True)
+    assert _mcp("bublex_delete_note", {"note_id": note})["structuredContent"]["recently_deleted"] is True
+    listed = _mcp("bublex_list_archive", {"kind": "deleted", "account_id": acc})["structuredContent"]
+    assert [r["id"] for r in listed["items"]] == [note] and "From an assistant text" not in json.dumps(listed)
+    assert _mcp("bublex_restore", {"kind": "note", "id": note})["structuredContent"]["restored"] is True
+    assert _mcp("bublex_restore", {"kind": "note", "id": note})["isError"] is True
+    assert _mcp("bublex_delete_note", {"note_id": note, "permanent": True})["structuredContent"]["recently_deleted"] is False
+    assert _scalar("SELECT count(*) FROM notes WHERE id = :i", i=note) == 0
+
+
+# What may tell a note in the bin from one deleted for good: the bin's own number, the count for the free limit, sizes and
+# rows on disk, the change history, and what deleting the account would take along. A note deleted for good also leaves
+# an empty row in the recent items.
+_ALLOWED = ("/archive", "/sponsor", "/admin/storage", "/attachment-storage", "/history", "/impact", "/recent-items", "/admin/search/status", "bublex_list_archive", "bublex_get_sponsorship",
+            "bublex_get_storage_info", "bublex_get_attachment_storage", "bublex_get_history", "bublex_get_account_impact")
+
+
+def _differences(a, b):
+    assert a.keys() == b.keys() and len(a) > 150
+    return sorted(k for k in a if a[k] != b[k] and not any(x in k for x in _ALLOWED))
+
+
+def test_no_route_or_tool_tells_a_deleted_note_from_one_that_is_gone(tmp_path):
+    runs = {"bin": ["bin"], "gone": ["permanent"], "leaky": ["bin", "no-rule"]}
+    children = {}
+    for name, (mode, *extra) in runs.items():
+        (tmp_path / name).mkdir()
+        path = str(tmp_path / name / "notes.db")
+        children[name] = path, subprocess.Popen([sys.executable, PROBE, mode, path, *extra], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    seen = {}
+    for name, (path, child) in children.items():
+        output = child.communicate(timeout=300)[0]
+        assert child.returncode == 0, output[-3000:]
+        with open(path + ".json") as handle:
+            seen[name] = json.load(handle)
+    assert [k for k, v in seen["bin"].items() if v[0] == 500] == []
+    assert _differences(seen["bin"], seen["gone"]) == []
+    assert len(_differences(seen["leaky"], seen["gone"])) > 20  # the probe does notice a leak

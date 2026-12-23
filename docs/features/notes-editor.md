@@ -181,7 +181,7 @@ Pinning does not change the date of the note. In *Custom* order a pinned note ke
 
 ### The note's … menu
 
-Besides PDF and versions, the **…** menu of a note has **Pin to top**, **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**.
+Besides PDF and versions, the **…** menu of a note has **Pin to top**, **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**. Deleting is final, unless you switch on [Recently deleted](archive.md#recently-deleted).
 
 ### Select several notes
 

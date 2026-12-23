@@ -11,7 +11,7 @@ import MdLink from '../common/MdLink';
 import { getActionItems } from '../../services/api';
 import { getNoteLinks } from '../../services/api/note-links.api';
 import { relationFor } from '../../utils/lineage';
-import { deleteNote, summarizeNoteStream, getAccounts, regenerateNoteEmbedding, archiveNote, unarchiveNote, markNoteSensitive, unmarkNoteSensitive, setNotePinned, getAISettings, createActionItem, updateActionItem } from '../../services/api';
+import { deleteNote, restoreDeletedNotes, summarizeNoteStream, getAccounts, regenerateNoteEmbedding, archiveNote, unarchiveNote, markNoteSensitive, unmarkNoteSensitive, setNotePinned, getAISettings, createActionItem, updateActionItem } from '../../services/api';
 import { suggestActivityFromNote, type ActivityDraft } from '../../services/api/ai-operations.api';
 import { ActionItemEditor } from '../common/lazyModals';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
@@ -81,6 +81,8 @@ interface NoteContentPanelProps {
   onDuplicate: (note: Note) => void;
   onNoteUpdate: (note: Note) => void;
   onNoteDeleted?: () => void;
+  /** A note this panel had deleted is back (Undo). */
+  onNoteRestored?: () => void;
   onNavigateToActivity?: (activityId: number) => void;
   /** Open an opportunity in the workspace instead of leaving for its page (used by the layout's context tiles). */
   onOpenOpportunity?: (id: number) => void;
@@ -99,6 +101,7 @@ function NoteContentPanel({
   onDuplicate,
   onNoteUpdate,
   onNoteDeleted,
+  onNoteRestored,
   onNavigateToActivity,
   opportunityView,
   inlineSummary,
@@ -178,10 +181,26 @@ function NoteContentPanel({
 
   const handleDelete = async () => {
     if (!note) return;
+    const noteId = note.id;
+    const toBin = featureEnabled('recently_deleted');
     setIsDeleting(true);
     try {
-      await deleteNote(note.id);
+      await deleteNote(noteId, toBin ? 'bin' : 'gone');
       setShowDeleteDialog(false);
+      if (toBin) {
+        showUndoToast({
+          message: 'Note deleted. Find it in Settings, Archive, Recently deleted.',
+          onUndo: async () => {
+            try {
+              if ((await restoreDeletedNotes([noteId])).ok === 0) throw new Error('not in Recently deleted');
+              onNoteRestored?.();
+            } catch (error) {
+              console.error('Failed to restore note:', error);
+              showToast('Could not restore the note. Look in Settings, Archive, Recently deleted.', 'error');
+            }
+          },
+        });
+      }
       // Notify parent that note was deleted
       if (onNoteDeleted) {
         onNoteDeleted();
@@ -716,8 +735,10 @@ function NoteContentPanel({
                       </button>
                       <button
                         onClick={() => {
-                          setShowDeleteDialog(true);
                           setShowMoreMenu(false);
+                          // Recently deleted: reversible, so no question but an Undo
+                          if (featureEnabled('recently_deleted')) void handleDelete();
+                          else setShowDeleteDialog(true);
                         }}
                         className="w-full px-4 py-2 text-left text-sm text-error hover:bg-error-light flex items-center gap-2"
                       >

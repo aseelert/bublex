@@ -627,6 +627,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-recently-deleted.png",
+   "title": "Archive: the Recently deleted tab with deleted notes",
+   "doc": "docs/features/archive.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-roles.png",
    "title": "Roles",
    "doc": "docs/settings/people-roles.md",
