@@ -24,6 +24,9 @@ Endpoints:
                                                          the local model; ``save`` keeps the result as a note (tag playbook)
 * ``POST /api/personal-sources/news/check``              try one feed URL before it is saved: reachable? readable as RSS/Atom?
                                                          (flag ``personal_sources_news``; one request, same safety rules as the sync)
+                                                         a web page answers with the feed it names (``feed_url``)
+* ``GET  /api/personal-sources/news?refresh=&q=&include_private=&limit=``  the newest headlines of all feeds, each with the
+                                                         accounts it is about; from the cache unless ``refresh``
 * ``GET  /api/personal-sources/accounts/{id}/news?refresh=``  public feed items matched to the account's plays and topics
                                                          (flag ``personal_sources_news``; the only outbound requests)
 * ``GET  /api/personal-sources/schedule``                the schedule, the next run, the pre-sync commands (read-only) and the
@@ -33,7 +36,7 @@ Endpoints:
                                                          notes on their accounts; preview with dry_run (default true)
 * ``GET  /api/personal-sources/account-matches``         every account named in the sources and the Bublex account it
                                                          goes to (set in account_map, by name, never, or none)
-* ``GET  /api/personal-sources/wiki/pages?q=``           every wiki page (slug, title, type), or the pages matching ``q``
+* ``GET  /api/personal-sources/wiki/pages?q=``           every wiki page (slug, title, type, modified), or the pages matching ``q``
 * ``GET  /api/personal-sources/wiki/search?q=&account_id=&account_ids=&include_private=&limit=``  pages by words and by
   meaning with a passage each (Search page, My AI Bubbler); ``account_id`` = only pages usable for that account;
   the best hit also has ``passage`` (up to 1,500 characters) and ``whole_page`` (issue #99)
@@ -652,7 +655,7 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None, include
         if not ctx.relevant(slug, ""):
             raise ValueError("This wiki page is not available for this account: it is about another customer or names one.")
         return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
-                "markdown": ctx.page_text(slug), "url": f"/wiki/{quote(slug, safe='')}",
+                "modified": wiki.modified(slug), "markdown": ctx.page_text(slug), "url": f"/wiki/{quote(slug, safe='')}",
                 "backlinks": [b for b in wiki.backlinks(slug) if ctx.relevant(b["slug"], "")],
                 "account_id": account.id if wiki.is_account(slug) else None,
                 "named_in": notes_naming(db, cfg, wiki, slug, account_id=account.id, limit=notes_limit)}
@@ -668,6 +671,7 @@ def wiki_page(db: Session, slug: str, for_account: Optional[int] = None, include
             account_id = hit.id if hit else None
     link = obsidian_url(wiki.page(slug))
     return {"slug": slug, "title": wiki.title(slug), "type": wiki.page_type(slug), "path": f"{wiki.path(slug)}.md",
+            "modified": wiki.modified(slug),
             # page names often have spaces ("Kim Lee"): an encoded link stays a markdown link
             "markdown": wiki.linked(wiki.text(slug), lambda s: f"/wiki/{quote(s, safe='')}", slug, picture_href=picture_url),
             "backlinks": wiki.backlinks(slug), "account_id": account_id, "url": f"/wiki/{quote(slug, safe='')}",
@@ -848,11 +852,8 @@ def ensure_news_cache(cfg: Dict[str, Any], get=None) -> None:
     feeds = news_cfg.get("feeds") or []
     if not feeds:
         return
-    cache = NewsCache(news_path())
-    if cache.fresh(float(news_cfg.get("max_age_hours") or 6)):
-        return
     try:
-        cache.refresh(feeds, get=get)
+        NewsCache(news_path()).update(feeds, float(news_cfg.get("max_age_hours") or 6), get=get)
     except Exception as exc:
         logger.info("news refresh for a question failed: %s", exc)
 
@@ -956,9 +957,9 @@ def news_path() -> Path:
     return config_path().with_name("personal_sources_news.json")
 
 
-def account_news(db: Session, account: AccountModel, refresh: bool = False, get=None) -> Dict[str, Any]:
+def account_news(db: Session, account: AccountModel, refresh: bool = False, get=None, cached_only: bool = False) -> Dict[str, Any]:
     """Feed items matched to the account's plays and topics. Downloads only while the flag is on and the cache is
-    older than ``max_age_hours`` (or ``refresh``)."""
+    older than ``max_age_hours`` or lacks a feed (or ``refresh``); never with ``cached_only`` (MCP)."""
     from app.services.account_brief import AccountContext, topic_terms
     from app.services.news_feeds import NewsCache, match_for_account
 
@@ -970,11 +971,43 @@ def account_news(db: Session, account: AccountModel, refresh: bool = False, get=
     if not feeds:
         return {"enabled": True, "reason": "No feeds set (Settings → My sources → News feeds).", "plays": {}, "customer": [], "ibm_and_partners": []}
     cache = NewsCache(news_path())
-    data = cache.refresh(feeds, get=get) if (refresh or not cache.fresh(float(news_cfg.get("max_age_hours") or 6))) else cache.load()
+    if not cached_only:
+        cache.update(feeds, float(news_cfg.get("max_age_hours") or 6), force=refresh, get=get)
+    data = cache.view(feeds)
     ctx = AccountContext(db, account, cfg, _wiki(cfg), _loop_for(cfg, db))
     matched = match_for_account(data.get("items") or [], account.name, ctx.plays, topic_terms(db, cfg, ctx.plays))
     return {"enabled": True, "fetched_at": data.get("fetched_at"), "errors": data.get("errors") or [],
             "sources": [f.get("name") or f.get("url") for f in feeds], **matched}
+
+
+def all_news(db: Session, refresh: bool = False, q: str = "", include_private: bool = False, limit: int = 100, get=None) -> Dict[str, Any]:
+    """The newest headlines of all feeds, each with the accounts it is about. Answers from the cache; only ``refresh``
+    downloads. ``outdated`` says that a refresh would bring something new. Archived and (unless ``include_private``)
+    personal accounts and their feeds are left out."""
+    from app.services.news_feeds import NewsCache, latest_news
+
+    news_cfg = load_config().get("news") or {}
+    feeds = news_cfg.get("feeds") or []
+    max_age = float(news_cfg.get("max_age_hours") or 6)
+    if not is_enabled(db, "personal_sources_news"):
+        return {"enabled": False, "reason": "News feeds are switched off (Settings → Admin → Features).", "items": [], "total": 0}
+    if not feeds:
+        return {"enabled": True, "reason": "No feeds set (Settings → My sources → News feeds).", "items": [], "total": 0}
+    cache = NewsCache(news_path())
+    if refresh:
+        cache.update(feeds, max_age, force=True, get=get)
+    accounts = db.query(AccountModel).all()
+    shown = [a for a in accounts if a.archived_at is None and (include_private or not a.is_personal)]
+    hidden = {a.name for a in accounts} - {a.name for a in shown}
+    feeds_shown = [f for f in feeds if not (f.get("accounts") and all(a in hidden for a in f["accounts"]))]
+    data = cache.view(feeds_shown)
+    items = latest_news(data["items"], shown, hidden)
+    words = q.lower().split()
+    if words:
+        items = [i for i in items if all(w in " ".join([i["title"], i["summary"] or "", i["source"], *(a["name"] for a in i["accounts"])]).lower()
+                                         for w in words)]
+    return {"enabled": True, "fetched_at": data["fetched_at"], "outdated": cache.outdated(feeds, max_age), "errors": data["errors"],
+            "sources": [f.get("name") or f.get("url") for f in feeds_shown], "items": items[:limit], "total": len(items)}
 
 
 class FeedCheck(BaseModel):
@@ -983,22 +1016,41 @@ class FeedCheck(BaseModel):
 
 def check_feed(url: str, get=None) -> Dict[str, Any]:
     """Try one feed the way the sync would fetch it (https only, public host, size limit, no DOCTYPE) and say whether
-    it can be read. Only our own short messages are returned, never text from the response."""
-    from app.services.news_feeds import download, parse_feed
+    it can be read. For a web page, the feeds it names in its head are tried and the first readable one is returned as
+    ``feed_url``. Only our own short messages are returned, plus the newest headline."""
+    from app.services.news_feeds import download, feed_links, parse_feed
 
+    get = get or download
     url = url.strip()
     if not url.startswith("https://"):
         return {"ok": False, "error": "Only https feeds are fetched."}
-    try:
-        items = parse_feed((get or download)(url), url)
-    except ValueError as exc:  # our own messages
-        return {"ok": False, "error": str(exc)[:200]}
-    except Exception as exc:  # network, DNS, TLS, timeout: the type is enough
-        return {"ok": False, "error": f"Could not be fetched ({type(exc).__name__})."}
-    if not items:
-        return {"ok": False, "error": "Reachable and valid XML, but it has no items. Is this an RSS or Atom feed?"}
-    first = items[0]
-    return {"ok": True, "items": len(items), "latest_title": (first.get("title") or "")[:160], "latest_date": first.get("date")}
+
+    def read(address: str) -> Tuple[Dict[str, Any], bytes]:
+        data = b""
+        try:
+            data = get(address)
+            items = parse_feed(data, address)
+        except ValueError as exc:  # our own messages
+            return {"ok": False, "error": str(exc)[:200]}, data
+        except Exception as exc:  # network, DNS, TLS, timeout: the type is enough
+            return {"ok": False, "error": f"Could not be fetched ({type(exc).__name__})."}, data
+        if not items:
+            return {"ok": False, "error": "Reachable and valid XML, but it has no items. Is this an RSS or Atom feed?"}, data
+        first = items[0]
+        return {"ok": True, "items": len(items), "latest_title": (first.get("title") or "")[:160], "latest_date": first.get("date")}, data
+
+    result, data = read(url)
+    if result["ok"]:
+        return result
+    links = feed_links(data, url)
+    for link in links:
+        found, _ = read(link)
+        if found["ok"]:
+            return {**found, "feed_url": link}
+    if b"<html" in data[:5000].lower():
+        return {"ok": False, "error": "This is a web page, and the feed it names could not be read." if links
+                else "This is a web page, and it does not name an RSS or Atom feed."}
+    return result
 
 
 @router.post("/personal-sources/news/check")
@@ -1008,6 +1060,15 @@ def check_news_feed(body: FeedCheck, db: Session = Depends(get_db)) -> Dict[str,
     if not is_enabled(db, "personal_sources_news"):
         raise HTTPException(status_code=403, detail="News feeds are switched off (Settings → Admin → Features).")
     return check_feed(body.url)
+
+
+@router.get("/personal-sources/news")
+def get_all_news(refresh: bool = False, q: str = Query("", max_length=200), include_private: bool = False,
+                 limit: int = Query(100, ge=1, le=500), db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """The newest headlines of all feeds with the accounts they are about. ``q``: words in the headline, summary, source
+    or account name. Answers from the cache; ``refresh`` downloads the feeds."""
+    _require_enabled(db)
+    return all_news(db, refresh, q, include_private, limit)
 
 
 @router.get("/personal-sources/accounts/{account_id}/news")

@@ -159,7 +159,7 @@ def test_check_feed_says_whether_a_feed_can_be_read():
     assert ok["ok"] is True and ok["items"] == 2 and ok["latest_title"].startswith("Sentinel") and ok["latest_date"]
     assert check_feed("http://v.example/rss", get=lambda u: RSS) == {"ok": False, "error": "Only https feeds are fetched."}
     html = check_feed("https://v.example/page", get=lambda u: b"<html><body>hello</body></html>")
-    assert html["ok"] is False and "no items" in html["error"]
+    assert html["ok"] is False and "web page" in html["error"]
     assert "not valid XML" in check_feed("https://v.example/x", get=lambda u: b"<rss><unclosed>")["error"]
     unsafe = check_feed("https://v.example/x", get=lambda u: b'<!DOCTYPE x [<!ENTITY a "b">]><rss/>')
     assert unsafe["ok"] is False and "refused" in unsafe["error"]
@@ -253,3 +253,138 @@ def test_news_cache_failure_does_not_stop_a_question(tmp_path, monkeypatch):
 
     api.ensure_news_cache(cfg, get=boom)                      # fetch_feeds records the error per feed; nothing is raised
     api.ensure_news_cache({"news": {"feeds": []}}, get=boom)  # no feeds: nothing happens
+
+
+# ── reliability: links, failed feeds, new feeds, one page for all accounts ──
+FEEDS = [{"name": "Vendor", "url": "https://v.example/rss", "accounts": ["*"]},
+         {"name": "Acme news", "url": "https://acme.example/atom", "accounts": ["Acme"]}]
+
+
+def _get(url):
+    return RSS if "v.example" in url else ATOM
+
+
+def test_the_feeds_own_title_and_article_link_win_over_extensions():
+    atom = b"""<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/"><entry>
+<title>Acme opens a plant</title><link rel="alternate" href="https://acme.example/plant"/><link rel="self" href="https://acme.example/api/1"/>
+<summary>The text</summary><media:title>photo-1.jpg</media:title><media:summary>caption</media:summary></entry></feed>"""
+    item = parse_feed(atom, "x")[0]
+    assert (item["title"], item["link"], item["summary"]) == ("Acme opens a plant", "https://acme.example/plant", "The text")
+    rss = b"""<rss xmlns:atom="http://www.w3.org/2005/Atom"><channel><item><title>A</title><link>https://a.example/1</link>
+<atom:link rel="self" href="https://a.example/self"/></item></channel></rss>"""
+    assert parse_feed(rss, "x")[0]["link"] == "https://a.example/1"
+
+
+def test_a_feed_that_fails_keeps_its_last_headlines(tmp_path):
+    cache = NewsCache(tmp_path / "news.json")
+    cache.refresh(FEEDS, get=_get)
+
+    def acme_down(url):
+        if "acme" in url:
+            raise RuntimeError("timeout")
+        return RSS
+
+    cache.update(FEEDS, 6, force=True, get=acme_down)
+    cache.update(FEEDS, 6, force=True, get=acme_down)              # twice: nothing is lost and nothing doubles
+    view = cache.view(FEEDS)
+    assert sorted(i["source"] for i in view["items"]) == ["Acme news"] * 2 + ["Vendor"] * 2
+    assert [e["feed"] for e in view["errors"]] == ["Acme news"]
+
+
+def test_a_new_feed_is_fetched_at_once_and_settings_changes_apply_to_the_cache(tmp_path):
+    cache = NewsCache(tmp_path / "news.json")
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        return _get(url)
+
+    cache.update(FEEDS[:1], 6, get=get)
+    assert cache.outdated(FEEDS, 6) is True
+    cache.update(FEEDS, 6, get=get)
+    cache.update(FEEDS, 6, get=get)
+    assert calls == ["https://v.example/rss", "https://acme.example/atom"] and cache.outdated(FEEDS, 6) is False
+    moved = [dict(FEEDS[1], name="Renamed", accounts=["Other"])]   # the first feed removed, the second one changed
+    assert {(i["source"], tuple(i["feed_accounts"])) for i in cache.view(moved)["items"]} == {("Renamed", ("Other",))}
+
+
+def test_a_cache_of_an_older_version_is_still_read(tmp_path):
+    import json
+
+    cache = NewsCache(tmp_path / "news.json")
+    cache.path.write_text(json.dumps({"fetched_at": "2026-10-18T08:00:00+00:00", "errors": [{"feed": "Vendor", "error": "x"}], "items": [
+        {"source": "Vendor", "title": "Old", "link": "", "date": None, "summary": "", "feed_accounts": ["*"]}]}))
+    assert [i["title"] for i in cache.view(FEEDS)["items"]] == ["Old"] and len(cache.view(FEEDS)["errors"]) == 1
+
+    def boom(url):
+        raise RuntimeError("offline")
+
+    cache.update(FEEDS, 6, get=boom)
+    assert [i["title"] for i in cache.view(FEEDS)["items"]] == ["Old"]
+
+
+def test_check_feed_finds_the_feed_of_a_web_page():
+    from app.api.personal_sources import check_feed
+
+    page = b"""<!DOCTYPE html><html><head><link rel="alternate" type="application/rss+xml" href="/broken.xml">
+<link rel="alternate" type="application/atom+xml" href="/atom.xml"></head><body></body></html>"""
+    pages = {"https://acme.example/news": page, "https://acme.example/broken.xml": b"<rss/>", "https://acme.example/atom.xml": ATOM}
+    found = check_feed("https://acme.example/news", get=lambda u: pages[u])
+    assert found["ok"] is True and found["feed_url"] == "https://acme.example/atom.xml" and found["items"] == 2
+    assert "feed_url" not in check_feed("https://acme.example/atom.xml", get=lambda u: pages[u])
+    # an address that is not https is never tried
+    plain = page.replace(b"/broken.xml", b"http://10.0.0.1/a").replace(b"/atom.xml", b"file:///etc/passwd")
+    assert "does not name" in check_feed("https://acme.example/news", get=lambda u: {"https://acme.example/news": plain}[u])["error"]
+
+
+def test_all_news_names_the_accounts_hides_private_ones_and_mcp_never_downloads(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.api import personal_sources as api
+    from app.database import init_db
+    from app.main import app
+    from app.services import news_feeds
+
+    init_db()
+    client = TestClient(app)
+    acme = client.post("/api/accounts", json={"name": "Acme"}).json()
+    client.post("/api/accounts", json={"name": "Secret Hobby", "is_personal": True})
+    feeds = FEEDS + [{"name": "Hobby feed", "url": "https://hobby.example/rss", "accounts": ["Secret Hobby"]}]
+    general = RSS.replace(b"Quarterly results", b"Vendor and Acme sign a contract")
+    downloads = []
+
+    def fake(url, timeout=15.0, resolve=None):
+        downloads.append(url)
+        if "hobby" in url:
+            return b"<rss><channel><item><title>Model trains</title></item></channel></rss>"
+        return general if "v.example" in url else ATOM
+
+    monkeypatch.setattr(news_feeds, "download", fake)
+    monkeypatch.setattr(api, "load_config", lambda: {"news": {"feeds": feeds, "max_age_hours": 6}})
+    monkeypatch.setattr(api, "news_path", lambda: tmp_path / "news.json")
+
+    def mcp(args):
+        r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "bublex_get_account_news", "arguments": args}})
+        return r.json()["result"]["structuredContent"]
+
+    try:
+        for flag in ("personal_sources", "personal_sources_news"):
+            client.put(f"/api/admin/features/{flag}", json={"enabled": True})
+        first = client.get("/api/personal-sources/news").json()
+        assert first["items"] == [] and first["outdated"] is True
+        mcp({}), mcp({"account_id": acme["id"]})
+        assert downloads == []                                       # neither the page nor an assistant downloads
+
+        news = client.get("/api/personal-sources/news", params={"refresh": True}).json()
+        titles = {i["title"]: [a["name"] for a in i["accounts"]] for i in news["items"]}
+        assert titles["Acme launches a new car"] == ["Acme"] and titles["Vendor and Acme sign a contract"] == ["Acme"]
+        assert titles["Sentinel Data Security Center adds AI agent monitoring"] == []
+        assert "Model trains" not in titles and "Hobby feed" not in news["sources"] and news["outdated"] is False
+        assert [i["date"] for i in news["items"]] == sorted((i["date"] for i in news["items"]), reverse=True)
+        private = client.get("/api/personal-sources/news", params={"include_private": True, "q": "trains"}).json()
+        assert [i["title"] for i in private["items"]] == ["Model trains"]
+        assert [i["title"] for i in mcp({"query": "contract"})["items"]] == ["Vendor and Acme sign a contract"]
+    finally:
+        for flag in ("personal_sources_news", "personal_sources"):
+            client.put(f"/api/admin/features/{flag}", json={"enabled": False})
+    assert client.get("/api/personal-sources/news").status_code == 403
