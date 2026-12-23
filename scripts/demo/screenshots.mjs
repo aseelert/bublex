@@ -487,6 +487,19 @@ await shot('settings-archive-select', 'Archive: archived activities by month, th
   for (let i = 0; i < Math.min(3, await checks.count()); i++) await checks.nth(i).check();
   await settle(p, 400);
 });
+// Recently deleted (off by default): switched on, four example notes deleted for this picture only, then put back.
+await shot('settings-recently-deleted', 'Archive: the Recently deleted tab with deleted notes', 'docs/features/archive.md', async (p) => {
+  const ids = (await (await fetch(`${API}/api/accounts/1/notes?limit=4`)).json()).map((n) => n.id);
+  await setFlag('recently_deleted', true);
+  try {
+    for (const id of ids) await fetch(`${API}/api/notes/${id}?permanent=false`, { method: 'DELETE' });
+    await go(p, `${settingsUrl('archive')}&tab=deleted`, 1800);
+    await p.locator('[data-testid="archive-row"]').first().hover();
+  } finally {
+    await fetch(`${API}/api/notes/restore`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+    await setFlag('recently_deleted', false);
+  }
+});
 // The preview of a Markdown import: three made-up files, nothing is written.
 await shot('settings-import-markdown', 'Import notes from Markdown files: preview of a folder with new notes', 'docs/features/merge-import-export.md', async (p) => {
   await go(p, settingsUrl('import-export'), 1500);

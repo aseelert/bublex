@@ -629,14 +629,14 @@ export function useNoteEditorLogic({
         console.log('Saving note with content type:', typeof contentStr, 'length:', contentStr.length);
         
         const update: NoteUpdate = {
-          title: trimmedTitle,
+          title: trimmedTitle, // null clears a stored value, a missing field keeps it
           content: contentStr,
-          due_date: dueDate || undefined,
+          due_date: dueDate || null,
           meeting_type: meetingType,
           location_visited: meetingType === 'onsite',
           ...(meetingType === 'onsite' ? {
-            location_city: locationCity || undefined,
-            location_address: locationAddress || undefined,
+            location_city: locationCity || null,
+            location_address: locationAddress || null,
           } : {}),
           assigned_person_ids: selectedPersons,
           customer_ids: selectedCustomers,

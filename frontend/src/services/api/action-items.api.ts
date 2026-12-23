@@ -36,8 +36,8 @@ export const getActionItems = async (params?: {
   return response.data;
 };
 
-/** Account that holds activities created without an account (created on first use). */
-export const getDefaultActivityAccount = async (): Promise<{ id: number; name: string }> => {
+/** Account that holds activities created without an account; `id` is null until the first one creates it. */
+export const getDefaultActivityAccount = async (): Promise<{ id: number | null; name: string }> => {
   const response = await apiClient.get('/action-items/default-account');
   return response.data;
 };

@@ -24,6 +24,7 @@ import {
   withTabParam,
   type SettingsTabRequest,
 } from '../../utils/settings/settingsTabs';
+import { hasUnsavedInTab, mayLeave } from '../../hooks/useUnsavedInput';
 
 export interface SettingsTabItem {
   id: string;
@@ -130,6 +131,14 @@ export function useSettingsTab({ scope, tabs, defaultTab, param = TAB_PARAM }: U
     };
   }, [active, param]);
 
+  const current = useRef(active);
+  current.current = active;
+  const select = useCallback((id: string) => {
+    if (id === current.current || !tabsKey.split('|').includes(id)) return;
+    if (!hasUnsavedInTab()) setActive(id);
+    else void mayLeave().then((leave) => { if (leave) setActive(id); });
+  }, [tabsKey]);
+
   // "Find a setting" and links: a request for this bar, now or while it was loading
   useEffect(() => {
     const list = tabsKey.split('|');
@@ -139,7 +148,7 @@ export function useSettingsTab({ scope, tabs, defaultTab, param = TAB_PARAM }: U
       const detail = (e as CustomEvent<SettingsTabRequest>).detail;
       if (!detail || detail.scope !== scope || !list.includes(detail.tab)) return;
       takePendingTab(scope);
-      setActive(detail.tab);
+      select(detail.tab);
     };
     const onPop = () => setActive(pickTab(list, readTabParam(window.location.search, param), defaultTab));
     window.addEventListener(SETTINGS_TAB_EVENT, onRequest);
@@ -148,8 +157,7 @@ export function useSettingsTab({ scope, tabs, defaultTab, param = TAB_PARAM }: U
       window.removeEventListener(SETTINGS_TAB_EVENT, onRequest);
       window.removeEventListener('popstate', onPop);
     };
-  }, [scope, tabsKey, param, defaultTab]);
+  }, [scope, tabsKey, param, defaultTab, select]);
 
-  const select = useCallback((id: string) => { if (tabsKey.split('|').includes(id)) setActive(id); }, [tabsKey]);
   return [active, select];
 }

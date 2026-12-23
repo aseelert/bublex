@@ -22,7 +22,7 @@ sections by what you do with them:
 - **Admin** – [security and login](security.md), [admin and features](admin.md), [sponsorship](sponsorship.md), about.
 - **Developer** – debug views and the database browsers.
 
-The search box at the top of the navigation (**Find a setting**) finds sections and also the settings inside them: type `monday`, `news feeds`, `whisper` or `passphrase` and the result reads, for example, *My sources › monday.com*. Press **Enter** (or click the result) to open the section, scroll to that card and see it flash briefly. The overview page shows one card per group with
+The search box at the top of the navigation (**Find a setting**) finds sections and also the settings inside them: type `monday`, `news feeds`, `whisper` or `passphrase` and the result reads, for example, *My sources › monday.com*. Press **Enter** (or click the result) to open the section, scroll to that card and see it flash briefly; a *New …* result opens the form. When the card belongs to a feature that is off, Bublex opens **Admin → Features** at the switch. The overview page shows one card per group with
 the key number or status of each section; no card has more than five rows, so the cards of one row are about the same
 height. Hover a row to read a description that is cut off.
 

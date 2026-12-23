@@ -8,6 +8,9 @@ Kinds: ``accounts``, ``people`` (internal team), ``contacts`` (customer contacts
 ``activities`` (``persons`` and ``customers`` are accepted as old names). Notes and activities are the archived ones of
 accounts that are still active; those of an archived account come back with the account and are counted there.
 
+``deleted`` lists the notes in Recently deleted (app/services/note_bin.py). They are not archived: ``counts`` has their
+number, ``total`` leaves them out, and their date is when they were deleted (``date_kind: "deleted"``).
+
 Filters (all optional): ``q`` (name, or title and account name; never note content), ``account_id``, ``date_from`` /
 ``date_to`` (inclusive days, in the caller's time zone given by ``tz_offset`` minutes east of UTC), ``source``
 (activities: ``auto`` = archived by the auto-archive job, ``manual`` = by you), ``sensitive`` (notes: ``only`` /
@@ -25,12 +28,14 @@ account filter) and ``sources`` (activities, ignoring the source filter). Sensit
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.database import including_deleted_notes
 from app.models.account import Account, person_accounts
 from app.models.action_item import ActionItem
 from app.models.cluster import Cluster, account_clusters
@@ -40,6 +45,8 @@ from app.models.opportunity import Opportunity
 from app.models.person import Person
 
 KINDS = ("accounts", "people", "contacts", "clusters", "notes", "activities")
+DELETED = "deleted"  # notes in Recently deleted: listed here too, but not archived
+ALL_KINDS = (*KINDS, DELETED)
 ALIASES = {"persons": "people", "customers": "contacts", "account": "accounts", "person": "people",
            "customer": "contacts", "cluster": "clusters", "note": "notes", "activity": "activities"}
 SORTS = ("recent", "oldest", "name")
@@ -54,8 +61,8 @@ class ArchiveQueryError(ValueError):
 def normalize_kind(kind: Optional[str]) -> str:
     value = (kind or "").strip().lower()
     value = ALIASES.get(value, value)
-    if value not in KINDS:
-        raise ArchiveQueryError(f"kind must be one of: {', '.join(KINDS)}")
+    if value not in ALL_KINDS:
+        raise ArchiveQueryError(f"kind must be one of: {', '.join(ALL_KINDS)}")
     return value
 
 
@@ -94,7 +101,15 @@ class _Spec:
         self.db = db
         self.kind = kind
         scoped = account_id is not None
-        if kind == "notes":
+        if kind == DELETED:
+            # also those of an archived account: they do not come back with it
+            self.model = Note
+            self.date_col = Note.deleted_at
+            self.name_col = Note.title
+            self.account_col = Note.account_id
+            base = db.query(Note.id).join(Account, Account.id == Note.account_id).filter(Note.deleted_at.is_not(None))
+            self.search_cols = (Note.title, Account.name)
+        elif kind == "notes":
             self.model = Note
             self.date_col = Note.updated_at
             self.name_col = Note.title
@@ -128,7 +143,7 @@ class _Spec:
         self.base = base
 
     def account_filter(self, query, account_id: int):
-        if self.kind in ("notes", "activities"):
+        if self.kind in ("notes", "activities", DELETED):
             return query.filter(self.account_col == account_id)
         if self.kind == "accounts":
             return query.filter(Account.id == account_id)
@@ -158,18 +173,20 @@ def _apply(spec: _Spec, query, *, q: str, account_id: Optional[int], start: Opti
             query = query.filter(ActionItem.archived_by == "auto")
         elif source == "manual":
             query = query.filter(or_(ActionItem.archived_by.is_(None), ActionItem.archived_by != "auto"))
-    if spec.kind == "notes" and sensitive in ("only", "hide"):
+    if spec.kind in ("notes", DELETED) and sensitive in ("only", "hide"):
         query = query.filter(Note.is_sensitive.is_(sensitive == "only"))
     return query
 
 
 def kind_counts(db: Session, include_private: bool = False) -> Dict[str, int]:
-    """Archived rows per kind (personal accounts only with ``include_private``)."""
+    """Archived rows per kind and their total, plus ``deleted`` (personal accounts only with ``include_private``)."""
     out: Dict[str, int] = {}
     for kind in KINDS:
         spec = _Spec(db, kind, include_private, None)
         out[kind] = int(spec.base.order_by(None).count())
     out["total"] = sum(out[k] for k in KINDS)
+    with including_deleted_notes(db):
+        out[DELETED] = int(_Spec(db, DELETED, include_private, None).base.order_by(None).count())
     return out
 
 
@@ -212,6 +229,15 @@ def browse(
     limit = max(1, min(MAX_LIMIT, int(limit or DEFAULT_LIMIT)))
     q = (q or "").strip()
 
+    with including_deleted_notes(db) if kind == DELETED else nullcontext():
+        result = _page(db, kind, include_private, account_id, q, start, end, source, sensitive, sort, offset, limit, tz_offset, with_facets)
+    result["counts"] = kind_counts(db, include_private)
+    return result
+
+
+def _page(db: Session, kind: str, include_private: bool, account_id: Optional[int], q: str, start: Optional[datetime],
+          end: Optional[datetime], source: Optional[str], sensitive: Optional[str], sort: str, offset: int, limit: int,
+          tz_offset: int, with_facets: bool) -> Dict[str, Any]:
     spec = _Spec(db, kind, include_private, account_id)
     filters = dict(q=q, account_id=account_id, start=start, end=end, source=source or None, sensitive=sensitive or None)
     filtered = _apply(spec, spec.base, skip=set(), **filters)
@@ -234,7 +260,6 @@ def browse(
         "limit": limit,
         "has_more": offset + len(items) < total,
         "sort": sort,
-        "counts": kind_counts(db, include_private),
     }
     if with_facets:
         result["facets"] = _facets(spec, filters, tz_offset)
@@ -256,7 +281,7 @@ def _facets(spec: _Spec, filters: Dict[str, Any], tz_offset: int) -> Dict[str, A
         .all()
     )
     facets["months"] = [{"month": m or "unknown", "count": int(c)} for m, c in rows]
-    if spec.kind in ("notes", "activities"):
+    if spec.kind in ("notes", "activities", DELETED):
         acc_q = _apply(spec, spec.base, skip={"account"}, **filters).order_by(None).subquery()
         rows = (
             db.query(Account.id, Account.name, Account.is_personal, func.count(spec.model.id))
@@ -287,15 +312,15 @@ def _rows(db: Session, kind: str, ids: List[int]) -> List[Dict[str, Any]]:
     if not ids:
         return []
     by_id: Dict[int, Dict[str, Any]] = {}
-    if kind == "notes":
-        for nid, title, aid, sens, changed, aname, personal in (
-            db.query(Note.id, Note.title, Note.account_id, Note.is_sensitive, Note.updated_at, Account.name, Account.is_personal)
+    if kind in ("notes", DELETED):
+        for nid, title, aid, sens, changed, deleted, aname, personal in (
+            db.query(Note.id, Note.title, Note.account_id, Note.is_sensitive, Note.updated_at, Note.deleted_at, Account.name, Account.is_personal)
             .join(Account, Account.id == Note.account_id)
             .filter(Note.id.in_(ids))
         ):
             by_id[nid] = {"id": nid, "title": title, "account_id": aid, "account_name": aname,
                           "account_is_personal": bool(personal), "is_sensitive": bool(sens),
-                          "archived_at": None, "changed_at": _iso(changed), "date": _iso(changed), "date_kind": "changed"}
+                          "archived_at": None, "changed_at": _iso(changed), "date": _iso(deleted or changed), "date_kind": "deleted" if deleted else "changed"}
     elif kind == "activities":
         for iid, title, aid, archived_at, by, status, changed, aname, personal in (
             db.query(ActionItem.id, ActionItem.title, ActionItem.account_id, ActionItem.archived_at, ActionItem.archived_by,
@@ -332,22 +357,20 @@ def _rows(db: Session, kind: str, ids: List[int]) -> List[Dict[str, Any]]:
 
 # ---------------------------------------------------------------------------------------------- permanent delete
 
-DELETE_KINDS = ("notes", "activities")
+DELETE_KINDS = ("notes", "activities", DELETED)
 MAX_DELETE_IDS = 200
 
 
 def delete_archived(db: Session, kind: str, ids: List[Any]) -> Dict[str, Any]:
-    """Permanently delete up to 200 ARCHIVED notes or activities in one transaction.
+    """Permanently delete up to 200 ARCHIVED notes or activities, or notes in Recently deleted, in one transaction.
 
     Each row goes exactly the way the single delete goes (``app.services.permanent_delete``): attachments (files
     after the commit), note links, opportunity links, the row with its join rows, and the note's vectors after the
     commit. Rows that are not archived, not found or protected (the import audit note) are reported and skipped.
     """
-    from app.services import permanent_delete
-
     kind = normalize_kind(kind)
     if kind not in DELETE_KINDS:
-        raise ArchiveQueryError("Permanent delete in bulk is available for notes and activities only")
+        raise ArchiveQueryError("Permanent delete in bulk is available for notes, activities and deleted notes only")
     try:
         wanted = list(dict.fromkeys(int(i) for i in ids))
     except (TypeError, ValueError):
@@ -357,7 +380,16 @@ def delete_archived(db: Session, kind: str, ids: List[Any]) -> Dict[str, Any]:
     if len(wanted) > MAX_DELETE_IDS:
         raise ArchiveQueryError(f"At most {MAX_DELETE_IDS} ids per call")
 
-    model = Note if kind == "notes" else ActionItem
+    if kind == DELETED:
+        with including_deleted_notes(db):
+            return _delete_rows(db, kind, wanted)
+    return _delete_rows(db, kind, wanted)
+
+
+def _delete_rows(db: Session, kind: str, wanted: List[int]) -> Dict[str, Any]:
+    from app.services import permanent_delete
+
+    model = ActionItem if kind == "activities" else Note
     rows = {r.id: r for r in db.query(model).filter(model.id.in_(wanted)).all()}
     results: List[Dict[str, Any]] = []
     deleted_notes: List[int] = []
@@ -367,10 +399,13 @@ def delete_archived(db: Session, kind: str, ids: List[Any]) -> Dict[str, Any]:
             if row is None:
                 results.append({"id": i, "status": "failed", "reason": "not found"})
                 continue
-            if not row.is_archived:
+            if kind == DELETED and row.deleted_at is None:
+                results.append({"id": i, "status": "failed", "reason": "not in Recently deleted"})
+                continue
+            if kind != DELETED and not row.is_archived:
                 results.append({"id": i, "status": "failed", "reason": "not archived; archive it first"})
                 continue
-            if kind == "notes":
+            if kind != "activities":
                 reason = permanent_delete.note_delete_blocker(db, i)
                 if reason:
                     results.append({"id": i, "status": "failed", "reason": reason})

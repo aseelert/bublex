@@ -129,6 +129,9 @@ def test_legacy_database_upgrades_to_the_fresh_schema_and_keeps_data(tmp_path):
         for table in ("accounts", "persons", "customers", "clusters"):
             assert "archived_at" in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
             assert conn.execute(f"SELECT count(*) FROM {table} WHERE archived_at IS NOT NULL").fetchone()[0] == 0
+        # Recently deleted (0040): the column exists and no existing note is in it
+        assert "0040_note_deleted_at" in applied
+        assert conn.execute("SELECT count(*) FROM notes WHERE deleted_at IS NOT NULL").fetchone()[0] == 0
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         assert "0013_notes_fts" in applied
         # the FTS index was backfilled from the pre-existing note and stays in sync via triggers

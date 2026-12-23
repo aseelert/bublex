@@ -33,7 +33,8 @@ a token for free (see [Contributing](../contributing.md)).
 ## How the limit counts
 
 - Every note of the database counts, **archived notes too**. Activities, people, opportunities and files do not count.
-- Deleting notes frees room again.
+- Deleting notes frees room again. With **Recently deleted notes** switched on, a note counts until you delete it
+  there for good (Settings → Archive → Recently deleted).
 - A database that already had more than 150 notes when the limit was introduced keeps that number as its limit.
   A database with 400 notes stays at 400: you can edit everything, and add a note again after deleting one.
 - The notes of the **Example** starter database are not counted: you get 150 of your own on top of them.

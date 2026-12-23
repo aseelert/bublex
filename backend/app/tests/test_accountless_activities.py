@@ -52,6 +52,7 @@ def test_account_based_activities_still_work_and_can_move_to_general():
 def test_default_account_name_is_configurable_and_excluded_from_account_stats():
     os.environ["DEFAULT_ACTIVITY_ACCOUNT_NAME"] = "Internal Work"
     try:
+        client.post("/api/action-items", json={"title": "Order badges"})  # the first one creates the account
         internal = client.get("/api/action-items/default-account").json()
         assert internal["name"] == "Internal Work"
         note = client.post(

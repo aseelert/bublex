@@ -358,13 +358,14 @@ export function useSettingsPage() {
     }) => {
       if (!initialLoadComplete.current || Object.entries(settings).every(([key, value]) => stored.current[key] === value)) return;
       setAutoSaveStatus('saving');
+      stored.current = { ...stored.current, ...settings }; // the last value sent, so changing it back is sent too
       try {
         await updateAISettings(settings);
-        stored.current = { ...stored.current, ...settings };
         setAutoSaveStatus('saved');
         setTimeout(() => setAutoSaveStatus('idle'), 2000);
       } catch (error) {
         console.error('Auto-save failed:', error);
+        for (const key of Object.keys(settings)) delete stored.current[key as keyof typeof settings];
         setAutoSaveStatus('idle');
         setMessage({ type: 'error', text: 'Auto-save failed' });
       }

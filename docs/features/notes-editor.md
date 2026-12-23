@@ -143,7 +143,7 @@ If the note was saved somewhere else after you opened it (a second window or tab
 
 ### Duplicate warnings
 
-Before a new note is saved for the first time, and when you create a new person, customer contact or opportunity link from the editor, Bublex checks whether it already exists. If it does, you can **open or use the existing one**, **save anyway**, or **cancel**. Nothing is ever merged or blocked.
+Before a new note is saved for the first time, and when you create a new person, customer contact or opportunity link from the editor (or a person or contact in Settings), Bublex checks whether it already exists. If it does, you can **open or use the existing one**, **save anyway**, or **cancel**. Nothing is ever merged or blocked.
 
 | Kind | Counts as the same when |
 | --- | --- |
@@ -181,7 +181,7 @@ Pinning does not change the date of the note. In *Custom* order a pinned note ke
 
 ### The note's … menu
 
-Besides PDF and versions, the **…** menu of a note has **Pin to top**, **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**.
+Besides PDF and versions, the **…** menu of a note has **Pin to top**, **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**. Deleting is final, unless you switch on [Recently deleted](archive.md#recently-deleted).
 
 ### Select several notes
 

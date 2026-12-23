@@ -29,6 +29,7 @@ describe('archive view helpers', () => {
     const iso = new Date(2026, 10, 3, 10).toISOString();
     expect(dateLine({ date: iso, date_kind: 'archived' })).toBe('Archived 03.11.2026');
     expect(dateLine({ date: iso, date_kind: 'changed' })).toBe('Last changed 03.11.2026');
+    expect(dateLine({ date: iso, date_kind: 'deleted' })).toBe('Deleted 03.11.2026');
     expect(dateLine({ date: null, date_kind: 'changed' })).toBe('Last change unknown');
   });
 
@@ -70,6 +71,7 @@ describe('archive view helpers', () => {
     expect(chunkIds(ids).map((c) => c.length)).toEqual([200, 200, 50]);
     expect(chunkIds([])).toEqual([]);
     expect(rowCountLabel('notes', 1)).toBe('1 note');
+    expect(rowCountLabel('deleted', 2)).toBe('2 notes');
     expect(rowCountLabel('activities', 3)).toBe('3 activities');
   });
 });
