@@ -86,6 +86,7 @@ class Note(NoteBase):
     meeting_type: str = MeetingType.INTERNAL.value
     created_at: datetime
     updated_at: datetime
+    is_pinned: bool = False  # change it with PUT /notes/{id}/pin and /unpin
     embedding_ready: Optional[bool] = None
     # Background indexing state: pending / indexed / failed (None = never tracked)
     embedding_status: Optional[str] = None

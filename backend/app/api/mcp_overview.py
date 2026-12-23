@@ -146,6 +146,7 @@ def note_row(note: NoteModel, preview: int = 200) -> Dict[str, Any]:
         "people": [ref(a.person) for a in note.assignments if a.person],
         "customers": [ref(c) for c in note.assigned_customers],
         "is_sensitive": bool(note.is_sensitive),
+        "is_pinned": bool(note.is_pinned),
     }
     # Sensitive notes never leak content through the compact views; use bublex_get_note.
     row["preview"] = _preview(note.content, preview)

@@ -661,7 +661,7 @@ export default function BubbleHome() {
       {dragging && <div className="bx-dropveil"><FileUp className="w-6 h-6" />Drop the e-mail (.eml), invitation (.ics) or Teams transcript (.vtt)</div>}
       {dlg?.t === 'pick' && (
         <AccountPickDialog
-          accounts={accounts ?? []}
+          accounts={accounts}
           title={dlg.mode === 'voice' ? 'Voice note: which account?' : 'New note: which account?'}
           onClose={() => setDlg(null)}
           onPick={(id) => { const voice = dlg.mode === 'voice'; setDlg(null); navigate(`/?account=${id}&new=1${voice ? '&record=1' : ''}`); }}
