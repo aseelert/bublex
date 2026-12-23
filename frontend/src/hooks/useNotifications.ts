@@ -8,7 +8,7 @@ import {
   type NotificationFeed,
 } from '../services/api/notifications.api';
 import { showUndoToast } from '../components/common/UndoToast';
-import { updateActionItem } from '../services/api/action-items.api';
+import { getActionItem, updateActionItem } from '../services/api/action-items.api';
 import { dropPersonalRows, useHidePersonalAccounts } from '../utils/account/personalAccounts';
 import { withoutKeys } from '../utils/notifications/notifications';
 import { backoffDelay, isTabVisible } from '../utils/health/pollPolicy';
@@ -165,10 +165,23 @@ export const notificationActions = {
     }
     await refreshNotifications();
   },
-  /** Mark an activity done from the Today page, then reload the feed. */
+  /** Mark an activity done from the Today page, offer Undo, then reload the feed. */
   async completeActivity(activityId: number) {
     try {
+      const before = await getActionItem(activityId);
       await updateActionItem(activityId, { status: 'completed' });
+      showUndoToast({
+        message: 'Activity marked as done', // no title: it may be masked on the page
+        onUndo: async () => {
+          try {
+            await updateActionItem(activityId, { status: before.status });
+          } catch (err) {
+            console.error('Undo of Done failed:', err);
+            publish({ error: 'Could not undo.' });
+          }
+          await refreshNotifications();
+        },
+      });
     } catch (err) {
       console.error('Could not complete the activity:', err);
       publish({ error: 'Could not mark the activity as done.' });

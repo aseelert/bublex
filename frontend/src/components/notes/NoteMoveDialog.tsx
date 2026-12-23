@@ -71,6 +71,7 @@ export default function NoteMoveDialog({ note, from, accounts, onClose, onMoved 
               ))}
               {list.length === 0 && <p className="text-sm text-apple-gray-500 px-1">No other account matches.</p>}
             </div>
+            <p className="text-xs text-apple-gray-500">Activities linked to the note stay on their account and keep the link.</p>
           </>
         ) : (
           <div className="alc-msg alc-msg-ok" role="alertdialog" aria-label={confirm.title}>
