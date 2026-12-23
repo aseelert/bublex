@@ -25,7 +25,7 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Fixed
 
-- **Search by meaning works again on new installs** (#249). A new environment got a `setuptools` without `pkg_resources`, which Milvus Lite needs, so only word search was left. `backend/requirements.txt` now keeps `setuptools` below 81. An affected install needs `./scripts/bublex.sh setup` and a restart. No database change.
+- **Search by meaning works again on new installs** (#249). A new environment got a `setuptools` without `pkg_resources`, which Milvus Lite needs, so only word search was left. `backend/requirements.txt` now keeps `setuptools` below 81. The first launch of the index right after an installation takes longer than Milvus Lite waits, which left search by meaning off until the next restart; Bublex now tries again for up to 15 seconds. An affected install needs `./scripts/bublex.sh setup` and a restart. No database change.
 - **Error messages say why (#196).** Many windows (restore with a wrong passphrase, backup encryption, account import, the first-start window) showed only *Bad Request* or *Conflict*, although the server sent the reason. They now show it. No API or MCP change, no database change.
 - **My AI Bubbler: large tool selections no longer overflow the local model.** The local chat always asked Ollama for a 16,384-token context, too small for *Everything* (about 27,000 tokens of tool descriptions). The context is now sized for each message to fit the system prompt, the chat and the tools plus room for the answer (at least 16,384, at most 131,072). No database change.
 
