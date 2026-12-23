@@ -312,13 +312,15 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
           <button type="button" className="bxe-btn" onClick={() => setShowTemplates(true)} title="Start from a note template">
             <LayoutTemplate /> <span>Template</span>
           </button>
-          <button type="button" className="bxe-btn is-line" onClick={logic.handleCloseRequest} disabled={busy}>Cancel</button>
-          <button type="button" className="bxe-btn is-line is-acc" onClick={logic.handleSaveWithoutClose} disabled={!canSave} aria-busy={busy} title="Save and keep editing">
-            {busy && <RefreshCw className="animate-spin" />} {busy ? 'Saving…' : 'Save'}
-          </button>
-          <button type="button" className="bxe-btn is-pri" onClick={logic.handleSave} disabled={!canSave} aria-busy={busy}>
-            Save &amp; Close
-          </button>
+          <div className="bxe-saves">
+            <button type="button" className="bxe-btn is-line" onClick={logic.handleCloseRequest} disabled={busy}>Cancel</button>
+            <button type="button" className="bxe-btn is-line is-acc" onClick={logic.handleSaveWithoutClose} disabled={!canSave} aria-busy={busy} title="Save and keep editing">
+              {busy && <RefreshCw className="animate-spin" />} {busy ? 'Saving…' : 'Save'}
+            </button>
+            <button type="button" className="bxe-btn is-pri" onClick={logic.handleSave} disabled={!canSave} aria-busy={busy}>
+              Save &amp; Close
+            </button>
+          </div>
         </div>
 
         <div className="bxe-ed-body">

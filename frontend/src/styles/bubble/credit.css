@@ -167,7 +167,7 @@ html[data-mode="dark"] .bx-aistatus-tip { background: #ECEBF7; color: #17162A; }
 .bx-dock-me-wrap .bx-dock-me { margin-top: 0; }
 html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card { left: 44px; bottom: -4px; padding-left: 18px; }
 html[data-layout="bubble"] .bx-dock-me-wrap .bx-me-card::before { content: ""; position: absolute; left: -10px; top: 0; bottom: 0; width: 14px; } /* no gap to cross when moving onto the card */
-html[data-layout="bubble"] .bx-me-card a { color: #fff; text-decoration: underline; text-underline-offset: 2px; opacity: .92; }
+html[data-layout="bubble"] .bx-me-card a { color: inherit; text-decoration: underline; text-underline-offset: 2px; opacity: .92; }
 html[data-layout="bubble"] .bx-me-card a:first-of-type { margin-top: 6px; }
 html[data-layout="bubble"] .bx-me-card a:hover, html[data-layout="bubble"] .bx-me-card a:focus-visible { opacity: 1; text-decoration-thickness: 2px; outline: none; }
 html[data-layout="bubble"] .credit-build { font: 500 11.5px var(--bx-text); color: var(--bx-mute); padding-left: 8px; border-left: 1px solid var(--bx-line); }

@@ -23,6 +23,7 @@ html[data-layout="bubble"] .bxe-ed-scrim .bxe-seg button{height:28px;padding:0 1
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-seg button.is-on{background:var(--bx-card);color:var(--bx-ink);box-shadow:0 1px 2px rgba(23,22,42,.1)}
 
 /* pill buttons (mockup .btn.sm.soft / .pri) */
+html[data-layout="bubble"] .bxe-ed-scrim .bxe-saves{display:flex;align-items:center;gap:6px;margin-left:auto}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-btn{height:30px;padding:0 12px;border-radius:15px;display:inline-flex;align-items:center;gap:7px;font:600 12.5px var(--bx-text);color:var(--bx-ink);background:var(--bx-soft);border:0;cursor:pointer;white-space:nowrap;box-shadow:none}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-btn:hover:not(:disabled){background:var(--bx-acc2);color:var(--bx-acc-ink)}
 html[data-layout="bubble"] .bxe-ed-scrim .bxe-btn:disabled{opacity:.5;cursor:default}
