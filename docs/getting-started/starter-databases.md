@@ -19,7 +19,7 @@ Everything in the example data is made up: the companies, the people and the e-m
 **Good to know**
 
 - **You already have a Bublex database in that folder?** The window shows how many notes and accounts it has, and the button changes to **Use this database**. Nothing in it is overwritten.
-- **Only an empty Bublex can choose.** Once you have notes, the folder stays. Existing installations are not asked and keep their folder.
+- **Only an empty Bublex asks.** Existing installations keep their folder. To change it later, see [Move Bublex to another folder](../settings/move.md).
 - **Cloud folders** (iCloud Drive, Dropbox, OneDrive, Google Drive, and *Documents* or *Desktop* when macOS keeps them in iCloud) are good for backups, but not for the live database: syncing an open database can damage it. The window warns you.
 - **A drive that is not connected:** when the chosen folder is missing, Bublex does not start with an empty database. It says which folder is missing. Connect the drive and click **Try again**, or choose the new place of the folder.
 - **In a container** the folders are set by the container (`/data` and `/backups`), so you only choose if the daily backup runs. The same is true when `BUBLEX_DATA_DIR` or `DATABASE_URL` is set.

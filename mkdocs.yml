@@ -166,6 +166,7 @@ nav:
       - AI and models: settings/ai-ollama.md
       - Prompts: settings/prompts.md
       - Backup and attachment storage: settings/backup.md
+      - Move to another folder: settings/move.md
       - Security and login: settings/security.md
       - Databases and maintenance: settings/debug-databases.md
       - Admin and feature flags: settings/admin.md

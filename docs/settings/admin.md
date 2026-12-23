@@ -123,6 +123,8 @@ card in **Settings → Admin**.
 **Good to know:** nothing here changes data. Show in Finder works on macOS and only opens these five places. If the
 database is outside the data folder (because `DATABASE_URL` points elsewhere), the panel says so.
 
+To change the data or backup folder, use **Move to another folder** below it: see [Move Bublex to another folder](move.md).
+
 ## Feature flags
 
 Feature flags switch optional or newer functions on and off. Each has a built-in default, so an installation that
