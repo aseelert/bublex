@@ -23,16 +23,15 @@ import {
 } from '../../../services/api';
 import type { Account, EmailCaptureStatus, EmailImportResult, EmailPreview } from '../../../types';
 import BxSelect from '../../common/BxSelect';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
+import { getErrorMessage } from '../../../utils/errorHandler';
 
 interface EmailCaptureSectionProps {
   accounts: Account[];
   onMessage: (message: { type: 'success' | 'error'; text: string }) => void;
 }
 
-const errorText = (error: unknown, fallback: string) => {
-  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-  return typeof detail === 'string' ? detail : fallback;
-};
+const errorText = (error: unknown, fallback: string) => `${fallback.replace(/\.$/, '')}: ${getErrorMessage(error)}`;
 
 const card = 'bg-surface rounded-xl shadow-sm border border-apple-gray-200 p-5';
 const input = 'w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500 bg-surface';
@@ -59,6 +58,7 @@ export function EmailCaptureSection({ accounts, onMessage }: EmailCaptureSection
   const [status, setStatus] = useState<EmailCaptureStatus | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [rawText, setRawText] = useState('');
+  useUnsavedInput(!!rawText.trim());
   const [preview, setPreview] = useState<EmailPreview | null>(null);
   const [result, setResult] = useState<EmailImportResult | null>(null);
   const [accountId, setAccountId] = useState<number | ''>('');
@@ -69,6 +69,7 @@ export function EmailCaptureSection({ accounts, onMessage }: EmailCaptureSection
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState<'preview' | 'import' | 'save' | 'run' | 'flag' | null>(null);
   const [folderInput, setFolderInput] = useState('');
+  useUnsavedInput(!!status && folderInput !== (status.watch_folder ?? ''));
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {

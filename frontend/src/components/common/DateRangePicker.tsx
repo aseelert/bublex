@@ -15,6 +15,7 @@ import { Calendar, X } from 'lucide-react';
 import { DayPicker, DateRange } from 'react-day-picker';
 import { format } from 'date-fns';
 import 'react-day-picker/dist/style.css';
+import { useEscapeClose } from '../../hooks/useDialogClose';
 
 export type DateRangePreset = 'this_week' | 'last_week' | 'this_month' | 'this_year' | 'all' | 'custom';
 
@@ -36,6 +37,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   onApply,
   onClose,
 }) => {
+  useEscapeClose(onClose);
   const [localPreset, setLocalPreset] = useState<DateRangePreset>(selectedPreset);
   
   // Convert string dates to Date objects for DayPicker

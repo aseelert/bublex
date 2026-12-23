@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bookmark, Check, Trash2 } from 'lucide-react';
 import { useSavedViews } from '../../hooks/useSavedViews';
 import type { SavedView } from '../../services/api/saved-views.api';
+import { useEscapeClose } from '../../hooks/useDialogClose';
 
 interface ActivityViewsMenuProps {
   /** Stored filters of the current page state (empty object when nothing is set). */
@@ -16,6 +17,7 @@ function ActivityViewsMenu({ current, onApply }: ActivityViewsMenuProps) {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const box = useRef<HTMLDivElement>(null);
+  useEscapeClose(() => setOpen(false), open);
 
   useEffect(() => {
     if (!open) return;

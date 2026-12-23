@@ -280,8 +280,19 @@ export function LexicalFormatBar({ disabled = false, onDraw }: { disabled?: bool
   useEffect(() => {
     if (!more) return;
     const close = (e: MouseEvent) => { if (isOutside(moreRef.current, e.target)) setMore(false); };
+    // Before the text field and the editor window see it: Esc closes the menu only
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setMore(false);
+    };
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey, true);
+    };
   }, [more]);
   const Btn = ({ icon, title, onClick }: { icon: React.ReactNode; title: string; onClick: () => void }) => (
     <button type="button" className="bxe-fb" title={title} aria-label={title} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>

@@ -27,7 +27,7 @@ const THRESHOLDS: Array<{ field: ThresholdField; label: string; help: string; mi
 ];
 
 interface ActivitiesSectionProps {
-  onMessage: (message: { type: 'success' | 'error'; text: string }) => void;
+  onMessage: (message: { type: 'success' | 'error'; text: string } | null) => void;
 }
 
 const countActivities = (count: number, kind = '') => `${count} ${kind ? `${kind} ` : ''}${count === 1 ? 'activity' : 'activities'}`;
@@ -72,6 +72,7 @@ export function ActivitiesSection({ onMessage }: ActivitiesSectionProps) {
       setSettings(saved);
       setDaysInput(String(saved.auto_archive_days));
       syncThresholds(saved);
+      onMessage({ type: 'success', text: 'Saved.' });
     } catch (error) {
       console.error('Failed to save activity settings:', error);
       onMessage({ type: 'error', text: 'Failed to save the activity settings.' });
@@ -89,7 +90,8 @@ export function ActivitiesSection({ onMessage }: ActivitiesSectionProps) {
       setDaysInput(String(settings.auto_archive_days));
       return;
     }
-    if (days !== settings.auto_archive_days) save({ auto_archive_days: days });
+    if (days === settings.auto_archive_days) onMessage(null); // an earlier "enter a number" is settled
+    else save({ auto_archive_days: days });
   };
 
   const commitThreshold = (field: ThresholdField, min: number, max: number) => {
@@ -100,7 +102,8 @@ export function ActivitiesSection({ onMessage }: ActivitiesSectionProps) {
       syncThresholds(settings);
       return;
     }
-    if (value !== settings[field]) save({ [field]: value });
+    if (value === settings[field]) onMessage(null);
+    else save({ [field]: value });
   };
 
   const runNow = async () => {

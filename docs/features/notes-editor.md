@@ -143,7 +143,7 @@ If the note was saved somewhere else after you opened it (a second window or tab
 
 ### Duplicate warnings
 
-Before a new note is saved for the first time, and when you create a new person, customer contact or opportunity link from the editor, Bublex checks whether it already exists. If it does, you can **open or use the existing one**, **save anyway**, or **cancel**. Nothing is ever merged or blocked.
+Before a new note is saved for the first time, and when you create a new person, customer contact or opportunity link from the editor (or a person or contact in Settings), Bublex checks whether it already exists. If it does, you can **open or use the existing one**, **save anyway**, or **cancel**. Nothing is ever merged or blocked.
 
 | Kind | Counts as the same when |
 | --- | --- |

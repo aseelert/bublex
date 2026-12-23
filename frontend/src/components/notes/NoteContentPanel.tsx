@@ -43,6 +43,7 @@ import { pdfFileName } from '../../utils/notePdf/blocks';
 import { showToast } from '../common/Toast';
 import { showUndoToast } from '../common/UndoToast';
 import NoteGoalChips from '../goals/NoteGoalChips';
+import { useEscapeClose } from '../../hooks/useDialogClose';
 
 // Note-type taxonomy. Legacy 'online' value maps to 'customer';
 // 'onsite' (On-site Customer) is its own type and shows LOCATION.
@@ -135,6 +136,7 @@ function NoteContentPanel({
   const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  useEscapeClose(() => setShowMoreMenu(false), showMoreMenu);
   const [showMerge, setShowMerge] = useState(false);
   const [showMove, setShowMove] = useState(false);
   const [isRegeneratingEmbedding, setIsRegeneratingEmbedding] = useState(false);

@@ -1,5 +1,5 @@
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { featuresLink, parseFeaturesTarget } from '../../utils/settings/featuresLink';
 import { isAiSwitchesTarget } from '../../utils/settings/aiSwitchesLink';
 import AiBubbles from '../common/AiBubbles';
@@ -39,6 +39,10 @@ import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import TopNav from '../common/TopNav';
 import ModalDialog from '../common/ModalDialog';
 import PanelErrorBoundary from '../common/PanelErrorBoundary';
+import { showToast } from '../common/Toast';
+import { hasUnsavedInput, mayLeave } from '../../hooks/useUnsavedInput';
+import DuplicateWarningDialog from '../common/DuplicateWarningDialog';
+import { usePageTabs } from '../../contexts/PageTabsContext';
 
 const SQLiteBrowser = lazy(() => import('../dev-tools/SQLiteBrowser').then((m) => ({ default: m.SQLiteBrowser })));
 const MilvusBrowser = lazy(() => import('../dev-tools/MilvusBrowser').then((m) => ({ default: m.MilvusBrowser })));
@@ -57,6 +61,7 @@ function SettingsPage() {
     setDatabasesExpanded,
     confirmDialog,
     setConfirmDialog,
+    duplicates,
     ollamaStatus,
     testing,
     autoSaveStatus,
@@ -127,27 +132,38 @@ function SettingsPage() {
   const linkedInEnabled = useFeatureFlags()('linkedin_outreach');
   const [navOpen, setNavOpen] = useState(false); // phone: the list of sections is folded above the section
   useEffect(() => setNavOpen(false), [activeSection]);
+  const { enabled: pagesStay } = usePageTabs();
   // Links to "Settings → Admin → Features" (#117): open Admin, then AdminSection scrolls to the card
   const location = useLocation();
   const navigate = useNavigate();
+  const selectSection = async (id: SettingsSection) => {
+    if (id !== activeSection && !(await mayLeave())) return false;
+    if (id.startsWith('databases-')) setDatabasesExpanded(true);
+    setActiveSection(id);
+    return true;
+  };
   const featuresTarget = useMemo(() => {
     const t = parseFeaturesTarget(location.search);
     return t ? { ...t, key: location.key } : null;
   }, [location.search, location.key]);
-  useEffect(() => { if (featuresTarget) setActiveSection('admin'); }, [featuresTarget, setActiveSection]);
-  const openFeatures = () => navigate(featuresLink());
+  useEffect(() => { if (featuresTarget) void selectSection('admin'); }, [featuresTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openFeatures = async (feature?: string) => {
+    const leave = await selectSection('admin');
+    if (leave) navigate(featuresLink(feature));
+    return leave;
+  };
+  const explainMissing = async (title: string, { feature, reason }: { feature?: string; reason?: string }) => {
+    if (feature && !(await openFeatures(feature))) return;
+    showToast(feature ? `"${title}" is part of a feature that is off. Switch it on here.` : `"${title}": ${reason ?? 'this card is not shown right now.'}`);
+  };
   // The link to the card "AI on or off" (every greyed AI control leads there while AI is off): open AI, the section scrolls
   const aiSwitchesTarget = useMemo(() => (isAiSwitchesTarget(location.search) ? location.key : null), [location.search, location.key]);
-  useEffect(() => { if (aiSwitchesTarget) setActiveSection('ai'); }, [aiSwitchesTarget, setActiveSection]);
+  useEffect(() => { if (aiSwitchesTarget) void selectSection('ai'); }, [aiSwitchesTarget]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const overviewData = useSettingsOverview();
   const status = sectionStatuses(ollamaStatus ? ollamaStatus.connected : undefined, overviewData);
   // AI switched off: Ollama was not asked, so "not reachable" would be wrong
   if (ollamaStatus?.reason === 'ai_off') status.ai = { tone: 'info', text: 'AI is switched off' };
-  const selectSection = (id: SettingsSection) => {
-    if (id.startsWith('databases-')) setDatabasesExpanded(true);
-    setActiveSection(id);
-  };
 
   if (loading) {
     return (
@@ -160,8 +176,18 @@ function SettingsPage() {
     );
   }
 
+  // The dock and other links leave Settings: the same question, unless the page stays open in the background
+  // ("Remember open pages"). A link into Settings asks when its section opens.
+  const onLink = (e: MouseEvent) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="/"]');
+    if (!link || pagesStay || link.getAttribute('href')!.startsWith('/settings') || link.target || link.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || !hasUnsavedInput()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    void mayLeave().then((leave) => { if (leave) navigate(link.getAttribute('href')!); });
+  };
+
   return (
-    <div className="min-h-screen bg-apple-gray-50 bx-set">
+    <div role="presentation" className="min-h-screen bg-apple-gray-50 bx-set" onClickCapture={onLink}>
       <TopNav />
 
       <div className="flex bx-set-wrap">
@@ -176,6 +202,7 @@ function SettingsPage() {
           <SettingsNav
             active={activeSection}
             onSelect={selectSection}
+            onMissing={explainMissing}
             linkedInEnabled={linkedInEnabled}
             status={status}
             debugExpanded={debugExpanded}
@@ -204,7 +231,7 @@ function SettingsPage() {
             <PanelErrorBoundary panel="settings section" resetKey={activeSection}>
             <Suspense fallback={<AiBubbles variant="field" label="Loading…" />}>
             {activeSection === 'overview' && (
-              <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} onOpenFeatures={openFeatures} />
+              <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} onOpenFeatures={() => void openFeatures()} />
             )}
             {activeSection === 'appearance' && <AppearanceSection />}
             {activeSection === 'admin' && <AdminSection target={featuresTarget} />}
@@ -213,7 +240,7 @@ function SettingsPage() {
             {activeSection === 'mcp' && <McpSection />}
             {activeSection === 'linkedin' && <LinkedInGate><LinkedInSection /></LinkedInGate>}
             {activeSection === 'webhooks' && <WebhooksSection onMessage={setMessage} />}
-            {activeSection === 'import-export' && <ImportExportSection accounts={accounts} onOpenAdmin={() => setActiveSection('admin')} />}
+            {activeSection === 'import-export' && <ImportExportSection accounts={accounts} onOpenAdmin={() => selectSection('admin')} />}
             {activeSection === 'statistics' && <StatisticsDashboard />}
             {activeSection === 'products' && <Navigate replace to="/statistics?tab=products" />}
             {activeSection === 'archive' && <ArchiveSection onChanged={handleAccountLifecycleChanged} />}
@@ -243,7 +270,7 @@ function SettingsPage() {
                 setSummaryPrompt={setSummaryPrompt}
                 onResetPrompts={() => Promise.resolve(handleResetPrompts())}
                 autoSaveStatus={autoSaveStatus}
-                onOpenAdmin={() => setActiveSection('admin')}
+                onOpenAdmin={() => selectSection('admin')}
                 focusSwitches={aiSwitchesTarget}
               />
             )}
@@ -293,7 +320,7 @@ function SettingsPage() {
             {activeSection === 'calendar' && <CalendarSection accounts={accounts} persons={persons} onMessage={setMessage} />}
 
             {activeSection === 'email-capture' && <EmailCaptureSection accounts={accounts} onMessage={setMessage} />}
-            {activeSection === 'my-sources' && <MySourcesSection onMessage={setMessage} onOpenFeatures={openFeatures} />}
+            {activeSection === 'my-sources' && <MySourcesSection onMessage={setMessage} onOpenFeatures={() => void openFeatures()} />}
 
             {activeSection === 'opportunities' && (
               <OpportunitiesSection
@@ -383,10 +410,15 @@ function SettingsPage() {
         </div>
       </div>
 
+      {duplicates && (
+        <DuplicateWarningDialog kind={duplicates.kind} matches={duplicates.matches} onCreateAnyway={() => duplicates.answer(true)} onCancel={() => duplicates.answer(false)} />
+      )}
       {confirmDialog && (
         <ModalDialog
           title={confirmDialog.title}
           message={confirmDialog.message}
+          confirmLabel={confirmDialog.confirmLabel}
+          cancelLabel="Cancel"
           onConfirm={confirmDialog.onConfirm}
           onCancel={() => setConfirmDialog(null)}
         />

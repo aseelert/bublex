@@ -53,6 +53,8 @@ import {
 } from '../../services/api';
 import type { Account, Person, Cluster, Role, CustomerWithAccounts, BackupSettings, BackupRunResponse, BackupFileInfo } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
+import { checkDuplicates, type DuplicateCheckRequest, type DuplicateKind, type DuplicateMatch } from '../../services/api/duplicates.api';
+import { matchesToWarnAbout } from '../../utils/duplicates/duplicateWarning';
 
 export type SettingsSection =
   | 'overview'
@@ -151,10 +153,14 @@ export function useSettingsPage() {
   const [confirmDialog, setConfirmDialog] = useState<{
     title: string;
     message: string;
+    /** Says what the button does, e.g. "Delete". */
+    confirmLabel: string;
     onConfirm: () => void;
   } | null>(null);
 
   const initialLoadComplete = useRef(false);
+  // What the server has: auto-save sends only what differs, never the text it has just loaded
+  const stored = useRef<Record<string, string>>({});
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadAccounts = useCallback(async () => {
@@ -277,8 +283,16 @@ export function useSettingsPage() {
       // availableModels[0] would silently make e.g. the embedding model the chat model.
       const availableModels = statusData.available_models || [];
       const installedName = (saved: string) => availableModels.find((m) => sameModel(m, saved)) ?? saved;
-      setChatModel(installedName(settingsData.chat_model));
-      setEmbeddingModel(installedName(settingsData.embedding_model));
+      stored.current = {
+        ollama_base_url: settingsData.ollama_base_url,
+        chat_model: installedName(settingsData.chat_model),
+        embedding_model: installedName(settingsData.embedding_model),
+        rewrite_prompt_de: settingsData.rewrite_prompt_de,
+        rewrite_prompt_en: settingsData.rewrite_prompt_en,
+        summary_prompt: settingsData.summary_prompt,
+      };
+      setChatModel(stored.current.chat_model);
+      setEmbeddingModel(stored.current.embedding_model);
       setRewritePromptDe(settingsData.rewrite_prompt_de);
       setRewritePromptEn(settingsData.rewrite_prompt_en);
       setSummaryPrompt(settingsData.summary_prompt);
@@ -342,14 +356,16 @@ export function useSettingsPage() {
       rewrite_prompt_en?: string;
       summary_prompt?: string;
     }) => {
-      if (!initialLoadComplete.current) return;
+      if (!initialLoadComplete.current || Object.entries(settings).every(([key, value]) => stored.current[key] === value)) return;
       setAutoSaveStatus('saving');
+      stored.current = { ...stored.current, ...settings }; // the last value sent, so changing it back is sent too
       try {
         await updateAISettings(settings);
         setAutoSaveStatus('saved');
         setTimeout(() => setAutoSaveStatus('idle'), 2000);
       } catch (error) {
         console.error('Auto-save failed:', error);
+        for (const key of Object.keys(settings)) delete stored.current[key as keyof typeof settings];
         setAutoSaveStatus('idle');
         setMessage({ type: 'error', text: 'Auto-save failed' });
       }
@@ -454,12 +470,14 @@ export function useSettingsPage() {
     setConfirmDialog({
       title: 'Reset Prompts',
       message: 'Reset all prompts to default values?',
+      confirmLabel: 'Reset',
       onConfirm: async () => {
         setConfirmDialog(null);
         setAutoSaveStatus('saving');
         try {
           initialLoadComplete.current = false;
           const updated = await resetAIPrompts();
+          stored.current = { ...stored.current, rewrite_prompt_de: updated.rewrite_prompt_de, rewrite_prompt_en: updated.rewrite_prompt_en, summary_prompt: updated.summary_prompt };
           setRewritePromptDe(updated.rewrite_prompt_de);
           setRewritePromptEn(updated.rewrite_prompt_en);
           setSummaryPrompt(updated.summary_prompt);
@@ -500,6 +518,7 @@ export function useSettingsPage() {
     setConfirmDialog({
       title: 'Delete Model',
       message: `Delete model ${modelName}? This cannot be undone.`,
+      confirmLabel: 'Delete',
       onConfirm: async () => {
         setConfirmDialog(null);
         try {
@@ -533,6 +552,27 @@ export function useSettingsPage() {
     [getInstalledModelName]
   );
 
+  /** Says why the server refused; false = the form stays open with what was typed. */
+  const refused = (error: unknown, what: string): false => {
+    setMessage({ type: 'error', text: `${what}: ${getErrorMessage(error)}` });
+    return false;
+  };
+
+  // The same "may already exist" question as in the note editor; `answer` ends the wait.
+  const [duplicates, setDuplicates] = useState<{ kind: DuplicateKind; matches: DuplicateMatch[]; answer: (create: boolean) => void } | null>(null);
+  const mayCreate = async (request: DuplicateCheckRequest): Promise<boolean> => {
+    let matches: DuplicateMatch[] = [];
+    try {
+      matches = matchesToWarnAbout(await checkDuplicates(request));
+    } catch (error) {
+      console.warn('Duplicate check failed, continuing without warning:', error);
+    }
+    if (matches.length === 0) return true;
+    return new Promise((resolve) => {
+      setDuplicates({ kind: request.kind, matches, answer: (create) => { setDuplicates(null); resolve(create); } });
+    });
+  };
+
   const handleCreateAccount = useCallback(
     async (data: {
       name: string;
@@ -557,8 +597,9 @@ export function useSettingsPage() {
         loadPersons();
         loadClusters();
         setMessage({ type: 'success', text: 'Account created!' });
+        return true;
       } catch (error) {
-        setMessage({ type: 'error', text: 'Failed to create account' });
+        return refused(error, 'Failed to create account');
       }
     },
     [loadAccounts, loadPersons, loadClusters]
@@ -583,8 +624,9 @@ export function useSettingsPage() {
         loadPersons();
         loadClusters();
         setMessage({ type: 'success', text: 'Account updated!' });
+        return true;
       } catch (error) {
-        setMessage({ type: 'error', text: 'Failed to update account' });
+        return refused(error, 'Failed to update account');
       }
     },
     [loadAccounts, loadPersons, loadClusters]
@@ -595,6 +637,7 @@ export function useSettingsPage() {
       setConfirmDialog({
         title: 'Delete Account permanently',
         message: `Delete account "${account.name}" permanently? This also deletes all its notes, activities and opportunities. This cannot be undone. Archive is the reversible choice.`,
+        confirmLabel: 'Delete',
         onConfirm: async () => {
           setConfirmDialog(null);
           try {
@@ -612,14 +655,17 @@ export function useSettingsPage() {
 
   const handleCreatePerson = useCallback(
     async (data: { name: string; roleId: number | undefined; accountIds: number[] }) => {
+      if (!(await mayCreate({ kind: 'person', name: data.name.trim() }))) return false;
       try {
         const newPerson = await createPerson({ name: data.name.trim(), role_id: data.roleId });
-        await updatePersonAccounts(newPerson.id, data.accountIds);
+        // The person exists from here on: a failure below must not invite a second try
+        const problem = await updatePersonAccounts(newPerson.id, data.accountIds).then(() => null, getErrorMessage);
         loadPersons();
         loadAccounts();
-        setMessage({ type: 'success', text: 'Person created!' });
+        setMessage(problem ? { type: 'error', text: `Person created, but not put on the accounts: ${problem}` } : { type: 'success', text: 'Person created!' });
+        return true;
       } catch (error) {
-        setMessage({ type: 'error', text: 'Failed to create person' });
+        return refused(error, 'Failed to create person');
       }
     },
     [loadPersons, loadAccounts]
@@ -633,8 +679,9 @@ export function useSettingsPage() {
         loadPersons();
         loadAccounts();
         setMessage({ type: 'success', text: 'Person updated!' });
+        return true;
       } catch (error) {
-        setMessage({ type: 'error', text: 'Failed to update person' });
+        return refused(error, 'Failed to update person');
       }
     },
     [loadPersons, loadAccounts]
@@ -645,6 +692,7 @@ export function useSettingsPage() {
       setConfirmDialog({
         title: 'Delete Person permanently',
         message: `Delete person "${person.name}" permanently? This removes all their assignments and cannot be undone. Archive keeps them on old notes and can be restored.`,
+        confirmLabel: 'Delete',
         onConfirm: async () => {
           setConfirmDialog(null);
           try {
@@ -669,6 +717,7 @@ export function useSettingsPage() {
       address?: string;
       accountIds: number[];
     }) => {
+      if (!(await mayCreate({ kind: 'customer', name: data.name.trim(), email: data.email }))) return false;
       try {
         const newCustomer = await createCustomer({
           name: data.name.trim(),
@@ -677,14 +726,14 @@ export function useSettingsPage() {
           phone: data.phone,
           address: data.address,
         });
-        if (data.accountIds.length > 0) {
-          await updateCustomerAccounts(newCustomer.id, data.accountIds);
-        }
+        const problem = data.accountIds.length > 0
+          ? await updateCustomerAccounts(newCustomer.id, data.accountIds).then(() => null, getErrorMessage)
+          : null;
         loadCustomers();
-        setMessage({ type: 'success', text: 'Customer created!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to create customer' });
+        setMessage(problem ? { type: 'error', text: `Customer created, but not put on the accounts: ${problem}` } : { type: 'success', text: 'Customer created!' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to create customer');
       }
     },
     [loadCustomers]
@@ -703,9 +752,9 @@ export function useSettingsPage() {
         await updateCustomerAccounts(customer.id, accountIds);
         loadCustomers();
         setMessage({ type: 'success', text: 'Customer updated!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to update customer' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to update customer');
       }
     },
     [loadCustomers]
@@ -716,6 +765,7 @@ export function useSettingsPage() {
       setConfirmDialog({
         title: 'Delete Customer permanently',
         message: `Delete customer "${customer.name}" permanently? This removes all their assignments and cannot be undone. Archive keeps them on old notes and can be restored.`,
+        confirmLabel: 'Delete',
         onConfirm: async () => {
           setConfirmDialog(null);
           try {
@@ -742,9 +792,9 @@ export function useSettingsPage() {
         loadClusters();
         loadAccounts();
         setMessage({ type: 'success', text: 'Cluster created!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to create cluster' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to create cluster');
       }
     },
     [loadClusters, loadAccounts]
@@ -761,9 +811,9 @@ export function useSettingsPage() {
         loadClusters();
         loadAccounts();
         setMessage({ type: 'success', text: 'Cluster updated!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to update cluster' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to update cluster');
       }
     },
     [loadClusters, loadAccounts]
@@ -803,6 +853,7 @@ export function useSettingsPage() {
       setConfirmDialog({
         title: 'Delete Cluster permanently',
         message: `Delete cluster "${cluster.name}" permanently? This removes all account assignments to this cluster and cannot be undone. Archive hides the group and can be restored.`,
+        confirmLabel: 'Delete',
         onConfirm: async () => {
           setConfirmDialog(null);
           try {
@@ -828,9 +879,9 @@ export function useSettingsPage() {
         });
         loadRoles();
         setMessage({ type: 'success', text: 'Role created!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to create role' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to create role');
       }
     },
     [loadRoles]
@@ -846,9 +897,9 @@ export function useSettingsPage() {
         });
         loadRoles();
         setMessage({ type: 'success', text: 'Role updated!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to update role' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to update role');
       }
     },
     [loadRoles]
@@ -859,19 +910,15 @@ export function useSettingsPage() {
       setConfirmDialog({
         title: 'Delete Role',
         message: `Delete role "${role.name}"?`,
+        confirmLabel: 'Delete',
         onConfirm: async () => {
           setConfirmDialog(null);
           try {
             await deleteRole(role.id);
             loadRoles();
             setMessage({ type: 'success', text: 'Role deleted!' });
-          } catch (error: unknown) {
-            const err = error as { response?: { status?: number; data?: { detail?: string } } };
-            const detail =
-              err.response?.status === 409
-                ? err.response?.data?.detail || 'Cannot delete role: it is still assigned to one or more people.'
-                : err.response?.data?.detail || 'Failed to delete role';
-            setMessage({ type: 'error', text: detail });
+          } catch (error) {
+            refused(error, 'Failed to delete role');
           }
         },
       });
@@ -886,12 +933,9 @@ export function useSettingsPage() {
         await loadProductHighlights();
         const category = isCompetitor ? 'competitor' : 'own';
         setMessage({ type: 'success', text: `${category} product "${name}" added successfully!` });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } }; message?: string };
-        setMessage({
-          type: 'error',
-          text: err.response?.data?.detail || err.message || 'Failed to create product highlight',
-        });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to create product highlight');
       }
     },
     [loadProductHighlights]
@@ -903,9 +947,9 @@ export function useSettingsPage() {
         await updateProductHighlight(highlight.id, highlight.product_name, highlight.is_competitor);
         loadProductHighlights();
         setMessage({ type: 'success', text: 'Product highlight updated!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to update product highlight' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to update product highlight');
       }
     },
     [loadProductHighlights]
@@ -916,6 +960,7 @@ export function useSettingsPage() {
       setConfirmDialog({
         title: 'Delete Product Highlight',
         message: `Delete product name "${highlight.product_name}"? It will no longer be highlighted in notes.`,
+        confirmLabel: 'Delete',
         onConfirm: async () => {
           setConfirmDialog(null);
           try {
@@ -936,6 +981,7 @@ export function useSettingsPage() {
       setConfirmDialog({
         title: 'Delete Image',
         message: `Delete image "${image.filename}"? This cannot be undone.`,
+        confirmLabel: 'Delete',
         onConfirm: async () => {
           setConfirmDialog(null);
           setDeletingImageId(image.id);
@@ -974,6 +1020,7 @@ export function useSettingsPage() {
     setDatabasesExpanded,
     confirmDialog,
     setConfirmDialog,
+    duplicates,
     ollamaStatus,
     testing,
     autoSaveStatus,

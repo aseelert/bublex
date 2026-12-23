@@ -16,6 +16,7 @@ import { MAX_RETENTION_DAYS, canRestore, integrityBadge, parseRetention, splitBa
 import { FoldGroup, ShowMore, useFoldState } from './LongList';
 import { groupByMonth, monthLabel, pageInfo } from '../../../utils/settings/longLists';
 import AiBubbles from '../../common/AiBubbles';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 /** Backups shown before "Show all". */
 const LATEST = 5;
@@ -202,6 +203,9 @@ export function BackupSettingsSection({
       setRetentionText(String(backupSettings.retention_days));
     }
   }, [backupSettings]);
+
+  useUnsavedInput(!!backupSettings && (backupEnabled !== backupSettings.backup_enabled || backupDirectory !== backupSettings.backup_directory
+    || backupTime !== backupSettings.backup_time || retentionText !== String(backupSettings.retention_days)));
 
   const handleSave = async () => {
     if (retentionDays === null) return;

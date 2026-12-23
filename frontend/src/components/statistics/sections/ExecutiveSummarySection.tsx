@@ -34,13 +34,14 @@ export function ExecutiveSummarySection({
   overview, notesStats, performanceMetrics, advancedStats, accountStats,
 }: ExecutiveSummarySectionProps) {
   const weekTrend = (notesStats?.by_week ?? []).map((w) => w.count);
-  const mt = (notesStats?.by_meeting_type ?? {}) as Record<string, number>;
-  const online = mt.online ?? 0;
+  const mt = (notesStats?.by_meeting_type ?? {}) as Partial<NotesStatistics['by_meeting_type']>;
+  const online = mt.customer ?? 0;
+  const email = mt.email ?? 0;
   const onsite = mt.onsite ?? 0;
   const partner = mt.partner ?? 0;
   const internal = mt.internal ?? 0;
   const generic = mt.generic ?? 0;
-  const mixTotal = online + onsite + partner + internal + generic;
+  const mixTotal = online + onsite + email + partner + internal + generic;
   const customerFacing = online + onsite;
   const customerShare = mixTotal > 0 ? Math.round((customerFacing / mixTotal) * 100) : 0;
 
@@ -159,6 +160,7 @@ export function ExecutiveSummarySection({
               { label: 'Online', value: online, color: MEETING_COLORS.online },
               { label: 'Partner', value: partner, color: MEETING_COLORS.partner },
               { label: 'Internal', value: internal, color: MEETING_COLORS.internal },
+              ...(email > 0 ? [{ label: 'E-mail', value: email, color: 'var(--color-warning)' }] : []),
               ...(generic > 0 ? [{ label: 'Unspecified', value: generic, color: 'var(--g-300)' }] : []),
             ]}
           />
