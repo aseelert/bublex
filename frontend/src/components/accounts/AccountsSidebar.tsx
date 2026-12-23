@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { rowButtonProps } from '../../utils/a11y';
 import AiBubbles from '../common/AiBubbles';
+import { useIsPhone } from '../../hooks/usePhonePane';
 import { Lock, Search, ChevronDown, ChevronRight, Check, ArrowDownUp, PanelLeftClose, PanelLeftOpen, MoonStar, Pin } from 'lucide-react';
 import { getAccounts, getUserPreferences } from '../../services/api';
 import { getAccountsHealth } from '../../services/api/accounts.api';
@@ -55,7 +56,8 @@ function AccountsSidebar({
   const [health, setHealth] = useState<Record<string, AccountHealth>>({});
   const [healthTarget, setHealthTarget] = useState<HealthTarget | null>(null);
   const [collapsedRegions, setCollapsedRegions] = useState<Set<string>>(new Set());
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() =>
+  const phone = useIsPhone();
+  const [railWanted, setSidebarCollapsed] = useState<boolean>(() =>
     getString('sidebarCollapsed') === 'true'
   );
   // Which account icon is being hovered in collapsed mode (for flyout)
@@ -81,8 +83,9 @@ function AccountsSidebar({
   }, [orderMenuOpen]);
 
   useEffect(() => {
-    setString('sidebarCollapsed', String(sidebarCollapsed));
-  }, [sidebarCollapsed]);
+    setString('sidebarCollapsed', String(railWanted));
+  }, [railWanted]);
+  const sidebarCollapsed = railWanted && !phone; // on a phone the list has the whole width
 
   // Stale threshold: same source as the dock badge (Today feed), else 14 days
   const todayEnabled = useFeatureFlags()('today_digest');
