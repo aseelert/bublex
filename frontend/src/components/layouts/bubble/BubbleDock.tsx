@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, Newspaper, House, PanelLeftClose, PanelLeftOpen, Linkedin, ListChecks, NotebookPen, Repeat2, RotateCw, Search, Settings, Sun, FileText, Target, BarChart3, Trophy, ArrowDown, ArrowUp, Eye, EyeOff, ListOrdered, X } from 'lucide-react';
 import BubbleMark from './BubbleMark';
 import { getJSON, setJSON } from '../../../utils/storage';
+import { PHONE_MAX, type PaneState } from '../../../utils/layout/phonePane';
 import { FIXED, normalizeDock, orderDock, stepDock, toggleDock, visibleDock, type DockLayout } from '../../../utils/home/dockLayout';
 import { useEscapeClose } from '../../../hooks/useDialogClose';
 import { appStorage } from '../../../utils/storage';
@@ -80,6 +81,8 @@ export default function BubbleDock(p: Props) {
     return () => window.removeEventListener('resize', on);
   }, []);
   const labelled = resolveDockLabels(pref, width);
+  // On a phone, Notes opens the list of the account you were in, not a note
+  const notesList = (to: string): PaneState | undefined => (to === '/' && width <= PHONE_MAX && urlFor(to).includes('account=') ? { pane: 'notes' } : undefined);
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-dock-labels', labelled ? 'on' : 'off');
@@ -141,7 +144,7 @@ export default function BubbleDock(p: Props) {
           // The workspace (/) also owns the account page opened from it
           const on = isActive(i.to) || (i.to === '/opportunities' && isOpportunitiesPath(pathname)) || (i.to === '/' && pathname.startsWith('/accounts/') && !pathname.endsWith('/linkedin'));
           return (
-            <Link key={i.to} to={urlFor(i.to)} className={`bx-dock-btn${on ? ' is-on' : ''}${!on && isKept(i.to) ? ' is-kept' : ''}`} aria-current={on ? 'page' : undefined} aria-label={i.label}>
+            <Link key={i.to} to={urlFor(i.to)} state={notesList(i.to)} className={`bx-dock-btn${on ? ' is-on' : ''}${!on && isKept(i.to) ? ' is-kept' : ''}`} aria-current={on ? 'page' : undefined} aria-label={i.label}>
               {i.icon}
               {labelled && <span className="bx-dock-label">{i.label}</span>}
               {!!i.badge && i.badge > 0 && (
