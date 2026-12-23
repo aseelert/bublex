@@ -31,6 +31,7 @@ describe('web addresses in a note (#184)', () => {
     '***https://example.com/a_b***.',
     '| **https://example.com/a_b**: portal |\n| --- |\n| x |',
     'https://example.com/a_b_',
+    'See https://example.com/team_folder and https://example.com/team_folder/plan_v2.pdf.',
     '[plan](https://example.com/team_folder/plan_v2.pdf)',
     '[https://example.com/plan](https://example.com/plan)',
     '`https://example.com/a_b_c`',

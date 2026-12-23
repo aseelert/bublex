@@ -587,9 +587,9 @@ export function useNoteEditorLogic({
   // Save which opportunities and links belong to the note: only the entries that change, never the account's whole list
   const saveNoteOpportunities = (noteId: number): Promise<void> => {
     const save = async () => {
-      const { selected, title, link } = opportunityInput.current; // an auto-save may have started before the last change
       const account = await getAccount(accountId);
       const stored = [...(account.salesforce_opportunities || [])];
+      const { selected, title, link } = opportunityInput.current; // an auto-save may have started before the last change
       const known = knownOpportunityIds.current;
       const plan = planNoteOpportunities(stored, selected, title && link ? { title, link } : null, known, noteId);
       for (const id of plan.onNote) known.add(id);

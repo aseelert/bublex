@@ -40,6 +40,7 @@ const BARE_ADDRESS_TRANSFORMER: TextMatchTransformer = {
     const text = node.getTextContent();
     const addresses = text.match(BARE_ADDRESSES);
     if (!addresses) return null;
+    addresses.sort((a, b) => b.length - a.length); // one address may be the start of another
     return addresses.reduce((out, address) => out.split(escapeMarkdown(address)).join(address), exportFormat(node, text));
   },
   importRegExp: BARE_ADDRESS,
