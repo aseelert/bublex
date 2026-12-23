@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import zipfile
@@ -25,9 +26,9 @@ init_db()
 client = TestClient(app)
 
 
-def _png():
+def _png(colour="red"):
     out = io.BytesIO()
-    Image.new("RGB", (4, 4), "red").save(out, "PNG")
+    Image.new("RGB", (4, 4), colour).save(out, "PNG")
     return out.getvalue()
 
 
@@ -115,7 +116,7 @@ def test_no_text_is_lost_at_the_top_of_a_file():
     assert _plan("---\n---\nReal text\n\n---\nmore").content == "Real text\n\n---\nmore"
     plan = _plan("---\ntitle: >-\n  Long\n  title\nstatus: open\naliases:\n  - A\n  - B\ncreated: soon\ntags: x\n---\nText")
     assert (plan.title, plan.tags) == ("Long title", ["x"])
-    assert plan.content == "- status: open\n- aliases: A, B\n- created: soon\n\nText"
+    assert plan.content == "- status: open\n- aliases:\n  - A\n  - B\n- created: soon\n\nText"
 
 
 def test_encodings():
@@ -221,3 +222,67 @@ def test_an_import_that_does_not_fit_writes_nothing(account, monkeypatch):
     assert r.status_code == 402 and r.json()["error"] == "note_limit"
     assert _notes(account) == {}
     assert _send(account, FOLDER[1:2]).json()["new"] == 1
+
+
+def test_properties_keep_their_lines():
+    plan = _plan("---\n# made by a tool\ntitle: X\ntags: [a]\naliases:\nstatus: 'open'\nTasks:\n- [ ] call Alex\n- [x] send offer\n---\nb")
+    assert (plan.title, plan.tags) == ("X", ["a"])
+    assert plan.content == "- status: open\n- Tasks:\n  - [ ] call Alex\n  - [x] send offer\n\nb"
+    for text in ("---\nOpen questions:\n\n---\nrest", "---\n# Heading\nstatus: open\n---\nrest"):
+        assert _plan(text).content == text
+
+
+def test_odd_dates_and_names_do_not_stop_the_import(account):
+    r = _send(account, [("5²3.md", None, b"a"), ("b.md", None, b"---\ncreated: 0001-01-01T00:00:00+02:00\n---\nb")])
+    assert r.status_code == 200 and r.json()["new"] == 2
+
+
+@pytest.mark.parametrize("text,name", [
+    ("```npm i``` is it\n![[a.png]]", "a.png"), ("![](Shot%20%231.png)", "Shot #1.png"), ("![](a.png#small)", "a.png"),
+    ("| ![[a.png\\|300]] |", "a.png"), ("``` \ncode\n```\n![[a.png]]", "a.png"),
+])
+def test_pictures_in_unusual_places(text, name):
+    source = markdown_import.Source(name, None, _png())
+    plan = _plan(text)
+    markdown_import._Pictures([source]).attach(plan)
+    assert len(plan.images) == 1 and not plan.missing and name not in plan.content
+
+
+def test_names_that_differ_only_in_case():
+    pictures = _pictures("p/A.png", "p/a.png")
+    assert pictures.find("p/n.md", "a.png").path == "p/a.png" and pictures.find("p/n.md", "A.PNG") is None
+
+
+def _stored(account_id, title):
+    notes = [n for n in client.get(f"/api/accounts/{account_id}/notes").json() if n["title"] == title]
+    return {client.get(re.search(r"/api/images/[0-9a-f-]+", n["content"]).group(0)).content for n in notes}
+
+
+def test_two_zips_with_the_same_picture_name(account):
+    red, blue = _png(), _png("blue")
+    zips = [("one.zip", None, _zip([("Visit.md", None, b"![](images/image1.png)"), ("images/image1.png", None, red)])),
+            ("two.zip", None, _zip([("Workshop.md", None, b"![](images/image1.png)"), ("images/image1.png", None, blue)]))]
+    assert _send(account, zips).json()["images"] == 2
+    assert _stored(account, "Visit") == {red} and _stored(account, "Workshop") == {blue}
+
+
+def test_a_later_import_compares_the_pictures(account):
+    red, blue = _png(), _png("blue")
+    first = [("A/Scan.md", 1767225600, b"![](image.png)"), ("A/image.png", None, red)]
+    second = [("B/Scan.md", 1767312000, b"![](image.png)"), ("B/image.png", None, blue)]
+    assert _send(account, first).json()["new"] == 1
+    assert _send(account, second).json()["new"] == 1
+    assert _stored(account, "Scan") == {red, blue}
+    again = [("C/Scan.md", 1767398400, b"![](image.png)"), ("C/image.png", None, blue)]
+    assert _send(account, again).json()["existing"] == 1
+
+
+def test_an_unreadable_zip_does_not_stop_the_others(account, monkeypatch):
+    import lzma
+
+    def damaged(path, stream, out, folder):
+        raise lzma.LZMAError("bad")
+
+    monkeypatch.setattr(markdown_import, "_read_zip", damaged)
+    r = _send(account, [("x.zip", None, b"PK"), ("ok.md", None, b"fine")])
+    assert r.status_code == 200 and r.json()["new"] == 1 and len(r.json()["skipped"]) == 1

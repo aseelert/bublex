@@ -38,7 +38,7 @@ What a note gets:
 | Title | `title` at the top of the file (frontmatter), else the file name |
 | Created date | `created` or `date` in the frontmatter, else the date of the file |
 | Tags | `tags` in the frontmatter |
-| First lines of the text | Every other property of the frontmatter, for example `status: open`, so nothing is lost |
+| First lines of the text | Every other property of the frontmatter, for example `status: open`, so nothing is lost. A property without a value is left out |
 | Pictures | PNG, JPEG, GIF and WebP files in the folder that the text shows (`![](plan.png)` or `![[plan.png]]`) |
 
 Good to know:
