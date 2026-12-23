@@ -151,7 +151,11 @@ export function useSettingsTab({ scope, tabs, defaultTab, param = TAB_PARAM }: U
       select(detail.tab);
     };
     // Settings stays loaded behind the other pages: their addresses say nothing about its tabs
-    const onPop = () => { if (onSettingsPage()) setActive(pickTab(list, readTabParam(window.location.search, param), defaultTab)); };
+    // and an address without a tab leaves the open one alone. Another tab asks first when there is unsaved input.
+    const onPop = () => {
+      const tab = onSettingsPage() ? readTabParam(window.location.search, param) : null;
+      if (tab) select(tab);
+    };
     window.addEventListener(SETTINGS_TAB_EVENT, onRequest);
     window.addEventListener('popstate', onPop);
     return () => {

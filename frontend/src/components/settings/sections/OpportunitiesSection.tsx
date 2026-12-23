@@ -233,7 +233,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
       || formData.link !== editingOpportunity.link
       || formData.account_id !== editingOpportunity.account_id
     : !!(formData.title.trim() || formData.link.trim() || formData.account_id);
-  useUnsavedInput(formDirty && (isCreating || !!editingOpportunity));
+  useUnsavedInput(!page && formDirty && (isCreating || !!editingOpportunity));
   const panelClose = useDialogClose({
     dirty: formDirty,
     onClose: () => cancelEdit(),
