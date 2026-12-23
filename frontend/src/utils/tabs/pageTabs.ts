@@ -9,7 +9,7 @@
 
 export type TabIcon =
   | 'notes' | 'home' | 'today' | 'activity' | 'opportunities' | 'opportunity' | 'search' | 'report'
-  | 'statistics' | 'loop' | 'wiki' | 'settings' | 'linkedin' | 'account';
+  | 'statistics' | 'loop' | 'wiki' | 'news' | 'settings' | 'linkedin' | 'account';
 
 export interface TabSpec {
   /** One tab per key: a page, or one account / opportunity. */
@@ -41,6 +41,7 @@ const STATIC: Record<string, Omit<TabSpec, 'key'>> = {
   '/manager-report': { title: 'Manager report', icon: 'report', keepAlive: true },
   '/statistics': { title: 'Statistics', icon: 'statistics', keepAlive: true },
   '/presales-loop': { title: 'PreSales Loop', icon: 'loop', keepAlive: true },
+  '/news': { title: 'News', icon: 'news', keepAlive: true },
   '/cleanup': { title: 'Clean-up', icon: 'settings', keepAlive: true },
   '/settings': { title: 'Settings', icon: 'settings', keepAlive: true },
   '/linkedin': { title: 'LinkedIn', icon: 'linkedin', keepAlive: true },

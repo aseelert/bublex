@@ -283,7 +283,7 @@ def test_admin_search_status_and_fts_rebuild(monkeypatch):
 @pytest.fixture
 def lite(tmp_path, monkeypatch):
     milvus_module.close_clients()
-    monkeypatch.setattr(milvus_module, "MILVUS_DATA_PATH", str(tmp_path))
+    monkeypatch.setattr(milvus_module.config, "MILVUS_DATA_PATH", str(tmp_path))
     yield MilvusService()
     milvus_module.close_clients()
 

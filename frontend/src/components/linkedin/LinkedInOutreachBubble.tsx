@@ -10,12 +10,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsActiveTab } from '../../contexts/PageTabsContext';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ChevronRight, Settings as SettingsIcon, Check } from 'lucide-react';
 import { getAccount, getAccountNotes, getAISettings, getCustomers } from '../../services/api';
 import {
   generateLinkedInOutreach, getLinkedInContacts, getLinkedInOutreaches,
-  createLinkedInContact, createLinkedInOutreach, deleteLinkedInOutreach,
+  createLinkedInContact, createLinkedInOutreach, deleteLinkedInOutreach, updateLinkedInOutreach,
   updateLinkedInContact, deleteLinkedInContact,
   type LinkedInContact, type LinkedInContactStatus, type LinkedInOutreach,
 } from '../../services/api/linkedin.api';
@@ -34,13 +34,19 @@ import LinkedInComposer, { type DraftMeta } from './LinkedInComposer';
 import LinkedInHistory from './LinkedInHistory';
 import {
   CONNECTION_NOTE_LIMIT, charInfo, isConnectionPromptName, isFollowUpPromptName, loadLastContact, loadPrefs,
-  normalizeUrl, reconcilePrefs, saveLastContact, savePrefs,
+  normalizeUrl, reconcilePrefs, saveLastContact, savePrefs, toggleLine,
 } from './linkedinLogic';
 import { confirmDialog } from '../common/confirmDialog';
+import { errorText } from '../personal-sources/shared';
 
 const DEFAULT_SELECTED_NOTES = 3;
 
+/** What a link to this page can bring along: the person to write to, or a line for the instructions (a headline). */
+interface OutreachLinkState { contactId?: number; opener?: string }
+
 export default function LinkedInOutreachBubble() {
+  const location = useLocation();
+  const asked = location.state as OutreachLinkState | null;
   const { id } = useParams<{ id: string }>();
   const routeAccountId = id ? parseInt(id, 10) : NaN;
   const accountId = Number.isNaN(routeAccountId) ? undefined : routeAccountId;
@@ -67,6 +73,7 @@ export default function LinkedInOutreachBubble() {
   const [language, setLanguage] = useState<'de' | 'en'>(initialPrefs.language ?? 'de');
   const [selectedNoteIds, setSelectedNoteIds] = useState<number[]>([]);
   const [additionalContext, setAdditionalContext] = useState('');
+  const [contextOpen, setContextOpen] = useState(false);
   const [contactId, setContactId] = useState<number | null>(null);
 
   // Output
@@ -128,7 +135,7 @@ export default function LinkedInOutreachBubble() {
   useEffect(() => {
     setNotes([]); setCustomers([]); setContacts([]); setOutreaches([]); setAccount(null);
     setSelectedNoteIds([]); setContactId(null); setMessage(''); setDraftMeta(null);
-    setSavedMessage(null); setError(null);
+    setSavedMessage(null); setError(null); setAdditionalContext('');
     restoredFor.current = null;
     if (!accountId) return;
     let active = true;
@@ -151,6 +158,14 @@ export default function LinkedInOutreachBubble() {
     loadTracking(accountId);
     return () => { active = false; };
   }, [accountId, loadTracking]);
+
+  // Opened from a headline (News page): it is in the instructions, and they are open to be read
+  const opener = asked?.opener;
+  useEffect(() => {
+    if (!opener) return;
+    setAdditionalContext(text => (text.includes(opener) ? text : toggleLine(text, opener)));
+    setContextOpen(true);
+  }, [opener, location.key, accountId]);
 
   const selectedContact = contacts.find(c => c.id === contactId) ?? null;
   const selectedPrompt = prompts.find(p => p.id === promptId);
@@ -178,14 +193,20 @@ export default function LinkedInOutreachBubble() {
     setSavedMessage(null);
   }, [accountId, matchPromptToRecipient]);
 
-  // Restore the contact that was open last time (once per account, when the contacts arrived).
+  // Open the contact the link asks for (once per visit), else the one that was open last time (once per account),
+  // when the contacts arrived.
+  const askedId = asked?.contactId;
+  const openedFor = useRef('');
   useEffect(() => {
-    if (!accountId || restoredFor.current === accountId || contacts.length === 0 || prompts.length === 0) return;
+    if (!accountId || contacts.length === 0 || prompts.length === 0) return;
+    const fromLink = askedId != null && openedFor.current !== location.key;
+    if (!fromLink && restoredFor.current === accountId) return;
     restoredFor.current = accountId;
-    const last = loadLastContact(accountId);
-    const c = contacts.find(x => x.id === last);
+    openedFor.current = location.key;
+    const wanted = fromLink ? askedId : loadLastContact(accountId);
+    const c = contacts.find(x => x.id === wanted);
     if (c) pickContact(c);
-  }, [accountId, contacts, prompts, pickContact]);
+  }, [accountId, contacts, prompts, pickContact, askedId, location.key]);
 
   const flash = (text: string) => {
     setToast(text);
@@ -257,7 +278,7 @@ export default function LinkedInOutreachBubble() {
   }, []);
 
   // Save a message (generated or written by hand) and link it to the selected contact.
-  const saveMessage = async (text: string, meta: DraftMeta | null): Promise<boolean> => {
+  const saveMessage = async (text: string, meta: DraftMeta | null, sentOn?: string): Promise<boolean> => {
     if (!accountId || !selectedContact || !text.trim()) return false;
     setSaving(true);
     setError(null);
@@ -270,13 +291,14 @@ export default function LinkedInOutreachBubble() {
         template_names: meta?.templates.join(', ') || null,
         product_names: meta?.products.join(', ') || null,
         llm_model_used: meta?.model ?? null,
+        ...(sentOn ? { sent_on: sentOn } : {}),
       });
       await loadTracking(accountId);
       flash(`Saved and linked to ${selectedContact.name}`);
       return true;
     } catch (err: any) {
       console.error('Failed to save outreach', err);
-      setError(err?.response?.data?.detail || 'Failed to save the outreach');
+      setError(errorText(err, 'Failed to save the outreach'));
       return false;
     } finally {
       setSaving(false);
@@ -300,6 +322,21 @@ export default function LinkedInOutreachBubble() {
     }
   };
 
+  const handleEditOutreach = async (o: LinkedInOutreach, text: string): Promise<boolean> => {
+    if (!accountId) return false;
+    setError(null);
+    try {
+      await updateLinkedInOutreach(o.id, { message: text });
+      await loadTracking(accountId);
+      flash('Message changed');
+      return true;
+    } catch (err) {
+      console.error('Failed to change outreach', err);
+      setError(errorText(err, 'Failed to change the message'));
+      return false;
+    }
+  };
+
   // ----- contacts -----
   const runContact = async (fn: () => Promise<unknown>, failMsg: string): Promise<boolean> => {
     if (!accountId) return false;
@@ -311,7 +348,7 @@ export default function LinkedInOutreachBubble() {
       return true;
     } catch (err) {
       console.error(failMsg, err);
-      setError(failMsg);
+      setError(errorText(err, failMsg));
       return false;
     } finally {
       setBusy(false);
@@ -401,6 +438,7 @@ export default function LinkedInOutreachBubble() {
               onAdd={handleAddContact}
             />
             <LinkedInComposer
+              accountId={account.id}
               contact={selectedContact}
               busy={busy}
               onStatus={handleStatus}
@@ -427,6 +465,8 @@ export default function LinkedInOutreachBubble() {
               onSelectNotes={setSelectedNoteIds}
               additionalContext={additionalContext}
               onAdditionalContext={setAdditionalContext}
+              contextOpen={contextOpen}
+              onContextOpen={setContextOpen}
               generating={generating}
               onGenerate={handleGenerate}
               onStopGenerate={() => { generateRequest.stop(); setGenerating(false); }}
@@ -441,7 +481,7 @@ export default function LinkedInOutreachBubble() {
               alreadySaved={!!message.trim() && message.trim() === savedMessage}
               isFollowUp={!!selectedContact && selectedContact.outreaches.length > 0}
               onSaveDraft={handleSaveDraft}
-              onLogManual={async text => saveMessage(text, null)}
+              onLogManual={(text, sentOn) => saveMessage(text, null, sentOn)}
               copied={copied}
               onCopy={copy}
               error={error}
@@ -453,6 +493,7 @@ export default function LinkedInOutreachBubble() {
               copied={copied}
               onCopy={copy}
               onDelete={handleDeleteOutreach}
+              onEdit={handleEditOutreach}
             />
           </div>
         )}

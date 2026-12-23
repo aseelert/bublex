@@ -49,7 +49,7 @@ Your data is everything in the `database/` folder: the notes database, the searc
 Good to know:
 
 - **Attachments in a folder** (Settings → Backup & Scheduler → *Attachment storage*): if that folder is inside `database/`, it moves with your data and the setting is updated to the new place. If it is somewhere else, for example in your Documents, it stays there and keeps working.
-- When the data lives outside the checkout, the checkout remembers it in `database/data-location` (one line with the folder). `./scripts/bublex.sh status` shows the folder in use. To change it later, stop Bublex, move the folder, and edit that line; set `BUBLEX_DATA_DIR` instead if you start the backend yourself.
+- When the data lives outside the checkout, the checkout remembers it in `database/data-location` (one line with the folder). `./scripts/bublex.sh status` shows the folder in use. To change it later, stop Bublex, move the folder, and edit that line (the [first-start window](starter-databases.md#choose-where-your-data-lives) writes the same file). If the folder is missing, Bublex says so and asks, instead of starting with an empty database. Set `BUBLEX_DATA_DIR` instead if you start the backend yourself.
 - The script refuses to copy over a database that already exists in the new checkout.
 - A backup is always written first, whatever you choose.
 

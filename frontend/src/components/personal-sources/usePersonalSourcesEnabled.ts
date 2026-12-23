@@ -3,6 +3,7 @@ import { getFeatureFlags } from '../../services/api/admin.api';
 
 export const PERSONAL_SOURCES_FLAG = 'personal_sources';
 export const PRESALES_LOOP_FLAG = 'personal_sources_presales_loop';
+export const NEWS_FLAG = 'personal_sources_news';
 
 // One request for every card on the page; Settings fires 'feature-flags-changed' after a toggle.
 let pending: Promise<boolean> | null = null;
@@ -51,12 +52,8 @@ export function usePersonalSourcesEnabled(): boolean | null {
   return enabled;
 }
 
-/**
- * Is the PreSales Loop on? It is part of personal sources, so both flags must be on:
- * personal_sources and personal_sources_presales_loop (default on). null while unknown.
- * Off hides the PreSales Loop page and its link in the top navigation.
- */
-export function usePresalesLoopEnabled(): boolean | null {
+/** Is a part of personal sources on? Both flags must be on: personal_sources and the part's own. null while unknown. */
+function usePartEnabled(flag: string, byDefault: boolean): boolean | null {
   const [enabled, setEnabled] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -65,7 +62,7 @@ export function usePresalesLoopEnabled(): boolean | null {
       void getFeatureFlags()
         .then((flags) => {
           const on = (key: string, fallback: boolean) => flags.find((f) => f.key === key)?.enabled ?? fallback;
-          if (!cancelled) setEnabled(on(PERSONAL_SOURCES_FLAG, false) && on(PRESALES_LOOP_FLAG, true));
+          if (!cancelled) setEnabled(on(PERSONAL_SOURCES_FLAG, false) && on(flag, byDefault));
         })
         .catch(() => {
           if (!cancelled) setEnabled(false);
@@ -77,7 +74,13 @@ export function usePresalesLoopEnabled(): boolean | null {
       cancelled = true;
       window.removeEventListener('feature-flags-changed', load);
     };
-  }, []);
+  }, [flag, byDefault]);
 
   return enabled;
 }
+
+/** Off hides the PreSales Loop page and its link in the navigation. */
+export const usePresalesLoopEnabled = (): boolean | null => usePartEnabled(PRESALES_LOOP_FLAG, true);
+
+/** Off hides the News page and its link in the navigation; nothing is downloaded. */
+export const useNewsEnabled = (): boolean | null => usePartEnabled(NEWS_FLAG, false);

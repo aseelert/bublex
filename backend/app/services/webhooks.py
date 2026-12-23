@@ -42,7 +42,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit
 
 from app import branding
-from app.config import DATABASE_URL
+from app import config
 from app.services import secret_store
 
 logger = logging.getLogger(__name__)
@@ -67,8 +67,9 @@ def config_path() -> Path:
     override = branding.env("WEBHOOKS_CONFIG")
     if override:
         return Path(override).expanduser()
-    if DATABASE_URL.startswith("sqlite:///") and ":memory:" not in DATABASE_URL:
-        db_file = Path(DATABASE_URL[len("sqlite:///"):])
+    url = config.DATABASE_URL
+    if url.startswith("sqlite:///") and ":memory:" not in url:
+        db_file = Path(url[len("sqlite:///"):])
         base = db_file.parent.parent if db_file.parent.name == "structured" else db_file.parent
         return base / "webhooks.json"
     return Path("webhooks.json")

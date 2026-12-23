@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  charInfo, computeAccountStats, contactBucket, countByFilter, filterContacts, historyFor,
-  loadLastContact, loadPrefs, reconcilePrefs, saveLastContact, savePrefs, sortAccounts,
+  charInfo, computeAccountStats, contactBucket, countByFilter, dueContacts, filterContacts, followUpText, historyFor,
+  loadLastContact, loadPrefs, reconcilePrefs, saveLastContact, savePrefs, sortAccounts, toggleLine,
 } from './linkedinLogic';
 import type { LinkedInContact, LinkedInOutreach } from '../../services/api/linkedin.api';
 
@@ -34,7 +34,7 @@ describe('contact filters', () => {
     expect(contactBucket('responded')).toBe('replied');
   });
   it('counts per filter', () => {
-    expect(countByFilter(contacts)).toEqual({ all: 5, todo: 1, sent: 3, replied: 1 });
+    expect(countByFilter(contacts)).toEqual({ all: 5, due: 0, todo: 1, sent: 3, replied: 1 });
   });
   it('filters by chip and search (name or title)', () => {
     expect(filterContacts(contacts, { filter: 'todo' }).map(c => c.id)).toEqual([1]);
@@ -108,4 +108,36 @@ describe('remembered choices', () => {
     expect(loadLastContact(1, s)).toBeNull();
     expect(loadLastContact(2, s)).toBe(9);
   });
+});
+
+describe('your turn', () => {
+  const contact = (id: number, name: string, follow_up: LinkedInContact['follow_up']): LinkedInContact =>
+    ({ id, account_id: 1, name, status: 'sent', outreaches: [], follow_up });
+  const people = [
+    contact(1, 'Alex Morgan', { reason: 'nudge', since: '2026-12-01T12:00:00', days: 9 }),
+    contact(2, 'Priya Nair', { reason: 'reply', since: '2026-12-20T12:00:00', days: 1 }),
+    contact(3, 'Kim Lee', null),
+    contact(4, 'Sam Reed', { reason: 'nudge', since: '2026-11-20T12:00:00', days: 20 }),
+    contact(5, 'Jo Park', { reason: 'first_message', since: '2026-12-21T12:00:00', days: 0 }),
+  ];
+  it('lists replies first, then new connections, then who waited longest', () => {
+    expect(dueContacts(people).map(c => c.name)).toEqual(['Priya Nair', 'Jo Park', 'Sam Reed', 'Alex Morgan']);
+  });
+  it('is a filter of the contact list with its number', () => {
+    expect(filterContacts(people, { filter: 'due' })).toHaveLength(4);
+    expect(countByFilter(people)).toMatchObject({ all: 5, due: 4, sent: 5 });
+  });
+  it('says why', () => {
+    expect(dueContacts(people).map(c => followUpText(c.follow_up))).toEqual([
+      'Replied yesterday, answer now', 'Accepted today, no message yet', 'No answer for 20 days', 'No answer for 9 days',
+    ]);
+  });
+});
+
+it('toggleLine adds a line to the instructions and takes it out again', () => {
+  const one = toggleLine('', 'Open with news');
+  expect(one).toBe('Open with news');
+  const two = toggleLine('Be brief\n', 'Open with news');
+  expect(two).toBe('Be brief\nOpen with news');
+  expect(toggleLine(two, 'Open with news')).toBe('Be brief');
 });

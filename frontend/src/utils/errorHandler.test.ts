@@ -1,6 +1,7 @@
 // @vitest-environment node
+import { AxiosError, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
-import { buildErrorReport, getErrorDetails } from './errorHandler';
+import { buildErrorReport, getErrorDetails, getErrorMessage } from './errorHandler';
 
 describe('buildErrorReport', () => {
   const now = new Date('2026-10-08T10:00:00Z');
@@ -37,5 +38,18 @@ describe('getErrorDetails for plain errors', () => {
     const details = getErrorDetails(new Error('render failed'));
     expect(details.message).toBe('render failed');
     expect(details.details).toContain('render failed');
+  });
+});
+
+describe('getErrorMessage for server answers', () => {
+  const failure = (data: unknown) => new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, { status: 400, statusText: 'Bad Request', data } as AxiosResponse);
+
+  it('shows the reason the server gives', () => {
+    expect(getErrorMessage(failure({ detail: 'the passphrase must have at least 10 characters' }))).toBe('the passphrase must have at least 10 characters');
+    expect(getErrorMessage(failure({ detail: [{ msg: 'too long' }, { msg: 'not a colour' }] }))).toBe('too long, not a colour');
+  });
+
+  it('falls back to the status text without a reason', () => {
+    expect(getErrorMessage(failure({}))).toBe('Bad Request');
   });
 });
