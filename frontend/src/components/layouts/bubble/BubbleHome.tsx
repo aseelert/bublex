@@ -113,8 +113,8 @@ export default function BubbleHome() {
   const todayEnabled = flags('today_digest');
   const { feed } = useNotifications(todayEnabled);
   const [loadedAccounts, setAccounts] = useState<Account[] | null>(null);
-  const [items, setItems] = useState<ActionItem[] | null>(null);
-  const [opps, setOpps] = useState<Opportunity[] | null>(null);
+  const [loadedItems, setItems] = useState<ActionItem[] | null>(null);
+  const [loadedOpps, setOpps] = useState<Opportunity[] | null>(null);
   const [health, setHealth] = useState<Record<string, AccountHealth>>({});
   const [healthFilter, setHealthFilter] = useState<HealthFilter>('all');
   const [healthTarget, setHealthTarget] = useState<HealthTarget | null>(null);
@@ -191,8 +191,11 @@ export default function BubbleHome() {
 
   const [includePrivate, setIncludePrivate] = useIncludePrivate('home');
   const hidePersonal = useHidePersonalAccounts();
-  // The list from before the switch still has them, and stays when the next load fails
+  // What was loaded before the switch still has them, and the account list stays when the next load fails
   const accounts = useMemo(() => loadedAccounts && withoutPersonalWhen(loadedAccounts, hidePersonal), [loadedAccounts, hidePersonal]);
+  const personalIds = useMemo(() => new Set((loadedAccounts ?? []).filter((a) => a.is_personal).map((a) => a.id)), [loadedAccounts]);
+  const items = useMemo(() => loadedItems && loadedItems.filter((i) => !hidePersonal || !personalIds.has(i.account_id)), [loadedItems, hidePersonal, personalIds]);
+  const opps = useMemo(() => loadedOpps && loadedOpps.filter((o) => !hidePersonal || !personalIds.has(o.account_id)), [loadedOpps, hidePersonal, personalIds]);
   const [reload, setReload] = useState(0);
   const shown = useIsActiveTab();
   useAgentDataChanged(({ kinds }) => {
@@ -281,7 +284,7 @@ export default function BubbleHome() {
   const recentAll = useMemo(() => [...shownAccounts].filter((a) => a.last_note_activity)
     .sort((a, b) => (b.last_note_activity ?? '').localeCompare(a.last_note_activity ?? '')), [shownAccounts]);
 
-  const isPersonalAccount = useCallback((id: number) => !!accountById.get(id)?.is_personal, [accountById]);
+  const isPersonalAccount = useCallback((id: number) => personalIds.has(id), [personalIds]);
 
   const pipeline = useMemo(() => {
     const open = (opps ?? []).filter((o) => !o.archived && !o.outcome && o.stage && o.stage !== 'closed');

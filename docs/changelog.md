@@ -10,7 +10,7 @@ Changes since release **v2.5.1** (2026-12-23, the commit tagged `v2.5.1`).
 
 ### Fixed
 
-- **Hide personal accounts works at once on Home (#270),** also when the next request fails: the account pickers no longer show the names. No database change, no API or MCP change.
+- **Hide personal accounts works at once on Home (#270),** also when the next request fails: the account pickers and cards no longer show them. No database change, no API or MCP change.
 - **Capture window: pasted text is not lost (#270).** Esc, the X and a click beside the window ask before they close it while it holds text; the same for a Teams transcript. No database change, no API or MCP change.
 - **Run backup now keeps unsaved backup settings (#270).** A changed time, folder or retention stays in the form until you save it. No database change, no API or MCP change.
 - **A double click on Create makes one record (#270):** accounts, people and customers in Settings, team and contacts on the account page. No database change, no API or MCP change.

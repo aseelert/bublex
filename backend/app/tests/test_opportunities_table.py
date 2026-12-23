@@ -359,3 +359,16 @@ def test_linking_one_note_keeps_the_notes_another_window_linked():
     with SessionLocal() as db:
         done = mcp_manage._update_opportunity(db, {"opportunity_id": opp["id"], "add_note_ids": [third], "remove_note_ids": [second]})
         assert done["opportunity"]["note_ids"] == [third]
+
+
+def test_account_chat_cannot_link_a_note_of_another_account():
+    from app.services.agent_service import scope_violation
+
+    mine, other = _account("Chat account"), _account("Other account")
+    own_note, foreign_note = _note(mine), _note(other)
+    opp = _opp(mine, "deal", "https://example.com/chat-scope")
+    with SessionLocal() as db:
+        for key in ("note_ids", "add_note_ids", "remove_note_ids"):
+            args = {"opportunity_id": opp["id"], key: [own_note]}
+            assert scope_violation(db, "bublex_update_opportunity", args, mine) is None
+            assert "another account" in scope_violation(db, "bublex_update_opportunity", {**args, key: [foreign_note]}, mine)
