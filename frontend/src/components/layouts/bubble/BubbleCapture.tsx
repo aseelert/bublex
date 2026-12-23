@@ -5,6 +5,7 @@ import { importEmail, previewEmail } from '../../../services/api/email-capture.a
 import { importIcsEvent, previewIcs } from '../../../services/api/calendar.api';
 import type { Account, CalendarImportEvent, CalendarImportPreview, EmailImportResult, EmailPreview, EmailSuggestions } from '../../../types';
 import type { CaptureKind } from './captureKind';
+import AiBubbles from '../../common/AiBubbles';
 import BxSelect from '../../common/BxSelect';
 import { useEscapeClose } from '../../../hooks/useDialogClose';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
@@ -25,17 +26,18 @@ function Dialog({ title, onClose, children, wide }: { title: string; onClose: ()
   );
 }
 
-/** Pick one account (for a new note), with search. */
-export function AccountPickDialog({ accounts, title, onPick, onClose }: { accounts: Account[]; title: string; onPick: (id: number) => void; onClose: () => void }) {
+/** Pick one account (for a new note), with search. `accounts` is null while they load. */
+export function AccountPickDialog({ accounts, title, onPick, onClose }: { accounts: Account[] | null; title: string; onPick: (id: number) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
-  const list = useMemo(() => accounts.filter((a) => !q.trim() || a.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const list = useMemo(() => (accounts ?? []).filter((a) => !q.trim() || a.name.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name)), [accounts, q]);
   return (
     <Dialog title={title} onClose={onClose}>
       <label className="bx-modal-search"><Search className="w-4 h-4" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search accounts" /></label>
       <ul className="bx-pick">
         {list.map((a) => <li key={a.id}><button onClick={() => onPick(a.id)}>{a.name}<small>{a.notes_count ?? 0} notes</small></button></li>)}
-        {list.length === 0 && <li className="bx-none">No account found</li>}
+        {!accounts && <li><AiBubbles variant="field" label="Loading accounts" /></li>}
+        {accounts && list.length === 0 && <li className="bx-none">No account found</li>}
       </ul>
     </Dialog>
   );

@@ -11,13 +11,15 @@ import {
 interface Props {
   accounts: number;
   notes: number;
+  /** Asks for the account, then opens the editor. */
+  onNewNote: () => void;
 }
 
 /**
  * First-run checklist on Home: add an account and a note, connect the AI, look at the Example data,
  * connect an MCP client. Shows until it is finished or dismissed (remembered in this browser/app window).
  */
-export default function FirstRunChecklist({ accounts, notes }: Props) {
+export default function FirstRunChecklist({ accounts, notes, onNewNote }: Props) {
   const [state, setState] = useState<OnboardingState>(() => readState());
   const [ai, setAi] = useState<{ connected: boolean | null; models: number }>({ connected: null, models: 0 });
   const [example, setExample] = useState(false);
@@ -62,7 +64,9 @@ export default function FirstRunChecklist({ accounts, notes }: Props) {
               <span className="bx-firstrun-tick" aria-hidden="true">{s.done ? <Check className="w-4 h-4" /> : <Circle className="w-4 h-4" />}</span>
             )}
             <span className="tx"><b>{s.title}</b><small>{s.hint}</small></span>
-            {!s.done || s.manual ? <Link to={s.to} className="bx-pill bx-pill-ghost">{s.action}</Link> : null}
+            {s.id === 'note' && !s.done && accounts > 0 ? (
+              <button type="button" className="bx-pill bx-pill-ghost" onClick={onNewNote}>{s.action}</button>
+            ) : !s.done || s.manual ? <Link to={s.to} className="bx-pill bx-pill-ghost">{s.action}</Link> : null}
           </li>
         ))}
       </ol>
