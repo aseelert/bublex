@@ -47,7 +47,7 @@ import { LayoutProvider } from './contexts/LayoutContext';
 import AppErrorBoundary from './components/common/AppErrorBoundary';
 import SkipLink from './components/common/SkipLink';
 import AppStatus from './components/common/AppStatus';
-import StarterDataDialog from './components/common/StarterDataDialog';
+import FirstStart from './components/common/FirstStartSetup';
 import UpdateProgressDialog from './components/common/UpdateProgressDialog';
 import AccountMaskGuard from './components/common/AccountMaskGuard';
 import { ToastContainer } from './components/common/Toast';
@@ -214,7 +214,7 @@ function App() {
               <AccountMaskGuard />
               <AppStatus />
               <AiSwitchSync />
-              <StarterDataDialog />
+              <FirstStart />
               <UpdateProgressDialog />
               <RoutedPages />
               <AgentChat />

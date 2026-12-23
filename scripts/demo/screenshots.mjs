@@ -624,6 +624,36 @@ await shot('data-storage', 'Data storage: database, search index and backups thi
   await settle(p, 600);
 });
 
+// ---------------------------------------------------------------- First start
+// Only an empty installation shows this window, so the picture uses a fixed example answer of /api/setup.
+const SETUP_ROUTE = '**/api/setup{,/check}';
+await shot('first-start-setup', 'First start: where the data and the daily backup go', 'docs/getting-started/starter-databases.md', async (p) => {
+  const folder = '/Users/alex/Bublex', database = `${folder}/structured/notes.db`;
+  await p.route(SETUP_ROUTE, (r) => r.fulfill({ json: r.request().url().endsWith('/check')
+    ? { data: { folder, database, error: null, warning: null, existing: null, free_bytes: 350e9, browse_from: folder }, backup: null }
+    : { needed: true, missing_folder: null, data: { folder, database, default_folder: folder, source: 'default', fixed_by: null },
+      backups: { enabled: true, folder: `${folder}/backups`, time: '02:00', retention_days: 7, follows_data_folder: true } } }));
+  await go(p, '/home', 1500);
+  await p.locator('[data-testid="setup-database"]').waitFor();
+  await settle(p, 600);
+});
+if (contexts.light) await contexts.light.page.unroute(SETUP_ROUTE);
+
+// Moving the data: fixed example paths, nothing moves
+const MOVE_ROUTE = '**/api/setup/move**';
+await shot('move-data', 'Settings, Admin: move everything, the data or the backups to another folder', 'docs/settings/move.md', async (p) => {
+  const from = '/Users/alex/Bublex', folder = '/Volumes/Work/Bublex';
+  await p.route(MOVE_ROUTE, (r) => r.fulfill({ json: r.request().url().endsWith('/check')
+    ? { what: 'everything', from_folder: from, folder, backup_folder: `${folder}/backups`, files: 214, bytes: 186e6, free_bytes: 350e9, existing: null, stays: [], error: null, warning: null, browse_from: '/Volumes/Work' }
+    : { state: 'idle' } }));
+  await go(p, '/settings?section=admin&tab=status', 1500);
+  await p.getByTestId('move-folder').fill(folder);
+  await p.getByTestId('move-plan').waitFor();
+  await p.getByTestId('move-data').scrollIntoViewIfNeeded();
+  await settle(p, 600);
+}, { element: '[data-testid="move-data"]' });
+if (contexts.light) await contexts.light.page.unroute(MOVE_ROUTE);
+
 // ---------------------------------------------------------------- AI indicator in the dock
 // The indicator only shows while the AI works, so the picture uses a fixed example answer of /api/index/activity
 // (a note summary on the local model while the search index catches up) instead of waiting for a real run.

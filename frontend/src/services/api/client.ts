@@ -37,6 +37,9 @@ type RetryConfig = InternalAxiosRequestConfig & { __retryCount?: number };
 
 let lastToastAt = 0;
 
+/** The window that moves the data (MoveDataCard) says itself that the database pauses: no error bubbles there. */
+export const databasePause = { expected: false };
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -72,11 +75,13 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new CustomEvent('bublex:note-limit', { detail: { detail: String(body.detail ?? ''), count: Number(body.count), limit: Number(body.limit) } }));
     }
 
-    if (isServerError(status) && !isQuietUrl(config?.url)) {
+    // The first-start window already says that the data folder is missing (components/common/FirstStartSetup.tsx)
+    const paused = body?.error === 'database_paused';
+    if (isServerError(status) && body?.error !== 'data_folder_missing' && !(paused && databasePause.expected) && !isQuietUrl(config?.url)) {
       const now = Date.now();
       if (shouldToast(lastToastAt, now)) {
         lastToastAt = now;
-        showToast(`The server hit a problem (error ${status}). Please try again; if it keeps failing, check the server logs.`, 'error');
+        showToast(paused ? String(body.detail) : `The server hit a problem (error ${status}). Please try again; if it keeps failing, check the server logs.`, 'error');
       }
     }
     return Promise.reject(error);
