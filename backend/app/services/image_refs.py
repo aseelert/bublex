@@ -12,6 +12,9 @@ when nothing shows it any more. Everything that drops pictures asks here first:
 - ``only_in_history``: SQL condition for pictures that are kept for the version history only; the picture lists
   and the account export leave them out.
 
+Pictures that came as a file (**Attach file**, an e-mail) belong to the note like any other attachment, whether the
+text shows them or not; only pictures pasted into the text go with the text (``is_pasted``).
+
 Notes in *Recently deleted* count too: a picture only they need stays for a restore. But a picture that belongs to such
 a note is hidden with it, so one that another note shows moves to that note.
 
@@ -46,6 +49,11 @@ def is_picture():
     return func.coalesce(NoteImage.kind, "image") != "file"
 
 
+def is_pasted():
+    """SQL condition: a picture pasted into the text. Only an uploaded file keeps its own name."""
+    return and_(is_picture(), NoteImage.original_filename.is_(None))
+
+
 def _find_users(db: Session, image_ids: Set[str], skip_note_ids: Iterable[int] = (), prefer: Optional[int] = None,
                 live_only: bool = False) -> Dict[str, int]:
     """For each picture a note that needs it: one that shows it now, else one with it in a saved version
@@ -77,13 +85,13 @@ def _move(db: Session, image: NoteImage, note_id: int) -> None:
 def sync_note_images(db: Session, note: Note) -> None:
     """Bring the pictures of a note in line with its text.
 
-    A picture that left the text stays while a saved version of the note shows it, moves to another note that uses
+    A pasted picture that left the text stays while a saved version of the note shows it, moves to another note that uses
     it, and is deleted otherwise. A picture in the text that belongs to no note (or only to the history of another
     note, or to a deleted note) is linked to this one; a picture another note shows stays with that note.
     """
     db.flush()
     shown = image_ids_in(note.content)
-    dropped = {i.id: i for i in db.query(NoteImage).filter(NoteImage.note_id == note.id, is_picture()) if i.id.lower() not in shown}
+    dropped = {i.id: i for i in db.query(NoteImage).filter(NoteImage.note_id == note.id, is_pasted()) if i.id.lower() not in shown}
     if dropped:
         users = _find_users(db, set(dropped), prefer=note.id)
         for image_id, image in dropped.items():
@@ -132,7 +140,7 @@ def rehome_shared_images(db: Session, note_ids: Iterable[int], live_only: bool =
 
 
 def only_in_history():
-    """True for a picture whose note does not show it any more while one of the note's versions does."""
+    """True for a pasted picture whose note does not show it any more while one of the note's versions does."""
     shown = exists().where(and_(Note.id == NoteImage.note_id, Note.content.contains(NoteImage.id))).correlate(NoteImage)
     in_version = exists().where(and_(NoteVersion.note_id == NoteImage.note_id, NoteVersion.content.contains(NoteImage.id))).correlate(NoteImage)
-    return and_(is_picture(), not_(shown), in_version)
+    return and_(is_pasted(), not_(shown), in_version)
