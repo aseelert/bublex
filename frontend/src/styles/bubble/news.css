@@ -1,0 +1,24 @@
+/* Bubble: the News page. The header, search and chips are the wiki's (wiki.css), the cards those of the account page (.bx-news). */
+html[data-layout="bubble"] .bx-newsp{flex:1;min-height:0;overflow-y:auto;font-family:var(--bx-text);color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-newsp-wrap{max-width:1040px;margin:0 auto;padding:6px 22px 32px 12px;display:flex;flex-direction:column;gap:16px}
+html[data-layout="bubble"] .bx-newsp-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html[data-layout="bubble"] .bx-newsp-tools .bx-wiki-search{flex:1 1 240px;margin:0;background:var(--bx-card);box-shadow:var(--bx-sh)}
+/* dark: every input gets the soft surface (dark.css), so the round field has it too */
+html[data-mode="dark"][data-layout="bubble"] .bx-newsp-tools .bx-wiki-search{background:var(--bx-soft)}
+html[data-layout="bubble"] .bx-newsp-tools .bx-wiki-chips{padding:0}
+html[data-layout="bubble"] .bx-newsp-tools .bx-wiki-chips button{height:34px;padding:0 14px}
+html[data-layout="bubble"] .bx-newsp-select{max-width:240px}
+html[data-layout="bubble"] .bx-newsp-row{align-items:flex-start;padding:14px 18px 14px 14px}
+html[data-layout="bubble"] .bx-psrc .bx-newsp-title{font:600 15px/1.35 var(--bx-text);color:var(--bx-ink);overflow-wrap:anywhere}
+html[data-layout="bubble"] .bx-psrc a.bx-newsp-title:hover{color:var(--bx-acc)}
+html[data-layout="bubble"] .bx-newsp-out{display:inline;width:13px;height:13px;margin-left:6px;color:var(--bx-faint)}
+html[data-layout="bubble"] .bx-newsp-sum{margin:2px 0 0;color:var(--bx-ink2);font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-layout="bubble"] .bx-newsp-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px;font-size:12.5px;color:var(--bx-mute)}
+html[data-layout="bubble"] .bx-newsp-acct{display:inline-flex;align-items:center;height:26px;border-radius:999px;background:var(--bx-acc2);color:var(--bx-acc-ink);font-weight:700;font-size:12px;overflow:hidden}
+html[data-layout="bubble"] .bx-newsp-acct a{display:inline-flex;align-items:center;height:100%;padding:0 11px}
+html[data-layout="bubble"] .bx-newsp-acct a:hover{background:var(--bx-acc);color:#fff}
+html[data-layout="bubble"] .bx-newsp-acct .bx-newsp-li{padding:0 9px 0 7px;background:var(--bx-sky);color:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bx-newsp-more{align-self:center}
+html[data-layout="bubble"] .bx-newsp-foot{color:var(--bx-mute);font-size:12.5px}
+html[data-layout="bubble"] .bx-newsp-foot summary{cursor:pointer}
+html[data-layout="bubble"] .bx-newsp-foot ul{margin:6px 0 0;padding-left:18px;list-style:disc}

@@ -197,7 +197,8 @@ def test_next_action_questions_see_whats_going_on_and_the_news(tmp_path):
         db.add(v); db.flush()
         db.add(ActionItem(account_id=v.id, title="Send the Kafka sizing", status="open", due_date=date.today() - timedelta(days=3)))
         db.commit()
-        cfg = {"account_map": {"acct-vandelay": v.id}, "_document_vectors": NoVectors(), "_news_cache": str(cache)}
+        cfg = {"account_map": {"acct-vandelay": v.id}, "_document_vectors": NoVectors(), "_news_cache": str(cache),
+               "news": {"feeds": [{"name": "Vendor blog", "url": "https://example.com/feed", "accounts": ["*"]}]}}
         seen = {}
         ask(db, v, cfg, wiki, PresalesLoop(tmp_path / "x"), "What should I do next?", chat=lambda p: seen.setdefault("p", p) or "ok")
         p = seen["p"]

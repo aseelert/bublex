@@ -4,21 +4,23 @@
  *
  * Bubble version of /linkedin: every account as a card with its LinkedIn numbers
  * (contacts, sent, replied, last outreach). Search, team member, with / without contacts and sort on top;
- * the team member and the filter are remembered. An empty
+ * the team member and the filter are remembered. "Your turn" on top lists the people to write to next. An empty
  * state explains how to start.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, ArrowUpRight, Send, MessageCircleReply, Users, Linkedin } from 'lucide-react';
+import { Search, ArrowRight, ArrowUpRight, Send, MessageCircleReply, Users, Linkedin } from 'lucide-react';
 import { getAccounts } from '../../services/api';
 import { apiClient } from '../../services/api/client';
 import type { LinkedInContact, LinkedInOutreach } from '../../services/api/linkedin.api';
 import type { Account } from '../../types';
 import { getAccountBrand } from '../../utils/account';
+import { isDarkMode, pastelAvatar } from '../../utils/bubbleAvatar';
+import AiBubbles from '../common/AiBubbles';
 import TopNav from '../common/TopNav';
 import { useAccountNameClass } from './useMaskAccountNames';
 import {
-  ACCOUNT_SHOWS, ACCOUNT_SORTS, computeAccountStats, filterAccounts, fmtDate, sortAccounts, teamPeople,
+  ACCOUNT_SHOWS, ACCOUNT_SORTS, computeAccountStats, dueContacts, filterAccounts, fmtDate, followUpText, initials, sortAccounts, teamPeople,
   type AccountShow, type AccountSort,
 } from './linkedinLogic';
 import BxSelect from '../common/BxSelect';
@@ -27,6 +29,8 @@ import { appStorage } from '../../utils/storage';
 const LS_SORT = 'linkedinLandingSort';
 const LS_PERSON = 'bublex.linkedin.landingPerson';
 const LS_SHOW = 'bublex.linkedin.landingShow';
+/** People shown under "Your turn" before "Show all". */
+const DUE_FIRST = 6;
 
 export default function LinkedInLandingBubble() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -81,6 +85,15 @@ export default function LinkedInLandingBubble() {
       }));
     return sortAccounts(filterAccounts(items, activePerson, show), sort);
   }, [accounts, contacts, outreaches, query, sort, activePerson, show]);
+
+  // The people to write to next, on the accounts of the chosen team member
+  const [allDue, setAllDue] = useState(false);
+  const due = useMemo(() => {
+    const names = new Map(accounts
+      .filter(a => activePerson == null || (a.assigned_persons ?? []).some(p => p.id === activePerson))
+      .map(a => [a.id, a.name]));
+    return dueContacts(contacts).filter(c => names.has(c.account_id)).map(c => ({ contact: c, accountName: names.get(c.account_id) ?? '' }));
+  }, [accounts, contacts, activePerson]);
 
   const totals = useMemo(() => ({
     contacts: contacts.length,
@@ -159,7 +172,33 @@ export default function LinkedInLandingBubble() {
             </section>
           )}
 
-          {loading && <p className="bx-lx-note">Loading accounts…</p>}
+          {due.length > 0 && (
+            <section className="bx-lx-due" aria-label="Your turn" data-testid="linkedin-due">
+              <h2>Your turn <span className="bx-lx-count">{due.length}</span></h2>
+              <ul>
+                {(allDue ? due : due.slice(0, DUE_FIRST)).map(({ contact: c, accountName }) => (
+                  <li key={c.id}>
+                    <Link to={`/accounts/${c.account_id}/linkedin`} state={{ contactId: c.id }} className="bx-lx-due-row">
+                      <span className="bx-lx-av" style={pastelAvatar(c.name, isDarkMode())}>{initials(c.name)}</span>
+                      <span className="bx-lx-row-t">
+                        <b>{c.name}</b>
+                        <small><span className={nameCls}>{accountName}</span>{c.title ? ` · ${c.title}` : ''}</small>
+                        <span className={`bx-lx-due-why is-${c.follow_up.reason}`}>{followUpText(c.follow_up)}</span>
+                      </span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {due.length > DUE_FIRST && (
+                <button type="button" className="bx-lx-link" onClick={() => setAllDue(v => !v)} aria-expanded={allDue}>
+                  {allDue ? 'Show fewer' : `Show all ${due.length}`}
+                </button>
+              )}
+            </section>
+          )}
+
+          {loading && <AiBubbles variant="field" label="Loading accounts" />}
           {error && <p className="bx-lx-note is-error">{error}</p>}
           {!loading && !error && cards.length === 0 && (
             <p className="bx-lx-note">{accounts.length === 0 ? 'No accounts yet. Create an account first.' : 'No accounts match your search and filters.'}</p>

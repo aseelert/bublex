@@ -25,6 +25,7 @@ import re
 import sqlite3
 import unicodedata
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import unquote
@@ -476,8 +477,16 @@ class Wiki:
         parent = self._pages[slug].parent
         return parent.name if parent.name not in ("", self.folder.name) else "page"
 
-    def pages(self) -> List[Dict[str, str]]:
-        return [{"slug": s, "title": self.title(s), "type": self.page_type(s)} for s in sorted(self._pages)]
+    def modified(self, slug: str) -> Optional[str]:
+        """When the file was last changed (UTC, ISO), None when it is gone."""
+        try:
+            stamp = self._pages[slug].stat().st_mtime
+        except (KeyError, OSError):
+            return None
+        return datetime.fromtimestamp(stamp, timezone.utc).isoformat(timespec="seconds")
+
+    def pages(self) -> List[Dict[str, Any]]:
+        return [{"slug": s, "title": self.title(s), "type": self.page_type(s), "modified": self.modified(s)} for s in sorted(self._pages)]
 
     def linked(self, text: str, href: Callable[[str], str], source: Optional[str] = None,
                picture_href: Optional[Callable[[int, str], str]] = None) -> str:

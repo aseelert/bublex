@@ -50,6 +50,15 @@ html[data-layout="bubble"] .bx-wiki-ico{flex:none;width:32px;height:32px;border-
 html[data-layout="bubble"] .bx-wiki-row-t{min-width:0;display:flex;flex-direction:column}
 html[data-layout="bubble"] .bx-wiki-row-t b{font:600 14px/1.25 var(--bx-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-layout="bubble"] .bx-wiki-row-t em{font:500 11.5px/1.3 var(--bx-text);font-style:normal;color:var(--bx-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-layout="bubble"] .bx-wiki-sort{display:flex;align-items:center;gap:12px;min-height:22px;padding:0 10px 6px;color:var(--bx-mute);font:600 12px var(--bx-text)}
+html[data-layout="bubble"] .bx-wiki-sort button{padding:2px 0;color:var(--bx-mute);font:600 12px var(--bx-text)}
+html[data-layout="bubble"] .bx-wiki-sort button:hover{color:var(--bx-ink)}
+html[data-layout="bubble"] .bx-wiki-sort button.on{color:var(--bx-acc);box-shadow:inset 0 -1.5px 0 currentColor}
+html[data-layout="bubble"] .bx-wiki-match{display:inline-block;margin-right:6px;padding:0 7px;border-radius:999px;font-weight:700;font-size:11px;line-height:17px;background:var(--bx-sky);color:var(--bx-sky-ink)}
+html[data-layout="bubble"] .bx-wiki-match.is-meaning{background:var(--bx-lilac);color:var(--bx-lilac-ink)}
+html[data-layout="bubble"] .bx-wiki-snip{margin-top:3px;font:500 12.5px/1.45 var(--bx-text);color:var(--bx-ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+html[data-layout="bubble"] .bx-wiki-snip mark{background:var(--bx-butter);color:var(--bx-butter-ink);border-radius:4px;padding:0 2px}
+html[data-layout="bubble"] .bx-wiki-changed{color:var(--bx-mute);font:500 12px var(--bx-text);white-space:nowrap}
 html[data-layout="bubble"] .bx-wiki-none{padding:14px 12px;color:var(--bx-mute);font-size:13px}
 html[data-layout="bubble"] .bx-wiki-none.big{text-align:center;padding:40px}
 
