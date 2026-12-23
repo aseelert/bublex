@@ -5,6 +5,8 @@ export interface NoteOpportunityChanges {
   update: { id: number; note_ids: number[] }[];
   /** Entries that do not exist on the account yet. */
   create: { title: string; link: string; note_ids: number[] }[];
+  /** Existing entries that are on the note after the save because the editor has them. */
+  onNote: number[];
 }
 
 /**
@@ -14,13 +16,14 @@ export interface NoteOpportunityChanges {
  * @param existing the account's entries as stored right now
  * @param selected the entries on the note in the editor; one without an id was typed in
  * @param draft    a typed link that was not added yet; it never makes a second entry for a link the account has
- * @param removed  ids the user took off the note in this editor
+ * @param known    ids this editor found on the note or put there; one that is no longer selected was taken off. An entry
+ *                 on the note that the editor does not know was linked elsewhere meanwhile and stays.
  */
 export function planNoteOpportunities(
   existing: SalesforceOpportunity[],
   selected: SalesforceOpportunity[],
   draft: { title: string; link: string } | null,
-  removed: ReadonlySet<number>,
+  known: ReadonlySet<number>,
   noteId: number,
 ): NoteOpportunityChanges {
   const byId = new Map(existing.map((o) => [o.id, o]));
@@ -51,9 +54,9 @@ export function planNoteOpportunities(
     if (id === undefined) continue;
     const linked = noteIds.includes(noteId);
     if (wanted.has(id) && !linked) update.push({ id, note_ids: [...noteIds, noteId] });
-    else if (linked && removed.has(id) && !wanted.has(id)) update.push({ id, note_ids: noteIds.filter((n) => n !== noteId) });
+    else if (linked && known.has(id) && !wanted.has(id)) update.push({ id, note_ids: noteIds.filter((n) => n !== noteId) });
   }
-  return { update, create };
+  return { update, create, onNote: [...wanted] };
 }
 
 /** Gives typed entries the id of their stored row, so taking one off the note later finds the right row. */

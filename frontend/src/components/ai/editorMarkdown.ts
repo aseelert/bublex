@@ -22,8 +22,14 @@ import type { ElementTransformer, TextMatchTransformer } from '@lexical/markdown
 
 // ---- Plain addresses -------------------------------------------------------------------------
 // "https://example.com/team_folder/plan_v2.pdf" used to be written back as "team\_folder", which ends the link there.
-const BARE_ADDRESS = /(?:https?:\/\/|www\.)[^\s<>[\]"`|]+|(?:[\w.+-]|\\_)+@[\w-]+(?:\.[\w-]+)+/i;
+// An address ends before the punctuation and the formatting that follow it: "**https://example.com/a**: text". A closing
+// "_" is part of it, unless an "_" at the start of a word opened italic text before.
+const BARE_ADDRESS = new RegExp([
+  /(?:https?:\/\/|www\.)(?:(?!\*\*|~~)[^\s<>[\]"`|])*(?:[^\s<>[\]"`|*~_.,;:!?)'\\]|(?<!(?:^|[\s(*])_.*)_)/,
+  /[a-z0-9.+-](?:[\w.+-]|\\_)*@[a-z0-9-]+(?:\.[a-z0-9-]+)+/,
+].map((part) => part.source).join('|'), 'i');
 const BARE_ADDRESSES = new RegExp(BARE_ADDRESS.source, 'gi');
+const escapeMarkdown = (text: string) => text.replace(/[*_`~\\]/g, '\\$&'); // what the export does to every text
 const unescapeMarkdown = (text: string) => text.replace(/\\([*_`~\\])/g, '$1');
 
 const BARE_ADDRESS_TRANSFORMER: TextMatchTransformer = {
@@ -32,7 +38,9 @@ const BARE_ADDRESS_TRANSFORMER: TextMatchTransformer = {
     // Inside [text](url) the text is no address of its own and stays escaped; code is never escaped.
     if (!$isTextNode(node) || node.hasFormat('code') || $isLinkNode(node.getParent())) return null;
     const text = node.getTextContent();
-    return text.search(BARE_ADDRESS) === -1 ? null : exportFormat(node, text).replace(BARE_ADDRESSES, unescapeMarkdown);
+    const addresses = text.match(BARE_ADDRESSES);
+    if (!addresses) return null;
+    return addresses.reduce((out, address) => out.split(escapeMarkdown(address)).join(address), exportFormat(node, text));
   },
   importRegExp: BARE_ADDRESS,
   regExp: /(?!)/, // nothing to do while typing
@@ -49,7 +57,7 @@ const INLINE_TRANSFORMERS = [...BASE_TRANSFORMERS, BARE_ADDRESS_TRANSFORMER];
 // ---- Lists -----------------------------------------------------------------------------------
 const LIST_LINE = /^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+)(?=\S)/;
 const RULE_LINE = /^[ \t]*([-*_])[ \t]*(?:\1[ \t]*){2,}$/;
-const FENCE_LINE = /^[ \t]*(```|~~~)/;
+const BLOCK_START = /^[ \t]*(?:#{1,6}[ \t]|>)/;
 const LEVEL_INDENT = 4; // what @lexical/markdown reads and writes
 
 const columns = (whitespace: string) => {
@@ -58,20 +66,37 @@ const columns = (whitespace: string) => {
   return width;
 };
 
+/** Which lines are code, the fences included. A block ends where the import of @lexical/markdown ends it. */
+function codeLines(lines: string[]): boolean[] {
+  let open: '```' | '~~~' | null = null;
+  return lines.map((line) => {
+    const text = line.trim();
+    if (open) {
+      if (open === '```' ? line.endsWith(open) : text.startsWith(open)) open = null;
+      return true;
+    }
+    if (text.startsWith('~~~')) open = '~~~';
+    else if (text.startsWith('```')) open = text.length > 6 && line.endsWith('```') ? null : '```'; // ```one line```
+    else return false;
+    return true;
+  });
+}
+
 /** Rewrites the indentation of list lines to 4 spaces per level; the level is the one CommonMark gives them. */
 export function normalizeListIndent(markdown: string): string {
   let parents: { level: number; textColumn: number }[] = []; // the open items, outermost first
-  let fence = false;
   let blank = false;
-  return markdown.split('\n').map((line) => {
-    if (FENCE_LINE.test(line)) fence = !fence;
+  const lines = markdown.split('\n');
+  const code = codeLines(lines);
+  return lines.map((line, index) => {
     const wasBlank = blank;
     blank = line.trim() === '';
-    if (fence || blank) return line;
-    const match = RULE_LINE.test(line) ? null : LIST_LINE.exec(line);
+    if (blank) return line;
+    const match = code[index] || RULE_LINE.test(line) ? null : LIST_LINE.exec(line);
     if (!match) {
-      const indent = columns(/^[ \t]*/.exec(line)![0]);
-      if (wasBlank) parents = parents.filter((item) => indent >= item.textColumn); // a new paragraph ends the items left of it
+      // The editor has no blocks inside list items: this one ends the list, and an indented list after it would be read
+      // as code. Only a line that continues the text of an item leaves the list open.
+      if (wasBlank || code[index] || RULE_LINE.test(line) || BLOCK_START.test(line)) parents = [];
       return line;
     }
     const [, space, marker, gap] = match;
@@ -157,11 +182,10 @@ function extractMarkdownTables(markdown: string): { text: string; tables: Markdo
   const lines = markdown.split('\n');
   const out: string[] = [];
   const tables: MarkdownTable[] = [];
-  let fence = false;
+  const code = codeLines(lines);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    if (!fence && TABLE_ROW_RE.test(line) && i + 1 < lines.length && TABLE_SEPARATOR_RE.test(lines[i + 1]) && lines[i + 1].includes('|')) {
+    if (!code[i] && TABLE_ROW_RE.test(line) && i + 1 < lines.length && TABLE_SEPARATOR_RE.test(lines[i + 1]) && lines[i + 1].includes('|')) {
       const rows = [splitTableRow(line)];
       let j = i + 2;
       while (j < lines.length && TABLE_ROW_RE.test(lines[j])) rows.push(splitTableRow(lines[j++]));

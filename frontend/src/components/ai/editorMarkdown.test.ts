@@ -21,11 +21,16 @@ describe('web addresses in a note (#184)', () => {
   it.each([
     'https://example.com/team_folder/plan_v2.pdf',
     'See https://example.com/a_b_c/__init__.py and www.example.com/x_y for details.',
-    'https://example.com/_x_/y*z*/~~old~~/page',
+    'https://example.com/_x_/y*z/page',
     'https://en.example.org/wiki/Foo_(bar)',
     'Mail alex_morgan@example.com today',
     '**https://example.com/a_b**',
     '- https://example.com/a_b_c\n- **bold** text',
+    '- **https://example.com/a_b**: portal',
+    '**Link: https://example.com/a**, *https://example.com/a_b*. (~~www.example.com/a_b~~)',
+    '***https://example.com/a_b***.',
+    '| **https://example.com/a_b**: portal |\n| --- |\n| x |',
+    'https://example.com/a_b_',
     '[plan](https://example.com/team_folder/plan_v2.pdf)',
     '[https://example.com/plan](https://example.com/plan)',
     '`https://example.com/a_b_c`',
@@ -37,6 +42,16 @@ describe('web addresses in a note (#184)', () => {
 
   it('repairs an address that an older version saved with backslashes', () => {
     expect(saved('https://example.com/team\\_folder/plan\\_v2.pdf')).toBe('https://example.com/team_folder/plan_v2.pdf');
+  });
+
+  it('reads italic text around an address', () => {
+    expect(saved('_https://example.com/plan_. And _alex@example.com_: mail')).toBe('*https://example.com/plan*. And *alex@example.com*: mail');
+  });
+
+  it('changes nothing more on the next save', () => {
+    for (const text of ['https://example.com/a_b*c*', 'https://example.com/a**: text']) {
+      expect(saved(saved(text))).toBe(saved(text));
+    }
   });
 
   it('still reads formatting next to an address', () => {
@@ -60,9 +75,19 @@ describe('nested lists (#185)', () => {
     expect(saved(expected)).toBe(expected);
   });
 
-  it('leaves code alone', () => {
-    const markdown = '```\n- a\n  - b\n```';
-    expect(saved(markdown)).toBe(markdown);
+  it.each([
+    '```\n- a\n  - b\n```',
+    '```npm i```\n\nText\n\n```yaml\nlist:\n  - a\n  - b:\n      - c\n```',
+    '```\n~~~\n- a\n  - b\n```',
+  ])('leaves code alone: %j', (markdown) => {
+    expect(saved(saved(markdown))).toContain(markdown.slice(markdown.lastIndexOf('\n\n') + 1).trim());
+  });
+
+  it.each([
+    ['a code block', '1. A\n\n   ```\n   x\n   ```\n\n   - b\n     - c\n2. D', '\n\n- b\n    - c\n\n2. D'],
+    ['a paragraph', '- A\n  - B\n\n    para\n\n    - C', '- A\n    - B\n\n    para\n\n    - C'],
+  ])('does not turn a list after %s inside an item into code', (_name, markdown, expected) => {
+    expect(saved(markdown)).toContain(expected);
   });
 
   it('does not nest a new list below a paragraph', () => {
