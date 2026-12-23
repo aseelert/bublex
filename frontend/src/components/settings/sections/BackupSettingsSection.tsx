@@ -12,7 +12,7 @@ import { AttachmentStorageCard } from './AttachmentStorageCard';
 import { RestoreBackupDialog } from './RestoreBackupDialog';
 import { verifyBackup } from '../../../services/api/backup.api';
 import { getErrorMessage } from '../../../utils/errorHandler';
-import { canRestore, integrityBadge, splitBackups } from '../../../utils/backups/backupStatus';
+import { MAX_RETENTION_DAYS, canRestore, integrityBadge, parseRetention, splitBackups } from '../../../utils/backups/backupStatus';
 import { FoldGroup, ShowMore, useFoldState } from './LongList';
 import { groupByMonth, monthLabel, pageInfo } from '../../../utils/settings/longLists';
 import AiBubbles from '../../common/AiBubbles';
@@ -106,7 +106,9 @@ export function BackupSettingsSection({
   const [backupEnabled, setBackupEnabled] = useState(backupSettings?.backup_enabled ?? true);
   const [backupDirectory, setBackupDirectory] = useState(backupSettings?.backup_directory ?? 'backups');
   const [backupTime, setBackupTime] = useState(backupSettings?.backup_time ?? '02:00');
-  const [retentionDays, setRetentionDays] = useState(backupSettings?.retention_days ?? 7);
+  // kept as text while typing, so the field can be empty for a moment
+  const [retentionText, setRetentionText] = useState(String(backupSettings?.retention_days ?? 7));
+  const retentionDays = parseRetention(retentionText);
   const [showDirectoryPicker, setShowDirectoryPicker] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState<BackupFileInfo | null>(null);
   const [verifyResults, setVerifyResults] = useState<Record<string, BackupVerifyResponse>>({});
@@ -197,11 +199,12 @@ export function BackupSettingsSection({
       setBackupEnabled(backupSettings.backup_enabled);
       setBackupDirectory(backupSettings.backup_directory);
       setBackupTime(backupSettings.backup_time);
-      setRetentionDays(backupSettings.retention_days);
+      setRetentionText(String(backupSettings.retention_days));
     }
   }, [backupSettings]);
 
   const handleSave = async () => {
+    if (retentionDays === null) return;
     await onSaveSettings({
       backupEnabled,
       backupDirectory,
@@ -226,13 +229,14 @@ export function BackupSettingsSection({
     </div>
   );
 
+  const savedEnabled = backupSettings?.backup_enabled ?? backupEnabled;  // the badge shows what is saved, not what is typed
   const lastBackup = backupSettings?.last_backup_at ? new Date(backupSettings.last_backup_at) : null;
   return (
     <div className="bz-backup space-y-5">
       <SectionHeader
         title="Backup & Scheduler"
         description="Schedule automatic database backups, run one on demand and see the backups that exist."
-        badge={<span className={`bz-status ${backupEnabled ? '' : 'bz-status-off'}`}>● {backupEnabled ? `Daily at ${backupTime}` : 'Automatic backups off'}</span>}
+        badge={<span className={`bz-status ${savedEnabled ? '' : 'bz-status-off'}`}>● {savedEnabled ? `Daily at ${backupSettings?.backup_time ?? backupTime}` : 'Automatic backups off'}</span>}
       />
 
       <div className="bz-ai-board">
@@ -256,9 +260,9 @@ export function BackupSettingsSection({
             <div className="bz-ctl"><input type="time" value={backupTime} onChange={(e) => setBackupTime(e.target.value)} aria-label="Backup time" /></div>
           </div>
           <div className="bz-srow">
-            <div className="bz-tx"><b>Retention</b><small>Backups older than this many days are deleted</small></div>
+            <div className="bz-tx"><b>Retention</b><small>Backups older than this many days are deleted</small>{retentionDays === null && <small id="backup-retention-error" role="alert" className="text-error-dark">Enter a whole number from 1 to {MAX_RETENTION_DAYS}.</small>}</div>
             <div className="bz-ctl">
-              <input type="number" min="1" max="365" value={retentionDays} onChange={(e) => setRetentionDays(parseInt(e.target.value) || 7)} aria-label="Retention period in days" className="bz-num" />
+              <input type="number" min="1" max="365" value={retentionText} onChange={(e) => setRetentionText(e.target.value)} aria-invalid={retentionDays === null} aria-describedby={retentionDays === null ? 'backup-retention-error' : undefined} aria-label="Retention period in days" className="bz-num" />
             </div>
           </div>
           <div className="bz-srow bz-srow-col">
@@ -269,7 +273,7 @@ export function BackupSettingsSection({
             </div>
           </div>
           <div className="bz-actions bz-actions-end">
-            <button type="button" onClick={handleSave} className="bz-pill bz-pill-pri"><Save className="w-3.5 h-3.5" /> Save settings</button>
+            <button type="button" onClick={handleSave} disabled={retentionDays === null} className="bz-pill bz-pill-pri"><Save className="w-3.5 h-3.5" /> Save settings</button>
           </div>
         </div>
 
@@ -285,7 +289,7 @@ export function BackupSettingsSection({
             <div className="bz-tile bz-tile-sky">
               <small>Backups kept</small>
               <b>{backupFiles.length}</b>
-              <small>{retentionDays} day retention</small>
+              <small>{backupSettings?.retention_days ?? 7} day retention</small>
             </div>
           </div>
           <div className="bz-actions">
@@ -334,7 +338,7 @@ export function BackupSettingsSection({
         </div>
       )}
 
-      {backupSettings?.encryption_available && (
+      {backupSettings && (backupSettings.encryption_available || backupSettings.encrypt_backups) && (
         <BackupEncryptionCard backupSettings={backupSettings} onUpdated={onSettingsUpdated} />
       )}
 

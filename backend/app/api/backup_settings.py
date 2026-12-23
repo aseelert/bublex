@@ -21,9 +21,9 @@ Endpoints:
 
 Backup Settings Fields:
     - backup_enabled: Boolean to enable/disable automated backups
-    - backup_directory: Path to backup directory (absolute or relative)
-    - backup_time: Time of day to run backup (HH:MM format, 24-hour)
-    - retention_days: Number of days to keep backups
+    - backup_directory: Path to backup directory (absolute or relative); an empty path or one that cannot be written is refused (400)
+    - backup_time: Time of day to run backup (HH:MM format, 24-hour); used by the scheduler at once
+    - retention_days: Number of days to keep backups (1 to 365)
     - last_backup_at: Timestamp of last successful backup
     - encrypt_backups: new backup files are encrypted (``*.db.enc``); plus read-only ``key_configured`` /
       ``key_source`` (``file`` or ``env``), ``encryption_available`` and ``restore_enabled`` (feature flags).
@@ -50,13 +50,16 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.db_backup import BackupError, resolve_sqlite_path
 from app.features import is_enabled
-from app.services import backup_service, restore_service
+from app.services import backup_schedule, backup_service, data_location, restore_service
+from app.services.settings_row import get_or_create
 from app.models.backup_settings import BackupSettings as BackupSettingsModel
 from app import config
 from app.config import BACKUP_RETENTION_DAYS, BACKUP_TIME
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+MAX_RETENTION_DAYS = 365
 
 
 class BackupSettingsResponse(BaseModel):
@@ -91,22 +94,15 @@ class BackupSettingsUpdate(BaseModel):
         if v is None:
             return v
         try:
-            parts = v.split(':')
-            if len(parts) != 2:
-                raise ValueError('Time must be in HH:MM format')
-            hour, minute = int(parts[0]), int(parts[1])
-            if not (0 <= hour <= 23 and 0 <= minute <= 59):
-                raise ValueError('Invalid time values')
-            return v
-        except (ValueError, AttributeError):
+            return backup_schedule.normalize_time(v)
+        except ValueError:
             raise ValueError('Time must be in HH:MM format (24-hour)')
 
     @field_validator('retention_days')
     @classmethod
     def validate_retention_days(cls, v: Optional[int]) -> Optional[int]:
-        """Validate retention days is positive."""
-        if v is not None and v < 1:
-            raise ValueError('Retention days must be at least 1')
+        if v is not None and not 1 <= v <= MAX_RETENTION_DAYS:
+            raise ValueError(f'Retention must be between 1 and {MAX_RETENTION_DAYS} days')
         return v
 
 
@@ -120,20 +116,29 @@ class BackupRunResponse(BaseModel):
 
 def _settings_row(db: Session) -> BackupSettingsModel:
     """The singleton settings row, created with the config defaults when missing."""
-    settings = db.query(BackupSettingsModel).filter(BackupSettingsModel.id == 1).first()
-    if not settings:
-        settings = BackupSettingsModel(
-            id=1,
-            backup_enabled=True,
-            backup_directory=config.BACKUP_DIR,
-            backup_time=BACKUP_TIME,
-            retention_days=BACKUP_RETENTION_DAYS,
-            last_backup_at=None,
-        )
-        db.add(settings)
-        db.commit()
-        db.refresh(settings)
-    return settings
+    return get_or_create(db, BackupSettingsModel, lambda: BackupSettingsModel(
+        id=1,
+        backup_enabled=True,
+        backup_directory=config.BACKUP_DIR,
+        backup_time=BACKUP_TIME,
+        retention_days=BACKUP_RETENTION_DAYS,
+        last_backup_at=None,
+    ))
+
+
+def _checked_directory(chosen: str, current: str) -> str:
+    """The backup folder to save, or 400 with the reason it cannot be used (#194). The folder in use now is not
+    checked again: a drive that is not connected must not block a change of the time."""
+    chosen = chosen.strip()
+    if not chosen:
+        raise HTTPException(status_code=400, detail="Choose a folder for the backups.")
+    folder = backup_service.resolve_backup_dir(os.path.expanduser(chosen))
+    if folder == backup_service.resolve_backup_dir(current):
+        return current or folder
+    problem = data_location.check_backup_folder(folder)["error"]
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
+    return chosen if not chosen.startswith("~") else folder
 
 
 def _response(settings: BackupSettingsModel, db: Session, directory: Optional[str] = None) -> BackupSettingsResponse:
@@ -156,23 +161,8 @@ def _response(settings: BackupSettingsModel, db: Session, directory: Optional[st
 @router.get("/backup-settings", response_model=BackupSettingsResponse)
 def get_backup_settings(db: Session = Depends(get_db)):
     """Get backup settings. Creates default if not exists."""
-    # Use singleton pattern (id=1)
-    settings = db.query(BackupSettingsModel).filter(BackupSettingsModel.id == 1).first()
-    
-    if not settings:
-        # Create default settings from config
-        settings = BackupSettingsModel(
-            id=1,
-            backup_enabled=True,
-            backup_directory=config.BACKUP_DIR,
-            backup_time=BACKUP_TIME,
-            retention_days=BACKUP_RETENTION_DAYS,
-            last_backup_at=None
-        )
-        db.add(settings)
-        db.commit()
-        db.refresh(settings)
-    
+    settings = _settings_row(db)
+
     # Resolve to absolute path for display
     backup_dir = settings.backup_directory
     if not os.path.isabs(backup_dir):
@@ -196,32 +186,20 @@ def update_backup_settings(
     problem = container.backup_dir_problem(update.backup_directory)
     if problem:  # in a container only the mounted backup folder survives
         raise HTTPException(status_code=400, detail=problem)
-    # Use singleton pattern (id=1)
-    settings = db.query(BackupSettingsModel).filter(BackupSettingsModel.id == 1).first()
-    
-    if not settings:
-        settings = BackupSettingsModel(
-            id=1,
-            backup_enabled=update.backup_enabled if update.backup_enabled is not None else True,
-            backup_directory=update.backup_directory if update.backup_directory is not None else config.BACKUP_DIR,
-            backup_time=update.backup_time if update.backup_time is not None else BACKUP_TIME,
-            retention_days=update.retention_days if update.retention_days is not None else BACKUP_RETENTION_DAYS,
-            last_backup_at=None
-        )
-        db.add(settings)
-    else:
-        if update.backup_enabled is not None:
-            settings.backup_enabled = update.backup_enabled
-        if update.backup_directory is not None:
-            settings.backup_directory = update.backup_directory
-        if update.backup_time is not None:
-            settings.backup_time = update.backup_time
-        if update.retention_days is not None:
-            settings.retention_days = update.retention_days
-    
+    settings = _settings_row(db)
+    if update.backup_directory is not None:
+        settings.backup_directory = _checked_directory(update.backup_directory, settings.backup_directory)
+    if update.backup_enabled is not None:
+        settings.backup_enabled = update.backup_enabled
+    if update.backup_time is not None:
+        settings.backup_time = update.backup_time
+    if update.retention_days is not None:
+        settings.retention_days = update.retention_days
+
     db.commit()
     db.refresh(settings)
-    
+    backup_schedule.wake.set()  # the scheduler takes over a new time at once
+
     return _response(settings, db)
 
 
@@ -234,19 +212,8 @@ def run_backup_now(db: Session = Depends(get_db)):
         from app.db_backup import resolve_milvus_path
         
         # Get current settings
-        settings = db.query(BackupSettingsModel).filter(BackupSettingsModel.id == 1).first()
-        if not settings:
-            settings = BackupSettingsModel(
-                id=1,
-                backup_enabled=True,
-                backup_directory=config.BACKUP_DIR,
-                backup_time=BACKUP_TIME,
-                retention_days=BACKUP_RETENTION_DAYS
-            )
-            db.add(settings)
-            db.commit()
-            db.refresh(settings)
-        
+        settings = _settings_row(db)
+
         # Run backup with user's configured settings
         sqlite_backup, milvus_backup = run_backup(
             backup_dir=settings.backup_directory,
@@ -483,7 +450,8 @@ def update_backup_encryption(update: EncryptionUpdate, db: Session = Depends(get
     Switching off keeps the key (older encrypted backups still need it). Replacing a different stored
     passphrase needs ``replace_key: true``.
     """
-    if not is_enabled(db, "backup_encryption"):
+    # Switching off stays possible while the feature is off, otherwise nobody could stop the encryption (#202)
+    if (update.enabled or update.passphrase) and not is_enabled(db, "backup_encryption"):
         raise HTTPException(status_code=403, detail="Encrypted backups are switched off (Settings, Admin, Features)")
     settings = _settings_row(db)
     backup_dir = backup_service.resolve_backup_dir(settings.backup_directory)

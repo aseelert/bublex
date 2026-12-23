@@ -6,7 +6,7 @@ import {
   integrityBadge,
   isRestoreConfirmed,
   restoreWarning,
-  splitBackups,
+  splitBackups, parseRetention,
 } from './backupStatus';
 import type { BackupFileInfo } from '../../types';
 
@@ -78,5 +78,12 @@ describe('restoreWarning', () => {
   it('explains an undo differently from a normal restore', () => {
     expect(restoreWarning(backup({ source: 'safety' }))).toMatch(/undoes an earlier restore/);
     expect(restoreWarning(backup())).toMatch(/no longer be in the database/);
+  });
+});
+
+describe('parseRetention', () => {
+  it('accepts whole numbers from 1 to 365 and nothing else', () => {
+    expect(['1', '30', ' 365 '].map(parseRetention)).toEqual([1, 30, 365]);
+    expect(['', '0', '366', '9999', '1.5', '-3', 'ten'].map(parseRetention)).toEqual(Array(7).fill(null));
   });
 });

@@ -52,7 +52,7 @@ from app.sponsor import NoteLimitReached
 import schedule
 
 from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage, webhooks, setup
-from app.config import API_V1_PREFIX, CORS_ORIGINS, BACKUP_TIME, AUTO_ARCHIVE_TIME
+from app.config import API_V1_PREFIX, CORS_ORIGINS, AUTO_ARCHIVE_TIME
 from app import frontend_static
 from app.database import init_db
 from app.logging_config import setup_file_logging
@@ -151,13 +151,14 @@ def start_backup_scheduler():
     def scheduler_loop():
         """Run the scheduler loop."""
         while True:
+            backup_schedule.sync(run_backup)  # the time saved in Settings may have changed
             schedule.run_pending()
-            import time
-            time.sleep(60)  # Check every minute
+            backup_schedule.wake.wait(60)  # every minute, or at once after a change of the backup time
+            backup_schedule.wake.clear()
     
-    # Schedule daily backup
-    schedule.every().day.at(BACKUP_TIME).do(run_backup)
-    logger.info(f"Backup scheduler started. Daily backups scheduled for {BACKUP_TIME}")
+    # Daily backup at the time saved in Settings
+    from app.services import backup_schedule
+    backup_schedule.sync(run_backup)
     
     # Schedule log cleanup every 4 hours
     schedule.every(4).hours.do(run_log_cleanup)

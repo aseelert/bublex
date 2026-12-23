@@ -95,6 +95,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app import config  # OLLAMA_BASE_URL: a container reaches Ollama on the host under another name
 from app.database import get_db
 from app.models.ai_settings import (
     AISettings as AISettingsModel,
@@ -117,6 +118,7 @@ from app.models.ai_settings import (
     load_linkedin_outreach_products,
 )
 from app.services.ollama_service import OllamaService
+from app.services.settings_row import get_or_create
 from app.services.text_generation import TextGenerationError, complete
 
 router = APIRouter()
@@ -239,8 +241,6 @@ def _build_response(settings: AISettingsModel) -> "AISettingsResponse":
 
 def _create_default_settings() -> AISettingsModel:
     """Construct a new singleton settings row populated with defaults."""
-    from app import config  # OLLAMA_BASE_URL: a container reaches Ollama on the host under another name
-
     return AISettingsModel(
         id=1,
         ollama_base_url=config.OLLAMA_BASE_URL,
@@ -272,15 +272,7 @@ class OllamaStatusResponse(BaseModel):
 def get_ai_settings(db: Session = Depends(get_db)):
     """Get AI settings. Creates default if not exists."""
     try:
-        settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
-
-        if not settings:
-            # Create default settings
-            settings = _create_default_settings()
-            db.add(settings)
-            db.commit()
-            db.refresh(settings)
-
+        settings = get_or_create(db, AISettingsModel, _create_default_settings)
         return _build_response(settings)
     except Exception as e:
         import logging
@@ -295,17 +287,7 @@ def update_ai_settings(
     db: Session = Depends(get_db),
 ):
     """Update AI settings."""
-    settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
-
-    if not settings:
-        settings = _create_default_settings()
-        if update.ollama_base_url is not None:
-            settings.ollama_base_url = update.ollama_base_url
-        if update.chat_model is not None:
-            settings.chat_model = update.chat_model
-        if update.embedding_model is not None:
-            settings.embedding_model = update.embedding_model
-        db.add(settings)
+    settings = get_or_create(db, AISettingsModel, _create_default_settings)
 
     if update.ollama_base_url is not None:
         settings.ollama_base_url = update.ollama_base_url
@@ -553,7 +535,7 @@ def check_ollama_status(db: Session = Depends(get_db)):
         return OllamaStatusResponse(connected=False, available_models=[], error=ai_status.OFF_MESSAGE,
                                     reason=ai_status.OFF_CODE)
     settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
-    base_url = settings.ollama_base_url if settings else "http://localhost:11434"
+    base_url = settings.ollama_base_url if settings else config.OLLAMA_BASE_URL
     
     try:
         # Create a temporary service with the configured URL
@@ -580,7 +562,7 @@ def check_ollama_status(db: Session = Depends(get_db)):
 
 
 @router.post("/ai-settings/test-connection")
-def test_ollama_connection(url: str = "http://localhost:11434"):
+def test_ollama_connection(url: str = config.OLLAMA_BASE_URL):
     """Test connection to a specific Ollama URL."""
     import httpx
     from app.services.ai_switch import require_ai
@@ -732,7 +714,7 @@ def pull_model(request: ModelPullRequest, db: Session = Depends(get_db)):
     require_ai()  # AI switched off: no request to Ollama (503 ai_off)
     
     settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
-    base_url = settings.ollama_base_url if settings else "http://localhost:11434"
+    base_url = settings.ollama_base_url if settings else config.OLLAMA_BASE_URL
     
     try:
         # Start the pull (non-streaming for simplicity)
@@ -778,7 +760,7 @@ def delete_model(model_name: str, db: Session = Depends(get_db)):
     require_ai()  # AI switched off: no request to Ollama (503 ai_off)
     
     settings = db.query(AISettingsModel).filter(AISettingsModel.id == 1).first()
-    base_url = settings.ollama_base_url if settings else "http://localhost:11434"
+    base_url = settings.ollama_base_url if settings else config.OLLAMA_BASE_URL
     
     try:
         with httpx.Client(timeout=30.0) as client:
