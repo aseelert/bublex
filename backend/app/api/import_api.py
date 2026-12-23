@@ -15,6 +15,13 @@ Mapping wizard (G8): for any other CSV layout (also ``;`` separated or Windows-1
     POST /import/csv/mapped   - multipart ``file``, ``mapping`` (JSON: ``{"account": col, "region"|"city"|"address": col|null,
                                 "people": {col: role name}}``), optional ``delimiter`` and ``dry_run`` (true = report
                                 counts only). Returns ``{message, statistics}``. 400 for a mapping the file cannot satisfy.
+
+Markdown files as notes (#245, app/services/markdown_import.py):
+    POST /import/markdown     - multipart ``files`` (.md, .markdown, pictures, or one .zip), ``account_id``, ``dry_run`` (default
+                                true = preview, writes nothing) and ``info`` (JSON list in the order of ``files``: ``{"path",
+                                "modified"}``, the path inside the folder and the last change in seconds since 1970; optional).
+                                Returns the counts (files, new, existing, images), ``room`` under the free note limit (null =
+                                unlimited), ``fits`` and one row per file. 402 ``note_limit`` when it does not fit.
 MCP: ``bublex_preview_csv_import`` and ``bublex_import_csv`` (file content as ``csv_text``).
 """
 import logging
@@ -25,11 +32,12 @@ from pathlib import Path
 import json
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.services import entity_history
+from app.services import entity_history, markdown_import
 from app.services.csv_import_service import CSVImportService, MappingError, import_mapped, preview_csv
 
 router = APIRouter()
@@ -114,3 +122,29 @@ def import_csv_mapped(
         logger.exception("Mapped CSV import failed")
         raise HTTPException(status_code=500, detail=f"Error importing CSV: {exc}")
     return {"message": "CSV preview only, nothing was written" if dry_run else "CSV import completed successfully", "statistics": stats}
+
+
+@router.post("/import/markdown")
+async def import_markdown(request: Request, db: Session = Depends(get_db)):
+    """Import Markdown files as notes of one account, or preview it (see the module docstring)."""
+    async with request.form(max_files=markdown_import.MAX_FILES + 1000, max_fields=10) as form:  # FastAPI's own limit is 1000 files
+        files = [f for f in form.getlist("files") if hasattr(f, "file")]
+        try:
+            account_id = int(form.get("account_id") or "")
+            info = json.loads(form.get("info") or "[]")
+            entries = [(str(i.get("path") or f.filename or ""), float(i["modified"]) if i.get("modified") else None, f.file)
+                       for f, i in zip(files, info + [{}] * (len(files) - len(info)))]
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise HTTPException(status_code=422, detail="account_id must be a number and info a JSON list of {path, modified}")
+        dry_run = str(form.get("dry_run") or "true").lower() not in ("false", "0")
+        return await run_in_threadpool(_import_markdown, db, account_id, entries, dry_run)
+
+
+def _import_markdown(db: Session, account_id: int, entries: list, dry_run: bool):
+    try:
+        sources, skipped = markdown_import.read_uploads(entries)
+        return markdown_import.run_import(db, account_id, sources, skipped, dry_run)
+    except markdown_import.ImportRefused as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
