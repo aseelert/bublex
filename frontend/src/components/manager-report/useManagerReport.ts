@@ -2,7 +2,7 @@
  * useManagerReport Hook
  * Custom hook for managing manager report state and operations
  */
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCancelableRequest } from '../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../utils/ai/aiStop';
 import { generateManagerReport, chatManagerReport, exportManagerReport } from '../../services/api/manager-report.api';
@@ -99,9 +99,11 @@ export const useManagerReport = (): UseManagerReportReturn => {
   const [conversationId] = useState<string>(generateConversationId());
 
   // Save filters to localStorage when they change
+  // (the period is named when it is chosen: a page left open overnight keeps "this week" by its name)
+  const period = useMemo(() => periodName(filters.dateRange), [filters.dateRange]);
   useEffect(() => {
-    setString('managerReportFilters', JSON.stringify({ ...filters, period: periodName(filters.dateRange) }));
-  }, [filters]);
+    setString('managerReportFilters', JSON.stringify({ ...filters, period }));
+  }, [filters, period]);
 
   const generateReport = useCallback(async () => {
     const mine = ++latest.current;
