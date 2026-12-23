@@ -159,6 +159,12 @@ Every time you change a note's title or text, the previous state is kept. Open *
 ![Version history of a note](../assets/screenshots/note-versions.png)
 *Comparing two versions of a note.*
 
+### Tick a checkbox while reading
+
+Lines written as `- [ ] text` show a checkbox. Click it in the open note to mark it as done, click again to open it. The tick is saved at once, without the editor.
+
+A tick is an edit: the note's *updated* date changes and the version history keeps the earlier text. If the note was changed somewhere else in the meantime, Bublex shows the current text and asks you to tick again. A sensitive note must be revealed first.
+
 ### Pin a note
 
 Keep the notes you need every day at the top of an account.
