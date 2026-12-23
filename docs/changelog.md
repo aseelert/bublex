@@ -37,6 +37,7 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Fixed
 
+- **The browser's Back returns to the note you had open before** (#212), also after you changed the account. On *Home*, **New note** asks for the account and then opens the editor (#207). After **Move to account** the page shows the new account and its notes (#204); an old link to a moved note opens it where it is now. A note that was deleted meanwhile no longer shows another note under its address, and a slow answer no longer replaces the note you just picked. API, MCP: no change. No database change, no flag.
 - **Activities and notes save what you change.** An activity can be saved after its note was moved to another account; the link stays (#205). City, address and due date of a note can be emptied (#206), and the last note, person, contact or the description can be removed from an activity. Owners and contacts who are not on the account are shown in the activity and stay until you remove them. API and MCP: `note_ids` accepts a note that is already linked, also from another account.
 - **Activities page: always the current data** when you come back to it (#203). With *Calendar (ICS)* switched off, the button **Calendar feed** is hidden (#210).
 - **Opening the window for a new activity no longer creates the account *General Activities*** (#223); the first activity without an account does. API: `GET /api/action-items/default-account` answers `"id": null` until then.
