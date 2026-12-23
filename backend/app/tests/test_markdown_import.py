@@ -340,3 +340,25 @@ def test_a_missing_picture_is_never_replaced_by_one_of_the_same_name(account, mo
     files = [("V/P1/n.md", None, b"![](image1.png)"), ("V/P1/image1.png", None, _png() + b"0"), ("V/P2/image1.png", None, _png())]
     answer = _send(account, files, dry_run=True).json()
     assert answer["images"] == 0 and len(answer["missing_images"]) == 1 and len(answer["skipped"]) == 1
+
+
+def test_each_zip_is_read_by_itself(account):
+    lonely = _zip([("n.md", None, b"![a](image1.png) ![b](images/image1.png)")])
+    other = _zip([("image1.png", None, _png()), ("images/image1.png", None, _png())])
+    loose = [("V/image1.png", None, _png()), ("V/images/image1.png", None, _png())]
+    for files in ([("V/A.zip", None, lonely), ("V/B.zip", None, other)], [("V/A.zip", None, lonely), *loose]):
+        answer = _send(account, files, dry_run=True).json()
+        assert answer["images"] == 0 and len(answer["missing_images"]) == 2
+
+
+@pytest.mark.parametrize("one,two", [("https://example.com/1/i.png", "https://example.com/2/i.png"), ("a.png", "b.png")])
+def test_notes_whose_pictures_are_not_there_stay_apart(account, one, two):
+    files = [(f"V/{day}/Shot.md", 1767225600 + day * 86400, f"See ![image]({name})".encode()) for day, name in enumerate((one, two))]
+    assert _send(account, files, dry_run=True).json()["new"] == 2
+    assert [_send(account, [f]).json()["new"] for f in files] == [1, 1]
+
+
+def test_an_address_with_a_size_or_a_stored_picture_makes_no_second_note(account):
+    text = b"![[a.png#center]] ![x](/api/images/00000000-0000-4000-8000-000000000000)"
+    assert _send(account, [("n.md", 1767225600, text)]).json()["new"] == 1
+    assert _send(account, [("n.md", 1767312000, text), ("a.png", None, _png())]).json()["existing"] == 1

@@ -56,8 +56,7 @@ _IMAGE = re.compile(r"!\[\[([^\[\]|\n]{1,500})(?:\|[^\]\n]{0,200})?\]\]"
 _FENCE = re.compile(r"(?:[ \t]|[-*+][ \t]|\d{1,9}[.)][ \t])*(`{3,}(?=[^`]*$)|~{3,})")
 _INLINE_CODE = re.compile(r"(?<!`)(`{1,3})(?!`)[^\n]{1,300}?(?<!`)\1(?!`)")
 _STORED_IMAGE = re.compile(r"/api/images/([0-9a-fA-F-]{36})")
-_UUID = re.compile(r"[0-9a-fA-F-]{36}")
-_ZIP_FOLDER = re.compile(r"\.zip( \(\d+\))?$", re.I)
+_ADDRESS = re.compile(r"[a-z][a-z0-9+.-]*:|/api/", re.I)
 
 
 class ImportRefused(ValueError):
@@ -71,6 +70,7 @@ class Source:
     path: str
     modified: Optional[datetime]
     data: bytes
+    archive: str = ""  # the .zip it came from, as a folder ("A.zip/"), when several files were uploaded
 
 
 @dataclass
@@ -82,6 +82,7 @@ class _Plan:
     created: Optional[datetime]
     images: List[NoteImage] = field(default_factory=list)
     missing: List[str] = field(default_factory=list)
+    archive: str = ""
 
 
 # ------------------------------------------------------------------------------ reading
@@ -107,7 +108,7 @@ class _Collector:
         self.total = 0
         self.seen = 0
 
-    def add(self, path: str, modified: Optional[datetime], stream: Any) -> None:
+    def add(self, path: str, modified: Optional[datetime], stream: Any, archive: str = "") -> None:
         path = _nfc(path.replace("\\", "/").lstrip("/"))
         if not _wanted(path):
             return
@@ -122,7 +123,7 @@ class _Collector:
         if len(data) > limit:
             self.skipped.append({"path": path, "reason": f"larger than {limit // (1024 * 1024)} MB"})
             return
-        self.sources.append(Source(path, modified, data))
+        self.sources.append(Source(path, modified, data, archive))
 
 
 def read_uploads(files: Iterable[Tuple[str, Optional[float], Any]]) -> Tuple[List[Source], List[Dict[str, str]]]:
@@ -160,7 +161,7 @@ def _read_zip(path: str, stream: Any, out: _Collector, folder: str) -> None:
                 out.skipped.append({"path": f"{path}/{name}", "reason": "a .zip inside a .zip, unpack it first"})
             elif not info.is_dir() and _wanted(name):
                 with archive.open(info) as member:
-                    out.add(folder + name, _zip_date(info), member)
+                    out.add(folder + name, _zip_date(info), member, _nfc(folder))
 
 
 def _zip_name(info: zipfile.ZipInfo) -> str:
@@ -303,7 +304,8 @@ def _parse(source: Source) -> _Plan:
     if _nfc(first.strip()) == f"# {title}":  # the title is shown above the text already
         body = rest.strip("\n")
     lines = [prop.as_text(key) for key, prop in left.items() if prop.first or prop.lines]
-    return _Plan(source.path, title, "\n\n".join(part for part in ("\n".join(lines), body) if part), tags, created)
+    return _Plan(source.path, title, "\n\n".join(part for part in ("\n".join(lines), body) if part), tags, created,
+                 archive=source.archive)
 
 
 # ------------------------------------------------------------------------------ pictures
@@ -346,12 +348,6 @@ def _outside_code(content: str, change: Any) -> str:
     return "".join(out)
 
 
-def _zip_of(path: str) -> str:
-    """The .zip a file came from when several files were uploaded, else ""."""
-    first, folder, _ = path.partition("/")
-    return first if folder and _ZIP_FOLDER.search(first) else ""
-
-
 class _Pictures:
     """The uploaded pictures, found by the path a note uses or, as Obsidian does, by the file name alone.
     A picture that was left out is here without data: a note that uses it must not get another one."""
@@ -359,13 +355,13 @@ class _Pictures:
     def __init__(self, sources: Iterable[Source]):
         sources = list(sources)
         self.no_folders = not any("/" in source.path for source in sources)
-        self.by_path: Dict[str, List[Source]] = {}
-        self.by_name: Dict[str, List[Source]] = {}
+        self.by_path: Dict[Tuple[str, str], List[Source]] = {}  # by .zip and path: a .zip is read by itself
+        self.by_name: Dict[Tuple[str, str], List[Source]] = {}
         for source in sources:
-            self.by_path.setdefault(source.path.lower(), []).append(source)
-            self.by_name.setdefault(PurePosixPath(source.path).name.lower(), []).append(source)
+            self.by_path.setdefault((source.archive, source.path.lower()), []).append(source)
+            self.by_name.setdefault((source.archive, PurePosixPath(source.path).name.lower()), []).append(source)
 
-    def find(self, note_path: str, target: str) -> Optional[Source]:
+    def find(self, note_path: str, target: str, archive: str = "") -> Optional[Source]:
         """From the folder of the note, then from each folder above it (a vault path), then a name that is there once.
         The name alone counts when the note gives no folder, or when the files came without folders; and only inside
         the same .zip."""
@@ -375,12 +371,12 @@ class _Pictures:
             for part in (folder / target).parts:
                 parts = parts[:-1] if part == ".." else parts + [part]
             path = "/".join(parts)
-            there = self.by_path.get(path.lower())
+            there = self.by_path.get((archive, path.lower()))
             if there:  # "A.png" and "a.png" side by side: only the exact name counts
                 return there[0] if len(there) == 1 else next((s for s in there if s.path == path), None)
         if "/" in target and not (self.no_folders and "/" not in note_path):
             return None
-        named = [s for s in self.by_name.get(PurePosixPath(target).name.lower(), []) if _zip_of(s.path) == _zip_of(note_path)]
+        named = self.by_name.get((archive, PurePosixPath(target).name.lower()), [])
         return named[0] if len(named) == 1 else None
 
     def attach(self, plan: _Plan) -> None:
@@ -389,9 +385,9 @@ class _Pictures:
 
         def swap(match: "re.Match[str]") -> str:
             targets = [t for t in _targets(match) if t.lower().endswith(IMAGE_TYPES)]
-            if not targets or re.match(r"[a-z][a-z0-9+.-]*:|/api/", targets[0], re.I):
+            if not targets or _ADDRESS.match(targets[0]):
                 return match.group(0)
-            source = next((s for s in (self.find(plan.path, t) for t in targets) if s), None)
+            source = next((s for s in (self.find(plan.path, t, plan.archive) for t in targets) if s), None)
             mime = detect_raster_mime(source.data) if source else None
             if not mime:
                 plan.missing.append(targets[0])
@@ -433,14 +429,31 @@ def _hash(data: Optional[bytes]) -> Optional[str]:
     return hashlib.sha256(data).hexdigest() if data else None
 
 
-def _picture_refs(content: Optional[str]) -> List[str]:
-    """Every picture of a text in its order: the id of a stored one, else the name of the file it refers to."""
-    refs = []
+def _picture_refs(content: Optional[str]) -> List[Tuple[Optional[str], Tuple[str, ...]]]:
+    """Every picture of a text in its order: the id of a stored one or None, and the address, or for a file the names
+    it may have."""
+    refs: List[Tuple[Optional[str], Tuple[str, ...]]] = []
     for match in _IMAGE.finditer(content or ""):
-        target = _targets(match)[0]
-        stored = _STORED_IMAGE.match(target)
-        refs.append(stored.group(1) if stored else PurePosixPath(target).name.lower())
+        targets = _targets(match)
+        stored = _STORED_IMAGE.match(targets[0])
+        if stored or _ADDRESS.match(targets[0]):
+            refs.append((stored.group(1) if stored else None, (targets[0],)))
+        else:
+            refs.append((None, tuple(PurePosixPath(t).name.lower() for t in targets)))
     return refs
+
+
+def _signature(plan: _Plan) -> Tuple[Any, ...]:
+    """The pictures of a file in the order of the text: the content of those that came along, else the reference."""
+    fresh = {image.id: _hash(image.data) for image in plan.images}
+    return tuple(fresh.get(image_id) or names for image_id, names in _picture_refs(plan.content))
+
+
+def _bytes_of(image: NoteImage) -> Optional[bytes]:
+    try:
+        return image.data
+    except OSError:  # kept in a folder, and the file is gone or cannot be read
+        return None
 
 
 def _same_pictures(db: Session, content: Optional[str], plan: _Plan) -> bool:
@@ -449,20 +462,21 @@ def _same_pictures(db: Session, content: Optional[str], plan: _Plan) -> bool:
     ours, theirs = _picture_refs(content), _picture_refs(plan.content)
     if len(ours) != len(theirs):
         return False
-    stored = {image.id: image for image in db.query(NoteImage).filter(NoteImage.id.in_(ours))} if ours else {}
+    ids = [image_id for image_id, _ in ours if image_id]
+    stored = {image.id: image for image in db.query(NoteImage).filter(NoteImage.id.in_(ids))} if ids else {}
     fresh = {image.id: image for image in plan.images}
-    for old_ref, new_ref in zip(ours, theirs):
-        old, new = stored.get(old_ref), fresh.get(new_ref)
+    for (old_id, old_names), (new_id, new_names) in zip(ours, theirs):
+        old, new = stored.get(old_id), fresh.get(new_id)
         if old and new:
-            try:
-                before = _hash(old.data)
-            except FileNotFoundError:  # kept in a folder, and the file is gone
-                before = None
+            before = _hash(_bytes_of(old))
             if before and before != _hash(new.data):
                 return False
-        elif not _UUID.fullmatch(old_ref) or old:
-            names = [_nfc(image.original_filename or "").lower() if image else ref for image, ref in ((old, old_ref), (new, new_ref))]
-            if names[0] != names[1]:
+        elif old or not old_id:
+            if old:
+                old_names += (_nfc(old.original_filename or "").lower(),)
+            if new:
+                new_names += (_nfc(new.original_filename or "").lower(),)
+            if not set(old_names) & set(new_names):
                 return False
     return True
 
@@ -472,7 +486,8 @@ def run_import(db: Session, account_id: int, sources: List[Source], skipped: Lis
     account = db.query(Account).filter(Account.id == account_id).first()
     if account is None:
         raise LookupError("Account not found")
-    left_out = [Source(s["path"], None, b"") for s in skipped]
+    archives = {s.archive for s in sources if s.archive}
+    left_out = [Source(s["path"], None, b"", next((a for a in archives if s["path"].startswith(a)), "")) for s in skipped]
     pictures = _Pictures(s for s in sources + left_out if s.path.lower().endswith(IMAGE_TYPES))
     notes = sorted((s for s in sources if s.path.lower().endswith(NOTE_TYPES)), key=lambda s: _natural(s.path))
     plans = [_parse(s) for s in notes]
@@ -490,9 +505,9 @@ def run_import(db: Session, account_id: int, sources: List[Source], skipped: Lis
         if not known:
             same = (plan.title, _key_text(plan.content))
             pictures.attach(plan)
-            hashes = tuple(_hash(image.data) for image in plan.images)
-            known = (same, hashes) in batch  # two files with the same title, text and pictures become one note
-            batch.add((same, hashes))
+            exact = (same, _signature(plan))
+            known = exact in batch  # two files with the same title, text and pictures become one note
+            batch.add(exact)
             known = known or any(_same_pictures(db, content, plan) for content in texts.get(same, []))
         if not known:
             new.append(plan)
