@@ -136,7 +136,7 @@ def storage_info(db: Session) -> Dict[str, Any]:
                                   "expected_latest": mig.get("expected_latest")}
     except Exception as exc:  # noqa: BLE001
         database["migrations"] = {"state": "unknown", "applied_latest": None, "expected_latest": None, "error": str(exc)}
-    database["notes"] = _count(db, "SELECT count(*) FROM notes")
+    database["notes"] = _count(db, "SELECT count(*) FROM notes WHERE deleted_at IS NULL")
     database["accounts"] = _count(db, "SELECT count(*) FROM accounts")
     database["journal_mode"] = None
     try:
@@ -146,8 +146,8 @@ def storage_info(db: Session) -> Dict[str, Any]:
 
     search_index = _probe(where["search_index"], False)
     search_index["folder"] = str(Path(where["search_index"]).parent)
-    search_index["indexed_notes"] = _count(db, "SELECT count(*) FROM notes WHERE embedding_status = 'indexed'")
-    search_index["not_indexed_notes"] = _count(db, "SELECT count(*) FROM notes WHERE embedding_status IS NULL OR embedding_status IN ('pending', 'failed')")
+    search_index["indexed_notes"] = _count(db, "SELECT count(*) FROM notes WHERE deleted_at IS NULL AND embedding_status = 'indexed'")
+    search_index["not_indexed_notes"] = _count(db, "SELECT count(*) FROM notes WHERE deleted_at IS NULL AND (embedding_status IS NULL OR embedding_status IN ('pending', 'failed'))")
     from app.services import vector_store
 
     store = vector_store.state()  # search by meaning off (#114): no index is kept, nothing "waits" or "failed"

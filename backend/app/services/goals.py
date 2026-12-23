@@ -149,7 +149,9 @@ def goal_dict(db: Session, goal: Goal, *, with_achievements: bool = False, inclu
     confirmed = [a for a in rows if a.state == "confirmed" and not a.is_archived]
     suggested = [a for a in rows if a.state == "suggested" and not a.is_archived]
     last = max((a.achieved_on or (a.created_at.date() if a.created_at else None) for a in confirmed), default=None, key=lambda d: d or date.min)
-    linked = sorted((a for a in confirmed if a.note_id or a.action_item_id),
+    note_ids = {a.note_id for a in confirmed if a.note_id}
+    shown_notes = {i for (i,) in db.query(Note.id).filter(Note.id.in_(note_ids))} if note_ids else set()  # not the deleted ones
+    linked = sorted((a for a in confirmed if a.note_id in shown_notes or a.action_item_id),
                     key=lambda a: (a.achieved_on or date.min, a.id), reverse=True)
     out: Dict[str, Any] = {
         "id": goal.id,

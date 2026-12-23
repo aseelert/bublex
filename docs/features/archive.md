@@ -63,6 +63,20 @@ The archive can hold thousands of notes and activities, so it shows one kind at 
 
 Accounts, people, customer contacts and groups are restored one at a time.
 
+### Recently deleted
+
+Deleting a note is final, unless you switch on **Recently deleted notes** (Settings → Admin → Features). Then a deleted note goes to a list of its own first, complete with its text, versions, files, links, people, tags and pin.
+
+![Archive: the Recently deleted tab with deleted notes](../assets/screenshots/settings-recently-deleted.png)
+*Settings → Archive → Recently deleted: bring notes back or delete them for good.*
+
+1. Open a note and choose **… → Delete**. The note disappears, and a message with **Undo** appears for a few seconds.
+2. Later, open **Settings → Archive → Recently deleted**. Notes are grouped by the month you deleted them; the search and the filters work as on the other tabs.
+3. Click **Restore** to put a note back where it was, or the bin to delete it for good. Tick several notes to do it in one go.
+4. **Delete all…** empties the list. With a filter set, it deletes only the notes that match. Bublex asks first and says how many.
+
+A deleted note is hidden everywhere else: lists, search, AI answers, statistics, reports, exports and assistants.
+
 ## Good to know
 
 - An archived account is hidden everywhere: lists, Home, health, Today and the bell, Clean-up, statistics, products, week in review, the manager report, search and AI answers, the Activities page, the calendar feed and the pipeline. Its notes, activities and opportunities are not changed, which is why Restore is exact.
@@ -73,6 +87,10 @@ Accounts, people, customer contacts and groups are restored one at a time.
 - **Which date a row shows.** Accounts, people, contacts, groups and activities show when they were archived. Bublex does not record when a *note* was archived, so a note shows its **last change** and is grouped by it; the row says *Last changed*. Activities archived before the archive date was recorded show their last change the same way.
 - Deleting many notes or activities at once cleans up exactly like deleting one: their files, versions, note links and links to opportunities go with them. The import record of an account import is never deleted; it is reported and skipped.
 - Sensitive notes show their title only, here and in the MCP tool.
+- **Nothing leaves Recently deleted by itself.** Until you delete a note for good, it still counts for the [free note limit](../settings/sponsorship.md#how-the-limit-counts), and backups contain it.
+- Notes only: activities, people and groups are still deleted at once. So are the originals of a merge when you choose to delete them, and notes you delete from the archive.
+- Deleting an account, or its content, also removes its notes in Recently deleted. Merging two accounts moves them along.
+- When you switch the feature off, notes already in Recently deleted stay there until you restore or delete them.
 
 ## For API and MCP users
 
@@ -82,4 +100,5 @@ Accounts, people, customer contacts and groups are restored one at a time.
 - `GET /api/archive?kind=notes|activities|accounts|people|contacts|clusters` with `q`, `account_id`, `from`, `to` (`YYYY-MM-DD`, inclusive), `tz_offset` (minutes east of UTC), `source=auto|manual` (activities), `sensitive=only|hide` (notes), `include_private`, `sort=recent|oldest|name`, `offset`, `limit` (at most 200). The answer has `items`, `total`, `has_more`, `counts` per kind and `facets` (months, accounts, sources). Each row has `date` and `date_kind` (`archived` or `changed`).
 - `GET /api/archive/counts`; `GET /api/archive` without `kind` still returns everything in one answer (no longer capped at 500 notes and 500 activities).
 - `POST /api/archive/delete` with `{"kind": "notes" | "activities", "ids": [...]}` (at most 200, archived rows only) deletes permanently and answers one result per id. Bulk restore uses `POST /api/notes/bulk` and `POST /api/action-items/bulk` with `"action": "unarchive"`.
+- Recently deleted (feature flag `recently_deleted`, off by default): `DELETE /api/notes/{id}` follows the flag; `?permanent=false` always keeps the note restorable, `?permanent=true` deletes it for good, also from Recently deleted. `POST /api/notes/restore` with `{"ids": [...]}` (at most 200) brings notes back. `GET /api/archive?kind=deleted` lists them (`date_kind` is `deleted`), `counts.deleted` is their number and not part of `counts.total`, and `POST /api/archive/delete` takes `"kind": "deleted"`. In MCP, `bublex_delete_note` takes `permanent` and answers `recently_deleted`, `bublex_restore` takes `kind: note`, and `bublex_list_archive` takes `kind: deleted`.
 - MCP: `bublex_list_archive` (the same filters: `kind`, `query`, `account_id`, `from`, `to`, `archived_by`, `include_private`, paged with `skip` and `limit`; without `kind` only the counts), `bublex_archive`, `bublex_restore`, `bublex_get_account_impact`, and `include_archived` on list and find tools. Removing an account's content and deleting in bulk from the archive are only possible in the app.

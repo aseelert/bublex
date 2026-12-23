@@ -35,15 +35,15 @@ export interface ArchiveListProps {
 const statusLabel = (s: string | null): string => (s ? s.replace('_', ' ') : '');
 
 function RowText({ kind, item }: { kind: ArchiveListKind; item: ArchiveItem }) {
-  if (kind === 'notes') {
+  if (kind === 'notes' || kind === 'deleted') {
     const n = item as ArchiveNoteItem;
     return (
       <>
-        <div className="arc-name"><Link to={`/?account=${n.account_id}&note=${n.id}`}>{n.title}</Link></div>
+        <div className="arc-name">{kind === 'notes' ? <Link to={`/?account=${n.account_id}&note=${n.id}`}>{n.title}</Link> : n.title}</div>
         <div className="arc-sub">
           <span className={ACCOUNT_NAME_CLASS}>{n.account_name}</span>{n.account_is_personal && <PersonalLock className="arc-lock" />}
           <span className="arc-dot" aria-hidden="true">·</span>
-          <span title="Bublex does not record when a note was archived; this is its last change.">{dateLine(n)}</span>
+          <span title={kind === 'notes' ? 'Bublex does not record when a note was archived; this is its last change.' : undefined}>{dateLine(n)}</span>
           {n.is_sensitive && <span className="arc-pill"><Lock className="w-3 h-3" aria-hidden="true" /> Sensitive</span>}
         </div>
       </>
