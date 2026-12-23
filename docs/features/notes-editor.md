@@ -159,13 +159,29 @@ Every time you change a note's title or text, the previous state is kept. Open *
 ![Version history of a note](../assets/screenshots/note-versions.png)
 *Comparing two versions of a note.*
 
+### Tick a checkbox while reading
+
+Lines written as `- [ ] text` show a checkbox. Click it in the open note to mark it as done, click again to open it. The tick is saved at once, without the editor.
+
+A tick is an edit: the note's *updated* date changes and the version history keeps the earlier text. If the note was changed somewhere else in the meantime, Bublex shows the current text and asks you to tick again. A sensitive note must be revealed first.
+
+### Pin a note
+
+Keep the notes you need every day at the top of an account.
+
+1. Point at a note in the notes list and click the **pin**. In an open note, choose **… → Pin to top**.
+2. The note moves to the **Pinned** group above all others, in every sort order.
+3. Click the pin again, or choose **… → Unpin**, to put it back.
+
+Pinning does not change the date of the note. In *Custom* order a pinned note keeps its own place for when you unpin it. A stack is shown under *Pinned* when one of its notes is pinned.
+
 ### Export as PDF
 
 **… → Export as PDF** saves the open note as an A4 PDF. It contains the title, the details (account, type, dates, people, contacts, tags), the text, a table of the note's activities and the list of linked notes. The file is made in your browser; nothing is sent anywhere. Chrome, Edge and the Bublex Mac app ask where to save it; Safari and Firefox download it.
 
 ### The note's … menu
 
-Besides PDF and versions, the **…** menu of a note has **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**.
+Besides PDF and versions, the **…** menu of a note has **Pin to top**, **Duplicate**, **Move to account…**, **Merge with…**, **Lineage graph**, **Dependencies**, **Regenerate embedding**, **Archive**, **Mark sensitive** and **Delete**. Deleting is final, unless you switch on [Recently deleted](archive.md#recently-deleted).
 
 ### Select several notes
 
@@ -194,7 +210,8 @@ One action takes at most 200 notes. Sensitive notes work like any other note her
 
 ## For API and MCP users
 
-- Notes: `GET/POST /api/notes`, `PUT /api/notes/{id}`; `GET /api/accounts/{id}/notes` filters by `assigned_person_id` or `person_ids`. Assignees are `assigned_person_ids` and `customer_ids`; unknown ids answer `404`.
+- Notes: `GET/POST /api/notes`, `PUT /api/notes/{id}`; `GET /api/accounts/{id}/notes` filters by `assigned_person_id` or `person_ids`. `pinned=true` lists only pinned notes, `pinned_first=true` puts them before the others. Assignees are `assigned_person_ids` and `customer_ids`; unknown ids answer `404`.
+- Pins: `PUT /api/notes/{id}/pin` and `/unpin`; notes carry `is_pinned`. MCP: `is_pinned` in `bublex_update_note`, `pinned` in `bublex_list_notes`.
 - Bulk: `POST /api/notes/bulk` with `{"ids": [...], "action": "archive" | "unarchive" | "add_tag" | "remove_tag" | "assign_person" | "unassign_person" | "move", "tag", "person_id", "account_id", "dry_run"}`: up to 200 notes, one transaction, one `ok` / `failed` result per id, optional `Idempotency-Key` header. MCP: `bublex_bulk_update_notes` (same arguments, `note_ids`, `dry_run` to preview).
 - Duplicates: `POST /api/duplicates/check`.
 - MCP: `bublex_list_notes`, `bublex_get_note`, `bublex_create_note`, `bublex_update_note` (with `add_update` to add news on top of a note), `bublex_delete_note`, `bublex_check_duplicates`, `bublex_suggest_note_metadata`, and `bublex_list/create/update/delete_note_template` for templates. Notes written by AI clients follow the [formatting guide](mcp-service.md).

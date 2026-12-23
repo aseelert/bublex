@@ -163,6 +163,7 @@ def tool_features() -> Dict[str, Tuple[str, ...]]:
 
 FLAGS_WITHOUT_TOOLS = {
     "ai_activity_from_note": "a button in the note view; bublex_create_action_item works without it",
+    "recently_deleted": "changes what bublex_delete_note does; bublex_restore and bublex_list_archive reach the notes either way",
     "accountless_activities": "changes where an activity without account is stored, not which tools exist",
     "prompt_management": "prompt editing in Settings only",
     "transcript_context": "changes what AI Summary reads, no tool",

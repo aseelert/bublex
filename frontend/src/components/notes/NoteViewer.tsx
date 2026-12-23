@@ -1,8 +1,10 @@
-import { useEffect, useState, useCallback, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, useCallback, type ComponentProps, type MouseEvent } from 'react';
 import { X, Edit, Copy, Calendar, MapPin, Database, Car, FileText, MapPinned, StickyNote, Handshake, Network, ShieldAlert, Eye, EyeOff, Mail, CalendarPlus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import MarkdownView from '../common/MarkdownView';
 import MdLink from '../common/MdLink';
+import { TaskCheckbox, TaskListItem, TaskToggleContext } from './TaskCheckbox';
+import { isTaskLine } from '../../utils/notes/taskLines';
 import type { Note, SalesforceOpportunity, Account } from '../../types';
 import { getProductHighlights, getAccounts, type ProductHighlight } from '../../services/api';
 import { highlightProductNames, WIKI_LINKED_CLASS } from '../../utils/formatting';
@@ -110,6 +112,7 @@ interface NoteViewerProps {
   onDuplicate?: () => void;
   isInlineMode?: boolean; // When true, renders without modal backdrop
   onNavigateToActivity?: (activityId: number) => void; // Callback to navigate to activity dashboard
+  onToggleTask?: (line: number, checked: boolean) => void; // Makes the checkboxes of the text tickable
 }
 
 const formatBerlinDate = (value: string) =>
@@ -121,7 +124,7 @@ const formatBerlinDate = (value: string) =>
   }).format(new Date(`${value}T00:00:00Z`));
 
 
-function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked, onClose, onEdit, onDuplicate, isInlineMode = false, onNavigateToActivity }: NoteViewerProps) {
+function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked, onClose, onEdit, onDuplicate, isInlineMode = false, onNavigateToActivity, onToggleTask }: NoteViewerProps) {
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
   const [showMilvusData, setShowMilvusData] = useState(false);
   const [showRawText, setShowRawText] = useState(false);
@@ -173,6 +176,202 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
     loadProductHighlights();
     loadAccounts();
   }, []);
+
+  // One stable map: new functions on every render would rebuild the whole text, and a box would lose the keyboard focus
+  const markdownComponents = useMemo<ComponentProps<typeof MarkdownView>['components']>(() => ({
+    a: ({ href, children }) => {
+      if (!href) return <a>{children}</a>;
+
+      const lowerHref = href.toLowerCase();
+
+      // Check for YouTube
+      if (lowerHref.includes('youtube.com') || lowerHref.includes('youtu.be')) {
+        let videoId = '';
+        if (lowerHref.includes('youtube.com/watch')) {
+          const url = new URL(href);
+          videoId = url.searchParams.get('v') || '';
+        } else if (lowerHref.includes('youtu.be/')) {
+          videoId = href.split('youtu.be/')[1]?.split('?')[0] || '';
+        }
+
+        if (videoId) {
+          return (
+            <div className="my-4 max-w-3xl">
+              <div className="relative" style={{ paddingBottom: '56.25%' }}>
+                <iframe
+                  src={`https://www.youtube.com/embed/${videoId}`}
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="absolute top-0 left-0 w-full h-full rounded-lg"
+                />
+              </div>
+            </div>
+          );
+        }
+      }
+
+      // Check for Vimeo
+      if (lowerHref.includes('vimeo.com/')) {
+        const videoId = href.split('vimeo.com/')[1]?.split('?')[0] || '';
+        if (videoId) {
+          return (
+            <div className="my-4 max-w-3xl">
+              <div className="relative" style={{ paddingBottom: '56.25%' }}>
+                <iframe
+                  src={`https://player.vimeo.com/video/${videoId}`}
+                  frameBorder="0"
+                  allow="autoplay; fullscreen; picture-in-picture"
+                  allowFullScreen
+                  className="absolute top-0 left-0 w-full h-full rounded-lg"
+                />
+              </div>
+            </div>
+          );
+        }
+      }
+
+      // Check for video files
+      const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
+      if (videoExtensions.some(ext => lowerHref.endsWith(ext))) {
+        return (
+          <div className="my-4 max-w-3xl">
+            <video controls className="w-full rounded-lg">
+              <source src={href} />
+              Your browser does not support the video tag.
+            </video>
+          </div>
+        );
+      }
+
+      // Check for audio files
+      const audioExtensions = ['.mp3', '.wav', '.ogg', '.m4a'];
+      if (audioExtensions.some(ext => lowerHref.endsWith(ext))) {
+        return (
+          <div className="my-4 max-w-2xl">
+            <audio controls className="w-full">
+              <source src={href} />
+              Your browser does not support the audio tag.
+            </audio>
+          </div>
+        );
+      }
+
+      // Check if this is a mailto link (email) - use green styling
+      if (href.startsWith('mailto:')) {
+        return (
+          <a
+            href={href}
+            className="email-highlight"
+          >
+            {children}
+          </a>
+        );
+      }
+
+      // Regular links - use blue styling
+      return (
+        <MdLink href={href} className="link-highlight">
+          {children}
+        </MdLink>
+      );
+    },
+    h1: ({ children }) => <h1 className="font-bold mb-2 mt-3" style={{ fontSize: '15px' }}>{children}</h1>,
+    h2: ({ children }) => <h2 className="font-bold mb-2 mt-3" style={{ fontSize: '13px' }}>{children}</h2>,
+    h3: ({ children }) => <h3 className="font-bold mb-1 mt-2" style={{ fontSize: '13px' }}>{children}</h3>,
+    h4: ({ children }) => <h4 className="font-semibold mb-1 mt-2" style={{ fontSize: '13px' }}>{children}</h4>,
+    p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+    strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+    code: ({ children, className }) => {
+      // Code blocks have a language class or are wrapped in <pre>
+      const isBlock = className?.includes('language-');
+
+      // Always trim string content to remove markdown formatting whitespace
+      let content = children;
+      if (typeof children === 'string') {
+        content = children.replace(/^\n+|\n+$/g, ''); // Remove leading/trailing newlines only
+      } else if (Array.isArray(children)) {
+        content = children.map(child =>
+          typeof child === 'string' ? child.replace(/^\n+|\n+$/g, '') : child
+        );
+      }
+
+      if (isBlock) {
+        return (
+          <code
+            className={`${className} font-mono text-gray-900`}
+            style={{ fontSize: '12px', lineHeight: '1.6' }}
+          >
+            {content}
+          </code>
+        );
+      }
+
+      // Inline code - with background, padding, and rounded corners for visibility
+      return (
+        <code
+          className="bg-gray-100 px-1.5 py-0.5 rounded font-mono text-gray-800"
+          style={{ fontSize: '12px' }}
+        >
+          {content}
+        </code>
+      );
+    },
+    pre: ({ children }) => (
+      <pre
+        className="bg-gray-100 border border-gray-300 rounded-md overflow-x-auto mb-3 p-3 font-mono [&>code]:block [&>code]:whitespace-pre"
+        style={{
+          fontSize: '12px',
+          lineHeight: '1.6',
+          backgroundColor: '#f3f4f6'
+        }}
+      >
+        {children}
+      </pre>
+    ),
+    ul: ({ children }) => <ul className="mb-2 space-y-0.5 ml-5 pl-0">{children}</ul>,
+    ol: ({ children }) => <ol className="list-decimal mb-2 space-y-0.5 ml-5 pl-0">{children}</ol>,
+    li: TaskListItem,
+    input: TaskCheckbox,
+    table: ({ children }) => (
+      <div className="overflow-x-auto my-3">
+        <table className="min-w-full border-collapse border border-apple-gray-300" style={{ fontSize: '13px' }}>
+          {children}
+        </table>
+      </div>
+    ),
+    thead: ({ children }) => <thead className="bg-apple-gray-100">{children}</thead>,
+    tbody: ({ children }) => <tbody>{children}</tbody>,
+    tr: ({ children }) => <tr className="border-b border-apple-gray-200">{children}</tr>,
+    th: ({ children }) => (
+      <th className="border border-apple-gray-300 px-3 py-2 text-left font-semibold text-apple-gray-700">
+        {children}
+      </th>
+    ),
+    td: ({ children }) => (
+      <td className="border border-apple-gray-300 px-3 py-2 text-apple-gray-600">
+        {children}
+      </td>
+    ),
+    img: ({ src, alt }) => {
+      // Images scale to fit note width, clickable to view full size
+      // Retina images (2x) will appear at half their pixel size
+      return (
+        <img
+          src={src}
+          alt={alt || 'Image'}
+          className="rounded-lg my-4 cursor-pointer hover:opacity-90 transition-opacity shadow-sm hover:shadow-md"
+          style={{
+            maxWidth: '55% !important',  // Reduced by 45% from 100%, force override
+            width: '55%',
+            height: 'auto',
+          }}
+          title="Click to view full size"
+          onClick={() => src && setLightboxImage({ src, alt: alt || 'Image' })}
+        />
+      );
+    },
+  }), []);
 
   const closeLightbox = useCallback(() => {
     setLightboxImage(null);
@@ -403,6 +602,10 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
           
           // Restore code blocks after all highlighting
           processedContent = restoreCodeBlocks(processedContent, codeBlocks);
+
+          // A tick is written to the same line of the note, so the highlights must not have moved any line
+          const content = note.content;
+          const canTick = !isMasked && processedContent.split('\n').length === content.split('\n').length;
           
           return (
             <div
@@ -421,6 +624,10 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
                 /* Nested lists use dash/hyphen style */
                 .note-content ul ul {
                   list-style-type: '- ';
+                }
+                .note-content input.note-task {
+                  cursor: pointer;
+                  accent-color: var(--bx-acc, #4f46e5);
                 }
                 /* Product highlight styling - own products (blue text only) */
                 .product-highlight {
@@ -453,203 +660,11 @@ function NoteViewer({ note, opportunities = [], maskAccountNames = false, masked
                   text-underline-offset: 2px;
                 }
               `}</style>
-              <MarkdownView
-                components={{
-                a: ({ href, children }) => {
-                  if (!href) return <a>{children}</a>;
-                  
-                  const lowerHref = href.toLowerCase();
-                  
-                  // Check for YouTube
-                  if (lowerHref.includes('youtube.com') || lowerHref.includes('youtu.be')) {
-                    let videoId = '';
-                    if (lowerHref.includes('youtube.com/watch')) {
-                      const url = new URL(href);
-                      videoId = url.searchParams.get('v') || '';
-                    } else if (lowerHref.includes('youtu.be/')) {
-                      videoId = href.split('youtu.be/')[1]?.split('?')[0] || '';
-                    }
-                    
-                    if (videoId) {
-                      return (
-                        <div className="my-4 max-w-3xl">
-                          <div className="relative" style={{ paddingBottom: '56.25%' }}>
-                            <iframe
-                              src={`https://www.youtube.com/embed/${videoId}`}
-                              frameBorder="0"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                              className="absolute top-0 left-0 w-full h-full rounded-lg"
-                            />
-                          </div>
-                        </div>
-                      );
-                    }
-                  }
-                  
-                  // Check for Vimeo
-                  if (lowerHref.includes('vimeo.com/')) {
-                    const videoId = href.split('vimeo.com/')[1]?.split('?')[0] || '';
-                    if (videoId) {
-                      return (
-                        <div className="my-4 max-w-3xl">
-                          <div className="relative" style={{ paddingBottom: '56.25%' }}>
-                            <iframe
-                              src={`https://player.vimeo.com/video/${videoId}`}
-                              frameBorder="0"
-                              allow="autoplay; fullscreen; picture-in-picture"
-                              allowFullScreen
-                              className="absolute top-0 left-0 w-full h-full rounded-lg"
-                            />
-                          </div>
-                        </div>
-                      );
-                    }
-                  }
-                  
-                  // Check for video files
-                  const videoExtensions = ['.mp4', '.webm', '.ogg', '.mov'];
-                  if (videoExtensions.some(ext => lowerHref.endsWith(ext))) {
-                    return (
-                      <div className="my-4 max-w-3xl">
-                        <video controls className="w-full rounded-lg">
-                          <source src={href} />
-                          Your browser does not support the video tag.
-                        </video>
-                      </div>
-                    );
-                  }
-                  
-                  // Check for audio files
-                  const audioExtensions = ['.mp3', '.wav', '.ogg', '.m4a'];
-                  if (audioExtensions.some(ext => lowerHref.endsWith(ext))) {
-                    return (
-                      <div className="my-4 max-w-2xl">
-                        <audio controls className="w-full">
-                          <source src={href} />
-                          Your browser does not support the audio tag.
-                        </audio>
-                      </div>
-                    );
-                  }
-                  
-                  // Check if this is a mailto link (email) - use green styling
-                  if (href.startsWith('mailto:')) {
-                    return (
-                      <a
-                        href={href}
-                        className="email-highlight"
-                      >
-                        {children}
-                      </a>
-                    );
-                  }
-                  
-                  // Regular links - use blue styling
-                  return (
-                    <MdLink href={href} className="link-highlight">
-                      {children}
-                    </MdLink>
-                  );
-                },
-                h1: ({ children }) => <h1 className="font-bold mb-2 mt-3" style={{ fontSize: '15px' }}>{children}</h1>,
-                h2: ({ children }) => <h2 className="font-bold mb-2 mt-3" style={{ fontSize: '13px' }}>{children}</h2>,
-                h3: ({ children }) => <h3 className="font-bold mb-1 mt-2" style={{ fontSize: '13px' }}>{children}</h3>,
-                h4: ({ children }) => <h4 className="font-semibold mb-1 mt-2" style={{ fontSize: '13px' }}>{children}</h4>,
-                p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-                code: ({ children, className }) => {
-                  // Code blocks have a language class or are wrapped in <pre>
-                  const isBlock = className?.includes('language-');
-                  
-                  // Always trim string content to remove markdown formatting whitespace
-                  let content = children;
-                  if (typeof children === 'string') {
-                    content = children.replace(/^\n+|\n+$/g, ''); // Remove leading/trailing newlines only
-                  } else if (Array.isArray(children)) {
-                    content = children.map(child =>
-                      typeof child === 'string' ? child.replace(/^\n+|\n+$/g, '') : child
-                    );
-                  }
-                  
-                  if (isBlock) {
-                    return (
-                      <code
-                        className={`${className} font-mono text-gray-900`}
-                        style={{ fontSize: '12px', lineHeight: '1.6' }}
-                      >
-                        {content}
-                      </code>
-                    );
-                  }
-                  
-                  // Inline code - with background, padding, and rounded corners for visibility
-                  return (
-                    <code
-                      className="bg-gray-100 px-1.5 py-0.5 rounded font-mono text-gray-800"
-                      style={{ fontSize: '12px' }}
-                    >
-                      {content}
-                    </code>
-                  );
-                },
-                pre: ({ children }) => (
-                  <pre
-                    className="bg-gray-100 border border-gray-300 rounded-md overflow-x-auto mb-3 p-3 font-mono [&>code]:block [&>code]:whitespace-pre"
-                    style={{
-                      fontSize: '12px',
-                      lineHeight: '1.6',
-                      backgroundColor: '#f3f4f6'
-                    }}
-                  >
-                    {children}
-                  </pre>
-                ),
-                ul: ({ children }) => <ul className="mb-2 space-y-0.5 ml-5 pl-0">{children}</ul>,
-                ol: ({ children }) => <ol className="list-decimal mb-2 space-y-0.5 ml-5 pl-0">{children}</ol>,
-                li: ({ children }) => <li className="mb-0.5 ml-0">{children}</li>,
-                table: ({ children }) => (
-                  <div className="overflow-x-auto my-3">
-                    <table className="min-w-full border-collapse border border-apple-gray-300" style={{ fontSize: '13px' }}>
-                      {children}
-                    </table>
-                  </div>
-                ),
-                thead: ({ children }) => <thead className="bg-apple-gray-100">{children}</thead>,
-                tbody: ({ children }) => <tbody>{children}</tbody>,
-                tr: ({ children }) => <tr className="border-b border-apple-gray-200">{children}</tr>,
-                th: ({ children }) => (
-                  <th className="border border-apple-gray-300 px-3 py-2 text-left font-semibold text-apple-gray-700">
-                    {children}
-                  </th>
-                ),
-                td: ({ children }) => (
-                  <td className="border border-apple-gray-300 px-3 py-2 text-apple-gray-600">
-                    {children}
-                  </td>
-                ),
-                img: ({ src, alt }) => {
-                  // Images scale to fit note width, clickable to view full size
-                  // Retina images (2x) will appear at half their pixel size
-                  return (
-                    <img
-                      src={src}
-                      alt={alt || 'Image'}
-                      className="rounded-lg my-4 cursor-pointer hover:opacity-90 transition-opacity shadow-sm hover:shadow-md"
-                      style={{
-                        maxWidth: '55% !important',  // Reduced by 45% from 100%, force override
-                        width: '55%',
-                        height: 'auto',
-                      }}
-                      title="Click to view full size"
-                      onClick={() => src && setLightboxImage({ src, alt: alt || 'Image' })}
-                    />
-                  );
-                },
-                }}
-              >
+              <TaskToggleContext.Provider value={canTick && onToggleTask ? { isTask: line => isTaskLine(content, line), onToggle: onToggleTask } : null}>
+              <MarkdownView components={markdownComponents}>
                 {processedContent}
               </MarkdownView>
+              </TaskToggleContext.Provider>
             </div>
           );
         })()}

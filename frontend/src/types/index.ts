@@ -162,6 +162,7 @@ export interface Note {
   meeting_type: MeetingType;
   is_archived?: boolean;
   is_sensitive?: boolean;
+  is_pinned?: boolean;
   location_visited: boolean;
   location_city?: string;
   location_address?: string;
@@ -284,13 +285,13 @@ export interface NoteUpdate {
   account_id?: number;
   title?: string;
   content?: string;
-  due_date?: string;
+  due_date?: string | null;
   position?: number;
   meeting_type?: MeetingType;
   is_sensitive?: boolean;
   location_visited?: boolean;  // Kept for backward compatibility
-  location_city?: string;
-  location_address?: string;
+  location_city?: string | null;
+  location_address?: string | null;
   parent_note_id?: number;
   assigned_person_ids?: number[];
   customer_ids?: number[];
@@ -383,7 +384,7 @@ export interface ActionItemCreate {
   account_id?: number | null;
   note_ids?: number[];
   title: string;
-  description?: string;
+  description?: string | null;
   status?: ActionItemStatus;
   assigned_person_ids?: number[];
   customer_ids?: number[];
@@ -395,7 +396,7 @@ export interface ActionItemCreate {
 
 export interface ActionItemUpdate {
   title?: string;
-  description?: string;
+  description?: string | null;
   status?: ActionItemStatus;
   assigned_person_ids?: number[];
   customer_ids?: number[];

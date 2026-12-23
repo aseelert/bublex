@@ -10,6 +10,7 @@ import type { RestoreChoice } from '../../utils/starter/starter';
 import { STARTER_DISMISSED_KEY, describeCounts, looksEncrypted, needsPassword, passwordReady, restorableBackups, restoreErrorText, restoreReady, shouldOfferStarter } from '../../utils/starter/starter';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { appStorage } from '../../utils/storage';
+import { getErrorMessage } from '../../utils/errorHandler';
 
 const readDismissed = (): boolean => {
   try {
@@ -34,6 +35,7 @@ function StarterDataDialog() {
   // "Restore an existing database": backups of the backup folder, a file from disk, a passphrase for encrypted ones.
   const [restoring, setRestoring] = useState(false);
   const [backups, setBackups] = useState<BackupFileInfo[] | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const [folder, setFolder] = useState<BackupFolderStatus | null>(null);
   const [choice, setChoice] = useState<RestoreChoice | null>(null);
   const [restorePass, setRestorePass] = useState('');
@@ -44,7 +46,8 @@ function StarterDataDialog() {
     setRestoring(true);
     setError(null);
     if (backups === null) {
-      listAvailableBackups().then((l) => setBackups(restorableBackups(l))).catch(() => setBackups([]));
+      setListError(null);
+      listAvailableBackups().then((l) => setBackups(restorableBackups(l))).catch((e) => setListError(getErrorMessage(e)));
       getBackupFolderStatus().then(setFolder).catch(() => undefined);
     }
   };
@@ -167,7 +170,9 @@ function StarterDataDialog() {
                 )}
                 <div>
                   <div className="text-xs font-medium text-apple-gray-700 mb-1.5">Backups in the backup folder</div>
-                  {backups === null ? (
+                  {listError ? (
+                    <p role="alert" className="text-xs text-error-dark">The backups could not be listed: {listError} You can choose a backup file below.</p>
+                  ) : backups === null ? (
                     <AiBubbles variant="field" label="Looking for backups…" />
                   ) : backups.length === 0 ? (
                     <p className="text-xs text-apple-gray-500">No backups found{folder?.path ? ` in ${folder.path}` : ''}. Choose a backup file below.</p>

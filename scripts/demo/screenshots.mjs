@@ -84,12 +84,13 @@ async function mask(page) {
 /**
  * Define one screenshot. `run(page)` navigates and prepares the screen; the picture is taken afterwards.
  * `mode` chooses the look (light or dark); `doc` is the docs page the picture belongs to. `clip` is a rectangle or a
- * function of the page that returns one (for a part whose position depends on the screen).
+ * function of the page that returns one (for a part whose position depends on the screen). `phone` takes it at phone width.
  */
-async function shot(file, title, doc, run, { mode = 'light', fullPage = false, clip, element } = {}) {
+async function shot(file, title, doc, run, { mode = 'light', fullPage = false, clip, element, phone = false } = {}) {
   if (ONLY && !file.includes(ONLY)) return;
   try {
     const { page } = await contextFor(mode);
+    await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 900 });
     await run(page);
     await settle(page, 600);
     await mask(page);
@@ -133,6 +134,13 @@ console.log(`Photographing ${BASE} (API ${API}) -> ${OUT}`);
 await shot('home', 'Home: today at a glance, capture tiles and the account bubbles', 'docs/features/index.md', (p) => go(p, '/home', 1800));
 await shot('home-notes', 'Notes workspace: accounts, notes, the open note and its context', 'docs/features/notes-editor.md', (p) => go(p, noteUrl(acme, workshop), 1800));
 // Hide a context tile: the pointer on the AI summary tile shows the eye (hide on every note) next to the fold arrow.
+// Phone width: one pane at a time, the dock at the bottom.
+await shot('phone-note', 'An open note at phone width: Back to the notes, the note, the dock at the bottom', 'docs/features/workspace-layouts.md',
+  (p) => go(p, noteUrl(acme, workshop), 1800), { phone: true });
+await shot('phone-notes', 'The notes of an account at phone width', 'docs/features/workspace-layouts.md', async (p) => {
+  await go(p, noteUrl(acme, workshop), 1200);
+  await p.getByRole('button', { name: 'Notes', exact: true }).click();
+}, { phone: true });
 await shot('note-tile-hide', 'The AI summary tile with Hide this tile and the fold arrow (pointer on the tile)', 'docs/features/insights-rail.md', async (p) => {
   await go(p, noteUrl(acme, workshop), 1800);
   await p.locator('.bento-side .t-ai .bento-thide').hover();
@@ -479,6 +487,30 @@ await shot('settings-archive-select', 'Archive: archived activities by month, th
   for (let i = 0; i < Math.min(3, await checks.count()); i++) await checks.nth(i).check();
   await settle(p, 400);
 });
+// Recently deleted (off by default): switched on, four example notes deleted for this picture only, then put back.
+await shot('settings-recently-deleted', 'Archive: the Recently deleted tab with deleted notes', 'docs/features/archive.md', async (p) => {
+  const ids = (await (await fetch(`${API}/api/accounts/1/notes?limit=4`)).json()).map((n) => n.id);
+  await setFlag('recently_deleted', true);
+  try {
+    for (const id of ids) await fetch(`${API}/api/notes/${id}?permanent=false`, { method: 'DELETE' });
+    await go(p, `${settingsUrl('archive')}&tab=deleted`, 1800);
+    await p.locator('[data-testid="archive-row"]').first().hover();
+  } finally {
+    await fetch(`${API}/api/notes/restore`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+    await setFlag('recently_deleted', false);
+  }
+});
+// The preview of a Markdown import: three made-up files, nothing is written.
+await shot('settings-import-markdown', 'Import notes from Markdown files: preview of a folder with new notes', 'docs/features/merge-import-export.md', async (p) => {
+  await go(p, settingsUrl('import-export'), 1500);
+  const card = p.getByTestId('markdown-import');
+  await card.getByLabel('Account for the notes').first().click();
+  await p.getByRole('option', { name: 'Acme Retail', exact: true }).click();
+  await card.getByLabel('Markdown files or zip').setInputFiles(['Kickoff', 'Workshop agenda', 'Pricing questions'].map((name) => (
+    { name: `${name}.md`, mimeType: 'text/markdown', buffer: Buffer.from(`${name} with Alex Morgan`) })));
+  await card.getByRole('button', { name: 'Import 3 notes' }).waitFor();
+  await p.mouse.move(0, 0);
+}, { element: '[data-testid="markdown-import"]' });
 // What the MCP tool list costs: the tools and tokens on every feature switch, and the tool list of one connection.
 await shot('settings-admin-mcp-cost', 'Admin, Features: the MCP tools and tokens every switch decides', 'docs/settings/admin.md', async (p) => {
   await go(p, '/settings?section=admin&tab=features&area=ai', 1500);

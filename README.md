@@ -31,7 +31,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 
 | You want to… | Where in Bublex | Docs |
 |---|---|---|
-| See what needs you today and capture something quickly | **Home**: a dashboard you arrange yourself (16 card types, each as list, tiles, donut, gauge, funnel or chart), quick capture (note, voice, e-mail, invitation, Teams transcript), accounts as a bubble cloud with a hover summary | [Home and workspace](docs/features/workspace-layouts.md) |
+| See what needs you today and capture something quickly | **Home**: a dashboard you arrange yourself (16 card types, each as list, tiles, donut, gauge, funnel or chart), quick capture (note, voice, e-mail, invitation, Teams transcript), accounts as a bubble cloud with a hover summary | [Home and workspace](docs/features/workspace-layouts.md), also [on a phone](docs/features/workspace-layouts.md#on-a-phone) |
 | Write down a meeting and find it again | **Notes**: pick an account, write a note with type, tags, people and files | [Writing notes](docs/features/notes-editor.md) |
 | Keep follow-up notes together | **Related notes**: stacks, a lineage graph with deadlines, merge several notes into one | [Related notes](docs/features/note-lineage.md) |
 | See everything about one account | **Account page**: team, contacts, activities, opportunities, links, files, brief | [Account page](docs/features/account-page.md) |
@@ -48,7 +48,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Keep something private on screen | **Sensitive notes**, personal accounts, mask account names | [Privacy on screen](docs/features/sensitive-notes.md) |
 | Share with a colleague | Groups, accounts, people and customer contacts as **one file**, single or all, matched with what the colleague already has; optionally everything 1:1 | [Share with a colleague](docs/features/share.md) |
 | Hand over an account | **Export and import** one account as a file, optionally encrypted | [Account export and import](docs/features/account-export-import.md) |
-| Tidy and move data | **Merge** duplicates, **map CSV columns** on import, **export** notes and accounts | [Merge, CSV import and data export](docs/features/merge-import-export.md) |
+| Tidy and move data | **Merge** duplicates, import a folder of **Markdown notes**, **map CSV columns** on import, **export** notes and accounts | [Merge, CSV import and data export](docs/features/merge-import-export.md) |
 | Use Bublex from Claude or another AI client | **MCP service** at `http://localhost:8000/mcp` | [MCP service](docs/features/mcp-service.md) |
 | Keep an e-mail or invitation with the account | **E-mail capture** and **Calendar (ICS)** | [E-mail capture](docs/features/email-capture.md) · [Calendar](docs/features/calendar.md) |
 | Dictate a note | **Voice notes**, transcribed on your computer | [Voice notes](docs/features/voice-notes.md) |

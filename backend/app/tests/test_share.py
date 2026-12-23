@@ -363,7 +363,7 @@ def test_full_copy_keeps_every_column(make):
     tables = [Base.metadata.tables[t] for t in (
         "accounts", "persons", "customers", "clusters", "roles", "notes", "note_images", "note_versions", "note_links", "note_tags",
         "action_items", "recurring_action_items", "opportunities", "linkedin_contacts", "linkedin_outreaches")]
-    fixed = {"health_override_level", "storage_path", "outcome", "sf_id", "archived_by", "role_type", "salesforce_opportunities_link", "salesforce_opportunities_links", "salesforce_opportunities"}  # checked values or derived from others
+    fixed = {"deleted_at", "health_override_level", "storage_path", "outcome", "sf_id", "archived_by", "role_type", "salesforce_opportunities_link", "salesforce_opportunities_links", "salesforce_opportunities"}  # checked values, derived from others, or leaves the note out
     columns = [(t, c) for t in tables for c in t.columns if not c.primary_key and not c.foreign_keys]
     for table, column in columns:
         kind = column.type.python_type

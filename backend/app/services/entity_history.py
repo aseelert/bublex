@@ -143,7 +143,7 @@ def _kind(obj: Any) -> Optional[str]:
             Customer: "customer", Note: "note"}.get(type(obj))
 
 
-def _label(kind: str, obj: Any) -> str:
+def label_of(kind: str, obj: Any) -> str:
     if kind == "note" and getattr(obj, "is_sensitive", False):
         return SENSITIVE_LABEL
     value = getattr(obj, "name" if kind in ("account", "person", "customer") else "title", None) or ""
@@ -193,7 +193,7 @@ def _update_event(kind: str, obj: Any) -> Optional[Dict[str, Any]]:
 
 def _row(kind: str, obj: Any, action: str, changed: Optional[Dict[str, Any]], source: str, now: datetime) -> Dict[str, Any]:
     return {
-        "entity_type": kind, "entity_id": obj.id, "account_id": _account_id(kind, obj), "label": _label(kind, obj),
+        "entity_type": kind, "entity_id": obj.id, "account_id": _account_id(kind, obj), "label": label_of(kind, obj),
         "action": action, "changed_fields": changed, "source": source, "created_at": now,
     }
 

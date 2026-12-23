@@ -134,6 +134,24 @@ Good to know:
 ![Notes workspace in dark mode](../assets/screenshots/home-notes-dark.png)
 *The notes workspace in dark mode.*
 
+### On a phone
+
+On a narrow screen the workspace shows **one part at a time**: your accounts, the notes of an account, or the open note.
+
+![An open note at phone width: Back to the notes, the note, the dock at the bottom](../assets/screenshots/phone-note.png){ width="300" }
+![The notes of an account at phone width](../assets/screenshots/phone-notes.png){ width="300" }
+
+1. Tap an **account** to see its notes, then a **note** to read it. The people, links, tags and files of the note are below its text.
+2. The button at the top left goes back to **Notes** and then to **Accounts**. The Back button or gesture of the phone works too.
+3. A link to a note opens that note.
+4. The dock is a bar at the bottom. Swipe it sideways to reach all pages, the filters and the settings. **Notes** opens the list of the account you were in.
+
+**Put Bublex on the home screen:** open Bublex in the browser of the phone, then choose **Share → Add to Home Screen** (iPhone) or **Menu → Add to home screen** (Android). It gets its own icon and name.
+
+- The phone needs a connection to the computer Bublex runs on; there is no offline copy on the phone. Set a [password](../settings/security.md) before you open Bublex to other devices.
+- The view switches by the width of the window (760 px or less), so a very narrow window on a computer shows it too.
+- Reading and writing notes and Home are made for the phone. Other pages work, but some, such as Activities, Statistics and Settings, are wider than the screen: swipe them sideways.
+
 ### One layout: Bubble
 
 Bublex always opens on **Home** when it starts (the Mac app, or the address without a page in the browser); a link to a note or another page still opens that page. Bublex has one layout, **Bubble**: rounded panels, the dock on the left, the note's context as coloured tiles, and the Home board. While you wait for the AI or a page to load, small bubbles flow instead of a spinner.

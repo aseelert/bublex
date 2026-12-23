@@ -21,6 +21,7 @@ export function BackupEncryptionCard({ backupSettings, onUpdated }: BackupEncryp
 
   const enabled = !!backupSettings.encrypt_backups;
   const keyConfigured = !!backupSettings.key_configured;
+  const available = !!backupSettings.encryption_available; // off: the card only stays to switch the encryption off
   const keyFromEnv = backupSettings.key_source === 'env';
 
   const apply = async (nextEnabled: boolean) => {
@@ -72,7 +73,13 @@ export function BackupEncryptionCard({ backupSettings, onUpdated }: BackupEncryp
           </span>
         </div>
 
-        {!keyFromEnv && (
+        {!available && (
+          <div role="note" className="p-3 rounded-lg text-sm bg-warning-light text-warning-dark">
+            The feature <b>Encrypted backups</b> is switched off, but new backups are still encrypted. Turn the encryption off here, or switch the feature on again in Settings, Admin, Features.
+          </div>
+        )}
+
+        {available && !keyFromEnv && (
           <div>
             <label className="block text-sm font-medium text-apple-gray-700 mb-1">
               {keyConfigured ? 'Replace the passphrase (optional)' : 'Passphrase (at least 10 characters)'}
@@ -105,14 +112,14 @@ export function BackupEncryptionCard({ backupSettings, onUpdated }: BackupEncryp
         )}
 
         <div className="flex gap-2">
-          <button
+          {available && <button
             onClick={() => apply(true)}
             disabled={busy || (!keyConfigured && passphrase.length === 0)}
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
             {enabled ? 'Save' : 'Turn on encryption'}
-          </button>
+          </button>}
           {enabled && (
             <button
               onClick={() => apply(false)}

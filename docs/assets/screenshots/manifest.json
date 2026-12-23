@@ -333,6 +333,20 @@
    "mode": "light"
   },
   {
+   "file": "phone-note.png",
+   "title": "An open note at phone width: Back to the notes, the note, the dock at the bottom",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "phone-notes.png",
+   "title": "The notes of an account at phone width",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "note-tile-hide.png",
    "title": "The AI summary tile with Hide this tile and the fold arrow (pointer on the tile)",
    "doc": "docs/features/insights-rail.md",
@@ -578,6 +592,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-import-markdown.png",
+   "title": "Import notes from Markdown files: preview of a folder with new notes",
+   "doc": "docs/features/merge-import-export.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-linkedin.png",
    "title": "LinkedIn prompts and contacts",
    "doc": "docs/features/linkedin-outreach.md",
@@ -658,6 +679,13 @@
    "file": "settings-product-highlights.png",
    "title": "Product highlights",
    "doc": "docs/settings/product-highlights.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-recently-deleted.png",
+   "title": "Archive: the Recently deleted tab with deleted notes",
+   "doc": "docs/features/archive.md",
    "layout": "bubble",
    "mode": "light"
   },

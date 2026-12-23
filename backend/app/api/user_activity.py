@@ -276,6 +276,9 @@ def track_recent_item(
     if item.item_type not in [t.value for t in ItemType]:
         raise HTTPException(status_code=400, detail=f"Invalid item type: {item.item_type}")
     
+    if item.item_type == ItemType.NOTE.value and db.query(NoteModel.id).filter(NoteModel.id == item.item_id).first() is None:
+        raise HTTPException(status_code=404, detail="Note not found")  # also a note in Recently deleted
+
     # Check if already in recent items
     existing = db.query(RecentItemModel).filter(
         RecentItemModel.user_id == user_id,

@@ -75,6 +75,15 @@ FEATURES: List[Feature] = [
         issue="#7",
     ),
     Feature(
+        key="recently_deleted",
+        area="notes",
+        label="Recently deleted notes",
+        description="Deleting a note moves it to Settings, Archive, Recently deleted, where you can restore it complete or delete it for good. Nothing is removed from there by itself, so a note in it still counts for the free note limit until you delete it for good. Off: a note is deleted for good at once, as before; notes already in Recently deleted stay there.",
+        default=False,
+        requires_db=True,
+        issue="#244",
+    ),
+    Feature(
         key="related_note_stacks",
         area="notes",
         label="Related-note stacks",

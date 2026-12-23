@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import type { Account, Note } from '../../types';
+import type { PhonePane } from '../../hooks/usePhonePane';
 import AccountsSidebar from '../accounts/AccountsSidebar';
 import NotesListPanel from '../notes/NotesListPanel';
 import NoteContentPanel from '../notes/NoteContentPanel';
@@ -10,6 +11,8 @@ import NoteContentPanel from '../notes/NoteContentPanel';
  * layout spreads the groups onto the panels and never touches data.
  */
 export interface LayoutProps {
+  /** The one pane that is shown at phone width, and how to change it. */
+  phone: PhonePane;
   accountsSidebar: ComponentProps<typeof AccountsSidebar>;
   notesList: ComponentProps<typeof NotesListPanel>;
   noteContent: ComponentProps<typeof NoteContentPanel>;

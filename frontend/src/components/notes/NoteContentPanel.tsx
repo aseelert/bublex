@@ -1,16 +1,17 @@
 import { pastelAvatar, isDarkMode } from '../../utils/bubbleAvatar';
 import { useState, useEffect, useRef } from 'react';
+import { useTaskTicks } from '../../hooks/useTaskTicks';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { useCancelableRequest } from '../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../utils/ai/aiStop';
 import AiStopButton from '../common/AiStopButton';
-import { Edit, Copy, Sparkles, Trash2, Calendar, Clock, MapPin, Database, MoreHorizontal, Users, Handshake, FileText, StickyNote, MapPinned, RefreshCw, Network, GitBranch, History, Archive, ArchiveRestore, ShieldAlert, Eye, EyeOff, Mail, ListPlus, FileDown, GitMerge, ArrowRightLeft, type LucideIcon } from 'lucide-react';
+import { Edit, Copy, Sparkles, Trash2, Calendar, Clock, MapPin, Database, MoreHorizontal, Users, Handshake, FileText, StickyNote, MapPinned, RefreshCw, Network, GitBranch, History, Archive, ArchiveRestore, ShieldAlert, Eye, EyeOff, Mail, ListPlus, FileDown, GitMerge, ArrowRightLeft, Pin, PinOff, type LucideIcon } from 'lucide-react';
 import MarkdownView from '../common/MarkdownView';
 import MdLink from '../common/MdLink';
 import { getActionItems } from '../../services/api';
 import { getNoteLinks } from '../../services/api/note-links.api';
 import { relationFor } from '../../utils/lineage';
-import { deleteNote, summarizeNoteStream, getAccounts, regenerateNoteEmbedding, archiveNote, unarchiveNote, markNoteSensitive, unmarkNoteSensitive, getAISettings, createActionItem, updateActionItem } from '../../services/api';
+import { deleteNote, restoreDeletedNotes, summarizeNoteStream, getAccounts, regenerateNoteEmbedding, archiveNote, unarchiveNote, markNoteSensitive, unmarkNoteSensitive, setNotePinned, getAISettings, createActionItem, updateActionItem } from '../../services/api';
 import { suggestActivityFromNote, type ActivityDraft } from '../../services/api/ai-operations.api';
 import { ActionItemEditor } from '../common/lazyModals';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
@@ -80,6 +81,8 @@ interface NoteContentPanelProps {
   onDuplicate: (note: Note) => void;
   onNoteUpdate: (note: Note) => void;
   onNoteDeleted?: () => void;
+  /** A note this panel had deleted is back (Undo). */
+  onNoteRestored?: () => void;
   onNavigateToActivity?: (activityId: number) => void;
   /** Open an opportunity in the workspace instead of leaving for its page (used by the layout's context tiles). */
   onOpenOpportunity?: (id: number) => void;
@@ -98,6 +101,7 @@ function NoteContentPanel({
   onDuplicate,
   onNoteUpdate,
   onNoteDeleted,
+  onNoteRestored,
   onNavigateToActivity,
   opportunityView,
   inlineSummary,
@@ -136,6 +140,8 @@ function NoteContentPanel({
   const [isRegeneratingEmbedding, setIsRegeneratingEmbedding] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const taskTicks = useTaskTicks(note, onNoteUpdate);
+  const [isPinning, setIsPinning] = useState(false);
   const [isTogglingSensitive, setIsTogglingSensitive] = useState(false);
   // Session-only reveal for sensitive notes. Defaults to masked, resets on
   // note change, and is NEVER persisted.
@@ -175,10 +181,26 @@ function NoteContentPanel({
 
   const handleDelete = async () => {
     if (!note) return;
+    const noteId = note.id;
+    const toBin = featureEnabled('recently_deleted');
     setIsDeleting(true);
     try {
-      await deleteNote(note.id);
+      await deleteNote(noteId, toBin ? 'bin' : 'gone');
       setShowDeleteDialog(false);
+      if (toBin) {
+        showUndoToast({
+          message: 'Note deleted. Find it in Settings, Archive, Recently deleted.',
+          onUndo: async () => {
+            try {
+              if ((await restoreDeletedNotes([noteId])).ok === 0) throw new Error('not in Recently deleted');
+              onNoteRestored?.();
+            } catch (error) {
+              console.error('Failed to restore note:', error);
+              showToast('Could not restore the note. Look in Settings, Archive, Recently deleted.', 'error');
+            }
+          },
+        });
+      }
       // Notify parent that note was deleted
       if (onNoteDeleted) {
         onNoteDeleted();
@@ -376,6 +398,19 @@ function NoteContentPanel({
       showToast(wasArchived ? 'Could not restore the note.' : 'Could not archive the note.', 'error');
     } finally {
       setIsArchiving(false);
+    }
+  };
+
+  const handlePinToggle = async () => {
+    if (!note || isPinning) return;
+    setIsPinning(true);
+    try {
+      onNoteUpdate(await setNotePinned(note.id, !note.is_pinned));
+      setShowMoreMenu(false);
+    } catch {
+      showToast(note.is_pinned ? 'The note could not be unpinned.' : 'The note could not be pinned.', 'error');
+    } finally {
+      setIsPinning(false);
     }
   };
 
@@ -581,6 +616,14 @@ function NoteContentPanel({
                         </button>
                       )}
                       <button
+                        onClick={handlePinToggle}
+                        disabled={isPinning}
+                        className="w-full px-4 py-2 text-left text-sm text-apple-gray-700 hover:bg-apple-gray-50 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {note.is_pinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+                        {note.is_pinned ? 'Unpin' : 'Pin to top'}
+                      </button>
+                      <button
                         onClick={() => {
                           onDuplicate(note);
                           setShowMoreMenu(false);
@@ -692,8 +735,10 @@ function NoteContentPanel({
                       </button>
                       <button
                         onClick={() => {
-                          setShowDeleteDialog(true);
                           setShowMoreMenu(false);
+                          // Recently deleted: reversible, so no question but an Undo
+                          if (featureEnabled('recently_deleted')) void handleDelete();
+                          else setShowDeleteDialog(true);
                         }}
                         className="w-full px-4 py-2 text-left text-sm text-error hover:bg-error-light flex items-center gap-2"
                       >
@@ -866,7 +911,8 @@ function NoteContentPanel({
         })()}
         
         <NoteViewer
-          note={note}
+          note={taskTicks.content === note.content ? note : { ...note, content: taskTicks.content }}
+          onToggleTask={taskTicks.toggle}
           accountId={account.id}
           account={account}
           opportunities={account.salesforce_opportunities || []}

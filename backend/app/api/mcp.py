@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime, time, timedelta
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Set
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import func, or_
@@ -22,7 +22,7 @@ from app import branding
 from app.services.account_look import normalize_hex, normalize_icon_name
 from app.services import entity_history
 from app.services import mcp_usage
-from app.database import SessionLocal
+from app.database import SessionLocal, including_deleted_notes
 from app.models.account import Account as AccountModel
 from app.schemas.action_item import check_due_times
 from app.models.action_item import (
@@ -35,11 +35,11 @@ from app.models.customer import Customer as CustomerModel
 from app.models.note_image import NoteImage as NoteImageModel
 from app.api.note_versions import add_note_version, cleanup_old_versions
 from app.models.note_version import NoteVersion
-from app.models.note_link import NoteLink as NoteLinkModel
+from app.models.note_visibility import shown
 from app.models.note import Note as NoteModel, NoteAssignment, NoteTag
 from app.models.person import Person as PersonModel
 from app.services.action_item_archive import set_archived
-from app.services.action_item_status import set_status
+from app.services.action_item_status import linked_note_ids, set_status
 from app.services.archive_filter import apply_archive_flags, exclude_archived_accounts, exclude_personal_accounts
 from app.services.person_filter import parse_person_ids
 from app.services import content_guidelines
@@ -54,7 +54,7 @@ from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
 from app.api.mcp_share import SHARE_HANDLERS, SHARE_TOOLS
 from app.api.mcp_webhooks import WEBHOOK_HANDLERS, WEBHOOK_TOOLS
 from app.api.mcp_goals import GOAL_HANDLERS, GOAL_TOOLS
-from app.api.opportunities import purge_account_refs, purge_action_item_refs, purge_note_refs
+from app.api.opportunities import purge_account_refs, purge_action_item_refs
 from app.api.mcp_overview import (
     OVERVIEW_HANDLERS,
     OVERVIEW_TOOLS,
@@ -150,6 +150,7 @@ TOOLS: List[Dict[str, Any]] = [
                 "query": {"type": "string"},
                 "tags": {"type": "array", "items": {"type": "string"}},
                 "include_archived": {"type": "boolean", "default": False, "description": "Also archived notes, and (without account_id) notes of archived accounts."},
+                "pinned": {"type": "boolean"},
                 "include_private": {"type": "boolean", "default": False, "description": "Without account_id: also notes of personal (private) accounts; left out by default."},
                 "skip": {"type": "integer", "minimum": 0, "default": 0},
                 "limit": {"type": "integer", "minimum": 1, "maximum": MAX_LIMIT, "default": 50},
@@ -344,6 +345,7 @@ TOOLS: List[Dict[str, Any]] = [
                 "due_date": {"type": "string", "format": "date"},
                 "meeting_type": {"type": "string", "enum": ["internal", "customer", "onsite", "partner", "generic"]},
                 "is_archived": {"type": "boolean"},
+                "is_pinned": {"type": "boolean"},
                 "is_sensitive": {"type": "boolean"},
                 "assigned_person_ids": {"type": "array", "items": {"type": "integer"}},
                 "customer_ids": {"type": "array", "items": {"type": "integer"}},
@@ -408,8 +410,8 @@ TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_delete_note",
-        "description": "Delete a note and clean up its images, note links, opportunity references, and embeddings.",
-        "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}}, ["note_id"]),
+        "description": "Delete a note with its files, versions and links. Says if restorable.",
+        "inputSchema": _schema({"note_id": {"type": "integer", "minimum": 1}, "permanent": {"type": "boolean"}}, ["note_id"]),
     },
     {
         "name": "bublex_delete_action_item",
@@ -612,6 +614,7 @@ def _note(note: NoteModel, include_content: bool = True) -> Dict[str, Any]:
         "meeting_type": note.meeting_type,
         "is_archived": note.is_archived,
         "is_sensitive": note.is_sensitive,
+        "is_pinned": note.is_pinned,
         "location_city": note.location_city,
         "location_address": note.location_address,
         "parent_note_id": note.parent_note_id,
@@ -676,13 +679,14 @@ def _customers(db: Session, ids: Optional[List[int]]) -> List[CustomerModel]:
     return customers
 
 
-def _notes_for_account(db: Session, account_id: int, ids: Optional[List[int]]) -> List[NoteModel]:
+def _notes_for_account(db: Session, account_id: int, ids: Optional[List[int]], linked: Set[int]) -> List[NoteModel]:
+    """The notes of these ids. One of another account is refused, unless it is in ``linked`` (moved away later)."""
     unique_ids = list(dict.fromkeys(ids or []))
     if not unique_ids:
         return []
     notes = db.query(NoteModel).filter(NoteModel.id.in_(unique_ids)).all()
     missing = [note_id for note_id in unique_ids if note_id not in {note.id for note in notes}]
-    wrong_account = [note.id for note in notes if note.account_id != account_id]
+    wrong_account = [note.id for note in notes if note.account_id != account_id and note.id not in linked]
     if missing:
         raise ValueError(f"Unknown note ids: {missing}")
     if wrong_account:
@@ -794,6 +798,8 @@ def _list_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         query = query.filter(NoteModel.updated_at >= datetime.combine(since, datetime.min.time()))
     if not args.get("include_archived"):
         query = query.filter(NoteModel.is_archived.is_(False))
+    if args.get("pinned") is not None:
+        query = query.filter(NoteModel.is_pinned.is_(bool(args["pinned"])))
     if args.get("query"):
         term = f"%{args['query']}%"
         query = query.filter(or_(NoteModel.title.ilike(term), NoteModel.content.ilike(term)))
@@ -1229,7 +1235,12 @@ def _update_note_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         note.assigned_customers = _customers(db, args.get("customer_ids"))
     if "tags" in args:
         _set_note_tags(db, note.id, args.get("tags") or [])
-    note.updated_at = datetime.utcnow()
+    if "is_pinned" in args:
+        from app.services.note_pins import set_pinned
+
+        set_pinned(db, note, bool(args["is_pinned"]))
+    if set(args) - {"note_id", "is_pinned", "expected_updated_at"}:  # a pin alone is not an edit
+        note.updated_at = datetime.utcnow()
     db.commit()
     note = _note_query(db).filter(NoteModel.id == note.id).one()
     account = db.query(AccountModel).filter(AccountModel.id == note.account_id).first()
@@ -1237,8 +1248,8 @@ def _update_note_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _set_action_notes(db: Session, item: ActionItemModel, note_ids: List[int]) -> None:
-    _notes_for_account(db, item.account_id, note_ids)
-    db.query(ActionItemNote).filter(ActionItemNote.action_item_id == item.id).delete()
+    _notes_for_account(db, item.account_id, note_ids, linked_note_ids(db, item.id))
+    db.query(ActionItemNote).filter(ActionItemNote.action_item_id == item.id, shown(ActionItemNote)).delete(synchronize_session=False)
     for note_id in dict.fromkeys(note_ids):
         db.add(ActionItemNote(action_item_id=item.id, note_id=note_id))
 
@@ -1355,38 +1366,10 @@ def _update_action_item_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]
 
 
 def _delete_note(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.services import note_bin
+
     note_id = int(args["note_id"])
-    note = db.query(NoteModel).filter(NoteModel.id == note_id).first()
-    if not note:
-        raise ValueError("Note not found")
-    from app.services.audit_note import ensure_note_deletable
-
-    ensure_note_deletable(db, note_id)  # the audit note of an account import cannot be deleted
-
-    from app.services import attachment_store
-    images_deleted = attachment_store.delete_for_notes(db, [note_id])
-    note_links_deleted = (
-        db.query(NoteLinkModel)
-        .filter((NoteLinkModel.source_note_id == note_id) | (NoteLinkModel.target_note_id == note_id))
-        .delete(synchronize_session=False)
-    )
-    opportunity_refs_removed = purge_note_refs(db, note_id)
-
-    db.delete(note)
-    db.commit()
-    # After the commit (see embedding_queue.forget_notes); never raises if Milvus is offline.
-    from app.services.embedding_queue import forget_notes
-
-    embedding_deleted = forget_notes([note_id])
-    return {
-        "deleted": True,
-        "resource": "note",
-        "note_id": note_id,
-        "images_deleted": images_deleted,
-        "note_links_deleted": note_links_deleted,
-        "opportunity_refs_removed": opportunity_refs_removed,
-        "embedding_deleted": embedding_deleted,
-    }
+    return {"deleted": True, "resource": "note", "note_id": note_id, **note_bin.delete_note(db, note_id, args.get("permanent"))}
 
 
 def _delete_action_item(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -1418,7 +1401,8 @@ def _delete_account(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     from app.services.image_refs import rehome_shared_images
 
     # The account's notes are deleted with it (ORM cascade): remove their vectors afterwards.
-    note_ids = [row[0] for row in db.query(NoteModel.id).filter(NoteModel.account_id == account_id).all()]
+    with including_deleted_notes(db):  # those in Recently deleted go too
+        note_ids = [row[0] for row in db.query(NoteModel.id).filter(NoteModel.account_id == account_id).all()]
     rehome_shared_images(db, note_ids)  # pictures that notes of other accounts use stay with those notes
     db.delete(account)
     db.commit()
