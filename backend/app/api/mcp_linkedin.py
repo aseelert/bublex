@@ -183,7 +183,7 @@ LINKEDIN_TOOLS: List[Dict[str, Any]] = [
     },
     {
         "name": "bublex_create_linkedin_contact",
-        "description": "Add a person to track for LinkedIn outreach on an account. status is optional (set automatically to sent when the first outreach is logged). A person already tracked there (same name or profile) is returned instead.",
+        "description": "Track a person for LinkedIn outreach on an account. status becomes sent when the first outreach is logged. Someone already tracked there (same name or profile) is returned with created: false.",
         "inputSchema": _schema(
             {
                 "account_id": _ID,
@@ -248,7 +248,7 @@ LINKEDIN_TOOLS: List[Dict[str, Any]] = [
                 "template_names": {"type": ["string", "null"]},
                 "product_names": {"type": ["string", "null"]},
                 "llm_model_used": {"type": ["string", "null"]},
-                "sent_on": {"type": "string", "description": "YYYY-MM-DD when it was sent before today."},
+                "sent_on": {"type": "string", "description": "YYYY-MM-DD, if sent earlier."},
             },
             ["account_id", "message"],
         ),

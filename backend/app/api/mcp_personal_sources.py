@@ -163,7 +163,7 @@ def _get_wiki_topics(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 PERSONAL_SOURCES_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "bublex_get_personal_sources",
-        "description": "Show the personal sources configuration (wiki, PreSales Loop, Bob Shell folders) and what each contains.",
+        "description": "The personal sources configuration (wiki, PreSales Loop, Bob Shell) and what each contains.",
         "inputSchema": _schema({}),
     },
     {
@@ -278,29 +278,29 @@ PERSONAL_SOURCES_TOOLS += [
     },
     {
         "name": "bublex_get_account_news",
-        "description": "Headlines from the user's public feeds (cached, never downloads). With account_id: those that match its plays and topics. Without: the newest of all feeds with the accounts each is about; query, include_private and limit apply only then.",
+        "description": "Cached headlines of the user's public feeds: with account_id those matching its plays and topics, else the newest of all feeds with the accounts each is about (query, include_private, limit).",
         "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}, "query": {"type": "string"},
                                 "include_private": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}),
     },
     {
         "name": "bublex_list_playbooks",
-        "description": "The user's methodology skills available as playbooks (name, description), from the configured skill folders.",
+        "description": "The user's methodology skills available as playbooks (name, description).",
         "inputSchema": _schema({}),
     },
     {
         "name": "bublex_run_playbook",
-        "description": "Apply one playbook (skill) to an account with the local model, e.g. meeting prep or discovery prep; returns the text, saves nothing.",
+        "description": "Apply one playbook (skill) to an account with the local model; returns the text, saves nothing.",
         "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}, "skill": {"type": "string", "minLength": 1},
                                 "request": {"type": "string"}}, ["account_id", "skill"]),
     },
     {
         "name": "bublex_get_account_brief",
-        "description": "What is going on at an account from the personal sources: latest ledger entries, open and planned activities, top topics/products, wiki themes and plays.",
+        "description": "What is going on at an account from the personal sources: ledger entries, open and planned activities, topics, wiki themes and plays.",
         "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}}, ["account_id"]),
     },
     {
         "name": "bublex_ask_account",
-        "description": "Ask a question about an account (who is responsible for X, who to invite, who works with product Y). Answered by the local model from the org chart, plays, contacts, notes and wiki; returns the sources.",
+        "description": "Ask a question about an account (who is responsible for X, who to invite). Answered by the local model from the org chart, plays, contacts, notes and wiki; returns the sources.",
         "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}, "question": {"type": "string", "minLength": 3, "maxLength": 500},
                                 "history": {"type": "array", "maxItems": 20, "description": "Earlier turns of this conversation, oldest first",
                                             "items": {"type": "object", "properties": {"question": {"type": "string"}, "answer": {"type": "string"}}}}},
