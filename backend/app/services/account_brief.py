@@ -677,7 +677,7 @@ def matched_news(ctx: AccountContext, limit: int = 6) -> List[Dict[str, str]]:
 
         from app.services.news_feeds import NewsCache, match_for_account
 
-        data = NewsCache(Path(path)).load()
+        data = NewsCache(Path(path)).view((ctx.cfg.get("news") or {}).get("feeds") or [])
         m = match_for_account(data.get("items") or [], ctx.account.name, ctx.plays, topic_terms(ctx.db, ctx.cfg, ctx.plays))
     except Exception as exc:  # a broken cache must not stop the answer
         logger.info("news not available: %s", exc)

@@ -110,7 +110,7 @@ nav:
       - Run in a container (Docker): getting-started/install-docker.md
       - Docker variables: getting-started/docker-variables.md
       - Quick start: getting-started/quickstart.md
-      - Example data: getting-started/starter-databases.md
+      - First start and example data: getting-started/starter-databases.md
       - Update Bublex: getting-started/update.md
       - Moving to GitHub and from older versions: getting-started/move-to-github.md
   - Daily work:
@@ -167,6 +167,7 @@ nav:
       - AI and models: settings/ai-ollama.md
       - Prompts: settings/prompts.md
       - Backup and attachment storage: settings/backup.md
+      - Move to another folder: settings/move.md
       - Security and login: settings/security.md
       - Databases and maintenance: settings/debug-databases.md
       - Admin and feature flags: settings/admin.md

@@ -160,7 +160,7 @@ def test_switching_never_mixes_two_models_in_one_search(server):
 def test_vectors_of_another_size_get_their_own_collection(server, tmp_path, monkeypatch):
     assert _choose_server().status_code == 200
     milvus_module.close_clients()
-    monkeypatch.setattr(milvus_module, "MILVUS_DATA_PATH", str(tmp_path))
+    monkeypatch.setattr(milvus_module.config, "MILVUS_DATA_PATH", str(tmp_path))
     try:
         service = MilvusService()
         vector = EmbeddingService().generate_embedding("pricing workshop for the cloud migration")

@@ -95,6 +95,20 @@
    "mode": "light"
   },
   {
+   "file": "first-start-setup.png",
+   "title": "First start: where the data and the daily backup go",
+   "doc": "docs/getting-started/starter-databases.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "move-data.png",
+   "title": "Settings, Admin: move everything, the data or the backups to another folder",
+   "doc": "docs/settings/move.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "goals-note-chip.png",
    "title": "Under the note title: the note might count for a goal",
    "doc": "docs/features/goals.md",
@@ -217,6 +231,13 @@
    "file": "manager-report.png",
    "title": "Manager report: accounts, activities and highlights for a period",
    "doc": "docs/features/manager-report.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "news.png",
+   "title": "News: the headlines of all feeds by day, with the accounts each one is about",
+   "doc": "docs/features/personal-sources.md",
    "layout": "bubble",
    "mode": "light"
   },

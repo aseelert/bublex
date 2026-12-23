@@ -30,9 +30,15 @@ export function countByKind(pages: WikiPageRef[]): Record<WikiKind, number> {
   return out;
 }
 
-/** Pages of one kind (null = all), sorted by title. */
-export function filterByKind(pages: WikiPageRef[], kind: WikiKind | null): WikiPageRef[] {
-  return pages.filter((p) => !kind || classifyPage(p) === kind).sort((a, b) => a.title.localeCompare(b.title));
+/** By title, the last changed first, or as given (search hits come best first). */
+export type WikiSort = 'title' | 'recent' | 'given';
+
+/** Pages of one kind (null = all) in the chosen order. */
+export function filterByKind<T extends WikiPageRef>(pages: T[], kind: WikiKind | null, sort: WikiSort = 'title'): T[] {
+  const rows = pages.filter((p) => !kind || classifyPage(p) === kind);
+  if (sort === 'given') return rows;
+  const byTitle = (a: T, b: T) => a.title.localeCompare(b.title);
+  return rows.sort(sort === 'title' ? byTitle : (a, b) => (b.modified ?? '').localeCompare(a.modified ?? '') || byTitle(a, b));
 }
 
 export interface TocEntry { level: number; text: string }

@@ -437,7 +437,8 @@ for name, desc, mtype, tags, content in biz.TEMPLATES:
     call("POST", "/note-templates", {"name": name, "description": desc, "meeting_type": mtype, "default_tags": tags, "content_template": content}, soft=True)
 
 contact_ids = {}
-for account, first, status, note in biz.LINKEDIN_CONTACTS:
+linkedin_since = {}
+for account, first, status, note, days_ago in biz.LINKEDIN_CONTACTS:
     last = next(l for f, l, _, a in people_data.CONTACTS if f == first)
     title = next(t for f, _, t, a in people_data.CONTACTS if f == first)
     created = call("POST", "/linkedin/contacts", {"account_id": accounts[account], "name": f"{first} {last}", "title": title,
@@ -445,9 +446,10 @@ for account, first, status, note in biz.LINKEDIN_CONTACTS:
                                                   "status": status, "notes": note}, soft=True)
     if created:
         contact_ids[first] = created["id"]
-for account, first, message in biz.LINKEDIN_OUTREACH:
+        linkedin_since[created["id"]] = days_ago
+for account, first, message, days_ago in biz.LINKEDIN_OUTREACH:
     call("POST", "/linkedin/outreaches", {"account_id": accounts[account], "contact_id": contact_ids.get(first), "message": message,
-                                          "prompt_name": "Warm follow-up"}, soft=True)
+                                          "prompt_name": "Warm follow-up", "sent_on": day(-days_ago)}, soft=True)
 
 for scope, name, filters in biz.SAVED_VIEWS:
     f = dict(filters)
@@ -503,6 +505,8 @@ if args.db:
         completed = stamp(done_days_ago, 16, 0) if status == "completed" else None
         conn.execute("UPDATE action_items SET created_at = ?, updated_at = ?, completed_at = ? WHERE id = ?",
                      (created, completed or stamp(done_days_ago, 12, 0), completed, item_id))
+    for contact_id, days_ago in linkedin_since.items():
+        conn.execute("UPDATE linkedin_contacts SET status_changed_at = ? WHERE id = ?", (stamp(days_ago, 14, 0), contact_id))
     for opp_id, checked in opp_checked.items():
         conn.execute("UPDATE opportunities SET created_at = ? WHERE id = ?", (stamp(90 + (opp_id * 13) % 200, 10, 0), opp_id))
     conn.commit()

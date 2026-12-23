@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { AxiosError, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
 import { buildErrorReport, getErrorDetails, getErrorMessage } from './errorHandler';
 
@@ -40,17 +41,16 @@ describe('getErrorDetails for plain errors', () => {
   });
 });
 
-const failed = (data: unknown) => ({ isAxiosError: true, response: { status: 400, statusText: 'Bad Request', data } });
+describe('getErrorMessage for server answers', () => {
+  const failure = (data: unknown) => new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, { status: 400, statusText: 'Bad Request', data } as AxiosResponse);
 
-describe('getErrorMessage', () => {
-  it('shows the reason the server gives, whichever shape it has', () => {
-    expect(getErrorMessage(failed({ message: 'Name is taken' }))).toBe('Name is taken');
-    expect(getErrorMessage(failed({ detail: 'This file is encrypted' }))).toBe('This file is encrypted');
-    expect(getErrorMessage(failed({ detail: { message: 'The import is blocked', blockers: [] } }))).toBe('The import is blocked');
+  it('shows the reason the server gives', () => {
+    expect(getErrorMessage(failure({ detail: 'the passphrase must have at least 10 characters' }))).toBe('the passphrase must have at least 10 characters');
+    expect(getErrorMessage(failure({ detail: [{ msg: 'too long' }, { msg: 'not a colour' }] }))).toBe('too long, not a colour');
+    expect(getErrorMessage(failure({ detail: { message: 'The import is blocked', blockers: [] } }))).toBe('The import is blocked');
   });
 
-  it('falls back to the status when there is no text', () => {
-    expect(getErrorMessage(failed({ detail: [{ msg: 'x' }] }))).toBe('Bad Request');
-    expect(getErrorMessage(failed(undefined))).toBe('Bad Request');
+  it('falls back to the status text without a reason', () => {
+    expect(getErrorMessage(failure({}))).toBe('Bad Request');
   });
 });

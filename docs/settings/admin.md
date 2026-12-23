@@ -114,7 +114,7 @@ card in **Settings → Admin**.
 
 | Row | What it tells you |
 | --- | --- |
-| **Data folder** | The folder that holds your data, and where that choice came from: the default `database` folder of the code, `database/data-location` (written by the move script) or `BUBLEX_DATA_DIR`. |
+| **Data folder** | The folder that holds your data, and where that choice came from: the default `database` folder of the code, the folder chosen at the first start or by the move script (kept in the file `data-location`), or `BUBLEX_DATA_DIR`. |
 | **Database (SQLite)** | The live `notes.db`: size, number of notes and accounts, and whether all database migrations are applied. |
 | **Search index (Milvus Lite)** | The `milvus_lite.db` file and how many notes are indexed. |
 | **Backups** | The backup folder from **Settings → Backup & Scheduler**, whether the daily backup is on and when the last one ran. |
@@ -122,6 +122,8 @@ card in **Settings → Admin**.
 
 **Good to know:** nothing here changes data. Show in Finder works on macOS and only opens these five places. If the
 database is outside the data folder (because `DATABASE_URL` points elsewhere), the panel says so.
+
+To change the data or backup folder, use **Move to another folder** below it: see [Move Bublex to another folder](move.md).
 
 ## Feature flags
 
@@ -207,7 +209,7 @@ divided by four).
 | **Play status on the account** (`personal_sources_play_status`) | On | Shows per play whether there is an opportunity, only talk, or nothing yet. Needs Personal sources. |
 | **Knowledge pages for every account** (`personal_sources_knowledge_pages`) | On | Wiki pages of a folder without account pages (products, features, answers) are used for questions on every account, unless they name another customer. See [The wiki folder](../features/wiki-folder.md). Needs Personal sources. |
 | **monday.com boards for accounts** (`personal_sources_monday`) | Off | Reads monday.com boards with your own token (read-only). |
-| **News feeds for accounts** (`personal_sources_news`) | Off | Downloads public RSS/Atom feeds and matches them to accounts on your computer. |
+| **News feeds for accounts** (`personal_sources_news`) | Off | Downloads public RSS/Atom feeds and matches them to accounts on your computer. Adds the **News** page to the dock. |
 
 ## Database migrations
 

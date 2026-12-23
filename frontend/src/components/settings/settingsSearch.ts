@@ -49,6 +49,7 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-desktop-notifications', section: 'activities', title: "Desktop notifications", keywords: 'alerts mac' },
   { id: 'sc-doctor', section: 'admin', tab: 'status', title: "Doctor", keywords: 'health check problems' },
   { id: 'sc-data-storage', section: 'admin', tab: 'status', title: "Data storage", keywords: 'disk size folder' },
+  { id: 'sc-move-data', section: 'admin', tab: 'status', title: "Move to another folder", keywords: 'move relocate database backups data folder location drive disk' },
   { id: 'sc-feature-switches', section: 'admin', tab: 'features', title: "Features", keywords: 'flags switches on off' },
   { id: 'sc-migrations', section: 'admin', tab: 'migrations', title: "Database migrations", keywords: 'upgrade schema' },
   { id: 'sc-updates', section: 'admin', tab: 'status', title: "Updates", keywords: 'version release update now git pull' },
