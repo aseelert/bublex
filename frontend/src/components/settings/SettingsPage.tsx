@@ -40,6 +40,7 @@ import TopNav from '../common/TopNav';
 import ModalDialog from '../common/ModalDialog';
 import PanelErrorBoundary from '../common/PanelErrorBoundary';
 import { hasUnsavedInput, mayLeave } from '../../hooks/useUnsavedInput';
+import { usePageTabs } from '../../contexts/PageTabsContext';
 
 const SQLiteBrowser = lazy(() => import('../dev-tools/SQLiteBrowser').then((m) => ({ default: m.SQLiteBrowser })));
 const MilvusBrowser = lazy(() => import('../dev-tools/MilvusBrowser').then((m) => ({ default: m.MilvusBrowser })));
@@ -126,28 +127,30 @@ function SettingsPage() {
     formatBytes,
   } = useSettingsPage();
   const linkedInEnabled = useFeatureFlags()('linkedin_outreach');
+  const { enabled: pagesStay } = usePageTabs();
   // Links to "Settings → Admin → Features" (#117): open Admin, then AdminSection scrolls to the card
   const location = useLocation();
   const navigate = useNavigate();
+  const selectSection = async (id: SettingsSection) => {
+    if (id !== activeSection && !(await mayLeave())) return false;
+    if (id.startsWith('databases-')) setDatabasesExpanded(true);
+    setActiveSection(id);
+    return true;
+  };
   const featuresTarget = useMemo(() => {
     const t = parseFeaturesTarget(location.search);
     return t ? { ...t, key: location.key } : null;
   }, [location.search, location.key]);
-  useEffect(() => { if (featuresTarget) setActiveSection('admin'); }, [featuresTarget, setActiveSection]);
-  const openFeatures = async () => { if (await mayLeave()) navigate(featuresLink()); };
+  useEffect(() => { if (featuresTarget) void selectSection('admin'); }, [featuresTarget]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openFeatures = async () => { if (await selectSection('admin')) navigate(featuresLink()); };
   // The link to the card "AI on or off" (every greyed AI control leads there while AI is off): open AI, the section scrolls
   const aiSwitchesTarget = useMemo(() => (isAiSwitchesTarget(location.search) ? location.key : null), [location.search, location.key]);
-  useEffect(() => { if (aiSwitchesTarget) setActiveSection('ai'); }, [aiSwitchesTarget, setActiveSection]);
+  useEffect(() => { if (aiSwitchesTarget) void selectSection('ai'); }, [aiSwitchesTarget]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const overviewData = useSettingsOverview();
   const status = sectionStatuses(ollamaStatus ? ollamaStatus.connected : undefined, overviewData);
   // AI switched off: Ollama was not asked, so "not reachable" would be wrong
   if (ollamaStatus?.reason === 'ai_off') status.ai = { tone: 'info', text: 'AI is switched off' };
-  const selectSection = async (id: SettingsSection) => {
-    if (id !== activeSection && !(await mayLeave())) return;
-    if (id.startsWith('databases-')) setDatabasesExpanded(true);
-    setActiveSection(id);
-  };
 
   if (loading) {
     return (
@@ -160,10 +163,11 @@ function SettingsPage() {
     );
   }
 
-  // The dock and other links leave Settings: the same question
+  // The dock and other links leave Settings: the same question, unless the page stays open in the background
+  // ("Remember open pages"). A link into Settings asks when its section opens.
   const onLink = (e: MouseEvent) => {
     const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="/"]');
-    if (!link || link.target || link.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || !hasUnsavedInput()) return;
+    if (!link || pagesStay || link.getAttribute('href')!.startsWith('/settings') || link.target || link.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || !hasUnsavedInput()) return;
     e.preventDefault();
     e.stopPropagation();
     void mayLeave().then((leave) => { if (leave) navigate(link.getAttribute('href')!); });

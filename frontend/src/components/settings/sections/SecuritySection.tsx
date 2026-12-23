@@ -48,6 +48,7 @@ import {
 } from '../../../utils/auth/auth';
 import { useRetryWait } from '../../auth/useRetryWait';
 import type { AuthScriptToken, AuthSession, AuthStatus, TotpSetup } from '../../../types';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 type Notice = { ok: boolean; text: string } | null;
 
@@ -65,6 +66,7 @@ function PasswordCard({ status, onChanged, onCodes }: { status: AuthStatus; onCh
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
+  useUnsavedInput(!!(current || password || repeat));
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [waitLeft, wait] = useRetryWait();
@@ -141,6 +143,7 @@ export function SecuritySection() {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [totpSetup, setTotpSetup] = useState<TotpSetup | null>(null);
   const [tokenName, setTokenName] = useState('');
+  useUnsavedInput(!!tokenName.trim());
   const [newToken, setNewToken] = useState<{ name: string; token: string } | null>(null);
   const [tokenCopied, setTokenCopied] = useState(false);
   const [deleteToken, setDeleteToken] = useState<AuthScriptToken | null>(null);

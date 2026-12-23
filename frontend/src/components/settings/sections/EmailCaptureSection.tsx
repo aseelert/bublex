@@ -71,6 +71,7 @@ export function EmailCaptureSection({ accounts, onMessage }: EmailCaptureSection
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState<'preview' | 'import' | 'save' | 'run' | 'flag' | null>(null);
   const [folderInput, setFolderInput] = useState('');
+  useUnsavedInput(!!status && folderInput !== (status.watch_folder ?? ''));
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {

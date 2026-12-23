@@ -12,6 +12,7 @@ import type { AgentStatus, ProviderKind } from '../../services/api/agent.api';
 import { DEFAULT_URL, defaultUrlFor } from '../../utils/agent/agentFormat';
 import BobPanel from './BobPanel';
 import BxSelect from '../common/BxSelect';
+import { useUnsavedForm } from '../../hooks/useUnsavedInput';
 
 export const AGENT_PROVIDERS_CHANGED = 'agent-providers-changed';
 
@@ -19,6 +20,7 @@ export default function AgentProvidersPanel({ status, onChanged: onChangedProp }
   const onChanged = () => { onChangedProp(); window.dispatchEvent(new Event(AGENT_PROVIDERS_CHANGED)); };
   const blank = { id: undefined as string | undefined, name: '', kind: 'openai' as ProviderKind, base_url: DEFAULT_URL.openai, model: '', api_key: '' };
   const [form, setForm] = useState(blank);
+  useUnsavedForm(form.id ?? 'new', form, true);
   const [message, setMessage] = useState<string | null>(null);
   const [tests, setTests] = useState<Record<string, string>>({});
   const [models, setModels] = useState<string[]>([]);
