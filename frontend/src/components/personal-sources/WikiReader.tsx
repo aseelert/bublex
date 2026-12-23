@@ -1,11 +1,12 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Building2, FileText, ListChecks, Lock, PenLine, Target, User } from 'lucide-react';
+import { ArrowUpRight, Building2, FileText, ListChecks, Lock, Target, User } from 'lucide-react';
 import EnhancedMarkdown from '../common/EnhancedMarkdown';
 import IncludePrivateChip from '../common/IncludePrivateChip';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { formatDateDe } from '../../utils/products/heatmap';
 import type { WikiPage } from '../../services/api';
+import ObsidianLink from './ObsidianLink';
 import { plural, wikiHref } from './shared';
 import { KIND_LABEL, TOC_MIN, classifyPage, extractToc, parseChecklist, parsePlay, stripLeadingTitle, type WikiKind } from './wikiIndex';
 
@@ -57,17 +58,7 @@ export default function WikiReader({ page, onContentClick, includePrivate = fals
             <Building2 className="w-4 h-4" /> Open account <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
         )}
-        {page.obsidian_url && (
-          <a href={page.obsidian_url} className="bx-wiki-acct bx-wiki-open" title="Open this page in Obsidian to edit it. Bublex itself only reads the file.">
-            <PenLine className="w-4 h-4" /> Open in Obsidian <ArrowUpRight className="w-3.5 h-3.5" />
-          </a>
-        )}
-        {page.obsidian_url && page.obsidian_vault_known === false && (
-          <p className="bx-wiki-hint" role="note">
-            Obsidian does not know this vault yet, so it would answer &ldquo;Vault not found&rdquo;. Open the folder that holds
-            {' '}<code>.obsidian</code> once in Obsidian with <b>Open folder as vault</b>; then this button opens the page.
-          </p>
-        )}
+        <ObsidianLink page={page} />
       </header>
 
       {toc.length >= TOC_MIN && (
