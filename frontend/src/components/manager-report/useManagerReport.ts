@@ -9,6 +9,7 @@ import { generateManagerReport, chatManagerReport, exportManagerReport } from '.
 import { readIncludePrivate } from '../../utils/account/personalAccounts';
 import { getErrorMessage } from '../../utils/errorHandler';
 import { localDate } from '../../utils/localDate';
+import { PRESETS, presetOf, presetPeriod, type Period } from '../../utils/reportPeriod';
 import type {
   ManagerReportFilters,
   ManagerReportData,
@@ -58,13 +59,25 @@ const getDefaultFilters = (): ManagerReportFilters => {
   };
 };
 
+/** A chip or the untouched default is saved by its name, so its dates move on with the calendar; only a custom range
+ * keeps its dates. (Older saved values have no name: they start with the default period.) */
 const savedFilters = (): ManagerReportFilters => {
+  const defaults = getDefaultFilters();
   try {
-    return { ...getDefaultFilters(), ...JSON.parse(getString('managerReportFilters') || '{}') };
+    const { period, ...saved } = JSON.parse(getString('managerReportFilters') || '{}');
+    const range = saved.dateRange;
+    const dateRange = period === 'custom' && range?.start && range?.end ? range
+      : PRESETS.includes(period) ? presetPeriod(period) : defaults.dateRange;
+    return { ...defaults, ...saved, dateRange };
   } catch (err) {
     console.error('Failed to parse saved filters:', err);
-    return getDefaultFilters();
+    return defaults;
   }
+};
+
+const periodName = ({ start, end }: Period) => {
+  const { dateRange } = getDefaultFilters();
+  return start === dateRange.start && end === dateRange.end ? 'default' : presetOf({ start, end });
 };
 
 const generateConversationId = (): string => {
@@ -81,22 +94,26 @@ export const useManagerReport = (): UseManagerReportReturn => {
   const [stoppedQuestion, setStoppedQuestion] = useState<{ text: string; at: number } | null>(null);
   const chatRequest = useCancelableRequest();
   const undoQuestion = useRef<(() => void) | null>(null);
+  const latest = useRef(0); // a slower, older report must not replace a newer one
   const [error, setError] = useState<string | null>(null);
   const [conversationId] = useState<string>(generateConversationId());
 
   // Save filters to localStorage when they change
   useEffect(() => {
-    setString('managerReportFilters', JSON.stringify(filters));
+    setString('managerReportFilters', JSON.stringify({ ...filters, period: periodName(filters.dateRange) }));
   }, [filters]);
 
   const generateReport = useCallback(async () => {
+    const mine = ++latest.current;
     setLoading(true);
     setError(null);
     
     try {
       const data = await generateManagerReport({ ...filters, includePrivate: readIncludePrivate('manager-report') });
+      const text = await (await exportManagerReport(data, '')).text();
+      if (mine !== latest.current) return;
       setReportData(data);
-      exportManagerReport(data, '').then((file) => file.text()).then(setReportText).catch((err) => console.error('Failed to write the report:', err));
+      setReportText(text);
       
       // Add system message with report summary
       const systemMessage: ManagerReportChatMessage = {
@@ -108,11 +125,11 @@ export const useManagerReport = (): UseManagerReportReturn => {
       
       setMessages([systemMessage]);
     } catch (err) {
-      const errorMessage = getErrorMessage(err);
-      setError(errorMessage);
+      if (mine !== latest.current) return;
+      setError(getErrorMessage(err));
       console.error('Failed to generate report:', err);
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
   }, [filters]);
 

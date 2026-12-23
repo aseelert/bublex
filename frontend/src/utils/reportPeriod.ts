@@ -4,6 +4,8 @@ import { localDate } from './localDate';
 
 export interface Period { start: string; end: string }
 
+export const PRESETS: DateRangePreset[] = ['this_week', 'last_week', 'this_month', 'this_year', 'all'];
+
 export function presetPeriod(preset: DateRangePreset, today = new Date()): Period {
   const y = today.getFullYear(), m = today.getMonth(), d = today.getDate();
   const monday = d - ((today.getDay() + 6) % 7); // weeks run Monday to Sunday
@@ -18,8 +20,7 @@ export function presetPeriod(preset: DateRangePreset, today = new Date()): Perio
 }
 
 export function presetOf({ start, end }: Period, today = new Date()): DateRangePreset {
-  const presets: DateRangePreset[] = ['this_week', 'last_week', 'this_month', 'this_year', 'all'];
-  return presets.find((preset) => {
+  return PRESETS.find((preset) => {
     const p = presetPeriod(preset, today);
     return p.start === start && p.end === end;
   }) ?? 'custom';
