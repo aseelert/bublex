@@ -6,7 +6,16 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 ## [Unreleased]
 
-Changes since release **v2.5.1** (2026-12-23, the commit tagged `v2.5.1`).
+Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
+
+## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
+
+### Release summary
+
+- **Five small fixes from #270**, on top of 2.5.1: private names on Home, pasted text in the capture window, unsaved backup settings, double clicks on *Create*, and links between notes and opportunities in two windows. #270 stays open for the rest.
+- **Migrations in this release:** none. No database change since 2.5.1.
+- **Feature flags:** none new.
+- **Upgrading:** Homebrew: `bublex stop`, then `bublex upgrade` (backup first). Clone: *Update now* (backup first), or `git pull`, then `./scripts/bublex.sh restart` (coming from 2.5.0 or older, run `./scripts/bublex.sh setup` before the restart).
 
 ### Fixed
 
