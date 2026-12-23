@@ -84,10 +84,16 @@ html[data-layout="bubble"] :is(.prose,.lexical-content,[data-note-scroll]) :is(h
 html[data-layout="bubble"] .notif-panel{border-radius:20px;box-shadow:0 20px 60px rgba(23,22,42,.18);border-color:var(--bx-line)}
 @media (max-height:900px){.bx-dock{gap:2px;padding-top:10px}.bx-dock-items,.bx-dock-tools{gap:2px}.bx-dock-logo{margin-bottom:6px}
   .bx-dock-btn,.bx-dock .notif-bell,.bx-dock .filter-btn,.bx-dock .topnav-tool{width:38px;height:38px;flex:none}
-  /* a low window: the dock scrolls; its labels are fixed, so the scroll box does not cut them */
-  .bx-dock{overflow-y:auto;overflow-x:hidden;scrollbar-width:none}.bx-dock::-webkit-scrollbar{display:none}
-  .bx-dock > *{flex:none}.bx-dock-items{flex:1 0 auto}
-  .bx-dock .bx-tip{position:fixed;left:calc(var(--bx-dock) - 6px);top:auto;transform:none !important}}
+}
+/* a low window: the dock scrolls. Its scroll box reaches 640px over the page, see-through and click-through,
+   so the labels and cards that open next to the dock are not cut off */
+@media (max-height:900px) and (min-width:901px){
+  html[data-layout="bubble"] .bx-dock{width:calc(var(--bx-dock) + 640px);padding-right:640px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;
+    pointer-events:none;background:linear-gradient(var(--bx-bg),var(--bx-bg)) 0 0/var(--bx-dock) 100% no-repeat}
+  html[data-layout="bubble"] .bx-dock.is-labelled{padding-right:652px}
+  .bx-dock::-webkit-scrollbar{display:none}
+  .bx-dock > *{flex:none;pointer-events:auto}.bx-dock-items{flex:1 0 auto}
+  .bx-dock-items,.bx-dock-tools{align-self:stretch}}
 
 /* ---------------------------------------------------------------- workspace */
 .bx-ws{flex:1;min-height:0;display:flex;gap:12px;padding:12px 12px 12px 0;background:var(--bx-bg)}
