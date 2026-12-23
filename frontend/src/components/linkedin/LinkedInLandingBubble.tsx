@@ -7,6 +7,7 @@
  * the team member and the filter are remembered. "Your turn" on top lists the people to write to next. An empty
  * state explains how to start.
  */
+import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, ArrowRight, ArrowUpRight, Send, MessageCircleReply, Users, Linkedin } from 'lucide-react';
@@ -17,6 +18,7 @@ import type { Account } from '../../types';
 import { getAccountBrand } from '../../utils/account';
 import { isDarkMode, pastelAvatar } from '../../utils/bubbleAvatar';
 import AiBubbles from '../common/AiBubbles';
+import NoAccountYet from '../common/NoAccountYet';
 import TopNav from '../common/TopNav';
 import { useAccountNameClass } from './useMaskAccountNames';
 import {
@@ -45,10 +47,12 @@ export default function LinkedInLandingBubble() {
     return v === 'contacts' || v === 'notstarted' ? v : 'recent';
   });
 
+  const shown = useIsActiveTab();
   useEffect(() => {
+    if (!shown) return; // the page stays open behind others: load again when it comes back
     let cancelled = false;
     getAccounts()
-      .then(list => { if (!cancelled) setAccounts(list); })
+      .then(list => { if (!cancelled) { setAccounts(list); setError(null); } })
       .catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load accounts'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     // Numbers for the cards; the landing page still works without them.
@@ -56,7 +60,7 @@ export default function LinkedInLandingBubble() {
       .then(([c, o]) => { if (!cancelled) { setContacts(c.data); setOutreaches(o.data); } })
       .catch(e => console.error('Failed to load LinkedIn numbers', e));
     return () => { cancelled = true; };
-  }, []);
+  }, [shown]);
 
   const changeSort = (s: AccountSort) => { setSort(s); appStorage.setItem(LS_SORT, s); };
   const [personId, setPersonId] = useState<number | null>(() => {
@@ -201,7 +205,7 @@ export default function LinkedInLandingBubble() {
           {loading && <AiBubbles variant="field" label="Loading accounts" />}
           {error && <p className="bx-lx-note is-error">{error}</p>}
           {!loading && !error && cards.length === 0 && (
-            <p className="bx-lx-note">{accounts.length === 0 ? 'No accounts yet. Create an account first.' : 'No accounts match your search and filters.'}</p>
+            accounts.length === 0 ? <NoAccountYet /> : <p className="bx-lx-note">No accounts match your search and filters.</p>
           )}
 
           <ul className="bx-lx-cards">

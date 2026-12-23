@@ -7,6 +7,7 @@ import type { Account, CalendarImportEvent, CalendarImportPreview, EmailImportRe
 import type { CaptureKind } from './captureKind';
 import AiBubbles from '../../common/AiBubbles';
 import BxSelect from '../../common/BxSelect';
+import NoAccountYet from '../../common/NoAccountYet';
 import { useEscapeClose } from '../../../hooks/useDialogClose';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { parseTranscript, transcriptTitle, transcriptToNote } from '../../../utils/teamsTranscript';
@@ -37,7 +38,8 @@ export function AccountPickDialog({ accounts, title, onPick, onClose }: { accoun
       <ul className="bx-pick">
         {list.map((a) => <li key={a.id}><button onClick={() => onPick(a.id)}>{a.name}<small>{a.notes_count ?? 0} notes</small></button></li>)}
         {!accounts && <li><AiBubbles variant="field" label="Loading accounts" /></li>}
-        {accounts && list.length === 0 && <li className="bx-none">No account found</li>}
+        {accounts?.length === 0 && <li><NoAccountYet onLeave={onClose} /></li>}
+        {!!accounts?.length && list.length === 0 && <li className="bx-none">No account found</li>}
       </ul>
     </Dialog>
   );

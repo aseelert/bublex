@@ -108,7 +108,7 @@ export interface AiActivity {
   /** Everything that can be stopped right now, each once, with the id to stop it; absent on an older backend. */
   tasks?: AiStoppableTask[];
   /** Is Ollama reachable? Probed by the backend at most every few seconds. Absent on an older backend. */
-  ai?: { reachable: boolean; reason: string | null; message: string | null; checked_at: number | null };
+  ai?: { reachable: boolean; reason: string | null; message: string | null; checked_at: number | null; missing_model?: string | null };
   /** Every model request in flight (the name is historic: Claude, OpenAI-compatible and Bob are in it too). */
   ollama: {
     busy: boolean;

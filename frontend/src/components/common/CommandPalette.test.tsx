@@ -16,6 +16,7 @@ vi.stubGlobal('localStorage', {
 
 const api = vi.hoisted(() => ({ accounts: vi.fn(), items: vi.fn(), search: vi.fn() }));
 vi.mock('../../services/api', () => ({ getAccounts: api.accounts, getActionItems: api.items, searchNotes: api.search }));
+vi.mock('../personal-sources/usePersonalSourcesEnabled', () => ({ usePersonalSourcesEnabled: () => true, useNewsEnabled: () => false, usePresalesLoopEnabled: () => null }));
 vi.mock('../../hooks/useFeatureFlags', () => ({ useFeatureFlags: () => () => true }));
 
 const Where = () => <div data-testid="where">{useLocation().pathname + useLocation().search}</div>;
@@ -57,6 +58,29 @@ describe('command palette and cheat-sheet', () => {
     await user.keyboard('{Enter}');
     expect(screen.getByTestId('where')).toHaveTextContent('/?account=2');
     expect(JSON.parse(localStorage.getItem('bublex.paletteRecent')!)[0].title).toBe('Bluefield Energy');
+  });
+
+  it('opens the pages that are switched on and leaves the others out', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(screen.getByRole('combobox'), 'go to');
+    expect(await screen.findByRole('option', { name: /Go to Wiki/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Go to LinkedIn/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Go to (News|PreSales)/ })).toBeNull();
+    await user.click(screen.getByRole('option', { name: /Go to Goals/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/goals');
+  });
+
+  it('offers Add account when a new note needs one and there is none', async () => {
+    api.accounts.mockResolvedValue([]);
+    const user = userEvent.setup();
+    mount();
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(screen.getByRole('combobox'), 'new note');
+    await user.keyboard('{Enter}');
+    await user.click(await screen.findByRole('option', { name: /Add account/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/settings?section=accounts');
   });
 
   it('New note asks for the account and then opens the editor address', async () => {

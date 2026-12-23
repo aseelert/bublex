@@ -21,19 +21,19 @@ interface Props {
  */
 export default function FirstRunChecklist({ accounts, notes, onNewNote }: Props) {
   const [state, setState] = useState<OnboardingState>(() => readState());
-  const [ai, setAi] = useState<{ connected: boolean | null; models: number }>({ connected: null, models: 0 });
+  const [ai, setAi] = useState<{ connected: boolean | null; models: number; missing?: string | null }>({ connected: null, models: 0 });
   const [example, setExample] = useState(false);
   const aiOn = useAiEnabled(); // AI switched off: Ollama is not asked, the step leads to the switch
 
   useEffect(() => {
     let alive = true;
-    if (aiOn) checkOllamaStatus(4000).then((s) => alive && setAi({ connected: !!s.connected, models: s.available_models?.length ?? 0 })).catch(() => alive && setAi({ connected: false, models: 0 }));
+    if (aiOn) checkOllamaStatus(4000).then((s) => alive && setAi({ connected: !!s.connected, models: s.available_models?.length ?? 0, missing: s.missing_model })).catch(() => alive && setAi({ connected: false, models: 0 }));
     getStarters().then((l) => alive && setExample(l.is_empty && l.restore_enabled && l.templates.some((t) => t.id === 'example'))).catch(() => undefined);
     return () => { alive = false; };
   }, [aiOn]);
 
   const steps = useMemo(
-    () => buildChecklist({ accounts, notes, aiConnected: ai.connected, aiModels: ai.models, aiOff: !aiOn, exampleAvailable: example, state }),
+    () => buildChecklist({ accounts, notes, aiConnected: ai.connected, aiModels: ai.models, aiMissingModel: ai.missing, aiOff: !aiOn, exampleAvailable: example, state }),
     [accounts, notes, ai, aiOn, example, state],
   );
   if (!shouldShowChecklist(steps, state)) return null;

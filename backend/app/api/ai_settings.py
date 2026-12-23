@@ -12,7 +12,7 @@ Endpoints:
     GET  /api/ai-settings              - Get current AI settings
     PUT  /api/ai-settings              - Update AI settings
     POST /api/ai-settings/reset-prompts - Reset prompts to defaults
-    GET  /api/ai-settings/ollama-status - Check Ollama connection ({connected, available_models, error, reason};
+    GET  /api/ai-settings/ollama-status - Check Ollama connection ({connected, available_models, error, reason, missing_model};
                                           reason "ai_off" while AI is switched off: Ollama is not contacted)
     POST /api/ai-settings/test-connection - Test connection to URL
     GET  /api/ai-settings/recommended-models - List recommended models
@@ -266,6 +266,7 @@ class OllamaStatusResponse(BaseModel):
     available_models: List[str]
     error: Optional[str] = None
     reason: Optional[str] = None
+    missing_model: Optional[str] = None  # the default chat model, while Ollama does not have it
 
 
 @router.get("/ai-settings", response_model=AISettingsResponse)
@@ -551,7 +552,8 @@ def check_ollama_status(db: Session = Depends(get_db)):
         
         return OllamaStatusResponse(
             connected=True,
-            available_models=models
+            available_models=models,
+            missing_model=ai_status.missing_model(ollama_service, models),
         )
     except Exception as e:
         return OllamaStatusResponse(

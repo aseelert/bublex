@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { rowButtonProps } from '../../utils/a11y';
 import AiBubbles from '../common/AiBubbles';
+import NoAccountYet from '../common/NoAccountYet';
 import { useIsPhone } from '../../hooks/usePhonePane';
 import { Lock, Search, ChevronDown, ChevronRight, Check, ArrowDownUp, PanelLeftClose, PanelLeftOpen, MoonStar, Pin } from 'lucide-react';
 import { getAccounts, getUserPreferences } from '../../services/api';
@@ -52,6 +53,7 @@ function AccountsSidebar({
   onAccountCountsChange,
 }: AccountsSidebarProps) {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [noAccountYet, setNoAccountYet] = useState(false);
   const [loading, setLoading] = useState(true);
   const [health, setHealth] = useState<Record<string, AccountHealth>>({});
   const [healthTarget, setHealthTarget] = useState<HealthTarget | null>(null);
@@ -124,6 +126,7 @@ function AccountsSidebar({
   const loadAccounts = async () => {
     try {
       const data = await getAccounts({});
+      setNoAccountYet(data.length === 0);
       setAccounts(data);
       getAccountsHealth().then(setHealth).catch(() => undefined);
     } catch (error) {
@@ -486,6 +489,7 @@ function AccountsSidebar({
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
+          {noAccountYet && phone && <NoAccountYet />}{/* wider windows show it in the notes list next to this one */}
           {sortedGroups.map(([region, regionAccounts]) => {
             const isCollapsed = collapsedRegions.has(region);
             return (

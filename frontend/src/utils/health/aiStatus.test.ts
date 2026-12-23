@@ -19,6 +19,12 @@ describe('summarizeAiStatus', () => {
     expect(s.state).toBe('ok');
     expect(s.label).toBe('AI ready');
   });
+  it('names the model that is missing instead of saying ready', () => {
+    const s = summarizeAiStatus({ ...base, ai: { reachable: true, reason: null, message: null, checked_at: 1, missing_model: 'llama3.2' } });
+    expect(s.state).toBe('no-model');
+    expect(s.label).toBe('AI model missing');
+    expect(s.detail).toContain('llama3.2');
+  });
   it('is down with the reason when not reachable', () => {
     const s = summarizeAiStatus({ ...base, ai: { reachable: false, reason: 'ai_unavailable', message: 'Ollama is not reachable', checked_at: 1 } });
     expect(s.state).toBe('down');

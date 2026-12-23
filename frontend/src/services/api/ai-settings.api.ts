@@ -45,6 +45,8 @@ export interface OllamaConnectionStatus {
   error?: string;
   /** "ai_off" while AI is switched off: Ollama was not asked (GET /ai-settings/ollama-status). */
   reason?: 'ai_off' | null;
+  /** The default chat model, while Ollama answers but does not have it. */
+  missing_model?: string | null;
 }
 
 /** One row of Settings → AI → Download models (GET /ai-settings/recommended-models). */

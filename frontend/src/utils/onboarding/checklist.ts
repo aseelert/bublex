@@ -16,6 +16,8 @@ export interface ChecklistInput {
   notes: number;
   aiConnected: boolean | null; // null = not known yet
   aiModels: number;
+  /** The default chat model, while Ollama does not have it. */
+  aiMissingModel?: string | null;
   /** AI is switched off (feature flag `ai`): the step points to the switch instead of Ollama. */
   aiOff?: boolean;
   /** The installation is empty and an Example starter exists. */
@@ -62,8 +64,10 @@ export function buildChecklist(i: ChecklistInput): ChecklistStep[] {
       id: 'ai', title: 'Connect the AI',
       hint: i.aiConnected === false ? 'Ollama is not reachable. Start it or set its address in Settings.'
         : i.aiConnected && i.aiModels === 0 ? 'Ollama runs, but has no models yet. Pull one in Settings.'
-        : 'Ollama is reachable and has models. Summaries, search and the assistant work.',
-      done: !!i.aiConnected && i.aiModels > 0, to: '/settings?section=ai', action: 'Open AI settings',
+        : i.aiConnected && i.aiMissingModel ? `Ollama runs, but the model “${i.aiMissingModel}” is not installed. Install it or choose another one in Settings.`
+        : i.aiConnected ? 'Ollama is reachable and has the chat model. Summaries work.'
+        : 'Bublex uses Ollama on this computer for summaries.',
+      done: !!i.aiConnected && i.aiModels > 0 && !i.aiMissingModel, to: '/settings?section=ai', action: 'Open AI settings',
     },
   ];
   if (i.exampleAvailable) {

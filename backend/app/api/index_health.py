@@ -167,6 +167,7 @@ class AiReachability(BaseModel):
     reason: Optional[str] = None  # "ai_unavailable" when not reachable
     message: Optional[str] = None
     checked_at: Optional[float] = None
+    missing_model: Optional[str] = None  # Ollama answers, but the default chat model is not installed
 
 
 class AiTask(BaseModel):

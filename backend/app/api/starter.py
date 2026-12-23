@@ -52,7 +52,7 @@ from sqlalchemy.orm import Session
 
 from app.backup_crypto import is_encrypted_file
 from app.database import get_db
-from app.db_backup import BackupError, resolve_sqlite_path
+from app.db_backup import BackupError, UnreadableBackupError, resolve_sqlite_path
 from app.features import is_enabled
 from app import config
 from app.services import backup_service, restore_service
@@ -65,7 +65,7 @@ STARTER_DIR = Path(__file__).resolve().parent.parent / "starter"
 TEMPLATES: Dict[str, Dict[str, str]] = {
     "example": {
         "name": "Example",
-        "description": "Made-up data that shows the functions: three accounts, a few people, customer contacts, notes with follow-ups, links and blockers, activities, opportunities and Box / Mural links.",
+        "description": "Made-up data that shows the functions: accounts, people, customer contacts, notes with follow-ups, links and blockers, activities, opportunities and Box / Mural links.",
     },
 }
 
@@ -228,7 +228,8 @@ def _guard_empty_restore(db: Session, confirm: bool) -> str:
     return live_path
 
 
-def _run_restore(db: Session, path: str, live_path: str, passphrase: Optional[str]):
+def _run_restore(db: Session, path: str, live_path: str, passphrase: Optional[str], name: str):
+    """``name``: what the user calls the file; messages never show the path on the server."""
     from app.database import engine
 
     encrypted = is_encrypted_file(path)
@@ -244,6 +245,9 @@ def _run_restore(db: Session, path: str, live_path: str, passphrase: Optional[st
         if encrypted:
             time.sleep(1)  # slows down guessing; the message never contains the passphrase
             raise HTTPException(status_code=400, detail="Nothing was changed: the passphrase is wrong, or the file is damaged.")
+        if isinstance(exc, UnreadableBackupError):
+            logger.warning("First-start restore refused: %s", exc)
+            raise HTTPException(status_code=400, detail=f"Nothing was changed: \u201c{name}\u201d is not a Bublex backup, or it is damaged.")
         raise HTTPException(status_code=400, detail=f"Nothing was changed: {exc}")
 
 
@@ -260,7 +264,7 @@ def restore_listed_backup(request: RestoreBackupRequest, db: Session = Depends(g
         raise HTTPException(status_code=404, detail="Backup file not found")
     except BackupError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    return _run_restore(db, path, live_path, request.passphrase)
+    return _run_restore(db, path, live_path, request.passphrase, request.filename)
 
 
 @router.post("/restore-upload")
@@ -289,6 +293,6 @@ def restore_uploaded_backup(
                 out.write(block)
         if not size:
             raise HTTPException(status_code=400, detail="The file is empty.")
-        return _run_restore(db, target, live_path, passphrase)
+        return _run_restore(db, target, live_path, passphrase, file.filename or "The file")
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
