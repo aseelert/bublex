@@ -917,6 +917,9 @@ Commands:
   open                        Open the web UI in the browser
   doctor  [--json]            Health check: Python/Node, ports, Ollama and models, then the backend checks (exit 1 when a check fails)
   reset-password [--yes]      Forgot the password or lost the phone: remove the password and the second factor, end every session, print a new setup code
+  move    <new folder> [--yes]
+                              Move the whole program folder (and the data inside it) to another place and start it there.
+                              Only the data or the backups: Settings, Admin, Data storage
   update  [--check] [--yes] [--no-restart]
                               Back up SQLite and Milvus, pull the new version, restart.
                               --check only shows the plan (exit 2 when blocked)
@@ -1002,6 +1005,9 @@ main() {
       ;;
     open)
       open "http://localhost:${UI_PORT}"
+      ;;
+    move)
+      exec "${ROOT_DIR}/scripts/move-app.sh" "$@"
       ;;
     reset-password)
       [[ -x "${VENV_PY}" ]] || { err "No Python environment yet. Run: ./scripts/bublex.sh setup"; exit 1; }
