@@ -3,6 +3,7 @@
  * Backend: app/api/merge.py, app/api/import_api.py, app/api/data_export.py.
  */
 import { apiClient } from './client';
+import { pathOf } from '../../utils/import/markdownFiles';
 
 export type MergeKind = 'person' | 'customer' | 'account';
 export type MergeOriginals = 'archive' | 'delete' | 'keep';
@@ -78,6 +79,32 @@ export const importCsvMapped = async (file: File, mapping: CsvMapping, delimiter
   form.append('dry_run', String(dryRun));
   const response = await apiClient.post('/import/csv/mapped', form, { headers: { 'Content-Type': 'multipart/form-data' } });
   return response.data.statistics;
+};
+
+/** What a Markdown import would do (`dry_run`) or did. `room` = free places under the note limit, null = unlimited. */
+export interface MarkdownImportResult {
+  account_id: number;
+  account_name: string;
+  dry_run: boolean;
+  files: number;
+  new: number;
+  existing: number;
+  images: number;
+  room: number | null;
+  fits: boolean;
+  notes: Array<{ path: string; title: string; status: 'new' | 'exists' }>;
+  skipped: Array<{ path: string; reason: string }>;
+  missing_images: Array<{ path: string; image: string }>;
+  created_ids: number[];
+}
+
+export const importMarkdown = async (accountId: number, files: File[], dryRun: boolean): Promise<MarkdownImportResult> => {
+  const form = new FormData();
+  form.append('account_id', String(accountId));
+  form.append('dry_run', String(dryRun));
+  form.append('info', JSON.stringify(files.map((f) => ({ path: pathOf(f), modified: Math.floor(f.lastModified / 1000) }))));
+  files.forEach((f) => form.append('files', f, f.name));
+  return (await apiClient.post('/import/markdown', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 0 })).data;
 };
 
 export type ExportKind = 'notes' | 'accounts';

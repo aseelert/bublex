@@ -8,6 +8,7 @@ import { ImportPanel, useAccountExportEnabled } from '../../account-export';
 import { SectionHeader } from './SectionHeader';
 import BxSelect from '../../common/BxSelect';
 import { CsvImportWizardCard, ExportDataCard, MergeDuplicatesCard } from './DataToolsCards';
+import { MarkdownImportCard } from './MarkdownImportCard';
 
 interface ImportExportSectionProps {
   accounts: Account[];
@@ -40,7 +41,7 @@ export function ImportExportSection({ accounts, onOpenAdmin }: ImportExportSecti
     <div className="space-y-6 bz-impexp">
       <SectionHeader
         title="Import / Export"
-        description="Hand over one account as a file, or bring such a file in. The file holds only that account."
+        description="Bring notes, accounts and people in, take them out as files, or hand over one account."
         badge={enabled !== null ? <span className={`bz-status ${enabled ? '' : 'bz-status-off'}`}>● Account export {enabled ? 'on' : 'off'}</span> : undefined}
       />
 
@@ -70,6 +71,7 @@ export function ImportExportSection({ accounts, onOpenAdmin }: ImportExportSecti
       </div>
 
       <ExportDataCard />
+      <MarkdownImportCard accounts={accounts} />
       <CsvImportWizardCard />
       <MergeDuplicatesCard />
 

@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
+### Added
+
+- **Import notes from Markdown files (#245).** Settings → Import / Export takes a folder, single files or a `.zip` (for example from Obsidian or Notion) and makes notes of one account from them, with title, created date, tags and pictures. A preview shows the new notes, those already there and the room left under the free note limit; an import that does not fit writes nothing, and running it again creates no duplicates. API: new `POST /api/import/markdown`. MCP: no new tool (assistants use `bublex_create_note`). No database change, no feature flag.
+
 ### Changed
 
 - **My AI Bubbler: the tool warning looks at size, not at a count of 27.** The local tab of **Tools** shows about how many tokens the selected tool descriptions take (in the header and on each preset card) and warns only above about 12,000 tokens, which *Everything* is and *Daily work* is not. It stays a warning; nothing is blocked. API: `GET /api/agent/tools` returns `tokens` per tool and per preset and `token_hint` (12000 local, null external) instead of `recommended_max`. MCP: no change. No database change, no feature flag.

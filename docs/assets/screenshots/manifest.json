@@ -543,6 +543,13 @@
    "mode": "light"
   },
   {
+   "file": "settings-import-markdown.png",
+   "title": "Import notes from Markdown files: preview of a folder with new notes",
+   "doc": "docs/features/merge-import-export.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-linkedin.png",
    "title": "LinkedIn prompts and contacts",
    "doc": "docs/features/linkedin-outreach.md",
