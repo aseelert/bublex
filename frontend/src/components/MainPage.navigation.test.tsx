@@ -83,10 +83,55 @@ describe('browser history of the notes page', () => {
     act(() => { layout.notesList.onNoteSelect(notes[22]); });
     await settle(150);
     expect(shown()).toEqual([2, 22]);
-    act(() => { layout.accountsSidebar.onAccountSelect(accounts[2]); });
+    act(() => { layout.accountsSidebar.onAccountSelect(accounts[1]); });
     window.history.back();
     await settle(150);
     expect(shown()).toEqual([2, 22]);
+  });
+
+  it('goes back from the newest note of the open account to the one before', async () => {
+    await open('/?account=2&note=22');
+    await pickAccount(2);
+    expect(shown()).toEqual([2, 21]);
+    await back();
+    expect(shown()).toEqual([2, 22]);
+  });
+
+  it('makes no entry for the account that is already open', async () => {
+    await open('/?account=1&note=11');
+    await pickAccount(2);
+    await pickAccount(2);
+    await back();
+    expect(shown()).toEqual([1, 11]);
+  });
+
+  it('keeps a new note with its account when Back shows another one', async () => {
+    await open('/?account=1&note=11');
+    await pickAccount(2);
+    act(() => { layout.notesList.onNewNote(); });
+    expect(editor).toMatchObject({ accountId: 2 });
+    await back();
+    expect(shown()).toEqual([1, 11]);
+    expect(editor).toMatchObject({ accountId: 2 });
+  });
+
+  it('keeps what was picked while the first page still loaded', async () => {
+    delay = 40;
+    await open('/');
+    act(() => { layout.accountsSidebar.onAccountSelect(accounts[2]); });
+    act(() => { layout.notesList.onNoteSelect(notes[22]); });
+    await settle(250);
+    expect(shown()).toEqual([2, 22]);
+  });
+
+  it('ignores the late answer about an account that was left', async () => {
+    await open('/?account=2&note=21');
+    delay = 30;
+    act(() => { layout.notesList.onNoteSelect(notes[22]); });
+    await settle(40);
+    act(() => { layout.accountsSidebar.onAccountSelect(accounts[1]); });
+    await settle(200);
+    expect(shown()).toEqual([1, 11]);
   });
 
   it('keeps the panes of the phone view', async () => {
@@ -137,5 +182,9 @@ describe('?new=1', () => {
     await pickAccount(3);
     expect(editor).toMatchObject({ accountId: 3 });
     expect(window.location.search).toBe('?account=3');
+    act(() => { (editor as unknown as { onClose: () => void }).onClose(); });
+    editor = null;
+    await back();
+    expect(editor).toBeNull(); // the address before the choice does not open it again
   });
 });

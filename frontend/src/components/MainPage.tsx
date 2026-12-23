@@ -163,18 +163,28 @@ function MainPage() {
     setString('globalFilters', JSON.stringify(globalFilters));
   }, [filters, currentPersonName, currentPersonNames, filteredPersonAccountCount, totalAccountCount, filteredAccountCount]);
 
+  const selection = `${selectedAccountId}/${selectedNoteId}`;
+  const selectionNow = useRef(selection);
+  selectionNow.current = selection;
+  /** Takes a freshly loaded account, unless another one was opened while it loaded. */
+  const refreshAccount = async (id: number) => {
+    const account = await getAccount(id);
+    setSelectedAccount(cur => (cur?.id === account.id ? account : cur));
+  };
+
   // Load account and note from URL on initial mount, or auto-select most recent note
   useEffect(() => {
-    const showAccount = async (id: number) => {
-      const account = await getAccount(id);
-      setSelectedAccountId(id);
+    const atStart = selectionNow.current;
+    const show = async (accountId: number, note?: Note) => {
+      const account = await getAccount(accountId);
+      if (selectionNow.current !== atStart) return; // something was chosen while this loaded
+      setSelectedAccountId(account.id);
       setSelectedAccount(account);
-    };
-    const showNote = async (note: Note) => {
-      await showAccount(note.account_id); // the note knows its account, also after it was moved
+      if (!note) return;
       setSelectedNoteId(note.id);
-      setSelectedNote(cur => newerNote(cur, note)); // a checkbox may have been ticked while it loaded
+      setSelectedNote(note);
     };
+    const showNote = (note: Note) => show(note.account_id, note); // the note knows its account, also after it was moved
     const loadFromUrl = async () => {
       if (noteIdParam) {
         try {
@@ -184,7 +194,7 @@ function MainPage() {
         }
       }
       try {
-        if (accountIdParam) await showAccount(parseInt(accountIdParam));
+        if (accountIdParam) await show(parseInt(accountIdParam));
         else if (!noteIdParam) await showNote(await getMostRecentNote());
       } catch (error) {
         console.error('Failed to load account or most recent note:', error);
@@ -215,7 +225,7 @@ function MainPage() {
         setAccountView(null);
         setOpenOppId(null);
         setSelectedNoteId(targetId);
-        setSelectedNote(note);
+        setSelectedNote(cur => newerNote(cur, note)); // a checkbox may have been ticked while it loaded
       } catch (error) {
         if (cancelled) return;
         console.error('Failed to open linked note:', error);
@@ -231,7 +241,12 @@ function MainPage() {
   // Browser Back/Forward to an account without a note (it has none, or none was picked yet)
   useEffect(() => {
     const targetId = parseInt(accountIdParam ?? '');
-    if (noteIdParam || Number.isNaN(targetId) || targetId === selectedAccountId) return;
+    if (noteIdParam || Number.isNaN(targetId)) return;
+    if (targetId === selectedAccountId) {
+      setSelectedNoteId(null);
+      setSelectedNote(null);
+      return;
+    }
     let cancelled = false;
     getAccount(targetId).then((account) => {
       if (cancelled) return;
@@ -264,12 +279,21 @@ function MainPage() {
 
   // Handle account selection
   const handleAccountSelect = async (account: Account) => {
+    // The account that is already open: its note stays until another one is known to be the newest
+    const openNote = !phone.pane && !wantsNewNote && account.id === selectedAccountId ? selectedNoteId : null;
     setSelectedAccountId(account.id);
     setSelectedAccount(account);
-    setSelectedNoteId(null); // Clear note selection when switching accounts
-    setSelectedNote(null);
-    const flags = wantsNewNote ? `&new=1${wantsRecording ? '&record=1' : ''}` : ''; // "New note" waited for this choice
-    phone.show('notes', `?account=${account.id}${flags}`);
+    if (!openNote) {
+      setSelectedNoteId(null); // Clear note selection when switching accounts
+      setSelectedNote(null);
+    }
+    if (wantsNewNote) {
+      // "New note" waited for this choice: the flags move on to the new entry, Back must not open the editor again
+      setSearchParams({}, { replace: true, state: currentPaneState() });
+      phone.show('notes', `?account=${account.id}&new=1${wantsRecording ? '&record=1' : ''}`);
+    } else if (!openNote) {
+      phone.show('notes', `?account=${account.id}`);
+    }
     
     // Auto-select note: if only one note, select it; if multiple, select the most recently created/updated
     if (account.notes_count && account.notes_count >= 1) {
@@ -278,7 +302,8 @@ function MainPage() {
         const [newest] = await getAccountNotes(account.id, { sort: 'updated', skip: 0, limit: 1 });
         // The answer can come late: by now a note, another account or Back may have been chosen
         const now = new URLSearchParams(window.location.search);
-        if (newest && now.get('account') === String(account.id) && !now.get('note')) {
+        if (newest && now.get('account') === String(account.id) && now.get('note') === (openNote ? String(openNote) : null)) {
+          if (openNote && newest.id !== openNote) phone.show('notes', `?account=${account.id}&note=${newest.id}`);
           setSelectedNoteId(newest.id);
           setSelectedNote(newest);
         }
@@ -304,16 +329,19 @@ function MainPage() {
       
       // Also refresh the account to ensure we have the latest opportunities/links
       if (selectedAccountId && selectedAccount) {
-        const refreshedAccount = await getAccount(selectedAccountId);
-        setSelectedAccount(refreshedAccount);
+        await refreshAccount(selectedAccountId);
       }
     } catch (error) {
       console.error('Failed to load note:', error);
     }
   };
 
+  // The account of the open editor: Back may show another account behind it, the text stays with this one
+  const [editorAccountId, setEditorAccountId] = useState<number | null>(null);
+
   // Handle new note
   const handleNewNote = () => {
+    setEditorAccountId(selectedAccount?.id ?? null);
     setEditingNote(undefined);
     setDuplicateFromNote(undefined);
     setShowNoteEditor(true);
@@ -351,6 +379,7 @@ function MainPage() {
 
   // Handle edit note
   const handleEditNote = (note: Note) => {
+    setEditorAccountId(note.account_id);
     setEditingNote(note);
     setDuplicateFromNote(undefined);
     setShowNoteEditor(true);
@@ -358,6 +387,7 @@ function MainPage() {
 
   // Handle duplicate note
   const handleDuplicateNote = (note: Note) => {
+    setEditorAccountId(note.account_id);
     setDuplicateFromNote(note);
     setEditingNote(undefined);
     setShowNoteEditor(true);
@@ -390,9 +420,7 @@ function MainPage() {
     // Also refresh the selected account to get updated opportunities/links
     if (selectedAccountId && selectedAccount) {
       try {
-        const { getAccount } = await import('../services/api');
-        const refreshedAccount = await getAccount(selectedAccountId);
-        setSelectedAccount(refreshedAccount);
+        await refreshAccount(selectedAccountId);
       } catch (error) {
         console.error('Failed to refresh account:', error);
       }
@@ -487,7 +515,7 @@ function MainPage() {
                   onClose: () => {
                     setOpenOppId(null);
                     // The opportunity page saves through its own API: pick up the changes
-                    if (selectedAccountId) getAccount(selectedAccountId).then(setSelectedAccount).catch(() => {});
+                    if (selectedAccountId) refreshAccount(selectedAccountId).catch(() => {});
                   },
                 }
               : null,
@@ -509,9 +537,9 @@ function MainPage() {
       />
 
       {/* Modals/Overlays */}
-      {showNoteEditor && selectedAccount && (
+      {showNoteEditor && editorAccountId !== null && (
         <PanelErrorBoundary panel="note editor"><NoteEditor
-          accountId={selectedAccount.id}
+          accountId={editorAccountId}
           note={editingNote}
           duplicateFrom={duplicateFromNote}
           startRecording={!editingNote && !duplicateFromNote && recordOnOpen}
