@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
+### Added
+
+- **Bublex on a phone (#246).** On a narrow screen (760 px or less) the workspace shows one part at a time: accounts, notes or the open note, with a Back button that also follows the browser history. A link to a note opens that note. The dock is a bar at the bottom, the note's tiles are below its text, the editor uses the whole width and Home shows one card per row. Bublex can be put on the home screen with its own icon and name (web manifest, no offline use). Wider windows are unchanged. No API or MCP change, no database change, no feature flag.
+
 ### Changed
 
 - **My AI Bubbler: the tool warning looks at size, not at a count of 27.** The local tab of **Tools** shows about how many tokens the selected tool descriptions take (in the header and on each preset card) and warns only above about 12,000 tokens, which *Everything* is and *Daily work* is not. It stays a warning; nothing is blocked. API: `GET /api/agent/tools` returns `tokens` per tool and per preset and `token_hint` (12000 local, null external) instead of `recommended_max`. MCP: no change. No database change, no feature flag.

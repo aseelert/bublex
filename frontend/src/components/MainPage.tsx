@@ -13,6 +13,7 @@ import { NEW_NOTE_DRAFT_KEY } from '../utils/newNoteDraft';
 import { useAgentDataChanged } from '../utils/agent/dataChanged';
 import PanelErrorBoundary from './common/PanelErrorBoundary';
 import { getString, setString } from '../utils/storage';
+import { currentPaneState, usePhonePane } from '../hooks/usePhonePane';
 
 function MainPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -20,6 +21,7 @@ function MainPage() {
   const setSearchParamsRef = useRef(setSearchParams);
   setSearchParamsRef.current = setSearchParams;
   const navigate = useNavigate();
+  const phone = usePhonePane();
   
   // URL state management
   const accountIdParam = searchParams.get('account');
@@ -257,7 +259,7 @@ function MainPage() {
     if (selectedNoteId) {
       newParams.set('note', selectedNoteId.toString());
     }
-    setSearchParamsRef.current(newParams, { replace: true });
+    setSearchParamsRef.current(newParams, { replace: true, state: currentPaneState() });
     // Run on state changes only. Depending on setSearchParams would re-run this on every URL change and
     // overwrite a freshly navigated ?note= (Related Notes link) with the old selection before it loads.
   }, [selectedAccountId, selectedNoteId]);
@@ -268,6 +270,7 @@ function MainPage() {
     setSelectedAccount(account);
     setSelectedNoteId(null); // Clear note selection when switching accounts
     setSelectedNote(null);
+    phone?.show('notes', `?account=${account.id}`);
     
     // Auto-select note: if only one note, select it; if multiple, select the most recently created/updated
     if (account.notes_count && account.notes_count >= 1) {
@@ -297,6 +300,7 @@ function MainPage() {
     setOpenOppId(null);
     setSelectedNoteId(note.id);
     setSelectedNote(note);
+    phone?.show('note', `?account=${note.account_id}&note=${note.id}`);
     
     // Optionally fetch the full note data in the background to ensure we have the latest version
     try {
@@ -337,7 +341,7 @@ function MainPage() {
     // The flags did their job: drop them so closing the editor does not reopen it on the next render.
     const next = new URLSearchParams(searchParams);
     next.delete('new'); next.delete('record');
-    setSearchParams(next, { replace: true });
+    setSearchParams(next, { replace: true, state: currentPaneState() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsNewNote, selectedAccountId]);
   const [recordOnOpen, setRecordOnOpen] = useState(false);
@@ -381,6 +385,7 @@ function MainPage() {
       setOpenOppId(null);
       setSelectedNoteId(updatedNote.id);
       setSelectedNote(updatedNote);
+      phone?.show('note', `?account=${updatedNote.account_id}&note=${updatedNote.id}`);
     }
     // Refresh notes list and account to show changes (including OI/Links updates)
     setRefreshNotesList(prev => prev + 1);
@@ -431,6 +436,7 @@ function MainPage() {
       
       {/* Workspace — the Bubble layout arranges the panels below. */}
       <BubbleLayout
+        phone={phone}
         accountsSidebar={{
           selectedAccountId,
           onAccountSelect: handleAccountSelect,
@@ -449,7 +455,7 @@ function MainPage() {
           onNoteEdit: handleEditNote,
           onNewNote: handleNewNote,
           onToggleAIChat: handleToggleAIChat,
-          onOpenAccountPage: (section) => { setOpenOppId(null); setAccountView({ section: section ?? null }); },
+          onOpenAccountPage: (section) => { setOpenOppId(null); setAccountView({ section: section ?? null }); phone?.show('note'); },
           accountPageOpen: accountView !== null,
           refreshTrigger: refreshNotesList,
           maskAccountNames: masked,
@@ -471,6 +477,7 @@ function MainPage() {
           onNoteDeleted: () => {
             setSelectedNoteId(null);
             setSelectedNote(null);
+            phone?.back?.go();
             setRefreshNotesList(prev => prev + 1);
             setRefreshAccountsList(prev => prev + 1);
           },

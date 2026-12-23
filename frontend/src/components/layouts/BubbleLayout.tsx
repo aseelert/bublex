@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { ChevronLeft, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import AccountsSidebar from '../accounts/AccountsSidebar';
 import NotesListPanel from '../notes/NotesListPanel';
 import NoteContentPanel from '../notes/NoteContentPanel';
@@ -20,20 +20,22 @@ import { getString, setString } from '../../utils/storage';
  * each tile collapses on its own. Every panel is the real component. Bubble is
  * the only layout.
  */
-export default function BubbleLayout({ accountsSidebar, notesList, noteContent, accountPage }: LayoutProps) {
+export default function BubbleLayout({ accountsSidebar, notesList, noteContent, accountPage, phone }: LayoutProps) {
   const { note, account } = noteContent;
-  const [sideCollapsed, setSideCollapsed] = useState<boolean>(() => {
+  const [sideFolded, setSideCollapsed] = useState<boolean>(() => {
     try { return getString('bentoSideCollapsed') === 'true'; } catch { return false; }
   });
+  const sideCollapsed = sideFolded && !phone; // on a phone the tiles are below the note, always open
   // Account panel: one section of the account (people, opportunities, ...) in place of the context tiles.
   // Never opens by itself; the last section is stored (bxAccountPanelSection) for the next session.
   const [panel, setPanel] = useState<{ section: AccountSection; focusId: number | null } | null>(null);
   const panelAccount = account ?? notesList.account;
   const openSection = useCallback((section: AccountSection, focusId: number | null = null) => {
     accountPage?.onClose();
+    phone?.show('note');
     setPanel((cur) => (cur && cur.section === section && focusId === null ? null : { section, focusId }));
     try { setString('bxAccountPanelSection', section); } catch { /* ignore */ }
-  }, [accountPage]);
+  }, [accountPage, phone]);
   const closePanel = useCallback(() => setPanel(null), []);
   const clearFocus = useCallback(() => setPanel((cur) => (cur && cur.focusId !== null ? { ...cur, focusId: null } : cur)), []);
   // A different account: its panel would show the wrong one
@@ -68,7 +70,12 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
   ) : null;
 
   return (
-    <div className="bx-ws">
+    <div className="bx-ws" data-pane={phone?.pane}>
+      {phone?.back && (
+        <button type="button" className="bx-phone-back" onClick={phone.back.go}>
+          <ChevronLeft aria-hidden="true" /> {phone.back.to === 'notes' ? 'Notes' : 'Accounts'}
+        </button>
+      )}
       <div className="bx-panel bx-accounts"><AccountsSidebar {...accountsSidebar} /></div>
       <div className="bx-panel bx-notes"><PanelErrorBoundary panel="notes list"><NotesListPanel
         {...notesList}

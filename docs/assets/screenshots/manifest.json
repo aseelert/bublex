@@ -312,6 +312,20 @@
    "mode": "light"
   },
   {
+   "file": "phone-note.png",
+   "title": "An open note at phone width: Back to the notes, the note, the dock at the bottom",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "phone-notes.png",
+   "title": "The notes of an account at phone width",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "note-tile-hide.png",
    "title": "The AI summary tile with Hide this tile and the fold arrow (pointer on the tile)",
    "doc": "docs/features/insights-rail.md",
