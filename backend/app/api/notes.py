@@ -16,6 +16,7 @@ Endpoints:
                                            ``detail = {code: "edit_conflict", message, current_updated_at, current: <note>}``
                                            and changes nothing; absent = last write wins (old behaviour).
     PUT  /notes/{note_id}/position       - Update note position (drag-and-drop)
+    PUT  /notes/{note_id}/pin | /unpin   - Pin or unpin a note (``is_pinned``; updated_at stays as it is)
     POST /notes/{note_id}/embedding      - Force regenerate embedding
     DELETE /notes/{note_id}              - Delete note (also deletes from Milvus)
     POST /notes/bulk                     - One action on up to 200 notes (BulkRequest, see below)
@@ -33,7 +34,8 @@ again. See app/services/bulk_actions.py.
 Response shape: ``parent_note`` is a compact reference (id, title, type, dates, tags; no body,
 persons or customers). The list endpoint loads people, customers, tags and parents in a fixed
 number of queries (see tests/test_query_counts.py); filters/sorts of the list are documented on
-``list_account_notes`` (``search`` is a substring match on title and text). People filter of that list:
+``list_account_notes`` (``search`` is a substring match on title and text; ``pinned`` = only pinned or only other
+notes; ``pinned_first`` puts pinned notes before the rest in any sort). People filter of that list:
 ``assigned_person_id`` (one person) and ``person_ids`` (comma separated; notes assigned to ANY of them,
 union with ``assigned_person_id``, empty entries ignored, non-integers answer 422).
 
@@ -526,6 +528,8 @@ def list_account_notes(
     search: Optional[str] = Query(default=None, description="Search in title and content"),
     sort: str = Query(default="position", pattern="^(position|updated|created)$", description="position = custom order (default), updated / created = newest first"),
     archived: Optional[bool] = Query(default=None, description="true = only archived notes, false = only active notes, omitted = both"),
+    pinned: Optional[bool] = Query(default=None, description="true = only pinned notes, false = only notes that are not pinned, omitted = both"),
+    pinned_first: bool = Query(default=False, description="Pinned notes before the others, each part in the chosen sort"),
     db: Session = Depends(get_db)
 ):
     """
@@ -581,6 +585,9 @@ def list_account_notes(
     elif archived is False:
         query = query.filter(NoteModel.is_archived.is_(False))
 
+    if pinned is not None:
+        query = query.filter(NoteModel.is_pinned.is_(pinned))
+
     # Apply search filter
     if search:
         # FTS5 trigram index (migration 0013, app/services/fts_service.py) when it can answer, else LIKE.
@@ -607,6 +614,8 @@ def list_account_notes(
         order_by = (NoteModel.created_at.desc(), NoteModel.id.desc())
     else:
         order_by = (NoteModel.position, NoteModel.created_at)
+    if pinned_first:
+        order_by = (NoteModel.is_pinned.desc(), *order_by)
 
     # Apply options and ordering
     notes = (
@@ -638,6 +647,7 @@ def list_account_notes(
             "meeting_type": note.meeting_type,
             "is_archived": note.is_archived,
             "is_sensitive": note.is_sensitive,
+            "is_pinned": note.is_pinned,
             "location_visited": note.location_visited,
             "location_city": note.location_city,
             "location_address": note.location_address,
@@ -685,6 +695,7 @@ def get_most_recent_note(include_private: bool = False, db: Session = Depends(ge
         "meeting_type": note.meeting_type,
         "is_archived": note.is_archived,
         "is_sensitive": note.is_sensitive,
+        "is_pinned": note.is_pinned,
         "location_visited": note.location_visited,
         "location_city": note.location_city,
         "location_address": note.location_address,
@@ -730,6 +741,7 @@ def get_note(note_id: int, db: Session = Depends(get_db)):
         "meeting_type": note.meeting_type,
         "is_archived": note.is_archived,
         "is_sensitive": note.is_sensitive,
+        "is_pinned": note.is_pinned,
         "location_visited": note.location_visited,
         "location_city": note.location_city,
         "location_address": note.location_address,
@@ -849,6 +861,7 @@ def create_note(account_id: int, note: NoteCreate, db: Session = Depends(get_db)
         "meeting_type": db_note.meeting_type,
         "is_archived": db_note.is_archived,
         "is_sensitive": db_note.is_sensitive,
+        "is_pinned": db_note.is_pinned,
         "location_visited": db_note.location_visited,
         "location_city": db_note.location_city,
         "location_address": db_note.location_address,
@@ -1023,6 +1036,7 @@ def update_note(note_id: int, note_update: NoteUpdate, db: Session = Depends(get
         "meeting_type": db_note.meeting_type,
         "is_archived": db_note.is_archived,
         "is_sensitive": db_note.is_sensitive,
+        "is_pinned": db_note.is_pinned,
         "location_visited": db_note.location_visited,
         "location_city": db_note.location_city,
         "location_address": db_note.location_address,
@@ -1070,6 +1084,7 @@ def update_note_position(
         "meeting_type": db_note.meeting_type,
         "is_archived": db_note.is_archived,
         "is_sensitive": db_note.is_sensitive,
+        "is_pinned": db_note.is_pinned,
         "location_visited": db_note.location_visited,
         "location_city": db_note.location_city,
         "location_address": db_note.location_address,
@@ -1153,6 +1168,7 @@ def regenerate_note_embedding(note_id: int, db: Session = Depends(get_db)):
         "meeting_type": note.meeting_type,
         "is_archived": note.is_archived,
         "is_sensitive": note.is_sensitive,
+        "is_pinned": note.is_pinned,
         "location_visited": note.location_visited,
         "location_city": note.location_city,
         "location_address": note.location_address,
@@ -1197,6 +1213,7 @@ def archive_note(note_id: int, db: Session = Depends(get_db)):
         "meeting_type": db_note.meeting_type,
         "is_archived": db_note.is_archived,
         "is_sensitive": db_note.is_sensitive,
+        "is_pinned": db_note.is_pinned,
         "location_visited": db_note.location_visited,
         "location_city": db_note.location_city,
         "location_address": db_note.location_address,
@@ -1238,6 +1255,7 @@ def unarchive_note(note_id: int, db: Session = Depends(get_db)):
         "meeting_type": db_note.meeting_type,
         "is_archived": db_note.is_archived,
         "is_sensitive": db_note.is_sensitive,
+        "is_pinned": db_note.is_pinned,
         "location_visited": db_note.location_visited,
         "location_city": db_note.location_city,
         "location_address": db_note.location_address,
@@ -1280,6 +1298,7 @@ def sensitive_note(note_id: int, db: Session = Depends(get_db)):
         "meeting_type": db_note.meeting_type,
         "is_archived": db_note.is_archived,
         "is_sensitive": db_note.is_sensitive,
+        "is_pinned": db_note.is_pinned,
         "location_visited": db_note.location_visited,
         "location_city": db_note.location_city,
         "location_address": db_note.location_address,
@@ -1322,6 +1341,7 @@ def unsensitive_note(note_id: int, db: Session = Depends(get_db)):
         "meeting_type": db_note.meeting_type,
         "is_archived": db_note.is_archived,
         "is_sensitive": db_note.is_sensitive,
+        "is_pinned": db_note.is_pinned,
         "location_visited": db_note.location_visited,
         "location_city": db_note.location_city,
         "location_address": db_note.location_address,
@@ -1332,6 +1352,29 @@ def unsensitive_note(note_id: int, db: Session = Depends(get_db)):
         "tags": [],
         "parent_note": None,
     }
+
+
+def _set_pinned(note_id: int, pinned: bool, db: Session) -> dict:
+    from app.services.note_pins import set_pinned
+
+    db_note = db.query(NoteModel).filter(NoteModel.id == note_id).first()
+    if not db_note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    set_pinned(db, db_note, pinned)
+    db.commit()
+    return get_note(note_id, db)
+
+
+@router.put("/notes/{note_id}/pin", response_model=Note)
+def pin_note(note_id: int, db: Session = Depends(get_db)):
+    """Pin a note: it comes first in the notes list. Pinning a pinned note changes nothing."""
+    return _set_pinned(note_id, True, db)
+
+
+@router.put("/notes/{note_id}/unpin", response_model=Note)
+def unpin_note(note_id: int, db: Session = Depends(get_db)):
+    """Unpin a note. Unpinning a note that is not pinned changes nothing."""
+    return _set_pinned(note_id, False, db)
 
 
 class MergeRequest(BaseModel):

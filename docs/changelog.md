@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
+### Added
+
+- **Pin notes (#242).** Point at a note in the notes list and click the pin, or open the note and choose **… → Pin to top**. Pinned notes stand in their own **Pinned** group above the others in every sort order; the pin does not change the note's date. In *Custom* order a pinned note keeps its place for when you unpin it. API: notes carry `is_pinned`, `PUT /api/notes/{id}/pin` and `/unpin` change it, and `GET /api/accounts/{id}/notes` takes `pinned` and `pinned_first`. MCP: `bublex_list_notes` takes `pinned`, `bublex_update_note` takes `is_pinned`, and note rows carry `is_pinned`. Pins are stored in the existing `user_favorites` table and removed with the note. No database change, no feature flag.
+
 ### Changed
 
 - **My AI Bubbler: the tool warning looks at size, not at a count of 27.** The local tab of **Tools** shows about how many tokens the selected tool descriptions take (in the header and on each preset card) and warns only above about 12,000 tokens, which *Everything* is and *Daily work* is not. It stays a warning; nothing is blocked. API: `GET /api/agent/tools` returns `tokens` per tool and per preset and `token_hint` (12000 local, null external) instead of `recommended_max`. MCP: no change. No database change, no feature flag.

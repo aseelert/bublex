@@ -162,6 +162,7 @@ export interface Note {
   meeting_type: MeetingType;
   is_archived?: boolean;
   is_sensitive?: boolean;
+  is_pinned?: boolean;
   location_visited: boolean;
   location_city?: string;
   location_address?: string;
