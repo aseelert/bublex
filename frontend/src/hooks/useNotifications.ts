@@ -9,6 +9,7 @@ import {
 } from '../services/api/notifications.api';
 import { showUndoToast } from '../components/common/UndoToast';
 import { getActionItem, updateActionItem } from '../services/api/action-items.api';
+import { parseEditConflict, withExpectedUpdatedAt } from '../utils/editConflict';
 import { dropPersonalRows, useHidePersonalAccounts } from '../utils/account/personalAccounts';
 import { withoutKeys } from '../utils/notifications/notifications';
 import { backoffDelay, isTabVisible } from '../utils/health/pollPolicy';
@@ -169,15 +170,15 @@ export const notificationActions = {
   async completeActivity(activityId: number) {
     try {
       const before = await getActionItem(activityId);
-      await updateActionItem(activityId, { status: 'completed' });
+      const done = await updateActionItem(activityId, { status: 'completed' });
       showUndoToast({
         message: 'Activity marked as done', // no title: it may be masked on the page
         onUndo: async () => {
           try {
-            await updateActionItem(activityId, { status: before.status });
+            await updateActionItem(activityId, withExpectedUpdatedAt({ status: before.status }, done.updated_at));
           } catch (err) {
             console.error('Undo of Done failed:', err);
-            publish({ error: 'Could not undo.' });
+            publish({ error: parseEditConflict(err) ? 'Not undone: the activity was changed in the meantime.' : 'Could not undo.' });
           }
           await refreshNotifications();
         },

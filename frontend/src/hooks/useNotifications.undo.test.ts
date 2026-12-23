@@ -46,12 +46,13 @@ describe('Done on Today', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
   it('offers Undo that puts the status back, without the title of a possibly masked activity', async () => {
+    updateActionItem.mockResolvedValueOnce({ updated_at: '2026-12-20T10:00:00' });
     await notificationActions.completeActivity(7);
     expect(updateActionItem).toHaveBeenCalledWith(7, { status: 'completed' });
     const toast = showUndoToast.mock.calls[0][0] as { message: string; onUndo: () => Promise<void> };
     expect(toast.message).not.toContain('Priya');
     await toast.onUndo();
-    expect(updateActionItem).toHaveBeenLastCalledWith(7, { status: 'in_progress' });
+    expect(updateActionItem).toHaveBeenLastCalledWith(7, { status: 'in_progress', expected_updated_at: '2026-12-20T10:00:00' });
   });
 
   it('offers no Undo when it could not be saved', async () => {

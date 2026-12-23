@@ -211,11 +211,15 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     loadProductHighlights();
   }, []);
 
+  // Owners and contacts the activity already has are shown even when they are not on the account (any more)
+  const withSaved = <T extends { id: number }>(list: T[], saved: T[] | undefined): T[] =>
+    item && accountId === item.account_id ? [...list, ...(saved ?? []).filter((s) => !list.some((x) => x.id === s.id))] : list;
+
   const loadPersons = async () => {
     if (!accountId) return;
     setLoadingPersons(true);
     try {
-      const accountScoped = await getAccountPersons(accountId);
+      const accountScoped = withSaved(await getAccountPersons(accountId), item?.assigned_persons);
       const scopedIds = new Set(accountScoped.map((person) => person.id));
       setAvailablePersons(accountScoped);
       setSelectedPersonIds((prev) => prev.filter((id) => scopedIds.has(id)));
@@ -232,7 +236,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     if (!accountId) return;
     setLoadingCustomers(true);
     try {
-      const accountScoped = await getCustomers({ account_id: accountId, limit: 500 });
+      const accountScoped = withSaved(await getCustomers({ account_id: accountId, limit: 500 }), item?.assigned_customers);
       const scopedIds = new Set(accountScoped.map((customer) => customer.id));
       setAvailableCustomers(accountScoped);
       setSelectedCustomerIds((prev) => prev.filter((id) => scopedIds.has(id)));
@@ -265,13 +269,18 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     );
   };
 
-  // The lists above drop who is not in the account: only what the user removed here may empty the saved list
+  // After a move to another account the lists drop who is not in it: only what the user removed here may empty the saved list
   const removed = useRef({ people: false, customers: false });
   const togglePerson = (personId: number) => {
     removed.current.people ||= selectedPersonIds.includes(personId);
     setSelectedPersonIds((prev) =>
       prev.includes(personId) ? prev.filter((id) => id !== personId) : [...prev, personId]
     );
+  };
+
+  const unassignAll = () => {
+    removed.current.people = true;
+    setSelectedPersonIds([]);
   };
 
   const toggleCustomer = (customerId: number) => {
@@ -288,7 +297,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     try {
       const response = await rewriteNote(
         description,
-        accountId,
+        accountId > 0 ? accountId : null, // a general activity before its account exists
         undefined, // no note_id for action items
         title || undefined,
         undefined, // no tags
@@ -535,7 +544,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
           status, setStatus, completedText, archived, archiveInfo, archiving, onArchiveToggle: handleArchiveToggle,
           onDelete: item && onDelete ? () => setShowDeleteConfirm(true) : undefined,
           dueDate, setDueDate, allDay, setAllDay, dueTime, setDueTime, dueEndTime, setDueEndTime, inCalendar, setInCalendar,
-          availablePersons, loadingPersons, selectedPersonIds, setSelectedPersonIds, togglePerson,
+          availablePersons, loadingPersons, selectedPersonIds, unassignAll, togglePerson,
           availableCustomers, loadingCustomers, selectedCustomerIds, toggleCustomer,
           availableNotes, loadingNotes, selectedNoteIds, toggleNote, onPreviewNote: setPreviewNoteId,
           loading, isDirty, errorMessage, onSave: (close) => { void handleSave(close); }, requestClose: dialogClose.requestClose,

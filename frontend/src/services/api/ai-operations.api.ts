@@ -50,7 +50,7 @@ export const summarizeActionItem = async (actionItemId: number, signal?: AbortSi
 
 export const rewriteNote = async (
   content: string,
-  accountId: number,
+  accountId: number | null,
   noteId?: number,
   noteTitle?: string,
   tags?: string[],
