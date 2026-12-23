@@ -42,3 +42,45 @@ export const applySetup = async (choice: SetupChoice): Promise<SetupStatus> =>
   (await apiClient.post('/setup', { confirm: true, ...choice }, { timeout: 120000 })).data;
 
 export const retryMissingFolder = async (): Promise<{ found: boolean }> => (await apiClient.post('/setup/retry', null, { timeout: 120000 })).data;
+
+// ---- moving a filled installation (Settings, Admin, Data storage)
+
+export type MoveWhat = 'everything' | 'data' | 'backups';
+
+export interface MovePlan {
+  what: MoveWhat;
+  from_folder: string;
+  /** The folder that would really be used. */
+  folder: string | null;
+  backup_folder: string;
+  files: number;
+  bytes: number;
+  free_bytes: number | null;
+  existing: DataFolderCheck['existing'];
+  /** What is somewhere else and stays there. */
+  stays: { name: string; folder: string }[];
+  error: string | null;
+  warning: string | null;
+  browse_from: string | null;
+}
+
+export interface MoveState {
+  state: 'idle' | 'running' | 'done' | 'failed';
+  what?: MoveWhat;
+  step?: 'copy' | 'pause' | 'database' | 'check' | null;
+  files_done?: number;
+  files?: number;
+  folder?: string;
+  old_folder?: string;
+  /** What was copied from the old folder. Only this may be deleted there: data-location or backups may still be needed. */
+  old_copy?: string[];
+  index_rebuilt?: boolean;
+  error?: string | null;
+}
+
+export const checkMove = async (what: MoveWhat, folder: string): Promise<MovePlan> => (await apiClient.post('/setup/move/check', { what, folder })).data;
+
+export const startMove = async (what: MoveWhat, folder: string, setAsideExisting: boolean): Promise<MoveState> =>
+  (await apiClient.post('/setup/move', { what, folder, confirm: true, set_aside_existing: setAsideExisting })).data;
+
+export const getMove = async (): Promise<MoveState> => (await apiClient.get('/setup/move')).data;

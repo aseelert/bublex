@@ -10,8 +10,8 @@ app runs, without a restart:
 3. the folder is written to the data-location file, which ``config.py`` reads at every later start.
 
 Any failure puts the previous folder back. The empty database in the default folder stays where it is; nothing is
-deleted. Only an **empty** installation can choose another folder: moving a filled one also has to move the search
-index, attachments and backups (``scripts/migrate-to-github.sh`` does that for a git install).
+deleted. Only an **empty** installation is asked. A filled one is moved with ``data_move.py`` (Settings, Admin), which
+also takes the search index, attachments and backups along.
 
 The folder is fixed when it comes from the environment (``BUBLEX_DATA_DIR``, ``DATABASE_URL``, ``MILVUS_DATA_PATH``) or
 in a container, where only the mounted volume survives. The backup choice is offered there too.
@@ -28,7 +28,7 @@ import os
 import shutil
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Optional
 
 from app import config, container
 from app.db_backup import BackupError, backup_sqlite, resolve_sqlite_path, verify_sqlite
@@ -52,7 +52,7 @@ class SetupConflict(SetupError):
     """The installation has data already, or the folder holds a database and the caller did not say to use it."""
 
 
-def _inside(path: Path, folder: Path) -> bool:
+def inside(path: Path, folder: Path) -> bool:
     try:
         path.resolve().relative_to(folder.resolve())
         return True
@@ -111,7 +111,7 @@ def _existing_database(folder: Path) -> Optional[Dict[str, Any]]:
             "modified_at": datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="seconds")}
 
 
-def _nearest_existing(folder: Path) -> Path:
+def nearest_existing(folder: Path) -> Path:
     while not folder.exists() and folder != folder.parent:
         folder = folder.parent
     return folder
@@ -121,7 +121,7 @@ def _folder_error(folder: Path) -> Optional[str]:
     """Why nothing can be written there, without creating anything."""
     if folder.exists() and not folder.is_dir():
         return f"{folder} is a file, not a folder."
-    parent = _nearest_existing(folder)
+    parent = nearest_existing(folder)
     if not parent.is_dir() or not os.access(parent, os.W_OK | os.X_OK):
         return f"Bublex may not write to {parent}. Choose another folder."
     return None
@@ -131,7 +131,7 @@ def _icloud_home_folder(folder: Path) -> bool:
     """In Documents or Desktop while macOS keeps both in iCloud (they then also exist in the iCloud Drive folder)."""
     home = Path.home()
     try:
-        return any(_inside(folder, home / name) and (home / "Library/Mobile Documents/com~apple~CloudDocs" / name).exists()
+        return any(inside(folder, home / name) and (home / "Library/Mobile Documents/com~apple~CloudDocs" / name).exists()
                    for name in ("Documents", "Desktop"))
     except OSError:  # macOS does not let us look
         return False
@@ -160,15 +160,15 @@ def check_data_folder(chosen: str) -> Dict[str, Any]:
     try:
         folder = target_folder(chosen)
         out["folder"], out["database"] = str(folder), str(database_in(folder))
-        out["browse_from"] = str(_nearest_existing(folder))
-        if folder not in (config.DATA_DIR, config.DEFAULT_DATA_DIR) and _inside(folder, Path(config.BASE_DIR)):
+        out["browse_from"] = str(nearest_existing(folder))
+        if folder not in (config.DATA_DIR, config.DEFAULT_DATA_DIR) and inside(folder, Path(config.BASE_DIR)):
             raise SetupError("This folder belongs to the Bublex program and can be replaced by an update. Choose another folder.")
         problem = _folder_error(folder)
         if problem:
             raise SetupError(problem)
         if folder != config.DATA_DIR:
             out["existing"] = _existing_database(folder)
-        out["free_bytes"] = shutil.disk_usage(_nearest_existing(folder)).free
+        out["free_bytes"] = shutil.disk_usage(nearest_existing(folder)).free
         out["warning"] = _sync_warning(folder)
     except SetupError as exc:
         out["error"] = str(exc)
@@ -187,7 +187,7 @@ def check_backup_folder(chosen: str) -> Dict[str, Any]:
         out["error"] = "Enter the full path of the folder, starting with /."
     else:
         folder = Path(os.path.normpath(folder))
-        out["folder"], out["browse_from"] = str(folder), str(_nearest_existing(folder))
+        out["folder"], out["browse_from"] = str(folder), str(nearest_existing(folder))
         out["error"] = container.backup_dir_problem(str(folder)) or _folder_error(folder)
     return out
 
@@ -246,43 +246,61 @@ def _open(folder: Path, source: str) -> None:
     database.use_database(config.DATABASE_URL)
 
 
-def _switch(folder: Path, copy_current: bool) -> None:
-    """Move the running app to ``folder``; on any error the previous folder is back in use."""
+def switch(folder: Path, fill: Optional[Callable[[], None]] = None, undo: Optional[Callable[[], None]] = None) -> None:
+    """Point the running app at ``folder``; on any error the previous folder is back in use.
+
+    ``fill`` puts the data there once the search index is closed, ``undo`` takes it away again after an error.
+    The caller holds ``restore_service.database_swap()``."""
     from app.database import init_db
     from app.services import vector_store
 
     before = (Path(config.DATA_DIR), config.DATA_DIR_SOURCE, config.DATA_LOCATION_MISSING)
     old_location = config.read_data_location()
-    current = resolve_sqlite_path()
     target = database_in(folder)
-    created = False
-    with restore_service.database_swap():
-        _close_vector_store()
-        try:
-            if copy_current and not target.exists():
-                backup_sqlite(current, str(target))
-                created = True
-            _open(folder, "default" if folder == config.DEFAULT_DATA_DIR else "data_location_file")
-            init_db()
-            verify_sqlite(str(target), min_tables={"accounts", "notes"})
-            _write_location(folder)
-            config.DATA_LOCATION_MISSING = None
-        except Exception as exc:  # noqa: BLE001 - whatever failed, the app must keep a working database
-            logger.error("Could not use %s as the data folder; staying with %s", folder, before[0], exc_info=True)
-            _open(before[0], before[1])
-            config.DATA_LOCATION_MISSING = before[2]
-            if old_location is not None:
-                _write_location(old_location)
-            else:
-                config.DATA_LOCATION_FILE.unlink(missing_ok=True)
-            if created:  # our own copy of an empty database, never a file that was there before
-                target.unlink(missing_ok=True)
-            raise SetupError(f"The folder {folder} could not be used, so nothing was changed: {exc}") from exc
+    _close_vector_store()
+    try:
+        if fill:
+            fill()
+        _open(folder, "default" if folder == config.DEFAULT_DATA_DIR else "data_location_file")
+        init_db()
+        verify_sqlite(str(target), min_tables={"accounts", "notes"})
+        _write_location(folder)
+        config.DATA_LOCATION_MISSING = None
+    except Exception as exc:  # noqa: BLE001 - whatever failed, the app must keep a working database
+        logger.error("Could not use %s as the data folder; staying with %s", folder, before[0], exc_info=True)
+        _open(before[0], before[1])
+        config.DATA_LOCATION_MISSING = before[2]
+        if old_location is not None:
+            _write_location(old_location)
+        else:
+            config.DATA_LOCATION_FILE.unlink(missing_ok=True)
+        if undo:
+            undo()
+        vector_store.start()
+        raise SetupError(f"The folder {folder} could not be used, so nothing was changed: {exc}") from exc
     vector_store.start()  # opens the search index of the new folder in the background
     logger.info("Data folder is now %s", folder)
 
 
-def _save_backup_choice(enabled: bool, folder: str) -> None:
+def _use_with_current_database(folder: Path) -> None:
+    """First start: the (empty) database of this start goes along, unless the folder has one."""
+    current, target = resolve_sqlite_path(), database_in(folder)
+    copy = not target.exists()
+    with restore_service.database_swap():
+        switch(folder, fill=(lambda: backup_sqlite(current, str(target))) if copy else None,
+               undo=(lambda: target.unlink(missing_ok=True)) if copy else None)
+
+
+def save_backup_folder(folder: str) -> None:
+    from app.api.backup_settings import _settings_row
+    from app.database import SessionLocal
+
+    with SessionLocal() as db:
+        _settings_row(db).backup_directory = folder
+        db.commit()
+
+
+def save_backup_choice(enabled: bool, folder: str) -> None:
     from app.api.backup_settings import _settings_row
     from app.database import SessionLocal
 
@@ -293,7 +311,7 @@ def _save_backup_choice(enabled: bool, folder: str) -> None:
         db.commit()
 
 
-def _mark_done() -> None:
+def mark_done() -> None:
     path = Path(config.DATA_DIR) / DONE_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"answered_at": datetime.now().isoformat(timespec="seconds")}) + "\n", encoding="utf-8")
@@ -305,7 +323,7 @@ def apply(data_folder: Optional[str], use_existing: bool, backup_enabled: bool, 
     A database that is already in the folder keeps its own backup settings."""
     missing = config.DATA_LOCATION_MISSING is not None
     if not missing and not is_empty():
-        raise SetupConflict("This installation already has data, so its folder cannot be chosen here any more.")
+        raise SetupConflict("This installation already has data, so its folder cannot be chosen here any more. Move it in Settings, Admin, Data storage.")
 
     current = Path(config.DATA_DIR)
     wanted = current
@@ -334,14 +352,18 @@ def apply(data_folder: Optional[str], use_existing: bool, backup_enabled: bool, 
         problem = container.storage_problem(database_in(wanted).parent)
         if problem:
             raise SetupError(problem)
-        _switch(wanted, copy_current=not missing)
+        if missing:
+            with restore_service.database_swap():
+                switch(wanted)
+        else:
+            _use_with_current_database(wanted)
     elif missing:  # stay in the default folder from now on
         config.DATA_LOCATION_FILE.unlink(missing_ok=True)
         config.DATA_LOCATION_MISSING = None
 
     if existing is None and is_empty():
-        _save_backup_choice(backup_enabled, backup_folder or config.BACKUP_DIR)
-    _mark_done()
+        save_backup_choice(backup_enabled, backup_folder or config.BACKUP_DIR)
+    mark_done()
     return status()
 
 
@@ -352,5 +374,6 @@ def retry_missing() -> bool:
         return True
     if not Path(folder).is_dir():
         return False
-    _switch(Path(folder), copy_current=False)
+    with restore_service.database_swap():
+        switch(Path(folder))
     return True

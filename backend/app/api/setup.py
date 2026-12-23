@@ -16,18 +16,26 @@ Endpoints:
                              has data or the folder holds a database and ``use_existing`` is not set. Nothing is changed then.
     POST /api/setup/retry  - Look again for the missing folder: ``{"found": true}`` when it is in use again.
 
+    POST /api/setup/move/check - Body ``{"what": "everything|data|backups", "folder": "..."}``: what a move of a filled
+                             installation would copy, what stays, free space, ``existing`` and ``error``. Changes nothing.
+    POST /api/setup/move   - The same body plus ``"confirm": true`` and, when the folder holds a Bublex database,
+                             ``"set_aside_existing": true``. Runs in the background (``app/services/data_move.py``): checked
+                             copy, then the switch; the old files stay. ``409`` while another move, restore or update runs.
+    GET  /api/setup/move   - The running or last move. Answers during the pause of a move too.
+
 Not available through MCP: where the data lives is a person's decision. ``bublex_get_storage_info`` shows the result.
 
 Related Files:
     - frontend/src/components/common/FirstStartSetup.tsx
+    - frontend/src/components/settings/sections/MoveDataCard.tsx
 """
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.db_backup import BackupError
-from app.services import data_location
+from app.services import data_location, data_move
 
 router = APIRouter(prefix="/setup")
 
@@ -35,6 +43,13 @@ router = APIRouter(prefix="/setup")
 class CheckRequest(BaseModel):
     data_folder: Optional[str] = None
     backup_folder: Optional[str] = None
+
+
+class MoveRequest(BaseModel):
+    what: Literal["everything", "data", "backups"]
+    folder: str
+    confirm: bool = False
+    set_aside_existing: bool = False
 
 
 class SetupRequest(BaseModel):
@@ -82,3 +97,26 @@ def retry_missing_folder():
         return {"found": data_location.retry_missing()}
     except (data_location.SetupError, BackupError) as exc:
         raise _refuse(exc)
+
+
+@router.post("/move/check")
+def check_move(request: MoveRequest):
+    """What a move to this folder would do: size, free space, what stays. Changes nothing."""
+    return data_move.plan(request.what, request.folder)
+
+
+@router.post("/move")
+def start_move(request: MoveRequest):
+    """Copy, check and switch in the background. The old files stay."""
+    if not request.confirm:
+        raise HTTPException(status_code=400, detail="Send confirm=true to start the move")
+    try:
+        return data_move.start(request.what, request.folder, request.set_aside_existing)
+    except (data_location.SetupError, BackupError) as exc:
+        raise _refuse(exc)
+
+
+@router.get("/move")
+def get_move():
+    """The running or last move: ``state`` idle, running, done or failed."""
+    return data_move.state()

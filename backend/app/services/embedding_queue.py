@@ -249,6 +249,14 @@ class EmbeddingQueue:
         if thread and thread.is_alive():
             thread.join(timeout=10)
 
+    def resume(self) -> None:
+        """Start again after ``stop`` with what is still queued."""
+        with self._cv:
+            self._stopping = False
+            waiting = bool(self._ready or self._delayed)
+        if waiting:
+            self._ensure_thread()
+
     def drain(self, include_delayed: bool = False) -> None:
         """Process everything queued, synchronously (tests / maintenance)."""
         if include_delayed:

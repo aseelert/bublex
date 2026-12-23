@@ -399,13 +399,13 @@ async def pause_during_restore(request: Request, call_next):
     # Files of the web UI (single-port mode) never touch the database: a reload during a restore still gets the page.
     if (
         restore_service.is_restoring()
-        and request.url.path not in ("/health", f"{API_V1_PREFIX}/backup-settings/restore/status")
+        and request.url.path not in ("/health", f"{API_V1_PREFIX}/backup-settings/restore/status", f"{API_V1_PREFIX}/setup/move")
         and not frontend_static.serves(request.url.path)
     ):
         return JSONResponse(
             status_code=503,
             headers={"Retry-After": "5"},
-            content={"detail": "A database restore is running. Try again in a few seconds."},
+            content={"detail": "The database is being restored or moved. Try again in a few seconds."},
         )
     return await call_next(request)
 

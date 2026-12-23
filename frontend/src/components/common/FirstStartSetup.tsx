@@ -156,7 +156,7 @@ function SetupDialog({ status }: { status: SetupStatus }) {
 
         {error && <div role="alert" className="mt-3 p-2 bg-error-light border border-error rounded-md text-xs text-error-dark break-words">{error}</div>}
         <div className="flex justify-between items-center gap-3 mt-4">
-          <span className="text-xs text-apple-gray-600">{fixed || missing ? '' : 'The data folder can only be chosen now, while Bublex is empty.'}</span>
+          <span className="text-xs text-apple-gray-600">{fixed || missing ? '' : 'You can move everything later in Settings, Admin.'}</span>
           <button type="button" onClick={() => void save()} disabled={busy || !setupReady(form, status, data, backup)} autoFocus={!missing} data-testid="setup-continue"
             className="shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-white rounded-md hover:bg-primary-hover disabled:opacity-50">
             {busy && <AiBubbles variant="dots" label="Working" />}{data?.existing ? 'Use this database' : missing ? 'Use this folder' : 'Continue'}
