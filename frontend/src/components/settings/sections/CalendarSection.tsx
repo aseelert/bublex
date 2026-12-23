@@ -18,6 +18,7 @@ import { getCalendarInfo, importIcsEvent, previewIcs } from '../../../services/a
 import { feedUrl, isLocalUrl, toWebcal } from '../../../utils/calendar/calendarUrls';
 import type { Account, CalendarImportEvent, CalendarImportPreview, CalendarImportResult, CalendarInfo, Person } from '../../../types';
 import BxSelect from '../../common/BxSelect';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 interface CalendarSectionProps {
   accounts: Account[];
@@ -43,6 +44,7 @@ export function CalendarSection({ accounts, persons, onMessage }: CalendarSectio
 
   const [file, setFile] = useState<File | null>(null);
   const [rawText, setRawText] = useState('');
+  useUnsavedInput(!!rawText.trim());
   const [preview, setPreview] = useState<CalendarImportPreview | null>(null);
   const [selectedUid, setSelectedUid] = useState<string>('');
   const [accountId, setAccountId] = useState<number | ''>('');

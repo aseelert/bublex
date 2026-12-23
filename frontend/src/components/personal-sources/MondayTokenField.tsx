@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyRound, Loader2, PlugZap, Trash2 } from 'lucide-react';
 import { deleteMondayToken, setMondayToken, testMondayToken } from '../../services/api';
 import { errorText, inputClass } from './shared';
+import { useUnsavedInput } from '../../hooks/useUnsavedInput';
 
 const button = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-apple-gray-100 text-apple-gray-800 text-sm font-medium hover:bg-apple-gray-200 disabled:opacity-50 disabled:cursor-not-allowed';
 
@@ -16,6 +17,7 @@ export function tokenStatusText(tokenSet: boolean, storedIn?: string): string {
  */
 export default function MondayTokenField({ initial }: { initial?: { token_set: boolean; token_stored_in: string } }) {
   const [token, setToken] = useState('');
+  useUnsavedInput(!!token.trim(), true);
   const [tokenSet, setTokenSet] = useState(!!initial?.token_set);
   const [storedIn, setStoredIn] = useState(initial?.token_stored_in ?? '');
   const [busy, setBusy] = useState<'' | 'save' | 'test' | 'remove'>('');

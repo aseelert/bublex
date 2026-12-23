@@ -8,6 +8,7 @@ import { Check, Loader2, Minus, X } from 'lucide-react';
 import { checkBob, getBobStatus, installBobMcp, saveAgentProvider } from '../../services/api/agent.api';
 import type { AgentProvider, BobCheck, BobStatus } from '../../services/api/agent.api';
 import { expiryLabel, parseBobKeyFile } from '../../utils/agent/agentFormat';
+import { useUnsavedInput } from '../../hooks/useUnsavedInput';
 
 /** File.text() is missing in some embedded browsers: fall back to FileReader. */
 export function readFileText(file: Blob): Promise<string> {
@@ -34,6 +35,7 @@ export default function BobPanel({ provider, onChanged }: { provider?: AgentProv
   const [message, setMessage] = useState<string | null>(null);
   const [key, setKey] = useState('');
   const [expires, setExpires] = useState('');
+  useUnsavedInput(!!key.trim(), true);
   const [dragging, setDragging] = useState(false);
 
   const load = useCallback(async () => { try { setStatus(await getBobStatus()); } catch { setStatus(null); } }, []);

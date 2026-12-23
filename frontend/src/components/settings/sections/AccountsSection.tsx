@@ -10,6 +10,7 @@ import { ACCOUNT_NAME_CLASS } from '../../../utils/account/accountMask';
 import { AccountBadge, FoldAllButtons, FoldGroup, WindowRoot, WindowedRow, shouldWindow, useFoldState } from './LongList';
 import { groupByKeys, matchesQuery } from '../../../utils/settings/longLists';
 import { SectionHeader, primaryActionClass, StatTiles, ExpandableChips, DangerZone, SheetTitle } from './SectionHeader';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 interface AccountsSectionProps {
   accounts: Account[];
@@ -70,6 +71,10 @@ export function AccountsSection({
   const [editingAccountPersonIds, setEditingAccountPersonIds] = useState<number[]>([]);
   const [editingAccountPersonal, setEditingAccountPersonal] = useState(false);
   const [newAccountPersonal, setNewAccountPersonal] = useState(false);
+  useUnsavedForm(showNewAccountForm ? 'new' : null, [newAccountName, newAccountIconName, newAccountColor, newAccountIconColor,
+    newAccountClusterIds, newAccountPersonIds, newAccountPersonal]);
+  useUnsavedForm(editingAccount?.id ?? null, [editingAccount, editingAccountIconName, editingAccountColor, editingAccountIconColor,
+    editingAccountClusterIds, editingAccountPersonIds, editingAccountPersonal]);
 
   const filteredAccounts = useMemo(
     () => accounts.filter((account) => matchesQuery(accountSearchQuery, [account.name, account.regional_zuordnung])),

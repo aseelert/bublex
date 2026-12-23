@@ -23,6 +23,7 @@ import {
 } from '../../../services/api';
 import type { Account, EmailCaptureStatus, EmailImportResult, EmailPreview } from '../../../types';
 import BxSelect from '../../common/BxSelect';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 interface EmailCaptureSectionProps {
   accounts: Account[];
@@ -59,6 +60,7 @@ export function EmailCaptureSection({ accounts, onMessage }: EmailCaptureSection
   const [status, setStatus] = useState<EmailCaptureStatus | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [rawText, setRawText] = useState('');
+  useUnsavedInput(!!rawText.trim());
   const [preview, setPreview] = useState<EmailPreview | null>(null);
   const [result, setResult] = useState<EmailImportResult | null>(null);
   const [accountId, setAccountId] = useState<number | ''>('');
@@ -69,6 +71,7 @@ export function EmailCaptureSection({ accounts, onMessage }: EmailCaptureSection
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState<'preview' | 'import' | 'save' | 'run' | 'flag' | null>(null);
   const [folderInput, setFolderInput] = useState('');
+  useUnsavedInput(!!status && folderInput !== (status.watch_folder ?? ''));
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {

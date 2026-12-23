@@ -13,6 +13,7 @@ import {
   createWebhook, deleteWebhook, describeDelivery, listWebhooks, rotateWebhookSecret, testWebhook, updateWebhook,
 } from '../../../services/api';
 import type { WebhookList } from '../../../services/api';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 interface Props {
   onMessage: (message: { type: 'success' | 'error'; text: string }) => void;
@@ -32,6 +33,7 @@ export function WebhooksSection({ onMessage }: Props) {
   const [data, setData] = useState<WebhookList | null>(null);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
+  useUnsavedInput(!!(name.trim() || url.trim()));
   const [events, setEvents] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [secret, setSecret] = useState<{ name: string; value: string } | null>(null);
