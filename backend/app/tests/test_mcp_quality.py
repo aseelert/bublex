@@ -48,7 +48,7 @@ mcp_api._refresh_embedding = lambda *args, **kwargs: False
 client = TestClient(app)
 
 # Tool list budget: tools/list is sent to the model on every session. Raise it on purpose, never by accident.
-MAX_TOOLS_LIST_BYTES = 125_000  # 18.12.2026: raised by 200 for bublex_list_archive (#161) together with the clean-up arguments (#160); before that lowered from 128,300 after the trims (no empty "required", no idempotentHint on read tools, shorter shared argument texts); the list was 123,759 bytes then. Earlier raises: sponsorship, wiki search and check, stop_ai_task, the year-review tools of the goals, account look, webhooks, history, timeline, merge/export, bulk, doctor, statistics insights, goal tools and settings
+MAX_TOOLS_LIST_BYTES = 127_800  # 23.12.2026: raised by 2,800 for the three share tools (export, preview, import), which are behind mcp_admin_tools. 18.12.2026: raised by 200 for bublex_list_archive (#161) together with the clean-up arguments (#160); before that lowered from 128,300 after the trims (no empty "required", no idempotentHint on read tools, shorter shared argument texts); the list was 123,759 bytes then. Earlier raises: sponsorship, wiki search and check, stop_ai_task, the year-review tools of the goals, account look, webhooks, history, timeline, merge/export, bulk, doctor, statistics insights, goal tools and settings
 MAX_CORE_TOOLSET_BYTES = 40_000  # ?toolset=core: about 10,000 tokens, what the model vendors name as a comfortable tool list
 MAX_DESCRIPTION_CHARS = 400
 MAX_READ_TOOLSET_BYTES = 22_000

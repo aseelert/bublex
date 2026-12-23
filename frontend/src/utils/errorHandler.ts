@@ -28,7 +28,7 @@ export interface ApiErrorResponse {
   error: string;
   message: string;
   /** FastAPI's own errors: the reason as text, or a list for a rejected field */
-  detail?: string | Array<{ msg?: string }>;
+  detail?: string | Array<{ msg?: string }> | { message?: string };
   context?: Record<string, any>;
   errors?: Array<{
     field: string;
@@ -51,7 +51,7 @@ export function getErrorMessage(error: unknown): string {
     const data = error.response.data as ApiErrorResponse;
     
     // Structured API error response
-    if (data.message) {
+    if (data?.message) {
       // If there are validation errors, format them nicely
       if (data.errors && data.errors.length > 0) {
         const fieldErrors = data.errors
@@ -71,10 +71,12 @@ export function getErrorMessage(error: unknown): string {
       return data.message;
     }
     
-    if (typeof data.detail === 'string' && data.detail) return data.detail;
-    if (Array.isArray(data.detail)) {
+    if (typeof data?.detail === 'string' && data.detail) return data.detail;
+    if (Array.isArray(data?.detail)) {
       const reasons = data.detail.map(e => e.msg).filter(Boolean).join(', ');
       if (reasons) return reasons;
+    } else if (typeof data?.detail === 'object' && data.detail?.message) {
+      return data.detail.message;
     }
 
     // Fallback to status text

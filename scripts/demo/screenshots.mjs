@@ -447,6 +447,24 @@ const SETTINGS = [
 for (const [section, file, title, doc] of SETTINGS) {
   await shot(file, title, doc, (p) => go(p, settingsUrl(section), 1800));
 }
+// Share with a colleague: the export with two accounts ticked, and the review of a file that has known, new and same-name people.
+const shareCard = (p, id) => p.locator('.bz-card', { has: p.locator(`#${id}`) });
+await shot('settings-share-export', 'Share groups, accounts, people and customer contacts as a file', 'docs/features/share.md', async (p) => {
+  await go(p, settingsUrl('import-export'), 1500);
+  const card = shareCard(p, 'sc-share-export');
+  for (const name of ['Acme Retail', 'Bluefield Energy']) await card.locator('li', { hasText: name }).getByRole('checkbox').check();
+  await card.getByText('In the file:').waitFor();
+}, { element: '.bz-card:has(#sc-share-export)' });
+await shot('settings-share-import', 'Import from a colleague: what happens with every record, and who belongs to which account', 'docs/features/share.md', async (p) => {
+  const response = await fetch(`${API}/api/share/export`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accounts: [acme.id] }) });
+  const share = await response.json();
+  Object.assign(share.people[1], { email: 'someone.else@example.com' });
+  Object.assign(share.people[2], { name: 'Jordan Blake', email: 'jordan.blake@example.com' });
+  await go(p, settingsUrl('import-export'), 1500);
+  const card = shareCard(p, 'sc-share-import');
+  await card.locator('input[type=file]').setInputFiles({ name: 'from-priya.bublex-share', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(share)) });
+  await card.getByRole('button', { name: /^People/ }).click();
+}, { element: '.bz-card:has(#sc-share-import)' });
 // Accounts, edit form: the people of an account as chips on top, below a search and everybody grouped by role.
 await shot('settings-account-people', 'Accounts: people on an account, chosen ones on top, everybody grouped by role', 'docs/settings/accounts-clusters.md', async (p) => {
   await go(p, settingsUrl('accounts'), 1500);
