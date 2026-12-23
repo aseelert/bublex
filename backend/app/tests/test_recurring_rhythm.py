@@ -82,3 +82,24 @@ def test_resuming_skips_the_dates_of_the_pause():
     assert resumed["next_generation_date"] == (TODAY + timedelta(days=4)).isoformat()
     generate_action_items_from_recurring()
     assert _created(template["id"]) == 0
+
+
+def test_moving_the_date_or_the_rhythm_moves_the_day_of_the_month():
+    template = _create(recurrence_pattern="monthly", next_generation_date="2030-01-31")
+    url = f"/api/recurring-action-items/{template['id']}"
+    assert client.patch(url, json={"title": "Report"}).json()["recurrence_day"] == 31
+    assert client.patch(url, json={"next_generation_date": "2030-02-15"}).json()["recurrence_day"] == 15
+    weekly = _create(recurrence_pattern="weekly", recurrence_day=2, next_generation_date="2030-01-31")
+    assert client.patch(f"/api/recurring-action-items/{weekly['id']}", json={"recurrence_pattern": "monthly"}).json()["recurrence_day"] == 31
+
+
+def test_mcp_moves_the_day_and_resumes_from_today():
+    from app.api.mcp_manage import _update_recurring
+
+    template = _create(recurrence_pattern="monthly", next_generation_date="2030-01-31")
+    daily = _create(recurrence_pattern="daily", is_active=False, next_generation_date=(TODAY - timedelta(days=4)).isoformat())
+    with SessionLocal() as db:
+        moved = _update_recurring(db, {"recurring_action_item_id": template["id"], "next_generation_date": "2030-02-15"})
+        assert moved["recurring_action_item"]["recurrence_day"] == 15
+        resumed = _update_recurring(db, {"recurring_action_item_id": daily["id"], "is_active": True})
+        assert resumed["recurring_action_item"]["next_generation_date"] == TODAY.isoformat()

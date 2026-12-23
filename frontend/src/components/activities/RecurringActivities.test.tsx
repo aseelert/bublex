@@ -17,6 +17,7 @@ const onClose = vi.fn();
 const show = () => render(<RecurringActivities accounts={[{ id: 1, name: 'Acme Retail' } as Account]} includePrivate={false} accountId={1} onClose={onClose} />);
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn(); // not in jsdom
   vi.clearAllMocks();
   api.list.mockResolvedValue([report]);
   api.create.mockResolvedValue({});
@@ -61,6 +62,39 @@ describe('RecurringActivities', () => {
     expect(await screen.findByRole('dialog', { name: 'Unsaved changes' })).toBeInTheDocument();
     expect(api.create).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the 31st when only the rhythm changes', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Monthly report' }));
+    fireEvent.click(screen.getByLabelText('Repeat'));
+    fireEvent.click(await screen.findByRole('option', { name: /three months/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith(7, expect.objectContaining({ recurrence_pattern: 'quarterly', recurrence_day: 31 })));
+  });
+
+  it('closes the form when it was saved but the list cannot be read again', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'New recurring activity' }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Status call' } });
+    api.list.mockRejectedValue(new Error('offline'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'New recurring activity' })).toHaveFocus());
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(api.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the private account the page is filtered to, and no private account otherwise', async () => {
+    const accounts = [{ id: 1, name: 'Acme Retail' }, { id: 2, name: 'My house', is_personal: true }] as Account[];
+    const { unmount } = render(<RecurringActivities accounts={accounts} includePrivate={false} accountId={2} onClose={onClose} />);
+    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(true));
+    unmount();
+    render(<RecurringActivities accounts={accounts} includePrivate={false} onClose={onClose} />);
+    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(false));
+    fireEvent.click(await screen.findByRole('button', { name: 'New recurring activity' }));
+    fireEvent.click(screen.getByLabelText('Account'));
+    expect(await screen.findByRole('option', { name: 'Acme Retail' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'My house' })).toBeNull();
   });
 
   it('pauses one', async () => {

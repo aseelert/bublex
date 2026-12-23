@@ -144,12 +144,14 @@ def update_recurring_action_item(
         raise HTTPException(status_code=404, detail="Recurring action item not found")
     
     # Update fields
-    was_running = db_item.is_running
+    was_running, was_planned = db_item.is_running, (db_item.next_generation_date, db_item.recurrence_pattern)
     update_data = item_update.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(db_item, field, value)
+    if "recurrence_day" not in update_data and db_item.next_generation_date and (db_item.next_generation_date, db_item.recurrence_pattern) != was_planned:
+        db_item.follow_date()
     if db_item.is_running and not was_running and "next_generation_date" not in update_data:
-        db_item.skip_to(date.today())  # resumed: dates missed during the pause are not made up for
+        db_item.resume()
     
     db.commit()
     db.refresh(db_item)

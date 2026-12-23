@@ -1189,7 +1189,7 @@ def _create_recurring(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _update_recurring(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     item = _get(db, RecurringActionItemModel, args["recurring_action_item_id"], "Recurring action item")
-    was_running = item.is_running
+    was_running, was_planned = item.is_running, (item.next_generation_date, item.recurrence_pattern)
     if "title" in args:
         item.title = _name(args, "title")
     if "description" in args:
@@ -1208,7 +1208,9 @@ def _update_recurring(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
             raise ValueError("next_generation_date cannot be empty")
         item.next_generation_date = parsed
     elif item.is_running and not was_running:
-        item.skip_to(date.today())  # resumed: dates missed during the pause are not made up for
+        item.resume()
+    if "recurrence_day" not in args and (item.next_generation_date, item.recurrence_pattern) != was_planned:
+        item.follow_date()
     db.commit()
     db.refresh(item)
     return {"recurring_action_item": _recurring(item)}

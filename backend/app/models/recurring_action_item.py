@@ -98,6 +98,15 @@ class RecurringActionItem(Base):
         while self.next_generation_date < day:
             self.next_generation_date = self.calculate_next_generation_date(self.next_generation_date)
 
+    def follow_date(self) -> None:
+        """The date or the rhythm was changed without a day: a monthly rhythm takes the day of the next date."""
+        if self.recurrence_pattern in MONTHS:
+            self.recurrence_day = self.next_generation_date.day
+
+    def resume(self) -> None:
+        """Go on with the first date from today on: dates missed during the pause are not made up for."""
+        self.skip_to(date.today())
+
     @property
     def is_running(self) -> bool:
         return bool(self.is_active and not self.is_archived)

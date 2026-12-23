@@ -34,7 +34,9 @@ interface Props {
 }
 
 /** Window "Recurring activities": the templates with their next date, and the form to add or change one. */
-export default function RecurringActivities({ accounts, includePrivate, accountId, onClose }: Props) {
+export default function RecurringActivities({ accounts, includePrivate: privateOn, accountId, onClose }: Props) {
+  // The page filtered to a private account shows that account, so this window does too
+  const includePrivate = privateOn || !!accounts.find((a) => a.id === accountId)?.is_personal;
   const [items, setItems] = useState<RecurringActivity[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [before, setBefore] = useState<Draft | null>(null); // the draft as it was opened
@@ -57,13 +59,18 @@ export default function RecurringActivities({ accounts, includePrivate, accountI
     setBusy(true); setError(null);
     try {
       await work();
-      await load();
-      return true;
     } catch (e) {
-      setError(getErrorMessage(e));
+      setError(getErrorMessage(e)); setBusy(false);
       return false;
-    } finally { setBusy(false); }
+    }
+    // Done, even when the list cannot be read again: a second Save would add it twice
+    await load().catch((e) => setError(getErrorMessage(e)));
+    setBusy(false);
+    return true;
   };
+
+  // The 31st stays the 31st although the next date may be a 28th: the day only follows a date the user changed
+  const keptDay = draft && before && draft.next === before.next && isMonthly(before.rhythm) ? items?.find((i) => i.id === draft.id)?.recurrence_day : null;
 
   const save = async () => {
     if (!draft || !before || busy) return;
@@ -72,11 +79,10 @@ export default function RecurringActivities({ accounts, includePrivate, accountI
     if (!draft.accountId) { setError('Choose the account.'); return; }
     if (!draft.next || ((draft.id === null || draft.next !== before.next) && draft.next < tomorrow())) { setError('The next date must be after today.'); return; }
     const body: RecurringActivityChange = { title, description: draft.description.trim() || null };
-    // The 31st stays the 31st although the next date may be a 28th: the day only follows a date the user changed
     if (draft.id === null || draft.next !== before.next || draft.rhythm !== before.rhythm) {
       body.recurrence_pattern = draft.rhythm;
       body.next_generation_date = draft.next;
-      body.recurrence_day = isMonthly(draft.rhythm) ? dayOfMonth(draft.next) : null;
+      body.recurrence_day = isMonthly(draft.rhythm) ? keptDay || dayOfMonth(draft.next) : null;
     }
     const { id, accountId: account } = draft;
     const saved = await run(
@@ -84,7 +90,7 @@ export default function RecurringActivities({ accounts, includePrivate, accountI
         ? createRecurringActivity({ ...body, title, account_id: account, recurrence_pattern: draft.rhythm, next_generation_date: draft.next })
         : updateRecurringActivity(id, body)),
     );
-    if (saved) closeForm();
+    if (saved) { setDraft(null); setBefore(null); }
   };
 
   const closing = useDialogClose({ dirty, onClose: draft ? closeForm : onClose, onSave: save });
@@ -123,7 +129,7 @@ export default function RecurringActivities({ accounts, includePrivate, accountI
                 ? (
                   <BxSelect aria-label="Account" value={draft.accountId} onChange={(e) => set({ accountId: e.target.value ? Number(e.target.value) : '' })}>
                     <option value="">Choose an account</option>
-                    {[...accounts].sort((a, b) => a.name.localeCompare(b.name)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    {accounts.filter((a) => includePrivate || !a.is_personal).sort((a, b) => a.name.localeCompare(b.name)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </BxSelect>
                 )
                 : <b className={ACCOUNT_NAME_CLASS}>{accountName(Number(draft.accountId))}</b>}
@@ -142,7 +148,7 @@ export default function RecurringActivities({ accounts, includePrivate, accountI
             </div>
             {draft.next && (
               <p className="gl-hint">
-                {describeRhythm(draft.rhythm, draft.next, draft.next === before?.next && draft.rhythm === before.rhythm ? items?.find((i) => i.id === draft.id)?.recurrence_day : null)}.
+                {describeRhythm(draft.rhythm, draft.next, keptDay)}.
                 {' '}On each date Bublex adds a normal activity that is due that day.
               </p>
             )}
@@ -186,7 +192,7 @@ export default function RecurringActivities({ accounts, includePrivate, accountI
             {error && <p className="gl-err" role="alert">{error}</p>}
             <div className="gl-dlg-foot">
               <button
-                type="button" className="btn btn-primary rec-add"
+                type="button" autoFocus className="btn btn-primary rec-add"
                 onClick={() => open({ id: null, title: '', description: '', accountId: accountId ?? '', rhythm: 'weekly', next: tomorrow() })}
               ><Plus /> New recurring activity</button>
             </div>
