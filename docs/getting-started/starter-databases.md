@@ -64,7 +64,7 @@ The backup is checked first, a safety copy of the empty database is kept and the
 
 ## Good to know
 
-- Example data and restoring are possible **only into an empty installation** (no notes, activities, contacts or people of your own). As soon as you have data, the choice is not shown and loading is refused. It never mixes with or overwrites your data.
+- Example data and restoring are possible **only into an empty installation** (no accounts, notes, activities, opportunities, contacts, people, goals or anything else of your own). As soon as you have data, the choice is not shown and loading is refused. It never mixes with or overwrites your data.
 - Loading works like a restore: the file is checked first and a safety copy of your (empty) database is kept.
 - Loading and restoring need **Restore from the UI** to be switched on (Settings → Admin → Features, on by default).
 - To go from example data to real work, either archive or delete the example accounts, or start a fresh installation.

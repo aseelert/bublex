@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 from app.database import get_db
 from app.models.note_version import NoteVersion
 from app.models.note import Note
+from app.services.image_refs import image_ids_in
 
 router = APIRouter()
 
@@ -377,13 +378,18 @@ def create_note_version(note: Note, db: Session, change_summary: str = "Auto-sav
     return version
 
 
-def snapshot_before_update(note: Note, new_title: str, new_content: Optional[str], db: Session) -> Optional[NoteVersion]:
+def snapshot_before_update(note: Note, new_title: str, new_content: Optional[str], db: Session,
+                           replaces_other_edit: bool = False) -> Optional[NoteVersion]:
     """
     Snapshot the note's previous state ahead of an edit (called from update_note).
 
     Skipped when title and content are unchanged, when the latest version already
     holds this exact state, or when the latest version is younger than
     VERSION_THROTTLE (so autosave does not create a version per keystroke burst).
+
+    The throttle does not apply when the edit loses something no version holds yet: the
+    user replaces a newer text on purpose (``replaces_other_edit``, "Keep my version"),
+    or a picture leaves the text (without a version it would be deleted).
     """
     if new_title == note.title and (new_content or "") == (note.content or ""):
         return None
@@ -397,7 +403,8 @@ def snapshot_before_update(note: Note, new_title: str, new_content: Optional[str
             return None
         # SQLite hands created_at back naive (stored as UTC by CURRENT_TIMESTAMP)
         created = last.created_at.replace(tzinfo=None) if last.created_at else None
-        if created and datetime.utcnow() - created < VERSION_THROTTLE:
+        must_keep = replaces_other_edit or image_ids_in(note.content) - image_ids_in(new_content)
+        if not must_keep and created and datetime.utcnow() - created < VERSION_THROTTLE:
             return None
 
     return create_note_version(note, db, change_summary="Before edit", created_by="user")

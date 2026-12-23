@@ -71,6 +71,8 @@ class NoteUpdate(BaseModel):
     tags: Optional[List[str]] = None
     # Optimistic locking: the updated_at the client loaded. A different stored value gives 409.
     expected_updated_at: Optional[str] = None
+    # "Keep my version" after a 409: the text being replaced always goes into the version history (no 90-second throttle).
+    overwrite: bool = False
 
 
 class Note(NoteBase):
