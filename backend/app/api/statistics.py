@@ -348,7 +348,7 @@ def get_recent_activity(
     )
     if account_id_list:
         this_week_notes_query = this_week_notes_query.filter(NoteModel.account_id.in_(account_id_list))
-    this_week_notes = this_week_notes_query.order_by(NoteModel.created_at.desc()).limit(5).all()
+    this_week_notes = this_week_notes_query.order_by(NoteModel.created_at.desc(), NoteModel.id.desc()).limit(5).all()
     
     # Get top 10 most recent notes from before "this week" (or outside custom range)
     rest_notes_query = db.query(NoteModel).filter(
@@ -356,7 +356,7 @@ def get_recent_activity(
     )
     if account_id_list:
         rest_notes_query = rest_notes_query.filter(NoteModel.account_id.in_(account_id_list))
-    rest_notes = rest_notes_query.order_by(NoteModel.created_at.desc()).limit(10).all()
+    rest_notes = rest_notes_query.order_by(NoteModel.created_at.desc(), NoteModel.id.desc()).limit(10).all()
     
     # Get top 5 most recent action items from this week (open/in_progress only)
     this_week_activities_query = db.query(ActionItemModel).filter(
@@ -367,7 +367,7 @@ def get_recent_activity(
     )
     if account_id_list:
         this_week_activities_query = this_week_activities_query.filter(ActionItemModel.account_id.in_(account_id_list))
-    this_week_activities = this_week_activities_query.order_by(ActionItemModel.created_at.desc()).limit(5).all()
+    this_week_activities = this_week_activities_query.order_by(ActionItemModel.created_at.desc(), ActionItemModel.id.desc()).limit(5).all()
     
     # Get top 10 most recent action items from before this week (open/in_progress only)
     rest_activities_query = db.query(ActionItemModel).filter(
@@ -377,7 +377,7 @@ def get_recent_activity(
     )
     if account_id_list:
         rest_activities_query = rest_activities_query.filter(ActionItemModel.account_id.in_(account_id_list))
-    rest_activities = rest_activities_query.order_by(ActionItemModel.created_at.desc()).limit(10).all()
+    rest_activities = rest_activities_query.order_by(ActionItemModel.created_at.desc(), ActionItemModel.id.desc()).limit(10).all()
     
     # Convert to dict format
     def format_notes(notes):

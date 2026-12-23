@@ -40,6 +40,7 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Fixed
 
+- **Home keeps the account list when it cannot be loaded again,** and an old answer no longer replaces a newer one. Statistics list notes and activities created in the same second in a fixed order, newest first. No API or MCP change in shape, no database change, no feature flag.
 - **Recurring activities keep their date (#211).** A monthly or quarterly one on the 29th to 31st now uses the last day of a shorter month instead of always the 28th. When Bublex was off at 06:00 the activity is created at the next start, and the rhythm no longer moves to that later day. Resuming a paused one does not make up for missed dates. API and MCP: a monthly template without `recurrence_day` remembers the day of its first date. No database change.
 - **"AI ready" only when the chat model is there (#221).** With Ollama running but without the chosen chat model, the AI button in the dock is amber and reads *AI model missing*, and the step *Connect the AI* stays open and names the model. API: `GET /api/index/activity` (`ai.missing_model`) and `GET /api/ai-settings/ollama-status` (`missing_model`). MCP: `bublex_get_ai_activity` returns the same field. No database change.
 - **Clear words in the welcome window (#226).** A file that is not a Bublex backup is refused with its own name, no longer with a temporary path of the server, and the Example card no longer names a wrong number of accounts. No database change.
