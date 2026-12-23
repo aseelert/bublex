@@ -50,7 +50,10 @@ export interface OpportunityUpdate extends OpportunityPipeline {
   title?: string;
   link?: string;
   account_id?: number;
+  /** Replaces the list; to link or unlink one note use the two below, which leave the other notes alone. */
   note_ids?: number[];
+  add_note_ids?: number[];
+  remove_note_ids?: number[];
   /** Linked activities (replaces the list), e.g. the next step added in the pipeline review. */
   action_item_ids?: number[];
   archived?: boolean;

@@ -8,21 +8,23 @@ import type { CaptureKind } from './captureKind';
 import AiBubbles from '../../common/AiBubbles';
 import BxSelect from '../../common/BxSelect';
 import NoAccountYet from '../../common/NoAccountYet';
-import { useEscapeClose } from '../../../hooks/useDialogClose';
+import UnsavedChangesDialog from '../../common/UnsavedChangesDialog';
+import { useDialogClose } from '../../../hooks/useDialogClose';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { parseTranscript, transcriptTitle, transcriptToNote } from '../../../utils/teamsTranscript';
 
-/** Shell of every Bubble dialog on the Home board: backdrop, Escape, focus on open and back on close. */
-function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+/** Shell of every Bubble dialog on the Home board: backdrop, Escape, focus on open and back on close. `dirty` asks before closing. */
+function Dialog({ title, onClose, children, wide, dirty = false }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean; dirty?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEscapeClose(onClose);
+  const closing = useDialogClose({ dirty, onClose });
   useFocusTrap(ref, true, ref);
   return (
-    <div role="presentation" className="bx-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div role="presentation" className="bx-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && closing.requestClose()}>
       <div className={`bx-modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
-        <div className="bx-modal-h"><h3>{title}</h3><button className="bx-x" onClick={onClose} aria-label="Close"><X className="w-4 h-4" /></button></div>
+        <div className="bx-modal-h"><h3>{title}</h3><button className="bx-x" onClick={closing.requestClose} aria-label="Close"><X className="w-4 h-4" /></button></div>
         {children}
       </div>
+      {closing.confirming && <UnsavedChangesDialog onDiscard={closing.discard} onKeepEditing={closing.keepEditing} />}
     </div>
   );
 }
@@ -141,7 +143,7 @@ export function CaptureDialog({ kind, accounts, initialFile, initialText, onClos
   const title = isMail ? 'Capture an e-mail' : 'Capture an invitation';
 
   return (
-    <Dialog title={title} onClose={onClose} wide>
+    <Dialog title={title} onClose={onClose} wide dirty={!done && !!text.trim()}>
       {done ? (
         <div className="bx-modal-b">
           <p className="bx-ok"><Check className="w-4 h-4" />{done.duplicate ? 'Already imported: ' : 'Note created: '}<b>{done.note.title}</b>{done.note.account_name ? ` (${done.note.account_name})` : ''}</p>
@@ -251,7 +253,7 @@ export function TeamsTranscriptDialog({ accounts, initialFile, onClose, onCreate
   const ready = accountId !== '' && turns.length > 0;
 
   return (
-    <Dialog title="Teams transcript" onClose={onClose} wide>
+    <Dialog title="Teams transcript" onClose={onClose} wide dirty={!!text.trim()}>
       <div className="bx-modal-b bx-teams">
       <p className="bx-modal-p">Download the transcript in Teams (Recap → Transcript → Download .vtt) or copy it from the transcript pane. It becomes a new note you can rewrite with AI.</p>
       <div className="bx-field">

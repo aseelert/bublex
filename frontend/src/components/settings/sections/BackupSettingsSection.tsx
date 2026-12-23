@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getBackupFolderStatus, type BackupFolderStatus } from '../../../services/api/backup.api';
 import { 
   Save, RefreshCw, Play, Check, AlertCircle, 
@@ -86,7 +86,7 @@ interface BackupSettingsSectionProps {
     backupDirectory: string;
     backupTime: string;
     retentionDays: number;
-  }) => Promise<void>;
+  }) => Promise<BackupSettings | null>;
   onRunBackupNow: () => Promise<void>;
   onLoadAvailableBackups: () => Promise<void>;
   /** The encryption card returns the updated settings. */
@@ -195,13 +195,25 @@ export function BackupSettingsSection({
     getBackupFolderStatus().then(setFolder).catch(() => setFolder(null));
   }, [backupSettings?.backup_directory, backupFiles.length]);
 
+  const showSaved = (saved: BackupSettings) => {
+    setBackupEnabled(saved.backup_enabled);
+    setBackupDirectory(saved.backup_directory);
+    setBackupTime(saved.backup_time);
+    setRetentionText(String(saved.retention_days));
+  };
+
+  // The settings are loaded again after a backup: a field with an unsaved change keeps it
+  const loaded = useRef(backupSettings);
   useEffect(() => {
-    if (backupSettings) {
-      setBackupEnabled(backupSettings.backup_enabled);
-      setBackupDirectory(backupSettings.backup_directory);
-      setBackupTime(backupSettings.backup_time);
-      setRetentionText(String(backupSettings.retention_days));
-    }
+    const before = loaded.current;
+    loaded.current = backupSettings;
+    if (!backupSettings) return;
+    if (!before) { showSaved(backupSettings); return; }
+    if (backupEnabled === before.backup_enabled) setBackupEnabled(backupSettings.backup_enabled);
+    if (backupDirectory === before.backup_directory) setBackupDirectory(backupSettings.backup_directory);
+    if (backupTime === before.backup_time) setBackupTime(backupSettings.backup_time);
+    if (retentionText === String(before.retention_days)) setRetentionText(String(backupSettings.retention_days));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backupSettings]);
 
   useUnsavedInput(!!backupSettings && (backupEnabled !== backupSettings.backup_enabled || backupDirectory !== backupSettings.backup_directory
@@ -209,12 +221,13 @@ export function BackupSettingsSection({
 
   const handleSave = async () => {
     if (retentionDays === null) return;
-    await onSaveSettings({
+    const saved = await onSaveSettings({
       backupEnabled,
       backupDirectory,
       backupTime,
       retentionDays,
     });
+    if (saved) showSaved(saved);
   };
 
   const handleDirectorySelect = (path: string) => {

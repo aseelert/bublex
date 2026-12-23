@@ -341,3 +341,21 @@ def test_update_links_activities_and_rejects_unknown_ones():
     assert client.get(f"/api/opportunities/{opp['id']}").json()["action_item_ids"] == [step]
     cleared = client.put(f"/api/opportunities/{opp['id']}", json={"action_item_ids": []})
     assert cleared.json()["action_item_ids"] == []
+
+
+def test_linking_one_note_keeps_the_notes_another_window_linked():
+    from app.api import mcp_manage
+
+    account_id = _account("Two windows")
+    first, second, third = (_note(account_id, t) for t in ("first", "second", "third"))
+    opp = _opp(account_id, "deal", "https://example.com/two-windows", note_ids=[first])
+    url = f"/api/opportunities/{opp['id']}"
+    # both windows loaded [first]; one links the second note, the other then takes the first one off
+    assert client.put(url, json={"add_note_ids": [second]}).json()["note_ids"] == [first, second]
+    assert client.put(url, json={"remove_note_ids": [first]}).json()["note_ids"] == [second]
+    # again is no error and makes no second row
+    assert client.put(url, json={"add_note_ids": [second], "remove_note_ids": [first]}).json()["note_ids"] == [second]
+    assert client.put(url, json={"add_note_ids": [999999]}).status_code == 422
+    with SessionLocal() as db:
+        done = mcp_manage._update_opportunity(db, {"opportunity_id": opp["id"], "add_note_ids": [third], "remove_note_ids": [second]})
+        assert done["opportunity"]["note_ids"] == [third]

@@ -17,7 +17,7 @@ import AiBubbles from '../../common/AiBubbles';
 import AiSendButton from '../../common/AiSendButton';
 import IncludePrivateChip, { PersonalLock } from '../../common/IncludePrivateChip';
 import { useIncludePrivate } from '../../../hooks/useIncludePrivate';
-import { useHidePersonalAccounts } from '../../../utils/account/personalAccounts';
+import { useHidePersonalAccounts, withoutPersonalWhen } from '../../../utils/account/personalAccounts';
 import { getAccounts, getAccountsHealth } from '../../../services/api/accounts.api';
 import { healthBadge, healthClass, healthCounts, healthTooltip, matchesHealthFilter, visibleHealthFilters, type AccountHealth, type HealthFilter } from '../../../utils/account/accountHealth';
 import HealthPopover, { type HealthTarget } from '../../accounts/HealthPopover';
@@ -112,7 +112,7 @@ export default function BubbleHome() {
   const flags = useFeatureFlags();
   const todayEnabled = flags('today_digest');
   const { feed } = useNotifications(todayEnabled);
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [loadedAccounts, setAccounts] = useState<Account[] | null>(null);
   const [items, setItems] = useState<ActionItem[] | null>(null);
   const [opps, setOpps] = useState<Opportunity[] | null>(null);
   const [health, setHealth] = useState<Record<string, AccountHealth>>({});
@@ -191,6 +191,8 @@ export default function BubbleHome() {
 
   const [includePrivate, setIncludePrivate] = useIncludePrivate('home');
   const hidePersonal = useHidePersonalAccounts();
+  // The list from before the switch still has them, and stays when the next load fails
+  const accounts = useMemo(() => loadedAccounts && withoutPersonalWhen(loadedAccounts, hidePersonal), [loadedAccounts, hidePersonal]);
   const [reload, setReload] = useState(0);
   const shown = useIsActiveTab();
   useAgentDataChanged(({ kinds }) => {
