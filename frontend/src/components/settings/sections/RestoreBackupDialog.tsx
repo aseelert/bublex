@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertTriangle, Check, Lock, RefreshCw, X } from 'lucide-react';
 import type { BackupFileInfo, RestoreReport } from '../../../types';
 import { restoreBackup } from '../../../services/api/backup.api';
 import { getErrorMessage } from '../../../utils/errorHandler';
 import { describeCountChanges, isRestoreConfirmed, restoreWarning, RESTORE_CONFIRM_WORD } from '../../../utils/backups/backupStatus';
 import { useEscapeClose } from '../../../hooks/useDialogClose';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 interface RestoreBackupDialogProps {
   backup: BackupFileInfo;
@@ -51,10 +52,12 @@ export function RestoreBackupDialog({ backup, keyConfigured, onClose, onRestored
   };
 
   useEscapeClose(close);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(boxRef);
 
   return (
     <div role="presentation" className="modal-backdrop" onClick={close}>
-      <div className="modal-content max-w-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Restore backup">
+      <div ref={boxRef} className="modal-content max-w-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Restore backup">
         <div className="flex items-start justify-between gap-4 mb-4">
           <h3 className="text-xl font-semibold text-apple-gray-900">{report ? 'Restore finished' : 'Restore this backup?'}</h3>
           <button onClick={close} className="p-2 hover:bg-apple-gray-100 rounded-lg transition-colors" aria-label="Close" disabled={busy}>

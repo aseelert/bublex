@@ -10,6 +10,7 @@ import { getErrorMessage } from '../../../utils/errorHandler';
 import { formatBytes } from '../../../utils/storage/storageStats';
 import { movePercent, moveSummary } from '../../../utils/storage/attachmentMove';
 import { confirmDialog } from '../../common/confirmDialog';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 /**
  * Settings, Backup: keep attachments inside the database (default) or as files in a folder. New uploads follow
@@ -18,6 +19,7 @@ import { confirmDialog } from '../../common/confirmDialog';
 export function AttachmentStorageCard() {
   const [status, setStatus] = useState<AttachmentStorageStatus | null>(null);
   const [folder, setFolder] = useState('');
+  useUnsavedInput(!!status && folder !== status.folder);
   const [picker, setPicker] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);

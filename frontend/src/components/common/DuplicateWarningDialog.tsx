@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import type { DuplicateKind, DuplicateMatch } from '../../services/api/duplicates.api';
 import { createAnywayLabel, duplicateTitle, matchDetail, matchLabel, useExistingLabel } from '../../utils/duplicates/duplicateWarning';
 import { useEscapeClose } from '../../hooks/useDialogClose';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface DuplicateWarningDialogProps {
   kind: DuplicateKind;
@@ -15,9 +17,11 @@ interface DuplicateWarningDialogProps {
 /** Warning shown before something is created that already seems to exist. Nothing is blocked. */
 function DuplicateWarningDialog({ kind, matches, onUseExisting, onCreateAnyway, onCancel }: DuplicateWarningDialogProps) {
   useEscapeClose(onCancel);
+  const box = useRef<HTMLDivElement>(null);
+  useFocusTrap(box);
   return (
     <div role="presentation" className="modal-backdrop" style={{ zIndex: 260 }} onClick={onCancel}>
-      <div className="modal-content max-w-lg" role="alertdialog" aria-label="Possible duplicate" onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className="modal-content max-w-lg" role="alertdialog" aria-modal="true" aria-label="Possible duplicate" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3 mb-3">
           <AlertTriangle className="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
           <h3 className="text-lg font-semibold text-apple-gray-900">{duplicateTitle(kind, matches.length)}</h3>

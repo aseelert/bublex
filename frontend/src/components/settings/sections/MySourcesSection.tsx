@@ -40,6 +40,7 @@ import AiBubbles from '../../common/AiBubbles';
 import { SettingsTabs, SettingsTabPanel, useSettingsTab } from '../SettingsTabs';
 import { SOURCES_DEFAULT_TAB, SOURCES_TAB_IDS, type SourcesTab } from '../../../utils/settings/sourcesTabs';
 import { sourceTiles, sourcesTabBadges, type SourceTile } from '../../personal-sources/sourcesOverview';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 
 interface MySourcesSectionProps {
   onMessage: (message: { type: 'success' | 'error'; text: string }) => void;
@@ -298,6 +299,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
   // Fields without autosave (plays, org chart, Bob, team and role, playbooks, monday.com, schedule, owner) wait for Save:
   // the bar under the tabs says so on every tab, so a change in one tab is not lost behind another.
   const [dirty, setDirty] = useState(false);
+  useUnsavedInput(dirty);
   const [tab, setTab] = useSettingsTab({ scope: 'my-sources', tabs: SOURCES_TAB_IDS, defaultTab: SOURCES_DEFAULT_TAB });
   // Folders and feeds are saved the moment they change (only the changed part is sent), so there is no Save to forget.
   const sendPatch = useCallback(async (patch: Partial<PersonalSourcesConfig>) => { await updatePersonalSources(patch); }, []);

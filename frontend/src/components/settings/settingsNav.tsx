@@ -56,6 +56,7 @@ import type { BackupSettings } from '../../types';
 import { countOpenOpportunities } from './openOpportunities';
 import { SectionHeader } from './sections/SectionHeader';
 import { SLOGAN } from '../common/CreditMarker';
+import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -206,7 +207,10 @@ const GROUP_TINTS = ['sky', 'lilac', 'mint', 'butter', 'peach', 'sky', 'lilac', 
 
 interface NavProps {
   active: SettingsSection;
-  onSelect: (id: SettingsSection) => void;
+  /** false = the user stays, because something is not saved yet. */
+  onSelect: (id: SettingsSection) => Promise<boolean>;
+  /** A result whose card is not there: the feature to switch on, or a reason. */
+  onMissing: (title: string, why: { feature?: string; reason?: string }) => void;
   linkedInEnabled: boolean;
   status: Partial<Record<SettingsSection, SectionStatus>>;
   debugExpanded: boolean;
@@ -226,7 +230,7 @@ const DB_SUBS: Array<{ id: SettingsSection; label: string }> = [
 ];
 
 /** Grouped navigation with a search box. Typing filters the sections; Enter opens the first match. */
-export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugExpanded, setDebugExpanded, databasesExpanded, setDatabasesExpanded }: NavProps) {
+export function SettingsNav({ active, onSelect, onMissing, linkedInEnabled, status, debugExpanded, setDebugExpanded, databasesExpanded, setDatabasesExpanded }: NavProps) {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
 
@@ -251,10 +255,13 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
   const stopScroll = useRef<(() => void) | null>(null);
   useEffect(() => () => stopScroll.current?.(), []);
 
-  const openCard = (card: SettingsCard) => {
-    open(card.section);
+  const feature = useFeatureFlags();
+  const openCard = async (card: SettingsCard) => {
     stopScroll.current?.();
-    stopScroll.current = scrollToCard(card.id);
+    const off = card.needs?.find((key) => !feature(key));
+    if (off) { onMissing(card.title, { feature: off }); return; }
+    if (!(await onSelect(card.section))) return;
+    stopScroll.current = scrollToCard(card.id, () => onMissing(card.title, { reason: card.absent }));
   };
 
   const open = (id: SettingsSection) => {
@@ -289,7 +296,7 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
             if (e.key === 'Enter') {
               const r = target;
               if (!r) return;
-              if (r.kind === 'card') openCard(r.card);
+              if (r.kind === 'card') void openCard(r.card);
               else open(r.section);
               setQuery('');
             } else if (e.key === 'Escape') setQuery('');
@@ -320,7 +327,7 @@ export function SettingsNav({ active, onSelect, linkedInEnabled, status, debugEx
                 key={c.id}
                 type="button"
                 className={`bx-sn-row bx-sn-card ${target?.kind === 'card' && target.card.id === c.id ? 'is-enter' : ''}`}
-                onClick={() => { openCard(c); setQuery(''); }}
+                onClick={() => { void openCard(c); setQuery(''); }}
                 data-testid={`settings-nav-card-${c.id}`}
               >
                 <span className="bx-sn-lab">

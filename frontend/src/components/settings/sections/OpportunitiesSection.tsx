@@ -61,6 +61,7 @@ import {
 import type { Account, Note } from '../../../types';
 import UnsavedChangesDialog from '../../common/UnsavedChangesDialog';
 import { useDialogClose, useEscapeClose } from '../../../hooks/useDialogClose';
+import { useUnsavedInput } from '../../../hooks/useUnsavedInput';
 import { detectLinkType } from '../../../utils/ui';
 import { getAccountBrand } from '../../../utils/account';
 import { getAccountNameClass } from '../../../utils/account/maskAccountNames';
@@ -232,6 +233,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
       || formData.link !== editingOpportunity.link
       || formData.account_id !== editingOpportunity.account_id
     : !!(formData.title.trim() || formData.link.trim() || formData.account_id);
+  useUnsavedInput(!page && formDirty && (isCreating || !!editingOpportunity));
   const panelClose = useDialogClose({
     dirty: formDirty,
     onClose: () => cancelEdit(),

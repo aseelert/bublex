@@ -10,6 +10,7 @@ import { ACCOUNT_NAME_CLASS } from '../../../utils/account/accountMask';
 import { AccountBadge, FoldAllButtons, FoldGroup, WindowRoot, WindowedRow, shouldWindow, useFoldState } from './LongList';
 import { groupByKeys, matchesQuery } from '../../../utils/settings/longLists';
 import { SectionHeader, primaryActionClass, StatTiles, ExpandableChips, DangerZone, SheetTitle } from './SectionHeader';
+import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 
 interface AccountsSectionProps {
   accounts: Account[];
@@ -23,7 +24,7 @@ interface AccountsSectionProps {
     clusterIds: number[];
     assignedPersonIds?: number[];
     isPersonal?: boolean;
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   onUpdateAccount: (account: Account, data: {
     iconName: string;
     color: string;
@@ -31,7 +32,7 @@ interface AccountsSectionProps {
     clusterIds: number[];
     assignedPersonIds?: number[];
     isPersonal?: boolean;
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   /** Called after the archive / delete dialog changed something, so the lists reload. */
   onAccountChanged: () => void;
   /** Opens Settings → People (linked from the people picker of the forms). */
@@ -70,6 +71,10 @@ export function AccountsSection({
   const [editingAccountPersonIds, setEditingAccountPersonIds] = useState<number[]>([]);
   const [editingAccountPersonal, setEditingAccountPersonal] = useState(false);
   const [newAccountPersonal, setNewAccountPersonal] = useState(false);
+  useUnsavedForm(showNewAccountForm ? 'new' : null, [newAccountName, newAccountIconName, newAccountColor, newAccountIconColor,
+    newAccountClusterIds, newAccountPersonIds, newAccountPersonal]);
+  useUnsavedForm(editingAccount?.id ?? null, [editingAccount, editingAccountIconName, editingAccountColor, editingAccountIconColor,
+    editingAccountClusterIds, editingAccountPersonIds, editingAccountPersonal]);
 
   const filteredAccounts = useMemo(
     () => accounts.filter((account) => matchesQuery(accountSearchQuery, [account.name, account.regional_zuordnung])),
@@ -91,7 +96,7 @@ export function AccountsSection({
   const windowed = shouldWindow(visibleRows);
 
   const handleCreate = async () => {
-    await onCreateAccount({
+    if (!(await onCreateAccount({
       name: newAccountName,
       iconName: newAccountIconName,
       color: newAccountColor,
@@ -99,7 +104,7 @@ export function AccountsSection({
       clusterIds: newAccountClusterIds,
       assignedPersonIds: newAccountPersonIds,
       isPersonal: newAccountPersonal,
-    });
+    }))) return;
     setNewAccountPersonal(false);
     // Reset form
     setShowNewAccountForm(false);
@@ -124,14 +129,14 @@ export function AccountsSection({
 
   const handleUpdate = async () => {
     if (!editingAccount) return;
-    await onUpdateAccount(editingAccount, {
+    if (!(await onUpdateAccount(editingAccount, {
       iconName: editingAccountIconName,
       color: editingAccountColor,
       iconColor: editingAccountIconColor,
       clusterIds: editingAccountClusterIds,
       assignedPersonIds: editingAccountPersonIds,
       isPersonal: editingAccountPersonal,
-    });
+    }))) return;
     // Reset editing state
     setEditingAccount(null);
     setEditingAccountIconName('');
@@ -319,7 +324,7 @@ export function AccountsSection({
         title={`Accounts (${filteredAccounts.length}${accountSearchQuery ? ` / ${accounts.length}` : ''})`}
         description="Recommended order: Cluster → Account → Person → Role. Assign people to accounts here, or assign accounts to people from the People section — it works both ways."
         actions={
-          <button onClick={() => setShowNewAccountForm(true)} className={primaryActionClass}>
+          <button data-opens="sc-new-account" onClick={() => setShowNewAccountForm(true)} className={primaryActionClass}>
             <Plus className="w-4 h-4" />
             New Account
           </button>
