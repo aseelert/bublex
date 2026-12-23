@@ -76,6 +76,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 from sqlalchemy import not_, or_, text
 from sqlalchemy.orm import Session
 
+from app.database import including_deleted_notes
 from app.models.account import Account, OPPORTUNITY_STAGES, normalize_opportunity_extras
 from app.models.account_import import AccountImport
 from app.models.action_item import ActionItem, ActionItemNote, ActionItemPerson, ActionItemStatus
@@ -1124,7 +1125,9 @@ class _Run:
             except (binascii.Error, ValueError):
                 self.warnings.append(f"Attachment '{a.original_filename or a.filename}' is damaged and was not imported.")
                 continue
-            image_id = a.id if a.id and not self.db.query(NoteImage.id).filter(NoteImage.id == a.id).first() else str(uuid.uuid4())
+            with including_deleted_notes(self.db):  # the picture of a deleted note keeps its id
+                taken = not a.id or self.db.query(NoteImage.id).filter(NoteImage.id == a.id).first() is not None
+            image_id = str(uuid.uuid4()) if taken else a.id
             if a.id and image_id != a.id:
                 remap[a.id] = image_id
             image = NoteImage(

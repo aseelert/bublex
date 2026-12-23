@@ -31,6 +31,7 @@ from app.models.action_item import ActionItem, ActionItemPerson
 from app.models.cluster import account_clusters
 from app.models.customer import Customer, action_item_customers, customer_accounts, note_customers
 from app.models.linkedin import LinkedInContact, LinkedInOutreach
+from app.database import sees_deleted_notes
 from app.models.note import Note, NoteAssignment
 from app.models.opportunity import Opportunity
 from app.models.person import Person
@@ -145,6 +146,7 @@ def _merge_customer(db, target: Customer, source: Customer, dry: bool) -> Dict[s
     return moved
 
 
+@sees_deleted_notes  # they move along, or deleting the source account would take them
 def _merge_account(db, target: Account, source: Account, dry: bool, notes_to_index: List[int]) -> Dict[str, int]:
     moved = {
         "notes": db.query(Note).filter(Note.account_id == source.id).count(),

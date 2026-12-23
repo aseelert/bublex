@@ -47,7 +47,7 @@ def _break_tokenizer(db_path) -> None:
 def _small_db(path):
     engine = create_engine(f"sqlite:///{path}")
     with engine.begin() as conn:
-        conn.execute(text("CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT, content TEXT)"))
+        conn.execute(text("CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT, content TEXT, deleted_at DATETIME)"))
         conn.execute(text("CREATE TABLE note_tags (id INTEGER PRIMARY KEY, note_id INTEGER, tag_name TEXT)"))
         assert fts_service.ensure_fts(conn)
         conn.execute(text("INSERT INTO notes (id, title, content) VALUES (1, 'Datenbankmigration', 'Pilot with Acme Retail')"))

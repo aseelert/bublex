@@ -148,7 +148,7 @@ def test_stale_accounts_skip_default_empty_and_fresh_accounts():
     fresh = _account("Fresh Corp")
     _note(fresh)
     _account("Empty Corp")  # no notes at all
-    general = client.get("/api/action-items/default-account").json()["id"]  # "General Activities"
+    general = client.post("/api/action-items", json={"title": "Order badges"}).json()["account_id"]  # "General Activities"
     _note(general)
     _age_notes(general, 200)
     archived_only = _account("Archived Only Corp")

@@ -106,6 +106,7 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-new-webhook', section: 'webhooks', title: "New webhook", keywords: 'url event note activity opportunity' },
   { id: 'sc-archived-accounts', section: 'archive', title: "Archived accounts", keywords: 'restore delete' },
   { id: 'sc-archived-notes', section: 'archive', title: "Archived notes", keywords: 'restore delete' },
+  { id: 'sc-recently-deleted', section: 'archive', title: "Recently deleted", keywords: 'trash bin restore undelete deleted notes' },
   { id: 'sc-archived-activities', section: 'archive', title: "Archived activities", keywords: 'restore delete' },
   { id: 'sc-new-account', section: 'accounts', title: "Create new account", keywords: 'add' },
   { id: 'sc-new-cluster', section: 'clusters', title: "Create new cluster", keywords: 'add group' },

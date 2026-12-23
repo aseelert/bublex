@@ -26,10 +26,11 @@ interface ActionItemEditorProps {
   /** Status a NEW item starts with (the + of a board column). */
   defaultStatus?: ActionItemStatus;
   onSave: (data: {
-    account_id: number;
+    /** null = a general activity whose account does not exist yet. */
+    account_id: number | null;
     note_ids?: number[];
     title: string;
-    description?: string;
+    description?: string | null;
     status?: ActionItemStatus;
     assigned_person_ids?: number[];
     customer_ids?: number[];
@@ -46,6 +47,9 @@ interface ActionItemEditorProps {
   /** Shows a Delete row for a saved activity; the caller deletes it and closes the editor. */
   onDelete?: (id: number) => void | Promise<void>;
 }
+
+/** Stands for the account of general activities while it does not exist: saving the first one creates it. */
+const NEW_DEFAULT_ACCOUNT = -1;
 
 function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClose, onArchiveChange, onDelete }: ActionItemEditorProps) {
   // Helper to get date + 2 days in YYYY-MM-DD format
@@ -169,11 +173,11 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
   const isDirty = savedState !== null && savedState !== formState;
 
   useEffect(() => {
-    getDefaultActivityAccount().then(setDefaultAccount).catch(() => setDefaultAccount(null));
+    getDefaultActivityAccount().then((a) => setDefaultAccount({ ...a, id: a.id ?? NEW_DEFAULT_ACCOUNT })).catch(() => setDefaultAccount(null));
   }, []);
 
   useEffect(() => {
-    if (accountId) {
+    if (accountId > 0) {
       loadNotes();
       loadPersons();
       loadCustomers();
@@ -207,11 +211,15 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     loadProductHighlights();
   }, []);
 
+  // Owners and contacts the activity already has are shown even when they are not on the account (any more)
+  const withSaved = <T extends { id: number }>(list: T[], saved: T[] | undefined): T[] =>
+    item && accountId === item.account_id ? [...list, ...(saved ?? []).filter((s) => !list.some((x) => x.id === s.id))] : list;
+
   const loadPersons = async () => {
     if (!accountId) return;
     setLoadingPersons(true);
     try {
-      const accountScoped = await getAccountPersons(accountId);
+      const accountScoped = withSaved(await getAccountPersons(accountId), item?.assigned_persons);
       const scopedIds = new Set(accountScoped.map((person) => person.id));
       setAvailablePersons(accountScoped);
       setSelectedPersonIds((prev) => prev.filter((id) => scopedIds.has(id)));
@@ -228,7 +236,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     if (!accountId) return;
     setLoadingCustomers(true);
     try {
-      const accountScoped = await getCustomers({ account_id: accountId, limit: 500 });
+      const accountScoped = withSaved(await getCustomers({ account_id: accountId, limit: 500 }), item?.assigned_customers);
       const scopedIds = new Set(accountScoped.map((customer) => customer.id));
       setAvailableCustomers(accountScoped);
       setSelectedCustomerIds((prev) => prev.filter((id) => scopedIds.has(id)));
@@ -261,13 +269,22 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     );
   };
 
+  // After a move to another account the lists drop who is not in it: only what the user removed here may empty the saved list
+  const removed = useRef({ people: false, customers: false });
   const togglePerson = (personId: number) => {
+    removed.current.people ||= selectedPersonIds.includes(personId);
     setSelectedPersonIds((prev) =>
       prev.includes(personId) ? prev.filter((id) => id !== personId) : [...prev, personId]
     );
   };
 
+  const unassignAll = () => {
+    removed.current.people = true;
+    setSelectedPersonIds([]);
+  };
+
   const toggleCustomer = (customerId: number) => {
+    removed.current.customers ||= selectedCustomerIds.includes(customerId);
     setSelectedCustomerIds((prev) =>
       prev.includes(customerId) ? prev.filter((id) => id !== customerId) : [...prev, customerId]
     );
@@ -280,7 +297,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     try {
       const response = await rewriteNote(
         description,
-        accountId,
+        accountId > 0 ? accountId : null, // a general activity before its account exists
         undefined, // no note_id for action items
         title || undefined,
         undefined, // no tags
@@ -390,13 +407,13 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
     setErrorMessage(null);
     try {
       const saved = await onSave(withExpectedUpdatedAt({
-        account_id: targetAccountId,
-        note_ids: selectedNoteIds.length > 0 ? selectedNoteIds : undefined,
+        account_id: targetAccountId === NEW_DEFAULT_ACCOUNT ? null : targetAccountId,
+        note_ids: selectedNoteIds,
         title: title.trim(),
-        description: description.trim() || undefined,
+        description: description.trim() || (item ? null : undefined),  // null clears a saved text
         status,
-        assigned_person_ids: selectedPersonIds.length > 0 ? selectedPersonIds : undefined,
-        customer_ids: selectedCustomerIds.length > 0 ? selectedCustomerIds : undefined,
+        assigned_person_ids: selectedPersonIds.length > 0 || removed.current.people ? selectedPersonIds : undefined,
+        customer_ids: selectedCustomerIds.length > 0 || removed.current.customers ? selectedCustomerIds : undefined,
         due_date: dueDate || null,  // null clears an existing date
         include_in_calendar: inCalendar,
         ...(dueDate ? dueTimesFor(dueMode, dueTime, dueEndTime) : { due_time: null, due_end_time: null }),
@@ -527,7 +544,7 @@ function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClos
           status, setStatus, completedText, archived, archiveInfo, archiving, onArchiveToggle: handleArchiveToggle,
           onDelete: item && onDelete ? () => setShowDeleteConfirm(true) : undefined,
           dueDate, setDueDate, allDay, setAllDay, dueTime, setDueTime, dueEndTime, setDueEndTime, inCalendar, setInCalendar,
-          availablePersons, loadingPersons, selectedPersonIds, setSelectedPersonIds, togglePerson,
+          availablePersons, loadingPersons, selectedPersonIds, unassignAll, togglePerson,
           availableCustomers, loadingCustomers, selectedCustomerIds, toggleCustomer,
           availableNotes, loadingNotes, selectedNoteIds, toggleNote, onPreviewNote: setPreviewNoteId,
           loading, isDirty, errorMessage, onSave: (close) => { void handleSave(close); }, requestClose: dialogClose.requestClose,

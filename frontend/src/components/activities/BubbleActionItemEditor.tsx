@@ -102,7 +102,7 @@ export interface BubbleActivityState {
   availablePersons: Person[];
   loadingPersons: boolean;
   selectedPersonIds: number[];
-  setSelectedPersonIds: Dispatch<SetStateAction<number[]>>;
+  unassignAll: () => void;
   togglePerson: (id: number) => void;
   availableCustomers: Customer[];
   loadingCustomers: boolean;
@@ -564,7 +564,7 @@ export default function BubbleActionItemEditor({ s }: { s: BubbleActivityState }
                 items={s.availablePersons.map((p) => ({ id: p.id, name: p.name, sub: getRoleLabel(p) || undefined }))}
                 selected={s.selectedPersonIds}
                 onToggle={s.togglePerson}
-                extraRow={{ label: 'Unassigned', onClick: () => s.setSelectedPersonIds([]) }}
+                extraRow={{ label: 'Unassigned', onClick: s.unassignAll }}
                 emptyText="No persons for this account"
               />
             </div>
