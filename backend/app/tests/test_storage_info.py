@@ -15,6 +15,7 @@ from app import config  # noqa: E402
 from app.api import mcp as mcp_api  # noqa: E402
 from app.database import SessionLocal, init_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models.backup_settings import BackupSettings  # noqa: E402
 from app.services import storage_info  # noqa: E402
 
 from app.db_backup import resolve_sqlite_path  # noqa: E402
@@ -59,7 +60,10 @@ def test_missing_and_read_only_folders_are_states_not_errors(tmp_path, monkeypat
     locked.mkdir()
     os.chmod(locked, 0o500)
     try:
-        client.put("/api/backup-settings", json={"backup_directory": str(locked)})
+        assert os.geteuid() == 0 or client.put("/api/backup-settings", json={"backup_directory": str(locked)}).status_code == 400
+        with SessionLocal() as db:  # a folder that became read-only after it was chosen
+            db.get(BackupSettings, 1).backup_directory = str(locked)
+            db.commit()
         info = client.get("/api/admin/storage").json()
         if os.geteuid() != 0:  # root ignores the mode bits
             assert info["backups"]["status"] == "read_only" and info["overall"] != "ok"
