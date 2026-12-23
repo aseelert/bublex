@@ -163,7 +163,8 @@ products and tags with a page is kept for a minute).
 
 Type a word or a question in the search field of the **Wiki** page. It searches like
 [Search](#find-wiki-pages-in-search): the best match comes first, with a passage and why it matched, and by meaning
-once the wiki is synced.
+once the wiki is synced. Unlike Search it covers every page of your wiki, also pages about
+[personal accounts](sensitive-notes.md), because the list beside it shows them too.
 
 Without a search, **A to Z** and **Recently changed** sort the list, and Bublex remembers your choice. The date is the
 day the file was last changed; an open page shows it as *Changed DD.MM.YYYY*.

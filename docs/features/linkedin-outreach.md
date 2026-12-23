@@ -31,7 +31,8 @@ Both choices are remembered in your browser.
 | *No answer for 9 days* | You wrote at least 7 days ago and nothing came back. |
 
 Click a person to open the message field for them. On an account, the filter **Your turn** shows the same people.
-Someone leaves the list when you log a message, change the status, or set it to **Ghosted**. After 45 days Bublex stops
+Someone leaves the list when you log a message sent after their reply or acceptance, change the status, or set it to
+**Ghosted**. After 45 days Bublex stops
 bringing a person up.
 
 ### Add contacts
@@ -63,9 +64,9 @@ the AI is not running, nothing is saved. Saving empty info clears it.
 
 ### Log a message you wrote yourself
 
-You do not have to generate anything. Write or paste a message you sent and click **Save outreach** (or
-**Save & track contact**). It shows up in the history like any other. If you sent it earlier, set **Sent on** to that
-day, so *Your turn* counts from the right date.
+You do not have to generate anything. Pick the contact, open **Log a message I sent myself**, write or paste the message
+and click **Log message**. It shows up in the history like any other. If you sent it earlier, set **Sent on** to that day,
+so *Your turn* counts from the right date.
 
 Every message is kept per account and contact, shown as a chat-like timeline. The pencil on a message corrects its text.
 
