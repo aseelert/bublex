@@ -174,6 +174,45 @@ def test_mcp_deletes_lists_and_restores():
     assert _scalar("SELECT count(*) FROM notes WHERE id = :i", i=note) == 0
 
 
+def test_editing_an_activity_keeps_its_link_to_a_deleted_note():
+    acc = _account("Bin Links")
+    kept, gone = _note(acc, "Kept"), _note(acc, "Gone for now")
+    links = "SELECT group_concat(note_id) FROM (SELECT note_id FROM action_item_notes WHERE action_item_id = :i ORDER BY note_id)"
+    activity = _post("/action-items", {"title": "Call back", "account_id": acc, "note_ids": [kept, gone]})["id"]
+    _delete(gone)
+    assert client.put(f"/api/action-items/{activity}", json={"title": "Call", "note_ids": [kept]}).status_code == 200
+    _mcp("bublex_update_action_item", {"action_item_id": activity, "note_ids": [kept]})
+    assert _scalar(links, i=activity) == f"{kept},{gone}"
+    assert client.put(f"/api/action-items/{activity}", json={"note_ids": []}).status_code == 200
+    assert _post("/notes/restore", {"ids": [gone]})["ok"] == 1
+    assert _scalar(links, i=activity) == str(gone)
+
+
+def test_deleting_an_account_runs_the_cleanup_of_its_deleted_notes():
+    """The pin and the file of a note go with it by ORM hooks, so the cascade has to see notes in the bin."""
+    acc = _account("Bin Cleanup")
+    note = _note(acc, "Pinned and deleted")
+    assert client.put(f"/api/notes/{note}/pin").status_code == 200
+    _delete(note)
+    assert client.delete(f"/api/accounts/{acc}").status_code in (200, 204)
+    assert _scalar("SELECT count(*) FROM user_favorites WHERE item_type = 'note' AND item_id = :i", i=note) == 0
+
+
+def test_a_deleted_email_note_is_not_listed_as_captured():
+    from app.models.email_capture import EmailCapture
+    from app.services.email_capture import recent_captures
+
+    note = _note(_account("Bin Mail"), "Mail")
+    with SessionLocal() as db:
+        db.add(EmailCapture(message_id="bin-mail@example.com", note_id=note, subject="Bin offer"))
+        db.commit()
+        assert "Bin offer" in [r["subject"] for r in recent_captures(db)]
+    _delete(note)
+    with SessionLocal() as db:
+        assert "Bin offer" not in [r["subject"] for r in recent_captures(db)]
+    assert client.post("/api/recent-items/track", json={"item_type": "note", "item_id": note}).status_code == 404
+
+
 # What may tell a note in the bin from one deleted for good: the bin's own number, the count for the free limit, sizes and
 # rows on disk, the change history, and what deleting the account would take along. A note deleted for good also leaves
 # an empty row in the recent items.

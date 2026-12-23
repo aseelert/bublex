@@ -37,6 +37,7 @@ from app.services.default_account import get_or_create_default_account
 from app.models.account import Account as AccountModel
 from app.services.archive_filter import exclude_archived_accounts, exclude_personal_accounts
 from app.models.note import Note as NoteModel
+from app.models.note_visibility import shown
 from app.models.person import Person as PersonModel
 from app.models.customer import Customer as CustomerModel
 from app.models.action_item import ActionItem as ActionItemModel, ActionItemStatus, ActionItemNote, ActionItemPerson
@@ -559,7 +560,7 @@ def update_action_item(
     # Update note assignments if note_ids provided
     if note_ids is not None:
         # Delete existing note assignments
-        db.query(ActionItemNote).filter(ActionItemNote.action_item_id == action_item_id).delete()
+        db.query(ActionItemNote).filter(ActionItemNote.action_item_id == action_item_id, shown(ActionItemNote)).delete(synchronize_session=False)
         
         # Verify notes exist and belong to same account
         if note_ids:

@@ -35,6 +35,7 @@ from app.models.customer import Customer as CustomerModel
 from app.models.note_image import NoteImage as NoteImageModel
 from app.api.note_versions import add_note_version, cleanup_old_versions
 from app.models.note_version import NoteVersion
+from app.models.note_visibility import shown
 from app.models.note import Note as NoteModel, NoteAssignment, NoteTag
 from app.models.person import Person as PersonModel
 from app.services.action_item_archive import set_archived
@@ -1246,7 +1247,7 @@ def _update_note_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 def _set_action_notes(db: Session, item: ActionItemModel, note_ids: List[int]) -> None:
     _notes_for_account(db, item.account_id, note_ids)
-    db.query(ActionItemNote).filter(ActionItemNote.action_item_id == item.id).delete()
+    db.query(ActionItemNote).filter(ActionItemNote.action_item_id == item.id, shown(ActionItemNote)).delete(synchronize_session=False)
     for note_id in dict.fromkeys(note_ids):
         db.add(ActionItemNote(action_item_id=item.id, note_id=note_id))
 

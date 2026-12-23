@@ -45,7 +45,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import declarative_base
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import LoaderCriteriaOption, Session, sessionmaker
 
 from app import branding
 from app.config import DATABASE_URL
@@ -201,6 +201,8 @@ class AppSession(Session):
                       if r.cascade.delete and r.key in state.dict and not state.attrs[r.key].history.has_changes()]
             if loaded:
                 self.expire(instance, loaded)
+        # a query that hid deleted notes left that rule on the object, for its lazy collections
+        state.load_options = tuple(o for o in state.load_options if not isinstance(o, LoaderCriteriaOption))
         with including_deleted_notes(self):
             super().delete(instance)
 
