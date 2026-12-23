@@ -18,11 +18,11 @@ const POLL_MS = 700;
 export function MoveDataCard() {
   const [what, setWhat] = useState<MoveWhat>('everything');
   const [folder, setFolder] = useState('');
-  useUnsavedInput(!!folder.trim(), true);
   const [plan, setPlan] = useState<MovePlan | null>(null);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [move, setMove] = useState<MoveState | null>(null);
+  useUnsavedInput(!!folder.trim() && move?.state !== 'done', true);
 
   useEffect(() => { getMove().then((m) => { if (m.state === 'running') setMove(m); }).catch(() => undefined); }, []);
 

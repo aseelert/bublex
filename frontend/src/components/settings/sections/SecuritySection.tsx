@@ -591,7 +591,7 @@ export function SecuritySection() {
           confirmLabel="Create token"
           ready={tokenName.trim().length > 0}
           onConfirm={runConfirm}
-          onCancel={() => setConfirm(null)}
+          onCancel={() => { setConfirm(null); setTokenName(''); }}
         >
           <div className="bx-auth-field">
             <label htmlFor="bx-token-name">Name</label>

@@ -190,3 +190,19 @@ def test_account_export_takes_the_pictures_its_notes_show():
     _save(first, "Plan")
     assert _exported_pictures(owner, ["notes", "attachments"]) == []  # removed from the text: not sent along
     assert _exported_pictures(owner, ["notes", "attachments", "note_versions"]) == [image]
+
+
+def test_an_attached_picture_stays_whether_the_text_shows_it_or_not():
+    note = _note(_account(), "Plan")
+    upload = client.post("/api/images/upload-file", files={"file": ("plan.png", PNG, "image/png")}, data={"note_id": note})
+    assert upload.status_code == 200, upload.text
+    attached = upload.json()["id"]
+    _save(note, "Plan, changed")
+    assert _exists(attached) and attached in _listed(note)
+
+    _save(note, _text(attached))
+    _save(note, "Plan without the picture")
+    assert _exists(attached) and attached in _listed(note)
+
+    assert client.delete(f"/api/images/{attached}").status_code == 200
+    assert not _exists(attached)
