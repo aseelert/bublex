@@ -41,6 +41,7 @@ class _Named(_Entry):
     ref: str = Field(min_length=1, max_length=40)
     name: str
     archived_at: Optional[str] = None
+    created_at: Optional[str] = None  # only in a full file
 
     @field_validator("name")
     @classmethod
@@ -79,7 +80,6 @@ class ShareAccount(_Named):
     is_personal: bool = False
     groups: List[str] = Field(default_factory=list)
     # only in a full file
-    created_at: Optional[str] = None
     health: Optional[ShareHealth] = None
     opportunity_links: List[str] = Field(default_factory=list)
 
@@ -114,6 +114,7 @@ class ShareLinkedInContact(_Entry):
     info_updated_at: Optional[str] = None
     status_changed_at: Optional[str] = None
     created_at: Optional[str] = None
+    updated_at: Optional[str] = None
 
 
 class ShareLinkedInMessage(_Entry):
@@ -125,6 +126,7 @@ class ShareLinkedInMessage(_Entry):
     product_names: Optional[str] = None
     llm_model_used: Optional[str] = None
     created_at: Optional[str] = None
+    updated_at: Optional[str] = None
 
 
 class ShareContent(_Entry):

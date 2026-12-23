@@ -136,17 +136,17 @@ def _select(db: Session, req: ShareRequest) -> _Picked:
             found = [r for r in query.order_by(model.id) if req.include_archived or r.archived_at is None]
             if kind == "accounts" and not req.full:
                 found = [r for r in found if r.id != general_id]  # the built-in account for general activities
-            if kind in ("people", "customers") and not req.include_personal:
-                private = [r for r in found if r.accounts and all(a.is_personal for a in r.accounts)]
-                if private:
-                    warnings.append(f"{len(private)} {'people' if kind == 'people' else 'customer contacts'} left out: they belong to personal accounts only.")
-                found = [r for r in found if r not in private]
         else:
             ids = {int(i) for i in wanted}
             found = [r for r in query.order_by(model.id) if r.id in ids]
             missing = sorted(ids - {r.id for r in found})
             if missing:
                 raise AccountExportError(f"Unknown {_LABEL[kind]} id(s): {', '.join(map(str, missing))}")
+        if kind in ("people", "customers") and not req.include_personal:
+            private = [r for r in found if r.accounts and all(a.is_personal for a in r.accounts)]
+            if private:
+                warnings.append(f"{len(private)} {'people' if kind == 'people' else 'customer contacts'} left out: they belong to personal accounts only.")
+            found = [r for r in found if r not in private]
         if kind == "accounts" and not req.include_personal:
             personal = [r for r in found if r.is_personal]
             if personal:
@@ -241,21 +241,24 @@ def build_share(db: Session, req: ShareRequest, encrypted: bool = False) -> Dict
         dropped += sum(1 for a in row.accounts if a.id not in account_ref and (req.include_personal or not a.is_personal))
         return [account_ref[a.id] for a in row.accounts if a.id in account_ref]
 
+    def created(row) -> Optional[str]:
+        return _ts(row.created_at) if req.full else None
+
     def contact(row, ref: str) -> Dict[str, Any]:
         return {"ref": ref, "name": row.name, "title": row.title, "email": row.email, "phone": row.phone, "address": row.address,
-                "archived_at": _ts(row.archived_at), "accounts": account_refs(row)}
+                "archived_at": _ts(row.archived_at), "created_at": created(row), "accounts": account_refs(row)}
 
     accounts = []
     for i, a in picked.accounts.items():
         entry = {
             "ref": account_ref[i], "name": a.name, "color": a.color, "icon_name": a.icon_name, "icon_color": a.icon_color,
             "location_city": a.location_city, "location_address": a.location_address, "regional_zuordnung": a.regional_zuordnung,
-            "is_personal": bool(a.is_personal), "archived_at": _ts(a.archived_at),
+            "is_personal": bool(a.is_personal), "archived_at": _ts(a.archived_at), "created_at": created(a),
             "groups": [group_ref[g.id] for g in a.clusters if g.id in group_ref],
         }
         if req.full:
             health = {f: _iso(v) if hasattr(v := getattr(a, f), "isoformat") else v for f in _HEALTH}
-            entry |= {"created_at": _ts(a.created_at), "opportunity_links": a.salesforce_opportunities_links,
+            entry |= {"opportunity_links": a.salesforce_opportunities_links,
                       "health": health if any(v is not None for v in health.values()) else None}
         accounts.append(entry)
     people = []
@@ -280,7 +283,7 @@ def build_share(db: Session, req: ShareRequest, encrypted: bool = False) -> Dict
         full=req.full,
         contains_sensitive=any(c["bundle"]["contains_sensitive"] for c in content),
         export_warnings=warnings,
-        groups=[{"ref": group_ref[i], "name": g.name, "description": g.description, "archived_at": _ts(g.archived_at)} for i, g in picked.groups.items()],
+        groups=[{"ref": group_ref[i], "name": g.name, "description": g.description, "archived_at": _ts(g.archived_at), "created_at": created(g)} for i, g in picked.groups.items()],
         roles=[{"name": r.name, "description": r.description, "color": r.color, "icon_name": r.icon_name} for r in roles.values()],
         accounts=accounts, people=people, customers=customers, content=content, cross_links=cross,
     )
@@ -297,11 +300,13 @@ def _export_linkedin(db: Session, account_id: int, customer_ref) -> Dict[str, An
             "ref": refs[c.id], "name": c.name, "title": c.title, "linkedin_url": c.linkedin_url,
             "customer_ref": customer_ref(linked[c.customer_id]) if c.customer_id in linked else None,
             "status": c.status, "notes": c.notes, "info": c.info, "info_tldr": c.info_tldr,
-            "info_updated_at": _ts(c.info_updated_at), "status_changed_at": _ts(c.status_changed_at), "created_at": _ts(c.created_at),
+            "info_updated_at": _ts(c.info_updated_at), "status_changed_at": _ts(c.status_changed_at),
+            "created_at": _ts(c.created_at), "updated_at": _ts(c.updated_at),
         } for c in contacts],
         "linkedin_messages": [{
             "contact_ref": refs.get(m.contact_id), "recipient_name": m.recipient_name, "message": m.message, "prompt_name": m.prompt_name,
-            "template_names": m.template_names, "product_names": m.product_names, "llm_model_used": m.llm_model_used, "created_at": _ts(m.created_at),
+            "template_names": m.template_names, "product_names": m.product_names, "llm_model_used": m.llm_model_used,
+            "created_at": _ts(m.created_at), "updated_at": _ts(m.updated_at),
         } for m in messages],
     }
 
@@ -415,6 +420,8 @@ def _match_rows(db: Session, share: ShareFile, rows: Dict[str, _Row]) -> None:
             if kind in ("accounts", "groups") and row.match is None:
                 numbered = re.compile(re.escape(row.entry.name) + r" \(\d+\)", re.IGNORECASE)
                 for record in existing if any(c.id in taken for c, _ in row.candidates) else []:
+                    if kind == "accounts" and bool(record.is_personal) != row.entry.is_personal:
+                        continue
                     if numbered.fullmatch(record.name or ""):  # what an earlier import made of a second record with this name
                         claim(row, record, "same name")
             if kind == "accounts" and row.match is None:
@@ -633,6 +640,8 @@ def _write_records(db: Session, plan: SharePlan) -> None:
                     setattr(row.target, name, getattr(entry, name))
         elif row.action == "create":
             values = {f: getattr(entry, f) for f in _FILL_FIELDS[row.kind]} | {"name": row.name, "archived_at": _dt(entry.archived_at)}
+            if plan.share.full and _dt(entry.created_at):
+                values["created_at"] = _dt(entry.created_at)
             if row.kind == "people":
                 values |= {"role_id": role.id if role else None, "role_type": role.name if role else None,
                            "show_in_main_filter": entry.show_in_main_filter}
@@ -641,8 +650,6 @@ def _write_records(db: Session, plan: SharePlan) -> None:
                 if plan.share.full:
                     health = entry.health.model_dump() if entry.health else {}
                     values |= {f: _date(v) if f.endswith("_until") else v for f, v in health.items()}
-                    if _dt(entry.created_at):
-                        values["created_at"] = _dt(entry.created_at)
             row.target = _MODEL[row.kind](**values)
             if row.kind == "accounts" and entry.opportunity_links:
                 row.target.salesforce_opportunities_links = entry.opportunity_links
@@ -694,7 +701,7 @@ def _import_linkedin(db: Session, plan: SharePlan, item, account: Optional[Accou
         customer = plan.rows.get(entry.customer_ref or "")
         row = LinkedInContact(
             account_id=account.id, customer_id=customer.target.id if customer is not None and customer.target is not None else None,
-            created_at=_dt(entry.created_at) or datetime.utcnow(), status_changed_at=_dt(entry.status_changed_at), info_updated_at=_dt(entry.info_updated_at),
+            created_at=_dt(entry.created_at) or datetime.utcnow(), updated_at=_dt(entry.updated_at) or datetime.utcnow(), status_changed_at=_dt(entry.status_changed_at), info_updated_at=_dt(entry.info_updated_at),
             **{f: getattr(entry, f) for f in ("name", "title", "linkedin_url", "status", "notes", "info", "info_tldr")},
         )
         db.add(row)
@@ -709,7 +716,8 @@ def _import_linkedin(db: Session, plan: SharePlan, item, account: Optional[Accou
         if not dry:
             contact = refs.get(entry.contact_ref or "")
             db.add(LinkedInOutreach(
-                account_id=account.id, contact_id=contact.id if contact is not None else None, created_at=_dt(entry.created_at) or datetime.utcnow(),
+                account_id=account.id, contact_id=contact.id if contact is not None else None,
+                created_at=_dt(entry.created_at) or datetime.utcnow(), updated_at=_dt(entry.updated_at) or datetime.utcnow(),
                 **{f: getattr(entry, f) for f in ("recipient_name", "message", "prompt_name", "template_names", "product_names", "llm_model_used")},
             ))
     if not dry:

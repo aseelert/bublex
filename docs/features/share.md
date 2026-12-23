@@ -43,7 +43,7 @@ The file is named `bublex-share_<date>.bublex-share`, or `.bublex-share.enc` whe
 - **Accounts and groups** are recognised by their name. An account with only a similar name (*Acme Retail* and *Acme Retail GmbH*) is offered, not chosen for you.
 - **Your data wins.** An import fills empty fields of your records (switch it off with **Fill empty fields of my records**) and adds links. It never changes a filled field, and never archives or deletes.
 - **New records get their own number** in your Bublex. If you create an account or group although the name is taken, it becomes *Name (2)*.
-- **Importing twice is safe.** The second time everything is *already here*.
+- **Importing twice is safe** when you kept the proposal: the second time everything is *already here*. Your own changes are not remembered. Something you left out is offered again, and an account you created as *Name (2)* is matched with the account *Name* again, so check the list before a second import.
 
 ## Everything, 1:1
 
@@ -55,6 +55,7 @@ Tick **Everything, 1:1** to send the chosen accounts with all that depends on th
 - Files up to 25 MB each are included. The receiving Bublex accepts a share file up to its import limit (`ACCOUNT_IMPORT_MAX_MB`); the card warns you when yours will be larger.
 - On import, the notes count towards the [free note limit](../settings/sponsorship.md). When there is no room, untick the notes: the rest can always be imported.
 - Each account that receives something gets one note that records the import.
+- An attachment whose file is missing on your disk is left out, with a warning.
 
 !!! tip "Which one do I need?"
     **One account handed over**, with a choice of sections: [Account export and import](account-export-import.md). **The same installation on another computer**, with settings, prompts and goals: a [backup](../settings/backup.md) and restore. **Added to what a colleague already has**: this page.

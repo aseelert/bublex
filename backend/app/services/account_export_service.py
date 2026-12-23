@@ -89,6 +89,7 @@ from app.models.opportunity import Opportunity, OpportunityActionItem, Opportuni
 from app.models.person import Person
 from app.models.recurring_action_item import RecurrencePattern, RecurringActionItem
 from app.models.role import Role
+from app.services.attachment_store import AttachmentFileMissing
 from app.schemas.account_export import (
     NOTE_DEPENDENT_SECTIONS,
     SCHEMA_VERSION,
@@ -412,7 +413,12 @@ def export_account(
                 all_tags.update(tag_names)
             attachments = []
             for image in images_by_note.get(n.id, []):
-                size = len(image.data or b"")
+                try:
+                    data = image.data or b""
+                except AttachmentFileMissing:
+                    warnings.append(f"Attachment '{image.original_filename or image.filename}' of note {refs[n.id]} was left out: its file is missing.")
+                    continue
+                size = len(data)
                 entry = {
                     "id": image.id,
                     "filename": image.filename,
@@ -432,7 +438,7 @@ def export_account(
                         f"and was left out (limit {max_attachment_mb:g} MB)."
                     )
                 else:
-                    entry["data_b64"] = base64.b64encode(image.data or b"").decode("ascii")
+                    entry["data_b64"] = base64.b64encode(data).decode("ascii")
                 attachments.append(entry)
             note_entries.append({
                 "ref": refs[n.id],

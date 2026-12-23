@@ -152,6 +152,16 @@ def test_directory_has_no_notes_and_nothing_private(make):
     assert (len(share.groups), len(share.accounts), len(share.people), len(share.customers)) == (2, 2, 3, 1)
 
 
+def test_people_of_personal_accounts_stay_out_when_picked_one_by_one(make):
+    db = make()
+    rows = seed(db)
+    gus = db.query(Person).filter_by(name="Gus Green").one()
+    request = dict(people=[gus.id, rows["alex"].id])
+    assert "Gus Green" not in [p.name for p in share_of(db, **request).people]
+    assert any("personal" in w for w in svc.export_summary(db, ShareRequest(**request))["warnings"])
+    assert "Gus Green" in [p.name for p in share_of(db, include_personal=True, **request).people]
+
+
 def test_single_kinds_and_linked_records(make):
     db = make()
     rows = seed(db)
@@ -269,6 +279,16 @@ def test_two_accounts_with_one_name_repeat_safely(make):
     assert names(target, Account) == ["Acme", "Acme (2)"]
 
 
+def test_numbered_name_never_picks_a_personal_account(make):
+    source, target = make("a"), make("b")
+    source.add_all([Account(name="Acme", location_city="Berlin"), Account(name="Acme", location_city="Rome")])
+    source.commit()
+    target.add_all([Account(name="Acme"), Account(name="Acme (2)", is_personal=True)])
+    target.commit()
+    do_import(target, share_of(source, accounts="all"))
+    assert names(target, Account) == ["Acme", "Acme (2)", "Acme (3)"]
+
+
 def test_similar_account_is_offered_not_chosen(make):
     source, target = make("a"), make("b")
     seed(source)
@@ -326,6 +346,55 @@ def test_full_round_trip_is_identical(make):
     again = do_import(target, first)
     after = {t.name: target.execute(t.select()).fetchall() for t in Base.metadata.sorted_tables}
     assert again["content"] == [] and {k: len(v) for k, v in before.items()} == {k: len(v) for k, v in after.items()}
+
+
+# Columns a full export and import does not carry, on purpose.
+NOT_CARRIED = {
+    "accounts.updated_at", "roles.created_at", "roles.updated_at", "clusters.updated_at", "note_links.created_at",
+    "notes.position", "notes.location_visited",  # the import note goes first; replaced by the note type
+    "notes.embedding_status", "notes.embedding_error", "notes.embedding_indexed_at", "notes.embedding_model",  # indexed again here
+}
+
+
+def test_full_copy_keeps_every_column(make):
+    """Every free column gets a value, so one that is missing from the file shows up as a difference."""
+    source, target = make("a"), make("b")
+    seed_content(source, seed(source))
+    tables = [Base.metadata.tables[t] for t in (
+        "accounts", "persons", "customers", "clusters", "roles", "notes", "note_images", "note_versions", "note_links", "note_tags",
+        "action_items", "recurring_action_items", "opportunities", "linkedin_contacts", "linkedin_outreaches")]
+    fixed = {"health_override_level", "storage_path", "outcome", "sf_id", "archived_by", "role_type", "salesforce_opportunities_link", "salesforce_opportunities_links", "salesforce_opportunities"}  # checked values or derived from others
+    columns = [(t, c) for t in tables for c in t.columns if not c.primary_key and not c.foreign_keys]
+    for table, column in columns:
+        kind = column.type.python_type
+        value = {datetime: datetime(2025, 1, 2, 3, 4), date: date(2025, 1, 2), time: time(3, 4), str: "ZZZ", int: 7, float: 7.0}.get(kind)
+        if value is None or column.name in fixed or hasattr(column.type, "enums"):
+            continue
+        where = column.isnot(None) if kind is datetime and column.name in ("created_at", "updated_at") else column.is_(None)
+        source.execute(table.update().where(where).values({column.name: value}))
+    source.commit()
+    source.expire_all()
+    do_import(target, share_of(source, **dict(ALL, full=True, include_personal=True, include_sensitive=True, encrypted=True)))
+
+    def values(db, table, column):
+        query = table.select()
+        if table.name == "notes":
+            query = query.where(table.c.title.not_like("Account import%"))
+        if table.name == "note_tags":
+            query = query.where(table.c.tag_name != bundles.AUDIT_TAG)
+        return sorted(repr(row._mapping[column.name]) for row in db.execute(query))
+
+    lost = {f"{t.name}.{c.name}" for t, c in columns if values(source, t, c) != values(target, t, c)}
+    assert lost <= NOT_CARRIED, lost - NOT_CARRIED
+
+
+def test_an_attachment_without_its_file_does_not_stop_the_export(make):
+    db = make()
+    seed_content(db, seed(db))
+    db.execute(NoteImage.__table__.update().values(storage_path="gone/x.txt"))
+    db.commit()
+    share = share_of(db, accounts="all", full=True)
+    assert any("its file is missing" in w for w in share.export_warnings) and share.content
 
 
 def test_full_import_keeps_same_name_people_and_the_chosen_person(make):
