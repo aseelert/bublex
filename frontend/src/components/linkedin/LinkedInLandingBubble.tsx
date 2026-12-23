@@ -17,6 +17,7 @@ import type { Account } from '../../types';
 import { getAccountBrand } from '../../utils/account';
 import { isDarkMode, pastelAvatar } from '../../utils/bubbleAvatar';
 import AiBubbles from '../common/AiBubbles';
+import NoAccountYet from '../common/NoAccountYet';
 import TopNav from '../common/TopNav';
 import { useAccountNameClass } from './useMaskAccountNames';
 import {
@@ -201,7 +202,7 @@ export default function LinkedInLandingBubble() {
           {loading && <AiBubbles variant="field" label="Loading accounts" />}
           {error && <p className="bx-lx-note is-error">{error}</p>}
           {!loading && !error && cards.length === 0 && (
-            <p className="bx-lx-note">{accounts.length === 0 ? 'No accounts yet. Create an account first.' : 'No accounts match your search and filters.'}</p>
+            accounts.length === 0 ? <NoAccountYet /> : <p className="bx-lx-note">No accounts match your search and filters.</p>
           )}
 
           <ul className="bx-lx-cards">

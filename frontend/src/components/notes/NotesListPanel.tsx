@@ -28,6 +28,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { getAccountNotesPage, getNote, setNotePinned, updateNotePosition, getAccounts, getPersons, bulkNotes } from '../../services/api';
 import BulkActionBar from '../common/BulkActionBar';
+import NoAccountYet from '../common/NoAccountYet';
 import { useTagOptions } from '../../hooks/useTagOptions';
 import * as sel from '../../utils/selection/selection';
 import NoteMergeSheet from './NoteMergeSheet';
@@ -228,6 +229,7 @@ function NotesListPanel({
   const scrolledFor = useRef<number | null>(null);
   const noteAccountCache = useRef(new Map<number, number | null>());
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [noAccountYet, setNoAccountYet] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   // Select mode: tick notes to merge or archive them together
   const [selectMode, setSelectMode] = useState(false);
@@ -381,6 +383,7 @@ function NotesListPanel({
     try {
       const data = await getAccounts();
       setAccounts(data);
+      setNoAccountYet(data.length === 0);
     } catch (error) {
       console.error('Failed to load accounts:', error);
     }
@@ -455,10 +458,12 @@ function NotesListPanel({
   if (!account) {
     return (
       <div data-notes-list className="w-[400px] bg-surface border-r border-apple-gray-200 flex items-center justify-center">
-        <div className="text-center text-sm text-apple-gray-500 p-6">
-          <p className="mb-2">No account selected</p>
-          <p className="text-xs">Select an account from the sidebar to view its notes</p>
-        </div>
+        {noAccountYet ? <NoAccountYet /> : (
+          <div className="text-center text-sm text-apple-gray-500 p-6">
+            <p className="mb-2">No account selected</p>
+            <p className="text-xs">Select an account from the sidebar to view its notes</p>
+          </div>
+        )}
       </div>
     );
   }

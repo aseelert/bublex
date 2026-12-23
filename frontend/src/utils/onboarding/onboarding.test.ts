@@ -24,6 +24,9 @@ describe('checklist', () => {
     const noModels = buildChecklist(input({ aiConnected: true, aiModels: 0 })).find((s) => s.id === 'ai')!;
     expect(noModels.done).toBe(false);
     expect(noModels.hint).toMatch(/no models/);
+    const other = buildChecklist(input({ aiConnected: true, aiModels: 2, aiMissingModel: 'llama3.2' })).find((s) => s.id === 'ai')!;
+    expect(other.done).toBe(false);
+    expect(other.hint).toContain('llama3.2');
     expect(buildChecklist(input({ aiConnected: false })).find((s) => s.id === 'ai')!.hint).toMatch(/not reachable/);
     const off = buildChecklist(input({ aiConnected: false, aiOff: true })).find((s) => s.id === 'ai')!;
     expect(off.hint).toMatch(/switched off/);

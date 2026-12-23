@@ -39,7 +39,8 @@ def _upload(data: bytes, **form):
 def test_a_bad_file_changes_nothing():
     assert _upload(b"", confirm="true").status_code == 400
     bad = _upload(b"this is not a database" * 100, confirm="true")
-    assert bad.status_code == 400 and "Nothing was changed" in bad.json()["detail"]
+    assert bad.status_code == 400
+    assert bad.json()["detail"] == "Nothing was changed: \u201cwhatever.db\u201d is not a Bublex backup, or it is damaged."
     assert _upload(open(EXAMPLE, "rb").read(), confirm="false").status_code == 400  # needs confirm
     assert client.get("/api/starter").json()["is_empty"] is True
 

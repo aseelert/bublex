@@ -5,7 +5,7 @@
 import type { AiActivity } from '../../services/api/index-health.api';
 import { AI_STOPPED_TEXT, isStoppedAnswer } from '../ai/aiStop';
 
-export type AiState = 'ok' | 'down' | 'off' | 'unknown';
+export type AiState = 'ok' | 'no-model' | 'down' | 'off' | 'unknown';
 
 export interface AiStatusSummary {
   state: AiState;
@@ -24,6 +24,9 @@ export function summarizeAiStatus(activity: AiActivity | null | undefined): AiSt
   const ai = activity?.ai;
   if (!ai) return { state: 'unknown', label: 'AI status unknown', detail: 'Checking whether Ollama is reachable.' };
   if (ai.reason === AI_OFF_CODE) return { state: 'off', label: 'AI off', detail: AI_OFF_TEXT };
+  if (ai.reachable && ai.missing_model) {
+    return { state: 'no-model', label: 'AI model missing', detail: `Ollama runs, but the model “${ai.missing_model}” is not installed. Install it or choose another one in Settings, AI.` };
+  }
   if (ai.reachable) return { state: 'ok', label: 'AI ready', detail: 'Ollama is reachable.' };
   return { state: 'down', label: 'AI offline', detail: `${ai.message || 'Ollama is not reachable'}. ${AI_DOWN_HINT}` };
 }

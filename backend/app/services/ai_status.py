@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -55,39 +55,60 @@ class AiDisabledError(AiUnavailableError):
         super().__init__(message)
 
 
-def _probe() -> bool:
+def missing_model(service: Any, installed: List[str]) -> Optional[str]:
+    """The chat model AI features use by default when Ollama does not have it, else ``None``. ``None`` too when the
+    default is another provider. Compared like Ollama does: a name without a tag means ``:latest``."""
+    from app.services import agent_providers, text_generation
+
+    if agent_providers.get_default_model()["provider_id"] and text_generation.external_enabled():
+        return None
+    name = service.model
+    full = name if ":" in name.rsplit("/", 1)[-1] else f"{name}:latest"
+    return None if full.lower() in {model.lower() for model in installed} else name
+
+
+def _probe() -> tuple[bool, Optional[str]]:
+    """Does Ollama answer, and which chat model is missing."""
     from app.services.ai_switch import ai_enabled
     from app.services.ollama_service import OllamaService
 
     if not ai_enabled():  # switched off: no request to Ollama, not even a probe
-        return False
+        return False, None
     try:
-        base_url = OllamaService().base_url
-        with httpx.Client(base_url=base_url, timeout=PROBE_TIMEOUT_SECONDS) as client:
-            return client.get("/api/tags").status_code == 200
+        service = OllamaService()
+        with httpx.Client(base_url=service.base_url, timeout=PROBE_TIMEOUT_SECONDS) as client:
+            response = client.get("/api/tags")
+        if response.status_code != 200:
+            return False, None
+        installed = [m["name"] for m in response.json().get("models") or [] if m.get("name")]
+        return True, missing_model(service, installed)
     except Exception:
-        return False
+        return False, None
 
 
 def get_status(force: bool = False) -> Dict[str, Any]:
-    """``{"reachable": bool, "reason": "ai_unavailable"|"ai_off"|None, "message": str|None, "checked_at": epoch}``.
+    """``{"reachable": bool, "reason": "ai_unavailable"|"ai_off"|None, "message": str|None, "checked_at": epoch,
+    "missing_model": str|None}``. ``missing_model`` names the default chat model while Ollama does not have it.
     While AI is switched off nothing is probed: ``reachable`` is false, ``reason`` is ``ai_off``, ``enabled`` false."""
     global _cache, _cached_at
     from app.services.ai_switch import ai_enabled
 
     if not ai_enabled():
-        return {"reachable": False, "reason": OFF_CODE, "message": OFF_MESSAGE, "checked_at": time.time(), "enabled": False}
+        return {"reachable": False, "reason": OFF_CODE, "message": OFF_MESSAGE, "checked_at": time.time(), "enabled": False,
+                "missing_model": None}
     now = time.monotonic()
     with _lock:
         if not force and _cache is not None and now - _cached_at < CACHE_SECONDS:
             return dict(_cache)
-    reachable = True if ai_activity.snapshot()["busy"] else _probe()
+        known_missing = _cache.get("missing_model") if _cache else None
+    reachable, missing = (True, known_missing) if ai_activity.snapshot()["busy"] else _probe()
     result = {
         "reachable": reachable,
         "reason": None if reachable else ERROR_CODE,
         "message": None if reachable else MESSAGE,
         "checked_at": time.time(),
         "enabled": True,
+        "missing_model": missing,
     }
     with _lock:
         _cache, _cached_at = result, time.monotonic()
