@@ -1,6 +1,6 @@
 import { pastelAvatar, isDarkMode } from '../../utils/bubbleAvatar';
 import { rowButtonProps } from '../../utils/a11y';
-import { GripVertical, Users, FileText, Image, Handshake, StickyNote, MapPinned, ShieldAlert, Mail, type LucideIcon } from 'lucide-react';
+import { GripVertical, Users, FileText, Image, Handshake, StickyNote, MapPinned, ShieldAlert, Mail, Pin, PinOff, type LucideIcon } from 'lucide-react';
 import { memo, useState, useEffect, useRef } from 'react';
 import { getActionItems } from '../../services/api';
 import type { Note, ActionItem, Account, MeetingType } from '../../types';
@@ -42,6 +42,8 @@ interface CompactNoteCardProps {
   note: Note;
   isSelected: boolean;
   onClick: () => void;
+  /** Shows the pin button (on hover, always while the note is pinned). */
+  onTogglePin?: () => void;
   dragHandleProps?: Record<string, any>;
   accountBrandColor?: string;
   maskAccountNames?: boolean;
@@ -69,6 +71,7 @@ function CompactNoteCard({
   note,
   isSelected,
   onClick: onClickProp,
+  onTogglePin,
   dragHandleProps,
   accountBrandColor,
   maskAccountNames = false,
@@ -79,6 +82,8 @@ function CompactNoteCard({
   const onClickRef = useRef(onClickProp);
   onClickRef.current = onClickProp;
   const onClick = () => onClickRef.current();
+  const onTogglePinRef = useRef(onTogglePin);
+  onTogglePinRef.current = onTogglePin;
   const [actionItems, setActionItems] = useState<ActionItem[]>(() => actionCache.get(note.id)?.items ?? []);
   const assignees = [
     ...(note.assigned_persons ?? []).map(p => ({ id: p.id, name: p.name, kind: 'person' as const })),
@@ -239,6 +244,19 @@ function CompactNoteCard({
             {formatDate(note.updated_at || note.created_at)}
           </span>
         </div>
+        {onTogglePin && (
+          <button
+            type="button"
+            className={`nc-pin${note.is_pinned ? ' is-on' : ''}`}
+            aria-pressed={!!note.is_pinned}
+            aria-label={note.is_pinned ? `Unpin ${note.title}` : `Pin ${note.title}`}
+            title={note.is_pinned ? 'Unpin' : 'Pin to the top of the list'}
+            onPointerDown={e => e.stopPropagation()}
+            onClick={() => onTogglePinRef.current?.()}
+          >
+            {note.is_pinned ? <><Pin className="nc-pin-on" /><PinOff className="nc-pin-off" /></> : <Pin />}
+          </button>
+        )}
       </div>
 
       {/* Card Content */}
@@ -361,6 +379,7 @@ const shallowSame = (a?: Record<string, unknown>, b?: Record<string, unknown>) =
 export default memo(CompactNoteCard, (prev, next) =>
   prev.note === next.note &&
   prev.isSelected === next.isSelected &&
+  !prev.onTogglePin === !next.onTogglePin &&
   prev.accountBrandColor === next.accountBrandColor &&
   prev.maskAccountNames === next.maskAccountNames &&
   prev.accounts === next.accounts &&

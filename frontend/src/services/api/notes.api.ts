@@ -22,6 +22,10 @@ export interface NoteFilters {
   sort?: 'position' | 'updated' | 'created';
   /** true = only archived, false = only active, omitted = both */
   archived?: boolean;
+  /** true = only pinned, false = only the others, omitted = both */
+  pinned?: boolean;
+  /** Pinned notes before the others, each part in the chosen sort. */
+  pinned_first?: boolean;
 }
 
 /**
@@ -138,6 +142,11 @@ export const previewMergeNotes = async (request: Omit<MergeNotesRequest, 'dry_ru
 
 export const mergeNotes = async (request: Omit<MergeNotesRequest, 'dry_run'>): Promise<MergeNotesResult> => {
   const response = await apiClient.post('/notes/merge', { ...request, dry_run: false });
+  return response.data;
+};
+
+export const setNotePinned = async (id: number, pinned: boolean): Promise<Note> => {
+  const response = await apiClient.put(`/notes/${id}/${pinned ? 'pin' : 'unpin'}`);
   return response.data;
 };
 
