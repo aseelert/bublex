@@ -150,8 +150,8 @@ search tool returns the best hits only (`total` is what it returned; raise `limi
 ## Fewer tools, fewer tokens
 
 Every tool an assistant is offered comes with a description, and the assistant reads all of them before it answers.
-With every feature switched on that is about 175 tools, or about 31,000 tokens; with the default switches 149 tools
-and about 27,000 tokens. Assistants choose better from a short list, and small local models need one. Four things
+With every feature switched on that is about 178 tools, or about 32,000 tokens; with the default switches 152 tools
+and about 28,000 tokens. Assistants choose better from a short list, and small local models need one. Four things
 keep the list short:
 
 1. **Switch off what you do not use.** A feature that is off in *Settings → Admin → Features* offers no tools. Every
@@ -191,7 +191,7 @@ preset and change single tools from there.
 
 | Preset | Tools | About | What it offers |
 | --- | --- | --- | --- |
-| **Everything** | 149 | 27,000 tokens | Every tool that is switched on (the default). |
+| **Everything** | 152 | 28,000 tokens | Every tool that is switched on (the default). |
 | **Daily work** | 30 | 9,100 tokens | Find, read and search, plus creating and editing notes, activities, accounts, contacts and opportunities. |
 | **Read only** | 17 | 4,400 tokens | Find, read and search. Nothing is changed. |
 | **Custom** | yours | yours | Shown when your ticks match none of the three. |
@@ -203,8 +203,8 @@ preset and change single tools from there.
    tools off or on at once; when only some are on it shows a dash. As soon as your ticks differ from the preset,
    **Custom** is marked. Tick back to the preset's tools and the preset is marked again. **Custom** itself opens
    every topic, so the ticks are in reach.
-4. Each change is saved at once. The summary line shows the result straight away, for example *30 of 175 tools
-   offered, about 9.1k tokens · 119 turned off here*. The counts on the Connect tab follow too.
+4. Each change is saved at once. The summary line shows the result straight away, for example *30 of 178 tools
+   offered, about 9.1k tokens · 122 turned off here*. The counts on the Connect tab follow too.
 5. Reconnect the assistant or start a new chat, so it reads the new list.
 
 ![Settings, MCP, tab Tools: the topic Notes open, two tools turned off, Custom marked, the summary counts what is still offered](../assets/screenshots/settings-mcp-tool-choice.png)
