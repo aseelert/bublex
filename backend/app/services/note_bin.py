@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.database import including_deleted_notes
 from app.models.note import Note
 from app.models.note_link import NoteLink
-from app.services import entity_history, permanent_delete
+from app.services import entity_history, image_refs, permanent_delete
 from app.services.embedding_queue import forget_notes, requeue_notes
 
 logger = logging.getLogger(__name__)
@@ -61,6 +61,8 @@ def delete_note(db: Session, note_id: int, permanent: Optional[bool] = None) -> 
         if permanent:
             result.update(permanent_delete.delete_note_row(db, note))
         else:
+            image_refs.rehome_shared_images(db, [note_id], live_only=True)
+            db.flush()
             # raw SQL: deleting is not an edit, updated_at stays
             db.execute(text("UPDATE notes SET deleted_at = :now WHERE id = :id"), {"now": datetime.utcnow(), "id": note_id})
             _record(db, note, "delete")

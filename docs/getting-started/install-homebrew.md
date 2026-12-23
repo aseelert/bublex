@@ -19,7 +19,7 @@ bublex doctor
 bublex start
 ```
 
-Then open <http://localhost:5173> (or run `bublex open`). On the first start Bublex offers the fictional [example data](starter-databases.md) or an empty start.
+Then open <http://localhost:5173> (or run `bublex open`). On the first start Bublex asks [where to keep your data and backups](starter-databases.md#choose-where-your-data-lives), then offers the fictional example data or an empty start.
 
 - The install builds a Python 3.11 environment and the web interface. It takes a minute or two and about 1 GB in the Homebrew folder.
 - Already running the Ollama app? Install with `brew install --without-ollama bublex`.
@@ -55,12 +55,12 @@ Your data is kept **outside** Homebrew, so `brew upgrade` and `brew uninstall` n
 
 | What | Location |
 |---|---|
-| Data folder | `~/Library/Application Support/Bublex` (change with `BUBLEX_DATA_DIR`) |
+| Data folder | `~/Library/Application Support/Bublex`, or the folder you chose at the first start (`bublex data-dir` prints it; `BUBLEX_DATA_DIR` overrides both) |
 | Notes database | `<data folder>/structured/notes.db` |
 | Search index | `<data folder>/unstructured/milvus_data` |
-| Backups | `<data folder>/backups` |
+| Backups | `<data folder>/backups`, or the backup folder you chose |
 | Backups before an update | `<data folder>/backups/pre-update/<date_time>_<version>/` |
-| Logs | `<data folder>/logs` |
+| Logs | `~/Library/Application Support/Bublex/logs`, also when you chose another data folder |
 
 Delete the data folder yourself only if you really want the data gone.
 

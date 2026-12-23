@@ -3,7 +3,7 @@
 One read-only overview for the "which database am I on?" question before a migration, an update or a restore:
 
 - ``data_folder``  the folder that holds the data, and where that choice came from
-  (``BUBLEX_DATA_DIR``, set by ``scripts/bublex.sh`` from ``database/data-location``, or the default ``<project>/database``)
+  (``BUBLEX_DATA_DIR``, the data-location file written by the first-start setup, or the default folder)
 - ``database``     the live SQLite file: path, size, last change, readable/writable, migration state, note and account counts
 - ``search_index`` the Milvus Lite file (``<MILVUS_DATA_PATH>/milvus_lite.db``) and how many notes are indexed;
   ``enabled`` / ``off_reason`` say whether search by meaning is on (#114; while off a notice says so)
@@ -26,7 +26,7 @@ from typing import Any, Dict, Optional
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app import branding, config, version
+from app import config, version
 
 REVEAL_TARGETS = ("data_folder", "database", "search_index", "backups", "code_folder")
 
@@ -97,13 +97,6 @@ def _inside(child: str, parent: str) -> bool:
         return False
 
 
-def _data_folder_source() -> str:
-    if branding.env("DATA_DIR"):
-        marker = Path(config.BASE_DIR) / "database" / "data-location"
-        return "data_location_file" if marker.is_file() else "environment"
-    return "default"
-
-
 def paths(db: Session) -> Dict[str, str]:
     """The five known locations (also the only paths ``reveal`` opens)."""
     from app.db_backup import resolve_sqlite_path
@@ -134,7 +127,7 @@ def storage_info(db: Session) -> Dict[str, Any]:
     from app.models.backup_settings import BackupSettings
 
     where = paths(db)
-    data_folder = {**_probe(where["data_folder"], True), "source": _data_folder_source()}
+    data_folder = {**_probe(where["data_folder"], True), "source": config.DATA_DIR_SOURCE}
 
     database = _probe(where["database"], False)
     try:
@@ -179,6 +172,8 @@ def storage_info(db: Session) -> Dict[str, Any]:
     backups["in_data_folder"] = _inside(where["backups"], where["data_folder"])
 
     problems = []
+    if config.DATA_LOCATION_MISSING:
+        problems.append(f"Data folder not found: {config.DATA_LOCATION_MISSING}")
     if database["status"] != "ok":
         problems.append(f"Database: {database['status'].replace('_', ' ')}")
     if search_index["status"] not in ("ok", "missing") and search_index["enabled"]:

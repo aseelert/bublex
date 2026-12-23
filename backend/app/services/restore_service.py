@@ -35,6 +35,7 @@ import shutil
 import sqlite3
 import tempfile
 import threading
+from contextlib import contextmanager
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
@@ -46,7 +47,11 @@ logger = logging.getLogger(__name__)
 _lock = threading.Lock()
 _state: Dict[str, Any] = {"in_progress": False, "last": None}
 
-_COUNTED_TABLES = ("accounts", "notes", "action_items", "persons", "customers", "note_images")
+_COUNTED_TABLES = (
+    "accounts", "notes", "action_items", "persons", "customers", "note_images",
+    # content a user can have without any note or account; the "is this installation empty" check needs it (api/starter.py)
+    "opportunities", "goals", "goal_groups", "clusters", "linkedin_contacts", "product_highlights", "saved_views",
+)
 
 
 class RestoreFailed(BackupError):
@@ -60,6 +65,19 @@ class RestoreFailed(BackupError):
 
 def is_restoring() -> bool:
     return bool(_state["in_progress"])
+
+
+@contextmanager
+def database_swap():
+    """Hold the restore lock and pause other requests (503) while the live database is swapped or moved."""
+    if not _lock.acquire(blocking=False):
+        raise BackupError("another restore is already running")
+    _state["in_progress"] = True
+    try:
+        yield
+    finally:
+        _state["in_progress"] = False
+        _lock.release()
 
 
 def last_report() -> Optional[Dict[str, Any]]:

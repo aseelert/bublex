@@ -91,8 +91,8 @@ except Exception as _exc:  # noqa: BLE001 - ImportError, or a broken native buil
     DataType = MilvusClient = None  # type: ignore[assignment,misc]
     PYMILVUS_ERROR = f"{type(_exc).__name__}: {_exc}"
 
+from app import config
 from app.config import (
-    MILVUS_DATA_PATH,
     MILVUS_COLLECTION_NAME,
     MILVUS_EMBEDDING_DIMENSION,
     MILVUS_LEGACY_COLLECTION_NAME,
@@ -119,8 +119,24 @@ _CLIENTS_LOCK = threading.Lock()
 
 
 def lite_uri() -> str:
-    """Path of the Milvus Lite file (read at call time, so tests can point MILVUS_DATA_PATH elsewhere)."""
-    return f"{MILVUS_DATA_PATH}/milvus_lite.db"
+    """Path of the Milvus Lite file (read at call time: the first-start setup and tests point it elsewhere)."""
+    return f"{config.MILVUS_DATA_PATH}/milvus_lite.db"
+
+
+FIRST_LAUNCH_SECONDS = 15
+
+
+def _connect(uri: str) -> MilvusClient:
+    """Milvus Lite gives its server half a second to start. The first launch after an installation takes longer (macOS
+    checks the new program), and one failed attempt would leave search by meaning off until the next restart (#249)."""
+    deadline = time.monotonic() + FIRST_LAUNCH_SECONDS
+    while True:
+        try:
+            return MilvusClient(uri=uri)
+        except Exception as exc:  # noqa: BLE001 - only "server not reachable yet" is tried again
+            if "Fail connecting to server" not in str(exc) or time.monotonic() > deadline:
+                raise
+            time.sleep(0.5)
 
 
 def get_client(uri: Optional[str] = None) -> MilvusClient:
@@ -139,7 +155,7 @@ def get_client(uri: Optional[str] = None) -> MilvusClient:
             if MilvusClient is None:
                 raise RuntimeError(f"pymilvus is not installed or cannot be loaded ({PYMILVUS_ERROR})")
             os.makedirs(os.path.dirname(uri) or ".", exist_ok=True)
-            client = MilvusClient(uri=uri)
+            client = _connect(uri)
             _CLIENTS[uri] = client
         return client
 

@@ -298,6 +298,8 @@ export interface NoteUpdate {
   tags?: string[];
   /** Optimistic locking: the updated_at you loaded. A newer stored version answers 409. */
   expected_updated_at?: string;
+  /** "Keep my version" after a 409: the replaced text always goes into the version history. */
+  overwrite?: boolean;
 }
 
 export interface OllamaStatus {
@@ -889,6 +891,7 @@ export interface StarterListing {
 }
 
 export * from './accountExport';
+export * from './share';
 
 /**
  * Login (login screen and Settings -> Security). Mirrors backend/app/api/auth.py.

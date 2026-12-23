@@ -287,7 +287,7 @@ def test_build_filter_expr():
 
 @pytest.fixture
 def lite(tmp_path, monkeypatch):
-    monkeypatch.setattr(milvus_module, "MILVUS_DATA_PATH", str(tmp_path))
+    monkeypatch.setattr(milvus_module.config, "MILVUS_DATA_PATH", str(tmp_path))
     monkeypatch.setattr(milvus_module, "MILVUS_COLLECTION_NAME", "scalar_filter_test")
     yield MilvusService()
 

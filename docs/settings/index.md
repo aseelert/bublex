@@ -67,7 +67,7 @@ assistant create everything through [MCP](../features/mcp-service.md).
 | AI & connections | MCP | Server status, access token, client setup | [MCP service](../features/mcp-service.md) |
 | AI & connections | Webhooks | Call a URL when a note, activity or opportunity changes | [Webhooks](../features/webhooks.md) |
 | Data | Backup | Daily backups, restore, encryption, attachment storage | [Backup and attachment storage](backup.md) |
-| Data | Import / Export | Hand an account over as a file | [Account export and import](../features/account-export-import.md) |
+| Data | Import / Export | Share groups, accounts and people, or hand an account over as a file | [Share with a colleague](../features/share.md), [Account export and import](../features/account-export-import.md) |
 | Data | Archive | Restore archived accounts, notes, activities and more | [Archive and restore](../features/archive.md) |
 | Data | Clean-up (link) | What is incomplete, fixed in one click | [Clean-up](../features/cleanup.md) |
 | Admin | Security | Password, login, recovery codes, sessions, script tokens | [Security and login](security.md) |

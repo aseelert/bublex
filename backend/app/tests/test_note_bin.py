@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import uuid
 import tempfile
 
 _DB_PATH = os.path.join(tempfile.gettempdir(), "bublex_note_bin.db")
@@ -18,6 +19,8 @@ from sqlalchemy import text  # noqa: E402
 from app.database import SessionLocal, engine, init_db  # noqa: E402
 from app.features import set_enabled  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models.note_image import NoteImage  # noqa: E402
+from app.models.note_version import NoteVersion  # noqa: E402
 
 init_db()
 client = TestClient(app)
@@ -241,3 +244,87 @@ def test_no_route_or_tool_tells_a_deleted_note_from_one_that_is_gone(tmp_path):
     assert [k for k, v in seen["bin"].items() if v[0] == 500] == []
     assert _differences(seen["bin"], seen["gone"]) == []
     assert len(_differences(seen["leaky"], seen["gone"])) > 20  # the probe does notice a leak
+
+
+def _picture(note_id):
+    """A picture stored with ``note_id``; returns its address."""
+    picture = str(uuid.uuid4())
+    with SessionLocal() as db:
+        db.add(NoteImage(id=picture, note_id=note_id, filename=f"{picture}.png", original_filename="plan.png",
+                         mime_type="image/png", size_bytes=3, data_blob=b"abc", kind="image"))
+        db.commit()
+    return f"/api/images/{picture}"
+
+
+def _save(note_id, text):
+    r = client.put(f"/api/notes/{note_id}", json={"content": text})
+    assert r.status_code == 200, r.text
+
+
+def test_a_picture_of_a_deleted_note_stays_for_the_note_that_shows_it_too():
+    account = _account("Picture Harbor Insurance")
+    first, second = _note(account, "First"), _note(account, "Second")
+    url = _picture(first)
+    _save(first, f"![plan]({url})")
+    _save(second, f"copied ![plan]({url})")
+
+    _delete(first)
+    assert client.get(url).status_code == 200
+    _delete(first, permanent=True)
+    assert client.get(url).status_code == 200
+
+
+def test_a_restored_note_has_its_picture_whatever_happened_to_the_others():
+    account = _account("Picture Harbor Insurance")
+    first, second = _note(account, "First"), _note(account, "Second")
+    url = _picture(first)
+    _save(first, f"![plan]({url})")
+    _save(second, f"copied ![plan]({url})")
+    _delete(second)
+    _save(first, "the picture is gone here")
+    with SessionLocal() as db:  # nor does a saved version hold it
+        db.query(NoteVersion).filter(NoteVersion.note_id == first).delete()
+        db.commit()
+    _save(first, "and once more")
+    _delete(first, permanent=True)
+    assert client.get(url).status_code == 404  # hidden with its note
+
+    assert client.post("/api/notes/restore", json={"ids": [second]}).json()["ok"] == 1
+    assert client.get(url).status_code == 200
+
+
+def test_a_picture_only_a_deleted_note_has_goes_with_it_and_can_be_used_again_before():
+    account = _account("Picture Harbor Insurance")
+    first, second = _note(account, "First"), _note(account, "Second")
+    url, other = _picture(first), _picture(first)
+    _save(first, f"![plan]({url}) ![b]({other})")
+    _delete(first)
+    assert client.get(url).status_code == 404
+    _save(second, f"pasted ![plan]({url})")
+    assert client.get(url).status_code == 200
+    _delete(first, permanent=True)
+    assert client.get(url).status_code == 200
+    with SessionLocal() as db:
+        assert db.query(NoteImage).filter(NoteImage.id == other[-36:]).count() == 0
+
+
+def test_deleting_an_account_leaves_the_picture_to_a_deleted_note_elsewhere():
+    going, staying = _account("Picture Acme Retail"), _account("Picture Bluefield Energy")
+    first, second = _note(going, "First"), _note(staying, "Second")
+    url = _picture(first)
+    _save(first, f"![plan]({url})")
+    _save(second, f"copied ![plan]({url})")
+    _delete(second)
+    _delete(first)
+    assert client.delete(f"/api/accounts/{going}").status_code == 204
+    assert client.post("/api/notes/restore", json={"ids": [second]}).json()["ok"] == 1
+    assert client.get(url).status_code == 200
+
+
+def test_an_installation_with_only_deleted_notes_is_not_empty():
+    from app.api.starter import is_empty_installation
+
+    assert not is_empty_installation({"notes": 1})
+    note = _note(_account("Picture Harbor Insurance"), "Only")
+    _delete(note)
+    assert client.get("/api/starter").json()["is_empty"] is False

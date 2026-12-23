@@ -643,7 +643,7 @@ export default function BubbleNoteEditor({ logic, props, editorKey, attach, onDr
                     </span>
                   ))}
                   {(allLinks ? logic.availableOpportunities : logic.availableOpportunities.slice(0, 4)).map((o) => (
-                    <button key={o.link} type="button" className="bxe-tag is-ghost" title={`Assign ${o.link}`} onClick={() => logic.assignExistingOpportunity(o)}>
+                    <button key={o.id ?? o.link} type="button" className="bxe-tag is-ghost" title={`Assign ${o.link}`} onClick={() => logic.assignExistingOpportunity(o)}>
                       <Plus /> {o.title}
                     </button>
                   ))}

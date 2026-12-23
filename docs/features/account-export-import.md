@@ -5,7 +5,7 @@ When an account changes hands, the new owner should not start from nothing. **Ex
 ![Import and export](../assets/screenshots/settings-import-export.png)
 *Settings → Import / Export.*
 
-This is different from a [backup](../settings/backup.md): a backup copies the whole database and replaces your data when restored. An account file holds one account and is **added** to what you already have.
+This is different from a [backup](../settings/backup.md): a backup copies the whole database and replaces your data when restored. An account file holds one account and is **added** to what you already have. To share groups, several accounts, people or customer contacts at once, see [Share with a colleague](share.md).
 
 !!! note "Switch it on first"
     The feature is optional. Turn on **Account export and import** in **Settings → Admin → Features**. While it is off, the **Export & import** card on the account page is hidden, and Settings → Import / Export only shows where to switch it on.

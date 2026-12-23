@@ -39,12 +39,15 @@ Serving rules (BL-003, see services/file_safety.py):
 Image Lifecycle:
     1. Upload: Image stored with note_id=NULL if note doesn't exist yet
     2. Link: When note is saved, images are linked via note_id
-    3. Cleanup: When note content changes, orphaned images are deleted
-    4. Delete: Images cascade-delete when note is deleted
+    3. Cleanup: When note content changes, images that no note and no saved version shows are deleted
+    4. Delete: Images cascade-delete when note is deleted, unless another note uses them (they move to that note)
+
+An image that only a saved version of its note still shows is kept for the version history and left out of the lists
+(GET /images, GET /images/note/{id}).
 
 Related Files:
     - app/models/note_image.py: NoteImage model (BLOB storage)
-    - app/api/notes.py: _cleanup_orphaned_images() function
+    - app/services/image_refs.py: which note still needs an image
     - frontend/src/components/NoteEditor.tsx: Paste handling, uploadImage()
     - frontend/src/services/api.ts: uploadImage(), getImageUrl(), deleteImage()
 
@@ -64,6 +67,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, Query, Request,
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
+from sqlalchemy import not_
 from sqlalchemy.orm import Session
 from io import BytesIO
 
@@ -71,6 +75,7 @@ from app.database import get_db
 from app.models.note import Note as NoteModel
 from app.models.note_image import NoteImage as NoteImageModel
 from app.services import file_safety
+from app.services.image_refs import only_in_history
 
 logger = logging.getLogger(__name__)
 
@@ -694,7 +699,7 @@ def get_note_images(
             NoteImageModel.extraction_status,
             NoteImageModel.created_at,
         )
-        .filter(NoteImageModel.note_id == note_id)
+        .filter(NoteImageModel.note_id == note_id, not_(only_in_history()))
         .all()
     )
 
@@ -746,7 +751,7 @@ def get_all_images(
         NoteImageModel.vectorize,
         NoteImageModel.extraction_status,
         NoteImageModel.created_at,
-    )
+    ).filter(not_(only_in_history()))
     if account_id is not None:
         query = query.join(NoteModel, NoteModel.id == NoteImageModel.note_id).filter(NoteModel.account_id == account_id)
     images = query.all()

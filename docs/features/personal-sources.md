@@ -135,9 +135,28 @@ caught up. **Run now** starts it at once.
 
 ## News feeds
 
+### Read the news
+
+![News: the headlines of all feeds by day, with the accounts each one is about](../assets/screenshots/news.png)
+*The News page on made-up feeds.*
+
+With *News feeds for accounts* on, **News** appears in the dock. It shows the headlines of all your feeds by day, with
+the accounts each one is about.
+
+1. Search the headlines, choose **About my accounts**, or pick one account.
+2. Click a headline to read it on its website, or an account to open it.
+3. Click the **LinkedIn** sign next to an account to write a message that opens with this headline.
+4. **Refresh** downloads the feeds again. Feeds that could not be read are listed at the bottom; the headlines they
+   delivered before stay.
+
+News about personal accounts is only shown with **Include private**.
+
+### Add feeds
+
 Each feed is a row with a name, an `https` address and the accounts it applies to (`*` for all).
 
-1. Enter the address and click **Check and add**. Bublex tries it once and tells you whether it is readable as RSS or
+1. Enter the address of the feed, or just of the website, and click **Check and add**. On a website Bublex looks for
+   the feed the page names and adds that. Bublex tries it once and tells you whether it is readable as RSS or
    Atom, how many items it has and what the newest one is.
 2. A feed that fails the check is still added with the reason, so you can fix it and click **Check** again.
 3. **Google News for accounts** lists the accounts without a feed of their own. Tick some (or *Select all*) and click
@@ -158,7 +177,7 @@ With My sources on, the account page gets an **Overview** and a **Wiki** card.
   Without a plays file, Bublex uses **five generic plays** it ships. For each play you see the notes that mention it,
   the contacts whose job title fits each role (or *nobody known*), and a status: *Opportunity at <stage>*, *Talked
   about, no opportunity yet* (the one to act on) or *Not raised yet*. A button opens the matching playbook.
-- **News:** headlines from the feeds that match the account.
+- **News:** headlines from the feeds that match the account. The [News page](#read-the-news) shows all of them.
 - **Ask about the account:** questions like *Who can I invite to the next webinar?* The local model answers only from
   the people, notes, wiki, documents and news it was given, and says what it used. When a question has no topic word,
   it still gets the account's contacts, its four most recent notes and its open activities. It is a conversation:
@@ -193,10 +212,14 @@ a ledger: everything else keeps working.
 ## For API and MCP users
 
 - REST under `/api/personal-sources/*` (answers `403` while the feature is off), including
-  `POST /api/personal-sources/news/check`.
+  `POST /api/personal-sources/news/check` (`feed_url` is the feed found on a web page) and
+  `GET /api/personal-sources/news?q=&include_private=&limit=&refresh=`, the headlines of all feeds with the `accounts`
+  each is about.
 - MCP: `bublex_get_personal_sources`, `bublex_import_personal_sources` (`dry_run` default true),
   `bublex_get_account_matches`, `bublex_get_presales_loop`, `bublex_get_account_wiki`, `bublex_get_account_brief`,
-  `bublex_ask_account` (with `history`), `bublex_get_account_news`, `bublex_list_playbooks`, `bublex_run_playbook`,
+  `bublex_ask_account` (with `history`), `bublex_get_account_news` (without
+  `account_id`: the newest of all feeds; `query`, `include_private`, `limit`; it reads what was downloaded and never
+  downloads), `bublex_list_playbooks`, `bublex_run_playbook`,
   `bublex_search_wiki` (by words and meaning; `account_id` = only pages usable for that account),
   `bublex_get_wiki_page`, `bublex_check_wiki`, `bublex_import_activities`.
 - Feature flags (Settings → Admin → Features): `personal_sources` (off), `personal_sources_presales_loop` (on),

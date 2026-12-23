@@ -21,7 +21,7 @@ Relationships:
 
 Related Files:
     - app/api/images.py: Upload, retrieve, delete images
-    - app/api/notes.py: _cleanup_orphaned_images() deletes unused images
+    - app/services/image_refs.py: deletes, keeps or moves images when a note changes or is deleted
     - frontend/src/components/NoteEditor.tsx: Paste image handling
 
 Image Flow:
@@ -31,7 +31,7 @@ Image Flow:
     4. Returns image ID and URL (/api/images/{uuid})
     5. Frontend inserts markdown: ![alt](/api/images/{uuid})
     6. When note is saved, images are linked via note_id
-    7. When note is updated, orphaned images (removed from content) are deleted
+    7. When note is updated, images that no note and no saved version shows any more are deleted
 
 Supported Formats:
     - PNG, JPEG, GIF, WebP

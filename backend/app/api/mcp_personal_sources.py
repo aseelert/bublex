@@ -17,7 +17,7 @@ feature flag ``personal_sources`` is off.
 * ``bublex_get_account_brief``        the account overview (what's going on, topics, plays, organisation)
 * ``bublex_ask_account``              a question about an account, answered by the local model
 * ``bublex_list_playbooks`` / ``bublex_run_playbook``   the playbook skills (``run`` never saves a note)
-* ``bublex_get_account_news``         cached news for an account
+* ``bublex_get_account_news``         cached news for an account, or the newest of all feeds without one
 * ``bublex_import_activities``        activities from JSON (``dry_run`` defaults to true)
 
 Not in MCP on purpose (see ``ENDPOINTS_NOT_IN_MCP``, checked by test_mcp_parity):
@@ -31,6 +31,7 @@ ENDPOINTS_NOT_IN_MCP = {
     "GET /personal-sources/schedule": "the schedule is a UI setting; its last result is in get_personal_sources",
     "POST /personal-sources/schedule/run": "runs the pre-sync commands from the settings file; a person starts that",
     "POST /personal-sources/accounts/{account_id}/playbook (save=true)": "storing model output as a note is a person's decision",
+    "GET /personal-sources/news?refresh=true": "an assistant reads the cache; it does not make Bublex fetch feeds",
     "GET /personal-sources/accounts/{account_id}/news?refresh=true": "an assistant reads the cache; it does not make Bublex fetch feeds",
     "GET /personal-sources/wiki/files/{root}/{path:path}": "picture files (binary) for the wiki reader; bublex_get_wiki_page names each picture with its address",
 }
@@ -49,6 +50,7 @@ ENDPOINT_TOOLS = {
     "GET /personal-sources/playbooks": "list_playbooks",
     "POST /personal-sources/accounts/{account_id}/playbook": "run_playbook",
     "GET /personal-sources/accounts/{account_id}/news": "get_account_news",
+    "GET /personal-sources/news": "get_account_news",
     "POST /personal-sources/activities/import": "import_activities",
     "GET /personal-sources/accounts/{account_id}/wiki": "get_account_wiki",
 }
@@ -161,7 +163,7 @@ def _get_wiki_topics(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 PERSONAL_SOURCES_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "bublex_get_personal_sources",
-        "description": "Show the personal sources configuration (wiki, PreSales Loop, Bob Shell folders) and what each contains.",
+        "description": "The personal sources configuration (wiki, PreSales Loop, Bob Shell) and what each contains.",
         "inputSchema": _schema({}),
     },
     {
@@ -240,14 +242,16 @@ def _run_playbook(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _get_account_news(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
-    from app.api.personal_sources import account_news
+    from app.api.personal_sources import account_news, all_news
     from app.models.account import Account as AccountModel
 
     _require(db)
+    if not args.get("account_id"):
+        return all_news(db, q=str(args.get("query") or ""), include_private=bool(args.get("include_private")), limit=int(args.get("limit") or 20))
     account = db.query(AccountModel).filter(AccountModel.id == int(args["account_id"])).first()
     if not account:
         raise ValueError("Account not found")
-    return account_news(db, account, refresh=False)
+    return account_news(db, account, cached_only=True)
 
 
 def _import_activities(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
@@ -274,28 +278,29 @@ PERSONAL_SOURCES_TOOLS += [
     },
     {
         "name": "bublex_get_account_news",
-        "description": "Headlines from the configured public feeds (a company newsroom, vendor blogs, the customer's newsroom) that match an account's plays and topics; uses the cached download (flag personal_sources_news).",
-        "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}}, ["account_id"]),
+        "description": "Cached headlines of the user's public feeds: with account_id those matching its plays and topics, else the newest of all feeds with the accounts each is about (query, include_private, limit).",
+        "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}, "query": {"type": "string"},
+                                "include_private": {"type": "boolean"}, "limit": {"type": "integer", "minimum": 1, "maximum": 100}}),
     },
     {
         "name": "bublex_list_playbooks",
-        "description": "The user's methodology skills available as playbooks (name, description), from the configured skill folders.",
+        "description": "The user's methodology skills available as playbooks (name, description).",
         "inputSchema": _schema({}),
     },
     {
         "name": "bublex_run_playbook",
-        "description": "Apply one playbook (skill) to an account with the local model, e.g. meeting prep or discovery prep; returns the text, saves nothing.",
+        "description": "Apply one playbook (skill) to an account with the local model; returns the text, saves nothing.",
         "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}, "skill": {"type": "string", "minLength": 1},
                                 "request": {"type": "string"}}, ["account_id", "skill"]),
     },
     {
         "name": "bublex_get_account_brief",
-        "description": "What is going on at an account from the personal sources: latest ledger entries, open and planned activities, top topics/products, wiki themes and plays.",
+        "description": "What is going on at an account from the personal sources: ledger entries, open and planned activities, topics, wiki themes and plays.",
         "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}}, ["account_id"]),
     },
     {
         "name": "bublex_ask_account",
-        "description": "Ask a question about an account (who is responsible for X, who to invite, who works with product Y). Answered by the local model from the org chart, plays, contacts, notes and wiki; returns the sources.",
+        "description": "Ask a question about an account (who is responsible for X, who to invite). Answered by the local model from the org chart, plays, contacts, notes and wiki; returns the sources.",
         "inputSchema": _schema({"account_id": {"type": "integer", "minimum": 1}, "question": {"type": "string", "minLength": 3, "maxLength": 500},
                                 "history": {"type": "array", "maxItems": 20, "description": "Earlier turns of this conversation, oldest first",
                                             "items": {"type": "object", "properties": {"question": {"type": "string"}, "answer": {"type": "string"}}}}},

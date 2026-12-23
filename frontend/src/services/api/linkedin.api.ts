@@ -14,6 +14,13 @@ export interface LinkedInOutreachSummary {
   created_at?: string;
 }
 
+/** Why it is the user's turn to write: they replied, they accepted and got no message yet, or they did not answer. */
+export interface LinkedInFollowUp {
+  reason: 'reply' | 'first_message' | 'nudge';
+  since: string;
+  days: number;
+}
+
 export interface LinkedInContact {
   id: number;
   account_id: number;
@@ -27,6 +34,8 @@ export interface LinkedInContact {
   status_changed_at?: string;
   created_at?: string;
   outreaches: LinkedInOutreachSummary[];
+  /** Set while it is the user's turn to write (computed by the backend). */
+  follow_up?: LinkedInFollowUp | null;
   /** Text pasted via "Add info" (profile, posts, CV, …). */
   info?: string | null;
   /** AI summary of `info`, used to tailor outreaches to this contact. */
@@ -120,7 +129,12 @@ export const getLinkedInOutreaches = async (accountId: number): Promise<LinkedIn
 };
 
 export const createLinkedInOutreach = async (
-  outreach: Omit<Partial<LinkedInOutreach>, 'id' | 'recipient_name'> & { account_id: number; message: string }
+  outreach: Omit<Partial<LinkedInOutreach>, 'id' | 'recipient_name'> & {
+    account_id: number;
+    message: string;
+    /** YYYY-MM-DD, for a message sent on an earlier day. */
+    sent_on?: string;
+  }
 ): Promise<LinkedInOutreach> => {
   const response = await apiClient.post('/linkedin/outreaches', outreach);
   return response.data;

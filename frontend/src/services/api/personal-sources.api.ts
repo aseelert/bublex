@@ -202,7 +202,15 @@ export const setMondayToken = async (token: string): Promise<{ token_set: boolea
   (await apiClient.put('/personal-sources/monday/token', { token })).data;
 
 /** Tries one feed URL before it is saved (one request, same safety rules as the sync): reachable and readable as RSS/Atom? */
-export interface FeedCheckResult { ok: boolean; items?: number; latest_title?: string; latest_date?: string | null; error?: string }
+export interface FeedCheckResult {
+  ok: boolean;
+  items?: number;
+  latest_title?: string;
+  latest_date?: string | null;
+  error?: string;
+  /** The checked address was a web page: this is the feed it names. */
+  feed_url?: string;
+}
 export const checkNewsFeed = async (url: string): Promise<FeedCheckResult> =>
   (await apiClient.post('/personal-sources/news/check', { url })).data;
 
@@ -224,6 +232,8 @@ export interface WikiPageRef {
   slug: string;
   title: string;
   type: string;
+  /** When the file was last changed (ISO timestamp, UTC). */
+  modified?: string | null;
 }
 
 export interface WikiPage extends WikiPageRef {
@@ -484,6 +494,33 @@ export interface AccountNews {
 
 export const getAccountNews = async (accountId: number, refresh = false): Promise<AccountNews> =>
   (await apiClient.get(`/personal-sources/accounts/${accountId}/news`, { params: refresh ? { refresh: true } : {}, timeout: 120000 })).data;
+
+/** A headline with the accounts it is about: assigned to the feed, or named in the text. */
+export interface LatestNewsItem {
+  source: string;
+  title: string;
+  link: string;
+  date: string | null;
+  summary: string;
+  accounts: { id: number; name: string }[];
+}
+
+export interface LatestNews {
+  enabled: boolean;
+  /** Why there is nothing to show (switched off, no feeds). */
+  reason?: string;
+  fetched_at?: string | null;
+  /** A refresh would download something: the last download is old, or a feed is new. */
+  outdated?: boolean;
+  errors?: { feed: string; error: string }[];
+  sources?: string[];
+  items: LatestNewsItem[];
+  total: number;
+}
+
+/** The newest headlines of all feeds. Without `refresh` only what is already downloaded is read. */
+export const getLatestNews = async (params: { refresh?: boolean; include_private?: boolean; limit?: number } = {}): Promise<LatestNews> =>
+  (await apiClient.get('/personal-sources/news', { params, timeout: 120000 })).data;
 
 export interface ActivityImportRow {
   date: string | null;
