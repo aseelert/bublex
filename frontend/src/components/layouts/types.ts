@@ -11,8 +11,8 @@ import NoteContentPanel from '../notes/NoteContentPanel';
  * layout spreads the groups onto the panels and never touches data.
  */
 export interface LayoutProps {
-  /** At phone width: the one pane that is shown. Null on wider windows. */
-  phone: PhonePane | null;
+  /** The one pane that is shown at phone width, and how to change it. */
+  phone: PhonePane;
   accountsSidebar: ComponentProps<typeof AccountsSidebar>;
   notesList: ComponentProps<typeof NotesListPanel>;
   noteContent: ComponentProps<typeof NoteContentPanel>;

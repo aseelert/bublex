@@ -144,7 +144,7 @@ On a narrow screen the workspace shows **one part at a time**: your accounts, th
 1. Tap an **account** to see its notes, then a **note** to read it. The people, links, tags and files of the note are below its text.
 2. The button at the top left goes back to **Notes** and then to **Accounts**. The Back button or gesture of the phone works too.
 3. A link to a note opens that note.
-4. The dock is a bar at the bottom. Swipe it sideways to reach all pages, the filters and the settings.
+4. The dock is a bar at the bottom. Swipe it sideways to reach all pages, the filters and the settings. **Notes** opens the list of the account you were in.
 
 **Put Bublex on the home screen:** open Bublex in the browser of the phone, then choose **Share → Add to Home Screen** (iPhone) or **Menu → Add to home screen** (Android). It gets its own icon and name.
 

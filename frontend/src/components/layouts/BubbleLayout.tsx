@@ -25,14 +25,14 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
   const [sideFolded, setSideCollapsed] = useState<boolean>(() => {
     try { return getString('bentoSideCollapsed') === 'true'; } catch { return false; }
   });
-  const sideCollapsed = sideFolded && !phone; // on a phone the tiles are below the note, always open
+  const sideCollapsed = sideFolded && !phone.pane; // on a phone the tiles are below the note, always open
   // Account panel: one section of the account (people, opportunities, ...) in place of the context tiles.
   // Never opens by itself; the last section is stored (bxAccountPanelSection) for the next session.
   const [panel, setPanel] = useState<{ section: AccountSection; focusId: number | null } | null>(null);
   const panelAccount = account ?? notesList.account;
   const openSection = useCallback((section: AccountSection, focusId: number | null = null) => {
     accountPage?.onClose();
-    phone?.show('note');
+    phone.show('note');
     setPanel((cur) => (cur && cur.section === section && focusId === null ? null : { section, focusId }));
     try { setString('bxAccountPanelSection', section); } catch { /* ignore */ }
   }, [accountPage, phone]);
@@ -40,6 +40,8 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
   const clearFocus = useCallback(() => setPanel((cur) => (cur && cur.focusId !== null ? { ...cur, focusId: null } : cur)), []);
   // A different account: its panel would show the wrong one
   useEffect(() => { setPanel(null); }, [panelAccount?.id]);
+  // On a phone the panel takes the place of the note: going back to a list closes it
+  useEffect(() => { if (phone.pane && phone.pane !== 'note') setPanel(null); }, [phone.pane]);
   const [inlineSummary, setInlineSummary] = useState<string | null>(null);
 
   const changeSideCollapsed = (collapsed: boolean) => {
@@ -64,16 +66,16 @@ export default function BubbleLayout({ accountsSidebar, notesList, noteContent, 
       onSectionChange={(section) => { setPanel({ section, focusId: null }); try { setString('bxAccountPanelSection', section); } catch { /* ignore */ } }}
       onClose={closePanel}
       onAccountChange={notesList.onAccountUpdate}
-      onOpenOpportunity={noteContent.onOpenOpportunity}
+      onOpenOpportunity={(id) => { if (phone.pane) closePanel(); noteContent.onOpenOpportunity?.(id); }}
       onOpenAccountPage={(block) => { closePanel(); notesList.onOpenAccountPage?.(block); }}
     />
   ) : null;
 
   return (
-    <div className="bx-ws" data-pane={phone?.pane}>
-      {phone?.back && (
-        <button type="button" className="bx-phone-back" onClick={phone.back.go}>
-          <ChevronLeft aria-hidden="true" /> {phone.back.to === 'notes' ? 'Notes' : 'Accounts'}
+    <div className="bx-ws" data-pane={phone.pane ?? undefined}>
+      {phone.backTo && (
+        <button type="button" className="bx-phone-back" onClick={phone.goBack}>
+          <ChevronLeft aria-hidden="true" /> {phone.backTo === 'notes' ? 'Notes' : 'Accounts'}
         </button>
       )}
       <div className="bx-panel bx-accounts"><AccountsSidebar {...accountsSidebar} /></div>

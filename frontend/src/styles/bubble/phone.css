@@ -29,7 +29,10 @@
   .bx-ws[data-pane="notes"] > .bx-accounts,.bx-ws[data-pane="notes"] > .bx-region,
   .bx-ws[data-pane="note"] > .bx-accounts,.bx-ws[data-pane="note"] > .bx-notes{display:none}
   .bx-ws > .bx-accounts,.bx-ws > .bx-notes{flex:1;min-width:0}
-  .bx-ws > .bx-accounts > [data-sidebar],.bx-ws > .bx-notes > [data-notes-list]{width:100% !important;max-width:none}
+  .bx-ws > .bx-accounts > [data-sidebar],.bx-ws > .bx-notes > [data-notes-list]{width:100% !important;max-width:none;transition:none}
+  html[data-layout="bubble"] .bx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-layout="bubble"] .bx-kpis .bx-kpi b{font-size:21px}
+  .bx-accounts button[title="Collapse sidebar"]{display:none}
   .bx-phone-back{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;flex:none;height:40px;padding:0 14px 0 8px;border:0;border-radius:20px;background:var(--bx-card);box-shadow:var(--bx-sh);color:var(--bx-ink);font:600 14px var(--bx-text);cursor:pointer}
   .bx-phone-back svg{width:19px;height:19px}
 
