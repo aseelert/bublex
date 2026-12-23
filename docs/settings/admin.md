@@ -11,7 +11,7 @@ The page has three tabs:
 | Tab | What is on it |
 | --- | --- |
 | **Status** | [Updates](#updates), the [Doctor](#doctor) and [Data storage](#data-storage). |
-| **Features** | The [feature switches](#feature-flags), one tab per area. The tab shows how many are on, for example *28 of 41*. |
+| **Features** | The [feature switches](#feature-flags), one tab per area. The tab shows how many are on, for example *28 of 42*. |
 | **Migrations** | The [database migrations](#database-migrations). The tab shows how many need a look, otherwise how many are applied. |
 
 The open tab is part of the address (`?tab=features`), so a reload or a copied link opens the same tab. **Find a

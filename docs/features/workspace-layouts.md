@@ -164,7 +164,9 @@ Press `Cmd+K` (Mac) or `Ctrl+K` (Windows, Linux) on any page to open the **comma
 
 1. Type a few letters. The list shows matching accounts, activities, notes (found by words) and pages, and actions such as **New note**, **New activity**, and **Switch to dark mode**. Letters only have to appear in order, so `blf` finds *Bluefield Energy*.
 2. Move with `Up` / `Down`, press `Enter` to open or run the entry, `Esc` to close. With an empty box the palette starts with your **Recent** items.
-3. **New note** and **New activity** ask for the account first (`Backspace` in the empty box goes back).
+3. **New note** and **New activity** ask for the account first (`Backspace` in the empty box goes back). If there is no account yet, the palette offers **Add account** instead.
+
+Goals, Wiki, News, PreSales Loop and LinkedIn outreach are in the list too, when they are switched on.
 
 Other keys, on every page:
 
