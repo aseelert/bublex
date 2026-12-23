@@ -4,6 +4,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime
 
 mode, db_path = sys.argv[1], sys.argv[2]
 os.environ["DATABASE_URL"] = f"sqlite:///{db_path}"
@@ -11,6 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 
 import app.tests.conftest  # noqa: E402,F401 - the same isolation as the suite: no real folders, no network, sponsored
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import case  # noqa: E402
 
 from app.api import mcp  # noqa: E402
 from app.database import SessionLocal, engine, init_db  # noqa: E402
@@ -19,6 +21,7 @@ from app.main import app  # noqa: E402
 from app.models import note_visibility  # noqa: E402
 
 MARK = "zanzibarmark"
+SEEDED = datetime.utcnow().replace(microsecond=0)
 init_db()
 client = TestClient(app, raise_server_exceptions=False)
 
@@ -59,6 +62,13 @@ with SessionLocal() as db:
     db.add(OpportunityNote(opportunity_id=opportunity, note_id=marker))
     db.add(NoteImage(id="11111111-1111-1111-1111-111111111111", note_id=marker, filename="x.txt", size_bytes=3, data_blob=b"abc",
                      original_filename=f"{MARK}.txt", mime_type="text/plain"))
+    # One time for all rows: lists sorted by time must not differ because a second ended while seeding
+    from app.database import Base
+
+    for table in Base.metadata.sorted_tables:
+        stamps = [c for c in ("created_at", "updated_at") if c in table.c]
+        if stamps:
+            db.execute(table.update().values({c: case((table.c[c].is_(None), None), else_=SEEDED) for c in stamps}))
     db.commit()
 
 r = client.delete(f"/api/notes/{marker}", params={"permanent": mode == "permanent"})

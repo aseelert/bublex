@@ -92,6 +92,7 @@ from app.services.embedding_service import EmbeddingService
 from app.config import MILVUS_EMBEDDING_DIMENSION
 from app.services.fts_service import substring_filter
 from app.services.milvus_service import MilvusService
+from app.services import note_bin
 from app.services.embedding_queue import embedding_queue, forget_notes, schedule_note_embedding
 
 from app.services.archive_filter import exclude_archived_accounts, exclude_personal_accounts
@@ -1444,8 +1445,6 @@ def delete_note(
     db: Session = Depends(get_db),
 ):
     """Delete a note: to Recently deleted or for good (see ``permanent`` and app/services/note_bin.py)."""
-    from app.services import note_bin
-
     try:
         note_bin.delete_note(db, note_id, permanent=permanent)
     except note_bin.NoteNotFound as exc:
@@ -1462,8 +1461,6 @@ class RestoreRequest(BaseModel):
 @router.post("/notes/restore")
 def restore_notes(request: RestoreRequest, db: Session = Depends(get_db)):
     """Bring notes back from Recently deleted exactly as they were; one ok / failed result per id."""
-    from app.services import note_bin
-
     results = note_bin.restore_notes(db, request.ids)
     ok = sum(1 for r in results if r["status"] == "ok")
     return {"total": len(results), "ok": ok, "failed": len(results) - ok, "results": results}
