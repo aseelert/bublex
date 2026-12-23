@@ -135,7 +135,7 @@ Add Salesforce, Box, SharePoint, Mural, monday.com and other links to a note. Th
 If the note was saved somewhere else after you opened it (a second window or tab, another computer, or an AI client through MCP), saving does not silently overwrite it. Bublex shows **This was changed elsewhere** with three choices:
 
 - **Reload** puts the newer saved version into the editor and drops your edits.
-- **Keep my version** saves your text over the newer one. The newer text stays in the version history.
+- **Keep my version** saves your text over the newer one. The newer text always goes into the version history, so you can bring it back.
 - **Cancel** leaves the editor as it is so you can copy what you need first.
 
 !!! warning "Drafts on a shared computer"
@@ -182,7 +182,9 @@ One action takes at most 200 notes. Sensitive notes work like any other note her
 
 - **Titles are limited to 200 characters.** A counter next to the title (*37 / 200*) turns amber at 180 and red at 200; longer text is cut when you type or paste it. Older notes with longer titles stay as they are until you edit the title. Lists show a long title shortened, with the full title as hover text.
 - On a narrow window the note header folds its secondary buttons into the **...** menu, the notes toolbar folds *Select* and *Chat* into one **...** button.
-- Version history keeps the 50 newest versions plus the first one. To avoid one version per keystroke, a new version is recorded at most about every 90 seconds.
+- Version history keeps the 50 newest versions plus the first one. To avoid one version per keystroke, a new version is recorded at most about every 90 seconds. Two changes are always recorded: **Keep my version**, and taking a picture out of the text.
+- A picture you take out of the text is deleted only when no version of the note and no other note shows it. Restoring an older version brings its pictures back.
+- Web addresses are kept exactly as you type them, also with `_` or `*` in them. Lists indented by 2 or 3 spaces or by a tab keep their levels; the editor writes them with 4 spaces per level.
 - A note edited after it was created shows "updated DD.MM.YYYY HH:MM" next to its date.
 - A **sensitive** note exports only its title and details to PDF, unless you reveal it first. See [Privacy on screen](sensitive-notes.md).
 - Pictures in the PDF show as "[image]"; emoji may be left out.

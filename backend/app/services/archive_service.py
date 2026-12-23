@@ -180,6 +180,7 @@ def purge_account_content(db: Session, account: Account, confirm_name: str, incl
     """Permanently delete content of an ARCHIVED account (see module docstring); returns backup path and counts."""
     from app.api.opportunities import purge_account_refs
     from app.services.embedding_queue import forget_notes
+    from app.services.image_refs import rehome_shared_images
 
     if account.archived_at is None:
         raise PurgeError(409, "Archive the account first; content can only be purged from an archived account")
@@ -197,6 +198,8 @@ def purge_account_content(db: Session, account: Account, confirm_name: str, incl
     forgotten_notes: List[int] = []
     try:
         note_ids = [r[0] for r in db.query(Note.id).filter(Note.account_id == aid).all()]
+        if parts_set & {"files", "notes"}:
+            rehome_shared_images(db, note_ids)  # pictures that notes of other accounts use stay with those notes
         if "files" in parts_set and note_ids:
             images = db.query(NoteImage).filter(NoteImage.note_id.in_(note_ids)).all()
             deleted["files"] = len(images)

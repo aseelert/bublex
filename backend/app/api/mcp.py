@@ -1415,9 +1415,11 @@ def _delete_account(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     purge_account_refs(db, account_id)
 
     from app.services.embedding_queue import forget_notes
+    from app.services.image_refs import rehome_shared_images
 
     # The account's notes are deleted with it (ORM cascade): remove their vectors afterwards.
     note_ids = [row[0] for row in db.query(NoteModel.id).filter(NoteModel.account_id == account_id).all()]
+    rehome_shared_images(db, note_ids)  # pictures that notes of other accounts use stay with those notes
     db.delete(account)
     db.commit()
     forget_notes(note_ids)
