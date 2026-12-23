@@ -85,9 +85,12 @@ describe('RecurringActivities', () => {
   });
 
   it('shows the private account the page is filtered to, and no private account otherwise', async () => {
-    const accounts = [{ id: 1, name: 'Acme Retail' }, { id: 2, name: 'My house', is_personal: true }] as Account[];
+    const accounts = [{ id: 1, name: 'Acme Retail' }, { id: 2, name: 'My house', is_personal: true }, { id: 3, name: 'My club', is_personal: true }] as Account[];
+    api.list.mockResolvedValue([{ ...report, account_id: 2, title: 'Rent' }, { ...report, id: 8, account_id: 3, title: 'Training' }]);
     const { unmount } = render(<RecurringActivities accounts={accounts} includePrivate={false} accountId={2} onClose={onClose} />);
     await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(true));
+    expect(await screen.findByText('Rent')).toBeInTheDocument();
+    expect(screen.queryByText('Training')).toBeNull();
     unmount();
     render(<RecurringActivities accounts={accounts} includePrivate={false} onClose={onClose} />);
     await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(false));

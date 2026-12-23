@@ -1207,10 +1207,10 @@ def _update_recurring(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         if parsed is None:
             raise ValueError("next_generation_date cannot be empty")
         item.next_generation_date = parsed
-    elif item.is_running and not was_running:
+    if args.get("recurrence_day") is None:
+        item.follow_date(*was_planned)
+    if item.is_running and not was_running and "next_generation_date" not in args:
         item.resume()
-    if "recurrence_day" not in args and (item.next_generation_date, item.recurrence_pattern) != was_planned:
-        item.follow_date()
     db.commit()
     db.refresh(item)
     return {"recurring_action_item": _recurring(item)}

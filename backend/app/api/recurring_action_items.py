@@ -148,8 +148,8 @@ def update_recurring_action_item(
     update_data = item_update.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(db_item, field, value)
-    if "recurrence_day" not in update_data and db_item.next_generation_date and (db_item.next_generation_date, db_item.recurrence_pattern) != was_planned:
-        db_item.follow_date()
+    if update_data.get("recurrence_day") is None and db_item.next_generation_date:
+        db_item.follow_date(*was_planned)
     if db_item.is_running and not was_running and "next_generation_date" not in update_data:
         db_item.resume()
     

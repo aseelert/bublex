@@ -98,9 +98,10 @@ class RecurringActionItem(Base):
         while self.next_generation_date < day:
             self.next_generation_date = self.calculate_next_generation_date(self.next_generation_date)
 
-    def follow_date(self) -> None:
-        """The date or the rhythm was changed without a day: a monthly rhythm takes the day of the next date."""
-        if self.recurrence_pattern in MONTHS:
+    def follow_date(self, was_date: date, was_pattern: RecurrencePattern) -> None:
+        """After a change that names no day: a monthly rhythm that is new or got another date takes the day of that
+        date. From monthly to quarterly on the same date the day stays (a 31st whose next date is a 28th)."""
+        if self.recurrence_pattern in MONTHS and (self.next_generation_date != was_date or was_pattern not in MONTHS):
             self.recurrence_day = self.next_generation_date.day
 
     def resume(self) -> None:

@@ -35,8 +35,9 @@ interface Props {
 
 /** Window "Recurring activities": the templates with their next date, and the form to add or change one. */
 export default function RecurringActivities({ accounts, includePrivate: privateOn, accountId, onClose }: Props) {
-  // The page filtered to a private account shows that account, so this window does too
+  // The page filtered to a private account shows that account, so this window shows it too, but no other private one
   const includePrivate = privateOn || !!accounts.find((a) => a.id === accountId)?.is_personal;
+  const shown = (a?: Account) => privateOn || !a?.is_personal || a.id === accountId;
   const [items, setItems] = useState<RecurringActivity[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [before, setBefore] = useState<Draft | null>(null); // the draft as it was opened
@@ -45,7 +46,7 @@ export default function RecurringActivities({ accounts, includePrivate: privateO
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box);
 
-  const load = () => getRecurringActivities(includePrivate).then(setItems);
+  const load = () => getRecurringActivities(includePrivate).then((all) => setItems(all.filter((i) => shown(accounts.find((a) => a.id === i.account_id)))));
   useEffect(() => {
     load().catch((e) => { setItems([]); setError(getErrorMessage(e)); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,7 +130,7 @@ export default function RecurringActivities({ accounts, includePrivate: privateO
                 ? (
                   <BxSelect aria-label="Account" value={draft.accountId} onChange={(e) => set({ accountId: e.target.value ? Number(e.target.value) : '' })}>
                     <option value="">Choose an account</option>
-                    {accounts.filter((a) => includePrivate || !a.is_personal).sort((a, b) => a.name.localeCompare(b.name)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    {accounts.filter(shown).sort((a, b) => a.name.localeCompare(b.name)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </BxSelect>
                 )
                 : <b className={ACCOUNT_NAME_CLASS}>{accountName(Number(draft.accountId))}</b>}

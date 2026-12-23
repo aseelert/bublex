@@ -103,3 +103,21 @@ def test_mcp_moves_the_day_and_resumes_from_today():
         assert moved["recurring_action_item"]["recurrence_day"] == 15
         resumed = _update_recurring(db, {"recurring_action_item_id": daily["id"], "is_active": True})
         assert resumed["recurring_action_item"]["next_generation_date"] == TODAY.isoformat()
+
+
+@pytest.mark.parametrize("through", ["rest", "mcp"])
+def test_the_31st_survives_a_pause_and_a_new_rhythm(through):
+    from app.api.mcp_manage import _update_recurring
+
+    first = TODAY.replace(year=TODAY.year - 1, month=11, day=30)
+    template = _create(recurrence_pattern="monthly", recurrence_day=31, is_active=False, next_generation_date=first.isoformat())
+
+    def update(**change):
+        if through == "rest":
+            return client.patch(f"/api/recurring-action-items/{template['id']}", json=change).json()
+        with SessionLocal() as db:
+            return _update_recurring(db, {"recurring_action_item_id": template["id"], **change})["recurring_action_item"]
+
+    assert update(recurrence_pattern="quarterly")["recurrence_day"] == 31
+    assert update(is_active=True)["recurrence_day"] == 31
+    assert update(next_generation_date="2030-05-31", recurrence_day=None)["recurrence_day"] == 31
