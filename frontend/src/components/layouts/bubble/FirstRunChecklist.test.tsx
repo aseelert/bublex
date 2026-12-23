@@ -8,7 +8,8 @@ vi.mock('../../../services/api/starter.api', () => ({
   getStarters: vi.fn().mockResolvedValue({ is_empty: true, restore_enabled: true, templates: [{ id: 'example', name: 'Example', description: '', counts: {}, size_bytes: 1 }] }),
 }));
 
-const show = (accounts = 0, notes = 0) => render(<MemoryRouter><FirstRunChecklist accounts={accounts} notes={notes} /></MemoryRouter>);
+const onNewNote = vi.fn();
+const show = (accounts = 0, notes = 0) => render(<MemoryRouter><FirstRunChecklist accounts={accounts} notes={notes} onNewNote={onNewNote} /></MemoryRouter>);
 
 beforeEach(() => {
   const m = new Map<string, string>();
@@ -21,6 +22,11 @@ describe('FirstRunChecklist', () => {
     expect(screen.getByText('Getting started')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('1 of 5')).toBeTruthy());
     expect(screen.getByRole('link', { name: 'Load Example data' })).toBeTruthy();
+  });
+  it('asks for the account of the first note once there is one', async () => {
+    show(1, 0);
+    fireEvent.click(screen.getByRole('button', { name: 'New note' }));
+    expect(onNewNote).toHaveBeenCalledOnce();
   });
   it('ticks MCP by hand and remembers it', async () => {
     show(1, 1);
