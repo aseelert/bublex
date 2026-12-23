@@ -27,6 +27,8 @@ import { AxiosError } from 'axios';
 export interface ApiErrorResponse {
   error: string;
   message: string;
+  /** FastAPI's own errors: the reason as text, or a list for a rejected field */
+  detail?: string | Array<{ msg?: string }>;
   context?: Record<string, any>;
   errors?: Array<{
     field: string;
@@ -69,6 +71,12 @@ export function getErrorMessage(error: unknown): string {
       return data.message;
     }
     
+    if (typeof data.detail === 'string' && data.detail) return data.detail;
+    if (Array.isArray(data.detail)) {
+      const reasons = data.detail.map(e => e.msg).filter(Boolean).join(', ');
+      if (reasons) return reasons;
+    }
+
     // Fallback to status text
     return error.response.statusText || `Error ${error.response.status}`;
   }

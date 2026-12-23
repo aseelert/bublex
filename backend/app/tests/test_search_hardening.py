@@ -141,7 +141,7 @@ def test_raw_sql_note_with_data_uri_never_gets_the_raw_blob_indexed():
 @pytest.fixture
 def lite(tmp_path, monkeypatch):
     milvus_module.close_clients()
-    monkeypatch.setattr(milvus_module, "MILVUS_DATA_PATH", str(tmp_path))
+    monkeypatch.setattr(milvus_module.config, "MILVUS_DATA_PATH", str(tmp_path))
     yield MilvusService()
     milvus_module.close_clients()
 

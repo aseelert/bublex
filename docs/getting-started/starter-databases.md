@@ -1,11 +1,31 @@
-# Example data
+# First start and example data
 
-A new Bublex is empty. On the first start it offers a ready-made **Example** database, so you can explore every feature right away, try things out safely or give a demo. You can also start empty.
+On the first start Bublex asks where to keep your data and your backups. A new Bublex is empty, so it then offers a ready-made **Example** database, so you can explore every feature right away, try things out safely or give a demo. You can also start empty.
 
 ![Home with the example data](../assets/screenshots/home.png)
 *Home with the example data loaded.*
 
 Everything in the example data is made up: the companies, the people and the e-mail addresses (all `example.com`). All screenshots in this documentation use it.
+
+## Choose where your data lives
+
+![The first-start window: data folder and daily backup](../assets/screenshots/first-start-setup.png)
+*The first-start window. Both answers have a suggestion, so one click on Continue is enough.*
+
+1. **Where to keep your data**: keep the suggested folder, or click **Browse**. If the folder you pick already holds other files, Bublex makes a folder `Bublex` in it. The line below shows the exact database file and the free space.
+2. **Daily backup**: on or off, and the folder for the backup files.
+3. Click **Continue**. Bublex uses the new folder at once, without a restart.
+
+**Good to know**
+
+- **You already have a Bublex database in that folder?** The window shows how many notes and accounts it has, and the button changes to **Use this database**. Nothing in it is overwritten.
+- **Only an empty Bublex asks.** Existing installations keep their folder. To change it later, see [Move Bublex to another folder](../settings/move.md).
+- **Cloud folders** (iCloud Drive, Dropbox, OneDrive, Google Drive, and *Documents* or *Desktop* when macOS keeps them in iCloud) are good for backups, but not for the live database: syncing an open database can damage it. The window warns you.
+- **A drive that is not connected:** when the chosen folder is missing, Bublex does not start with an empty database. It says which folder is missing. Connect the drive and click **Try again**, or choose the new place of the folder.
+- **In a container** the folders are set by the container (`/data` and `/backups`), so you only choose if the daily backup runs. The same is true when `BUBLEX_DATA_DIR` or `DATABASE_URL` is set.
+- The backup choice can be changed at any time in [Settings → Backup](../settings/backup.md).
+
+Where is it remembered? In a small text file `data-location` in the default folder, with the chosen folder in one line.
 
 ## What is in it
 
@@ -24,7 +44,7 @@ The dates are moved to today when you load it, so *overdue*, *due today* and *up
 
 ## How to use it
 
-1. Start Bublex with an empty database. A window **Welcome to Bublex** shows the choice.
+1. Start Bublex with an empty database and answer [where your data lives](#choose-where-your-data-lives). A second window **Welcome to Bublex** then shows the choice.
 2. Click **Example**. After a few seconds the app reloads with the data.
 3. Or click **Start empty**. The window does not come back by itself. To see it again while the installation is still empty, open `http://localhost:5173/?starter=1`.
 
@@ -69,6 +89,22 @@ curl -X POST http://localhost:8000/api/starter/restore-upload \
 ```
 
 `409` means the installation already has data, `403` that restore is switched off. There is no MCP tool for this or for restoring: an assistant cannot replace a database.
+
+The first-start setup has its own addresses, also without an MCP tool:
+
+```bash
+# Where is the data, and does Bublex still ask?
+curl http://localhost:8000/api/setup
+# Check folders without changing anything
+curl -X POST http://localhost:8000/api/setup/check \
+     -H 'content-type: application/json' \
+     -d '{"data_folder": "~/Bublex", "backup_folder": "~/Backups"}'
+curl -X POST http://localhost:8000/api/setup \
+     -H 'content-type: application/json' \
+     -d '{"data_folder": "~/Bublex", "backup_enabled": true, "backup_folder": "~/Backups", "confirm": true}'
+```
+
+`POST /api/setup/retry` looks again for a missing data folder. While it is missing, the other addresses answer `503` with `data_folder_missing`.
 
 **For maintainers:** `scripts/demo/run_demo.sh fresh --empty` starts the demo instance without any data, to check the empty states of every page.
 

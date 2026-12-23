@@ -70,7 +70,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
-from app.config import DATABASE_URL
+from app import config
 from app.database import get_db
 from app.features import is_enabled
 from app.services import secret_store
@@ -115,8 +115,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
 def config_path() -> Path:
     if os.getenv("PERSONAL_SOURCES_CONFIG"):
         return Path(os.environ["PERSONAL_SOURCES_CONFIG"]).expanduser()
-    if DATABASE_URL.startswith("sqlite:///") and ":memory:" not in DATABASE_URL:
-        db_file = Path(DATABASE_URL[len("sqlite:///"):])
+    url = config.DATABASE_URL
+    if url.startswith("sqlite:///") and ":memory:" not in url:
+        db_file = Path(url[len("sqlite:///"):])
         base = db_file.parent.parent if db_file.parent.name == "structured" else db_file.parent
         return base / "personal_sources.json"
     return Path("personal_sources.json")

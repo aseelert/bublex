@@ -39,7 +39,7 @@ export function stateTone(item: Pick<StorageItem, 'status' | 'writable'>): 'ok' 
 }
 
 export function dataFolderSource(source: StorageInfo['data_folder']['source']): string {
-  if (source === 'data_location_file') return 'chosen in database/data-location';
+  if (source === 'data_location_file') return 'chosen in Bublex or with the move script';
   if (source === 'environment') return 'set by BUBLEX_DATA_DIR';
   return 'default: the database folder of the code';
 }
