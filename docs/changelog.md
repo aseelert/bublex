@@ -23,7 +23,7 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 
 ### Fixed
 
-- **Error messages say why.** Many windows (restore with a wrong passphrase, backup encryption, account import, the first-start window) showed only *Bad Request* or *Conflict*, although the server sent the reason. They now show it. No API or MCP change, no database change.
+- **Error messages say why (#196).** Many windows (restore with a wrong passphrase, backup encryption, account import, the first-start window) showed only *Bad Request* or *Conflict*, although the server sent the reason. They now show it. No API or MCP change, no database change.
 - **My AI Bubbler: large tool selections no longer overflow the local model.** The local chat always asked Ollama for a 16,384-token context, too small for *Everything* (about 27,000 tokens of tool descriptions). The context is now sized for each message to fit the system prompt, the chat and the tools plus room for the answer (at least 16,384, at most 131,072). No database change.
 
 ## [2.5.0] - 2026-12-21 (the commit tagged v2.5.0)
