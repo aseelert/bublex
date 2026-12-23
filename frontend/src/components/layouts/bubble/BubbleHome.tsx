@@ -635,7 +635,7 @@ export default function BubbleHome() {
             <button type="button" className="bx-pill bx-pill-ghost" onClick={() => setEditing(true)} data-testid="home-edit" title="Move, resize, add and remove cards; the gear on a card sets its view and filters"><LayoutGrid className="w-4 h-4" />Edit dashboard</button>
           )}
           <Link to="/search" className="bx-home-search"><Search className="w-4 h-4" />Search notes, people, accounts</Link>
-          <Link to="/?new=1" className="bx-pill bx-pill-pri"><Plus className="w-4 h-4" />New note</Link>
+          <button type="button" className="bx-pill bx-pill-pri" onClick={() => startNote('note')}><Plus className="w-4 h-4" />New note</button>
         </div>
       </header>
       {editing && (
@@ -646,7 +646,7 @@ export default function BubbleHome() {
         <div className="bx-wait"><AiBubbles variant="field" label="Gathering your day…" /></div>
       ) : (
         <div className={`bx-board bx-home-board${editing ? ' is-editing' : ''}`}>
-          <div className="b12"><FirstRunChecklist accounts={accounts?.length ?? 0} notes={(accounts ?? []).reduce((n, a) => n + (a.notes_count ?? 0), 0)} /></div>
+          <div className="b12"><FirstRunChecklist accounts={accounts?.length ?? 0} notes={(accounts ?? []).reduce((n, a) => n + (a.notes_count ?? 0), 0)} onNewNote={() => startNote('note')} /></div>
           <div className="b12">
             <DashboardGrid dashboard={dash} editing={editing} onChange={setDash} render={renderCard}
               accounts={shownAccounts.map((a) => ({ id: a.id, name: maskAccountText(a.name, masked) }))} accountName={accountName} />

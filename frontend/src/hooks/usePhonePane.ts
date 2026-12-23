@@ -18,7 +18,10 @@ export function useIsPhone(): boolean {
 export interface PhonePane {
   /** The one pane that is shown; null on wider windows, where every pane is visible. */
   pane: Pane | null;
-  /** Show a pane as a new history entry. `search` is the address of what it shows; without it the address stays. */
+  /**
+   * Show a pane as a new history entry. `search` is the address of what it shows; without it the address stays.
+   * On wider windows only a new address makes an entry: Back returns to the note that was open before.
+   */
   show: (pane: Pane, search?: string) => void;
   /** The list this pane belongs to; null on the first pane and on wider windows. */
   backTo: Pane | null;
@@ -28,7 +31,7 @@ export interface PhonePane {
 /**
  * The one pane the workspace shows at phone width, kept in the browser history so that Back works.
  * `show` and `goBack` never change and read the current pane when they run: rows of a list keep old handlers.
- * On wider windows they do nothing.
+ * On wider windows every pane is visible and only the address counts.
  */
 export function usePhonePane(): PhonePane {
   const location = useLocation();
@@ -47,6 +50,7 @@ export function usePhonePane(): PhonePane {
 
   const show = useCallback((next: Pane, search?: string) => {
     const { pane: from, navigate: go } = now.current;
+    if (!from && search && search !== window.location.search) go({ search });
     if (!from || next === from) return;
     go({ search: search ?? window.location.search }, { state: { pane: next, from } });
   }, []);
