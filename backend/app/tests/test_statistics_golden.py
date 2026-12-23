@@ -1,6 +1,7 @@
 """Golden tests for /api/statistics: the SQL GROUP BY results equal what the old Python-side grouping produced,
 and the shared ``account_ids`` dependency behaves like the old inline parsing."""
 import os
+import re
 import sys
 import tempfile
 from collections import defaultdict
@@ -18,6 +19,7 @@ from app.api.statistics import parse_account_ids  # noqa: E402
 from app.database import SessionLocal, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.account import Account  # noqa: E402
+from app.models.action_item import ActionItem  # noqa: E402
 from app.models.note import Note  # noqa: E402
 
 init_db()
@@ -79,3 +81,13 @@ def test_every_statistics_endpoint_accepts_account_ids_and_a_bad_value_means_no_
         assert bad.status_code == 200, path
         strip = lambda body: {k: v for k, v in body.items() if k != "period"}  # noqa: E731 - "now" differs per call
         assert strip(bad.json()) == strip(none.json()), path
+
+
+def test_recent_activity_lists_records_of_the_same_second_newest_first():
+    ids, _ = _seed()
+    with SessionLocal() as db:
+        moment = datetime.now().replace(microsecond=0)
+        db.add_all([ActionItem(account_id=ids[0], title=f"Same second {n}", created_at=moment) for n in range(4)])
+        db.commit()
+    body = client.get("/api/statistics/recent-activity", params={"account_ids": str(ids[0]), "date_range": "all"}).text
+    assert re.findall(r"Same second (\d)", body) == ["3", "2", "1", "0"]

@@ -198,11 +198,14 @@ export default function BubbleHome() {
   });
   useEffect(() => {
     if (!shown) return; // Home stays open behind other pages: load again when it comes back
+    let old = false; // an answer that comes after the next load has started does not count
+    const now = <T,>(set: (value: T) => void) => (value: T) => { if (!old) set(value); };
     // The account list always carries personal accounts (unless hidden); the cross-account numbers leave them out
-    getAccounts().then(setAccounts).catch(() => setAccounts([]));
-    getAccountsHealth(undefined, includePrivate).then(setHealth).catch(() => setHealth({}));
-    getActionItems(includePrivate ? { include_private: true } : undefined).then(setItems).catch(() => setItems([]));
-    getOpportunities(includePrivate ? { include_private: true } : undefined).then(setOpps).catch(() => setOpps([]));
+    getAccounts().then(now(setAccounts)).catch(() => now(setAccounts)((had) => had ?? [])); // a failed reload keeps the list
+    getAccountsHealth(undefined, includePrivate).then(now(setHealth)).catch(() => now(setHealth)({}));
+    getActionItems(includePrivate ? { include_private: true } : undefined).then(now(setItems)).catch(() => now(setItems)([]));
+    getOpportunities(includePrivate ? { include_private: true } : undefined).then(now(setOpps)).catch(() => now(setOpps)([]));
+    return () => { old = true; };
   }, [includePrivate, hidePersonal, reload, shown]);
   // Personal accounts take part in the bubbles, recent list and health counts only with "Include private"
   const shownAccounts = useMemo(() => (accounts ?? []).filter((a) => includePrivate || !a.is_personal), [accounts, includePrivate]);
