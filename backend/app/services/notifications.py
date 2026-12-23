@@ -115,7 +115,9 @@ def get_thresholds(db: Session) -> Dict[str, int]:
 
 
 def _plural(count: int, word: str) -> str:
-    return f"{count} {word}{'' if count == 1 else 's'}"
+    if count != 1:
+        word = f"{word[:-1]}ies" if word[-1] == "y" and word[-2] not in "aeiou" else f"{word}s"
+    return f"{count} {word}"
 
 
 def _row(

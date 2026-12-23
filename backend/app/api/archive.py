@@ -8,6 +8,7 @@ Archive overview API
                                  paged; kept for scripts. The Archive page uses the paged form below.
     GET  /api/archive?kind=... - one kind, filtered and paged (app/services/archive_browse.py):
                                  kind      accounts | people | contacts | clusters | notes | activities
+                                           | deleted (notes in Recently deleted; not part of counts.total)
                                            (persons and customers still work)
                                  q         name, or title and account name (never note content)
                                  account_id, from, to (YYYY-MM-DD, inclusive), tz_offset (minutes east of UTC)
@@ -21,11 +22,12 @@ Archive overview API
                                  accounts (notes/activities, without the account filter), sources (activities).
                                  A note's date is its last change (notes have no archive timestamp): date_kind "changed".
     GET  /api/archive/counts   - archived rows per kind and total (include_private as above)
-    POST /api/archive/delete   - permanently delete up to 200 ARCHIVED notes or activities: body {kind, ids}; one result
+    POST /api/archive/delete   - permanently delete up to 200 ARCHIVED notes or activities, or notes in
+                                 Recently deleted (kind "deleted"): body {kind, ids}; one result
                                  per id (ok / failed with reason); dependent data is cleaned up exactly like the single
                                  DELETE /api/notes/{id} and /api/action-items/{id} (app/services/permanent_delete.py).
 
-Restore with POST /api/<kind>/{id}/restore (accounts, people, customers, clusters) or the bulk unarchive of
+Notes in Recently deleted come back with POST /api/notes/restore {ids}. Restore archived rows with POST /api/<kind>/{id}/restore (accounts, people, customers, clusters) or the bulk unarchive of
 POST /api/notes/bulk and /api/action-items/bulk. Archived rows are hidden from the default lists and cross-account
 views (see app/services/archive_filter.py). MCP: bublex_list_archive (same filters), bublex_archive, bublex_restore.
 """
@@ -77,8 +79,8 @@ def get_archive_counts(include_private: bool = False, db: Session = Depends(get_
 
 
 class ArchiveDeleteRequest(BaseModel):
-    kind: Literal["notes", "activities"]
-    ids: List[int] = Field(..., description="Ids of archived notes or activities, 1 to 200")
+    kind: Literal["notes", "activities", "deleted"]
+    ids: List[int] = Field(..., description="Ids of archived notes or activities, or of notes in Recently deleted, 1 to 200")
 
 
 @router.post("/archive/delete")

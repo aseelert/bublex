@@ -235,14 +235,13 @@ def merge_notes(db: Session, note_ids: List[int], target_id: Optional[int] = Non
     db.expire_all()
 
     if originals == "delete":
-        from fastapi import HTTPException
-        from app.api.notes import delete_note
+        from app.services import note_bin
 
         for nid in other_ids:
             try:
-                delete_note(nid, db)
-            except HTTPException as exc:  # e.g. audit note: leave it archived instead
-                logger.warning("Merge: could not delete note %s: %s", nid, exc.detail)
+                note_bin.delete_note(db, nid, permanent=True)  # its content moved to the merged note: nothing to restore
+            except (note_bin.NoteNotFound, note_bin.NoteProtected) as exc:  # e.g. audit note: leave it archived instead
+                logger.warning("Merge: could not delete note %s: %s", nid, exc)
                 db.execute(text("UPDATE notes SET is_archived = 1 WHERE id = :i"), {"i": nid})
                 db.commit()
 

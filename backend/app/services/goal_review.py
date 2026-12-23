@@ -1065,7 +1065,9 @@ def _restore(db: Session, snap: Dict[str, Any]) -> None:
 
 def _link_sources(db: Session, keep: GoalAchievement, others: Sequence[GoalAchievement]) -> List[int]:
     """Give ``keep`` every note and activity of the entries merged into it. Returns the ids of the new links."""
-    have = {(k, o.id) for k, o in source_items(db, keep)} | {("note", keep.note_id), ("activity", keep.action_item_id)}
+    have = {("note", keep.note_id), ("activity", keep.action_item_id)}
+    for link in db.query(GoalAchievementSource).filter(GoalAchievementSource.achievement_id == keep.id).all():
+        have |= {("note", link.note_id), ("activity", link.action_item_id)}
     added: List[int] = []
     for other in others:
         pairs = [("note", other.note_id), ("activity", other.action_item_id)]

@@ -4,6 +4,7 @@ import AiBubbles from '../common/AiBubbles';
 import { useIncludePrivate } from '../../hooks/useIncludePrivate';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { useListHotkeys } from '../../hooks/useListHotkeys';
+import { useFeatureFlags } from '../../hooks/useFeatureFlags';
 import { useIsActiveTab } from '../../contexts/PageTabsContext';
 import { showUndoToast } from '../common/UndoToast';
 import { showToast } from '../common/Toast';
@@ -389,6 +390,7 @@ function ActivityDashboard() {
   };
 
   const [showFeed, setShowFeed] = useState(false);
+  const icsEnabled = useFeatureFlags()('calendar_ics');
   const [newStatus, setNewStatus] = useState<ActionItemStatus | undefined>(undefined);
   const handleCreate = (status?: ActionItemStatus) => {
     setNewStatus(typeof status === 'string' ? status : undefined);
@@ -404,6 +406,12 @@ function ActivityDashboard() {
   // List shortcuts: j / k move, Enter opens, e edits (while the list has the focus); n starts a new activity
   const listRef = useRef<HTMLDivElement>(null);
   const tabActive = useIsActiveTab();
+  // The page is remembered while another one is shown: load again when it comes back, the data may have changed there
+  const wasActive = useRef(tabActive);
+  useEffect(() => {
+    if (tabActive && !wasActive.current) { void loadActionItems(); void loadData(); }
+    wasActive.current = tabActive;
+  }, [tabActive]); // eslint-disable-line react-hooks/exhaustive-deps
   useListHotkeys(listRef, {
     label: 'activities',
     enabled: tabActive,
@@ -451,10 +459,10 @@ function ActivityDashboard() {
   };
 
   const handleSave = async (itemData: {
-    account_id: number;
+    account_id: number | null;
     note_ids?: number[];
     title: string;
-    description?: string;
+    description?: string | null;
     status?: ActionItemStatus;
     assigned_person_ids?: number[];
     due_date?: string | null;
@@ -729,10 +737,12 @@ function ActivityDashboard() {
               ))}
             </div>
 
-            <button type="button" className="act-feed" onClick={() => setShowFeed((v) => !v)} aria-expanded={showFeed}>
-              <CalendarPlus className="w-4 h-4" />
-              Calendar feed
-            </button>
+            {icsEnabled && (
+              <button type="button" className="act-feed" onClick={() => setShowFeed((v) => !v)} aria-expanded={showFeed}>
+                <CalendarPlus className="w-4 h-4" />
+                Calendar feed
+              </button>
+            )}
             <button
               className={`p-2 rounded-lg transition-colors ${
                 maskAccountNames
@@ -755,7 +765,7 @@ function ActivityDashboard() {
           </div>
         </div>
 
-        {showFeed && (
+        {icsEnabled && showFeed && (
           <div className="act-feed-box"><ActivityCalendarBox activityId={null} hasDueDate={false} feedOnly /></div>
         )}
 

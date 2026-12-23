@@ -201,7 +201,7 @@ class RewriteNoteRequest(BaseModel):
     """Rewrite note content request schema."""
 
     content: str
-    account_id: int
+    account_id: Optional[int] = None  # none: a general activity
     note_id: Optional[int] = None
     note_title: Optional[str] = None
     tags: Optional[List[str]] = None
@@ -1292,8 +1292,8 @@ def rewrite_note(request: RewriteNoteRequest, db: Session = Depends(get_db)):
         from app.models.person import Person as PersonModel
         
         # Get the account for context
-        account = db.query(AccountModel).filter(AccountModel.id == request.account_id).first()
-        if not account:
+        account = db.query(AccountModel).filter(AccountModel.id == request.account_id).first() if request.account_id else None
+        if request.account_id and not account:
             raise HTTPException(status_code=404, detail="Account not found")
         
         if not request.content or not request.content.strip():
@@ -1318,12 +1318,12 @@ def rewrite_note(request: RewriteNoteRequest, db: Session = Depends(get_db)):
         
         # Get Salesforce opportunities for this note
         opportunities = []
-        if request.note_id:
+        if request.note_id and account:
             account_opps = account.salesforce_opportunities or []
             opportunities = [opp for opp in account_opps if request.note_id in (opp.get("note_ids") or [])]
         
         # Build context string
-        context_parts = [f"Account: {account.name} (ID: {account.id})"]
+        context_parts = [f"Account: {account.name} (ID: {account.id})"] if account else []
         if request.note_title:
             context_parts.append(f"Note Title: {request.note_title}")
         if tags:

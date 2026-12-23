@@ -25,5 +25,6 @@ from app.models.linkedin import LinkedInContact, LinkedInOutreach
 from app.models.entity_event import EntityEvent
 from app.models.sponsor_state import SponsorState
 from app.models.goal import Goal, GoalAchievement, GoalAchievementSource, GoalGroup, GoalReviewRun
+from app.models import note_visibility  # noqa: F401 - hides notes in Recently deleted from every query
 
 __all__ = ["Account", "Note", "NoteAssignment", "NoteTag", "NoteImage", "NoteVersion", "Person", "Customer", "customer_accounts", "note_customers", "action_item_customers", "UserPreference", "ActionItem", "ActionItemStatus", "ActionItemNote", "ActionItemPerson", "Opportunity", "OpportunityNote", "OpportunityActionItem", "RecurringActionItem", "RecurrencePattern", "AISettings", "Cluster", "Role", "ProductHighlight", "BackupSettings", "ActivitySettings", "EmailCapture", "EmailCaptureSettings", "SavedView", "CalendarImport", "McpSettings", "NotificationState", "AccountImport", "LinkedInContact", "LinkedInOutreach", "EntityEvent", "Goal", "GoalAchievement", "GoalGroup", "GoalAchievementSource", "GoalReviewRun", "SponsorState"]

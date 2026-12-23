@@ -5,6 +5,7 @@
 import { apiClient } from './client';
 import type { Note, NoteCreate, NoteUpdate } from '../../types';
 import { fetchAllNotePages, parseTotalCount } from '../../utils/notes/notePaging';
+import type { BulkAnswer } from './bulk.api';
 
 export interface NoteFilters {
   skip?: number;
@@ -91,9 +92,14 @@ export const updateNotePosition = async (id: number, position: number): Promise<
   return response.data;
 };
 
-export const deleteNote = async (id: number): Promise<void> => {
-  await apiClient.delete(`/notes/${id}`);
+/** `to: 'bin'` = Recently deleted (restorable), `to: 'gone'` = for good; without it the feature `recently_deleted` decides. */
+export const deleteNote = async (id: number, to?: 'bin' | 'gone'): Promise<void> => {
+  await apiClient.delete(`/notes/${id}`, { params: to ? { permanent: to === 'gone' } : {} });
 };
+
+/** Brings notes back from Recently deleted (at most 200, one result per id). */
+export const restoreDeletedNotes = async (ids: number[]): Promise<BulkAnswer> =>
+  (await apiClient.post('/notes/restore', { ids })).data;
 
 export const regenerateNoteEmbedding = async (id: number): Promise<Note> => {
   const response = await apiClient.post(`/notes/${id}/embedding`);
