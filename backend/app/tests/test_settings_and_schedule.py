@@ -70,6 +70,35 @@ def test_retention_range(days, status):
     assert client.put(URL, json={"retention_days": days}).status_code == status
 
 
+def test_a_longer_retention_saved_earlier_does_not_block_the_other_settings():
+    client.get(URL)
+    with SessionLocal() as db:
+        db.get(BackupSettings, 1).retention_days = 730
+        db.commit()
+    page = client.get(URL).json()
+    sent = {k: page[k] for k in ("backup_enabled", "backup_directory", "retention_days")}
+    answer = client.put(URL, json={**sent, "backup_time": "04:00"})
+    assert answer.status_code == 200 and answer.json()["retention_days"] == 730
+    assert client.put(URL, json={"retention_days": 731}).status_code == 422
+
+
+def test_backup_time_from_the_environment_counts_until_a_time_is_chosen(monkeypatch):
+    client.get(URL)  # stores the settings with the built-in time
+    monkeypatch.setattr(config, "BACKUP_TIME", "13:00")
+    backup_schedule.sync(_job)
+    assert _planned() == ["13:00"] and client.get(URL).json()["backup_time"] == "13:00"
+    client.put(URL, json={"backup_time": "05:15"})
+    backup_schedule.sync(_job)
+    assert _planned() == ["05:15"]
+    monkeypatch.setattr(config, "BACKUP_TIME", "nonsense")
+    assert backup_schedule.backup_time(None) == "02:00"
+
+
+def test_a_folder_name_the_system_refuses_is_explained():
+    answer = client.put(URL, json={"backup_directory": "/tmp/" + "x" * 300})
+    assert answer.status_code == 400 and answer.json()["detail"]
+
+
 def test_backup_folder_must_be_usable(tmp_path):
     before = client.get(URL).json()["backup_directory"]
     a_file = tmp_path / "notes.txt"

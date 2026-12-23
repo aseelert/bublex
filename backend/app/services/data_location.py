@@ -187,8 +187,12 @@ def check_backup_folder(chosen: str) -> Dict[str, Any]:
         out["error"] = "Enter the full path of the folder, starting with /."
     else:
         folder = Path(os.path.normpath(folder))
-        out["folder"], out["browse_from"] = str(folder), str(nearest_existing(folder))
-        out["error"] = container.backup_dir_problem(str(folder)) or _folder_error(folder)
+        out["folder"] = str(folder)
+        try:
+            out["browse_from"] = str(nearest_existing(folder))
+            out["error"] = container.backup_dir_problem(str(folder)) or _folder_error(folder)
+        except OSError as exc:
+            out["error"] = f"The folder cannot be used: {exc.strerror or exc}"
     return out
 
 

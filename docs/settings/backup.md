@@ -26,7 +26,7 @@ The first-start window already asks for this (see [First start](../getting-start
 
 1. Switch on **Automated backups**.
 2. Choose the **backup folder** (**Browse**). Subfolders are created as needed. A folder that cannot be written is refused with the reason.
-3. Set the **time** (24 hours, for example `02:00`) and the **retention** in days (1 to 365).
+3. Set the **time** (24 hours, for example `02:00`) and the **retention** in days (1 to 365; a longer time saved earlier stays until you change it).
 4. Click **Save settings**. A new time is used at once, without a restart.
 
 !!! warning "Bublex must be running"

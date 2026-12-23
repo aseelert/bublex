@@ -108,7 +108,7 @@ export function BackupSettingsSection({
   const [backupTime, setBackupTime] = useState(backupSettings?.backup_time ?? '02:00');
   // kept as text while typing, so the field can be empty for a moment
   const [retentionText, setRetentionText] = useState(String(backupSettings?.retention_days ?? 7));
-  const retentionDays = parseRetention(retentionText);
+  const retentionDays = parseRetention(retentionText, backupSettings?.retention_days);
   const [showDirectoryPicker, setShowDirectoryPicker] = useState(false);
   const [restoreTarget, setRestoreTarget] = useState<BackupFileInfo | null>(null);
   const [verifyResults, setVerifyResults] = useState<Record<string, BackupVerifyResponse>>({});

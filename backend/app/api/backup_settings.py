@@ -60,6 +60,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 MAX_RETENTION_DAYS = 365
+RETENTION_RANGE = f'Retention must be between 1 and {MAX_RETENTION_DAYS} days'
 
 
 class BackupSettingsResponse(BaseModel):
@@ -101,8 +102,8 @@ class BackupSettingsUpdate(BaseModel):
     @field_validator('retention_days')
     @classmethod
     def validate_retention_days(cls, v: Optional[int]) -> Optional[int]:
-        if v is not None and not 1 <= v <= MAX_RETENTION_DAYS:
-            raise ValueError(f'Retention must be between 1 and {MAX_RETENTION_DAYS} days')
+        if v is not None and v < 1:
+            raise ValueError(RETENTION_RANGE)
         return v
 
 
@@ -129,6 +130,8 @@ def _settings_row(db: Session) -> BackupSettingsModel:
 def _checked_directory(chosen: str, current: str) -> str:
     """The backup folder to save, or 400 with the reason it cannot be used (#194). The folder in use now is not
     checked again: a drive that is not connected must not block a change of the time."""
+    if current and chosen in (current, backup_service.resolve_backup_dir(current)):
+        return current
     chosen = chosen.strip()
     if not chosen:
         raise HTTPException(status_code=400, detail="Choose a folder for the backups.")
@@ -146,7 +149,7 @@ def _response(settings: BackupSettingsModel, db: Session, directory: Optional[st
     return BackupSettingsResponse(
         backup_enabled=settings.backup_enabled,
         backup_directory=directory if directory is not None else settings.backup_directory,
-        backup_time=settings.backup_time,
+        backup_time=backup_schedule.backup_time(settings.backup_time),
         retention_days=settings.retention_days,
         last_backup_at=settings.last_backup_at,
         encrypt_backups=bool(settings.encrypt_backups),
@@ -187,6 +190,10 @@ def update_backup_settings(
     if problem:  # in a container only the mounted backup folder survives
         raise HTTPException(status_code=400, detail=problem)
     settings = _settings_row(db)
+    days = update.retention_days
+    if days is not None and days > MAX_RETENTION_DAYS and days != settings.retention_days:
+        # a longer time saved earlier stays allowed: lowering it would delete backups
+        raise HTTPException(status_code=422, detail=RETENTION_RANGE)
     if update.backup_directory is not None:
         settings.backup_directory = _checked_directory(update.backup_directory, settings.backup_directory)
     if update.backup_enabled is not None:

@@ -14,10 +14,11 @@ export interface StatusBadge {
 /** The server refuses more (docs/settings/backup.md). */
 export const MAX_RETENTION_DAYS = 365;
 
-/** The typed number of days, or null while it is not a whole number in the allowed range. */
-export function parseRetention(typed: string): number | null {
+/** The typed number of days, or null while it is not a whole number in the allowed range. A longer time that is
+ * saved already (`saved`) stays allowed: lowering it would delete backups. */
+export function parseRetention(typed: string, saved?: number): number | null {
   const days = /^\d+$/.test(typed.trim()) ? Number(typed) : 0;
-  return days >= 1 && days <= MAX_RETENTION_DAYS ? days : null;
+  return days >= 1 && (days <= MAX_RETENTION_DAYS || days === saved) ? days : null;
 }
 
 export function isRestoreConfirmed(typed: string): boolean {

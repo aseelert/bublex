@@ -151,8 +151,8 @@ def start_backup_scheduler():
     def scheduler_loop():
         """Run the scheduler loop."""
         while True:
+            schedule.run_pending()  # first: a backup that is due now still runs when its time was just changed
             backup_schedule.sync(run_backup)  # the time saved in Settings may have changed
-            schedule.run_pending()
             backup_schedule.wake.wait(60)  # every minute, or at once after a change of the backup time
             backup_schedule.wake.clear()
     

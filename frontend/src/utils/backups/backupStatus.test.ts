@@ -83,7 +83,11 @@ describe('restoreWarning', () => {
 
 describe('parseRetention', () => {
   it('accepts whole numbers from 1 to 365 and nothing else', () => {
-    expect(['1', '30', ' 365 '].map(parseRetention)).toEqual([1, 30, 365]);
-    expect(['', '0', '366', '9999', '1.5', '-3', 'ten'].map(parseRetention)).toEqual(Array(7).fill(null));
+    expect(['1', '30', ' 365 '].map((t) => parseRetention(t))).toEqual([1, 30, 365]);
+    expect(['', '0', '366', '9999', '1.5', '-3', 'ten'].map((t) => parseRetention(t))).toEqual(Array(7).fill(null));
+  });
+
+  it('keeps a longer time that is saved already', () => {
+    expect([parseRetention('730', 730), parseRetention('731', 730)]).toEqual([730, null]);
   });
 });
