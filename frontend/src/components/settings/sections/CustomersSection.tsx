@@ -19,11 +19,11 @@ interface CustomersSectionProps {
     phone?: string;
     address?: string;
     accountIds: number[];
-  }) => Promise<void>;
+  }) => Promise<boolean>;
   onUpdateCustomer: (
     customer: CustomerWithAccounts,
     accountIds: number[]
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   onArchiveCustomer: (customer: CustomerWithAccounts) => Promise<void>;
   onDeleteCustomer: (customer: CustomerWithAccounts) => Promise<void>;
 }
@@ -112,14 +112,14 @@ export function CustomersSection({
   };
 
   const handleCreate = async () => {
-    await onCreateCustomer({
+    if (!(await onCreateCustomer({
       name: newName,
       title: newTitle.trim() || undefined,
       email: newEmail.trim() || undefined,
       phone: newPhone.trim() || undefined,
       address: newAddress.trim() || undefined,
       accountIds: newAccountIds,
-    });
+    }))) return;
     resetNewForm();
   };
 
@@ -131,7 +131,7 @@ export function CustomersSection({
 
   const handleUpdate = async () => {
     if (!editingCustomer) return;
-    await onUpdateCustomer(editingCustomer, editingAccountIds);
+    if (!(await onUpdateCustomer(editingCustomer, editingAccountIds))) return;
     setEditingCustomer(null);
     setEditingGroup(null);
     setEditingAccountIds([]);
@@ -312,7 +312,7 @@ export function CustomersSection({
         title={`Customers (${filteredCustomers.length}${customerSearchQuery ? ` / ${customers.length}` : ''})`}
         description="External customer contacts, grouped by account. Assign each contact to one or more accounts."
         actions={
-          <button onClick={() => setShowNewCustomerForm(true)} className={primaryActionClass}>
+          <button data-opens="sc-new-customer" onClick={() => setShowNewCustomerForm(true)} className={primaryActionClass}>
             <Plus className="w-4 h-4" />
             New Customer
           </button>

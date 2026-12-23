@@ -22,8 +22,8 @@ interface PersonsSectionProps {
     name: string;
     roleId: number | undefined;
     accountIds: number[];
-  }) => Promise<void>;
-  onUpdatePerson: (person: Person, accountIds: number[]) => Promise<void>;
+  }) => Promise<boolean>;
+  onUpdatePerson: (person: Person, accountIds: number[]) => Promise<boolean>;
   onArchivePerson: (person: Person) => Promise<void>;
   onDeletePerson: (person: Person) => Promise<void>;
   onRefresh?: () => void;
@@ -110,11 +110,11 @@ export function PersonsSection({
   };
 
   const handleCreate = async () => {
-    await onCreatePerson({
+    if (!(await onCreatePerson({
       name: newPersonName,
       roleId: newPersonRoleId,
       accountIds: newPersonAccountIds,
-    });
+    }))) return;
     // Reset form
     setShowNewPersonForm(false);
     setNewPersonName('');
@@ -129,7 +129,7 @@ export function PersonsSection({
 
   const handleUpdate = async () => {
     if (!editingPerson) return;
-    await onUpdatePerson(editingPerson, editingPersonAccountIds);
+    if (!(await onUpdatePerson(editingPerson, editingPersonAccountIds))) return;
     setEditingPerson(null);
     setEditingPersonAccountIds([]);
   };
@@ -153,7 +153,7 @@ export function PersonsSection({
         title={`People (${filteredPersons.length}${personSearchQuery ? ` / ${persons.length}` : ''})`}
         description="People on your side, grouped by role. Recommended setup order: Clusters → Accounts → People → Roles. Accounts can also be assigned from the Accounts section (bidirectional)."
         actions={
-          <button onClick={() => setShowNewPersonForm(true)} className={primaryActionClass}>
+          <button data-opens="sc-new-person" onClick={() => setShowNewPersonForm(true)} className={primaryActionClass}>
             <Plus className="w-4 h-4" />
             New Person
           </button>

@@ -40,6 +40,7 @@ import TopNav from '../common/TopNav';
 import ModalDialog from '../common/ModalDialog';
 import PanelErrorBoundary from '../common/PanelErrorBoundary';
 import { hasUnsavedInput, mayLeave } from '../../hooks/useUnsavedInput';
+import DuplicateWarningDialog from '../common/DuplicateWarningDialog';
 
 const SQLiteBrowser = lazy(() => import('../dev-tools/SQLiteBrowser').then((m) => ({ default: m.SQLiteBrowser })));
 const MilvusBrowser = lazy(() => import('../dev-tools/MilvusBrowser').then((m) => ({ default: m.MilvusBrowser })));
@@ -58,6 +59,7 @@ function SettingsPage() {
     setDatabasesExpanded,
     confirmDialog,
     setConfirmDialog,
+    duplicates,
     ollamaStatus,
     testing,
     autoSaveStatus,
@@ -134,7 +136,15 @@ function SettingsPage() {
     return t ? { ...t, key: location.key } : null;
   }, [location.search, location.key]);
   useEffect(() => { if (featuresTarget) setActiveSection('admin'); }, [featuresTarget, setActiveSection]);
-  const openFeatures = async () => { if (await mayLeave()) navigate(featuresLink()); };
+  const openFeatures = async (feature?: string) => {
+    const leave = await mayLeave();
+    if (leave) navigate(featuresLink(feature));
+    return leave;
+  };
+  const explainMissing = async (title: string, { feature, reason }: { feature?: string; reason?: string }) => {
+    if (feature && !(await openFeatures(feature))) return;
+    setMessage({ type: 'error', text: feature ? `"${title}" is part of a feature that is off. Switch it on here.` : `"${title}": ${reason ?? 'this card is not shown right now.'}` });
+  };
   // The link to the card "AI on or off" (every greyed AI control leads there while AI is off): open AI, the section scrolls
   const aiSwitchesTarget = useMemo(() => (isAiSwitchesTarget(location.search) ? location.key : null), [location.search, location.key]);
   useEffect(() => { if (aiSwitchesTarget) setActiveSection('ai'); }, [aiSwitchesTarget, setActiveSection]);
@@ -144,9 +154,10 @@ function SettingsPage() {
   // AI switched off: Ollama was not asked, so "not reachable" would be wrong
   if (ollamaStatus?.reason === 'ai_off') status.ai = { tone: 'info', text: 'AI is switched off' };
   const selectSection = async (id: SettingsSection) => {
-    if (id !== activeSection && !(await mayLeave())) return;
+    if (id !== activeSection && !(await mayLeave())) return false;
     if (id.startsWith('databases-')) setDatabasesExpanded(true);
     setActiveSection(id);
+    return true;
   };
 
   if (loading) {
@@ -182,6 +193,7 @@ function SettingsPage() {
           <SettingsNav
             active={activeSection}
             onSelect={selectSection}
+            onMissing={explainMissing}
             linkedInEnabled={linkedInEnabled}
             status={status}
             debugExpanded={debugExpanded}
@@ -210,7 +222,7 @@ function SettingsPage() {
             <PanelErrorBoundary panel="settings section" resetKey={activeSection}>
             <Suspense fallback={<AiBubbles variant="field" label="Loading…" />}>
             {activeSection === 'overview' && (
-              <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} onOpenFeatures={openFeatures} />
+              <SettingsOverview onSelect={selectSection} linkedInEnabled={linkedInEnabled} status={status} data={overviewData} onOpenFeatures={() => void openFeatures()} />
             )}
             {activeSection === 'appearance' && <AppearanceSection />}
             {activeSection === 'admin' && <AdminSection target={featuresTarget} />}
@@ -299,7 +311,7 @@ function SettingsPage() {
             {activeSection === 'calendar' && <CalendarSection accounts={accounts} persons={persons} onMessage={setMessage} />}
 
             {activeSection === 'email-capture' && <EmailCaptureSection accounts={accounts} onMessage={setMessage} />}
-            {activeSection === 'my-sources' && <MySourcesSection onMessage={setMessage} onOpenFeatures={openFeatures} />}
+            {activeSection === 'my-sources' && <MySourcesSection onMessage={setMessage} onOpenFeatures={() => void openFeatures()} />}
 
             {activeSection === 'opportunities' && (
               <OpportunitiesSection
@@ -389,6 +401,9 @@ function SettingsPage() {
         </div>
       </div>
 
+      {duplicates && (
+        <DuplicateWarningDialog kind={duplicates.kind} matches={duplicates.matches} onCreateAnyway={() => duplicates.answer(true)} onCancel={() => duplicates.answer(false)} />
+      )}
       {confirmDialog && (
         <ModalDialog
           title={confirmDialog.title}

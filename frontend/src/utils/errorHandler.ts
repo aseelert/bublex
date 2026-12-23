@@ -28,7 +28,7 @@ export interface ApiErrorResponse {
   error: string;
   message: string;
   /** FastAPI's own errors: the reason as text, or a list for a rejected field */
-  detail?: string | Array<{ msg?: string }> | { message?: string };
+  detail?: string | Array<{ msg?: string; loc?: Array<string | number> }> | { message?: string };
   context?: Record<string, any>;
   errors?: Array<{
     field: string;
@@ -36,6 +36,12 @@ export interface ApiErrorResponse {
     type: string;
   }>;
   path?: string;
+}
+
+/** The rejected field in front of its reason: ['body', 'folder_path'] is "Folder path: ". */
+function fieldName(loc?: Array<string | number>): string {
+  const field = loc?.slice(1).filter((part) => typeof part === 'string').pop();
+  return field ? `${String(field).charAt(0).toUpperCase()}${String(field).slice(1).replace(/_/g, ' ')}: ` : '';
 }
 
 /**
@@ -73,7 +79,7 @@ export function getErrorMessage(error: unknown): string {
     
     if (typeof data?.detail === 'string' && data.detail) return data.detail;
     if (Array.isArray(data?.detail)) {
-      const reasons = data.detail.map(e => e.msg).filter(Boolean).join(', ');
+      const reasons = data.detail.filter(e => e.msg).map(e => `${fieldName(e.loc)}${e.msg}`).join(', ');
       if (reasons) return reasons;
     } else if (typeof data?.detail === 'object' && data.detail?.message) {
       return data.detail.message;

@@ -22,6 +22,10 @@ export interface SettingsCard {
   keywords: string;
   /** The tab of the section that holds the card (only in sections with a tab bar, see SECTION_TABS). */
   tab?: string;
+  /** Feature switches without which the card is not shown. */
+  needs?: readonly string[];
+  /** Why the card can be missing although its features are on. */
+  absent?: string;
 }
 
 /** The tab ids of the sections that are split into tabs (the `?tab=` values of their SettingsTabs bar). */
@@ -31,6 +35,8 @@ export const SECTION_TABS: Partial<Record<SettingsSection, readonly string[]>> =
   mcp: ['connect', 'tools'],
   'my-sources': SOURCES_TAB_IDS,
 };
+
+const PASSWORD_FIRST = 'Set a password first, then it is shown here.';
 
 export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-ai-switches', section: 'ai', tab: 'models', title: "AI on or off", keywords: 'switch off disable ollama vector store search by meaning external models claude openai' },
@@ -56,17 +62,17 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-backup-schedule', section: 'backup', title: "Schedule", keywords: 'daily automatic folder retention' },
   { id: 'sc-backup-now', section: 'backup', title: "Back up now", keywords: 'manual copy' },
   { id: 'sc-available-backups', section: 'backup', title: "Available backups", keywords: 'restore list' },
-  { id: 'sc-safety-copies', section: 'backup', title: "Safety copies", keywords: 'undo a restore' },
+  { id: 'sc-safety-copies', section: 'backup', title: "Safety copies", keywords: 'undo a restore', absent: 'There is no safety copy yet; a restore makes one.' },
   { id: 'sc-about-backups', section: 'backup', title: "About backups", keywords: 'what is in a backup' },
-  { id: 'sc-backup-encryption', section: 'backup', title: "Encrypt backups", keywords: 'passphrase password aes encryption key' },
+  { id: 'sc-backup-encryption', section: 'backup', title: "Encrypt backups", keywords: 'passphrase password aes encryption key', needs: ['backup_encryption'] },
   { id: 'sc-attachment-storage', section: 'backup', title: "Attachment storage", keywords: 'files images folder' },
   { id: 'sc-calendar-feed', section: 'calendar', title: "Calendar feed", keywords: 'ics outlook subscribe url' },
   { id: 'sc-import-event', section: 'calendar', title: "Import an event", keywords: 'ics meeting' },
   { id: 'sc-import-email', section: 'email-capture', title: "Import an e-mail", keywords: 'eml msg paste' },
   { id: 'sc-folder-watcher', section: 'email-capture', title: "Folder watcher", keywords: 'inbox drop folder' },
-  { id: 'sc-recent-emails', section: 'email-capture', title: "Recent e-mails", keywords: 'history' },
-  { id: 'sc-import-account-file', section: 'import-export', title: "Import an account file", keywords: 'account import' },
-  { id: 'sc-export-account', section: 'import-export', title: "Export an account", keywords: 'account export passphrase encrypted file' },
+  { id: 'sc-recent-emails', section: 'email-capture', title: "Recent e-mails", keywords: 'history', absent: 'No e-mail was captured yet.' },
+  { id: 'sc-import-account-file', section: 'import-export', title: "Import an account file", keywords: 'account import', needs: ['account_export_import'] },
+  { id: 'sc-export-account', section: 'import-export', title: "Export an account", keywords: 'account export passphrase encrypted file', needs: ['account_export_import'] },
   { id: 'sc-share-export', section: 'import-export', title: "Share with a colleague", keywords: 'export share groups clusters accounts people customers contacts everything 1:1 full file' },
   { id: 'sc-share-import', section: 'import-export', title: "Import from a colleague", keywords: 'import share groups clusters accounts people customers contacts assign file' },
   { id: 'sc-merge-duplicates', section: 'import-export', title: "Merge duplicates", keywords: 'duplicate accounts people' },
@@ -78,32 +84,32 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-mcp-connect', section: 'mcp', tab: 'connect', title: "Connect a client", keywords: 'claude code cursor snippet toolset' },
   { id: 'sc-mcp-try-asking', section: 'mcp', tab: 'connect', title: "Try asking", keywords: 'examples prompts' },
   { id: 'sc-mcp-tools', section: 'mcp', tab: 'tools', title: "Available tools", keywords: 'tool list usage calls tokens topics search choose select turn off on checkbox reset' },
-  { id: 'sc-sources-overview', section: 'my-sources', tab: 'overview', title: "Sources at a glance", keywords: 'status found pages entries tasks overview' },
+  { id: 'sc-sources-overview', section: 'my-sources', tab: 'overview', title: "Sources at a glance", keywords: 'status found pages entries tasks overview', needs: ['personal_sources'] },
   { id: 'sc-sources-features', section: 'my-sources', tab: 'overview', title: "Features", keywords: 'sources switches' },
-  { id: 'sc-sources-schedule', section: 'my-sources', tab: 'sync', title: "Schedule", keywords: 'sync interval' },
-  { id: 'sc-markdown-wiki', section: 'my-sources', tab: 'wiki', title: "Markdown wiki", keywords: 'obsidian folder notes' },
-  { id: 'sc-document-folders', section: 'my-sources', tab: 'documents', title: "Document folders", keywords: 'pdf docx files reference' },
-  { id: 'sc-presales-loop', section: 'my-sources', tab: 'trackers', title: "PreSales Loop", keywords: 'loop export' },
-  { id: 'sc-bob-shell', section: 'my-sources', tab: 'trackers', title: "Bob Shell", keywords: 'tasks agent command line' },
-  { id: 'sc-playbooks', section: 'my-sources', tab: 'playbooks', title: "Playbooks (skills)", keywords: 'skills prompts' },
-  { id: 'sc-monday', section: 'my-sources', tab: 'trackers', title: "monday.com", keywords: 'boards api token' },
-  { id: 'sc-news-feeds', section: 'my-sources', tab: 'news', title: "News feeds", keywords: 'rss atom headlines' },
-  { id: 'sc-sources-sync', section: 'my-sources', tab: 'sync', title: "Sync", keywords: 'refresh now' },
-  { id: 'sc-account-matches', section: 'my-sources', tab: 'accounts', title: "Account matches", keywords: 'aliases names mapping' },
+  { id: 'sc-sources-schedule', section: 'my-sources', tab: 'sync', title: "Schedule", keywords: 'sync interval', needs: ['personal_sources'] },
+  { id: 'sc-markdown-wiki', section: 'my-sources', tab: 'wiki', title: "Markdown wiki", keywords: 'obsidian folder notes', needs: ['personal_sources'] },
+  { id: 'sc-document-folders', section: 'my-sources', tab: 'documents', title: "Document folders", keywords: 'pdf docx files reference', needs: ['personal_sources'] },
+  { id: 'sc-presales-loop', section: 'my-sources', tab: 'trackers', title: "PreSales Loop", keywords: 'loop export', needs: ['personal_sources', 'personal_sources_presales_loop'] },
+  { id: 'sc-bob-shell', section: 'my-sources', tab: 'trackers', title: "Bob Shell", keywords: 'tasks agent command line', needs: ['personal_sources'] },
+  { id: 'sc-playbooks', section: 'my-sources', tab: 'playbooks', title: "Playbooks (skills)", keywords: 'skills prompts', needs: ['personal_sources'] },
+  { id: 'sc-monday', section: 'my-sources', tab: 'trackers', title: "monday.com", keywords: 'boards api token', needs: ['personal_sources', 'personal_sources_monday'] },
+  { id: 'sc-news-feeds', section: 'my-sources', tab: 'news', title: "News feeds", keywords: 'rss atom headlines', needs: ['personal_sources', 'personal_sources_news'] },
+  { id: 'sc-sources-sync', section: 'my-sources', tab: 'sync', title: "Sync", keywords: 'refresh now', needs: ['personal_sources'] },
+  { id: 'sc-account-matches', section: 'my-sources', tab: 'accounts', title: "Account matches", keywords: 'aliases names mapping', needs: ['personal_sources'] },
   { id: 'sc-password', section: 'security', title: "Password", keywords: 'change set login' },
   { id: 'sc-require-login', section: 'security', title: "Require login", keywords: 'sign in' },
-  { id: 'sc-recovery-codes', section: 'security', title: "Recovery codes", keywords: 'forgot lost' },
-  { id: 'sc-authenticator', section: 'security', title: "Code from an authenticator app", keywords: 'totp two-factor 2fa' },
-  { id: 'sc-sessions', section: 'security', title: "Sessions", keywords: 'log out devices' },
-  { id: 'sc-script-tokens', section: 'security', title: "Script tokens", keywords: 'api bearer bbx' },
-  { id: 'sc-security-calendar-feed', section: 'security', title: "Calendar feed", keywords: 'feed token renew' },
+  { id: 'sc-recovery-codes', section: 'security', title: "Recovery codes", keywords: 'forgot lost', absent: PASSWORD_FIRST },
+  { id: 'sc-authenticator', section: 'security', title: "Code from an authenticator app", keywords: 'totp two-factor 2fa', absent: PASSWORD_FIRST },
+  { id: 'sc-sessions', section: 'security', title: "Sessions", keywords: 'log out devices', absent: PASSWORD_FIRST },
+  { id: 'sc-script-tokens', section: 'security', title: "Script tokens", keywords: 'api bearer bbx', absent: PASSWORD_FIRST },
+  { id: 'sc-security-calendar-feed', section: 'security', title: "Calendar feed", keywords: 'feed token renew', absent: PASSWORD_FIRST },
   { id: 'sc-forgot-password', section: 'security', title: "Forgot the password?", keywords: 'reset' },
   { id: 'sc-your-plan', section: 'sponsorship', title: "Your plan", keywords: 'free note limit 150' },
   { id: 'sc-sponsor-token', section: 'sponsorship', title: "Sponsor token", keywords: 'licence key' },
   { id: 'sc-token-refresh', section: 'sponsorship', title: "Keeping the token current", keywords: 'refresh' },
   { id: 'sc-recording', section: 'voice-notes', title: "Recording", keywords: 'microphone dictation' },
   { id: 'sc-local-transcription', section: 'voice-notes', title: "Local transcription", keywords: 'whisper faster-whisper model speech' },
-  { id: 'sc-new-webhook', section: 'webhooks', title: "New webhook", keywords: 'url event note activity opportunity' },
+  { id: 'sc-new-webhook', section: 'webhooks', title: "New webhook", keywords: 'url event note activity opportunity', needs: ['webhooks'] },
   { id: 'sc-archived-accounts', section: 'archive', title: "Archived accounts", keywords: 'restore delete' },
   { id: 'sc-archived-notes', section: 'archive', title: "Archived notes", keywords: 'restore delete' },
   { id: 'sc-archived-activities', section: 'archive', title: "Archived activities", keywords: 'restore delete' },
@@ -140,9 +146,10 @@ const FLASH_CLASS = 'bx-card-flash';
 /**
  * Scroll to a card and flash it. A card in a tab first asks the section's tab bar to show that tab
  * (card → tab map above). The section may still be loading (lazy), so wait up to 4 seconds
- * for the heading to appear. Returns a function that stops waiting.
+ * for the heading to appear; a form that is still closed is opened with its button (`data-opens`).
+ * `onMissing` runs when it never appears. Returns a function that stops waiting.
  */
-export function scrollToCard(id: string): () => void {
+export function scrollToCard(id: string, onMissing?: () => void): () => void {
   const where = cardTab(id);
   if (where) requestSettingsTab(where.section, where.tab);
   let tries = 0;
@@ -159,7 +166,9 @@ export function scrollToCard(id: string): () => void {
       setTimeout(() => card.classList.remove(FLASH_CLASS), 2200);
       return;
     }
+    document.querySelector<HTMLElement>(`[data-opens="${id}"]`)?.click();
     if (++tries < 40) timer = setTimeout(attempt, 100);
+    else onMissing?.();
   };
   timer = setTimeout(attempt, 50);
   return () => { if (timer) clearTimeout(timer); };

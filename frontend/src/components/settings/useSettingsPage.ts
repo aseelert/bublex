@@ -53,6 +53,8 @@ import {
 } from '../../services/api';
 import type { Account, Person, Cluster, Role, CustomerWithAccounts, BackupSettings, BackupRunResponse, BackupFileInfo } from '../../types';
 import { getErrorMessage } from '../../utils/errorHandler';
+import { checkDuplicates, type DuplicateCheckRequest, type DuplicateKind, type DuplicateMatch } from '../../services/api/duplicates.api';
+import { matchesToWarnAbout } from '../../utils/duplicates/duplicateWarning';
 
 export type SettingsSection =
   | 'overview'
@@ -549,6 +551,27 @@ export function useSettingsPage() {
     [getInstalledModelName]
   );
 
+  /** Says why the server refused; false = the form stays open with what was typed. */
+  const refused = (error: unknown, what: string): false => {
+    setMessage({ type: 'error', text: `${what}: ${getErrorMessage(error)}` });
+    return false;
+  };
+
+  // The same "may already exist" question as in the note editor; `answer` ends the wait.
+  const [duplicates, setDuplicates] = useState<{ kind: DuplicateKind; matches: DuplicateMatch[]; answer: (create: boolean) => void } | null>(null);
+  const mayCreate = async (request: DuplicateCheckRequest): Promise<boolean> => {
+    let matches: DuplicateMatch[] = [];
+    try {
+      matches = matchesToWarnAbout(await checkDuplicates(request));
+    } catch (error) {
+      console.warn('Duplicate check failed, continuing without warning:', error);
+    }
+    if (matches.length === 0) return true;
+    return new Promise((resolve) => {
+      setDuplicates({ kind: request.kind, matches, answer: (create) => { setDuplicates(null); resolve(create); } });
+    });
+  };
+
   const handleCreateAccount = useCallback(
     async (data: {
       name: string;
@@ -573,8 +596,9 @@ export function useSettingsPage() {
         loadPersons();
         loadClusters();
         setMessage({ type: 'success', text: 'Account created!' });
+        return true;
       } catch (error) {
-        setMessage({ type: 'error', text: 'Failed to create account' });
+        return refused(error, 'Failed to create account');
       }
     },
     [loadAccounts, loadPersons, loadClusters]
@@ -599,8 +623,9 @@ export function useSettingsPage() {
         loadPersons();
         loadClusters();
         setMessage({ type: 'success', text: 'Account updated!' });
+        return true;
       } catch (error) {
-        setMessage({ type: 'error', text: 'Failed to update account' });
+        return refused(error, 'Failed to update account');
       }
     },
     [loadAccounts, loadPersons, loadClusters]
@@ -629,14 +654,16 @@ export function useSettingsPage() {
 
   const handleCreatePerson = useCallback(
     async (data: { name: string; roleId: number | undefined; accountIds: number[] }) => {
+      if (!(await mayCreate({ kind: 'person', name: data.name.trim() }))) return false;
       try {
         const newPerson = await createPerson({ name: data.name.trim(), role_id: data.roleId });
         await updatePersonAccounts(newPerson.id, data.accountIds);
         loadPersons();
         loadAccounts();
         setMessage({ type: 'success', text: 'Person created!' });
+        return true;
       } catch (error) {
-        setMessage({ type: 'error', text: 'Failed to create person' });
+        return refused(error, 'Failed to create person');
       }
     },
     [loadPersons, loadAccounts]
@@ -650,8 +677,9 @@ export function useSettingsPage() {
         loadPersons();
         loadAccounts();
         setMessage({ type: 'success', text: 'Person updated!' });
+        return true;
       } catch (error) {
-        setMessage({ type: 'error', text: 'Failed to update person' });
+        return refused(error, 'Failed to update person');
       }
     },
     [loadPersons, loadAccounts]
@@ -687,6 +715,7 @@ export function useSettingsPage() {
       address?: string;
       accountIds: number[];
     }) => {
+      if (!(await mayCreate({ kind: 'customer', name: data.name.trim(), email: data.email }))) return false;
       try {
         const newCustomer = await createCustomer({
           name: data.name.trim(),
@@ -700,9 +729,9 @@ export function useSettingsPage() {
         }
         loadCustomers();
         setMessage({ type: 'success', text: 'Customer created!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to create customer' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to create customer');
       }
     },
     [loadCustomers]
@@ -721,9 +750,9 @@ export function useSettingsPage() {
         await updateCustomerAccounts(customer.id, accountIds);
         loadCustomers();
         setMessage({ type: 'success', text: 'Customer updated!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to update customer' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to update customer');
       }
     },
     [loadCustomers]
@@ -761,9 +790,9 @@ export function useSettingsPage() {
         loadClusters();
         loadAccounts();
         setMessage({ type: 'success', text: 'Cluster created!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to create cluster' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to create cluster');
       }
     },
     [loadClusters, loadAccounts]
@@ -780,9 +809,9 @@ export function useSettingsPage() {
         loadClusters();
         loadAccounts();
         setMessage({ type: 'success', text: 'Cluster updated!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to update cluster' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to update cluster');
       }
     },
     [loadClusters, loadAccounts]
@@ -848,9 +877,9 @@ export function useSettingsPage() {
         });
         loadRoles();
         setMessage({ type: 'success', text: 'Role created!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to create role' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to create role');
       }
     },
     [loadRoles]
@@ -866,9 +895,9 @@ export function useSettingsPage() {
         });
         loadRoles();
         setMessage({ type: 'success', text: 'Role updated!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to update role' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to update role');
       }
     },
     [loadRoles]
@@ -886,13 +915,8 @@ export function useSettingsPage() {
             await deleteRole(role.id);
             loadRoles();
             setMessage({ type: 'success', text: 'Role deleted!' });
-          } catch (error: unknown) {
-            const err = error as { response?: { status?: number; data?: { detail?: string } } };
-            const detail =
-              err.response?.status === 409
-                ? err.response?.data?.detail || 'Cannot delete role: it is still assigned to one or more people.'
-                : err.response?.data?.detail || 'Failed to delete role';
-            setMessage({ type: 'error', text: detail });
+          } catch (error) {
+            refused(error, 'Failed to delete role');
           }
         },
       });
@@ -907,12 +931,9 @@ export function useSettingsPage() {
         await loadProductHighlights();
         const category = isCompetitor ? 'competitor' : 'own';
         setMessage({ type: 'success', text: `${category} product "${name}" added successfully!` });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } }; message?: string };
-        setMessage({
-          type: 'error',
-          text: err.response?.data?.detail || err.message || 'Failed to create product highlight',
-        });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to create product highlight');
       }
     },
     [loadProductHighlights]
@@ -924,9 +945,9 @@ export function useSettingsPage() {
         await updateProductHighlight(highlight.id, highlight.product_name, highlight.is_competitor);
         loadProductHighlights();
         setMessage({ type: 'success', text: 'Product highlight updated!' });
-      } catch (error: unknown) {
-        const err = error as { response?: { data?: { detail?: string } } };
-        setMessage({ type: 'error', text: err.response?.data?.detail || 'Failed to update product highlight' });
+        return true;
+      } catch (error) {
+        return refused(error, 'Failed to update product highlight');
       }
     },
     [loadProductHighlights]
@@ -997,6 +1018,7 @@ export function useSettingsPage() {
     setDatabasesExpanded,
     confirmDialog,
     setConfirmDialog,
+    duplicates,
     ollamaStatus,
     testing,
     autoSaveStatus,

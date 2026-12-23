@@ -7,8 +7,8 @@ import { useUnsavedForm } from '../../../hooks/useUnsavedInput';
 interface RolesSectionProps {
   roles: Role[];
   rolePersons: Record<number, Person[]>;
-  onCreateRole: (data: { name: string; description?: string; color?: string }) => Promise<void>;
-  onUpdateRole: (role: Role) => Promise<void>;
+  onCreateRole: (data: { name: string; description?: string; color?: string }) => Promise<boolean>;
+  onUpdateRole: (role: Role) => Promise<boolean>;
   onDeleteRole: (role: Role) => Promise<void>;
 }
 
@@ -38,11 +38,11 @@ export function RolesSection({
   );
 
   const handleCreate = async () => {
-    await onCreateRole({
+    if (!(await onCreateRole({
       name: newRoleName.trim(),
       description: newRoleDescription.trim() || undefined,
       color: newRoleColor || undefined,
-    });
+    }))) return;
     setShowNewRoleForm(false);
     setNewRoleName('');
     setNewRoleDescription('');
@@ -51,7 +51,7 @@ export function RolesSection({
 
   const handleUpdate = async () => {
     if (!editingRole) return;
-    await onUpdateRole(editingRole);
+    if (!(await onUpdateRole(editingRole))) return;
     setEditingRole(null);
   };
 
@@ -73,7 +73,7 @@ export function RolesSection({
         description="Roles classify people on accounts and drive the role filters. Recommended setup order: Clusters → Accounts → People → Roles."
         actions={
           !showNewRoleForm && (
-            <button onClick={() => setShowNewRoleForm(true)} className={primaryActionClass}>
+            <button data-opens="sc-new-role" onClick={() => setShowNewRoleForm(true)} className={primaryActionClass}>
               <Plus className="w-4 h-4" />
               New Role
             </button>
