@@ -43,6 +43,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from sqlalchemy import create_engine, event, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -85,6 +86,29 @@ engine = create_engine(
 
 # Second engine on the same file for the background writers (own pool, longer busy timeout).
 background_engine = create_engine(DATABASE_URL, connect_args=_CONNECT_ARGS, echo=False)
+
+
+def _connect_to_current_file(target_engine) -> None:
+    """New connections open the file of ``engine.url`` as it is now, so ``use_database`` can point it elsewhere."""
+
+    @event.listens_for(target_engine, "do_connect")
+    def _connect(dialect, _record, _cargs, _cparams):
+        args, params = dialect.create_connect_args(target_engine.url)
+        return dialect.connect(*args, **{**params, **_CONNECT_ARGS})
+
+
+def use_database(url: str) -> None:
+    """Point both engines at another SQLite file (first-start setup, services/data_location.py)."""
+    global DATABASE_URL
+    DATABASE_URL = url
+    for target in (engine, background_engine):
+        target.url = make_url(url)
+        target.dispose()
+
+
+if "sqlite" in DATABASE_URL and ":memory:" not in DATABASE_URL:
+    _connect_to_current_file(engine)
+    _connect_to_current_file(background_engine)
 
 
 

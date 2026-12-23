@@ -65,7 +65,7 @@ Accounts are matched by name and people by name and role, so running the same fi
 - **Sensitive notes are placeholders only**: the row stays (so counts match) but title, text, tags and people are left out. This cannot be switched off.
 - Personal accounts are left out. Archived items only when you tick **Include archived**.
 - In CSV files, text that starts with `=`, `+`, `-` or `@` gets a leading `'` so a spreadsheet never runs it as a formula.
-- To hand one account to a colleague with all its history, use [Account export and import](account-export-import.md) instead.
+- To hand one account to a colleague with all its history, use [Account export and import](account-export-import.md) instead. To give away groups, accounts and people, use [Share with a colleague](share.md).
 
 ## For developers / MCP
 

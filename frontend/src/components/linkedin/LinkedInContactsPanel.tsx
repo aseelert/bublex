@@ -13,7 +13,7 @@ import type { CustomerWithAccounts } from '../../types';
 import type { LinkedInContact } from '../../services/api/linkedin.api';
 import { useEscapeClose } from '../../hooks/useDialogClose';
 import { isDarkMode, pastelAvatar } from '../../utils/bubbleAvatar';
-import { CONTACT_FILTERS, countByFilter, filterContacts, initials, type ContactFilter } from './linkedinLogic';
+import { CONTACT_FILTERS, countByFilter, filterContacts, followUpText, initials, normalizeUrl, type ContactFilter } from './linkedinLogic';
 import { STATUS_TONE } from './linkedinStatus';
 
 interface DraftContact { name: string; title: string; linkedin_url: string; customer_id: number | null }
@@ -51,7 +51,7 @@ export default function LinkedInContactsPanel({ contacts, customers, selectedId,
       </label>
 
       <div className="bx-lx-chips" role="group" aria-label="Filter contacts">
-        {CONTACT_FILTERS.map(f => (
+        {CONTACT_FILTERS.filter(f => f.id !== 'due' || counts.due > 0 || filter === 'due').map(f => (
           <button key={f.id} type="button" className={`bx-lx-chip${filter === f.id ? ' is-on' : ''}`} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
             {f.label} <em>{counts[f.id]}</em>
           </button>
@@ -83,12 +83,13 @@ export default function LinkedInContactsPanel({ contacts, customers, selectedId,
               <span className="bx-lx-row-t">
                 <b>{c.name}</b>
                 <small>{c.title || 'No title yet'}</small>
+                {c.follow_up && <span className={`bx-lx-due-why is-${c.follow_up.reason}`}>{followUpText(c.follow_up)}</span>}
               </span>
               <span className="bx-lx-row-r">
                 <span className={`bx-lx-status is-${st.tone}`}>{st.label}</span>
                 {c.linkedin_url && (
                   <a
-                    href={c.linkedin_url}
+                    href={normalizeUrl(c.linkedin_url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="bx-lx-ico"

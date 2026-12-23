@@ -167,7 +167,7 @@ You can pick another writing model later in **Settings → AI & prompts**. Keep 
 
 ## 6. Open the app
 
-Open **<http://localhost:5173>**. On the first start Bublex offers to load [example data](starter-databases.md), so you can look around right away, or to start empty. Then follow the [Quick start](quickstart.md).
+Open **<http://localhost:5173>**. On the first start Bublex asks [where to keep your data and backups](starter-databases.md#choose-where-your-data-lives), then offers example data, so you can look around right away, or an empty start. Then follow the [Quick start](quickstart.md).
 
 The backend's interactive API documentation is at `http://localhost:8000/docs`.
 

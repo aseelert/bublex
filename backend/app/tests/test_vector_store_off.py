@@ -72,7 +72,6 @@ def store_off(monkeypatch):
         raise _Opened("an embedding was requested while the vector store is off")
 
     milvus_service.close_clients()  # no cached client may hide a new one
-    monkeypatch.setattr(milvus_service, "MILVUS_DATA_PATH", folder)
     monkeypatch.setattr(config, "MILVUS_DATA_PATH", folder)
     monkeypatch.setattr(milvus_service, "MilvusClient", RecordingClient)
     monkeypatch.setattr(pymilvus, "MilvusClient", RecordingClient)
@@ -259,7 +258,7 @@ def test_milvus_that_cannot_open_at_start_counts_as_off(monkeypatch):
 
     folder = tempfile.mkdtemp(prefix="bublex_test_vectors_broken_")
     milvus_service.close_clients()
-    monkeypatch.setattr(milvus_service, "MILVUS_DATA_PATH", folder)
+    monkeypatch.setattr(config, "MILVUS_DATA_PATH", folder)
     monkeypatch.setattr(milvus_service, "MilvusClient", Broken)
     try:
         assert vector_store.probe() is False
@@ -357,7 +356,7 @@ def test_off_then_on_then_reindex_finds_by_meaning(tmp_path, monkeypatch):
     # other tests of the run leave notes indexed with other model labels; they must not pause meaning search here
     monkeypatch.setattr(vector_state, "stale_model_notes", lambda db, configured=None: 0)
     milvus_service.close_clients()
-    monkeypatch.setattr(milvus_service, "MILVUS_DATA_PATH", str(tmp_path))
+    monkeypatch.setattr(config, "MILVUS_DATA_PATH", str(tmp_path))
     monkeypatch.setattr(OllamaService, "generate_embedding", lambda self, text_value: _fake_vector(text_value))
     from app.services.milvus_service import MilvusService
 

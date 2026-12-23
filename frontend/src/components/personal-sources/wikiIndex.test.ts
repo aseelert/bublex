@@ -46,3 +46,19 @@ describe('wiki index', () => {
     expect(stripLeadingTitle('Text only', 'Acme')).toBe('Text only');
   });
 });
+
+describe('order of the pages', () => {
+  const pages = [
+    { slug: 'b', title: 'Bluefield', type: 'account', modified: '2026-12-01T10:00:00+00:00' },
+    { slug: 'a', title: 'Acme', type: 'account', modified: '2026-11-01T10:00:00+00:00' },
+    { slug: 'h', title: 'Harbor', type: 'account', modified: null },
+    { slug: 'c', title: 'Kim Lee', type: 'person', modified: '2026-12-20T10:00:00+00:00' },
+  ];
+  const slugs = (sort?: 'title' | 'recent' | 'given') => filterByKind(pages, 'account', sort).map((p) => p.slug);
+  it('is by title, by the last change, or the order of a search', () => {
+    expect(slugs()).toEqual(['a', 'b', 'h']);
+    expect(slugs('recent')).toEqual(['b', 'a', 'h']);
+    expect(slugs('given')).toEqual(['b', 'a', 'h']);
+    expect(filterByKind(pages, null, 'recent')[0].slug).toBe('c');
+  });
+});

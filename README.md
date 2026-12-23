@@ -46,6 +46,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Keep your yearly goals documented | **Goals**: notes and completed activities are matched to your yearly goals; you review each match, then export the year | [Goals](docs/features/goals.md) |
 | See trends and which account needs care | **Statistics**, **Products heatmap**, **Account health** | [Account health](docs/features/account-health.md) |
 | Keep something private on screen | **Sensitive notes**, personal accounts, mask account names | [Privacy on screen](docs/features/sensitive-notes.md) |
+| Share with a colleague | Groups, accounts, people and customer contacts as **one file**, single or all, matched with what the colleague already has; optionally everything 1:1 | [Share with a colleague](docs/features/share.md) |
 | Hand over an account | **Export and import** one account as a file, optionally encrypted | [Account export and import](docs/features/account-export-import.md) |
 | Tidy and move data | **Merge** duplicates, import a folder of **Markdown notes**, **map CSV columns** on import, **export** notes and accounts | [Merge, CSV import and data export](docs/features/merge-import-export.md) |
 | Use Bublex from Claude or another AI client | **MCP service** at `http://localhost:8000/mcp` | [MCP service](docs/features/mcp-service.md) |
@@ -99,7 +100,8 @@ ollama pull mxbai-embed-large
 
 Open <http://localhost:5173>. Other commands: `./scripts/bublex.sh status | stop | restart | logs backend -f`.
 
-- **Example data:** on the first start Bublex offers a fictional example database, or you start empty. See [Example data](docs/getting-started/starter-databases.md).
+- **First start:** Bublex asks where to keep your data and your backups, then offers a fictional example database, or you start empty. See [Example data](docs/getting-started/starter-databases.md).
+- **Move later:** put the data, the backups or the whole program in another folder. See [Move Bublex to another folder](docs/settings/move.md).
 - **Mac app (Apple Silicon):** `./macos-menu-app/quick-build.sh --prebuilt` installs the ready-made app (no Xcode; `--install` builds it yourself) that shows Bublex in its own window and starts and stops it from the menu bar. See [Install on macOS](docs/getting-started/install-macos.md#the-bublex-mac-app) and [the app with a Homebrew install](docs/getting-started/install-homebrew.md#the-mac-app).
 - **Windows:** see the [Windows guide](docs/getting-started/install-windows.md).
 - **Container (Docker, OrbStack, Podman, NAS):** the ready-made image is on Docker Hub, [`aseelert/bublex`](https://hub.docker.com/r/aseelert/bublex) (`amd64`, `arm64`). Get [`compose.yaml`](compose.yaml) and start it, then open <http://localhost:8000>:

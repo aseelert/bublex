@@ -447,6 +447,24 @@ const SETTINGS = [
 for (const [section, file, title, doc] of SETTINGS) {
   await shot(file, title, doc, (p) => go(p, settingsUrl(section), 1800));
 }
+// Share with a colleague: the export with two accounts ticked, and the review of a file that has known, new and same-name people.
+const shareCard = (p, id) => p.locator('.bz-card', { has: p.locator(`#${id}`) });
+await shot('settings-share-export', 'Share groups, accounts, people and customer contacts as a file', 'docs/features/share.md', async (p) => {
+  await go(p, settingsUrl('import-export'), 1500);
+  const card = shareCard(p, 'sc-share-export');
+  for (const name of ['Acme Retail', 'Bluefield Energy']) await card.locator('li', { hasText: name }).getByRole('checkbox').check();
+  await card.getByText('In the file:').waitFor();
+}, { element: '.bz-card:has(#sc-share-export)' });
+await shot('settings-share-import', 'Import from a colleague: what happens with every record, and who belongs to which account', 'docs/features/share.md', async (p) => {
+  const response = await fetch(`${API}/api/share/export`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accounts: [acme.id] }) });
+  const share = await response.json();
+  Object.assign(share.people[1], { email: 'someone.else@example.com' });
+  Object.assign(share.people[2], { name: 'Jordan Blake', email: 'jordan.blake@example.com' });
+  await go(p, settingsUrl('import-export'), 1500);
+  const card = shareCard(p, 'sc-share-import');
+  await card.locator('input[type=file]').setInputFiles({ name: 'from-priya.bublex-share', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(share)) });
+  await card.getByRole('button', { name: /^People/ }).click();
+}, { element: '.bz-card:has(#sc-share-import)' });
 // Accounts, edit form: the people of an account as chips on top, below a search and everybody grouped by role.
 await shot('settings-account-people', 'Accounts: people on an account, chosen ones on top, everybody grouped by role', 'docs/settings/accounts-clusters.md', async (p) => {
   await go(p, settingsUrl('accounts'), 1500);
@@ -501,7 +519,7 @@ await shot('settings-wiki-folder-check', 'My sources: the folder check of a mark
   await setFlag('personal_sources', true);
   await putSources({ wiki: { enabled: true, path: resolve(here, 'example_wiki', 'Knowledge') } });
   try {
-    await go(p, settingsUrl('my-sources'), 1800);
+    await go(p, settingsUrl('my-sources&tab=wiki'), 1800);
     await p.getByTestId('wiki-check-report').waitFor({ timeout: 15000 });
     await p.getByRole('button', { name: /^Details/ }).click();
     await settle(p, 400);
@@ -522,6 +540,33 @@ await shot('settings-my-sources-overview', 'My sources: the tabs and the Overvie
     await settle(p, 600);
   } finally {
     await putSources({ wiki: { enabled: false, path: '' }, news: { feeds: [] } });
+    await setFlag('personal_sources', false);
+  }
+});
+// The News page: the answer of the API is made up here, because the example feeds do not exist and nothing is downloaded.
+await shot('news', 'News: the headlines of all feeds by day, with the accounts each one is about', 'docs/features/personal-sources.md', async (p) => {
+  const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+  const about = (...names) => names.map((name) => ({ id: acct(name).id, name }));
+  const item = (source, title, days, summary, accounts) => ({ source, title, summary, accounts, date: day(days), link: 'https://example.org/news' });
+  const items = [
+    item('Retail weekly', 'Acme Retail opens a new logistics centre and plans live stock data in every store', 0, 'The retailer wants to show the stock of all 240 stores in the app by summer.', about('Acme Retail')),
+    item('Harbor Insurance newsroom', 'Harbor Insurance settles motor claims in one day', 0, 'A new claims team combines photos, workshop data and history.', about('Harbor Insurance')),
+    item('Data platform blog', 'Stream Hub 5.2: shorter failover and a new lineage view', 1, 'Release notes of the made-up product.', []),
+    item('Skyline Airways press', 'Skyline Airways brings forward its paperless cockpit', 1, 'All crews get the new tablet application from March.', about('Skyline Airways')),
+    item('Retail weekly', 'Northwind Logistics and Acme Retail share one delivery network', 3, 'Both companies expect 15 percent fewer trips.', about('Acme Retail', 'Northwind Logistics')),
+    item('Harbor Insurance newsroom', 'Harbor Insurance names a new chief data officer', 5, '', about('Harbor Insurance')),
+  ];
+  const body = { enabled: true, fetched_at: new Date().toISOString(), outdated: false, errors: [], sources: [...new Set(items.map((i) => i.source))], items, total: items.length };
+  const route = /\/api\/personal-sources\/news(\?|$)/;
+  await setFlag('personal_sources', true);
+  await setFlag('personal_sources_news', true);
+  await p.route(route, (r) => r.fulfill({ json: body }));
+  try {
+    await go(p, '/news', 1500);
+    await p.getByTestId('news-row').first().waitFor({ timeout: 15000 });
+  } finally {
+    await p.unroute(route);
+    await setFlag('personal_sources_news', false);
     await setFlag('personal_sources', false);
   }
 });
@@ -634,6 +679,36 @@ await shot('data-storage', 'Data storage: database, search index and backups thi
   await p.locator('.bx-store-pop .bx-store-row').first().waitFor();
   await settle(p, 600);
 });
+
+// ---------------------------------------------------------------- First start
+// Only an empty installation shows this window, so the picture uses a fixed example answer of /api/setup.
+const SETUP_ROUTE = '**/api/setup{,/check}';
+await shot('first-start-setup', 'First start: where the data and the daily backup go', 'docs/getting-started/starter-databases.md', async (p) => {
+  const folder = '/Users/alex/Bublex', database = `${folder}/structured/notes.db`;
+  await p.route(SETUP_ROUTE, (r) => r.fulfill({ json: r.request().url().endsWith('/check')
+    ? { data: { folder, database, error: null, warning: null, existing: null, free_bytes: 350e9, browse_from: folder }, backup: null }
+    : { needed: true, missing_folder: null, data: { folder, database, default_folder: folder, source: 'default', fixed_by: null },
+      backups: { enabled: true, folder: `${folder}/backups`, time: '02:00', retention_days: 7, follows_data_folder: true } } }));
+  await go(p, '/home', 1500);
+  await p.locator('[data-testid="setup-database"]').waitFor();
+  await settle(p, 600);
+});
+if (contexts.light) await contexts.light.page.unroute(SETUP_ROUTE);
+
+// Moving the data: fixed example paths, nothing moves
+const MOVE_ROUTE = '**/api/setup/move**';
+await shot('move-data', 'Settings, Admin: move everything, the data or the backups to another folder', 'docs/settings/move.md', async (p) => {
+  const from = '/Users/alex/Bublex', folder = '/Volumes/Work/Bublex';
+  await p.route(MOVE_ROUTE, (r) => r.fulfill({ json: r.request().url().endsWith('/check')
+    ? { what: 'everything', from_folder: from, folder, backup_folder: `${folder}/backups`, files: 214, bytes: 186e6, free_bytes: 350e9, existing: null, stays: [], error: null, warning: null, browse_from: '/Volumes/Work' }
+    : { state: 'idle' } }));
+  await go(p, '/settings?section=admin&tab=status', 1500);
+  await p.getByTestId('move-folder').fill(folder);
+  await p.getByTestId('move-plan').waitFor();
+  await p.getByTestId('move-data').scrollIntoViewIfNeeded();
+  await settle(p, 600);
+}, { element: '[data-testid="move-data"]' });
+if (contexts.light) await contexts.light.page.unroute(MOVE_ROUTE);
 
 // ---------------------------------------------------------------- AI indicator in the dock
 // The indicator only shows while the AI works, so the picture uses a fixed example answer of /api/index/activity

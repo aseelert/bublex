@@ -65,7 +65,7 @@ def old_store(tmp_path, monkeypatch):
     done = subprocess.run([sys.executable, "-c", _OLD_STORE, str(path), str(DIM)], capture_output=True, text=True,
                           timeout=180, env=env)
     assert done.returncode == 0, done.stderr[-2000:]
-    monkeypatch.setattr(milvus_module, "MILVUS_DATA_PATH", str(tmp_path))
+    monkeypatch.setattr(milvus_module.config, "MILVUS_DATA_PATH", str(tmp_path))
     monkeypatch.setattr(milvus_module, "MILVUS_COLLECTION_NAME", "notes_embeddings_v2")
     monkeypatch.setattr(MilvusService, "__init__", _init_with_dim)
     yield path

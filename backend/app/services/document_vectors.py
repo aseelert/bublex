@@ -28,7 +28,8 @@ import logging
 import os
 from typing import Callable, Dict, List, Optional
 
-from app.config import MILVUS_DATA_PATH, MILVUS_EMBEDDING_DIMENSION
+from app import config
+from app.config import MILVUS_EMBEDDING_DIMENSION
 from app.services.milvus_service import VECTOR_METRIC, normalize_vector, similarity_score
 
 logger = logging.getLogger(__name__)
@@ -110,7 +111,7 @@ class DocumentVectors:
     def __init__(self, uri: Optional[str] = None, alias: str = "default", embed: Callable[[str], List[float]] = default_embed,
                  chunks: Callable[[str], List[str]] = default_chunks, dimension: Optional[int] = None,
                  collection: Optional[str] = None):
-        self.uri = uri or f"{MILVUS_DATA_PATH}/milvus_lite.db"
+        self.uri = uri or f"{config.MILVUS_DATA_PATH}/milvus_lite.db"
         self.alias, self.embed, self.chunks = alias, embed, chunks
         self.dimension = int(dimension) if dimension else _configured_dimension()
         self.collection_name = collection or collection_for_model()
