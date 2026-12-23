@@ -8,6 +8,12 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 
+### Fixed
+
+- **An AI provider that is down gives a short message instead of a web page.** When a gateway answered with an error page (for example 525), the Manager report and other AI features showed its raw HTML. They now say the error number, the server that sent it and what it means. This covers Claude, OpenAI-compatible servers, the local Ollama and an outside embeddings server.
+- **Short outages are tried again.** A request that a Claude or OpenAI-compatible server, or the assistant chat's Ollama, could not take (502, 503, 520 to 523, 525, 529) is sent up to two more times within about three seconds; Stop ends the wait. Nothing is sent to another provider.
+- **Manager report: a question that failed is no longer sent again** together with the next one. API: same responses, only the text of `detail` changes. MCP: no change. No database change, no feature flag.
+
 ## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
 
 ### Release summary
@@ -24,12 +30,6 @@ Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 - **Run backup now keeps unsaved backup settings (#270).** A changed time, folder or retention stays in the form until you save it. No database change, no API or MCP change.
 - **A double click on Create makes one record (#270):** accounts, people and customers in Settings, team and contacts on the account page. No database change, no API or MCP change.
 - **Two windows no longer undo each other's link between a note and an opportunity (#270).** API: `PUT /api/opportunities/{id}` accepts `add_note_ids` and `remove_note_ids`, which leave the other notes alone; `note_ids` still replaces the list. MCP: the same two arguments on `bublex_update_opportunity`. No database change, no feature flag.
-
-### Fixed
-
-- **An AI provider that is down gives a short message instead of a web page.** When a gateway answered with an error page (for example 525), the Manager report and other AI features showed its raw HTML. They now say the error number, the server that sent it and what it means. This covers Claude, OpenAI-compatible servers, the local Ollama and an outside embeddings server.
-- **Short outages are tried again.** A request that a Claude or OpenAI-compatible server, or the assistant chat's Ollama, could not take (502, 503, 520 to 523, 525, 529) is sent up to two more times within about three seconds; Stop ends the wait. Nothing is sent to another provider.
-- **Manager report: a question that failed is no longer sent again** together with the next one. API: same responses, only the text of `detail` changes. MCP: no change. No database change, no feature flag.
 
 ## [2.5.1] - 2026-12-23 (the commit tagged v2.5.1)
 
