@@ -5,8 +5,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useCancelableRequest } from '../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../utils/ai/aiStop';
-import { generateManagerReport, chatManagerReport } from '../../services/api/manager-report.api';
+import { generateManagerReport, chatManagerReport, exportManagerReport } from '../../services/api/manager-report.api';
 import { readIncludePrivate } from '../../utils/account/personalAccounts';
+import { getErrorMessage } from '../../utils/errorHandler';
 import { localDate } from '../../utils/localDate';
 import type {
   ManagerReportFilters,
@@ -19,6 +20,8 @@ interface UseManagerReportReturn {
   // State
   filters: ManagerReportFilters;
   reportData: ManagerReportData | null;
+  /** The generated report as Markdown, the same text as the export. */
+  reportText: string | null;
   messages: ManagerReportChatMessage[];
   loading: boolean;
   error: string | null;
@@ -55,12 +58,22 @@ const getDefaultFilters = (): ManagerReportFilters => {
   };
 };
 
+const savedFilters = (): ManagerReportFilters => {
+  try {
+    return { ...getDefaultFilters(), ...JSON.parse(getString('managerReportFilters') || '{}') };
+  } catch (err) {
+    console.error('Failed to parse saved filters:', err);
+    return getDefaultFilters();
+  }
+};
+
 const generateConversationId = (): string => {
   return `conv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 };
 
 export const useManagerReport = (): UseManagerReportReturn => {
-  const [filters, setFilters] = useState<ManagerReportFilters>(getDefaultFilters());
+  const [filters, setFilters] = useState<ManagerReportFilters>(savedFilters);
+  const [reportText, setReportText] = useState<string | null>(null);
   const [reportData, setReportData] = useState<ManagerReportData | null>(null);
   const [messages, setMessages] = useState<ManagerReportChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -70,19 +83,6 @@ export const useManagerReport = (): UseManagerReportReturn => {
   const undoQuestion = useRef<(() => void) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [conversationId] = useState<string>(generateConversationId());
-
-  // Load filters from localStorage on mount
-  useEffect(() => {
-    const savedFilters = getString('managerReportFilters');
-    if (savedFilters) {
-      try {
-        const parsed = JSON.parse(savedFilters);
-        setFilters(parsed);
-      } catch (err) {
-        console.error('Failed to parse saved filters:', err);
-      }
-    }
-  }, []);
 
   // Save filters to localStorage when they change
   useEffect(() => {
@@ -96,6 +96,7 @@ export const useManagerReport = (): UseManagerReportReturn => {
     try {
       const data = await generateManagerReport({ ...filters, includePrivate: readIncludePrivate('manager-report') });
       setReportData(data);
+      exportManagerReport(data, '').then((file) => file.text()).then(setReportText).catch((err) => console.error('Failed to write the report:', err));
       
       // Add system message with report summary
       const systemMessage: ManagerReportChatMessage = {
@@ -107,7 +108,7 @@ export const useManagerReport = (): UseManagerReportReturn => {
       
       setMessages([systemMessage]);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to generate report';
+      const errorMessage = getErrorMessage(err);
       setError(errorMessage);
       console.error('Failed to generate report:', err);
     } finally {
@@ -161,10 +162,8 @@ export const useManagerReport = (): UseManagerReportReturn => {
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (err) {
       if (isAiStopped(err)) { if (!signal.aborted) putBack(); return; } // stopped here or from the AI indicator
-      const errorMessage = err instanceof Error ? err.message : 'Failed to send message';
-      setError(errorMessage);
-      
-      // Add error message
+      const errorMessage = getErrorMessage(err);
+      // said once, as the answer
       const errorMsg: ManagerReportChatMessage = {
         role: 'assistant',
         content: `Sorry, I encountered an error: ${errorMessage}`,
@@ -191,6 +190,7 @@ export const useManagerReport = (): UseManagerReportReturn => {
 
   const resetReport = useCallback(() => {
     setReportData(null);
+    setReportText(null);
     setMessages([]);
     setError(null);
   }, []);
@@ -198,6 +198,7 @@ export const useManagerReport = (): UseManagerReportReturn => {
   return {
     filters,
     reportData,
+    reportText,
     messages,
     loading,
     error,
