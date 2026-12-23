@@ -103,7 +103,8 @@ main() {
   echo "If you use Bublex.app, choose the new folder in its Preferences."
 }
 
-device_of() { stat -f %d "$1" 2>/dev/null || stat -c %d "$1"; }
+# Linux first: its "stat -f" means something else and prints text before it fails.
+device_of() { stat -c %d "$1" 2>/dev/null || stat -f %d "$1"; }
 
 # The data folder of a checkout: BUBLEX_DATA_DIR, the folder in database/data-location, or database/.
 data_dir_of() {
