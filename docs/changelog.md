@@ -11,6 +11,7 @@ Changes since release **v2.5.0** (2026-12-21, the commit tagged `v2.5.0`).
 ### Added
 
 - **Pin notes (#242).** Point at a note in the notes list and click the pin, or open the note and choose **… → Pin to top**. Pinned notes stand in their own **Pinned** group above the others in every sort order; the pin does not change the note's date. In *Custom* order a pinned note keeps its place for when you unpin it. API: notes carry `is_pinned`, `PUT /api/notes/{id}/pin` and `/unpin` change it, and `GET /api/accounts/{id}/notes` takes `pinned` and `pinned_first`. MCP: `bublex_list_notes` takes `pinned`, `bublex_update_note` takes `is_pinned`, and note rows carry `is_pinned`. Pins are stored in the existing `user_favorites` table and removed with the note. No database change, no feature flag.
+- **Tick checkboxes while reading (#243).** Click a checkbox in the open note to mark it as done or open; you no longer need the editor. The tick is saved at once. If the note was changed somewhere else in the meantime, nothing is overwritten: the current text is shown and you tick again. Sensitive notes must be revealed first. No API or MCP change, no database change, no feature flag.
 
 ### Changed
 
