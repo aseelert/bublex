@@ -17,10 +17,22 @@ describe('CompactNoteCard', () => {
     const { container } = render(<CompactNoteCard note={note} isSelected={false} onClick={onClick} />);
     await act(async () => {});
     expect(container.querySelector('.is-selected')).toBeNull();
-    const row = screen.getByRole('button', { name: /Kickoff with Acme Retail/ });
+    const row = screen.getByRole('button', { name: /^Kickoff with Acme Retail/ });
     fireEvent.click(row);
     fireEvent.keyDown(row, { key: 'Enter' });
     expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('pins without opening the note', async () => {
+    const onClick = vi.fn();
+    const onTogglePin = vi.fn();
+    const { rerender } = render(<CompactNoteCard note={note} isSelected={false} onClick={onClick} onTogglePin={onTogglePin} />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Pin Kickoff with Acme Retail' }));
+    expect(onTogglePin).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+    rerender(<CompactNoteCard note={{ ...note, is_pinned: true }} isSelected={false} onClick={onClick} onTogglePin={onTogglePin} />);
+    expect(screen.getByRole('button', { name: 'Unpin Kickoff with Acme Retail' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('marks the selected note', async () => {

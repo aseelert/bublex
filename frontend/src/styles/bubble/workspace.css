@@ -550,3 +550,14 @@ html[data-layout="bubble"] [data-note-header] .relative > .absolute button svg{f
 .bx-linktypes button.is-on{background:var(--bx-acc,#4F46E5);color:#fff}
 :root[data-mode="dark"] .bx-linktypes button.is-on{color:#14122B}
 html[data-layout="bubble"] .bento-addform .row .bento-btn.primary{margin-left:auto}
+
+/* pin button of a note card: on hover or keyboard focus, always while pinned */
+.nc-pin{flex:none;width:24px;height:24px;margin:8px 8px 0 -8px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--bx-mute,#8a8a99);opacity:0;cursor:pointer}
+.nc-pin svg{width:13px;height:13px;grid-area:1/1}
+.note-card:hover .nc-pin,.nc-pin:focus-visible,.nc-pin.is-on{opacity:1}
+.nc-pin.is-on{color:var(--bx-acc,#4f46e5)}
+.nc-pin:hover{background:var(--bx-acc2,rgba(79,70,229,.12));color:var(--bx-acc-ink,#4f46e5)}
+.nc-pin:focus-visible{outline:2px solid var(--bx-acc,#4f46e5);outline-offset:1px}
+.nc-pin-off,.nc-pin.is-on:is(:hover,:focus-visible) .nc-pin-on{visibility:hidden}
+.nc-pin.is-on:is(:hover,:focus-visible) .nc-pin-off{visibility:visible}
+@media (hover:none){.nc-pin{opacity:1}}

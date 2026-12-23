@@ -49,11 +49,12 @@ MeetingType (note type) taxonomy:
     - 'partner':  Meeting with business partners (consulting firms, resellers, etc.)
     - 'generic':  A note with no meeting/call (no interaction)
 """
-from sqlalchemy import Column, Integer, String, Text, Date, Boolean, DateTime, ForeignKey, Index, func, Enum, event
-from sqlalchemy.orm import Session, relationship
+from sqlalchemy import Column, Integer, String, Text, Date, Boolean, DateTime, ForeignKey, Index, func, Enum, event, exists
+from sqlalchemy.orm import Session, column_property, relationship
 import enum
 
 from app.database import Base
+from app.models.user_activity import ItemType, UserFavorite
 
 
 class MeetingType(str, enum.Enum):
@@ -110,6 +111,13 @@ class Note(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
+    # Pinned = a row in user_favorites (services/note_pins.py writes it). Read-only here.
+    is_pinned = column_property(
+        exists()
+        .where(UserFavorite.item_type == ItemType.NOTE.value, UserFavorite.item_id == id)
+        .correlate_except(UserFavorite)
+    )
+
     # Relationships
     account = relationship("Account", back_populates="notes")
     parent_note = relationship("Note", remote_side=[id], backref="child_notes")
@@ -129,6 +137,13 @@ class Note(Base):
 
     def __repr__(self):
         return f"<Note(id={self.id}, title='{self.title}', account_id={self.account_id})>"
+
+
+@event.listens_for(Note, "after_delete")
+def _drop_pin(mapper, connection, note):
+    """user_favorites has no foreign key and SQLite can give the id to a new note: the pin goes with the note."""
+    pins = UserFavorite.__table__
+    connection.execute(pins.delete().where(pins.c.item_type == ItemType.NOTE.value, pins.c.item_id == note.id))
 
 
 @event.listens_for(Session, "before_flush")

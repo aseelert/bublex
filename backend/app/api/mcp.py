@@ -150,6 +150,7 @@ TOOLS: List[Dict[str, Any]] = [
                 "query": {"type": "string"},
                 "tags": {"type": "array", "items": {"type": "string"}},
                 "include_archived": {"type": "boolean", "default": False, "description": "Also archived notes, and (without account_id) notes of archived accounts."},
+                "pinned": {"type": "boolean"},
                 "include_private": {"type": "boolean", "default": False, "description": "Without account_id: also notes of personal (private) accounts; left out by default."},
                 "skip": {"type": "integer", "minimum": 0, "default": 0},
                 "limit": {"type": "integer", "minimum": 1, "maximum": MAX_LIMIT, "default": 50},
@@ -344,6 +345,7 @@ TOOLS: List[Dict[str, Any]] = [
                 "due_date": {"type": "string", "format": "date"},
                 "meeting_type": {"type": "string", "enum": ["internal", "customer", "onsite", "partner", "generic"]},
                 "is_archived": {"type": "boolean"},
+                "is_pinned": {"type": "boolean"},
                 "is_sensitive": {"type": "boolean"},
                 "assigned_person_ids": {"type": "array", "items": {"type": "integer"}},
                 "customer_ids": {"type": "array", "items": {"type": "integer"}},
@@ -612,6 +614,7 @@ def _note(note: NoteModel, include_content: bool = True) -> Dict[str, Any]:
         "meeting_type": note.meeting_type,
         "is_archived": note.is_archived,
         "is_sensitive": note.is_sensitive,
+        "is_pinned": note.is_pinned,
         "location_city": note.location_city,
         "location_address": note.location_address,
         "parent_note_id": note.parent_note_id,
@@ -794,6 +797,8 @@ def _list_notes(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         query = query.filter(NoteModel.updated_at >= datetime.combine(since, datetime.min.time()))
     if not args.get("include_archived"):
         query = query.filter(NoteModel.is_archived.is_(False))
+    if args.get("pinned") is not None:
+        query = query.filter(NoteModel.is_pinned.is_(bool(args["pinned"])))
     if args.get("query"):
         term = f"%{args['query']}%"
         query = query.filter(or_(NoteModel.title.ilike(term), NoteModel.content.ilike(term)))
@@ -1229,7 +1234,12 @@ def _update_note_row(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         note.assigned_customers = _customers(db, args.get("customer_ids"))
     if "tags" in args:
         _set_note_tags(db, note.id, args.get("tags") or [])
-    note.updated_at = datetime.utcnow()
+    if "is_pinned" in args:
+        from app.services.note_pins import set_pinned
+
+        set_pinned(db, note, bool(args["is_pinned"]))
+    if set(args) - {"note_id", "is_pinned", "expected_updated_at"}:  # a pin alone is not an edit
+        note.updated_at = datetime.utcnow()
     db.commit()
     note = _note_query(db).filter(NoteModel.id == note.id).one()
     account = db.query(AccountModel).filter(AccountModel.id == note.account_id).first()
