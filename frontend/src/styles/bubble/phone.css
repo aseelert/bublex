@@ -1,6 +1,32 @@
 /* Phone width (utils/layout/phonePane.ts): the dock is a bar at the bottom, the workspace shows one pane at a time. */
-.bx-phone-back{display:none}
-@media (max-width:760px){
+.bx-phone-back,.bx-fold-btn{display:none}
+
+/* Narrow window (the Mac app goes down to 760 px): side panels move above the content */
+@media (max-width:1000px){
+  .bx-fold-btn{display:inline-flex;align-items:center;margin-left:auto;height:30px;padding:0 12px;border:0;border-radius:15px;background:var(--bx-soft);color:var(--bx-ink);font:600 12.5px var(--bx-text);cursor:pointer}
+  .bx-set-navtitle .bx-fold-btn{display:none}
+
+  html[data-layout="bubble"] .sv-body{flex-direction:column;align-items:stretch;height:auto}
+  html[data-layout="bubble"] .sv-side{width:auto;height:auto}
+  html[data-layout="bubble"] .sv-side > div:first-child{border:0;gap:12px}
+  html[data-layout="bubble"] .sv-side:not(.is-open) > :not(:first-child){display:none}
+  html[data-layout="bubble"] .sv-main{height:auto;overflow:visible}
+
+  html[data-layout="bubble"] .mr-page{height:auto;min-height:100vh;padding-right:0}
+  html[data-layout="bubble"] .mr-body{flex-direction:column;flex:none;overflow:visible}
+  html[data-layout="bubble"] .mr-filters,html:root .mr-right,html:root .mr-doc{width:auto;height:auto;flex:none}
+  html[data-layout="bubble"] .mr-filters .flex-1.overflow-y-auto{overflow:visible}
+  html:root .mr-doc{padding:18px 20px 22px}
+  html:root .mr-chatwrap{flex:none;height:min(560px,80vh)}
+
+  html[data-layout="bubble"] .bx-daterange{margin:0 !important;width:min(560px,calc(100vw - 24px))}
+  html[data-layout="bubble"] .bx-daterange-body{overflow:auto;min-height:0}
+  html[data-layout="bubble"] .bx-daterange .rdp-months{flex-wrap:wrap !important}
+
+  .gl-how{flex-wrap:wrap}
+  .gl-how > span:not(.gl-scan){flex:1 1 calc(100% - 30px)}
+}
+@media (max-width:900px){
   html[data-layout="bubble"],html[data-layout="bubble"][data-dock-labels="on"]{--bx-dock:0px;--bx-bar:calc(60px + env(safe-area-inset-bottom))}
   html[data-layout="bubble"] body{padding-left:0;padding-bottom:var(--bx-bar)}
   html[data-layout="bubble"] .h-screen{height:calc(100dvh - var(--bx-bar))}
@@ -58,4 +84,32 @@
   html[data-layout="bubble"] .bxe-ed-scrim .bxe-title-row{flex-wrap:wrap}
   html[data-layout="bubble"] .bxe-ed-scrim .bxe-title-row .bxe-title{flex:1 1 100%}
   html[data-layout="bubble"] .bxe-ed-scrim .bxe-rail{width:auto;overflow:visible}
+
+  /* the filters of a list and the sections of Settings fold above the content */
+  html[data-layout="bubble"] .sv-field{height:auto;flex-wrap:wrap;border-radius:26px;padding:8px}
+  html[data-layout="bubble"] .sv-field > svg:first-child{margin-left:8px}
+  html[data-layout="bubble"] .sv-field input{flex:1 1 60%}
+  html[data-layout="bubble"] .sv-field [role="radiogroup"] button{padding:0 9px}
+  html[data-layout="bubble"] .sv-field > button:last-child{flex:1;padding:0 14px}
+
+  .bx-set-navtitle .bx-fold-btn{display:inline-flex}
+  html[data-layout="bubble"] .bx-set-wrap{flex-direction:column;align-items:stretch}
+  html[data-layout="bubble"] .bx-set-nav{width:auto;position:static;max-height:none;overflow:visible}
+  html[data-layout="bubble"] .bx-set-nav:not(.is-open):not(:has(.bx-sn-search button)) nav{display:none}
+  html[data-layout="bubble"] .bx-set-main{padding-left:0;padding-right:0;overflow:visible}
+
+  .act-head > div,.act-head{flex-wrap:wrap}
+  .sv-sort button{white-space:nowrap}
+  .gl-sugg{flex-wrap:wrap}
+  .gl-sugg-tx{flex:1 1 calc(100% - 50px)}
+
+  .st-head{flex-wrap:wrap}
+  .st-head > div:last-child{flex-wrap:wrap}
+  html[data-layout="bubble"] .st-tabs{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none}
+  html[data-layout="bubble"] .st-tabs button{flex:none;white-space:nowrap}
+
+  /* an activity: its buttons get a row of their own, there is no hover */
+  html[data-layout="bubble"] .act-card-row{padding:12px 14px 48px !important}
+  html[data-layout="bubble"] .act-owners{top:auto;bottom:10px;right:12px}
+  html[data-layout="bubble"] .act-actions{top:auto;bottom:10px;left:14px;right:auto;opacity:1}
 }

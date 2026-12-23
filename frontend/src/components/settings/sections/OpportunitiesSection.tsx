@@ -820,7 +820,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
                   setShowAccountPopup(false);
                   setAccountSearchQuery('');
                 }}
-                className="px-4.5 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors text-base font-medium"
+                className="px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors text-base font-medium"
               >
                 Done
               </button>

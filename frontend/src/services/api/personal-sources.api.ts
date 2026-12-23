@@ -245,6 +245,8 @@ export interface WikiPage extends WikiPageRef {
   path?: string;
   /** obsidian://open?path=... when the file is inside an Obsidian vault, else null. */
   obsidian_url?: string | null;
+  /** The folder of that vault (it holds .obsidian), else null. */
+  obsidian_vault?: string | null;
   /** Does Obsidian on this computer know the vault? false: Obsidian would answer "Vault not found"; null: unknown. */
   obsidian_vault_known?: boolean | null;
   /** The products and tags whose wiki page this is, and the notes that name them (newest first). */

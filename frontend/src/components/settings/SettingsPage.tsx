@@ -1,5 +1,5 @@
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useMemo, type MouseEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { featuresLink, parseFeaturesTarget } from '../../utils/settings/featuresLink';
 import { isAiSwitchesTarget } from '../../utils/settings/aiSwitchesLink';
 import AiBubbles from '../common/AiBubbles';
@@ -130,6 +130,8 @@ function SettingsPage() {
     formatBytes,
   } = useSettingsPage();
   const linkedInEnabled = useFeatureFlags()('linkedin_outreach');
+  const [navOpen, setNavOpen] = useState(false); // phone: the list of sections is folded above the section
+  useEffect(() => setNavOpen(false), [activeSection]);
   const { enabled: pagesStay } = usePageTabs();
   // Links to "Settings → Admin → Features" (#117): open Admin, then AdminSection scrolls to the card
   const location = useLocation();
@@ -189,10 +191,13 @@ function SettingsPage() {
       <TopNav />
 
       <div className="flex bx-set-wrap">
-        <div className="w-64 min-h-[calc(100vh-64px)] bg-surface border-r border-apple-gray-200 p-4 bx-set-nav">
+        <div className={`w-64 min-h-[calc(100vh-64px)] bg-surface border-r border-apple-gray-200 p-4 bx-set-nav${navOpen ? ' is-open' : ''}`}>
           <div className="flex items-center gap-2 mb-6 bx-set-navtitle">
             <Settings className="w-5 h-5 text-apple-gray-700" />
             <h1 className="text-lg font-semibold text-apple-gray-900">Settings</h1>
+            <button type="button" className="bx-fold-btn" aria-expanded={navOpen} onClick={() => setNavOpen((v) => !v)}>
+              {navOpen ? 'Hide' : 'All sections'}
+            </button>
           </div>
           <SettingsNav
             active={activeSection}

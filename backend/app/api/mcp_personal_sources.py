@@ -149,6 +149,7 @@ def _get_wiki_page(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     page = wiki_page(db, str(args["slug"]), for_account=int(account_id) if account_id else None,
                      include_private=bool(args.get("include_private")), notes_limit=20)
     page.pop("obsidian_url", None)  # a link for the person at the screen, of no use to a model
+    page.pop("obsidian_vault", None)
     page.pop("obsidian_vault_known", None)
     return page
 

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { Check, ChevronDown, Eye, EyeOff } from 'lucide-react';
@@ -143,30 +144,56 @@ function BoardCard({ item, masked, personal, accountName, due, overdue, onStatus
 function StatusMenu({ status, onPick, label }: { status: ActionItemStatus; onPick: (s: ActionItemStatus) => void; label: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const backToButton = () => { setOpen(false); btnRef.current?.focus({ preventScroll: true }); };
+  const onMenuKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    e.stopPropagation(); // the card listens to keys for dragging
+    if (e.key === 'Escape' || e.key === 'Tab') { backToButton(); return; } // Tab goes on from the button
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>('button')];
+    rows[(rows.indexOf(document.activeElement as HTMLElement) + step + rows.length) % rows.length].focus({ preventScroll: true });
+  };
+  // Next to the button but outside the column, which scrolls and would cut it off
+  useLayoutEffect(() => {
+    const menu = menuRef.current, btn = ref.current?.getBoundingClientRect();
+    if (!open || !menu || !btn) return;
+    const { offsetHeight: h, offsetWidth: w } = menu;
+    const below = btn.bottom + 4;
+    menu.style.top = `${below + h > window.innerHeight - 8 ? Math.max(8, btn.top - h - 4) : below}px`;
+    menu.style.left = `${Math.max(8, btn.right - w)}px`;
+    menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
+  }, [open]);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node) && !menuRef.current?.contains(e.target as Node)) setOpen(false); };
+    const away = () => { if (menuRef.current?.contains(document.activeElement)) btnRef.current?.focus({ preventScroll: true }); setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+    window.addEventListener('scroll', away, true);
+    window.addEventListener('resize', away);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); window.removeEventListener('scroll', away, true); window.removeEventListener('resize', away); };
   }, [open]);
   return (
     <div className="bx-kc-status" ref={ref} onPointerDown={(e) => e.stopPropagation()}>
-      <button type="button" className="bx-kc-st-btn" aria-haspopup="menu" aria-expanded={open}
+      <button type="button" ref={btnRef} className="bx-kc-st-btn" aria-haspopup="menu" aria-expanded={open}
         aria-label={`Change the status of ${label}`} title="Change the status"
         onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}>
         <i className={`st-dot st-${status}`} aria-hidden="true" /><ChevronDown className="w-3 h-3" />
       </button>
-      {open && (
-        <div className="bx-kc-menu" role="menu">
+      {open && createPortal(
+        <div className="bx-kc-menu" role="menu" ref={menuRef} onKeyDown={onMenuKey}>
           {HOME_BOARD_STATUSES.map((s) => (
             <button key={s.key} type="button" role="menuitemradio" aria-checked={s.key === status}
-              onClick={(e) => { e.stopPropagation(); setOpen(false); onPick(s.key); }}>
+              onClick={(e) => { e.stopPropagation(); backToButton(); onPick(s.key); }}>
               <i className={`st-dot st-${s.key}`} aria-hidden="true" />{s.label}{s.key === status && <Check className="w-3.5 h-3.5" />}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

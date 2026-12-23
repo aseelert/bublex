@@ -66,6 +66,7 @@ function SearchView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const aiOn = useAiEnabled(); // AI switched off: words only, and the page says so
+  const [refineOpen, setRefineOpen] = useState(false); // narrow window: the Refine card is folded above the results
   const [query, setQuery] = useState(() => clampQuery(searchParams.get('q') ?? ''));
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -322,7 +323,7 @@ function SearchView() {
 
       <div className="sv-body flex">
         {/* Filter sidebar */}
-        <aside className="sv-side w-72 flex-shrink-0 min-h-[calc(100vh-64px)] bg-surface border-r border-apple-gray-200 overflow-y-auto">
+        <aside className={`sv-side ${refineOpen ? 'is-open' : ''} w-72 flex-shrink-0 min-h-[calc(100vh-64px)] bg-surface border-r border-apple-gray-200 overflow-y-auto`}>
           <div className="px-5 py-4 border-b border-apple-gray-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <SlidersHorizontal className="w-4 h-4 text-apple-gray-600" />
@@ -341,6 +342,9 @@ function SearchView() {
                 Reset
               </button>
             )}
+            <button type="button" className="bx-fold-btn" aria-expanded={refineOpen} onClick={() => setRefineOpen((v) => !v)}>
+              {refineOpen ? 'Hide' : 'Show'}
+            </button>
           </div>
 
           <div className="p-5 space-y-6">

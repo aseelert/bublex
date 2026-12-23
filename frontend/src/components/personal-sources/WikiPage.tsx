@@ -105,6 +105,18 @@ export default function WikiPage() {
     return () => { cancelled = true; };
   }, [enabled, current, includePrivate]);
 
+  // The person adds the vault in Obsidian and comes back: ask again, so the button opens the page without a reload.
+  const vaultMissing = page?.obsidian_vault_known === false;
+  useEffect(() => {
+    if (!enabled || !current || !vaultMissing) return;
+    let cancelled = false;
+    const again = () => {
+      getWikiPage(current, { include_private: includePrivate }).then((p) => { if (!cancelled) setPage(p); }).catch(() => {});
+    };
+    window.addEventListener('focus', again);
+    return () => { cancelled = true; window.removeEventListener('focus', again); };
+  }, [enabled, current, includePrivate, vaultMissing]);
+
   // Wiki links are plain /wiki/<slug> anchors in the markdown: open them inside the app instead of reloading the page.
   const onContentClick = (e: MouseEvent<HTMLDivElement>) => {
     const target = wikiLinkTarget((e.target as HTMLElement).closest('a')?.getAttribute('href'), e);
