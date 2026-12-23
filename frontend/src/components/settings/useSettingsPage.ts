@@ -658,10 +658,11 @@ export function useSettingsPage() {
       if (!(await mayCreate({ kind: 'person', name: data.name.trim() }))) return false;
       try {
         const newPerson = await createPerson({ name: data.name.trim(), role_id: data.roleId });
-        await updatePersonAccounts(newPerson.id, data.accountIds);
+        // The person exists from here on: a failure below must not invite a second try
+        const problem = await updatePersonAccounts(newPerson.id, data.accountIds).then(() => null, getErrorMessage);
         loadPersons();
         loadAccounts();
-        setMessage({ type: 'success', text: 'Person created!' });
+        setMessage(problem ? { type: 'error', text: `Person created, but not put on the accounts: ${problem}` } : { type: 'success', text: 'Person created!' });
         return true;
       } catch (error) {
         return refused(error, 'Failed to create person');
@@ -725,11 +726,11 @@ export function useSettingsPage() {
           phone: data.phone,
           address: data.address,
         });
-        if (data.accountIds.length > 0) {
-          await updateCustomerAccounts(newCustomer.id, data.accountIds);
-        }
+        const problem = data.accountIds.length > 0
+          ? await updateCustomerAccounts(newCustomer.id, data.accountIds).then(() => null, getErrorMessage)
+          : null;
         loadCustomers();
-        setMessage({ type: 'success', text: 'Customer created!' });
+        setMessage(problem ? { type: 'error', text: `Customer created, but not put on the accounts: ${problem}` } : { type: 'success', text: 'Customer created!' });
         return true;
       } catch (error) {
         return refused(error, 'Failed to create customer');
