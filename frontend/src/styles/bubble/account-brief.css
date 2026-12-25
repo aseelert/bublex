@@ -52,6 +52,7 @@ html[data-mode="dark"] .abr-situation,:root[data-mode="dark"] .abr-situation{bac
 @media print{
   @page{size:A4;margin:14mm}
   body:has(.abr-root) > *:not(.abr-root){display:none !important}
+  body:has(.abr-root){padding:0 !important}   /* no room for the menu bar on paper */
   .abr-root{position:static;display:block;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   .abr-sheet{width:auto;max-height:none;overflow:visible;box-shadow:none;border-radius:0;padding:0;background:#fff;color:#000}
   .abr-head .abr-btn,.abr-head .abr-x,.abr-head .abr-spacer,.abr-head .ai-model-pill,.abr-loading,.abr-stopped{display:none !important}

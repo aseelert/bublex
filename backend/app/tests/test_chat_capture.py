@@ -73,6 +73,18 @@ def _notes(account):
         db.close()
 
 
+@pytest.mark.parametrize("line", ["Budget review moved to 12:00", "Can we meet tomorrow at 10:30", "Deadline is 12:00", "Call with Priya at 9:15 AM"])
+def test_a_sentence_that_ends_with_a_time_is_no_person(account, line):
+    p = client.post(f"{API}/preview", json={"input": f"Alex Morgan  10:31 AM\n{line}\n\nPriya Nair  10:33 AM\nFine"}).json()
+    assert p["people"] == ["Alex Morgan", "Priya Nair"] and p["title"] == f"Chat: {line}"
+
+
+@pytest.mark.parametrize("name", ["Alex Morgan", "Ludwig van Beethoven", "alex.morgan", "Morgan, Alex (Acme Retail)", "Dr. Priya Nair-Morgan", "Élodie Martin", "O'Brien"])
+def test_names_in_front_of_a_time_are_people(account, name):
+    p = client.post(f"{API}/preview", json={"input": f"{name}  10:31\nThe pilot works"}).json()
+    assert p["people"] == [name] and p["title"] == "Chat: The pilot works"
+
+
 def test_pasted_text_becomes_a_note_once_without_any_call(account):
     p = client.post(f"{API}/preview", json={"input": PASTED}).json()
     assert p["people"] == ["Alex Morgan", "Priya Nair"] and p["duplicate"] is None and p["title"].startswith("Chat: The pilot works")

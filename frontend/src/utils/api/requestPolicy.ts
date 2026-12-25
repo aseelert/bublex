@@ -39,6 +39,11 @@ export function shouldRetry(f: FailureLike, attempt: number): boolean {
   return f.status === 502 || f.status === 503 || f.status === 504;
 }
 
+/** A saved change to activities (an AI summary of one changes no number). */
+export function changesActivities(f: FailureLike): boolean {
+  return (f.method ?? 'get').toLowerCase() !== 'get' && /^\/(recurring-)?action-items\b(?!.*\/summarize)/.test(f.url ?? '');
+}
+
 export function backoffMs(attempt: number): number {
   return BACKOFF_BASE_MS * 2 ** attempt;
 }

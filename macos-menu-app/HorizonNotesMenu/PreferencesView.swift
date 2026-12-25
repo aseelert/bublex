@@ -166,7 +166,7 @@ struct PreferencesView: View {
         Section("Project") {
             LabeledContent("Folder") {
                 HStack(spacing: 6) {
-                    TextField("", text: $projectPath, prompt: Text("~/GitHub/bublex"))
+                    TextField("", text: $projectPath, prompt: Text("Automatic"))
                         .labelsHidden()
                     Button("Choose…") { showingPathPicker = true }
                 }
@@ -311,8 +311,7 @@ struct PreferencesView: View {
     }
 
     private func resetToDefaults() {
-        let homeDir = FileManager.default.homeDirectoryForCurrentUser.path
-        projectPath = "\(homeDir)/GitHub/bublex"
+        projectPath = ""   // the app looks for the folder itself
         backendPort = "8000"
         frontendPort = "5173"
         statusCheckInterval = 5.0

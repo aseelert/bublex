@@ -137,7 +137,7 @@ function ActionItemCard({
   // Plain-text preview for the one-line description under the title.
   const descriptionPreview = (item.description || '')
     .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/[#>*_`~\-]+/g, ' ')
+    .replace(/[#>*_`~\-\\]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 

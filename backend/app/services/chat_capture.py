@@ -87,10 +87,30 @@ _SPEAKER = (
 )
 
 
+# A name in front of a time: capitalised words and name particles ("Ludwig van Beethoven"), or one handle ("alex.morgan").
+# "Budget review moved to 12:00" also ends with a time, but it is a sentence.
+_PARTICLES = {"van", "von", "der", "den", "de", "del", "della", "di", "da", "dos", "du", "la", "le", "el", "al", "bin", "ibn", "ben", "ter", "ten", "zu", "zum", "zur", "und", "and", "y", "e"}
+
+
+def _is_name(text: str) -> bool:
+    words = text.split()
+    if len(words) == 1:
+        return True
+    return len(words) <= 6 and all(w in _PARTICLES or not w.lstrip("(\"'“‘")[:1].islower() for w in words) and words[-1] not in _PARTICLES
+
+
+def _speaker(line: str) -> str:
+    """The name when the line only says who wrote and when, else ""."""
+    line = line.strip()
+    if m := _SPEAKER[0].match(line):
+        return m.group(1).strip()
+    m = _SPEAKER[1].match(line)
+    return m.group(1).strip() if m and _is_name(m.group(1)) else ""
+
+
 def _speakers(text: str) -> List[str]:
     """Names in front of a time, only to suggest people. The text itself is not changed."""
-    found = [m.group(1).strip() for line in text.split("\n") for pattern in _SPEAKER if (m := pattern.match(line.strip()))]
-    return list(dict.fromkeys(found))[:MAX_PEOPLE]
+    return list(dict.fromkeys(name for line in text.split("\n") if (name := _speaker(line))))[:MAX_PEOPLE]
 
 
 # --------------------------------------------------------------------------- Slack
@@ -248,7 +268,7 @@ def _teams_message(row: Dict[str, Any]) -> Optional[Message]:
 
 
 def _title(chat: Chat) -> str:
-    first = chat.messages[0].text if not chat.text else next((line for line in chat.text.split("\n") if line.strip() and not any(p.match(line.strip()) for p in _SPEAKER)), "")
+    first = chat.messages[0].text if not chat.text else next((line for line in chat.text.split("\n") if line.strip() and not _speaker(line)), "")
     words = " ".join(first.split())
     words = words if len(words) <= 70 else words[:70].rsplit(" ", 1)[0] + "…"
     return f"{chat.source}: {words}" if words else chat.source

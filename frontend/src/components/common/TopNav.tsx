@@ -12,7 +12,9 @@ import BubbleDock from '../layouts/bubble/BubbleDock';
 import CreditMarker from './CreditMarker';
 import StorageInfoButton from './StorageInfo';
 import AiStatusPill from './AiStatusPill';
-import { useNotifications } from '../../hooks/useNotifications';
+import { ACTIVITIES_CHANGED_EVENT } from '../../services/api/client';
+import { refreshNotifications, useNotifications } from '../../hooks/useNotifications';
+import { useAgentDataChanged } from '../../utils/agent/dataChanged';
 import { useStaleOpportunities } from '../../hooks/useStaleOpportunities';
 import { useVersionInfo } from '../../hooks/useVersionInfo';
 import { showUpdateDot, versionLabel, versionTooltip } from '../../utils/updates/updateApply';
@@ -108,6 +110,21 @@ function TopNavInner({ filters, onFiltersChange }: TopNavProps) {
     const interval = setInterval(loadUncompletedCount, 30000);
     return () => clearInterval(interval);
   }, []);
+
+  const refreshCounts = () => {
+    void loadUncompletedCount();
+    if (todayEnabled) void refreshNotifications();
+  };
+  useAgentDataChanged(refreshCounts);
+  useEffect(() => {
+    let timer: number | undefined;
+    const changed = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refreshCounts, 150); // several saves in a row: one request
+    };
+    window.addEventListener(ACTIVITIES_CHANGED_EVENT, changed);
+    return () => { window.clearTimeout(timer); window.removeEventListener(ACTIVITIES_CHANGED_EVENT, changed); };
+  }, [todayEnabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadUncompletedCount = async () => {
     try {

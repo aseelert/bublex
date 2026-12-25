@@ -20,7 +20,8 @@ The app is now **Bublex** (`Bublex.app`, bundle id `com.bublex.app`). On the fir
 
 - **Launch:** the window opens with a splash ("Starting Bublex…"). If the services are not running the app starts them, then fades the app in when `/api/admin/version` answers. On failure you get the last lines of the output, **Show log** and **Try again**.
 - **Close vs quit:** ⌘W (or the red button) hides the window; the app and the services keep running in the menu bar. Click the Dock icon, or choose **Open Bublex** in the menu bar menu (or Navigate → Open Bublex Window, ⌘0), to bring it back. **Quit** ends the app; switch on *Stop the services* in Settings to stop them as well.
-- **Keys:** ⌘R reload, ⌘[ back, ⌘] forward, ⌘, Settings, ⇧⌘O open in the browser, ⇧⌘L logs.
+- **Keys:** ⌘R reload, ⌘[ back, ⌘] forward, ⌘, Settings, ⇧⌘O open in the browser, ⌥⌘L logs, ⇧⌘L light / dark mode.
+- **Unsaved changes:** Reload, Stop, Restart and a click on a notification ask first when the open page has changes that are not saved. After a restart the same page opens again.
 - **Links and files:** links to other websites open in your default browser; file uploads use the macOS file chooser; downloads open a Save panel (Downloads is preselected) and a notification says where the file went; the microphone (dictation) asks for permission once.
 - **Address:** by default `http://localhost:5173/` (frontend port from Settings). Set **Window address** in Settings to load another address.
 - **Own storage:** the window keeps its own browser data, so things stored in the browser (chat history, layout choice) are separate from Safari or Chrome.

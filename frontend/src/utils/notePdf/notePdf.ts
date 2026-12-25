@@ -11,6 +11,7 @@
  */
 
 import { buildNoteBlocks, pdfFileName, pdfSafe, type Block, type PdfNoteInput } from './blocks';
+import { toLocalDay } from '../date';
 import { writeToTarget, type SaveTarget } from '../saveFile';
 
 const PAGE = { w: 210, h: 297, margin: 18 };
@@ -161,7 +162,7 @@ export async function exportNotePdf(input: PdfNoteInput, noteId: number, target:
   blocks.forEach(draw);
 
   const pages = doc.getNumberOfPages();
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = toLocalDay();
   for (let p = 1; p <= pages; p += 1) {
     doc.setPage(p);
     doc.setFont('helvetica', 'normal');

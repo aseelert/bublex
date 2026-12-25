@@ -7,6 +7,7 @@
  */
 
 import type { Note, Person, SalesforceOpportunity, MeetingType } from '../../../types';
+import { toLocalDay } from '../../../utils/date';
 
 /**
  * Props for the NoteEditor component
@@ -82,10 +83,5 @@ export const PRODUCT_TAGS = [
   'Training'
 ] as const;
 
-/**
- * Helper to get today's date in YYYY-MM-DD format
- */
-export const getTodayDate = (): string => {
-  const today = new Date();
-  return today.toISOString().split('T')[0];
-};
+/** Today as YYYY-MM-DD in the local time zone. */
+export const getTodayDate = (): string => toLocalDay();
