@@ -76,7 +76,7 @@ def _notes(account):
 def test_pasted_text_becomes_a_note_once_without_any_call(account):
     p = client.post(f"{API}/preview", json={"input": PASTED}).json()
     assert p["people"] == ["Alex Morgan", "Priya Nair"] and p["duplicate"] is None and p["title"].startswith("Chat: The pilot works")
-    assert [x["name"] for x in p["suggestions"]["people"]] == ["Priya Nair"] and not _notes(account)
+    assert {x["name"] for x in p["suggestions"]["people"]} == {"Priya Nair"} and not _notes(account)
     r = _import(account, PASTED, is_sensitive=True)
     assert r.status_code == 201 and r.json()["created"], r.text
     [(_, content, sensitive)] = _notes(account)
