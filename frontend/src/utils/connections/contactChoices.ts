@@ -5,9 +5,14 @@ export interface RowState {
   on: boolean;
   accountId: number | null;
   overwrite: ContactField[];
+  /** Same name, other e-mail address: add another person instead of changing the known one. */
+  asNew?: boolean;
 }
 
 const FIELDS: ContactField[] = ['title', 'email', 'phone', 'address'];
+
+/** Will this row create a contact? */
+export const createsNew = (row: ContactRow, state: RowState) => row.status === 'new' || (!row.sure && !!state.asNew);
 
 export const canImport = (row: ContactRow) => row.status === 'new' || row.status === 'update';
 
@@ -19,12 +24,12 @@ export function initialState(row: ContactRow): RowState {
 
 /** A known contact with nothing to fill and no ticked change would send an empty update. */
 export function hasEffect(row: ContactRow, state: RowState): boolean {
-  return state.on && (row.status === 'new' || Object.keys(row.fill).length > 0 || state.overwrite.length > 0);
+  return state.on && (createsNew(row, state) || Object.keys(row.fill).length > 0 || state.overwrite.length > 0);
 }
 
 export function toChoice(row: ContactRow, state: RowState): ContactChoice {
-  const choice: ContactChoice = { name: row.name, account_ids: state.accountId ? [state.accountId] : [], overwrite: [] };
-  if (row.status === 'new') {
+  const choice: ContactChoice = { name: row.name, account_ids: createsNew(row, state) && state.accountId ? [state.accountId] : [], overwrite: [] };
+  if (createsNew(row, state)) {
     for (const f of FIELDS) if (row[f]) choice[f] = row[f];
     return choice;
   }

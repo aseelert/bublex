@@ -18,10 +18,10 @@ Open **Settings → Connected tools** and switch on **Company search**. It is of
 
 ## Good to know
 
-- **Only the words of the search are sent**, up to eight, and only when you click. Mind that a customer name in the search field is sent too.
+- **Only the words of the search are sent**, up to eight, and only when you click, or when an assistant you connected through MCP searches. Mind that a customer name in the search field is sent too.
 - A page has to contain all words.
 - You see what your own account may read there.
-- The results are not stored, not indexed and never part of an AI answer in Bublex.
+- The results are not stored, not indexed and never part of an AI answer in Bublex. The built-in assistant does not get this tool.
 - When one service has a problem, the pages of the other are still listed, with the reason.
 
 ## Connect Confluence

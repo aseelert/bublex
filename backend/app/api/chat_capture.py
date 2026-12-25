@@ -9,7 +9,8 @@ change.
     GET    /api/chat-capture               which services are connected (never a token)
     PUT    /api/chat-capture/slack-token   {"token"}, checked with Slack first      DELETE removes it
     POST   /api/chat-capture/preview       {"input"}: the note it would make; writes nothing
-    POST   /api/chat-capture/import        {"input", "account_id", "title", ...}: makes the note
+    POST   /api/chat-capture/import        {"input", "account_id", "title", ...}: makes the note;
+                                           a link also needs "confirm" of the preview, 409 when the thread changed since
 """
 from typing import List, Optional
 
@@ -39,6 +40,7 @@ class ChatImportIn(ChatIn):
     is_sensitive: bool = False
     with_customer: bool = False
     allow_duplicate: bool = False
+    confirm: str = Field("", max_length=40, description="The code of the preview; needed for a link")
 
 
 class SlackTokenIn(BaseModel):

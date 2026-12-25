@@ -24,10 +24,11 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.models.account import Account
-from app.models.action_item import ActionItem, ActionItemNote, ActionItemStatus
+from app.models.action_item import ActionItem, ActionItemStatus
 from app.models.goal import Goal, GoalAchievement
 from app.models.note import Note
 from app.models.opportunity import Opportunity
+from app.services.connections import held_back
 
 FLAG = "review_deck"
 INCLUDE = {
@@ -110,18 +111,8 @@ def _conversations(db: Session, account_id: int, req: DeckRequest) -> List[Dict[
     return [{"id": f"note:{n.id}", "text": _clean(f"{_day(n.due_date or n.created_at)}: {n.title}")} for n in rows]
 
 
-def _sensitive_only(db: Session, account_id: int) -> set:
-    """Activities that belong to a sensitive note: their title may repeat what the note says."""
-    rows = (
-        db.query(ActionItemNote.action_item_id).join(Note, Note.id == ActionItemNote.note_id)
-        .join(ActionItem, ActionItem.id == ActionItemNote.action_item_id)
-        .filter(ActionItem.account_id == account_id, Note.is_sensitive.is_(True)).all()
-    )
-    return {r[0] for r in rows}
-
-
 def _activities(db: Session, account_id: int, req: DeckRequest):
-    hidden = _sensitive_only(db, account_id)
+    hidden = held_back.activities(db)
     start, end = _utc_bounds(req)
     base = db.query(ActionItem).filter(ActionItem.account_id == account_id)
     finished_at = ActionItem.completed_at
@@ -155,7 +146,7 @@ def _opportunities(db: Session, account_id: int, req: DeckRequest) -> List[Dict[
 
 
 def _goals(db: Session, account_id: int, req: DeckRequest) -> List[Dict[str, str]]:
-    hidden = _sensitive_only(db, account_id)
+    hidden, hidden_wins = held_back.activities(db), held_back.achievements(db)
     rows = (
         db.query(GoalAchievement, Note, ActionItem).join(Goal, Goal.id == GoalAchievement.goal_id)
         .outerjoin(Note, Note.id == GoalAchievement.note_id).outerjoin(ActionItem, ActionItem.id == GoalAchievement.action_item_id)
@@ -166,8 +157,8 @@ def _goals(db: Session, account_id: int, req: DeckRequest) -> List[Dict[str, str
     )
     return [
         {"id": f"goal:{a.id}", "text": _clean(f"{_day(a.achieved_on)}: {a.title}")}
-        for a, note, item in rows
-        if not (note is not None and note.is_sensitive) and not (item is not None and item.id in hidden)
+        for a, _note, item in rows
+        if a.id not in hidden_wins and not (item is not None and item.id in hidden)
     ]
 
 

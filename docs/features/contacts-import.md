@@ -33,7 +33,7 @@ Open **Settings → Connected tools** and switch on **Contacts**. It is off by d
 ## Good to know
 
 - **Nothing is written before you click Import**, and nothing is ever written back to the Contacts app.
-- Bublex recognises a contact by the e-mail address, then by the name. The same name with another e-mail address is marked, because it may be another person.
+- Bublex recognises a contact by the e-mail address, then by the name. The same name with another e-mail address is marked, because it may be another person. Tick **Add as a new contact** when it is one.
 - When a name fits more than one contact in Bublex, or the contact is archived, the row cannot be ticked.
 - Running the import again creates nobody twice.
 - Read are name, company, job title, e-mail, phone and address. Of several e-mail addresses or numbers the preferred one is taken, then the one for work. The Mac app does not read notes and pictures.

@@ -80,7 +80,8 @@ SMALL_PRESET = "small"
 CUSTOM_PRESET = "custom"
 DEFAULT_PRESET = {"local": SMALL_PRESET, "external": "all"}
 # Never offered: they carry whole files as base64 or move whole accounts around.
-EXCLUDED_TOOLS = {"bublex_export_account", "bublex_import_account", "bublex_preview_account_import", "bublex_export_share", "bublex_preview_share_import", "bublex_import_share", "bublex_run_email_watcher"}
+EXCLUDED_TOOLS = {"bublex_export_account", "bublex_import_account", "bublex_preview_account_import", "bublex_export_share", "bublex_preview_share_import", "bublex_import_share", "bublex_run_email_watcher",
+                  "bublex_search_company_pages"}  # company pages never become part of an AI answer in Bublex
 
 DEFAULT_SYSTEM_PROMPT = """You are the Bublex assistant, built into a local-first notes and account tool used by a pre-sales / customer-success person.
 Bublex holds ACCOUNTS (customers), NOTES (meetings, calls, ideas), ACTIVITIES (action items with a due date and status), PEOPLE (the internal team) and CUSTOMER CONTACTS (people at the customer).

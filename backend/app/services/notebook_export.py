@@ -130,6 +130,8 @@ def plan(db: Session, *, account_id: Optional[int] = None, note_id: Optional[int
             raise ConnectionProblem(f"Note {note_id} was not found.", "missing")
         if note.is_sensitive:
             raise ConnectionProblem("This note is marked as sensitive. Sensitive notes are never sent.")
+        if note.is_archived:
+            raise ConnectionProblem("This note is archived. Restore it first to send it.")
         notes, name, account_id = [note], " ".join((note.title or "Note").split()), note.account_id
         account = db.get(Account, account_id)
     else:
@@ -138,12 +140,12 @@ def plan(db: Session, *, account_id: Optional[int] = None, note_id: Optional[int
             raise ConnectionProblem(f"Account {account_id} was not found.", "missing")
         notes, name = query.filter(Note.account_id == account_id).order_by(Note.due_date, Note.id).all(), account.name
     sensitive = sum(bool(n.is_sensitive) for n in notes)
-    archived = sum(bool(n.is_archived) and not n.is_sensitive for n in notes) if note_id is None else 0
+    archived = sum(bool(n.is_archived) and not n.is_sensitive for n in notes)
     out = set(exclude)
     known = (settings.load().get("sent") or {}).get(notebook or "", {})
     pieces = []
     for n in notes:
-        if n.is_sensitive or (n.is_archived and note_id is None):
+        if n.is_sensitive or n.is_archived:
             continue
         text = _text(n, account.name if account else "")
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:24]

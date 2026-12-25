@@ -33,6 +33,12 @@ describe('contacts import: the request', () => {
     expect(hasEffect(r, { on: true, accountId: null, overwrite: [] })).toBe(false);
     expect(hasEffect(r, { on: true, accountId: null, overwrite: ['phone'] })).toBe(true);
   });
+  it('the same name with another address can become a second contact', () => {
+    const r = row({ ...known, sure: false, differs: { email: { from: 'a', to: 'p@bluefield.example' } } });
+    expect(toChoice(r, { on: true, accountId: 5, overwrite: ['email'], asNew: true })).toEqual({
+      name: 'Priya Nair', account_ids: [5], overwrite: [], title: 'CTO', email: 'p@bluefield.example',
+    });
+  });
   it('a new contact carries its fields and account', () => {
     expect(toChoice(row({}), { on: true, accountId: 5, overwrite: [] })).toEqual({
       name: 'Priya Nair', account_ids: [5], overwrite: [], title: 'CTO', email: 'p@bluefield.example',

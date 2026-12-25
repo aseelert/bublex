@@ -204,8 +204,10 @@ def _row(index: int, card: Card, known: _Known) -> Dict[str, Any]:
             fill[name] = new
         elif new and not _same(name, new, old, card):
             differs[name] = {"from": old, "to": new}
-    return {**row, "status": "update" if fill or differs else "same", "match": reason, "fill": fill, "differs": differs,
-            "sure": reason == "email" or "email" not in differs,
+    sure = reason == "email" or "email" not in differs
+    account = None if sure else known.account_for(card)  # for the choice "new contact"
+    return {**row, "status": "update" if fill or differs else "same", "match": reason, "fill": fill, "differs": differs, "sure": sure,
+            "account": {"id": account.id, "name": account.name} if account else None,
             "customer": {"id": customer.id, "name": customer.name}}
 
 
@@ -266,8 +268,9 @@ def apply(db: Session, items: List[Dict[str, Any]]) -> Dict[str, Any]:
         if not name:
             skipped.append({"name": "", "reason": "no name"})
             continue
-        hits, _ = known.find(Card(name=name, email=values["email"] or "", emails=[values["email"]] if values["email"] else []))
-        if hits:
+        hits, reason = known.find(Card(name=name, email=values["email"] or "", emails=[values["email"]] if values["email"] else []))
+        # the same name with another e-mail address is another person, and the preview offered it as a new contact
+        if hits and (reason == "email" or not values["email"] or any(not (c.email or "").strip() for c in hits)):
             skipped.append({"name": name, "reason": "already there"})
             continue
         customer = Customer(name=name, **values)

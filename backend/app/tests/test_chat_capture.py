@@ -60,6 +60,8 @@ def account(tmp_path, monkeypatch):
 
 
 def _import(account, value, **more):
+    if "confirm" not in more:
+        more["confirm"] = client.post(f"{API}/preview", json={"input": value}).json().get("confirm", "")
     return client.post(f"{API}/import", json={"input": value, "account_id": account, **more})
 
 
@@ -109,6 +111,8 @@ def test_a_slack_link_reads_the_whole_thread(account, monkeypatch):
     p = client.post(f"{API}/preview", json={"input": SLACK}).json()
     assert p["messages"] == 2 and p["people"] == ["Alex Morgan", "Priya Nair"]
     assert "@Priya Nair" in p["content"] and "the plan" in p["content"] and "plan.pdf" in p["content"]
+    for old in ("", "0123456789abcdef"):  # never shown, or the thread has grown since
+        assert _import(account, SLACK, confirm=old).status_code == 409 and not _notes(account)
     assert _import(account, SLACK).json()["created"]
     other_message_of_the_thread = SLACK.replace("p1766654700000200", "p1766654600000100")
     assert _import(account, other_message_of_the_thread).json()["duplicate"]

@@ -125,3 +125,19 @@ def test_mcp_and_the_switch(fake):
     assert mcp_api._call_tool({"name": "bublex_search_company_pages", "arguments": {"query": "pilot"}})["isError"]
     assert not fake.calls
     assert client.delete(f"{API}/confluence").status_code == 204 and not store.has_token(svc.TOKEN)
+
+
+def test_search_words_stay_out_of_the_logs(caplog):
+    import logging
+
+    with caplog.at_level(logging.INFO, logger="httpx"):
+        with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200))) as c:
+            c.get("https://acme.example/rest/api/search", params={"cql": 'text ~ "merger"'})
+    assert "acme.example/rest/api/search" in caplog.text and "merger" not in caplog.text
+
+
+def test_the_assistant_chat_cannot_search_company_pages(fake):
+    from app.services import agent_service
+
+    _flag(True)
+    assert "bublex_search_company_pages" not in agent_service._all_tools()

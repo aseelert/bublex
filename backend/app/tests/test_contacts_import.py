@@ -132,6 +132,12 @@ def test_the_same_import_twice_creates_nothing_twice(tag):
     assert not second["created"] and [s["reason"] for s in second["skipped"]] == ["already there"] * 2
 
 
+def test_two_people_with_one_name(tag):
+    body = {"contacts": [{"name": f"Sam {tag}", "email": f"sam@{tag}.example"}, {"name": f"Sam {tag}", "email": f"sam2@{tag}.example"}]}
+    assert len(client.post("/api/contacts-import/apply", json=body).json()["created"]) == 2
+    assert not client.post("/api/contacts-import/apply", json=body).json()["created"]
+
+
 def test_an_unknown_account_writes_nothing(tag):
     body = {"contacts": [{"name": f"One {tag}"}, {"name": f"Two {tag}", "account_ids": [99999999]}]}
     assert client.post("/api/contacts-import/apply", json=body).status_code == 422

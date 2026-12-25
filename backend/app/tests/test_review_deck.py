@@ -96,6 +96,15 @@ def test_include_adds_exactly_what_was_ticked_and_never_sensitive(account_id):
     assert "ecret" not in str(out)
 
 
+def test_an_activity_stays_hidden_after_its_sensitive_note_was_deleted(account_id):
+    db = SessionLocal()
+    db.delete(db.query(Note).filter(Note.account_id == account_id, Note.is_sensitive.is_(True)).one())
+    db.commit()
+    db.close()
+    out = client.get(f"/api/accounts/{account_id}/review-deck", params={**PERIOD, "include": ["goals"]}).json()
+    assert "ecret" not in str(out)
+
+
 def test_file_has_only_the_kept_lines(account_id):
     lines = [ln for s in client.get(f"/api/accounts/{account_id}/review-deck", params=PERIOD).json()["sections"] for ln in s["lines"]]
     keep = [ln["id"] for ln in lines if ln["text"] != "Proof of concept"]

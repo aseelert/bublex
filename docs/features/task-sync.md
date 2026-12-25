@@ -39,7 +39,8 @@ From then on Bublex syncs every five minutes. **Sync now** does it at once, for 
 ## Good to know
 
 - **Sent are title, date and the name of the account**, plus a line such as *Bublex activity 12-1766660000* in the notes of the task. With it Bublex finds the task again. Leave it there. The description of an activity is never sent.
-- Activities that are linked to a sensitive note are never sent.
+- Activities that are linked to a sensitive note are never sent, also after you delete that note.
+- After a sign-in problem Bublex tries once an hour, and at once when you sign in again.
 - **Nothing is deleted** on either side.
 - A sync changes up to 200 tasks and goes on with the next one.
 - When you choose another list or app, the tasks in the old one stay as they are.

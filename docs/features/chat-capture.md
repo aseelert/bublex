@@ -23,6 +23,7 @@ Pasted text needs no sign-in and never leaves your computer. For links you conne
 ## Good to know
 
 - **A Slack link** and **a link into a Teams channel** save the whole thread, up to 1,000 messages. **A link into a Teams chat** saves that one message, because chats have no threads. For more, copy the text.
+- When a thread changes between the preview and **Save note**, Bublex shows the new text first and saves on the next click.
 - The same chat is recognised when you save it again. You can then keep a second copy if you want one. A thread that has grown since is not updated.
 - Pictures and files are not copied. The note names files.
 - Bublex only reads. It never writes to Slack or Teams.

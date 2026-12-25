@@ -50,12 +50,17 @@ export default function ChatCaptureDialog({ onClose }: { onClose: () => void }) 
     try {
       const { note, created } = await importChat({
         input, title, account_id: accountId === '' ? null : accountId, person_ids: people, customer_ids: customers,
-        is_sensitive: sensitive, with_customer: withCustomer, allow_duplicate: again,
+        is_sensitive: sensitive, with_customer: withCustomer, allow_duplicate: again, confirm: preview!.confirm,
       });
       showToast(created ? `Note created: ${note.title}` : `Already saved: ${note.title}`, 'success');
       onClose();
       navigate(`/notes/${note.note_id}`);
-    } catch (e) { setError(getErrorMessage(e)); setBusy(''); }
+    } catch (e) {
+      setError(getErrorMessage(e));
+      // the thread changed: show the new text, keep what was filled in
+      if ((e as { response?: { status?: number } }).response?.status === 409) await previewChat(input).then(setPreview).catch(() => undefined);
+      setBusy('');
+    }
   };
 
   const suggestions = preview ? [

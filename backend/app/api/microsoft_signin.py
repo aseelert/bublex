@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.features import is_enabled
+from app.services import task_sync
 from app.services.connections import microsoft
 from app.services.connections.http import ConnectionProblem
 
@@ -33,7 +34,7 @@ class StartIn(BaseModel):
 
 def as_http(problem: ConnectionProblem) -> HTTPException:
     """Never 401: the frontend reads that as "log in to Bublex"."""
-    return HTTPException(status_code={"offline": 502, "limit": 503, "missing": 404}.get(problem.kind, 400), detail=str(problem))
+    return HTTPException(status_code={"offline": 502, "limit": 503, "missing": 404, "changed": 409}.get(problem.kind, 400), detail=str(problem))
 
 
 def _require(db: Session, feature: str) -> None:
@@ -60,9 +61,12 @@ def microsoft_start(feature: Feature, body: StartIn, db: Session = Depends(get_d
 def microsoft_poll(feature: Feature, db: Session = Depends(get_db)):
     _require(db, feature)
     try:
-        return microsoft.poll(feature)
+        out = microsoft.poll(feature)
     except ConnectionProblem as problem:
         raise as_http(problem)
+    if feature == "task_sync" and out["state"] == "signed_in":
+        task_sync.signed_in_again()
+    return out
 
 
 @router.delete("/{feature}", status_code=204)

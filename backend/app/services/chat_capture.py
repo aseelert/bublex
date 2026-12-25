@@ -276,6 +276,10 @@ def _content(chat: Chat) -> str:
     return "\n\n".join([body, *end, f"---\n{_marker(chat)}"])
 
 
+def _confirm(content: str) -> str:
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]
+
+
 def _marker(chat: Chat) -> str:
     return f"Source: {chat.source} · {chat.key}"
 
@@ -291,14 +295,15 @@ def preview(db: Session, value: str) -> Dict[str, Any]:
     content = _content(chat)
     return {
         "source": chat.source, "title": _title(chat), "date": _day(chat).isoformat(), "content": content,
-        "messages": 0 if chat.text else len(chat.messages), "people": chat.names, "cut": chat.cut, "duplicate": _existing(db, chat),
+        "messages": 0 if chat.text else len(chat.messages), "people": chat.names, "cut": chat.cut, "confirm": _confirm(content), "duplicate": _existing(db, chat),
         "suggestions": match_addresses(db, [("chat", m.name, m.email) for m in {(m.name, m.email): m for m in chat.messages}.values()]),
     }
 
 
 @as_source("import")
 def save(db: Session, value: str, *, account_id: Optional[int] = None, title: str = "", person_ids: Optional[List[int]] = None,
-         customer_ids: Optional[List[int]] = None, is_sensitive: bool = False, with_customer: bool = False, allow_duplicate: bool = False) -> Dict[str, Any]:
+         customer_ids: Optional[List[int]] = None, is_sensitive: bool = False, with_customer: bool = False, allow_duplicate: bool = False, confirm: str = "") -> Dict[str, Any]:
+    """``confirm`` is the code of the preview. A thread behind a link can grow, so there it is needed."""
     from app.api.notes import create_note
     from app.schemas.note import NoteCreate
     from app.services.default_account import get_or_create_default_account
@@ -310,7 +315,10 @@ def save(db: Session, value: str, *, account_id: Optional[int] = None, title: st
     existing = None if allow_duplicate else _existing(db, chat)
     if existing:
         return {"created": False, "duplicate": True, "note": existing}
+    content = _content(chat)
+    if not chat.text and confirm != _confirm(content):
+        raise ConnectionProblem("The thread has changed since the preview. Read the new text, then save." if confirm else "Look at the preview first and pass its confirm code.", "changed")
     note = create_note(account.id, NoteCreate(
-        title=(" ".join(title.split()) or _title(chat))[:500], content=_content(chat), due_date=_day(chat), meeting_type="customer" if with_customer else "internal",
+        title=(" ".join(title.split()) or _title(chat))[:500], content=content, due_date=_day(chat), meeting_type="customer" if with_customer else "internal",
         is_sensitive=is_sensitive, assigned_person_ids=person_ids or [], customer_ids=customer_ids or None), db)
     return {"created": True, "duplicate": False, "note": {"note_id": note["id"], "title": note["title"], "account_id": account.id, "account_name": account.name}}

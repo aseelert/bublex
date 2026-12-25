@@ -194,6 +194,68 @@ def test_a_missing_task_is_not_done_and_not_made_again(todoist, world):
     assert len(todoist.tasks) == 3 and sum(t["content"] == "Call back" for t in todoist.tasks.values()) == 1
 
 
+def test_making_missing_tasks_again_keeps_what_was_ticked_off(todoist, world):
+    start()
+    todoist.tasks["1"]["gone"] = True
+    todoist.tasks["2"]["done"] = True
+    assert client.post(f"{API}/make-missing").status_code == 200
+    sync()
+    assert status(world[1]) == "completed" and titles(todoist)["Call back"] and len(todoist.tasks) == 3
+
+
+def test_an_archived_completed_activity_opens_again(todoist, world):
+    start()
+    edit(world[0], status="completed")
+    sync()
+    edit(world[0], is_archived=True)
+    sync()
+    todoist.tasks["1"]["done"] = False
+    sync()
+    sync()
+    row = client.get(f"/api/action-items/{world[0]}").json()
+    assert row["status"] == "open" and row["is_archived"] is False and not todoist.tasks["1"]["done"]
+
+
+def test_a_task_stays_in_sync_when_its_date_is_removed(todoist, world):
+    client.put(API, json={"only_due": True})
+    start()
+    edit(world[0], due_date=None)
+    sync()
+    assert todoist.tasks["1"]["due"] is None
+    todoist.tasks["1"]["done"] = True
+    sync()
+    assert status(world[0]) == "completed" and len(todoist.tasks) == 1
+
+
+@pytest.mark.parametrize("permanent", [False, True])
+def test_the_activity_of_a_deleted_sensitive_note_is_never_sent(todoist, world, permanent):
+    start()
+    db = SessionLocal()
+    note_id = db.query(ActionItemNote.note_id).filter(ActionItemNote.action_item_id == world[3]).scalar()
+    db.close()
+    _flag(False)  # remembered while the switch is off too
+    assert client.delete(f"/api/notes/{note_id}", params={"permanent": permanent}).status_code in (200, 204)
+    _flag(True)
+    sync()
+    assert "Secret thing" not in titles(todoist)
+
+
+def test_a_new_sign_in_starts_the_background_sync_again(todoist, world, monkeypatch):
+    start()
+    store.set_token("todoist", "")
+    monkeypatch.setattr(http, "transport", httpx.MockTransport(lambda r: httpx.Response(401)))
+    svc.run_scheduled()
+    store.set_token("todoist", "secret-token-1")
+    assert client.post(f"{API}/run").status_code == 400
+    monkeypatch.setattr(http, "transport", httpx.MockTransport(todoist))
+    edit(world[0], status="completed")
+    svc.run_scheduled()
+    assert not todoist.tasks["1"]["done"]  # waits
+    assert client.put(f"{API}/todoist-token", json={"token": "secret-token-1"}).status_code == 200
+    svc.run_scheduled()
+    assert todoist.tasks["1"]["done"]
+
+
 def test_no_duplicates_after_a_crash(todoist, world, monkeypatch):
     client.put(API, json={"started": True})
     monkeypatch.setattr(svc, "_save_link", lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
@@ -358,6 +420,18 @@ def test_reminders_through_the_mac_app(world):
     tasks = [{"id": "R1", "done": True, "text": first["notes"]}, {"id": "R2", "done": False, "text": second["notes"]}]
     assert client.post(f"{API}/reminders/plan", json={"tasks": tasks}).json()["operations"] == []
     assert status(world[0]) == "completed" and status(world[1]) == "open"
+
+
+def test_a_deleted_reminder_can_be_made_again(world):
+    client.put(API, json={"provider": "reminders"})
+    client.put(API, json={"started": True})
+    made = client.post(f"{API}/reminders/plan", json={"tasks": []}).json()["operations"]
+    client.post(f"{API}/reminders/done", json={"results": [{"operation": o, "task": f"R{i}"} for i, o in enumerate(made)]})
+    left = {"tasks": [{"id": "R0", "done": False, "text": made[0]["notes"]}]}
+    assert client.post(f"{API}/reminders/plan", json=left).json()["operations"] == []
+    assert client.get(f"{API}/preview").json()["missing"] == 1
+    client.post(f"{API}/make-missing")
+    assert [o["title"] for o in client.post(f"{API}/reminders/plan", json=left).json()["operations"]] == [made[1]["title"]]
 
 
 # --------------------------------------------------------------------------- the switch

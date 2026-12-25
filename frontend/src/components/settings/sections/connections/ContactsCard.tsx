@@ -10,7 +10,7 @@ import {
 } from '../../../../services/api';
 import { useOptInFeature } from '../../../../hooks/useFeatureFlags';
 import { ACCOUNT_NAME_CLASS, maskAccountText } from '../../../../utils/account/accountMask';
-import { canImport, hasEffect, initialState, toChoice, type RowState } from '../../../../utils/connections/contactChoices';
+import { canImport, createsNew, hasEffect, initialState, toChoice, type RowState } from '../../../../utils/connections/contactChoices';
 import { getErrorMessage } from '../../../../utils/errorHandler';
 import AiBubbles from '../../../common/AiBubbles';
 import BxSelect from '../../../common/BxSelect';
@@ -70,7 +70,7 @@ export default function ContactsCard({ accounts }: { accounts: Account[] }) {
     setError('');
     try {
       const r = await applyContacts(chosen.map((c) => toChoice(c, states[c.key])));
-      showToast(`${r.created.length} new, ${r.updated.length} updated${r.skipped.length ? `, ${r.skipped.length} left as they were` : ''}.`, 'success');
+      showToast(`${r.created.length} new, ${r.updated.length} updated${r.skipped.length ? `, ${r.skipped.length} left as they were (${r.skipped.slice(0, 3).map((s) => s.name).join(', ')}${r.skipped.length > 3 ? ', …' : ''})` : ''}.`, 'success');
       close();
     } catch (e) { setError(getErrorMessage(e)); }
     setBusy('');
@@ -128,6 +128,7 @@ export default function ContactsCard({ accounts }: { accounts: Account[] }) {
 function Row({ row, state, accounts, onChange }: { row: ContactRow; state: RowState; accounts: Account[]; onChange: (change: Partial<RowState>) => void }) {
   const fills = Object.entries(row.fill) as [ContactField, string][];
   const differs = Object.entries(row.differs) as [ContactField, { from: string; to: string }][];
+  const isNew = createsNew(row, state);
   const flip = (f: ContactField, on: boolean) => {
     const overwrite = on ? [...state.overwrite, f] : state.overwrite.filter((x) => x !== f);
     onChange({ overwrite, on: on || state.on });
@@ -138,16 +139,23 @@ function Row({ row, state, accounts, onChange }: { row: ContactRow; state: RowSt
       <div className="min-w-0 flex-1">
         <p className="text-apple-gray-900 break-words"><strong>{row.name}</strong>{[row.title, row.company].filter(Boolean).map((v) => ` · ${v}`).join('')}</p>
         <p className="text-xs text-apple-gray-600 break-words">{[row.email, row.phone].filter(Boolean).join(' · ')}</p>
-        {row.status === 'update' && !row.sure && <p className="text-xs text-amber-700">Same name, other e-mail address. It may be another person.</p>}
-        {fills.length > 0 && <p className="text-xs text-apple-gray-700 mt-1">Adds {fills.map(([f, v]) => `${FIELD_LABEL[f].toLowerCase()} ${v}`).join(', ')}</p>}
-        {differs.map(([f, d]) => (
+        {row.status === 'update' && !row.sure && (
+          <>
+            <p className="text-xs text-amber-700">Same name, other e-mail address. It may be another person.</p>
+            <label className="mt-1 flex items-center gap-2 text-xs text-apple-gray-700">
+              <input type="checkbox" checked={!!state.asNew} onChange={(e) => onChange({ asNew: e.target.checked, on: e.target.checked })} /> Add as a new contact
+            </label>
+          </>
+        )}
+        {!isNew && fills.length > 0 && <p className="text-xs text-apple-gray-700 mt-1">Adds {fills.map(([f, v]) => `${FIELD_LABEL[f].toLowerCase()} ${v}`).join(', ')}</p>}
+        {!isNew && differs.map(([f, d]) => (
           <label key={f} className="mt-1 flex items-start gap-2 text-xs text-apple-gray-700">
             <input type="checkbox" className="mt-0.5" checked={state.overwrite.includes(f)} onChange={(e) => flip(f, e.target.checked)} />
             <span className="min-w-0 break-words">{FIELD_LABEL[f]}: change {d.from} to {d.to}</span>
           </label>
         ))}
       </div>
-      {row.status === 'new' ? (
+      {isNew ? (
         <BxSelect className={`h-9 px-2 text-sm rounded-lg border border-apple-gray-300 bg-surface w-48 flex-shrink-0 ${ACCOUNT_NAME_CLASS}`} aria-label={`Account for ${row.name}`}
           value={state.accountId ?? ''} onChange={(e) => onChange({ accountId: e.target.value ? Number(e.target.value) : null, on: true })}>
           <option value="">No account</option>

@@ -678,7 +678,7 @@ function NoteContentPanel({
                         <FileDown className="w-4 h-4" />
                         {isExportingPdf ? 'Creating PDF...' : 'Export as PDF'}
                       </button>
-                      <NotebookMenuItem sensitive={note.is_sensitive ?? false} onOpen={() => { setShowNotebook(true); setShowMoreMenu(false); }} />
+                      <NotebookMenuItem hidden={!!note.is_sensitive || !!note.is_archived} onOpen={() => { setShowNotebook(true); setShowMoreMenu(false); }} />
                       <button
                         onClick={() => {
                           setShowVersionHistory(true);

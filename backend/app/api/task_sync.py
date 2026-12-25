@@ -89,6 +89,7 @@ def state(db: Session) -> Dict[str, Any]:
     require(db)
     cfg = svc.settings()
     cfg.pop("links")
+    (cfg["last"] or {}).pop("gone", None)
     signed_in = {"todoist": lambda: store.has_token(task_providers.TOKEN), "microsoft": lambda: microsoft.status("task_sync")["signed_in"],
                  "reminders": lambda: True}.get(cfg["provider"], lambda: False)()
     return {**cfg, "signed_in": signed_in}
@@ -130,6 +131,7 @@ def set_todoist_token(body: TokenIn, db: Session = Depends(get_db)):
     token = body.token.strip()
     _call(lambda: task_providers.Todoist(token=token).lists())
     store.set_token(task_providers.TOKEN, token)
+    svc.signed_in_again()
     return state(db)
 
 
@@ -164,7 +166,7 @@ def post_run(db: Session = Depends(get_db)):
 @router.post("/make-missing")
 def post_make_missing(db: Session = Depends(get_db)):
     require(db)
-    svc.forget_missing(db)
+    _call(lambda: svc.forget_missing(db))
     return state(db)
 
 

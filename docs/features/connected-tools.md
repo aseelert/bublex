@@ -23,6 +23,7 @@ Every connection has its own switch in **Settings → Admin → Features**. Whil
 ## Good to know
 
 - **You start it.** No connection sends anything before you switched it on and confirmed what is sent.
-- **Sensitive notes stay here.** The text of a sensitive note never goes to a connected tool.
+- **Sensitive notes stay here.** The text of a sensitive note never goes to a connected tool. Titles of its activities do not go either, also after the note is deleted.
 - **Tokens and sign-ins** are kept in the credential store of your computer (or a private file), never in the database, a backup or a log. Assistants cannot read or change them.
 - **Nothing is deleted** in another program by Bublex.
+- **Settings are not in the backup.** They are in small files named `connection-….json` in the `database` folder. After you move to another computer, connect again. Bublex finds its open tasks by the marker in them, but it no longer knows which notes a notebook already has.

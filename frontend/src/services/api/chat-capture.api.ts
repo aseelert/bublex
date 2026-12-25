@@ -11,6 +11,8 @@ export interface ChatPreview {
   messages: number;
   people: string[];
   cut: boolean;
+  /** Sent back when saving: a thread behind a link may have grown since. */
+  confirm: string;
   duplicate: { note_id: number; title: string; account_id: number } | null;
   suggestions: EmailSuggestions;
 }
@@ -24,6 +26,7 @@ export interface ChatImport {
   is_sensitive: boolean;
   with_customer: boolean;
   allow_duplicate: boolean;
+  confirm: string;
 }
 
 const SLOW = { timeout: 180_000 };

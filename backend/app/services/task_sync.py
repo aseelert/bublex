@@ -27,15 +27,15 @@ import logging
 import re
 import threading
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
 from sqlalchemy.orm import Session
 
 from app.features import is_enabled
 from app.models.account import Account
-from app.models.action_item import ActionItem, ActionItemNote, ActionItemStatus
-from app.models.note import Note
+from app.models.action_item import ActionItem, ActionItemStatus
+from app.services.connections import held_back
 from app.services.connections.http import ConnectionProblem
 from app.services.connections.store import Store, StoreUnreadable
 from app.services.entity_history import event_source
@@ -45,6 +45,7 @@ FLAG = "task_sync"
 PROVIDERS = {"todoist": "Todoist", "microsoft": "Microsoft To Do", "reminders": "Apple Reminders"}
 MAX_CALLS = 200  # writes to the task app per run; the next run goes on
 MAX_TITLE = 500
+NEEDS_PERSON = ("auth", "forbidden")
 store = Store("tasks")
 _running = threading.Lock()
 
@@ -60,6 +61,7 @@ class Activity:
     due: Optional[str]
     account: str
     state: str  # open | done | stopped (cancelled or archived) | out (not to be sent)
+    wanted: bool = True  # False: no new task for it, an existing one stays in sync
 
 
 @dataclass(frozen=True)
@@ -112,7 +114,7 @@ def plan(activities: Iterable[Activity], links: Dict[str, Dict[str, Any]], tasks
         if task is None:
             task = marked.get(key)
             if task is None:
-                if link is None and a.state == "open":
+                if link is None and a.state == "open" and a.wanted:
                     ops.append(Op("create", key, a.id, title=a.title, due=a.due, notes=notes_for(a)))
                 continue  # linked but missing in the app: left alone
             if link is None and a.state != "open":
@@ -157,21 +159,22 @@ def record(links: Dict[str, Dict[str, Any]], op: Op, task: str = "") -> None:
 
 
 def activities(db: Session, cfg: Dict[str, Any]) -> List[Activity]:
-    sensitive = {i for (i,) in db.query(ActionItemNote.action_item_id).join(Note, Note.id == ActionItemNote.note_id).filter(Note.is_sensitive.is_(True)).all()}
+    sensitive = held_back.activities(db)
     out = []
     for item, account in db.query(ActionItem, Account).join(Account, Account.id == ActionItem.account_id).order_by(ActionItem.id).all():
-        if item.id in sensitive or (account.is_personal and not cfg.get("include_personal")) or (cfg.get("only_due") and item.due_date is None):
+        if item.id in sensitive or (account.is_personal and not cfg.get("include_personal")):
             state = "out"
+        elif account.archived_at is not None:
+            state = "stopped"
         elif item.status == ActionItemStatus.COMPLETED:
             state = "done"  # also when it was archived afterwards
-        elif item.status == ActionItemStatus.CANCELLED or item.is_archived or account.archived_at is not None:
+        elif item.status == ActionItemStatus.CANCELLED or item.is_archived:
             state = "stopped"
         else:
             state = "open"
-        # stored as UTC without a zone; read as local time the key would change with the clock of the computer
-        born = int(item.created_at.replace(tzinfo=item.created_at.tzinfo or timezone.utc).timestamp()) if item.created_at else 0
-        out.append(Activity(item.id, f"{item.id}-{born}", " ".join((item.title or "").split())[:MAX_TITLE] or "Activity",
-                            item.due_date.isoformat() if item.due_date else None, account.name, state))
+        out.append(Activity(item.id, held_back.key(item.id, item.created_at), " ".join((item.title or "").split())[:MAX_TITLE] or "Activity",
+                            item.due_date.isoformat() if item.due_date else None, account.name, state,
+                            wanted=item.due_date is not None or not cfg.get("only_due")))
     return out
 
 
@@ -180,9 +183,10 @@ def _apply_here(db: Session, op: Op) -> None:
     from app.api.action_items import update_action_item
     from app.schemas.action_item import ActionItemUpdate
 
-    status = ActionItemStatus.COMPLETED if op.kind == "done_here" else ActionItemStatus.OPEN
+    # completed activities are archived after a while; an open one belongs in the lists again
+    change = ActionItemUpdate(status=ActionItemStatus.COMPLETED) if op.kind == "done_here" else ActionItemUpdate(status=ActionItemStatus.OPEN, is_archived=False)
     with event_source("import"):
-        update_action_item(op.activity_id, ActionItemUpdate(status=status), db)
+        update_action_item(op.activity_id, change, db)
 
 
 # --------------------------------------------------------------------------- settings
@@ -227,11 +231,35 @@ def _finish(cfg: Dict[str, Any], result: Dict[str, Any]) -> None:
     store.update(change)
 
 
+def signed_in_again() -> None:
+    """A new sign-in: the background sync does not wait any longer."""
+    def change(data: Dict[str, Any]) -> None:
+        if (data.get("last") or {}).get("kind") in NEEDS_PERSON:
+            data["last"] = None
+    store.update(change)
+
+
+def _waits_for_person(last: Optional[Dict[str, Any]]) -> bool:
+    """After a sign-in problem one try an hour: it may have been a locked credential store or a permission that was given."""
+    if not last or last.get("kind") not in NEEDS_PERSON:
+        return False
+    return datetime.now(timezone.utc) - datetime.fromisoformat(last["at"]) < timedelta(hours=1)
+
+
 def forget_missing(db: Session) -> None:
-    """Forget the links of this list. The next sync finds existing tasks by their marker and makes the missing ones again."""
+    """Forget the links whose task is gone, so the next sync makes these tasks again. The others keep what was last synced."""
     cfg = settings()
-    if cfg["provider"]:
-        store.update(lambda d: d.setdefault("links", {}).pop(_place(cfg), None))
+    _ready(cfg)
+    links = _links(cfg)
+    known = {t.id for t in _tasks(cfg, links)}
+    gone = {key: link["task"] for key, link in links.items() if link["task"] not in known}
+
+    def change(data: Dict[str, Any]) -> None:
+        kept = data.setdefault("links", {}).setdefault(_place(cfg), {})
+        for key, task in gone.items():
+            if (kept.get(key) or {}).get("task") == task:
+                del kept[key]
+    store.update(change)
 
 
 def _ready(cfg: Dict[str, Any]) -> None:
@@ -248,6 +276,14 @@ def _provider(cfg: Dict[str, Any]):
     return task_providers.make(cfg["provider"], cfg["target"]["id"])
 
 
+def _tasks(cfg: Dict[str, Any], links: Dict[str, Dict[str, Any]]) -> List[Task]:
+    """The tasks in the app now. Reminders are only known to the Mac app: what it saw missing at the last sync is left out."""
+    if cfg["provider"] == "reminders":
+        gone = set((cfg["last"] or {}).get("gone") or [])
+        return [Task(link["task"], link["done"]) for link in links.values() if link["task"] not in gone]
+    return _provider(cfg).tasks(links)
+
+
 def counts(ops: List[Op]) -> Dict[str, int]:
     kinds = [op.kind for op in ops]
     return {"new": kinds.count("create"), "changed": kinds.count("update"), "ticked_off_there": kinds.count("close"), "opened_there": kinds.count("reopen"),
@@ -260,10 +296,7 @@ def preview(db: Session) -> Dict[str, Any]:
     _ready(cfg)
     links = _links(cfg)
     here = activities(db, cfg)
-    if cfg["provider"] == "reminders":
-        tasks = [Task(l["task"], l["done"]) for l in links.values()]
-    else:
-        tasks = _provider(cfg).tasks(links)
+    tasks = _tasks(cfg, links)
     ops = plan(here, links, tasks)
     names = {a.key: a for a in here}
     shown = [{"kind": op.kind, "title": names[op.key].title, "due": names[op.key].due, "account": names[op.key].account}
@@ -340,8 +373,8 @@ def run_scheduled() -> None:
         if not is_enabled(db, FLAG):
             return
         cfg = settings()
-        if not cfg["started"] or cfg["provider"] in (None, "reminders") or (cfg["last"] or {}).get("kind") in ("auth", "forbidden"):
-            return  # a sign-in problem needs the person; "Sync now" tries again
+        if not cfg["started"] or cfg["provider"] in (None, "reminders") or _waits_for_person(cfg["last"]):
+            return
         run(db)
     except (ConnectionProblem, StoreUnreadable) as problem:
         logger.warning("Task sync: %s", problem)
@@ -375,7 +408,9 @@ def reminders_plan(db: Session, tasks: List[Task]) -> Dict[str, Any]:
         _save_link(cfg, op)
         done.append(op)
     batch = waiting[:MAX_CALLS]
-    _finish(cfg, {"counts": counts(done + batch), "failed": [], "failed_count": 0, "remaining": len(waiting) - len(batch)})
+    there = {t.id for t in tasks}
+    gone = [link["task"] for link in _links(settings()).values() if link["task"] not in there]
+    _finish(cfg, {"counts": counts(done + batch), "failed": [], "failed_count": 0, "remaining": len(waiting) - len(batch), "gone": gone})
     return {"active": True, "list": cfg["target"]["name"], "operations": [asdict(op) for op in batch]}
 
 

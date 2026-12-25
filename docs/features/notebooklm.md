@@ -25,7 +25,7 @@ Click **Save as Markdown file** and add the file to a notebook by hand. Nothing 
 ## Good to know
 
 - **The text leaves your computer and goes to Google.** Bublex sends only on your click, never by itself.
-- Sensitive notes and archived notes of an account are never sent. The dialog says how many were left out.
+- Sensitive and archived notes are never sent. For an account the dialog says how many were left out.
 - Sent are title, account name, date, kind and text of a note. Pictures and files are only named.
 - A note that is unchanged since the last time is not sent to the same notebook again. Tick **Send unchanged notes again** if you removed it there.
 - A changed note arrives as a new source. Bublex cannot delete the older one, so remove it in NotebookLM.

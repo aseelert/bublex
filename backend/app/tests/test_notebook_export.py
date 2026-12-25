@@ -144,9 +144,11 @@ def test_a_change_after_the_preview_stops_the_send(signed_in):
 def test_one_note_leaving_out_notes_and_a_sensitive_one(signed_in):
     assert [n["title"] for n in _preview(note_id=signed_in.notes[1])["notes"]] == ["Pilot"]
     assert "Kick-off" not in _preview(account_id=signed_in.account, exclude=[signed_in.notes[0]])["sources"][0]["text"]
-    for path in ("preview", "file"):
-        r = client.post(f"{API}/{path}", json={"note_id": signed_in.notes[2]})
-        assert r.status_code == 400 and "TOP-SECRET" not in r.text
+    for note, text in ((signed_in.notes[2], "TOP-SECRET"), (signed_in.notes[3], "OLD-TEXT")):  # sensitive, archived
+        for path in ("preview", "file", "send"):
+            r = client.post(f"{API}/{path}", json={"note_id": note, "notebook": BOOK, "confirm": "x"})
+            assert r.status_code == 400 and text not in r.text
+    assert not signed_in.sources
     assert client.post(f"{API}/preview", json={}).status_code == 400
 
 

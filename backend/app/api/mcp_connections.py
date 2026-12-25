@@ -86,7 +86,7 @@ def _create_note_from_chat(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
 
     if args.get("dry_run", True):
         return {"dry_run": True, **_call(lambda: preview_chat(db, str(args.get("chat") or "")))}
-    body = ChatImportIn(input=args.get("chat") or "", account_id=args.get("account_id"), title=args.get("title") or "", is_sensitive=bool(args.get("is_sensitive")))
+    body = ChatImportIn(input=args.get("chat") or "", account_id=args.get("account_id"), title=args.get("title") or "", is_sensitive=bool(args.get("is_sensitive")), confirm=str(args.get("confirm") or "")[:40])
     return {"dry_run": False, **_call(lambda: import_chat(db, body))}
 
 
@@ -127,8 +127,8 @@ CONNECTION_TOOLS: List[Dict[str, Any]] = [
      "description": "Sync open activities with the task app the user chose (Todoist, Microsoft To Do). The dry run (default) lists the changes; a real sync works only after the user started it in Settings.",
      "inputSchema": _schema({"dry_run": {"type": "boolean", "default": True}})},
     {"name": "bublex_create_note_from_chat",
-     "description": "Save a Slack or Teams chat as a note: its text, or the link of a message (needs the user's sign-in). The dry run (default) shows the note; the same chat is not saved twice.",
-     "inputSchema": _schema({"chat": {"type": "string"}, **_ACCOUNT, "title": {"type": "string"}, "is_sensitive": {"type": "boolean"}, "dry_run": {"type": "boolean", "default": True}}, ["chat"])},
+     "description": "Save a Slack or Teams chat as a note: its text, or the link of a message (needs the user's sign-in). The dry run (default) shows the note and, for a link, the confirm code to save it; the same chat is not saved twice.",
+     "inputSchema": _schema({"chat": {"type": "string"}, **_ACCOUNT, "title": {"type": "string"}, "is_sensitive": {"type": "boolean"}, "confirm": {"type": "string"}, "dry_run": {"type": "boolean", "default": True}}, ["chat"])},
     {"name": "bublex_search_company_pages",
      "description": "Search Confluence and SharePoint for pages with these words (title, link, excerpt). The words are sent to those services; send no confidential text.",
      "inputSchema": _schema({"query": {"type": "string"}, "limit": {"type": "integer", "default": 10}}, ["query"])},
