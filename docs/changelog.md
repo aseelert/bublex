@@ -6,7 +6,35 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 ## [Unreleased]
 
-Changes since release v2.5.3 (the commit tagged v2.5.3, 2026-12-25).
+Changes since release v2.5.4 (the commit tagged v2.5.4, 2026-12-25).
+
+## [2.5.4] - 2026-12-25 (the commit tagged v2.5.4)
+
+### Release summary
+
+- **23 smaller gaps closed (#270)** in notes, settings, import, favourites and the first start.
+- **Clear messages when an AI provider is down**, and short outages are tried again.
+- **Migrations in this release:** none. No database change since 2.5.3.
+- **Feature flags:** none new or changed.
+- **Upgrading:** Homebrew: `bublex stop`, then `bublex upgrade` (backup first). Clone: *Update now* (backup first), or `git pull`, then `./scripts/bublex.sh restart`. Coming from 2.5.0 or older, run `./scripts/bublex.sh setup` before the restart. The Mac app is the same as in 2.5.3.
+
+Changes since release **v2.5.3** (2026-12-25, the commit tagged `v2.5.3`).
+
+### Fixed
+
+- **23 smaller gaps closed (#270).**
+    - *Notes:* Undo after archiving no longer opens the note under another address. Back to a deleted note shows its account, and a click while Back loads counts. *New note* keeps the open note behind the editor. After merging into another note that note opens. *Open existing* works on the phone. Links up to 20,000 characters can be saved. Nested numbered lists with blank lines keep their numbers. Very long words no longer slow the editor down. The number of a note that was deleted for good is not given to a new note.
+    - *No accounts:* when all accounts are archived or hidden as personal, Bublex says so and offers to show them. When the accounts could not be loaded, the command palette and the picker on Home say that.
+    - *Settings:* the search finds *Encrypt backups* while backups are encrypted, also with the feature off. *Set a password first* no longer appears in another section. 02:00 can be chosen as backup time when `BACKUP_TIME` is another time. Restore errors name files without the folders of the server.
+    - *AI status:* the button follows a changed or newly installed model also while the AI is busy.
+    - *Import:* Markdown notes with equal text and missing pictures in different folders stay separate; `.zip` paths that start with `/` and picture paths that leave the chosen folder and come back are read. A picture shared by two notes shows in both after an account file import.
+    - *Recently deleted and favourites:* a favourite for a deleted note is refused with 404 instead of 500. Recent items and favourites go when their account, note or activity is deleted.
+    - *First start:* own templates, roles and prompts count, so the example data never replaces them. The monthly examples are planned for the day of their first date.
+    - *Main turned red after several quick merges:* the revert watch on GitHub opens an issue with the merges to check when it cannot know which one did it.
+- **An AI provider that is down gives a short message instead of a web page.** When a gateway answered with an error page (for example 525), the Manager report and other AI features showed its raw HTML. They now say the error number, the server that sent it and what it means. This covers Claude, OpenAI-compatible servers, the local Ollama and an outside embeddings server.
+- **Short outages are tried again.** A request that a Claude or OpenAI-compatible server, or the assistant chat's Ollama, could not take (502, 503, 520 to 523, 525, 529) is sent up to two more times within about three seconds; Stop ends the wait. Nothing is sent to another provider.
+- **Manager report: a question that failed is no longer sent again** together with the next one. API: same responses, only the text of `detail` changes. MCP: no change. No database change, no feature flag.
+- REST API: `PATCH /api/recurring-action-items/{id}` answers 422 instead of 500 when a required field is `null`, and `recurrence_day: null` keeps the stored day unless the date or the rhythm changes (also in MCP). `link` of an opportunity may have 20,000 characters. No new settings. No database change, no migration, no feature flag.
 
 ## [2.5.3] - 2026-12-25 (the commit tagged v2.5.3)
 
@@ -14,7 +42,7 @@ Changes since release v2.5.3 (the commit tagged v2.5.3, 2026-12-25).
 
 - **Seven connected tools (#274 to #280), each with its own switch** in *Settings → Connected tools*: PowerPoint review deck, contacts from the Contacts app or a vCard file, Apple Shortcuts and Siri, tasks in Todoist, Microsoft To Do or Apple Reminders, Slack and Teams chats as a note, search in Confluence and SharePoint, and NotebookLM.
 - **Tried with a real account:** NotebookLM. The connections to Todoist, Microsoft, Slack and Confluence follow the documentation of these services and have not been tried with a real account yet.
-- **16 bugs fixed (#284 to #299) and 23 smaller gaps closed (#270)**, among them pages that scrolled down to nothing and unsaved changes that were lost in the Mac app.
+- **16 bugs fixed (#284 to #299)**, among them pages that scrolled down to nothing and unsaved changes that were lost in the Mac app.
 - **Migrations in this release:** none. No database change since 2.5.2.
 - **Feature flags:** `review_deck` (on); `contacts_import`, `shortcuts`, `task_sync`, `chat_capture`, `company_search` and `notebook_export` (all off).
 - **Upgrading:** Homebrew: `bublex stop`, then `bublex upgrade` (backup first). Clone: *Update now* (backup first), or `git pull`, then `./scripts/bublex.sh restart`. Coming from 2.5.0 or older, run `./scripts/bublex.sh setup` before the restart. Contacts and Reminders also need the new Mac app: `./macos-menu-app/quick-build.sh --prebuilt`. Reconnect MCP clients to see the new tools.
@@ -53,19 +81,7 @@ Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 - **The number at Activities is right at once (#297)** after you add, finish or delete an activity.
 - **The menu of a note stays inside the note (#298)**, also in a narrow window.
 - **Previews without editing characters (#299).** Lists of notes and activities no longer show backslashes such as `5 \* 3`. With *Mask names* on, the preview now blurs account names too.
-- **23 smaller gaps closed (#270).**
-    - *Notes:* Undo after archiving no longer opens the note under another address. Back to a deleted note shows its account, and a click while Back loads counts. *New note* keeps the open note behind the editor. After merging into another note that note opens. *Open existing* works on the phone. Links up to 20,000 characters can be saved. Nested numbered lists with blank lines keep their numbers. Very long words no longer slow the editor down. The number of a note that was deleted for good is not given to a new note.
-    - *No accounts:* when all accounts are archived or hidden as personal, Bublex says so and offers to show them. When the accounts could not be loaded, the command palette and the picker on Home say that.
-    - *Settings:* the search finds *Encrypt backups* while backups are encrypted, also with the feature off. *Set a password first* no longer appears in another section. 02:00 can be chosen as backup time when `BACKUP_TIME` is another time. Restore errors name files without the folders of the server.
-    - *AI status:* the button follows a changed or newly installed model also while the AI is busy.
-    - *Import:* Markdown notes with equal text and missing pictures in different folders stay separate; `.zip` paths that start with `/` and picture paths that leave the chosen folder and come back are read. A picture shared by two notes shows in both after an account file import.
-    - *Recently deleted and favourites:* a favourite for a deleted note is refused with 404 instead of 500. Recent items and favourites go when their account, note or activity is deleted.
-    - *First start:* own templates, roles and prompts count, so the example data never replaces them. The monthly examples are planned for the day of their first date.
-    - *Main turned red after several quick merges:* the revert watch on GitHub opens an issue with the merges to check when it cannot know which one did it.
-- **An AI provider that is down gives a short message instead of a web page.** When a gateway answered with an error page (for example 525), the Manager report and other AI features showed its raw HTML. They now say the error number, the server that sent it and what it means. This covers Claude, OpenAI-compatible servers, the local Ollama and an outside embeddings server.
-- **Short outages are tried again.** A request that a Claude or OpenAI-compatible server, or the assistant chat's Ollama, could not take (502, 503, 520 to 523, 525, 529) is sent up to two more times within about three seconds; Stop ends the wait. Nothing is sent to another provider.
-- **Manager report: a question that failed is no longer sent again** together with the next one. API: same responses, only the text of `detail` changes. MCP: no change. No database change, no feature flag.
-- REST API: `PATCH /api/recurring-action-items/{id}` answers 422 instead of 500 when a required field is `null`, and `recurrence_day: null` keeps the stored day unless the date or the rhythm changes (also in MCP). `link` of an opportunity may have 20,000 characters. No new settings. No database change, no migration, no feature flag.
+- REST API, MCP and settings: no change. No database change, no migration, no feature flag.
 
 ## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
 
