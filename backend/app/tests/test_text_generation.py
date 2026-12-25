@@ -422,3 +422,94 @@ def test_bob_shell_still_answers_in_one_piece(monkeypatch):
     monkeypatch.setattr(text_generation, "resolve", lambda feature: text_generation.Route({"kind": "bob", "name": "Bob"}, None, "Bob"))
     monkeypatch.setattr(text_generation, "complete", lambda *a, **k: "whole answer")
     assert list(text_generation.complete_stream("x", feature="summary")) == ["whole answer"]
+
+
+# ---- error pages and short outages of a provider --------------------------------------------------------
+
+ERROR_PAGE = b"<!DOCTYPE html>\n<!--[if lt IE 7]> <html class=\"no-js ie6 oldie\" lang=\"en-US\"> <![endif]--><html><title>525</title></html>"
+
+
+def _route_to(monkeypatch, feature, *answers, kind="openai", model="gpt-x"):
+    """Route ``feature`` to a provider that gives these (status, body) answers in turn, the last one for good."""
+    pid = _provider(kind, model)["id"]
+    client.put(f"/api/admin/features/{FLAG}", json={"enabled": True})
+    agent_providers.set_feature_models({feature: {"provider_id": pid, "model": None}})
+    calls = []
+
+    def handler(request):
+        calls.append(json.loads(request.content))
+        status, body = answers[min(len(calls), len(answers)) - 1]
+        return httpx.Response(status, content=body if isinstance(body, bytes) else json.dumps(body).encode())
+
+    monkeypatch.setattr(ai_http, "_transport", httpx.MockTransport(handler))
+    monkeypatch.setattr(ai_http, "RETRY_DELAYS", (0.0, 0.0))
+    return calls
+
+
+ANSWER = (200, {"choices": [{"message": {"content": "written"}}]})
+
+
+@pytest.mark.parametrize("write", [
+    lambda: text_generation.complete("x", feature="manager_report"),
+    lambda: "".join(text_generation.complete_stream("x", feature="manager_report")),
+], ids=["whole", "streamed"])
+def test_an_error_page_becomes_a_short_message(monkeypatch, write):
+    calls = _route_to(monkeypatch, "manager_report", (525, ERROR_PAGE))
+    with pytest.raises(text_generation.TextGenerationError) as err:
+        write()
+    text = str(err.value)
+    assert "525" in text and "api.provider.example" in text and "temporary" in text
+    assert "<" not in text and len(text) < 300
+    assert len(calls) == 3
+
+
+def test_a_short_outage_is_tried_again(monkeypatch):
+    calls = _route_to(monkeypatch, "manager_report", (525, ERROR_PAGE), ANSWER)
+    assert text_generation.complete("x", feature="manager_report") == "written"
+    assert len(calls) == 2
+    calls = _route_to(monkeypatch, "summary", (503, b""), (200, _sse({"choices": [{"delta": {"content": "ok"}}]}, "[DONE]")))
+    assert "".join(text_generation.complete_stream("x", feature="summary")) == "ok"
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("status", [401, 429, 500, 504, 524])
+def test_other_errors_are_not_tried_again_and_keep_the_providers_words(monkeypatch, status):
+    calls = _route_to(monkeypatch, "manager_report", (status, {"error": {"message": "in the provider's words"}}))
+    with pytest.raises(text_generation.TextGenerationError, match=rf"{status} .*in the provider's words"):
+        text_generation.complete("x", feature="manager_report")
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("write", [
+    lambda: text_generation.complete("x", feature="manager_report"),
+    lambda: list(text_generation.complete_stream("x", feature="manager_report")),
+], ids=["whole", "streamed"])
+def test_stop_ends_the_wait_before_the_next_try(monkeypatch, write):
+    import threading
+    import time
+
+    from app.services import ai_activity
+
+    calls = _route_to(monkeypatch, "manager_report", (525, ERROR_PAGE))
+    monkeypatch.setattr(ai_http, "RETRY_DELAYS", (30.0, 30.0))
+    threading.Timer(0.5, lambda: ai_activity.cancel(everything=True)).start()
+    started = time.monotonic()
+    with pytest.raises(ai_activity.AiStopped):
+        write()
+    assert time.monotonic() - started < 10 and len(calls) == 1
+
+
+def test_a_failed_report_question_is_not_sent_again_with_the_next_one(monkeypatch):
+    calls = _route_to(monkeypatch, "manager_report", (401, {"error": "bad key"}), ANSWER)
+    body = {"conversation_id": "failed-question", "filters": {"dateRange": {"start": "2026-12-01", "end": "2026-12-31"}, "accountIds": []}}
+    failed = client.post("/api/manager-report/chat", json={**body, "message": "FIRST QUESTION"})
+    assert failed.status_code == 502 and "bad key" in failed.json()["detail"]
+    assert client.post("/api/manager-report/chat", json={**body, "message": "SECOND QUESTION"}).status_code == 200
+    assert "FIRST QUESTION" in str(calls[0]) and "FIRST QUESTION" not in str(calls[1])
+
+
+def test_ollama_errors_are_readable_too(monkeypatch):
+    monkeypatch.setattr(ai_http, "_transport", httpx.MockTransport(lambda request: httpx.Response(502, content=ERROR_PAGE)))
+    with pytest.raises(Exception, match="502") as err:
+        OllamaService().chat("x")
+    assert "<" not in str(err.value) and "temporary" in str(err.value)

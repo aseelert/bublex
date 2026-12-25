@@ -16,11 +16,15 @@ asyncio loop in a helper thread; when the flag is set the request task is cancel
 
 Without ``stop`` both behave like a plain ``httpx`` call. Errors are the usual ``httpx`` exceptions; a streamed answer
 with a status of 400 or more raises ``httpx.HTTPStatusError`` with the body already read.
+
+:func:`error_text` turns an error answer into a sentence for the user, and :func:`wait_to_retry` decides whether a
+request is worth sending again.
 """
 from __future__ import annotations
 
 import asyncio
 import queue
+import re
 import threading
 from typing import Any, Iterator, Optional
 
@@ -31,6 +35,60 @@ from app.services.ai_activity import AiStopped
 POLL_SECONDS = 0.05
 _END = object()
 _transport: Optional[httpx.AsyncBaseTransport] = None  # tests put an httpx.MockTransport here
+
+RETRY_DELAYS = (1.0, 2.0)  # seconds before the second and the third try
+# The gateway or server did not take the request. Not 504 and 524: the model may have worked on it for minutes.
+RETRY_STATUS = frozenset({502, 503, 520, 521, 522, 523, 525, 529})
+_STATUS_TEXT = {
+    401: "the API key was refused",
+    403: "access was refused",
+    404: "this address or model was not found",
+    413: "the request is too large",
+    429: "too many requests, or the quota is used up",
+    504: "the server took too long to answer",
+    524: "the server took too long to answer",
+    525: "the gateway has no secure connection to the server behind it",
+    526: "the gateway does not trust the certificate of the server behind it",
+    529: "the service is overloaded",
+}
+
+
+def _error_message(response: httpx.Response) -> str:
+    """The provider's own words in an error answer; empty for a web page or an empty body."""
+    try:
+        data = response.json()
+    except ValueError:
+        text = response.text.strip()
+        is_page = text.startswith("<") or "html" in response.headers.get("content-type", "").lower()
+        return "" if is_page else text
+    if isinstance(data, dict):
+        error = data.get("error")
+        found = (error.get("message") if isinstance(error, dict) else error) or data.get("message") or data.get("detail")
+        if isinstance(found, str):
+            return "" if found.lstrip().startswith("<") else found
+    return response.text
+
+
+def error_text(response: httpx.Response) -> str:
+    """What an answer with status 400 or more means, for example "525 (ai.example.com): the gateway has no secure
+    connection ...". A web page sent by a gateway is never shown, only what its status means."""
+    status, host = response.status_code, response.request.url.host
+    message = re.sub(r"\s+", " ", _error_message(response)).strip()[:300]
+    if message:
+        return f"{status} ({host}): {message}"
+    if status >= 500:
+        meaning = _STATUS_TEXT.get(status, "the service is not available right now")
+        return f"{status} ({host}): {meaning}. This is usually temporary: try again in a few minutes, or choose another model."
+    return f"{status} ({host}): {_STATUS_TEXT.get(status, 'the request was refused')}."
+
+
+def wait_to_retry(status: int, tries: int, stop: Optional[threading.Event] = None) -> bool:
+    """After try number ``tries`` failed with ``status``: wait and return True when the request should be sent again.
+    A set ``stop`` flag ends the wait at once; the next request then raises AiStopped."""
+    if status not in RETRY_STATUS or tries > len(RETRY_DELAYS):
+        return False
+    (stop or threading.Event()).wait(RETRY_DELAYS[tries - 1])
+    return True
 
 
 async def _until_done_or_stopped(task: "asyncio.Task", stopped) -> bool:

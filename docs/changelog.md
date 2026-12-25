@@ -53,6 +53,9 @@ Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 - **The number at Activities is right at once (#297)** after you add, finish or delete an activity.
 - **The menu of a note stays inside the note (#298)**, also in a narrow window.
 - **Previews without editing characters (#299).** Lists of notes and activities no longer show backslashes such as `5 \* 3`. With *Mask names* on, the preview now blurs account names too.
+- **An AI provider that is down gives a short message instead of a web page.** When a gateway answered with an error page (for example 525), the Manager report and other AI features showed its raw HTML. They now say the error number, the server that sent it and what it means. This covers Claude, OpenAI-compatible servers, the local Ollama and an outside embeddings server.
+- **Short outages are tried again.** A request that a Claude or OpenAI-compatible server, or the assistant chat's Ollama, could not take (502, 503, 520 to 523, 525, 529) is sent up to two more times within about three seconds; Stop ends the wait. Nothing is sent to another provider.
+- **Manager report: a question that failed is no longer sent again** together with the next one. API: same responses, only the text of `detail` changes. MCP: no change. No database change, no feature flag.
 - REST API, MCP and settings: no change. No database change, no migration, no feature flag.
 
 ## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
