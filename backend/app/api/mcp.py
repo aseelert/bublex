@@ -1915,6 +1915,8 @@ def _tool_kind(name: str) -> str:
         return "write"
     if name in ("bublex_export_account", "bublex_export_share"):
         return "write"  # writes a file into the backup folder
+    if name == "bublex_sync_tasks":
+        return "write"  # changes tasks in the task app and the status of activities
     if "_delete_" in name:
         return "delete"
     if "_create_" in name or "_update_" in name or "_import_" in name or "_transcribe_" in name or name == "bublex_run_email_watcher":

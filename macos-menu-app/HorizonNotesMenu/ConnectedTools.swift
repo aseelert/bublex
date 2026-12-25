@@ -1,5 +1,6 @@
 import AppKit
 import Contacts
+import EventKit
 import Foundation
 
 /// The parts of Settings > Connected tools that need this Mac. Each one works only while its switch in Bublex is on;
@@ -54,6 +55,109 @@ final class ConnectedTools {
         } catch {
             tell("The contacts could not be read", error.localizedDescription)
         }
+    }
+
+    // MARK: - Reminders
+
+    private let reminderStore = EKEventStore()
+    private var syncing = false
+    private var reminderProblem = ""
+
+    /// Every five minutes and from the menu: Bublex decides what to do (`/api/task-sync/reminders/plan`), this Mac does
+    /// it and reports each result. No reminder is ever deleted.
+    func syncReminders(byHand: Bool = false) async {
+        guard !syncing else { return }
+        syncing = true
+        defer { syncing = false }
+        await refreshFlags()
+        guard isOn("task_sync") else { return }
+        let state = await call("/api/task-sync")
+        guard let settings = state.json as? [String: Any], state.ok else { report(state.problem, byHand); return }
+        guard settings["provider"] as? String == "reminders", settings["started"] as? Bool == true,
+              let name = (settings["target"] as? [String: Any])?["name"] as? String else {
+            if byHand { tell("The Reminders sync is not started", "Choose Apple Reminders in Bublex under Settings > Connected tools > Tasks, look at the preview and start the sync there.") }
+            return
+        }
+        guard (try? await reminderStore.requestFullAccessToReminders()) == true else {
+            report("Allow Bublex under System Settings > Privacy & Security > Reminders.", byHand)
+            return
+        }
+        do {
+            let list = try reminderList(name)
+            let found = await reminders(in: list)
+            let tasks = found.map { ["id": $0.key, "done": $0.value.isCompleted, "text": String(($0.value.notes ?? "").prefix(20_000))] as [String: Any] }
+            let answer = await call("/api/task-sync/reminders/plan", method: "POST", json: ["tasks": tasks], timeout: 120)
+            guard answer.ok, let plan = answer.json as? [String: Any] else { report(answer.problem, byHand); return }
+            var results: [[String: Any]] = []
+            var failed = 0
+            for operation in plan["operations"] as? [[String: Any]] ?? [] {
+                do {
+                    if let id = try carryOut(operation, in: list, known: found) { results.append(["operation": operation, "task": id]) }
+                } catch {
+                    failed += 1
+                    AppLog.write("Reminders: one reminder could not be saved: \(error.localizedDescription)")
+                }
+            }
+            if !results.isEmpty {
+                let done = await call("/api/task-sync/reminders/done", method: "POST", json: ["results": results])
+                guard done.ok else { report(done.problem, byHand); return }  // found again by its marker next time
+            }
+            reminderProblem = ""
+            if byHand { tell("Reminders are up to date", failed == 0 ? "\(results.count) changed in the list \(name)." : "\(results.count) changed, \(failed) could not be saved. See the app log.") }
+        } catch {
+            report(error.localizedDescription, byHand)
+        }
+    }
+
+    /// In the background a problem is written to the app log once, not every five minutes.
+    private func report(_ problem: String, _ byHand: Bool) {
+        if byHand { tell("Reminders were not synced", problem) }
+        if problem != reminderProblem { AppLog.write("Reminders: \(problem)") }
+        reminderProblem = problem
+    }
+
+    private func reminderList(_ name: String) throws -> EKCalendar {
+        if let list = reminderStore.calendars(for: .reminder).first(where: { $0.title == name && $0.allowsContentModifications }) { return list }
+        let list = EKCalendar(for: .reminder, eventStore: reminderStore)
+        list.title = name
+        guard let source = reminderStore.defaultCalendarForNewReminders()?.source ?? reminderStore.sources.first(where: { $0.sourceType == .local }) else {
+            throw ShortcutProblem(text: "Open the Reminders app once, then try again.")
+        }
+        list.source = source
+        try reminderStore.saveCalendar(list, commit: true)
+        return list
+    }
+
+    private func reminders(in list: EKCalendar) async -> [String: EKReminder] {
+        let all: [EKReminder] = await withCheckedContinuation { next in
+            reminderStore.fetchReminders(matching: reminderStore.predicateForReminders(in: [list])) { next.resume(returning: $0 ?? []) }
+        }
+        return Dictionary(all.map { ($0.calendarItemIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Returns the reminder's id, or nil when it is gone meanwhile.
+    private func carryOut(_ operation: [String: Any], in list: EKCalendar, known: [String: EKReminder]) throws -> String? {
+        let kind = operation["kind"] as? String ?? ""
+        let reminder: EKReminder
+        if kind == "create" {
+            reminder = EKReminder(eventStore: reminderStore)
+            reminder.calendar = list
+            reminder.notes = operation["notes"] as? String
+        } else {
+            guard let found = known[operation["task"] as? String ?? ""] else { return nil }
+            reminder = found
+        }
+        switch kind {
+        case "create", "update":
+            reminder.title = operation["title"] as? String ?? ""
+            let day = (operation["due"] as? String ?? "").split(separator: "-").compactMap { Int($0) }
+            reminder.dueDateComponents = day.count == 3 ? DateComponents(calendar: Calendar(identifier: .gregorian), year: day[0], month: day[1], day: day[2]) : nil
+        case "close": reminder.isCompleted = true
+        case "reopen": reminder.isCompleted = false
+        default: return nil
+        }
+        try reminderStore.save(reminder, commit: true)
+        return reminder.calendarItemIdentifier
     }
 
     // MARK: - Talking to Bublex

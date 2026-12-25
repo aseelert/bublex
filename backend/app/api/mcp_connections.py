@@ -73,6 +73,14 @@ def _import_contacts(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"dry_run": False, **_call(lambda: apply_choices(db, [ContactChoice(**{k: v for k, v in c.items() if k in fields}) for c in chosen]))}
 
 
+def _sync_tasks(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.task_sync import preview_sync, run_sync
+
+    if args.get("dry_run", True):
+        return {"dry_run": True, **_call(lambda: preview_sync(db))}
+    return {"dry_run": False, **_call(lambda: run_sync(db))}
+
+
 _ACCOUNT = {"account": {"type": "string", "description": "Account name or id"}, "account_id": {"type": "integer"}}
 
 CONNECTION_TOOLS: List[Dict[str, Any]] = [
@@ -86,12 +94,17 @@ CONNECTION_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_import_contacts",
      "description": "Customer contacts from vCard text: creates new ones (account by company name, or account) and fills empty fields of known ones; values that differ are never changed. The dry run (default) only shows what would happen.",
      "inputSchema": _schema({"vcard": {"type": "string"}, **_ACCOUNT, "create_new": {"type": "boolean", "default": True}, "dry_run": {"type": "boolean", "default": True}}, ["vcard"])},
+    {"name": "bublex_sync_tasks",
+     "description": "Sync open activities with the task app the user chose (Todoist, Microsoft To Do). The dry run (default) lists the changes; a real sync works only after the user started it in Settings.",
+     "inputSchema": _schema({"dry_run": {"type": "boolean", "default": True}})},
 ]
 CONNECTION_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Any]] = {
     "bublex_create_review_deck": _create_review_deck,
     "bublex_import_contacts": _import_contacts,
+    "bublex_sync_tasks": _sync_tasks,
 }
 TOOL_FLAGS: Dict[str, Tuple[str, ...]] = {
     "bublex_create_review_deck": ("review_deck",),
     "bublex_import_contacts": ("contacts_import",),
+    "bublex_sync_tasks": ("task_sync",),
 }

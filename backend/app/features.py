@@ -415,6 +415,15 @@ FEATURES: List[Feature] = [
         requires_db=False,
         issue="#277",
     ),
+    Feature(
+        key="task_sync",
+        area="connections",
+        label="Task sync",
+        description="Settings, Connected tools, Tasks: open activities appear as tasks in one list of Todoist, Microsoft To Do or Apple Reminders (Reminders with the Bublex Mac app), and ticking one off counts in both. Title, date and account name are sent, never the description; activities linked to a sensitive note are left out. Nothing is deleted on either side. Off: nothing is sent, no background job runs, and the API and the MCP tool are not available.",
+        default=False,
+        requires_db=False,
+        issue="#276",
+    ),
 ]
 
 _BY_KEY = {f.key: f for f in FEATURES}

@@ -311,7 +311,7 @@ TOOLSETS = ("read", "core", "write", "admin", "all")
 
 # kind "write" tools that remove or replace data
 DESTRUCTIVE_WRITES = {"bublex_merge_notes"}
-OPEN_WORLD = {"bublex_get_account_news", "bublex_get_update_status"}
+OPEN_WORLD = {"bublex_get_account_news", "bublex_get_update_status", "bublex_sync_tasks"}
 _IDEMPOTENT_WRITES = {
     "bublex_archive", "bublex_restore", "bublex_stack_note", "bublex_unstack_note", "bublex_set_account_health",
     "bublex_dismiss_notification", "bublex_restore_notification", "bublex_snooze_notification",

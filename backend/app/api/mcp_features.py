@@ -284,7 +284,7 @@ _TOPIC_LABELS = {"status": "Status", "sponsorship": "Status"}
 _TOPIC_HOME = {
     "duplicate_check": "Notes", "related_note_stacks": "Notes", "promises_tracker": "Notes", "voice_notes": "Notes",
     "ai": "Notes", "entity_history": "Find and overview", "calendar_ics": "Activities", "update_check": "Status",
-    "review_deck": "Reports and views", "contacts_import": "Accounts, people and contacts",
+    "review_deck": "Reports and views", "contacts_import": "Accounts, people and contacts", "task_sync": "Activities",
 }
 
 
