@@ -784,7 +784,7 @@ await shot('contacts-import', 'Contacts from a vCard file: check every contact b
   await go(p, settingsUrl('connections'), 1200);
   const person = (name, mail, title) => `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nEMAIL:${mail}\nTITLE:${title}\nORG:Acme Retail\nEND:VCARD\n`;
   await p.locator(`${card('contacts-import')} input[type=file]`).setInputFiles({ name: 'contacts.vcf', mimeType: 'text/vcard',
-    buffer: Buffer.from(person('Priya Nair', 'priya.nair@acme-retail.example.com', 'Head of Logistics') + person('Alex Morgan', 'alex.morgan@acme-retail.example.com', 'Store Operations')) });
+    buffer: Buffer.from(person('Priya Nair', 'priya.nair@acme.example', 'Head of Logistics') + person('Alex Morgan', 'alex.morgan@acme.example', 'Store Operations')) });
   await p.getByText('Priya Nair').first().waitFor();
 }), { element: card('contacts-import') });
 await shot('task-sync', 'Tasks: the preview of the next sync', 'docs/features/task-sync.md', withTools(async (p) => {
