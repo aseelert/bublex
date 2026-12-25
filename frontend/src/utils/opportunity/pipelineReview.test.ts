@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildReviewQueue, decodeProgress, decodeStoredSummary, emptyReviewLog, encodeStoredSummary, reviewSummaryLines,
 } from './pipelineReview';
+import { todayIso } from './pipeline';
 
 const now = new Date(2026, 11, 1);
 const o = (id: number, extra: Record<string, unknown> = {}) => ({ id, title: `Opp ${id}`, stage: 'qualify' as const, last_checked: '2026-11-30', action_item_ids: [] as number[], ...extra });
@@ -33,7 +34,7 @@ describe('summary', () => {
     expect(lines[3]).toContain('none');
   });
   it('stored summary and progress round-trip', () => {
-    expect(decodeStoredSummary(encodeStoredSummary('x', now))).toEqual({ date: now.toISOString().slice(0, 10), text: 'x' });
+    expect(decodeStoredSummary(encodeStoredSummary('x', now))).toEqual({ date: todayIso(now), text: 'x' });
     expect(decodeStoredSummary('nope')).toBeNull();
     const p = { ids: [1], index: 0, log: emptyReviewLog(), day: '2026-12-01' };
     expect(decodeProgress(JSON.stringify(p), '2026-12-01')).toEqual(p);

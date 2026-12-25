@@ -33,6 +33,12 @@ struct BublexWebView: NSViewRepresentable {
         configuration.userContentController.addUserScript(
             WKUserScript(source: errorProbe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
+        // A web view has no print window of its own: window.print() does nothing until the app opens one
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: "window.print = () => window.webkit.messageHandlers.bublexPrint.postMessage(null);",
+                         injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        configuration.userContentController.add(context.coordinator, name: "bublexPrint")
+
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
@@ -47,11 +53,28 @@ struct BublexWebView: NSViewRepresentable {
 
     // MARK: - Delegates
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
         let model: BublexModel
         private var downloadTargets: [ObjectIdentifier: URL] = [:]
 
         init(model: BublexModel) { self.model = model }
+
+        // MARK: Print
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == "bublexPrint", let webView = message.webView, let window = webView.window else { return }
+            let info = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
+            let margin: CGFloat = 40   // 14 mm, as the page's own print style asks for
+            info.topMargin = margin
+            info.bottomMargin = margin
+            info.leftMargin = margin
+            info.rightMargin = margin
+            info.horizontalPagination = .fit
+            info.verticalPagination = .automatic
+            let print = webView.printOperation(with: info)
+            print.view?.frame = NSRect(origin: .zero, size: info.paperSize)   // without a size the pages stay empty
+            print.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+        }
 
         // MARK: Navigation
 
@@ -168,7 +191,8 @@ struct BublexWebView: NSViewRepresentable {
                 return popupCatcher(configuration)
             }
             if model.isAppPage(url) {
-                webView.load(navigationAction.request)
+                let request = navigationAction.request
+                model.askToLeave("Leave Anyway") { [weak webView] in webView?.load(request) }
             } else {
                 NSWorkspace.shared.open(url)
             }
@@ -199,7 +223,7 @@ struct BublexWebView: NSViewRepresentable {
             guard scheme == "http" || scheme == "https" || scheme == "mailto" else { return true }
             catchers.removeAll { $0 === webView }
             if model.isAppPage(url), let main = model.webView {
-                main.load(URLRequest(url: url))
+                model.askToLeave("Leave Anyway") { [weak main] in main?.load(URLRequest(url: url)) }
             } else {
                 NSWorkspace.shared.open(url)
             }

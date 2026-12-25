@@ -98,6 +98,9 @@
   html[data-layout="bubble"] .bx-set-nav:not(.is-open):not(:has(.bx-sn-search button)) nav{display:none}
   html[data-layout="bubble"] .bx-set-main{padding-left:0;padding-right:0;overflow:visible}
 
+  /* the dock no longer keeps the left edge free */
+  html[data-layout="bubble"] :is(.bx-set-wrap,.mr-body,.sv-body){padding-left:12px}
+
   .act-head > div,.act-head{flex-wrap:wrap}
   .sv-sort button{white-space:nowrap}
   .gl-sugg{flex-wrap:wrap}

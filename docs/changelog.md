@@ -6,6 +6,19 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 ## [Unreleased]
 
+Changes since release v2.5.3 (the commit tagged v2.5.3, 2026-12-25).
+
+## [2.5.3] - 2026-12-25 (the commit tagged v2.5.3)
+
+### Release summary
+
+- **Seven connected tools (#274 to #280), each with its own switch** in *Settings → Connected tools*: PowerPoint review deck, contacts from the Contacts app or a vCard file, Apple Shortcuts and Siri, tasks in Todoist, Microsoft To Do or Apple Reminders, Slack and Teams chats as a note, search in Confluence and SharePoint, and NotebookLM.
+- **Tried with a real account:** NotebookLM. The connections to Todoist, Microsoft, Slack and Confluence follow the documentation of these services and have not been tried with a real account yet.
+- **16 bugs fixed (#284 to #299)**, among them pages that scrolled down to nothing and unsaved changes that were lost in the Mac app.
+- **Migrations in this release:** none. No database change since 2.5.2.
+- **Feature flags:** `review_deck` (on); `contacts_import`, `shortcuts`, `task_sync`, `chat_capture`, `company_search` and `notebook_export` (all off).
+- **Upgrading:** Homebrew: `bublex stop`, then `bublex upgrade` (backup first). Clone: *Update now* (backup first), or `git pull`, then `./scripts/bublex.sh restart`. Coming from 2.5.0 or older, run `./scripts/bublex.sh setup` before the restart. Contacts and Reminders also need the new Mac app: `./macos-menu-app/quick-build.sh --prebuilt`. Reconnect MCP clients to see the new tools.
+
 Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 
 ### Fixed
@@ -13,6 +26,39 @@ Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 - **An AI provider that is down gives a short message instead of a web page.** When a gateway answered with an error page (for example 525), the Manager report and other AI features showed its raw HTML. They now say the error number, the server that sent it and what it means. This covers Claude, OpenAI-compatible servers, the local Ollama and an outside embeddings server.
 - **Short outages are tried again.** A request that a Claude or OpenAI-compatible server, or the assistant chat's Ollama, could not take (502, 503, 520 to 523, 525, 529) is sent up to two more times within about three seconds; Stop ends the wait. Nothing is sent to another provider.
 - **Manager report: a question that failed is no longer sent again** together with the next one. API: same responses, only the text of `detail` changes. MCP: no change. No database change, no feature flag.
+### Added
+
+- **Review deck: a PowerPoint file for a customer review (#274).** *Review deck* on the account page collects what you talked about, what got done, what is next, the opportunities and the people of a period. The preview shows every line and you untick what the customer should not see. Sensitive notes are never in it; internal notes, goals, stages and amounts only when ticked. Made on your computer without AI. See [Review deck](features/review-deck.md). API: `GET` and `POST /api/accounts/{id}/review-deck`. MCP: `bublex_create_review_deck` (preview first). No database change; feature flag `review_deck`, on by default.
+- **Customer contacts from the Contacts app or a vCard file (#279).** *Settings → Connected tools → Contacts* reads a `.vcf` file, and the Mac app sends the contacts of the Contacts app with *Capture → Import from Contacts…*. The preview shows who is new, which empty fields get filled and what differs; a different value is changed only when you tick it, and the account is suggested from the company. Archived contacts are not brought back, nothing is written to the Contacts app, nothing leaves your computer. See [Contacts import](features/contacts-import.md). API: `/api/contacts-import/preview`, `/apply`, `/inbox`. MCP: `bublex_import_contacts` (preview first, needs the administration tools). No database change; feature flag `contacts_import`, off by default.
+- **Apple Shortcuts and Siri (#277).** Three small addresses save a note, save an activity and say what is due today. A shortcut on the Mac or an iPhone calls them with **Get Contents of URL**. The Mac app also lists *New Note*, *New Activity* and *What Is Due Today* as actions, but **with the ready-made app they do not run yet**: macOS answers *"Shortcuts couldn't communicate with the app"*, because the app is not signed with an Apple developer team. A customer name that fits several accounts is asked back, and an unknown name creates nothing. An iPhone needs a script token. See [Shortcuts and Siri](features/shortcuts.md). API: `/api/shortcuts/accounts`, `/note`, `/activity`, `/today`. MCP: no new tool, the existing note and activity tools do the same. No database change; feature flag `shortcuts`, off by default.
+- **Activities in Todoist, Microsoft To Do or Apple Reminders (#276).** *Settings → Connected tools → Tasks* puts open activities into one list of the task app you choose; ticking one off counts in both. A preview comes first, nothing is deleted on either side, a missing task is not treated as done, and a crash makes no duplicates. Title, date and account name are sent; activities linked to a sensitive note never, personal accounts only when chosen. Reminders need the Bublex Mac app, Microsoft To Do an app registration of your own. See [Tasks](features/task-sync.md). API: `/api/task-sync/...`, `/api/microsoft/{feature}/...` (sign-in). MCP: `bublex_sync_tasks` (preview first). No database change; feature flag `task_sync`, off by default.
+- **Slack and Teams chats as a note (#275).** *Home → Capture → Chat* takes the text of a chat, or the link of a message, shows the note it would make and saves it. Pasting needs no account anywhere. A link is read with your own Slack token or Microsoft sign-in: only that thread, only reading. The same chat is recognised when you save it again. See [Chats](features/chat-capture.md). API: `/api/chat-capture/...`. MCP: `bublex_create_note_from_chat` (preview first). No database change; feature flag `chat_capture`, off by default.
+- **Search Confluence and SharePoint from the Search page (#278).** After a search, *Search Confluence and SharePoint* looks for the same words there and lists the pages with a link, separate from your notes. Only the words are sent, only on a click or when an assistant you connected through MCP searches; the results are not stored and do not go into AI answers. Confluence needs an API token (Cloud) or a personal access token (own server), SharePoint an app registration of your own. See [Company search](features/company-search.md). API: `/api/company-search/...`. MCP: `bublex_search_company_pages`. No database change; feature flag `company_search`, off by default.
+- **Send a note or an account to NotebookLM (#280).** *Send to NotebookLM* in the note menu and *NotebookLM* on the account page show the exact text and send it to a notebook as sources after your click. Sensitive and archived notes are never sent, pictures are only named, and unchanged notes are not sent twice. *Save as Markdown file* works without Google. Sending needs an OAuth client of your own Google project and a personal Google account; Google calls the interface an early preview. See [NotebookLM](features/notebooklm.md). API: `/api/notebook/...`. MCP: `bublex_create_notebook_sources` (sends only with the code from its preview). No database change; feature flag `notebook_export`, off by default.
+
+### Changed
+
+- **Buttons that cannot be used look faded.** Large buttons that are switched off for the moment are half transparent on every screen, so it is clear that a click does nothing. No database change, no flag.
+- **Mac app: the ready-made app is rebuilt (version 2.4, build 7).** `macos-menu-app/prebuilt/Bublex-macos-arm64.zip` now has *Import from Contacts…*, *Sync Reminders Now* and the actions for Shortcuts and Siri (these need a signed app, see above). Apple Silicon only, ad-hoc signed. No database change.
+
+### Fixed
+
+- **The page scrolled down to nothing (#284).** Hidden text for screen readers made account pages longer than they are, so a page could scroll far below its last line. Fixed for all pages.
+- **Mac app: unsaved changes were lost (#286).** Reload, Stop, Restart, a click on a notification and links to another page now ask first when the open page has changes that are not saved.
+- **Mac app: opens the page you asked for (#287, #296).** A click on a notification while Bublex starts opens its page, and after a restart the same page opens again.
+- **Mac app: Print works (#285).** *Print* in the account brief opens the print window of macOS. The printed brief also has the same margin left and right.
+- **Mac app: a new project folder is used at once (#288)**, without closing the app.
+- **Mac app: ⇧⌘L switches light and dark (#289)**, as in the browser. The logs are at ⌥⌘L.
+- **A new message no longer moves the whole page (#290).** The chats in Manager report, on the account page and in the assistant scroll only their own list.
+- **Opportunity buttons fit (#291).** The buttons of an opportunity no longer lie on top of each other or outside their card.
+- **Chat as a note: names (#292).** Times, links and ordinary words before a colon are no longer taken for people.
+- **Dates around midnight (#293).** "Today" and "in two days" follow the clock of your computer, not UTC, which was a day off late in the evening or early in the morning.
+- **Bublex no longer hangs when many pages load at once (#294).** Requests waited for a free database connection for up to half a minute.
+- **Phone: Settings, Manager report and Search keep their left margin (#295).**
+- **The number at Activities is right at once (#297)** after you add, finish or delete an activity.
+- **The menu of a note stays inside the note (#298)**, also in a narrow window.
+- **Previews without editing characters (#299).** Lists of notes and activities no longer show backslashes such as `5 \* 3`. With *Mask names* on, the preview now blurs account names too.
+- REST API, MCP and settings: no change. No database change, no migration, no feature flag.
 
 ## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
 

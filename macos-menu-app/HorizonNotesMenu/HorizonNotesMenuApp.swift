@@ -31,7 +31,7 @@ struct BublexApp: App {
                 Button("Open in Browser") { appDelegate.openFrontendURL() }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
                 Button("View Logs") { appDelegate.openLogs() }
-                    .keyboardShortcut("l", modifiers: [.command, .shift])
+                    .keyboardShortcut("l", modifiers: [.command, .option])   // ⇧⌘L is light / dark mode on the page
             }
         }
     }
@@ -91,6 +91,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     private var restartFrontendItem = NSMenuItem()
     private var openUIItem = NSMenuItem()
     private var openBrowserItem = NSMenuItem()
+    /// Shown only while the switch of the feature is on in Bublex (ConnectedTools).
+    private var contactsItem = NSMenuItem()
+    private var remindersItem = NSMenuItem()
+    private var remindersTimer: Timer?
     private var copyMCPItem = NSMenuItem()
     private var copyClaudeItem = NSMenuItem()
     private var troubleshootingItem = NSMenuItem()
@@ -153,6 +157,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         UNUserNotificationCenter.current().delegate = self
         notificationPoller.onOpen = { [weak self] route in self?.openRoute(route) }
         CaptureService.shared.onOpenRoute = { [weak self] route in self?.openRoute(route) }
+        ConnectedTools.shared.onOpenRoute = { [weak self] route in self?.openRoute(route) }
+        ConnectedTools.shared.onFlags = { [weak self] in
+            self?.contactsItem.isHidden = !ConnectedTools.shared.isOn("contacts_import")
+            self?.remindersItem.isHidden = !ConnectedTools.shared.isOn("task_sync")
+        }
+        remindersTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in
+            Task { await ConnectedTools.shared.syncReminders() }
+        }
         notificationPoller.onLoginRequired = { [weak self] refused in self?.setMenuSignedOut(refused) }
         CaptureService.shared.onLoginRequired = { [weak self] in self?.setMenuSignedOut(true) }
         if notificationPoller.enabled { notificationPoller.requestAuthorization() } else { NotificationPoller.refreshPermission() }
@@ -162,6 +174,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.scheduleTimer()
             self?.applyDockPreference()
+            self?.projectFolderMayHaveChanged()
             self?.serverSettingsMayHaveChanged()
         }
         NotificationCenter.default.addObserver(forName: .bublexServerChanged, object: nil, queue: .main) { [weak self] _ in
@@ -212,20 +225,22 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func findProjectPath() -> String {
-        if let customPath = UserDefaults.standard.string(forKey: "projectPath"), !customPath.isEmpty {
-            return customPath
-        }
-        let homeDir = FileManager.default.homeDirectoryForCurrentUser.path
-        let candidates = [
-            "\(homeDir)/GitHub/bublex",
-            "\(homeDir)/GitHub/bulblex",
-            "\(homeDir)/Documents/bublex",
-            "\(homeDir)/Projects/bublex",
-            "\(homeDir)/GitHub/ibmas-horizon-notes-assistant",
-            "\(homeDir)/Documents/ibmas-horizon-notes-assistant",
-            "\(homeDir)/Projects/ibmas-horizon-notes-assistant",
-        ]
-        return candidates.first { FileManager.default.fileExists(atPath: "\($0)/scripts/bublex.sh") || FileManager.default.fileExists(atPath: "\($0)/scripts/synaptik.sh") } ?? candidates[0]
+        WindowLogic.projectFolder(custom: UserDefaults.standard.string(forKey: "projectPath"),
+                                  home: FileManager.default.homeDirectoryForCurrentUser.path) { ProcessManager(projectPath: $0).scriptExists }
+    }
+
+    /// Settings > Server > Folder changed: use the new folder at once, and start Bublex from it if the window waits for that.
+    private func projectFolderMayHaveChanged() {
+        let path = findProjectPath()
+        guard path != processManager?.projectPath else { return }
+        let manager = ProcessManager(projectPath: path)
+        processManager = manager
+        status = nil
+        statusError = nil
+        updateMenu()
+        guard manager.scriptExists, !ServerSettings.isRemote else { return }
+        refresh(force: true)
+        if let controller = windowController, controller.isVisible, case .failed = controller.model.phase { startFlow() }
     }
 
     private func scheduleTimer() {
@@ -282,9 +297,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         copyMCPItem = item("Copy MCP Address", #selector(copyMCPURL))
         copyClaudeItem = item("Copy Claude Code Command", #selector(copyClaudeCommand))
         menu.addItem(submenuItem("Connect AI Clients", [copyMCPItem, copyClaudeItem]))
+        contactsItem = item("Import from Contacts…", #selector(importContactsFromMenu))
+        remindersItem = item("Sync Reminders Now", #selector(syncRemindersFromMenu))
+        contactsItem.isHidden = true
+        remindersItem.isHidden = true
         menu.addItem(submenuItem("Capture", [
             item("Capture Clipboard as Note", #selector(captureClipboardFromMenu)),
             item("Create Meeting Note from Next Event", #selector(createNoteFromNextEventFromMenu)),
+            contactsItem, remindersItem,
         ]))
 
         notificationsItem = item("Notifications: on", #selector(toggleNotifications))
@@ -542,6 +562,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     // MARK: - Status polling
 
     func menuWillOpen(_ menu: NSMenu) {
+        Task { await ConnectedTools.shared.refreshFlags() }
         refresh(force: true)
     }
 
@@ -661,7 +682,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     // MARK: - Actions
 
     private func run(_ action: ProcessManager.Action, _ service: ProcessManager.Service, label: String, done: String) {
-        guard !ServerSettings.isRemote, busyLabel == nil, let manager = processManager else { return }
+        guard !ServerSettings.isRemote, busyLabel == nil else { return }
+        // The open page loads again once the services are back: ask before, while it can still be saved.
+        if action != .start, let model = windowController?.model {
+            model.askToLeave(action == .stop ? "Stop Anyway" : "Restart Anyway") { [weak self] in self?.perform(action, service, label: label, done: done) }
+        } else {
+            perform(action, service, label: label, done: done)
+        }
+    }
+
+    private func perform(_ action: ProcessManager.Action, _ service: ProcessManager.Service, label: String, done: String) {
+        guard busyLabel == nil, let manager = processManager else { return }
         busyLabel = label
         updateMenu()
         manager.perform(action, service) { [weak self] outcome in
@@ -748,7 +779,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
             self.lastRemoteCheck = Date()
             self.updateMenu()
             if state.answers {
-                model.load(base)
+                model.openApp(at: base)
             } else {
                 model.fail(RemoteLogic.explain(state, base: base))
             }
@@ -823,7 +854,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
             let until = Date().addingTimeInterval(20)
             while Date() < until, !(await Self.isUp(entry)) { try? await Task.sleep(nanoseconds: 500_000_000) }
         }
-        model.load(appURL)
+        model.openApp(at: appURL)
     }
 
     /// After a restart from the menu the open page must not be reloaded while the servers are still
@@ -906,6 +937,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         copy(status?.claudeCommand ?? "claude mcp add --transport http --scope user bublex \(url)", what: "Claude command", showText: false)  // the command contains the MCP token
     }
 
+    @objc func syncRemindersFromMenu() { Task { await ConnectedTools.shared.syncReminders(byHand: true) } }
+    @objc func importContactsFromMenu() { Task { await ConnectedTools.shared.importContacts() } }
     @objc func captureClipboardFromMenu() { Task { await CaptureService.shared.captureClipboard() } }
     @objc func createNoteFromNextEventFromMenu() { Task { await CaptureService.shared.createNoteFromNextEvent() } }
 
@@ -972,15 +1005,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     /// Opens the window at a path inside the app (a notification click).
     func openRoute(_ route: String) {
         let path = NotificationLogic.safeRoute(route)
+        windowController?.model.open(route: path)
         openBublexWindow()
-        guard let base = appURL(), let url = URL(string: path, relativeTo: base)?.absoluteURL,
-              url.host == base.host, url.port == base.port,
-              let controller = windowController else { return }
-        if let webView = controller.model.webView, controller.model.phase == .ready {
-            webView.load(URLRequest(url: url))
-        } else {
-            controller.model.load(url)
-        }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {

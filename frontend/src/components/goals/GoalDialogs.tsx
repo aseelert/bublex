@@ -11,6 +11,7 @@ import AiBubbles from '../common/AiBubbles';
 import AiStopButton from '../common/AiStopButton';
 import { useCancelableRequest } from '../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../utils/ai/aiStop';
+import { toLocalDay } from '../../utils/date';
 import { ACHIEVEMENT_LIMIT, achievementLength, germanDay, lengthTone, STATUS_LABEL } from '../../utils/goals/goals';
 
 /** `values`: what can be typed or chosen in the window. When it differs from the start, closing asks first (#191).
@@ -163,7 +164,7 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
 }) {
   const [title, setTitle] = useState(achievement?.title ?? '');
   const [description, setDescription] = useState(achievement?.description ?? '');
-  const [day, setDay] = useState(achievement?.achieved_on ?? new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(achievement?.achieved_on ?? toLocalDay());
   const [target, setTarget] = useState(achievement?.goal_id ?? goalId);
   const used = achievementLength({ title: title.trim(), description: description.trim() || null });
   const tone = lengthTone(used);
@@ -315,7 +316,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
   const [goalId, setGoalId] = useState(initial.goal_id);
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description ?? '');
-  const [day, setDay] = useState(initial.achieved_on ?? source?.date ?? new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(initial.achieved_on ?? source?.date ?? toLocalDay());
   const [drafting, setDrafting] = useState(false);
   const draftRequest = useCancelableRequest(); // the Stop button while the AI writes title and summary
   const [fits, setFits] = useState<string | null>(null);

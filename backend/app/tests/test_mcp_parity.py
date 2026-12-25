@@ -38,10 +38,12 @@ COVERED = {
     "goals": ("goal", CRUD),
 }
 # Covered by a differently named read tool.
-SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "share": "export_share", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history", "merge": "merge_records", "data-export": "export_data", "import": "import_csv", "sponsor": "get_sponsorship"}
+SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_data", "activity-settings": "get_auto_archive_status", "index-health": "get_index_health", "email-capture": "import_email", "duplicates": "check_duplicates", "voice": "get_voice_status", "calendar": "export_ics", "notifications": "get_notifications", "account-export": "export_account", "share": "export_share", "personal-sources": "get_personal_sources", "linkedin": "list_linkedin_contacts", "cleanup": "get_cleanup", "week-review": "get_week_review", "archive": "archive", "attachment-storage": "get_attachment_storage", "webhooks": "list_webhooks", "history": "get_history", "merge": "merge_records", "data-export": "export_data", "import": "import_csv", "sponsor": "get_sponsorship", "review-deck": "create_review_deck", "contacts-import": "import_contacts", "task-sync": "sync_tasks", "chat-capture": "create_note_from_chat", "company-search": "search_company_pages", "notebook": "create_notebook_sources"}
 
 # Deliberately not exposed through MCP. Add a reason; do not add a tag just to silence the test.
 NOT_EXPOSED = {
+    "microsoft-signin": "signing in to an account is for the person at the screen; an assistant never handles sign-ins",
+    "shortcuts": "for Apple Shortcuts and Siri; bublex_create_note, bublex_create_action_item and bublex_list_action_items do the same",
     "agent": "the agent chat is itself a client of the MCP tools (in-process), not a data resource",
     "ai": "interactive chat/summary calls run in the UI against local Ollama",
     "user-preferences": "per-user UI state",

@@ -10,6 +10,7 @@ import logging
 import logging.handlers
 from pathlib import Path
 from app.config import LOGS_DIR
+from app.middleware.log_streamer import redact_urls
 
 # Create logs directory (BUBLEX_LOG_DIR, default <project>/logs)
 LOGS_DIR.mkdir(parents=True, exist_ok=True)
@@ -17,6 +18,12 @@ LOGS_DIR.mkdir(parents=True, exist_ok=True)
 # Log file paths
 APP_LOG_FILE = LOGS_DIR / "app.log"
 UVICORN_LOG_FILE = LOGS_DIR / "uvicorn.log"
+
+
+def _without_query(record: logging.LogRecord) -> bool:
+    """httpx logs the full address of every call; search words in it stay out of all logs."""
+    record.msg, record.args = redact_urls(record.getMessage()), ()
+    return True
 
 
 def setup_file_logging():
@@ -65,6 +72,8 @@ def setup_file_logging():
     root_logger = logging.getLogger()
     root_logger.addHandler(app_handler)
     
+    logging.getLogger("httpx").addFilter(_without_query)
+
     # Add handlers to uvicorn loggers
     uvicorn_loggers = [
         logging.getLogger("uvicorn"),

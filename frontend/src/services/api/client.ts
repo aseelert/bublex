@@ -15,6 +15,7 @@ import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { showToast } from '../../components/common/Toast';
 import {
   backoffMs,
+  changesActivities,
   isNetworkFailure,
   isQuietUrl,
   isServerError,
@@ -26,6 +27,8 @@ import { rejectedFields } from '../../utils/errorHandler';
 import { announceLoginRequired } from '../../utils/auth/loginRequired';
 
 export const NETWORK_ERROR_EVENT = 'bublex:network-error';
+/** An activity was created, changed or deleted: the numbers in the dock load again (components/common/TopNav.tsx). */
+export const ACTIVITIES_CHANGED_EVENT = 'bublex:activities-changed';
 
 export const apiClient = axios.create({
   baseURL: '/api',
@@ -42,7 +45,10 @@ let lastToastAt = 0;
 export const databasePause = { expected: false };
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (changesActivities(response.config) && typeof window !== 'undefined') window.dispatchEvent(new Event(ACTIVITIES_CHANGED_EVENT));
+    return response;
+  },
   async (error) => {
     const config = error?.config as RetryConfig | undefined;
     const status: number | undefined = error?.response?.status;

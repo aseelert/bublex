@@ -316,7 +316,8 @@ def unique_path(folder: str, filename: str) -> str:
     path = os.path.join(folder, filename)
     if not os.path.exists(path):
         return path
-    cut = filename.index(next(ext for ext in (LEGACY_EXTENSION, SHARE_EXTENSION, EXTENSION) if ext in filename))
+    known = next((ext for ext in (LEGACY_EXTENSION, SHARE_EXTENSION, EXTENSION) if ext in filename), os.path.splitext(filename)[1])
+    cut = filename.index(known) if known else len(filename)
     stem, ext = filename[:cut], filename[cut:]
     n = 2
     while os.path.exists(os.path.join(folder, f"{stem}-{n}{ext}")):

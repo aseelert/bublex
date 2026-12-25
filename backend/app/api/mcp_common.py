@@ -248,6 +248,7 @@ NAME_ACCOUNT_TOOLS = {
     "bublex_create_note", "bublex_update_note", "bublex_create_action_item", "bublex_update_action_item",
     "bublex_create_opportunity", "bublex_update_opportunity", "bublex_list_notes", "bublex_list_action_items",
     "bublex_list_opportunities", "bublex_list_people", "bublex_list_customers", "bublex_search_notes",
+    "bublex_create_review_deck", "bublex_import_contacts", "bublex_create_note_from_chat", "bublex_create_notebook_sources",
 }
 ASSIGNEE_TOOLS = {"bublex_create_note", "bublex_update_note", "bublex_create_action_item", "bublex_update_action_item"}
 PERSON_NAME_FILTER_TOOLS = {"bublex_list_notes", "bublex_list_action_items", "bublex_list_accounts"}
@@ -302,7 +303,7 @@ ADMIN_SWITCH_TOOLS = {
     "bublex_update_auto_archive_settings", "bublex_update_attachment_storage", "bublex_update_goal_settings",
     "bublex_export_account", "bublex_import_account", "bublex_preview_account_import",
     "bublex_export_share", "bublex_preview_share_import", "bublex_import_share",
-    "bublex_preview_csv_import", "bublex_import_csv",
+    "bublex_preview_csv_import", "bublex_import_csv", "bublex_import_contacts",
     "bublex_create_webhook", "bublex_update_webhook", "bublex_test_webhook",
 }
 ADMIN_TOOLS |= ADMIN_SWITCH_TOOLS
@@ -310,7 +311,8 @@ TOOLSETS = ("read", "core", "write", "admin", "all")
 
 # kind "write" tools that remove or replace data
 DESTRUCTIVE_WRITES = {"bublex_merge_notes"}
-OPEN_WORLD = {"bublex_get_account_news", "bublex_get_update_status"}
+OPEN_WORLD = {"bublex_get_account_news", "bublex_get_update_status", "bublex_sync_tasks", "bublex_create_note_from_chat", "bublex_search_company_pages",
+              "bublex_create_notebook_sources"}
 _IDEMPOTENT_WRITES = {
     "bublex_archive", "bublex_restore", "bublex_stack_note", "bublex_unstack_note", "bublex_set_account_health",
     "bublex_dismiss_notification", "bublex_restore_notification", "bublex_snooze_notification",

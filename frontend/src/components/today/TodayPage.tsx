@@ -9,6 +9,7 @@
  * Needs the `today_digest` feature (Settings → Admin → Features).
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { addLocalDays } from '../../utils/date';
 import { featuresLink } from '../../utils/settings/featuresLink';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, Clock, Eye, EyeOff, RefreshCw, RotateCcw, Trash2, Undo2, X } from 'lucide-react';
@@ -64,7 +65,7 @@ export function SnoozeMenu({ onSnooze }: { onSnooze: (days: number) => void }) {
             </button>
           ))}
           <span className="today-snoozecustom" role="group" aria-label="Snooze until a date">
-            <input type="date" value={custom} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} onChange={(e) => setCustom(e.target.value)} aria-label="Snooze until" />
+            <input type="date" value={custom} min={addLocalDays(1)} onChange={(e) => setCustom(e.target.value)} aria-label="Snooze until" />
             <button type="button" disabled={!customDays} onClick={() => { if (customDays) { setOpen(false); onSnooze(customDays); setCustom(''); } }}>Until</button>
           </span>
         </span>

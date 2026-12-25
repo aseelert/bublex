@@ -50,6 +50,7 @@ import LinksCard from './LinksCard';
 import NotesCard from './NotesCard';
 import TimelineCard from './TimelineCard';
 import OpportunityPage from '../opportunities/OpportunityPage';
+import AccountToolButtons from '../connections/AccountToolButtons';
 import { useAccountExportEnabled } from '../account-export';
 import TeamCard from './TeamCard';
 import { inputClass } from './ui';
@@ -456,6 +457,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
                   </Link>
                 )}
                 <HistoryPopover entityType="account" entityId={account.id} scope="account" />
+                <AccountToolButtons account={account} />
                 {exportOn && (
                   <>
                     <button type="button" onClick={() => openExport('export')} className="inline-flex items-center gap-1.5 rounded-lg"><Download className="w-4 h-4" /> Export</button>
@@ -480,6 +482,7 @@ export default function AccountPage({ embedded = false, accountId: accountIdProp
                   </Link>
                 )}
                 <HistoryPopover entityType="account" entityId={account.id} scope="account" />
+                <AccountToolButtons account={account} />
                 {exportOn && (
                   <>
                     <button type="button" onClick={() => openExport('export')} className="inline-flex items-center gap-1.5 rounded-lg"><Download className="w-4 h-4" /> Export</button>

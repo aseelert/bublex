@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  daysUntilDay, dueBucket, formatDayShort, formatDueShort, formatGermanDay, parseGermanDay, parseLocalDay,
+  addLocalDays, daysUntilDay, dueBucket, formatDayShort, formatDueShort, formatGermanDay, parseGermanDay, parseLocalDay,
   parseServerDate, relativeDay, startOfDay, toLocalDay,
 } from './index';
 
@@ -108,5 +108,22 @@ describe('startOfDay / toLocalDay', () => {
     vi.setSystemTime(new Date(2026, 0, 1, 0, 5));
     expect(toLocalDay()).toBe('2026-01-01');
     expect(startOfDay().getHours()).toBe(0);
+  });
+});
+
+interface ViteMeta { glob: (pattern: string, options: object) => Record<string, string> }
+
+describe('today in the local time zone', () => {
+  it('counts calendar days, also over the clock change', () => {
+    expect(addLocalDays(1, new Date(2026, 2, 28, 23, 30))).toBe('2026-03-29');
+    expect(addLocalDays(2, new Date(2026, 9, 24, 0, 30))).toBe('2026-10-26');
+    expect(addLocalDays(-1, new Date(2027, 0, 1, 0, 5))).toBe('2026-12-31');
+  });
+  it('is never taken from toISOString, which gives the UTC day', () => {
+    const files = (import.meta as unknown as ViteMeta).glob('../../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
+    const wrong = Object.entries(files)
+      .filter(([name, text]) => !name.includes('.test.') && /new Date\((Date\.now\(\)[^)]*)?\)\.toISOString\(\)\.(slice\(0, ?10\)|split)/.test(text))
+      .map(([name]) => name);
+    expect(wrong).toEqual([]);
   });
 });

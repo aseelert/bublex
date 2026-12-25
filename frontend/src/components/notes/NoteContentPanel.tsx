@@ -15,6 +15,8 @@ import { deleteNote, restoreDeletedNotes, summarizeNoteStream, getAccounts, rege
 import { suggestActivityFromNote, type ActivityDraft } from '../../services/api/ai-operations.api';
 import { ActionItemEditor } from '../common/lazyModals';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
+import NotebookDialog from '../connections/NotebookDialog';
+import NotebookMenuItem from '../connections/NotebookMenuItem';
 import PromptSelector from '../common/PromptSelector';
 import { SummaryContext } from './AttachmentAiInfo';
 import AiBubbles from '../common/AiBubbles';
@@ -94,6 +96,16 @@ interface NoteContentPanelProps {
   inlineSummary?: string | null;
 }
 
+/** The menu hangs under its button; in a narrow or short note it moves right and scrolls, so the note does not cut it off. */
+function keepInNote(menu: HTMLDivElement | null) {
+  const note = menu?.closest('[data-note-root]')?.getBoundingClientRect();
+  if (!menu || !note) return;
+  const box = menu.getBoundingClientRect();
+  if (box.left < note.left + 8) menu.style.right = `${box.left - note.left - 8}px`;
+  menu.style.maxHeight = `${Math.max(160, note.bottom - box.top - 8)}px`;
+  menu.style.overflowY = 'auto';
+}
+
 function NoteContentPanel({
   note,
   account,
@@ -138,6 +150,7 @@ function NoteContentPanel({
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   useEscapeClose(() => setShowMoreMenu(false), showMoreMenu);
   const [showMerge, setShowMerge] = useState(false);
+  const [showNotebook, setShowNotebook] = useState(false);
   const [showMove, setShowMove] = useState(false);
   const [isRegeneratingEmbedding, setIsRegeneratingEmbedding] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
@@ -606,7 +619,7 @@ function NoteContentPanel({
                       className="fixed inset-0 z-10"
                       onClick={() => setShowMoreMenu(false)}
                     />
-                    <div className="absolute right-0 mt-1 w-48 rounded-lg shadow-lg border border-apple-gray-200 py-1 z-20" style={{ backgroundColor: 'var(--color-bg-primary)' }}>
+                    <div ref={keepInNote} className="absolute right-0 mt-1 w-48 rounded-lg shadow-lg border border-apple-gray-200 py-1 z-20" style={{ backgroundColor: 'var(--color-bg-primary)' }}>
                       {tightHeader && featureEnabled('ai_activity_from_note') && (
                         <button data-ai-control
                           onClick={() => { handleDraftActivity(); setShowMoreMenu(false); }}
@@ -675,6 +688,7 @@ function NoteContentPanel({
                         <FileDown className="w-4 h-4" />
                         {isExportingPdf ? 'Creating PDF...' : 'Export as PDF'}
                       </button>
+                      <NotebookMenuItem hidden={!!note.is_sensitive || !!note.is_archived} onOpen={() => { setShowNotebook(true); setShowMoreMenu(false); }} />
                       <button
                         onClick={() => {
                           setShowVersionHistory(true);
@@ -930,6 +944,7 @@ function NoteContentPanel({
       )}
 
       {/* Delete Confirmation Dialog */}
+      {showNotebook && <NotebookDialog noteId={note.id} onClose={() => setShowNotebook(false)} />}
       {showMerge && note && (
         <NoteMergeSheet
           notes={[note]}

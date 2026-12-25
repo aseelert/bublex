@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Check, FileUp, Info, Lock, RefreshCw, Upload, X } from 'lucide-react';
 import { importAccount, previewAccountImport } from '../../services/api/account-export.api';
 import type { AccountImportPreview, AccountImportResult, CustomersPolicy, ExportSection, PeoplePolicy } from '../../types';
+import { toLocalDay } from '../../utils/date';
 import { getErrorMessage } from '../../utils/errorHandler';
 import {
   MODE_INFO,
@@ -445,7 +446,7 @@ export function ImportPanel({ accounts, fixedAccount = null, onImported }: Impor
             )}
             {form.mode === 'new' && (
               <p className="mt-3 text-sm text-apple-gray-700">
-                A new account <strong>{preview.bundle.account_name} (imported {new Date().toISOString().slice(0, 10)})</strong> is created.
+                A new account <strong>{preview.bundle.account_name} (imported {toLocalDay()})</strong> is created.
               </p>
             )}
 

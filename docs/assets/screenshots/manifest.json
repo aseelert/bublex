@@ -81,6 +81,13 @@
    "mode": "light"
   },
   {
+   "file": "chat-capture.png",
+   "title": "A pasted chat, checked before it is saved as a note",
+   "doc": "docs/features/chat-capture.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "cleanup-bulk.png",
    "title": "Clean-up: overdue activities grouped by account, three selected for a bulk change",
    "doc": "docs/features/cleanup.md",
@@ -95,6 +102,27 @@
    "mode": "light"
   },
   {
+   "file": "company-search.png",
+   "title": "Company pages on the Search page",
+   "doc": "docs/features/company-search.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "connected-tools.png",
+   "title": "Settings, Connected tools: one card with a switch per connection",
+   "doc": "docs/features/connected-tools.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "contacts-import.png",
+   "title": "Contacts from a vCard file: check every contact before it is saved",
+   "doc": "docs/features/contacts-import.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "data-storage.png",
    "title": "Data storage: database, search index and backups this Bublex uses",
    "doc": "docs/settings/admin.md",
@@ -105,13 +133,6 @@
    "file": "first-start-setup.png",
    "title": "First start: where the data and the daily backup go",
    "doc": "docs/getting-started/starter-databases.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "move-data.png",
-   "title": "Settings, Admin: move everything, the data or the backups to another folder",
-   "doc": "docs/settings/move.md",
    "layout": "bubble",
    "mode": "light"
   },
@@ -242,6 +263,13 @@
    "mode": "light"
   },
   {
+   "file": "move-data.png",
+   "title": "Settings, Admin: move everything, the data or the backups to another folder",
+   "doc": "docs/settings/move.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "news.png",
    "title": "News: the headlines of all feeds by day, with the accounts each one is about",
    "doc": "docs/features/personal-sources.md",
@@ -340,20 +368,6 @@
    "mode": "light"
   },
   {
-   "file": "phone-note.png",
-   "title": "An open note at phone width: Back to the notes, the note, the dock at the bottom",
-   "doc": "docs/features/workspace-layouts.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "phone-notes.png",
-   "title": "The notes of an account at phone width",
-   "doc": "docs/features/workspace-layouts.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
    "file": "note-tile-hide.png",
    "title": "The AI summary tile with Hide this tile and the fold arrow (pointer on the tile)",
    "doc": "docs/features/insights-rail.md",
@@ -364,6 +378,20 @@
    "file": "note-versions.png",
    "title": "Version history of a note",
    "doc": "docs/features/notes-editor.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "notebooklm-setup.png",
+   "title": "The NotebookLM card: choose the client file from Google",
+   "doc": "docs/features/notebooklm.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "notebooklm.png",
+   "title": "Send to NotebookLM: the exact text is shown first",
+   "doc": "docs/features/notebooklm.md",
    "layout": "bubble",
    "mode": "light"
   },
@@ -410,6 +438,20 @@
    "mode": "light"
   },
   {
+   "file": "phone-note.png",
+   "title": "An open note at phone width: Back to the notes, the note, the dock at the bottom",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "phone-notes.png",
+   "title": "The notes of an account at phone width",
+   "doc": "docs/features/workspace-layouts.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "pipeline-review.png",
    "title": "Pipeline review: go through stale opportunities one by one",
    "doc": "docs/settings/opportunities-links.md",
@@ -424,6 +466,13 @@
    "mode": "light"
   },
   {
+   "file": "review-deck.png",
+   "title": "Review deck: choose the period and the lines for the customer",
+   "doc": "docs/features/review-deck.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "search-wiki-pages.png",
    "title": "Search: wiki pages above the notes",
    "doc": "docs/features/wiki-folder.md",
@@ -434,20 +483,6 @@
    "file": "search.png",
    "title": "Search across notes with hybrid ranking",
    "doc": "docs/features/search.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "settings-share-export.png",
-   "title": "Share groups, accounts, people and customer contacts as a file",
-   "doc": "docs/features/share.md",
-   "layout": "bubble",
-   "mode": "light"
-  },
-  {
-   "file": "settings-share-import.png",
-   "title": "Import from a colleague: what happens with every record, and who belongs to which account",
-   "doc": "docs/features/share.md",
    "layout": "bubble",
    "mode": "light"
   },
@@ -704,6 +739,20 @@
    "mode": "light"
   },
   {
+   "file": "settings-share-export.png",
+   "title": "Share groups, accounts, people and customer contacts as a file",
+   "doc": "docs/features/share.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "settings-share-import.png",
+   "title": "Import from a colleague: what happens with every record, and who belongs to which account",
+   "doc": "docs/features/share.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "settings-sponsorship.png",
    "title": "Sponsorship: plan, note limit and sponsor token",
    "doc": "docs/settings/sponsorship.md",
@@ -763,6 +812,13 @@
    "file": "statistics.png",
    "title": "Statistics: notes, activities and usage",
    "doc": "docs/features/statistics.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
+   "file": "task-sync.png",
+   "title": "Tasks: the preview of the next sync",
+   "doc": "docs/features/task-sync.md",
    "layout": "bubble",
    "mode": "light"
   },

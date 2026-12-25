@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.3</string>
+	<string>2.4</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>7</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSUIElement</key>
@@ -32,6 +32,10 @@
 	<string>Bublex reads your calendar on this Mac to create a meeting note from your next event. Events are only sent to your own Bublex: on this Mac, or the server you set in the app's settings.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Bublex reads your calendar on this Mac to create a meeting note from your next event. Events are only sent to your own Bublex: on this Mac, or the server you set in the app's settings.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Bublex keeps your open activities in one list of the Reminders app when you start the task sync. Only the reminders of that list are sent to your own Bublex: on this Mac, or the server you set in the app's settings.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Bublex reads your contacts only when you choose Import from Contacts, so that you can pick customer contacts. They are only sent to your own Bublex: on this Mac, or the server you set in the app's settings.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

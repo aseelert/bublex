@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backoffMs, isNetworkFailure, isServerError, shouldRetry, shouldToast } from './requestPolicy';
+import { backoffMs, changesActivities, isNetworkFailure, isServerError, shouldRetry, shouldToast } from './requestPolicy';
 
 describe('requestPolicy', () => {
   it('retries idempotent GETs on network errors and 502/503/504 only', () => {
@@ -25,6 +25,14 @@ describe('requestPolicy', () => {
     expect(isServerError(500)).toBe(true);
     expect(isServerError(404)).toBe(false);
     expect(isServerError(undefined)).toBe(false);
+  });
+  it('knows which requests change the activity numbers', () => {
+    for (const [method, url] of [['post', '/action-items'], ['put', '/action-items/4/archive'], ['delete', '/action-items/4'], ['post', '/action-items/bulk'], ['patch', '/recurring-action-items/2']]) {
+      expect(changesActivities({ method, url })).toBe(true);
+    }
+    for (const [method, url] of [['get', '/action-items'], ['post', '/action-items/4/summarize'], ['post', '/accounts/1/notes']]) {
+      expect(changesActivities({ method, url })).toBe(false);
+    }
   });
   it('limits toasts to one per cooldown', () => {
     expect(shouldToast(0, 20_000)).toBe(true);

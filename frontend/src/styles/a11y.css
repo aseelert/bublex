@@ -8,6 +8,10 @@
 :root[data-mode="dark"] .bx-skip{background:#ECEBF3;color:#17162A}
 [data-skip-target]:focus{outline:none}
 
+/* Text for screen readers is placed absolutely. Without a positioned parent it hangs below the page as soon as the list
+   around it scrolls, and the whole page can be scrolled into the empty space (#284). No specificity: any own position wins. */
+:where(:has(> .sr-only)){position:relative}
+
 /* Keyboard focus ring on clickable rows (role="button" divs) */
 [role="button"][tabindex="0"]:focus-visible{outline:2px solid var(--bx-acc,#7C6CF0);outline-offset:-2px}
 

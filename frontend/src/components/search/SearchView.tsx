@@ -18,6 +18,7 @@ import { searchDate, searchTextHtml } from '../../utils/search/searchHighlight';
 import { getAccountBrand } from '../../utils/account';
 import { clampQuery, emptyKind, MAX_QUERY_LENGTH } from '../../utils/search/searchEmpty';
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
+import CompanySearch from './CompanySearch';
 import WikiSearchHits from './WikiSearchHits';
 
 const NOTE_TYPES: { id: MeetingType; label: string }[] = [
@@ -622,6 +623,8 @@ function SearchView() {
               maskAccountNames={maskAccountNames}
               personalAccountIds={personalAccountIds}
             />
+
+            <CompanySearch query={wikiSearch.query} run={wikiSearch.run} />
 
             {/* Loading skeleton */}
             {loading && (

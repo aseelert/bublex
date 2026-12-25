@@ -29,6 +29,7 @@ import {
   DebugSection,
   LinkedInSection,
   WebhooksSection,
+  ConnectionsSection,
   ArchiveSection,
   AboutSection,
   SponsorshipSection,
@@ -239,6 +240,7 @@ function SettingsPage() {
             {activeSection === 'security' && <SecuritySection />}
             {activeSection === 'mcp' && <McpSection />}
             {activeSection === 'linkedin' && <LinkedInGate><LinkedInSection /></LinkedInGate>}
+            {activeSection === 'connections' && <ConnectionsSection accounts={accounts} />}
             {activeSection === 'webhooks' && <WebhooksSection onMessage={setMessage} />}
             {activeSection === 'import-export' && <ImportExportSection accounts={accounts} onOpenAdmin={() => selectSection('admin')} />}
             {activeSection === 'statistics' && <StatisticsDashboard />}

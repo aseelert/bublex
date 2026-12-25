@@ -4,7 +4,7 @@ import { GripVertical, Users, FileText, Image, Handshake, StickyNote, MapPinned,
 import { memo, useState, useEffect, useRef } from 'react';
 import { getActionItems } from '../../services/api';
 import type { Note, ActionItem, Account, MeetingType } from '../../types';
-import { wrapAccountNamesWithBlur } from '../../utils/account';
+import { notePreview } from '../../utils/notes/notePreview';
 import { MaskedText } from '../common/MaskedText';
 
 // Note-type taxonomy. Legacy 'online' value maps to 'customer';
@@ -133,76 +133,7 @@ function CompactNoteCard({
   // Resolve the note-type, mapping any legacy values to the new taxonomy.
   const noteType = normalizeNoteType(note.meeting_type as MeetingType | string);
 
-  const getContentPreview = () => {
-    if (!note.content) return null;
-    
-    // Apply account name masking if enabled
-    let content = note.content;
-    if (maskAccountNames && accounts.length > 0) {
-      content = wrapAccountNamesWithBlur(content, accounts, maskAccountNames);
-    }
-    
-    // plain prose in the Bubble list: drop table syntax and emphasis markers
-    content = content
-      .replace(/^\s*\|?[\s:|-]*-{3,}[\s:|-]*\|?\s*$/gm, ' ')
-      .replace(/\|/g, ' ')
-      .replace(/(\*\*|__)(.+?)\1/g, '$2')
-      .replace(/\*\*|__/g, '')
-      .replace(/(^|\s)[*_]([^*_\n]+)[*_](?=\s|[.,;:!?]|$)/g, '$1$2');
-
-    // Process markdown to keep bold formatting but remove other markdown
-    let processed = content
-      .replace(/<[^>]*>/g, '') // Remove HTML tags
-      .replace(/#{1,6}\s/g, '') // Remove markdown headers
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // Convert links to text
-      .replace(/`([^`]+)`/g, '$1') // Remove inline code markers
-      .replace(/^[-*+]\s/gm, '') // Remove list markers
-      .replace(/^\d+\.\s/gm, '') // Remove numbered list markers
-      .replace(/\n+/g, ' ') // Replace newlines with spaces
-      .replace(/\s+/g, ' ') // Normalize whitespace
-      .trim();
-    
-    // Truncate at 100 chars while trying to keep complete words
-    const maxLength = 100;
-    let truncated = processed.slice(0, maxLength);
-    const needsTruncation = processed.length > maxLength;
-    
-    if (needsTruncation) {
-      // Try to cut at last complete word
-      const lastSpace = truncated.lastIndexOf(' ');
-      if (lastSpace > maxLength * 0.8) { // Only if we're not cutting too much
-        truncated = truncated.slice(0, lastSpace);
-      }
-    }
-    
-    // Parse bold markdown (**text** or __text__) and convert to React elements
-    const parts: (string | JSX.Element)[] = [];
-    let lastIndex = 0;
-    const boldRegex = /(\*\*|__)([^*_]+)(\*\*|__)/g;
-    let match;
-    
-    while ((match = boldRegex.exec(truncated)) !== null) {
-      // Add text before the bold
-      if (match.index > lastIndex) {
-        parts.push(truncated.slice(lastIndex, match.index));
-      }
-      // Add bold text
-      parts.push(<strong key={match.index}>{match[2]}</strong>);
-      lastIndex = match.index + match[0].length;
-    }
-    
-    // Add remaining text
-    if (lastIndex < truncated.length) {
-      parts.push(truncated.slice(lastIndex));
-    }
-    
-    // Add ellipsis if truncated
-    if (needsTruncation) {
-      parts.push('...');
-    }
-    
-    return parts.length > 0 ? parts : truncated + (needsTruncation ? '...' : '');
-  };
+  const preview = note.content ? notePreview(note.content) : '';
 
   return (
     <div
@@ -356,9 +287,9 @@ function CompactNoteCard({
           </div>
 
           {/* Content Preview - More compact (blurred when the note is sensitive) */}
-          {getContentPreview() && (
+          {preview && (
             <div className={`text-[10px] text-apple-gray-500 line-clamp-1 mb-1.5${note.is_sensitive ? ' blur-sm select-none' : ''}`}>
-              {getContentPreview()}
+              <MaskedText text={preview} accounts={accounts} maskEnabled={maskAccountNames} />
             </div>
           )}
 

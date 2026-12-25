@@ -14,6 +14,7 @@ import AiBubbles from '../common/AiBubbles';
 import AiSendButton from '../common/AiSendButton';
 import AiModelPill from '../common/AiModelPill';
 import { getAISettings } from '../../services/api';
+import { scrollToEnd } from '../../utils/ui/scrollToEnd';
 
 // Fallback if settings can't be loaded (mirrors the seeded defaults).
 const DEFAULT_QUICK_PROMPTS = [
@@ -116,12 +117,8 @@ export default function ManagerReportChat({
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    scrollToBottom();
+    scrollToEnd(messagesEndRef.current);
   }, [messages]);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
 
   useEffect(() => {
     if (restoreInput) setInput((current) => current || restoreInput.text);
