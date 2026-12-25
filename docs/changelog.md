@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release v2.5.3 (the commit tagged v2.5.3, 2026-12-25).
 
+### Fixed
+
+- **Shortcuts guide: the actions of the ready-made Mac app do not run yet (#277).** macOS only lets Shortcuts talk to apps signed with an Apple developer team and answers *"Shortcuts couldn't communicate with the app"*. The guide says so and shows how to do the same with **Get Contents of URL** on the Mac. No code change, no API or MCP change. No database change.
+
 ## [2.5.3] - 2026-12-25 (the commit tagged v2.5.3)
 
 ### Release summary
