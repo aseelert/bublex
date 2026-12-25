@@ -412,7 +412,7 @@ class OllamaService:
             raise ai_status.AiUnavailableError() from None
         except httpx.HTTPStatusError as e:
             _raise_if_model_missing(e.response, chat_model)
-            raise Exception(f"Error calling Ollama: {str(e)}")
+            raise Exception(f"Error calling Ollama: it answered {ai_http.error_text(e.response)}")
         except httpx.HTTPError as e:
             raise Exception(f"Error calling Ollama: {str(e)}")
 
