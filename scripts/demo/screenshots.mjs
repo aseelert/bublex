@@ -827,6 +827,12 @@ await shot('company-search', 'Company pages on the Search page', 'docs/features/
   await p.locator('[aria-busy="true"]').first().waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
   await p.unroute('**/api/company-search/search');
 }));
+await shot('notebooklm-setup', 'The NotebookLM card: choose the client file from Google', 'docs/features/notebooklm.md', withTools(async (p) => {
+  await p.route('**/api/notebook', answer({ client_id: '', signed_in: false, waiting: false, problem: '', last_notebook: null }));
+  await go(p, settingsUrl('connections'), 1200);
+  await p.getByText('Choose the file from Google').waitFor();
+  await p.unroute('**/api/notebook');
+}), { element: card('notebook-export') });
 await shot('notebooklm', 'Send to NotebookLM: the exact text is shown first', 'docs/features/notebooklm.md', withTools(async (p) => {
   await p.route('**/api/notebook', answer({ client_id: 'demo', signed_in: true, waiting: false, problem: '', last_notebook: 'notebooks/1' }));
   await p.route('**/api/notebook/notebooks', answer([{ id: 'notebooks/1', name: 'Acme Retail' }]));

@@ -3,6 +3,7 @@ import { FileUp, NotebookText } from 'lucide-react';
 import { getNotebookState, signOutGoogle, startGoogleSignIn, type NotebookState } from '../../../../services/api';
 import { useOptInFeature } from '../../../../hooks/useFeatureFlags';
 import { readGoogleClient } from '../../../../utils/connections/googleClient';
+import { DOCS_URL } from '../../../../utils/projectLinks';
 import { getErrorMessage } from '../../../../utils/errorHandler';
 import AiBubbles from '../../../common/AiBubbles';
 import ConnectionCard, { inputClass } from './ConnectionCard';
@@ -60,7 +61,7 @@ export default function NotebookCard() {
             <button type="button" className="btn btn-secondary" onClick={signOut}>Sign out</button></div>
         ) : url ? (
           <div className="flex flex-col gap-2 text-sm text-apple-gray-800">
-            <p><a className="text-primary underline" href={url} target="_blank" rel="noreferrer">Open the Google sign-in</a> in a browser on the computer Bublex runs on, and allow the access.</p>
+            <p><a className="text-primary underline" href={url} target="_blank" rel="noreferrer">Open the Google sign-in</a> in a browser on the computer Bublex runs on, and allow the access. If Google says <em>Access blocked</em>, add your address as a test user in your Google project first.</p>
             <AiBubbles variant="field" label="Waiting for your sign-in" />
             <button type="button" className="btn btn-secondary self-start" onClick={signOut}>Cancel</button>
           </div>
@@ -71,7 +72,8 @@ export default function NotebookCard() {
                 <FileUp className="w-4 h-4" aria-hidden="true" /> Choose the file from Google…
                 <input type="file" accept=".json,application/json" className="sr-only" aria-label="Client file from Google" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pick(f); }} />
               </label>
-              <span className="text-sm text-apple-gray-600">client_secret_….json, or enter the two values:</span>
+              <span className="text-sm text-apple-gray-600">client_secret_….json, or enter the two values.{' '}
+                <a className="text-primary underline" href={`${DOCS_URL}features/notebooklm/#connect-google`} target="_blank" rel="noreferrer">How to get this file</a></span>
             </div>
             <label className="text-sm text-apple-gray-800">Client ID of your Google project
               <input className={`${inputClass} mt-1`} spellCheck={false} placeholder="….apps.googleusercontent.com" value={clientId} onChange={(e) => setClientId(e.target.value)} />

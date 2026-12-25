@@ -34,18 +34,56 @@ Click **Save as Markdown file** and add the file to a notebook by hand. Nothing 
 
 ## Connect Google
 
-You need a personal Google account. Google Workspace accounts are not supported by this interface, and Google calls it an early preview, so it can change. Bublex says when the interface is not switched on in your project; after you enable it, Google can take a few minutes.
+You do this once. Bublex has no server of its own, so you make a small Google project that belongs only to you. You need a **personal Google account**: Google Workspace accounts are not supported by this interface. Google calls it an early preview, so names and pages can change.
 
-1. Open NotebookLM once with your account.
-2. In the [Google Cloud console](https://console.cloud.google.com) make a project and switch on the **Gemini Notebook API** under **APIs & Services → Library**.
-3. Open **Google Auth Platform** and set it up with the audience **External**. Under **Audience → Test users** add your own address.
-4. Under **Clients → Create client** choose the type **Desktop app**. Leave *Use this client for an AI-based agent* off: you confirm every upload yourself.
-5. Download the client file. In the card in Bublex click **Choose the file from Google…** and pick it, or enter client ID and client secret and click **Sign in to Google**.
-6. Open the link in a browser on the computer Bublex runs on, and allow the access.
+The names of the buttons are given in English, with the German ones in brackets where they differ.
 
-While the consent screen is in the state *Testing*, Google ends the sign-in after seven days. Then sign in again, or publish the app in the console.
+### Step 1: Prepare Google
 
-Client secret and sign-in are in the credential store of your computer. **Sign out** deletes them.
+1. Open [NotebookLM](https://notebooklm.google.com) once with your account.
+2. Open the [Google Cloud console](https://console.cloud.google.com) with the same account and make a project, for example *bublex*. Check in every following step that this project is chosen at the top.
+3. Open the [Gemini Notebook API](https://console.cloud.google.com/apis/library/notebook.googleapis.com) and click **Enable** (*Aktivieren*).
+
+### Step 2: Say who may sign in
+
+1. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and start the setup. Enter a name, for example *bublex*, and your e-mail address.
+2. As **Audience** (*Zielgruppe*) choose **External** (*Extern*), then finish with **Create** (*Erstellen*).
+3. Open [Audience](https://console.cloud.google.com/auth/audience) and add your own Google address under **Test users** (*Testnutzer*). Without this Google blocks the sign-in.
+
+### Step 3: Make the client file
+
+1. Open [Clients](https://console.cloud.google.com/auth/clients) and click **Create client** (*Client erstellen*).
+2. Choose the type **Desktop app** (*Desktopanwendung*) and enter a name.
+3. Leave **Use this client for an AI-based agent** (*Diesen Client für einen KI-basierten Agenten verwenden*) off. Bublex is a normal desktop app here, and you confirm every upload yourself.
+4. Click **Create** and download the JSON file. Its name starts with `client_secret_`. Keep it private, like a password, and do not send it to anyone.
+
+### Step 4: Sign in from Bublex
+
+![The NotebookLM card: choose the client file from Google](../assets/screenshots/notebooklm-setup.png)
+
+1. Open **Settings → Connected tools → NotebookLM** and click **Choose the file from Google…**. Pick the JSON file. You can also enter client ID and client secret by hand and click **Sign in to Google**.
+2. Click **Open the Google sign-in**. Use a browser on the computer Bublex runs on. You have five minutes.
+3. Choose the address you added as a test user.
+4. Google says that it **has not verified this app**. That is expected, because the app is your own. Click **Continue** (*Weiter*).
+5. Allow the access to your notebooks. If there is a box to tick, tick it.
+6. The card now says **Signed in to Google**.
+
+Client secret and sign-in are in the credential store of your computer, never in the database. **Sign out** deletes them.
+
+## When something does not work
+
+| You see | What to do |
+| --- | --- |
+| **Access blocked**: Google has not completed the verification of the app (*Zugriff blockiert: Die Überprüfung … wurde nicht abgeschlossen*) | Your address is not a test user yet. Add it under [Audience → Test users](https://console.cloud.google.com/auth/audience), then start the sign-in in Bublex again |
+| **Google has not verified this app** (*Google hat diese App nicht überprüft*) | Expected for your own app. Click **Continue** |
+| **The client secret is missing** | Choose the JSON file again, or enter the secret next to the client ID |
+| **Google does not accept the client ID or secret** | The client is of another type, or was deleted. Make a new one of the type **Desktop app**. A new client can take from five minutes to a few hours to work |
+| **This client is a web application** | Make a client of the type **Desktop app** and choose its file |
+| **The Gemini Notebook API is not switched on in your Google project** | Enable the [Gemini Notebook API](https://console.cloud.google.com/apis/library/notebook.googleapis.com) in the project of the client file, not in another one. Then wait a few minutes |
+| **Google does not allow this** | You are probably signed in with a Workspace account. Use a personal one |
+| **The permission for NotebookLM was not ticked** | Sign in again and tick the box on the Google page |
+| **The sign-in took longer than five minutes** | Start it again |
+| **The Google sign-in has expired** | While the app is in the state *Testing*, Google ends the sign-in after seven days. Sign in again, or publish the app under **Audience** |
 
 ## For developers and MCP
 

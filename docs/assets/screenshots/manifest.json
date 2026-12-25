@@ -382,6 +382,13 @@
    "mode": "light"
   },
   {
+   "file": "notebooklm-setup.png",
+   "title": "The NotebookLM card: choose the client file from Google",
+   "doc": "docs/features/notebooklm.md",
+   "layout": "bubble",
+   "mode": "light"
+  },
+  {
    "file": "notebooklm.png",
    "title": "Send to NotebookLM: the exact text is shown first",
    "doc": "docs/features/notebooklm.md",
