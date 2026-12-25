@@ -56,7 +56,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Draft LinkedIn messages for account contacts | **LinkedIn outreach** | [LinkedIn outreach](docs/features/linkedin-outreach.md) |
 | Prepare slides for a customer review | **Review deck**: a PowerPoint file made from the account, after you checked every line | [Review deck](docs/features/review-deck.md) |
 | Bring in customer contacts | **Contacts import**: from a vCard file, or from the Contacts app of your Mac, with a preview | [Contacts import](docs/features/contacts-import.md) |
-| Save a note or an activity by voice | **Shortcuts and Siri**: actions of the Mac app, also for your own Apple shortcuts | [Shortcuts and Siri](docs/features/shortcuts.md) |
+| Save a note or an activity by voice | **Shortcuts and Siri**: your own Apple shortcuts on the Mac and iPhone | [Shortcuts and Siri](docs/features/shortcuts.md) |
 | Tick off activities in the task app you already use | **Tasks**: open activities in Todoist, Microsoft To Do or Apple Reminders, done counts in both | [Tasks](docs/features/task-sync.md) |
 | Keep what a customer wrote in Slack or Teams | **Chats**: paste a chat or a message link, check the preview, save it as a note | [Chats](docs/features/chat-capture.md) |
 | Search company pages with the same words | **Company search**: Confluence and SharePoint from the Search page, on a click | [Company search](docs/features/company-search.md) |

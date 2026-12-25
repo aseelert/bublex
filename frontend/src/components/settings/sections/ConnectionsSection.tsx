@@ -1,4 +1,5 @@
 import type { Account } from '../../../types';
+import { DOCS_URL } from '../../../utils/projectLinks';
 import { SectionHeader } from './SectionHeader';
 import { AppWindow } from 'lucide-react';
 import ConnectionCard from './connections/ConnectionCard';
@@ -19,11 +20,13 @@ export function ConnectionsSection({ accounts }: { accounts: Account[] }) {
       <CompanySearchCard />
       <NotebookCard />
       <ConnectionCard id="sc-shortcuts" flag="shortcuts" title="Shortcuts and Siri" icon={<AppWindow className="w-4 h-4" />}
-        text="New Note, New Activity and What Is Due Today as actions of the Bublex Mac app. Everything stays between your device and your own Bublex.">
+        text="Save a note or an activity and hear what is due today with an Apple shortcut. Everything stays between your device and your own Bublex.">
         <ul className="text-sm text-apple-gray-700 list-disc pl-5 space-y-1">
-          <li>Open the <strong>Shortcuts</strong> app on this Mac and look for <strong>Bublex</strong>, or say “New note in Bublex” to Siri.</li>
+          <li>In the <strong>Shortcuts</strong> app use <strong>Get Contents of URL</strong> with the address of your Bublex. Siri runs the shortcut by its name.{' '}
+            <a className="text-primary underline" href={`${DOCS_URL}features/shortcuts/`} target="_blank" rel="noreferrer">Show the steps</a></li>
+          <li>The three Bublex actions listed on a Mac need an app signed with an Apple developer team. The ready-made Mac app is not, so they do not run there yet.</li>
           <li>A customer name that fits several accounts is asked back. A name nobody has creates nothing.</li>
-          <li>An iPhone can call the same actions when it reaches your Bublex. The steps are in the documentation under Shortcuts and Siri.</li>
+          <li>An iPhone can do the same when it reaches your Bublex.</li>
         </ul>
       </ConnectionCard>
     </div>
