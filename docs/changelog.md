@@ -62,11 +62,10 @@ Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
     - *Recently deleted and favourites:* a favourite for a deleted note is refused with 404 instead of 500. Recent items and favourites go when their account, note or activity is deleted.
     - *First start:* own templates, roles and prompts count, so the example data never replaces them. The monthly examples are planned for the day of their first date.
     - *Main turned red after several quick merges:* the revert watch on GitHub opens an issue with the merges to check when it cannot know which one did it.
-- REST API: `PATCH /api/recurring-action-items/{id}` answers 422 instead of 500 when a required field is `null`, and `recurrence_day: null` keeps the stored day unless the date or the rhythm changes (also in MCP). `link` of an opportunity may have 20,000 characters. No new settings. No database change, no migration, no feature flag.
 - **An AI provider that is down gives a short message instead of a web page.** When a gateway answered with an error page (for example 525), the Manager report and other AI features showed its raw HTML. They now say the error number, the server that sent it and what it means. This covers Claude, OpenAI-compatible servers, the local Ollama and an outside embeddings server.
 - **Short outages are tried again.** A request that a Claude or OpenAI-compatible server, or the assistant chat's Ollama, could not take (502, 503, 520 to 523, 525, 529) is sent up to two more times within about three seconds; Stop ends the wait. Nothing is sent to another provider.
 - **Manager report: a question that failed is no longer sent again** together with the next one. API: same responses, only the text of `detail` changes. MCP: no change. No database change, no feature flag.
-- REST API, MCP and settings: no change. No database change, no migration, no feature flag.
+- REST API: `PATCH /api/recurring-action-items/{id}` answers 422 instead of 500 when a required field is `null`, and `recurrence_day: null` keeps the stored day unless the date or the rhythm changes (also in MCP). `link` of an opportunity may have 20,000 characters. No new settings. No database change, no migration, no feature flag.
 
 ## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
 
