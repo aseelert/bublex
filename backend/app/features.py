@@ -406,6 +406,15 @@ FEATURES: List[Feature] = [
         requires_db=False,
         issue="#279",
     ),
+    Feature(
+        key="shortcuts",
+        area="capture",
+        label="Shortcuts and Siri",
+        description="New note, New activity and Due today as actions of the Bublex Mac app in Apple Shortcuts, Spotlight and Siri, and three small addresses an iPhone shortcut can call with a script token. An unclear customer name creates nothing. Off: the actions answer that they are switched off and create nothing.",
+        default=False,
+        requires_db=False,
+        issue="#277",
+    ),
 ]
 
 _BY_KEY = {f.key: f for f in FEATURES}

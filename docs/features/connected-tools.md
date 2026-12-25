@@ -12,6 +12,7 @@ Every connection has its own switch in **Settings → Admin → Features**. Whil
 | --- | --- | --- | --- |
 | [Review deck](review-deck.md) | Makes a PowerPoint file for a customer review | On | No, it is a file you save |
 | [Contacts import](contacts-import.md) | Creates and completes customer contacts from the Contacts app or a vCard file | Off | No |
+| [Shortcuts and Siri](shortcuts.md) | New note, new activity and what is due today in Apple Shortcuts, Spotlight and Siri | Off | No |
 <!-- rows -->
 
 ## Good to know

@@ -154,6 +154,7 @@ nav:
           - Overview: features/connected-tools.md
           - Review deck (PowerPoint): features/review-deck.md
           - Contacts import: features/contacts-import.md
+          - Shortcuts and Siri: features/shortcuts.md
       - Calendar (ICS): features/calendar.md
       - E-mail capture: features/email-capture.md
       - Voice notes and Teams transcripts: features/voice-notes.md

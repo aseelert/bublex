@@ -42,6 +42,7 @@ SINGLE_TOOL = {"search": "search_notes", "manager-report": "get_manager_report_d
 
 # Deliberately not exposed through MCP. Add a reason; do not add a tag just to silence the test.
 NOT_EXPOSED = {
+    "shortcuts": "for Apple Shortcuts and Siri; bublex_create_note, bublex_create_action_item and bublex_list_action_items do the same",
     "agent": "the agent chat is itself a client of the MCP tools (in-process), not a data resource",
     "ai": "interactive chat/summary calls run in the UI against local Ollama",
     "user-preferences": "per-user UI state",

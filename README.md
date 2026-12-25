@@ -56,6 +56,7 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Draft LinkedIn messages for account contacts | **LinkedIn outreach** | [LinkedIn outreach](docs/features/linkedin-outreach.md) |
 | Prepare slides for a customer review | **Review deck**: a PowerPoint file made from the account, after you checked every line | [Review deck](docs/features/review-deck.md) |
 | Bring in customer contacts | **Contacts import**: from a vCard file, or from the Contacts app of your Mac, with a preview | [Contacts import](docs/features/contacts-import.md) |
+| Save a note or an activity by voice | **Shortcuts and Siri**: actions of the Mac app, also for your own Apple shortcuts | [Shortcuts and Siri](docs/features/shortcuts.md) |
 | Bring in your own wiki (an Obsidian vault, MkDocs docs or plain markdown), documents and news feeds | **My sources** (optional, read-only) | [My sources](docs/features/personal-sources.md) · [The wiki folder](docs/features/wiki-folder.md) |
 
 ## Install on a Mac

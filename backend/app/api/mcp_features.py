@@ -173,6 +173,7 @@ FLAGS_WITHOUT_TOOLS = {
     "backup_encryption": "a backup option in Settings only",
     "agent_chat": "the chat button itself; it uses these same tools",
     "update_apply": "updating is not offered over MCP",
+    "shortcuts": "actions for Siri and Apple Shortcuts; bublex_create_note, bublex_create_action_item and bublex_list_action_items do the same",
     "mcp_token_required": "protects the MCP endpoint itself",
     "personal_sources_default_plays": "changes the content of the personal-sources tools",
     "personal_sources_builtin_playbooks": "changes which playbooks bublex_list_playbooks returns",

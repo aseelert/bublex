@@ -111,6 +111,7 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-local-transcription', section: 'voice-notes', title: "Local transcription", keywords: 'whisper faster-whisper model speech' },
   { id: 'sc-new-webhook', section: 'webhooks', title: "New webhook", keywords: 'url event note activity opportunity', needs: ['webhooks'] },
   { id: 'sc-contacts-import', section: 'connections', title: "Contacts", keywords: 'import vcard vcf apple contacts customers address book' },
+  { id: 'sc-shortcuts', section: 'connections', title: "Shortcuts and Siri", keywords: 'apple shortcuts siri spotlight iphone voice' },
   { id: 'sc-archived-accounts', section: 'archive', title: "Archived accounts", keywords: 'restore delete' },
   { id: 'sc-archived-notes', section: 'archive', title: "Archived notes", keywords: 'restore delete' },
   { id: 'sc-recently-deleted', section: 'archive', title: "Recently deleted", keywords: 'trash bin restore undelete deleted notes', needs: ['recently_deleted'] },
