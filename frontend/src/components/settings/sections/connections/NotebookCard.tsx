@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { NotebookText } from 'lucide-react';
+import { FileUp, NotebookText } from 'lucide-react';
 import { getNotebookState, signOutGoogle, startGoogleSignIn, type NotebookState } from '../../../../services/api';
 import { useOptInFeature } from '../../../../hooks/useFeatureFlags';
+import { readGoogleClient } from '../../../../utils/connections/googleClient';
 import { getErrorMessage } from '../../../../utils/errorHandler';
 import AiBubbles from '../../../common/AiBubbles';
 import ConnectionCard, { inputClass } from './ConnectionCard';
@@ -30,9 +31,17 @@ export default function NotebookCard() {
     return () => window.clearInterval(timer);
   }, [url, load]);
 
-  const start = async () => {
+  const start = async (id = clientId, key = secret) => {
     setError('');
-    try { setUrl((await startGoogleSignIn(clientId, secret)).url); setSecret(''); } catch (e) { setError(getErrorMessage(e)); }
+    try { setUrl((await startGoogleSignIn(id, key)).url); setSecret(''); } catch (e) { setError(getErrorMessage(e)); }
+  };
+  const pick = async (file?: File) => {
+    if (!file) return;
+    try {
+      const client = readGoogleClient(await file.text());
+      setClientId(client.id);
+      await start(client.id, client.secret);
+    } catch (e) { setError((e as Error).message); }
   };
   const signOut = async () => {
     setError('');
@@ -55,13 +64,20 @@ export default function NotebookCard() {
           </div>
         ) : state && (
           <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="btn btn-primary cursor-pointer inline-flex items-center gap-2 focus-within:ring-2">
+                <FileUp className="w-4 h-4" aria-hidden="true" /> Choose the file from Google…
+                <input type="file" accept=".json,application/json" className="sr-only" aria-label="Client file from Google" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pick(f); }} />
+              </label>
+              <span className="text-sm text-apple-gray-600">client_secret_….json, or enter the two values:</span>
+            </div>
             <label className="text-sm text-apple-gray-800">Client ID of your Google project
               <input className={`${inputClass} mt-1`} spellCheck={false} placeholder="….apps.googleusercontent.com" value={clientId} onChange={(e) => setClientId(e.target.value)} />
             </label>
             <label className="text-sm text-apple-gray-800">Client secret
               <input type="password" autoComplete="off" className={`${inputClass} mt-1`} value={secret} onChange={(e) => setSecret(e.target.value)} />
             </label>
-            <button type="submit" className="btn btn-primary self-start" disabled={!clientId.trim()}>Sign in to Google</button>
+            <button type="submit" className="btn btn-secondary self-start" disabled={!clientId.trim()}>Sign in to Google</button>
           </form>
         )}
         {error && <p className="text-sm text-error" role="alert">{error}</p>}

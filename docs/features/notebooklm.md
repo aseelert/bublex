@@ -37,10 +37,10 @@ Click **Save as Markdown file** and add the file to a notebook by hand. Nothing 
 You need a personal Google account. Google Workspace accounts are not supported by this interface, and Google calls it an early preview, so it can change. It has been built after Google's documentation and not yet been tried with a real account.
 
 1. Open NotebookLM once with your account.
-2. In the [Google Cloud console](https://console.cloud.google.com) make a project and switch on the **Notebook API** under **APIs & Services → Library**.
-3. Set up the **OAuth consent screen** for external users and add yourself as a test user.
-4. Under **Credentials → Create credentials → OAuth client ID** choose the type **Desktop app**.
-5. Copy client ID and client secret into the card in Bublex and click **Sign in to Google**.
+2. In the [Google Cloud console](https://console.cloud.google.com) make a project and switch on the **Gemini Notebook API** under **APIs & Services → Library**.
+3. Open **Google Auth Platform** and set it up with the audience **External**. Under **Audience → Test users** add your own address.
+4. Under **Clients → Create client** choose the type **Desktop app**. Leave *Use this client for an AI-based agent* off: you confirm every upload yourself.
+5. Download the client file. In the card in Bublex click **Choose the file from Google…** and pick it, or enter client ID and client secret and click **Sign in to Google**.
 6. Open the link in a browser on the computer Bublex runs on, and allow the access.
 
 While the consent screen is in the state *Testing*, Google ends the sign-in after seven days. Then sign in again, or publish the app in the console.

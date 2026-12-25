@@ -172,7 +172,7 @@ def _call(method: str, path: str, **kw: Any) -> Dict[str, Any]:
         return google.request(method, API + path, hosts=[HOST], **kw) or {}
     except ConnectionProblem as problem:
         if problem.kind == "forbidden":
-            raise ConnectionProblem("Google does not allow this. The Notebook API has to be switched on in your Google project, and it takes only personal Google accounts, no Workspace accounts.", "forbidden") from None
+            raise ConnectionProblem("Google does not allow this. The Gemini Notebook API has to be switched on in your Google project, and it takes only personal Google accounts, no Workspace accounts.", "forbidden") from None
         if problem.kind == "missing":
             raise ConnectionProblem("Google does not find the notebook. Open notebooklm.google.com once with this account, then try again.", "missing") from None
         raise
