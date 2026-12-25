@@ -34,7 +34,7 @@ Click **Save as Markdown file** and add the file to a notebook by hand. Nothing 
 
 ## Connect Google
 
-You need a personal Google account. Google Workspace accounts are not supported by this interface, and Google calls it an early preview, so it can change. It has been built after Google's documentation and not yet been tried with a real account.
+You need a personal Google account. Google Workspace accounts are not supported by this interface, and Google calls it an early preview, so it can change. Bublex says when the interface is not switched on in your project; after you enable it, Google can take a few minutes.
 
 1. Open NotebookLM once with your account.
 2. In the [Google Cloud console](https://console.cloud.google.com) make a project and switch on the **Gemini Notebook API** under **APIs & Services → Library**.
