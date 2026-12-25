@@ -27,12 +27,22 @@ if (typeof window !== 'undefined') {
   window.addEventListener('feature-flags-changed', () => { load(true); });
 }
 
-export function useFeatureFlags(): (key: string) => boolean {
+function useFlags(): Record<string, boolean> {
   const [flags, setFlags] = useState<Record<string, boolean>>(cache ?? {});
   useEffect(() => {
     listeners.add(setFlags);
     if (cache) setFlags(cache); else load();
     return () => { listeners.delete(setFlags); };
   }, []);
+  return flags;
+}
+
+export function useFeatureFlags(): (key: string) => boolean {
+  const flags = useFlags();
   return key => flags[key] ?? true;
+}
+
+/** For connections to other tools: off until the server says it is on, so a switched-off button never flashes up. */
+export function useOptInFeature(key: string): boolean {
+  return useFlags()[key] ?? false;
 }

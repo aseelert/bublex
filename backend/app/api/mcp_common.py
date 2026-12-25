@@ -248,6 +248,7 @@ NAME_ACCOUNT_TOOLS = {
     "bublex_create_note", "bublex_update_note", "bublex_create_action_item", "bublex_update_action_item",
     "bublex_create_opportunity", "bublex_update_opportunity", "bublex_list_notes", "bublex_list_action_items",
     "bublex_list_opportunities", "bublex_list_people", "bublex_list_customers", "bublex_search_notes",
+    "bublex_create_review_deck",
 }
 ASSIGNEE_TOOLS = {"bublex_create_note", "bublex_update_note", "bublex_create_action_item", "bublex_update_action_item"}
 PERSON_NAME_FILTER_TOOLS = {"bublex_list_notes", "bublex_list_action_items", "bublex_list_accounts"}

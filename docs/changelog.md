@@ -8,6 +8,10 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 
+### Added
+
+- **Review deck: a PowerPoint file for a customer review (#274).** *Review deck* on the account page collects what you talked about, what got done, what is next, the opportunities and the people of a period. The preview shows every line and you untick what the customer should not see. Sensitive notes are never in it; internal notes, goals, stages and amounts only when ticked. Made on your computer without AI. See [Review deck](features/review-deck.md). API: `GET` and `POST /api/accounts/{id}/review-deck`. MCP: `bublex_create_review_deck` (preview first). No database change; feature flag `review_deck`, on by default.
+
 ## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
 
 ### Release summary

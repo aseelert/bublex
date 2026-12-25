@@ -1,0 +1,21 @@
+# Connected tools
+
+## What they are for
+
+Bublex keeps your notes on your computer. The connected tools hand something to a program you already use, or bring something in from it: a PowerPoint file for the next customer review, a chat, a contact, a task.
+
+Every connection has its own switch in **Settings → Admin → Features**. While a switch is off, its buttons are hidden, its API answers *switched off*, assistants are not offered its tools, nothing runs in the background and nothing is sent.
+
+## Which ones there are
+
+| Connection | What it does | Switch | Leaves this computer |
+| --- | --- | --- | --- |
+| [Review deck](review-deck.md) | Makes a PowerPoint file for a customer review | On | No, it is a file you save |
+<!-- rows -->
+
+## Good to know
+
+- **You start it.** No connection sends anything before you switched it on and confirmed what is sent.
+- **Sensitive notes stay here.** The text of a sensitive note never goes to a connected tool.
+- **Tokens and sign-ins** are kept in the credential store of your computer (or a private file), never in the database, a backup or a log. Assistants cannot read or change them.
+- **Nothing is deleted** in another program by Bublex.

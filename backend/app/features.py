@@ -388,6 +388,15 @@ FEATURES: List[Feature] = [
         requires_db=False,
         issue="webhooks",
     ),
+    Feature(
+        key="review_deck",
+        area="capture",
+        label="Review deck (PowerPoint)",
+        description="A Review deck button on the account page that makes a PowerPoint file for a customer review from the account's customer notes, finished and open activities, opportunities and people. The preview shows every line and lets you take lines out. Sensitive notes are never in it; internal notes, goals, stages and amounts only when ticked. Made on this computer without AI. Off: the button, the API and the MCP tool are not available.",
+        default=True,
+        requires_db=False,
+        issue="#274",
+    ),
 ]
 
 _BY_KEY = {f.key: f for f in FEATURES}

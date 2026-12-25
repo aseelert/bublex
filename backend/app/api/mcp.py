@@ -53,6 +53,7 @@ from app.api.mcp_personal_sources import PERSONAL_SOURCES_HANDLERS, PERSONAL_SOU
 from app.api.mcp_linkedin import LINKEDIN_HANDLERS, LINKEDIN_TOOLS
 from app.api.mcp_share import SHARE_HANDLERS, SHARE_TOOLS
 from app.api.mcp_webhooks import WEBHOOK_HANDLERS, WEBHOOK_TOOLS
+from app.api.mcp_connections import CONNECTION_HANDLERS, CONNECTION_TOOLS
 from app.api.mcp_goals import GOAL_HANDLERS, GOAL_TOOLS
 from app.api.opportunities import purge_account_refs, purge_action_item_refs
 from app.api.mcp_overview import (
@@ -1618,6 +1619,8 @@ TOOLS.extend(LINKEDIN_TOOLS)
 TOOL_HANDLERS.update(LINKEDIN_HANDLERS)
 TOOLS.extend(WEBHOOK_TOOLS)
 TOOL_HANDLERS.update(WEBHOOK_HANDLERS)
+TOOLS.extend(CONNECTION_TOOLS)
+TOOL_HANDLERS.update(CONNECTION_HANDLERS)
 TOOLS.extend(SHARE_TOOLS)
 TOOL_HANDLERS.update(SHARE_HANDLERS)
 # Yearly goals and their achievements (flag goals).

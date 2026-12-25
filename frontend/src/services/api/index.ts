@@ -58,3 +58,4 @@ export * from './merge-export.api';
 export * from './goals.api';
 export * from './recurring-activities.api';
 export * from './auth.api';
+export * from './review-deck.api';

@@ -31,6 +31,7 @@ def _names(tools: Sequence[dict]) -> List[str]:
 
 
 def _build() -> Dict[str, Tuple[str, ...]]:
+    from app.api.mcp_connections import TOOL_FLAGS as CONNECTION_FLAGS
     from app.api.mcp_goals import GOAL_TOOLS
     from app.api.mcp_linkedin import LINKEDIN_TOOLS
     from app.api.mcp_personal_sources import PERSONAL_SOURCES_TOOLS
@@ -48,6 +49,7 @@ def _build() -> Dict[str, Tuple[str, ...]]:
         out[name] = ("linkedin_outreach",)
     for name in _names(WEBHOOK_TOOLS):
         out[name] = ("webhooks",)
+    out.update(CONNECTION_FLAGS)
     for name in _names(PERSONAL_SOURCES_TOOLS):
         out[name] = ("personal_sources",)
     out["bublex_get_presales_loop"] = ("personal_sources", "personal_sources_presales_loop")
@@ -281,6 +283,7 @@ _TOPIC_LABELS = {"status": "Status", "sponsorship": "Status"}
 _TOPIC_HOME = {
     "duplicate_check": "Notes", "related_note_stacks": "Notes", "promises_tracker": "Notes", "voice_notes": "Notes",
     "ai": "Notes", "entity_history": "Find and overview", "calendar_ics": "Activities", "update_check": "Status",
+    "review_deck": "Reports and views",
 }
 
 

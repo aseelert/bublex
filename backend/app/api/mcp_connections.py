@@ -1,0 +1,74 @@
+"""
+MCP tools of the connected tools (#274 to #280)
+===============================================
+
+One or two tools per connection. Each one belongs to the feature switch of its connection (``TOOL_FLAGS``), so with the
+switch off it is neither listed nor callable, and every handler asks the REST function, which checks the switch again.
+Accounts, tokens and sign-ins of outside services are never handled over MCP: a person sets them up in Settings.
+"""
+import os
+from datetime import date
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+
+def _schema(properties: Dict[str, Any], required: Optional[List[str]] = None) -> Dict[str, Any]:
+    return {"type": "object", "properties": properties, "required": required or [], "additionalProperties": False}
+
+
+def _call(fn: Callable[[], Any]) -> Any:
+    try:
+        return fn()
+    except HTTPException as exc:
+        raise ValueError(str(exc.detail)) from None
+
+
+def _date(args: Dict[str, Any], key: str) -> Optional[date]:
+    value = args.get(key)
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError:
+        raise ValueError(f"{key} must be a date as YYYY-MM-DD") from None
+
+
+def _create_review_deck(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.review_deck import content_for
+    from app.services import account_export_transport as files
+    from app.services import review_deck as svc
+
+    if not args.get("account_id"):
+        raise ValueError("Pass account (name) or account_id.")
+    content = _call(lambda: content_for(db, int(args["account_id"]), _date(args, "since"), _date(args, "until"), args.get("include") or []))
+    content = svc.keep_lines(content, drop=args.get("exclude"))
+    if args.get("dry_run", True):
+        return {"dry_run": True, **content}
+    try:
+        path = files.unique_path(files.export_folder(db), content["filename"])
+        files.write_private(path, svc.render(content, args.get("title")))
+    except OSError as exc:
+        raise ValueError(f"Could not write the file: {exc.strerror or 'file error'}") from None
+    return {"dry_run": False, "account": content["account"], "filename": os.path.basename(path), "path": path,
+            "lines": sum(len(s["lines"]) for s in content["sections"])}
+
+
+_ACCOUNT = {"account": {"type": "string", "description": "Account name or id"}, "account_id": {"type": "integer"}}
+
+CONNECTION_TOOLS: List[Dict[str, Any]] = [
+    {"name": "bublex_create_review_deck",
+     "description": "PowerPoint file for a customer review of one account: customer notes (titles), done and open activities, opportunities, people. "
+     "The dry run (default) returns every line with its id; show it to the user, then call with dry_run=false to write the file into the account-exports folder. Never has sensitive notes.",
+     "inputSchema": _schema({**_ACCOUNT, "since": {"type": "string", "description": "YYYY-MM-DD, default 90 days ago"}, "until": {"type": "string"},
+                             "include": {"type": "array", "items": {"type": "string", "enum": ["internal_notes", "goals", "stages", "amounts"]}},
+                             "exclude": {"type": "array", "items": {"type": "string"}, "description": "Line ids to leave out"},
+                             "title": {"type": "string"}, "dry_run": {"type": "boolean", "default": True}})},
+]
+CONNECTION_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Any]] = {
+    "bublex_create_review_deck": _create_review_deck,
+}
+TOOL_FLAGS: Dict[str, Tuple[str, ...]] = {
+    "bublex_create_review_deck": ("review_deck",),
+}
