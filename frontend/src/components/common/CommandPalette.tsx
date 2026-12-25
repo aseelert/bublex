@@ -131,7 +131,7 @@ export default function CommandPalette({ onClose }: Props) {
   }));
 
   const q = query.trim();
-  const addAccount: Cmd = { key: 'a:add-account', kind: 'action', title: 'Add account', subtitle: 'There is no account yet', run: () => go(ADD_ACCOUNT_PATH) };
+  const addAccount: Cmd = { key: 'a:add-account', kind: 'action', title: 'Add account', subtitle: 'There is no account to choose', run: () => go(ADD_ACCOUNT_PATH) };
   const items: Cmd[] = pick
     ? accounts?.length === 0 && !accountsFailed ? [addAccount] : filterPaletteItems(accountItems, q, 50)
     : q

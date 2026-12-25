@@ -40,7 +40,7 @@ export function AccountPickDialog({ accounts, failed = false, onRetry, title, on
       <ul className="bx-pick">
         {list.map((a) => <li key={a.id}><button onClick={() => onPick(a.id)}>{a.name}<small>{a.notes_count ?? 0} notes</small></button></li>)}
         {!failed && !accounts && <li><AiBubbles variant="field" label="Loading accounts" /></li>}
-        {failed && !accounts?.length && <li className="bx-none">Could not load the accounts. <button type="button" className="underline" onClick={onRetry}>Try again</button></li>}
+        {failed && !accounts?.length && <li className="bx-none">Could not load the accounts. <button type="button" className="underline" style={{ justifyContent: "center" }} onClick={onRetry}>Try again</button></li>}
         {!failed && accounts?.length === 0 && <li><NoAccountYet onLeave={onClose} /></li>}
         {!!accounts?.length && list.length === 0 && <li className="bx-none">No account found</li>}
       </ul>
