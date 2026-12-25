@@ -129,3 +129,13 @@ describe('command palette and cheat-sheet', () => {
     void user;
   });
 });
+
+it('says that the accounts could not be loaded instead of "no account yet"', async () => {
+  api.accounts.mockRejectedValue(new Error('offline'));
+  const user = userEvent.setup();
+  mount();
+  await user.keyboard('{Control>}k{/Control}');
+  await user.type(await screen.findByRole('combobox'), 'New note{Enter}');
+  expect(await screen.findByText(/Could not load the accounts/)).toBeInTheDocument();
+  expect(screen.queryByText('Add account')).toBeNull();
+});

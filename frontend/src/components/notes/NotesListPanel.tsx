@@ -29,6 +29,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { getAccountNotesPage, getNote, setNotePinned, updateNotePosition, getAccounts, getPersons, bulkNotes } from '../../services/api';
 import BulkActionBar from '../common/BulkActionBar';
 import NoAccountYet from '../common/NoAccountYet';
+import { useHidePersonalAccounts } from '../../utils/account/personalAccounts';
 import { useTagOptions } from '../../hooks/useTagOptions';
 import * as sel from '../../utils/selection/selection';
 import NoteMergeSheet from './NoteMergeSheet';
@@ -229,6 +230,7 @@ function NotesListPanel({
   const scrolledFor = useRef<number | null>(null);
   const noteAccountCache = useRef(new Map<number, number | null>());
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const hidePersonal = useHidePersonalAccounts();
   const [noAccountYet, setNoAccountYet] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   // Select mode: tick notes to merge or archive them together
@@ -298,7 +300,7 @@ function NotesListPanel({
       loadNotes();
     }
     loadAccounts();
-  }, [account?.id, refreshTrigger, sortOrder]);
+  }, [account?.id, refreshTrigger, sortOrder, hidePersonal]);
   
   // Save sort order to localStorage when it changes
   useEffect(() => {

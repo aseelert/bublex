@@ -1199,7 +1199,7 @@ def _update_recurring(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
         item.description = args["description"]
     if "recurrence_pattern" in args:
         item.recurrence_pattern = _pattern(args["recurrence_pattern"])
-    if "recurrence_day" in args:
+    if args.get("recurrence_day") is not None:  # null: the day follows the date and stays when the date does
         item.recurrence_day = _check_day(args["recurrence_day"])
     if "is_active" in args:
         item.is_active = bool(args["is_active"])

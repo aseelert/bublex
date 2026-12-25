@@ -19,6 +19,7 @@ import { getAccountBrand } from '../../utils/account';
 import { isDarkMode, pastelAvatar } from '../../utils/bubbleAvatar';
 import AiBubbles from '../common/AiBubbles';
 import NoAccountYet from '../common/NoAccountYet';
+import { useHidePersonalAccounts } from '../../utils/account/personalAccounts';
 import TopNav from '../common/TopNav';
 import { useAccountNameClass } from './useMaskAccountNames';
 import {
@@ -35,6 +36,7 @@ const LS_SHOW = 'bublex.linkedin.landingShow';
 const DUE_FIRST = 6;
 
 export default function LinkedInLandingBubble() {
+  const hidePersonal = useHidePersonalAccounts();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [contacts, setContacts] = useState<LinkedInContact[]>([]);
   const [outreaches, setOutreaches] = useState<LinkedInOutreach[]>([]);
@@ -60,7 +62,7 @@ export default function LinkedInLandingBubble() {
       .then(([c, o]) => { if (!cancelled) { setContacts(c.data); setOutreaches(o.data); } })
       .catch(e => console.error('Failed to load LinkedIn numbers', e));
     return () => { cancelled = true; };
-  }, [shown]);
+  }, [shown, hidePersonal]);
 
   const changeSort = (s: AccountSort) => { setSort(s); appStorage.setItem(LS_SORT, s); };
   const [personId, setPersonId] = useState<number | null>(() => {

@@ -123,3 +123,11 @@ def test_filters_and_summary():
 
     sorted_amount = client.get("/api/opportunities", params={"account_id": account_id, "sort_by": "amount", "sort_direction": "desc"}).json()
     assert sorted_amount[0]["title"] == "D"
+
+
+def test_a_long_link_is_kept():
+    """#270: links to shared documents carry tokens of more than 2,000 characters."""
+    link = "https://example.com/doc?token=" + "a" * 5000
+    made = _opp(_account("Long Link Retail"), title="Shared plan", link=link)
+    assert made["link"] == link
+    assert client.post("/api/opportunities", json={"title": "x", "account_id": made["account_id"], "link": "a" * 20_001}).status_code == 422

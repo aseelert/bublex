@@ -90,6 +90,9 @@ def _norm_date(v):
         raise ValueError("last_checked must be an ISO date (YYYY-MM-DD)")
 
 
+MAX_LINK = 20_000  # shared documents have links with long tokens; SQLite does not enforce the String(2000) of the column
+
+
 class OpportunityPipelineFields(BaseModel):
     """Optional pipeline details; every field may be omitted (plain link entries)."""
     amount: Optional[float] = Field(None, ge=0)
@@ -112,7 +115,7 @@ class OpportunityPipelineFields(BaseModel):
 
 class OpportunityBase(OpportunityPipelineFields):
     title: str = Field(..., min_length=1, max_length=500)
-    link: str = Field(..., min_length=1, max_length=2000)
+    link: str = Field(..., min_length=1, max_length=MAX_LINK)
     account_id: int
     note_ids: List[int] = Field(default_factory=list)
     archived: bool = False
@@ -125,7 +128,7 @@ class OpportunityCreate(OpportunityBase):
 class OpportunityUpdate(BaseModel):
     """Partial update. Pipeline fields explicitly sent as null/"" are cleared."""
     title: Optional[str] = Field(None, min_length=1, max_length=500)
-    link: Optional[str] = Field(None, min_length=1, max_length=2000)
+    link: Optional[str] = Field(None, min_length=1, max_length=MAX_LINK)
     account_id: Optional[int] = None
     note_ids: Optional[List[int]] = None
     # Link or unlink single notes: two windows that each change their own note do not undo each other

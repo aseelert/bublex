@@ -55,6 +55,7 @@ from sqlalchemy.orm import relationship
 import enum
 
 from app.database import Base
+from app.models.user_activity import ItemType, drop_with
 
 
 class ActionItemStatus(str, enum.Enum):
@@ -140,3 +141,6 @@ class ActionItem(Base):
 
     def __repr__(self):
         return f"<ActionItem(id={self.id}, title='{self.title}', status='{self.status}')>"
+
+
+drop_with(ActionItem, ItemType.ACTION_ITEM)

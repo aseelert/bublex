@@ -11,10 +11,12 @@ import type { Account, Person } from '../../types';
 import { getAccountBrand } from '../../utils/account';
 import ModalDialog from '../common/ModalDialog';
 import NoAccountYet from '../common/NoAccountYet';
+import { useHidePersonalAccounts } from '../../utils/account/personalAccounts';
 import TopNav from '../common/TopNav';
 import BxSelect from '../common/BxSelect';
 
 function AccountList() {
+  const hidePersonal = useHidePersonalAccounts();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<{ title: string; message: string } | null>(null);
@@ -95,7 +97,7 @@ function AccountList() {
 
   useEffect(() => {
     loadAccounts();
-  }, [selectedPerson, selectedTechsales]);
+  }, [selectedPerson, selectedTechsales, hidePersonal]);
 
   useEffect(() => {
     if (techsalesAutoSelected || selectedTechsales !== '' || persons.length === 0) return;
@@ -429,7 +431,7 @@ function AccountList() {
 
         {filteredAccounts.length === 0 && (
           <div className="text-center py-16">
-            {accounts.length === 0 ? <NoAccountYet /> : <p className="text-apple-gray-600">No accounts found</p>}
+            {accounts.length === 0 && typeof selectedPerson !== 'number' ? <NoAccountYet /> : <p className="text-apple-gray-600">No accounts found</p>}
             </div>
           )}
         </div>

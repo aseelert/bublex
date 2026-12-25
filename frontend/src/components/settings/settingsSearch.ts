@@ -12,6 +12,7 @@
  */
 import type { SettingsSection } from './useSettingsPage';
 import { requestSettingsTab } from '../../utils/settings/settingsTabs';
+import { getBackupSettings } from '../../services/api/backup.api';
 import { AI_TAB_IDS } from '../../utils/settings/aiSettingsTabs';
 import { SOURCES_TAB_IDS } from '../../utils/settings/sourcesTabs';
 
@@ -24,6 +25,8 @@ export interface SettingsCard {
   tab?: string;
   /** Feature switches without which the card is not shown. */
   needs?: readonly string[];
+  /** The card is shown although a feature of `needs` is off (asked when it is). */
+  shownAnyway?: () => Promise<boolean>;
   /** Why the card can be missing although its features are on. */
   absent?: string;
 }
@@ -64,7 +67,8 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-available-backups', section: 'backup', title: "Available backups", keywords: 'restore list' },
   { id: 'sc-safety-copies', section: 'backup', title: "Safety copies", keywords: 'undo a restore', absent: 'There is no safety copy yet; a restore makes one.' },
   { id: 'sc-about-backups', section: 'backup', title: "About backups", keywords: 'what is in a backup' },
-  { id: 'sc-backup-encryption', section: 'backup', title: "Encrypt backups", keywords: 'passphrase password aes encryption key', needs: ['backup_encryption'] },
+  { id: 'sc-backup-encryption', section: 'backup', title: "Encrypt backups", keywords: 'passphrase password aes encryption key', needs: ['backup_encryption'],
+    shownAnyway: async () => !!(await getBackupSettings()).encrypt_backups },
   { id: 'sc-attachment-storage', section: 'backup', title: "Attachment storage", keywords: 'files images folder' },
   { id: 'sc-calendar-feed', section: 'calendar', title: "Calendar feed", keywords: 'ics outlook subscribe url' },
   { id: 'sc-import-event', section: 'calendar', title: "Import an event", keywords: 'ics meeting' },

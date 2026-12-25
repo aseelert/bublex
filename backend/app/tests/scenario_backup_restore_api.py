@@ -205,3 +205,22 @@ def test_mcp_lists_backups_read_only():
     data = r.json()["result"]["structuredContent"]
     assert data["items"] and all("filepath" not in row for row in data["items"])
     assert any(row["encrypted"] for row in data["items"]) and any(row["source"] == "safety" for row in data["items"])
+
+
+def test_restore_errors_do_not_show_folders_of_the_server(monkeypatch):
+    """#270"""
+    _enable("backup_restore")
+    assert client.put("/api/backup-settings", json={"backup_directory": BACKUP_DIR, "backup_enabled": True}).status_code == 200
+    broken = os.path.join(BACKUP_DIR, "notes_2026-12-24.db")
+    with open(broken, "wb") as handle:
+        handle.write(b"not a database" * 100)
+    answer = client.post("/api/backup-settings/restore", json={"filename": "notes_2026-12-24.db", "confirm": True})
+    assert answer.status_code == 400, answer.text
+    assert "notes_2026-12-24.db" in answer.json()["detail"] and "/" not in answer.json()["detail"]
+
+    def failed(path, live, *args, **kwargs):
+        raise restore_service.RestoreFailed(f"The previous database is saved at {live}.before", safety_copy=f"{live}.before")
+
+    monkeypatch.setattr(restore_service, "restore_backup", failed)
+    answer = client.post("/api/backup-settings/restore", json={"filename": "notes_2026-12-24.db", "confirm": True})
+    assert answer.status_code == 500 and answer.json()["detail"] == "The previous database is saved at notes.db.before"

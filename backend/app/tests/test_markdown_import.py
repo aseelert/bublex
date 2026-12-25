@@ -362,3 +362,26 @@ def test_an_address_with_a_size_or_a_stored_picture_makes_no_second_note(account
     text = b"![[a.png#center]] ![x](/api/images/00000000-0000-4000-8000-000000000000)"
     assert _send(account, [("n.md", 1767225600, text)]).json()["new"] == 1
     assert _send(account, [("n.md", 1767312000, text), ("a.png", None, _png())]).json()["existing"] == 1
+
+
+def test_equal_notes_in_two_folders_with_missing_pictures_stay_two(account):
+    """#270: the picture that is missing may be another one in every folder."""
+    files = [(f"V/{folder}/Shot.md", None, b"See ![](image1.png)") for folder in ("A", "B")]
+    assert _send(account, files, dry_run=True).json()["new"] == 2
+    web = [(f"V/{folder}/Web.md", None, b"See ![](https://example.com/i.png)") for folder in ("A", "B")]
+    assert _send(account, web, dry_run=True).json()["new"] == 1
+
+
+def test_a_zip_with_paths_from_the_root(account):
+    files = [("V/x.zip", None, _zip([("/Notes/n.md", None, b"![a](pics/a.png)"), ("/Notes/pics/a.png", None, _png())]))]
+    answer = _send(account, files, dry_run=True).json()
+    assert answer["images"] == 1 and "//" not in answer["notes"][0]["path"]
+
+
+def test_a_picture_path_above_the_chosen_folder(account):
+    """"../../Vault/pics/a.png" leaves the chosen folder "Vault" and comes back into it."""
+    files = [("Vault/n.md", None, b"![a](../../Documents/Vault/pics/a.png)"), ("Vault/pics/a.png", None, _png())]
+    answer = _send(account, files, dry_run=True).json()
+    assert answer["images"] == 1 and answer["missing_images"] == []
+    outside = [("Vault/n.md", None, b"![a](../../Other/pics/a.png)"), ("Vault/pics/a.png", None, _png())]
+    assert _send(account, outside, dry_run=True).json()["images"] == 0

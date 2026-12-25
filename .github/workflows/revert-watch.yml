@@ -1,7 +1,8 @@
 name: Revert watch
 
 # When CI turns main red, open a draft pull request that reverts the commit that did it.
-# It never pushes to main: a person decides.
+# It never pushes to main: a person decides. When CI was cancelled for merges in between (several quick merges), it
+# cannot know which one did it and opens an issue that lists them instead.
 on:
   workflow_run:
     workflows: [CI]
@@ -11,6 +12,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
   actions: read
 
 concurrency:
@@ -34,10 +36,19 @@ jobs:
       - name: Open a revert pull request
         run: |
           set -euo pipefail
-          # Only the change that turned main red: the CI run before this one must have passed.
-          before=$(gh run list --workflow CI --branch main --event push --status completed --limit 30 \
-            --json databaseId,conclusion --jq "[.[] | select(.databaseId < $RUN_ID)][0].conclusion")
-          if [ "$before" != "success" ]; then echo "main was not green before $SHA, nothing to do"; exit 0; fi
+          # Only the change that turned main red: the last CI run with a result before this one must have passed.
+          runs=$(gh run list --workflow CI --branch main --event push --status completed --limit 50 \
+            --json databaseId,conclusion,headSha --jq "[.[] | select(.databaseId < $RUN_ID)] | sort_by(-.databaseId)")
+          last=$(jq -r '[.[] | select(.conclusion != "cancelled")][0] // {} | "\(.conclusion) \(.headSha)"' <<<"$runs")
+          if [ "${last% *}" != "success" ]; then echo "main was not green before $SHA, nothing to do"; exit 0; fi
+          if [ "$(jq -r '.[0].conclusion' <<<"$runs")" = "cancelled" ]; then
+            title="Main turned red at ${SHA:0:9}, several merges to check"
+            if [ -n "$(gh issue list --state all --search "in:title \"${SHA:0:9}\"" --json number --jq '.[].number')" ]; then echo "already reported"; exit 0; fi
+            merges=$(git log --first-parent --format='- %h %s' "${last#* }..$SHA")
+            gh issue create --label bug --title "$title" \
+              --body "CI failed on main: $RUN_URL. The checks of the merges before it were cancelled, so any of these can be the cause:"$'\n\n'"$merges"
+            exit 0
+          fi
           branch="revert/${SHA:0:9}"
           if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then echo "already proposed"; exit 0; fi
           git config user.name "github-actions[bot]"

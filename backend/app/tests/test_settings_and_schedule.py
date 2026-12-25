@@ -90,6 +90,9 @@ def test_backup_time_from_the_environment_counts_until_a_time_is_chosen(monkeypa
     client.put(URL, json={"backup_time": "05:15"})
     backup_schedule.sync(_job)
     assert _planned() == ["05:15"]
+    assert client.put(URL, json={"backup_time": "02:00"}).json()["backup_time"] == "02:00"  # chosen, not the default (#270)
+    backup_schedule.sync(_job)
+    assert _planned() == ["02:00"] and client.get(URL).json()["backup_time"] == "02:00"
     monkeypatch.setattr(config, "BACKUP_TIME", "nonsense")
     assert backup_schedule.backup_time(None) == "02:00"
 

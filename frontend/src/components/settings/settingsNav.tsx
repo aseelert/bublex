@@ -255,14 +255,20 @@ export function SettingsNav({ active, onSelect, onMissing, linkedInEnabled, stat
   const cardHits = useMemo(() => searchCards(q, { linkedInEnabled }), [q, linkedInEnabled]);
   const target = useMemo(() => searchSettingsOrder(query, linkedInEnabled), [query, linkedInEnabled]);
   const stopScroll = useRef<(() => void) | null>(null);
-  useEffect(() => () => stopScroll.current?.(), []);
+  const waitingIn = useRef<SettingsSection | null>(null);
+  const stopWaiting = () => { stopScroll.current?.(); stopScroll.current = null; waitingIn.current = null; };
+  useEffect(() => stopWaiting, []);
+  // Left for another section: a card that never came is no news there
+  useEffect(() => { if (waitingIn.current && waitingIn.current !== active) stopWaiting(); }, [active]);
 
   const feature = useFeatureFlags();
   const openCard = async (card: SettingsCard) => {
-    stopScroll.current?.();
+    stopWaiting();
     const off = card.needs?.find((key) => !feature(key));
-    if (off) { onMissing(card.title, { feature: off }); return; }
+    if (off && !(await card.shownAnyway?.().catch(() => false))) { onMissing(card.title, { feature: off }); return; }
     if (!(await onSelect(card.section))) return;
+    stopWaiting(); // of a card that was chosen meanwhile
+    waitingIn.current = card.section;
     stopScroll.current = scrollToCard(card.id, () => onMissing(card.title, { reason: card.absent }));
   };
 

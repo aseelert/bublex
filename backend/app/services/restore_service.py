@@ -39,6 +39,8 @@ from contextlib import contextmanager
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 
+from sqlalchemy import Text
+
 from app.backup_crypto import is_encrypted_file, decrypt_file
 from app.db_backup import BackupError, restore_sqlite, verify_sqlite
 
@@ -103,6 +105,48 @@ def table_counts(db_path: str) -> Dict[str, Optional[int]]:
     finally:
         conn.close()
     return counts
+
+
+def has_own_texts(db_path: str) -> bool:
+    """Templates, roles or prompts the user made or changed. Bublex itself puts built-in ones into a new database, so
+    a count says nothing. A file that cannot be read counts as "yes": the answer decides whether it may be replaced."""
+    from app.database import _CANONICAL_ROLES
+    from app.models.ai_settings import AISettings
+
+    built_in = {column.name: column.default.arg for column in AISettings.__table__.columns
+                if isinstance(column.type, Text) and column.default is not None}
+    try:
+        conn = sqlite3.connect(f"file:{os.path.abspath(db_path)}?mode=ro", uri=True, timeout=30)
+    except sqlite3.Error:
+        return True
+    try:
+        conn.row_factory = sqlite3.Row
+        if conn.execute("SELECT 1 FROM note_templates WHERE NOT coalesce(is_system, 0)").fetchone():
+            return True
+        if conn.execute("SELECT 1 FROM prompts").fetchone():  # the prompt library holds only the user's own
+            return True
+        for role in conn.execute("SELECT name, description, color, icon_name FROM roles"):
+            if role["name"] not in _CANONICAL_ROLES or role["description"] or role["color"] or role["icon_name"]:
+                return True
+        prompts = conn.execute("SELECT * FROM ai_settings").fetchone()
+        return bool(prompts) and any((prompts[name] or text) != text for name, text in built_in.items())
+    except sqlite3.Error:
+        return True
+    finally:
+        conn.close()
+
+
+def public_message(exc: Exception, *files: str) -> str:
+    """An error for the page: files by their name, without the folders of this computer. The log has the paths."""
+    from app.db_backup import resolve_sqlite_path
+
+    message = str(exc)
+    paths = [*files, resolve_sqlite_path(), getattr(exc, "safety_copy", None) or ""]
+    folders = {os.path.dirname(form(path)) for path in paths if path for form in (str, os.path.abspath, os.path.realpath)}
+    folders |= {tempfile.gettempdir(), os.path.realpath(tempfile.gettempdir())}
+    for folder in sorted(folders - {"", os.sep}, key=len, reverse=True):
+        message = message.replace(folder + os.sep, "").replace(folder, "its folder")
+    return message
 
 
 def _read_backup_settings(db_path: str) -> Optional[Dict[str, Any]]:

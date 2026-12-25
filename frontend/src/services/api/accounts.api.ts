@@ -39,6 +39,13 @@ export const getAccounts = async (params?: {
   return response.data;
 };
 
+/** Why the list of accounts is empty: there is none, or they are hidden as personal or archived. */
+export const getAccountsOutOfSight = async (): Promise<'none' | 'personal' | 'archived'> => {
+  const any = async (params: object) => (await apiClient.get('/accounts', { params: { ...params, skip: 0, limit: 1 } })).data.length > 0;
+  if (isHidePersonalOn() && await any({})) return 'personal';
+  return await any({ archived_only: true }) ? 'archived' : 'none';
+};
+
 /** Health score, level and reasons of every account, keyed by account id (one request). */
 export const getAccountsHealth = async (accountIds?: number[], includePrivate?: boolean): Promise<Record<string, AccountHealth>> => {
   const params = { ...(accountIds?.length ? { account_ids: accountIds.join(',') } : {}), ...(includePrivate ? { include_private: true } : {}) };

@@ -161,7 +161,7 @@ def _read_zip(path: str, stream: Any, out: _Collector, folder: str) -> None:
                 out.skipped.append({"path": f"{path}/{name}", "reason": "a .zip inside a .zip, unpack it first"})
             elif not info.is_dir() and _wanted(name):
                 with archive.open(info) as member:
-                    out.add(folder + name, _zip_date(info), member, _nfc(folder))
+                    out.add(folder + name.replace("\\", "/").lstrip("/"), _zip_date(info), member, _nfc(folder))
 
 
 def _zip_name(info: zipfile.ZipInfo) -> str:
@@ -366,10 +366,15 @@ class _Pictures:
         The name alone counts when the note gives no folder, or when the files came without folders; and only inside
         the same .zip."""
         target = target.lstrip("/")
+        top = PurePosixPath(note_path[len(archive):]).parts[0]
         for folder in PurePosixPath(note_path).parents:
             parts: List[str] = []
+            above = False
             for part in (folder / target).parts:
+                above = above or (part == ".." and not parts)
                 parts = parts[:-1] if part == ".." else parts + [part]
+            if above and top in parts:  # "../../Documents/Vault/a.png": the way back into the chosen folder "Vault"
+                parts = [*PurePosixPath(archive).parts, *parts[parts.index(top):]]
             path = "/".join(parts)
             there = self.by_path.get((archive, path.lower()))
             if there:  # "A.png" and "a.png" side by side: only the exact name counts
@@ -444,9 +449,12 @@ def _picture_refs(content: Optional[str]) -> List[Tuple[Optional[str], Tuple[str
 
 
 def _signature(plan: _Plan) -> Tuple[Any, ...]:
-    """The pictures of a file in the order of the text: the content of those that came along, else the reference."""
+    """The pictures of a file in the order of the text: the content of those that came along, else the reference. A
+    picture that is missing may be another one in every folder, so the folder of the note counts too."""
     fresh = {image.id: _hash(image.data) for image in plan.images}
-    return tuple(fresh.get(image_id) or names for image_id, names in _picture_refs(plan.content))
+    folder = str(PurePosixPath(plan.path).parent)
+    return tuple(fresh.get(image_id) or (names if image_id or _ADDRESS.match(names[0]) else (folder, *names))
+                 for image_id, names in _picture_refs(plan.content))
 
 
 def _bytes_of(image: NoteImage) -> Optional[bytes]:

@@ -106,3 +106,38 @@ def test_status_names_the_chat_model_ollama_does_not_have(monkeypatch, installed
     ai = client.get("/api/index/activity").json()["ai"]
     assert ai["reachable"] is True and ai["missing_model"] == missing
     assert client.get("/api/ai-settings/ollama-status").json()["missing_model"] == missing
+
+
+def test_status_follows_the_chosen_and_installed_models_while_ai_is_busy(monkeypatch):
+    """#270: while a request ran, the pill kept what the last check had found."""
+    chosen, installed = ["phi4"], [["llama3.2:latest", "phi4:latest"]]
+
+    class Ollama:
+        base_url = "http://localhost:11434"
+
+        @property
+        def model(self):
+            return chosen[0]
+
+    class Reply:
+        status_code = 200
+
+        def json(self):
+            return {"models": [{"name": name} for name in installed[0]]}
+
+    class Client:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def get(self, path): return Reply()
+
+    monkeypatch.setattr("app.services.ollama_service.OllamaService", Ollama)
+    monkeypatch.setattr(ai_status.httpx, "Client", Client)
+    ai_status.reset_cache()
+    assert ai_status.get_status()["missing_model"] is None
+    monkeypatch.setattr(ai_status.ai_activity, "snapshot", lambda: {"busy": True, "active": []})
+    chosen[0] = "gemma3"
+    assert ai_status.get_status(force=True)["missing_model"] == "gemma3"
+    installed[0] = ["gemma3:latest"]
+    assert ai_status.get_status(force=True)["missing_model"] is None
+    ai_status.reset_cache()

@@ -17,6 +17,7 @@ let failures = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let subscribers = 0;
 let inFlight = false;
+let askAgain = false; // a refresh was asked for while a request ran: its answer may be older
 const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach(listener => listener());
@@ -44,7 +45,7 @@ async function poll() {
   } finally {
     inFlight = false;
     emit();
-    schedule();
+    if (askAgain) { askAgain = false; void poll(); } else schedule();
   }
 }
 
@@ -79,7 +80,8 @@ export function useAiActivity(): AiActivity | null {
 
 /** Poll now (after an AI request failed or the user pressed Retry) instead of waiting for the next tick. */
 export function refreshAiActivity(): void {
-  if (subscribers === 0 || inFlight) return;
+  if (subscribers === 0) return;
+  if (inFlight) { askAgain = true; return; }
   if (timer) clearTimeout(timer);
   void poll();
 }

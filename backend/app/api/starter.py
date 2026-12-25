@@ -124,6 +124,8 @@ def shift_dates(live_path: str, days: int) -> int:
     try:
         for table, column in _SHIFTED_DATES:
             conn.execute(f"UPDATE {table} SET {column} = date({column}, ?) WHERE {column} IS NOT NULL", (f"{days:+d} days",))
+        # A monthly example keeps the day of its first date, or it would jump back to another day afterwards
+        conn.execute("UPDATE recurring_action_items SET recurrence_day = CAST(strftime('%d', next_generation_date) AS INTEGER) WHERE recurrence_day IS NOT NULL")
         # Timestamps (created, updated, completed, archived ...) move by the same amount, so "quiet for N days",
         # "since last visit" and the week in review look the same on any day the example is loaded.
         for table, column in _datetime_columns(conn):
@@ -146,10 +148,14 @@ def is_empty_installation(counts: Dict[str, Any]) -> bool:
     return bool(counts) and all(count == 0 for count in counts.values())
 
 
+def database_is_empty(db_path: str) -> bool:
+    """``is_empty_installation`` for a database file; templates, roles and prompts of the user's own count too."""
+    return is_empty_installation(restore_service.table_counts(db_path)) and not restore_service.has_own_texts(db_path)
+
+
 @router.get("")
 def list_starters(db: Session = Depends(get_db)):
     """Is this installation empty, and which starter databases are available."""
-    live = restore_service.table_counts(resolve_sqlite_path())
     templates: List[Dict[str, Any]] = []
     for template_id, meta in TEMPLATES.items():
         path = _path(template_id)
@@ -158,7 +164,7 @@ def list_starters(db: Session = Depends(get_db)):
         protected = is_encrypted_file(str(path))
         counts = (meta_counts(template_id) or {}) if protected else restore_service.table_counts(str(path))
         templates.append({"id": template_id, **meta, "counts": counts, "size_bytes": path.stat().st_size, "encrypted": protected})
-    return {"is_empty": is_empty_installation(live), "restore_enabled": is_enabled(db, "backup_restore"), "templates": templates}
+    return {"is_empty": database_is_empty(resolve_sqlite_path()), "restore_enabled": is_enabled(db, "backup_restore"), "templates": templates}
 
 
 @router.post("/{template_id}/load")
@@ -174,7 +180,7 @@ def load_starter(template_id: str, request: LoadRequest, db: Session = Depends(g
     if protected and not request.passphrase:
         raise HTTPException(status_code=400, detail="This starter database is password protected. Enter the password you were given.")
     live_path = resolve_sqlite_path()
-    if not is_empty_installation(restore_service.table_counts(live_path)):
+    if not database_is_empty(live_path):
         raise HTTPException(status_code=409, detail="This installation already has data. A starter database is only loaded into an empty one.")
     from app.database import engine
 
@@ -183,12 +189,12 @@ def load_starter(template_id: str, request: LoadRequest, db: Session = Depends(g
         report = restore_service.restore_backup(str(_path(template_id)), live_path, engine, passphrase=request.passphrase if protected else None)
     except restore_service.RestoreFailed as exc:
         logger.error("Loading starter %s failed: %s", template_id, exc)
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(status_code=500, detail=restore_service.public_message(exc))
     except BackupError as exc:
         if protected:
             time.sleep(1)  # slows down guessing through the API; the message never contains the password
             raise HTTPException(status_code=400, detail="Nothing was changed: the password is wrong, or the file is damaged.")
-        raise HTTPException(status_code=400, detail=f"Nothing was changed: {exc}")
+        raise HTTPException(status_code=400, detail=f"Nothing was changed: {restore_service.public_message(exc)}")
     shifted = shift_dates(live_path, (date.today() - built_on(template_id)).days) if built_on(template_id) else 0
     _mark_starter_notes(engine)
     return {"loaded": template_id, "dates_shifted_days": shifted, "report": report}
@@ -223,7 +229,7 @@ def _guard_empty_restore(db: Session, confirm: bool) -> str:
     if not confirm:
         raise HTTPException(status_code=400, detail="Send confirm=true to restore the database")
     live_path = resolve_sqlite_path()
-    if not is_empty_installation(restore_service.table_counts(live_path)):
+    if not database_is_empty(live_path):
         raise HTTPException(status_code=409, detail="This installation already has data. Restoring from the first-start window is only possible into an empty one (use Settings, Backup for the rest).")
     return live_path
 
@@ -240,7 +246,7 @@ def _run_restore(db: Session, path: str, live_path: str, passphrase: Optional[st
         return restore_service.restore_backup(path, live_path, engine, passphrase=passphrase if encrypted else None)
     except restore_service.RestoreFailed as exc:
         logger.error("First-start restore failed: %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(status_code=500, detail=restore_service.public_message(exc, path))
     except BackupError as exc:
         if encrypted:
             time.sleep(1)  # slows down guessing; the message never contains the passphrase
@@ -248,7 +254,7 @@ def _run_restore(db: Session, path: str, live_path: str, passphrase: Optional[st
         if isinstance(exc, UnreadableBackupError):
             logger.warning("First-start restore refused: %s", exc)
             raise HTTPException(status_code=400, detail=f"Nothing was changed: \u201c{name}\u201d is not a Bublex backup, or it is damaged.")
-        raise HTTPException(status_code=400, detail=f"Nothing was changed: {exc}")
+        raise HTTPException(status_code=400, detail=f"Nothing was changed: {restore_service.public_message(exc, path)}")
 
 
 @router.post("/restore-backup")

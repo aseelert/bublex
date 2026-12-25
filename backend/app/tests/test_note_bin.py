@@ -357,3 +357,54 @@ def test_an_installation_with_only_deleted_notes_is_not_empty():
     note = _note(_account("Picture Harbor Insurance"), "Only")
     _delete(note)
     assert client.get("/api/starter").json()["is_empty"] is False
+
+
+def test_two_notes_with_one_picture_come_back_from_an_account_file():
+    """#270: the second note showed the address of the picture of the deleted one (404)."""
+    account = _account("Shared Picture Retail")
+    first, second = _note(account, "Shared A"), _note(account, "Shared B")
+    url = _picture(first)
+    _save(first, f"A ![plan]({url})")
+    _save(second, f"B ![plan]({url})")
+    with SessionLocal() as db:
+        set_enabled(db, "account_export_import", True)
+    bundle = client.post(f"/api/accounts/{account}/export", json={}).json()
+    _delete(first)
+    _delete(second)
+    answer = client.post("/api/accounts/import", files={"file": ("a.json", json.dumps(bundle))})
+    assert answer.status_code == 200, answer.text
+    for title in ("Shared A", "Shared B"):
+        content = _scalar("SELECT content FROM notes WHERE title = :t AND deleted_at IS NULL", t=title)
+        address = content[content.index("(") + 1:-1]
+        assert address != url and client.get(address).status_code == 200
+
+
+def test_a_deleted_note_cannot_become_a_favourite():
+    """#270: a pinned note in Recently deleted answered 500."""
+    note = _note(_account("Pinned Retail"), "Pinned")
+    body = {"item_type": "note", "item_id": note}
+    assert client.post("/api/favorites", json=body).status_code == 200
+    _delete(note)
+    assert client.post("/api/favorites", json=body).status_code == 404
+
+
+def test_recent_items_and_favourites_go_with_their_account():
+    account = _account("Recent Retail")
+    note = _note(account, "Recent")
+    activity = _post("/action-items", {"account_id": account, "title": "Recent call"})["id"]
+    for kind, item in (("account", account), ("note", note), ("action_item", activity)):
+        _post("/recent-items/track", {"item_type": kind, "item_id": item})
+        _post("/favorites", {"item_type": kind, "item_id": item})
+    assert client.delete(f"/api/accounts/{account}").status_code == 204
+    for table in ("recent_items", "user_favorites"):
+        assert _scalar(f"SELECT count(*) FROM {table} WHERE (item_type = 'account' AND item_id = :a) OR (item_type = 'note' AND item_id = :n) "
+                       "OR (item_type = 'action_item' AND item_id = :i)", a=account, n=note, i=activity) == 0
+
+
+def test_the_number_of_a_deleted_note_is_not_given_again():
+    """#270: SQLite gives the highest number to the next note once its note is deleted for good."""
+    account = _account("Number Retail")
+    last = _note(account, "Last one")
+    _delete(last, permanent=True)
+    assert _scalar("SELECT count(*) FROM notes WHERE id = :i", i=last) == 0
+    assert [_note(account, "Next"), _note(account, "Next but one")] == [last + 1, last + 2]

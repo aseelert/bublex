@@ -44,6 +44,7 @@ from sqlalchemy import Boolean, Column, Date, Integer, String, DateTime, Table, 
 from sqlalchemy.orm import relationship
 
 from app.database import Base
+from app.models.user_activity import ItemType, drop_with
 
 
 OPPORTUNITY_STAGES = ("engage", "qualify", "design", "propose", "negotiate", "closing", "closed")
@@ -277,3 +278,6 @@ class Account(Base):
         for position, opp in enumerate(result):
             opp.position = position
         self.opportunities = result
+
+
+drop_with(Account, ItemType.ACCOUNT)

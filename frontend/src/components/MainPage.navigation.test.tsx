@@ -207,3 +207,61 @@ describe('?new=1', () => {
     expect(editor).toBeNull(); // the address before the choice does not open it again
   });
 });
+
+describe('small navigation gaps (#270)', () => {
+  it('keeps the open note when an archived one comes back with Undo', async () => {
+    await open('/?account=2&note=21');
+    await pickNote(22);
+    act(() => { layout.noteContent.onNoteUpdate({ ...notes[21], title: 'back' } as Note); });
+    await settle();
+    expect(shown()).toEqual([2, 22]);
+    act(() => { layout.noteContent.onNoteUpdate({ ...notes[22], title: 'new title' } as Note); });
+    expect(layout.noteContent.note?.title).toBe('new title');
+  });
+
+  it('shows the account of the address when its note was deleted', async () => {
+    await open('/?account=2&note=21');
+    await pickAccount(1);
+    delete notes[21];
+    await back();
+    expect(shown()).toEqual([2, undefined]);
+    expect(window.location.search).toBe('?account=2');
+  });
+
+  it('takes a click on the highlighted account while Back still loads', async () => {
+    await open('/?account=2&note=21');
+    await pickAccount(1);
+    delay = 60;
+    window.history.back();
+    await settle(20);
+    expect(layout.accountsSidebar.selectedAccountId).toBe(1);
+    act(() => { layout.accountsSidebar.onAccountSelect(accounts[1]); });
+    await settle(300);
+    expect(shown()).toEqual([1, 11]);
+    expect(window.location.search).toBe('?account=1&note=11');
+  });
+
+  it('keeps the note behind the editor of a new one', async () => {
+    await open('/?account=1&note=11');
+    act(() => { navigate('/?account=1&new=1'); });
+    await settle();
+    expect(editor).toMatchObject({ accountId: 1 });
+    expect(shown()).toEqual([1, 11]);
+    expect(window.location.search).toBe('?account=1&note=11');
+  });
+
+  it('opens an existing note of another account on the phone', async () => {
+    await open('/', true);
+    await pickAccount(1);
+    await pickNote(11);
+    act(() => { layout.noteContent.onDuplicate(notes[11]); });
+    await settle();
+    await act(async () => { await editor!.onOpenExistingNote(21); });
+    await settle();
+    expect(shown()).toEqual([2, 21]);
+    expect(layout.phone.pane).toBe('note');
+    act(() => { layout.phone.goBack(); });
+    await settle();
+    expect(layout.phone.pane).toBe('notes');
+  });
+});
