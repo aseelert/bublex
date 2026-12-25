@@ -397,6 +397,15 @@ FEATURES: List[Feature] = [
         requires_db=False,
         issue="#274",
     ),
+    Feature(
+        key="contacts_import",
+        area="capture",
+        label="Contacts import",
+        description="Settings, Connected tools, Contacts: customer contacts from a vCard file (.vcf) or, with the Bublex Mac app, from the Contacts app. A preview shows what is new, what gets filled in and what differs; only what you tick is written. Nothing is written back to the Contacts app. Off: the import, its API and its MCP tool are not available, and the Mac app does not offer it.",
+        default=False,
+        requires_db=False,
+        issue="#279",
+    ),
 ]
 
 _BY_KEY = {f.key: f for f in FEATURES}

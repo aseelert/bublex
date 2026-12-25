@@ -11,6 +11,7 @@ Every connection has its own switch in **Settings → Admin → Features**. Whil
 | Connection | What it does | Switch | Leaves this computer |
 | --- | --- | --- | --- |
 | [Review deck](review-deck.md) | Makes a PowerPoint file for a customer review | On | No, it is a file you save |
+| [Contacts import](contacts-import.md) | Creates and completes customer contacts from the Contacts app or a vCard file | Off | No |
 <!-- rows -->
 
 ## Good to know

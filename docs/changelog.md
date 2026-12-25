@@ -11,6 +11,7 @@ Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 ### Added
 
 - **Review deck: a PowerPoint file for a customer review (#274).** *Review deck* on the account page collects what you talked about, what got done, what is next, the opportunities and the people of a period. The preview shows every line and you untick what the customer should not see. Sensitive notes are never in it; internal notes, goals, stages and amounts only when ticked. Made on your computer without AI. See [Review deck](features/review-deck.md). API: `GET` and `POST /api/accounts/{id}/review-deck`. MCP: `bublex_create_review_deck` (preview first). No database change; feature flag `review_deck`, on by default.
+- **Customer contacts from the Contacts app or a vCard file (#279).** *Settings → Connected tools → Contacts* reads a `.vcf` file, and the Mac app sends the contacts of the Contacts app with *Capture → Import from Contacts…*. The preview shows who is new, which empty fields get filled and what differs; a different value is changed only when you tick it, and the account is suggested from the company. Archived contacts are not brought back, nothing is written to the Contacts app, nothing leaves your computer. See [Contacts import](features/contacts-import.md). API: `/api/contacts-import/preview`, `/apply`, `/inbox`. MCP: `bublex_import_contacts` (preview first, needs the administration tools). No database change; feature flag `contacts_import`, off by default.
 
 ## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
 

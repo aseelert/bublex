@@ -55,6 +55,24 @@ def _create_review_deck(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
             "lines": sum(len(s["lines"]) for s in content["sections"])}
 
 
+def _import_contacts(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.contacts_import import ContactChoice, apply_choices, preview_text
+
+    out = _call(lambda: preview_text(db, str(args.get("vcard") or "")))
+    account_id = args.get("account_id")
+    chosen = []
+    for row in out["contacts"]:
+        if row["status"] == "new" and args.get("create_new", True):
+            account = account_id or (row["account"] or {}).get("id")
+            chosen.append({**row, "account_ids": [account] if account else []})
+        elif row["status"] == "update" and row["fill"] and row["sure"]:
+            chosen.append({"name": row["name"], "customer_id": row["customer"]["id"], **row["fill"]})
+    if args.get("dry_run", True) or not chosen:
+        return {"dry_run": True, "would_write": len(chosen), "counts": out["counts"], "contacts": out["contacts"][:100], "more": max(0, len(out["contacts"]) - 100)}
+    fields = set(ContactChoice.model_fields)
+    return {"dry_run": False, **_call(lambda: apply_choices(db, [ContactChoice(**{k: v for k, v in c.items() if k in fields}) for c in chosen]))}
+
+
 _ACCOUNT = {"account": {"type": "string", "description": "Account name or id"}, "account_id": {"type": "integer"}}
 
 CONNECTION_TOOLS: List[Dict[str, Any]] = [
@@ -65,10 +83,15 @@ CONNECTION_TOOLS: List[Dict[str, Any]] = [
                              "include": {"type": "array", "items": {"type": "string", "enum": ["internal_notes", "goals", "stages", "amounts"]}},
                              "exclude": {"type": "array", "items": {"type": "string"}, "description": "Line ids to leave out"},
                              "title": {"type": "string"}, "dry_run": {"type": "boolean", "default": True}})},
+    {"name": "bublex_import_contacts",
+     "description": "Customer contacts from vCard text: creates new ones (account by company name, or account) and fills empty fields of known ones; values that differ are never changed. The dry run (default) only shows what would happen.",
+     "inputSchema": _schema({"vcard": {"type": "string"}, **_ACCOUNT, "create_new": {"type": "boolean", "default": True}, "dry_run": {"type": "boolean", "default": True}}, ["vcard"])},
 ]
 CONNECTION_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Any]] = {
     "bublex_create_review_deck": _create_review_deck,
+    "bublex_import_contacts": _import_contacts,
 }
 TOOL_FLAGS: Dict[str, Tuple[str, ...]] = {
     "bublex_create_review_deck": ("review_deck",),
+    "bublex_import_contacts": ("contacts_import",),
 }

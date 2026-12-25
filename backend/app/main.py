@@ -273,6 +273,7 @@ OPENAPI_TAGS = [
     {"name": "agent", "description": "The assistant chat (My AI Bubbler) with its tools."},
     {"name": "mcp", "description": "The MCP endpoint for AI assistants and its status."},
     {"name": "review-deck", "description": "PowerPoint file for a customer review, made from one account (feature flag `review_deck`)."},
+    {"name": "contacts-import", "description": "Customer contacts from vCards or the Contacts app of the Mac (feature flag `contacts_import`)."},
     {"name": "webhooks", "description": "Outgoing webhooks: URLs called when a note is created, an activity completed or an opportunity stage changes (feature flag `webhooks`)."},
     {"name": "admin", "description": "Feature flags, migrations, version and update check."},
     {"name": "backup-settings", "description": "Backups, schedule, restore and encryption."},
@@ -515,6 +516,8 @@ app.include_router(linkedin.router, prefix=API_V1_PREFIX, tags=["linkedin"])
 app.include_router(webhooks.router, prefix=API_V1_PREFIX, tags=["webhooks"])
 from app.api import review_deck as review_deck_api  # noqa: E402
 app.include_router(review_deck_api.router, prefix=API_V1_PREFIX, tags=["review-deck"])
+from app.api import contacts_import as contacts_import_api  # noqa: E402
+app.include_router(contacts_import_api.router, prefix=API_V1_PREFIX, tags=["contacts-import"])
 app.include_router(cleanup.router, prefix=API_V1_PREFIX, tags=["cleanup"])
 app.include_router(attachment_storage.router, tags=["attachment-storage"])  # prefix /api/attachment-storage is on the router
 from app.api import merge as merge_api, data_export as data_export_api  # noqa: E402

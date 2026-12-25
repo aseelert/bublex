@@ -24,3 +24,4 @@ export { ImportExportSection } from './ImportExportSection';
 export { LinkedInSection } from './LinkedInSection';
 export { ArchiveSection } from './ArchiveSection';
 export { WebhooksSection } from './WebhooksSection';
+export { ConnectionsSection } from './ConnectionsSection';

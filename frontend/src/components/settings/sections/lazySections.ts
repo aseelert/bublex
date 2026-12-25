@@ -30,3 +30,4 @@ export const ArchiveSection = lazy(() => import('./ArchiveSection').then((m) => 
 export const AboutSection = lazy(() => import('./AboutSection').then((m) => ({ default: m.AboutSection })));
 export const SponsorshipSection = lazy(() => import('./SponsorshipSection').then((m) => ({ default: m.SponsorshipSection })));
 export const WebhooksSection = lazy(() => import('./WebhooksSection').then((m) => ({ default: m.WebhooksSection })));
+export const ConnectionsSection = lazy(() => import('./ConnectionsSection').then((m) => ({ default: m.ConnectionsSection })));

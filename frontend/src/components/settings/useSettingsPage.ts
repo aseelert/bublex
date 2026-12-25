@@ -65,6 +65,7 @@ export type SettingsSection =
   | 'mcp'
   | 'linkedin'
   | 'webhooks'
+  | 'connections'
   | 'ai'
   | 'accounts'
   | 'persons'

@@ -32,6 +32,8 @@
 	<string>Bublex reads your calendar on this Mac to create a meeting note from your next event. Events are only sent to your own Bublex: on this Mac, or the server you set in the app's settings.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Bublex reads your calendar on this Mac to create a meeting note from your next event. Events are only sent to your own Bublex: on this Mac, or the server you set in the app's settings.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Bublex reads your contacts only when you choose Import from Contacts, so that you can pick customer contacts. They are only sent to your own Bublex: on this Mac, or the server you set in the app's settings.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
