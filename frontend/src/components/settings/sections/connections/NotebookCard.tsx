@@ -21,6 +21,7 @@ export default function NotebookCard() {
       setState(s);
       if (s.problem) setError(s.problem);
       if (!s.waiting) setUrl('');
+      if (s.signed_in) setSecret('');
       return s;
     } catch (e) { setError(getErrorMessage(e)); return null; }
   }, []);
@@ -33,13 +34,14 @@ export default function NotebookCard() {
 
   const start = async (id = clientId, key = secret) => {
     setError('');
-    try { setUrl((await startGoogleSignIn(id, key)).url); setSecret(''); } catch (e) { setError(getErrorMessage(e)); }
+    try { setUrl((await startGoogleSignIn(id, key)).url); } catch (e) { setError(getErrorMessage(e)); }
   };
   const pick = async (file?: File) => {
     if (!file) return;
     try {
       const client = readGoogleClient(await file.text());
       setClientId(client.id);
+      setSecret(client.secret); // kept in this field until the sign-in worked, for a second try
       await start(client.id, client.secret);
     } catch (e) { setError((e as Error).message); }
   };
@@ -77,7 +79,7 @@ export default function NotebookCard() {
             <label className="text-sm text-apple-gray-800">Client secret
               <input type="password" autoComplete="off" className={`${inputClass} mt-1`} value={secret} onChange={(e) => setSecret(e.target.value)} />
             </label>
-            <button type="submit" className="btn btn-secondary self-start" disabled={!clientId.trim()}>Sign in to Google</button>
+            <button type="submit" className="btn btn-secondary self-start" disabled={!clientId.trim() || !secret.trim()}>Sign in to Google</button>
           </form>
         )}
         {error && <p className="text-sm text-error" role="alert">{error}</p>}

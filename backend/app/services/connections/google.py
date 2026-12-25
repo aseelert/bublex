@@ -130,6 +130,8 @@ def start(client_id: str, secret: str) -> Dict[str, str]:
         raise ConnectionProblem("Enter the client ID of your Google project. It ends in .apps.googleusercontent.com.")
     if not secret and client_id == settings.load().get("client_id"):
         secret = store.get_token(SECRET) or ""
+    if not secret:  # Google asks for it at the very end, after the person has allowed everything
+        raise ConnectionProblem("The client secret is missing. Choose the file from Google again, or enter the secret.")
     cancel()
     try:
         attempt = _Attempt(client_id, secret)

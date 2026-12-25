@@ -175,6 +175,8 @@ def test_a_file_needs_no_google(world):
 
 def test_google_sign_in_on_the_own_computer(world):
     assert client.post(f"{API}/sign-in", json={"client_id": "x"}).status_code == 400
+    without = client.post(f"{API}/sign-in", json={"client_id": CLIENT})
+    assert without.status_code == 400 and "secret is missing" in without.json()["detail"]
     url = client.post(f"{API}/sign-in", json={"client_id": CLIENT, "client_secret": "s-secret-1"}).json()["url"]
     q = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
     assert url.startswith("https://accounts.google.com/") and q["scope"] == google.SCOPE and q["code_challenge_method"] == "S256" and "s-secret-1" not in url
