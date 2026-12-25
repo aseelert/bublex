@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useCancelableRequest } from '../../hooks/useCancelableRequest';
 import { isAiStopped } from '../../utils/ai/aiStop';
+import { addLocalDays } from '../../utils/date';
 import { useDialogClose } from '../../hooks/useDialogClose';
 import UnsavedChangesDialog from '../common/UnsavedChangesDialog';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
@@ -53,11 +54,7 @@ const NEW_DEFAULT_ACCOUNT = -1;
 
 function ActionItemEditor({ item, draft, accounts, defaultStatus, onSave, onClose, onArchiveChange, onDelete }: ActionItemEditorProps) {
   // Helper to get date + 2 days in YYYY-MM-DD format
-  const getDefaultDueDate = () => {
-    const date = new Date();
-    date.setDate(date.getDate() + 2);
-    return date.toISOString().split('T')[0];
-  };
+  const getDefaultDueDate = () => addLocalDays(2);
 
   const [accountId, setAccountId] = useState<number>(item?.account_id || draft?.account_id || accounts[0]?.id || 0);
   const [selectedNoteIds, setSelectedNoteIds] = useState<number[]>(item?.note_ids || draft?.note_ids || []);

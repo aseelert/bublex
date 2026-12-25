@@ -2,6 +2,7 @@
  * File names, encrypted-file detection and server error reading for the account export and import.
  * Pure logic, no React.
  */
+import { toLocalDay } from '../date';
 
 export const BUNDLE_EXTENSION = '.bublex-account';
 export const ENCRYPTED_EXTENSION = '.bublex-account.enc';
@@ -47,8 +48,7 @@ function safeName(text: string): string {
 
 /** Local name used when the server sends no usable Content-Disposition. */
 export function fallbackExportName(accountName: string, encrypted: boolean, date = new Date()): string {
-  const day = date.toISOString().slice(0, 10);
-  return `${safeName(accountName)}_${day}${encrypted ? ENCRYPTED_EXTENSION : BUNDLE_EXTENSION}`;
+  return `${safeName(accountName)}_${toLocalDay(date)}${encrypted ? ENCRYPTED_EXTENSION : BUNDLE_EXTENSION}`;
 }
 
 /** File name from a Content-Disposition header (filename*=UTF-8''... wins over filename="..."), or null. */

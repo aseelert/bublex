@@ -10,6 +10,7 @@
 		D4000001000000000000001 /* NotificationLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4000002000000000000001 /* NotificationLogic.swift */; };
 		E5000003000000000000001 /* ServerConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5000004000000000000001 /* ServerConnection.swift */; };
 		E5000001000000000000001 /* RemoteLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5000002000000000000001 /* RemoteLogic.swift */; };
+		E8000001000000000000001 /* WindowLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8000002000000000000001 /* WindowLogic.swift */; };
 		D4000003000000000000001 /* NotificationPoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4000004000000000000001 /* NotificationPoller.swift */; };
 		A1000001000000000000001 /* HorizonNotesMenuApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000002000000000000001 /* HorizonNotesMenuApp.swift */; };
 		A1000003000000000000001 /* StatusChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000004000000000000001 /* StatusChecker.swift */; };
@@ -28,6 +29,7 @@
 		D4000002000000000000001 /* NotificationLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationLogic.swift; sourceTree = "<group>"; };
 		E5000004000000000000001 /* ServerConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerConnection.swift; sourceTree = "<group>"; };
 		E5000002000000000000001 /* RemoteLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteLogic.swift; sourceTree = "<group>"; };
+		E8000002000000000000001 /* WindowLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowLogic.swift; sourceTree = "<group>"; };
 		D4000004000000000000001 /* NotificationPoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPoller.swift; sourceTree = "<group>"; };
 		A1000002000000000000001 /* HorizonNotesMenuApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizonNotesMenuApp.swift; sourceTree = "<group>"; };
 		A1000004000000000000001 /* StatusChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusChecker.swift; sourceTree = "<group>"; };
@@ -73,6 +75,7 @@
 				D4000002000000000000001 /* NotificationLogic.swift */,
 				E5000004000000000000001 /* ServerConnection.swift */,
 				E5000002000000000000001 /* RemoteLogic.swift */,
+				E8000002000000000000001 /* WindowLogic.swift */,
 				D4000004000000000000001 /* NotificationPoller.swift */,
 				C3000002000000000000001 /* BublexWindow.swift */,
 				C3000004000000000000001 /* BublexWebView.swift */,
@@ -171,6 +174,7 @@
 				D4000001000000000000001 /* NotificationLogic.swift in Sources */,
 				E5000003000000000000001 /* ServerConnection.swift in Sources */,
 				E5000001000000000000001 /* RemoteLogic.swift in Sources */,
+				E8000001000000000000001 /* WindowLogic.swift in Sources */,
 				D4000003000000000000001 /* NotificationPoller.swift in Sources */,
 				C3000001000000000000001 /* BublexWindow.swift in Sources */,
 				C3000003000000000000001 /* BublexWebView.swift in Sources */,

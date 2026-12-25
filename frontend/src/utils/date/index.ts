@@ -15,6 +15,11 @@ export function toLocalDay(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** The local day `n` days after `d` (negative = before) as YYYY-MM-DD; calendar days, so the clock change does not matter. */
+export function addLocalDays(n: number, d: Date = new Date()): string {
+  return toLocalDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+}
+
 /** Midnight (local) of the given moment, default now. */
 export function startOfDay(d: Date = new Date()): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());

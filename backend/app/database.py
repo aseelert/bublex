@@ -78,11 +78,17 @@ BACKGROUND_BUSY_TIMEOUT_MS = _ms_from_env("DB_BACKGROUND_BUSY_TIMEOUT_MS", 30000
 
 _CONNECT_ARGS = {"check_same_thread": False} if "sqlite" in DATABASE_URL else {}
 
+# A request keeps its connection until its answer is sent, and for the last step it needs a worker thread. With a limit
+# on connections, waiting requests took all worker threads while the finished ones waited for a thread: nothing moved
+# for 30 s (#294). So no request waits for a connection; the number of worker threads is the limit. SQLite only opens a file.
+_POOL_ARGS = {"max_overflow": -1} if "sqlite" in DATABASE_URL and ":memory:" not in DATABASE_URL else {}
+
 # Create database engine
 engine = create_engine(
     DATABASE_URL,
     connect_args=_CONNECT_ARGS,
     echo=False,  # Set to True for SQL query logging
+    **_POOL_ARGS,
 )
 
 # Second engine on the same file for the background writers (own pool, longer busy timeout).

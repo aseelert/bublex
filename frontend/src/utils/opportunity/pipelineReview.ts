@@ -7,7 +7,7 @@
  * end card (and stored for the manager report).
  */
 import type { OpportunityOutcome, OpportunityStage } from '../../types';
-import { daysSince, isStale, stageLabel, DEFAULT_STALE_DAYS } from './pipeline';
+import { daysSince, isStale, stageLabel, todayIso, DEFAULT_STALE_DAYS } from './pipeline';
 
 export interface ReviewOpp {
   id: number;
@@ -98,7 +98,7 @@ export interface StoredReviewSummary { date: string; text: string }
 export const REVIEW_SUMMARY_KEY = 'bxPipelineReviewSummary';
 
 export function encodeStoredSummary(text: string, now: Date = new Date()): string {
-  return JSON.stringify({ date: now.toISOString().slice(0, 10), text } satisfies StoredReviewSummary);
+  return JSON.stringify({ date: todayIso(now), text } satisfies StoredReviewSummary);
 }
 
 export function decodeStoredSummary(raw: string | null): StoredReviewSummary | null {

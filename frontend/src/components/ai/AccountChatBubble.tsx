@@ -32,6 +32,7 @@ import { useVoiceInput } from '../../hooks/useVoiceInput';
 import { formatDuration } from '../notes/voiceUtils';
 import VoiceLanguageMenu from './VoiceLanguageMenu';
 import { getString, setString } from '../../utils/storage';
+import { scrollToEnd } from '../../utils/ui/scrollToEnd';
 
 export interface AccountChatMessage {
   role: 'user' | 'assistant';
@@ -102,7 +103,7 @@ export default function AccountChatBubble(p: Props) {
   const [voiceLanguage, setVoiceLanguage] = useState<string>(() => getString('bublex.agent.voiceLang') || '');
   const voice = useVoiceInput((text) => { p.setInput((cur) => appendDictation(cur, text)); window.setTimeout(() => inputRef.current?.focus(), 0); }, voiceLanguage);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [p.messages, p.loading]);
+  useEffect(() => { scrollToEnd(endRef.current); }, [p.messages, p.loading]);
 
   const copy = async (i: number, text: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(i); window.setTimeout(() => setCopied(null), 1500); } catch { /* clipboard not available */ }

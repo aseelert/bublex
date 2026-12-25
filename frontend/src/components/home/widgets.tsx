@@ -11,6 +11,7 @@ import { ACCOUNT_NAME_CLASS, maskAccountText, useAccountMask } from '../../utils
 import type { ActionItem, Note } from '../../types';
 import type { Opportunity } from '../../services/api/opportunities.api';
 import { Bars, Columns, Donut, Funnel, Gauge, Lines, PALETTE, SparkTiles, Sparkline, StackedColumns, Tiles, type Datum } from './charts';
+import { addLocalDays, toLocalDay } from '../../utils/date';
 import { checkedShare, dayStrip, dueBuckets, niceMax, parseTarget, shortMoney, weekBuckets } from '../../utils/home/cardViews';
 import { TrendList } from '../statistics/insights/TrendList';
 import { getRecentActivity, getStatisticsInsights, getStatisticsOverview, type InsightTrendRow, type StatisticsInsights } from '../../services/api/statistics.api';
@@ -33,7 +34,6 @@ const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
 // "auto" (Fit the card): render enough rows to fill any card; the list scrolls inside if there are more
 const num = (v: unknown, d: number) => { if (v === 'auto') return 60; const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
 const titleOf = (card: Card) => str(card.settings.title) || metaOf(card.type).label;
-const todayIso = () => new Date().toISOString().slice(0, 10);
 const isOpen = (i: ActionItem) => i.status !== 'completed' && i.status !== 'cancelled' && !i.is_archived;
 
 function Head({ card, count, to }: { card: Card; count?: number | string; to?: string }) {
@@ -91,8 +91,8 @@ export function ActivityListCard({ card, ctx, mode, bare = false }: { card: Card
   const account = str(card.settings.account);
   const limit = num(card.settings.limit, 10);
   const days = num(card.settings.days, 7);
-  const today = todayIso();
-  const until = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const today = toLocalDay();
+  const until = addLocalDays(days);
   const rows = ctx.items
     .filter(isOpen)
     .filter((i) => !account || String(i.account_id) === account)
@@ -175,7 +175,7 @@ export function RecentNotesCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
       onClick={() => navigate(`/?account=${n.account_id}&note=${n.id}`)} />
   );
   const openAccount = (id: number) => navigate(`/?account=${id}`);
-  const weeks = weekBuckets(all.map((n) => String(n.due_date ?? n.created_at ?? '')), 8, todayIso());
+  const weeks = weekBuckets(all.map((n) => String(n.due_date ?? n.created_at ?? '')), 8, toLocalDay());
   const types = countBy(all, (n) => MEETING[n.meeting_type] ?? 'Other');
   return (
     <section className="bx-card dash-list-card">
@@ -233,7 +233,7 @@ export function OpportunitiesCard({ card, ctx }: { card: Card; ctx: WidgetCtx })
   const cur = rows.find((o) => o.currency)?.currency;
   const toBoard = () => navigate('/opportunities');
   const CHECK_DAYS = 30;
-  const share = checkedShare(rows.map((o) => o.last_checked), CHECK_DAYS, todayIso());
+  const share = checkedShare(rows.map((o) => o.last_checked), CHECK_DAYS, toLocalDay());
   return (
     <section className="bx-card dash-list-card">
       <Head card={card} count={rows.length} to="/opportunities" />
@@ -406,8 +406,8 @@ export function KpisCard({ card, ctx }: { card: Card; ctx: WidgetCtx }) {
     if (!needWeek) return;
     getStatisticsOverview(undefined, 'all', null, null, ctx.includePrivate).then((o) => setNotesWeek(o.notes_current_week)).catch(() => setNotesWeek(null));
   }, [needWeek, ctx.includePrivate]); // eslint-disable-line react-hooks/exhaustive-deps
-  const today = todayIso();
-  const weekEnd = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const today = toLocalDay();
+  const weekEnd = addLocalDays(7);
   const open = ctx.items.filter(isOpen).filter((i) => ctx.includePrivate || !ctx.isPersonal(i.account_id));
   const overdue = open.filter((i) => i.due_date && i.due_date < today).length;
   const all: Record<string, { label: string; value: string | number; n?: number; to: string; tone?: string }> = {

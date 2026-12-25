@@ -38,14 +38,61 @@ final class BublexModel: ObservableObject {
         phase = .failed(text)
     }
 
-    func load(_ url: URL) {
-        appURL = url
+    /// The page a notification or a capture asked for; kept until that page is on screen.
+    private var askedRoute: String?
+    private var loadingRoute: String?
+    /// The open page stayed empty: open the start page next time instead of the same empty one.
+    private var skipOpenPage = false
+
+    /// Opens Bublex at `base`: the page that was asked for, else the page that was open, else the start page.
+    func openApp(at base: URL) {
+        let url = WindowLogic.target(base: base, asked: askedRoute, open: skipOpenPage ? nil : webView?.url)
+        skipOpenPage = false
+        loadingRoute = askedRoute
+        appURL = base
         message = "Opening Bublex…"
         if let webView = webView {
             webView.load(URLRequest(url: url))
         } else {
             pendingURL = url   // the web view is created when the window first appears
         }
+    }
+
+    /// Goes to a page of the app: now when Bublex is on screen, else as soon as it has started.
+    func open(route: String) {
+        guard phase == .ready, let base = appURL else { askedRoute = route; return }
+        askToLeave("Leave Anyway") { [weak self] in
+            self?.askedRoute = route
+            self?.openApp(at: base)
+        }
+    }
+
+    /// Runs `leave` at once, or first asks when the page has changes that are not saved. A browser asks by itself
+    /// before it reloads or leaves a page; a web view does not, so the page is asked the same question here.
+    func askToLeave(_ button: String, _ leave: @escaping () -> Void) {
+        guard phase == .ready, let webView = webView else { leave(); return }
+        var answered = false
+        let answer: (Bool?) -> Void = { unsaved in
+            guard !answered else { return }
+            answered = true
+            if unsaved == false { leave(); return }
+            let alert = NSAlert()
+            alert.messageText = unsaved == true ? "This page has changes that are not saved" : "This page does not answer"
+            alert.informativeText = unsaved == true
+                ? "They are lost when you go on. Stay on the page to save them first."
+                : "It may have changes that are not saved. They are lost when you go on."
+            alert.addButton(withTitle: "Stay on the Page")
+            alert.addButton(withTitle: button)
+            if let window = webView.window, window.isVisible {
+                alert.beginSheetModal(for: window) { if $0 == .alertSecondButtonReturn { leave() } }
+            } else if alert.runModal() == .alertSecondButtonReturn {
+                leave()
+            }
+        }
+        let question = "(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; })()"
+        webView.evaluateJavaScript(question) { result, _ in answer(result as? Bool ?? false) }
+        // A page that hangs cannot answer, but it must still be possible to reload it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { answer(nil) }
     }
 
     func webViewCreated(_ webView: WKWebView) {
@@ -62,6 +109,7 @@ final class BublexModel: ObservableObject {
 
     func pageDidLoad() {
         if case .starting = phase, appURL != nil { phase = .ready }
+        if askedRoute == loadingRoute { askedRoute = nil }   // one asked for in the meantime still has to open
         scheduleBlankCheck()
     }
 
@@ -100,6 +148,7 @@ final class BublexModel: ObservableObject {
                 }
             } else {
                 self.blankRetries = 0
+                self.skipOpenPage = true
                 let error = (data?["e"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "no script error was reported"
                 self.fail("Bublex loaded but the page stayed empty after several reloads (\(error)). Press Try again; if it stays empty, restart Bublex from the menu bar.")
             }
@@ -374,7 +423,7 @@ final class BublexWindowController: NSObject, NSWindowDelegate {
 
     func reload() {
         if let webView = model.webView, webView.url != nil, model.phase == .ready {
-            webView.reloadFromOrigin()
+            model.askToLeave("Reload Anyway") { webView.reloadFromOrigin() }
         } else {
             model.onRetry?()
         }

@@ -49,6 +49,7 @@ import { ACCOUNT_PANEL_SIZE_KEY, PANEL_SIZE_KEY } from '../../utils/agent/panelS
 import { ACCOUNT_NAME_CLASS } from '../../utils/account/accountMask';
 import { DATA_CHANGED_EVENT, dataChangeFromSteps } from '../../utils/agent/dataChanged';
 import { getString, setString, appStorage } from '../../utils/storage';
+import { scrollToEnd } from '../../utils/ui/scrollToEnd';
 
 const SIZE_KEY = 'bublex.agent.size';
 const OPEN_KEY = 'bublex.agent.open';
@@ -210,7 +211,7 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
   useEffect(() => { appStorage.setItem(sizeKey, size); }, [size, sizeKey]);
   useEffect(() => { appStorage.setItem(SELECTION_KEY, selection); }, [selection]);
   useEffect(() => { setString('bublex.agent.voiceLang', voiceLanguage); }, [voiceLanguage]);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [entries, busy, pending, liveSteps, open, view]);
+  useEffect(() => { scrollToEnd(endRef.current); }, [entries, busy, pending, liveSteps, open, view]);
   useEffect(() => () => activeRun.current?.controller.abort(), []);
   useEffect(() => {
     const el = inputRef.current;

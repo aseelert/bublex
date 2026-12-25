@@ -31,7 +31,7 @@ struct BublexApp: App {
                 Button("Open in Browser") { appDelegate.openFrontendURL() }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
                 Button("View Logs") { appDelegate.openLogs() }
-                    .keyboardShortcut("l", modifiers: [.command, .shift])
+                    .keyboardShortcut("l", modifiers: [.command, .option])   // ⇧⌘L is light / dark mode on the page
             }
         }
     }
@@ -174,6 +174,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.scheduleTimer()
             self?.applyDockPreference()
+            self?.projectFolderMayHaveChanged()
             self?.serverSettingsMayHaveChanged()
         }
         NotificationCenter.default.addObserver(forName: .bublexServerChanged, object: nil, queue: .main) { [weak self] _ in
@@ -224,20 +225,22 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func findProjectPath() -> String {
-        if let customPath = UserDefaults.standard.string(forKey: "projectPath"), !customPath.isEmpty {
-            return customPath
-        }
-        let homeDir = FileManager.default.homeDirectoryForCurrentUser.path
-        let candidates = [
-            "\(homeDir)/GitHub/bublex",
-            "\(homeDir)/GitHub/bulblex",
-            "\(homeDir)/Documents/bublex",
-            "\(homeDir)/Projects/bublex",
-            "\(homeDir)/GitHub/ibmas-horizon-notes-assistant",
-            "\(homeDir)/Documents/ibmas-horizon-notes-assistant",
-            "\(homeDir)/Projects/ibmas-horizon-notes-assistant",
-        ]
-        return candidates.first { FileManager.default.fileExists(atPath: "\($0)/scripts/bublex.sh") || FileManager.default.fileExists(atPath: "\($0)/scripts/synaptik.sh") } ?? candidates[0]
+        WindowLogic.projectFolder(custom: UserDefaults.standard.string(forKey: "projectPath"),
+                                  home: FileManager.default.homeDirectoryForCurrentUser.path) { ProcessManager(projectPath: $0).scriptExists }
+    }
+
+    /// Settings > Server > Folder changed: use the new folder at once, and start Bublex from it if the window waits for that.
+    private func projectFolderMayHaveChanged() {
+        let path = findProjectPath()
+        guard path != processManager?.projectPath else { return }
+        let manager = ProcessManager(projectPath: path)
+        processManager = manager
+        status = nil
+        statusError = nil
+        updateMenu()
+        guard manager.scriptExists, !ServerSettings.isRemote else { return }
+        refresh(force: true)
+        if let controller = windowController, controller.isVisible, case .failed = controller.model.phase { startFlow() }
     }
 
     private func scheduleTimer() {
@@ -679,7 +682,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     // MARK: - Actions
 
     private func run(_ action: ProcessManager.Action, _ service: ProcessManager.Service, label: String, done: String) {
-        guard !ServerSettings.isRemote, busyLabel == nil, let manager = processManager else { return }
+        guard !ServerSettings.isRemote, busyLabel == nil else { return }
+        // The open page loads again once the services are back: ask before, while it can still be saved.
+        if action != .start, let model = windowController?.model {
+            model.askToLeave(action == .stop ? "Stop Anyway" : "Restart Anyway") { [weak self] in self?.perform(action, service, label: label, done: done) }
+        } else {
+            perform(action, service, label: label, done: done)
+        }
+    }
+
+    private func perform(_ action: ProcessManager.Action, _ service: ProcessManager.Service, label: String, done: String) {
+        guard busyLabel == nil, let manager = processManager else { return }
         busyLabel = label
         updateMenu()
         manager.perform(action, service) { [weak self] outcome in
@@ -766,7 +779,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
             self.lastRemoteCheck = Date()
             self.updateMenu()
             if state.answers {
-                model.load(base)
+                model.openApp(at: base)
             } else {
                 model.fail(RemoteLogic.explain(state, base: base))
             }
@@ -841,7 +854,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
             let until = Date().addingTimeInterval(20)
             while Date() < until, !(await Self.isUp(entry)) { try? await Task.sleep(nanoseconds: 500_000_000) }
         }
-        model.load(appURL)
+        model.openApp(at: appURL)
     }
 
     /// After a restart from the menu the open page must not be reloaded while the servers are still
@@ -992,15 +1005,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     /// Opens the window at a path inside the app (a notification click).
     func openRoute(_ route: String) {
         let path = NotificationLogic.safeRoute(route)
+        windowController?.model.open(route: path)
         openBublexWindow()
-        guard let base = appURL(), let url = URL(string: path, relativeTo: base)?.absoluteURL,
-              url.host == base.host, url.port == base.port,
-              let controller = windowController else { return }
-        if let webView = controller.model.webView, controller.model.phase == .ready {
-            webView.load(URLRequest(url: url))
-        } else {
-            controller.model.load(url)
-        }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
