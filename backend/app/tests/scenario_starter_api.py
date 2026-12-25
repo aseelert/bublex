@@ -74,6 +74,10 @@ def test_own_content_is_never_replaced():
     assert role.status_code in (200, 201), role.text
     _refused()
     client.delete(f"/api/roles/{role.json()['id']}")
+    prompt = client.post("/api/prompts", json={"name": "My report", "application": "manager_report", "body": "Be short."})
+    assert prompt.status_code in (200, 201), prompt.text
+    _refused()
+    client.delete(f"/api/prompts/{prompt.json()['id']}")
     before = client.get("/api/ai-settings").json()["summary_prompt"]
     assert client.put("/api/ai-settings", json={"summary_prompt": "Three bullets, please."}).status_code == 200
     _refused()

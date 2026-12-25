@@ -123,6 +123,8 @@ def has_own_texts(db_path: str) -> bool:
         conn.row_factory = sqlite3.Row
         if conn.execute("SELECT 1 FROM note_templates WHERE NOT coalesce(is_system, 0)").fetchone():
             return True
+        if conn.execute("SELECT 1 FROM prompts").fetchone():  # the prompt library holds only the user's own
+            return True
         for role in conn.execute("SELECT name, description, color, icon_name FROM roles"):
             if role["name"] not in _CANONICAL_ROLES or role["description"] or role["color"] or role["icon_name"]:
                 return True

@@ -431,7 +431,7 @@ function AccountList() {
 
         {filteredAccounts.length === 0 && (
           <div className="text-center py-16">
-            {accounts.length === 0 ? <NoAccountYet /> : <p className="text-apple-gray-600">No accounts found</p>}
+            {accounts.length === 0 && typeof selectedPerson !== 'number' ? <NoAccountYet /> : <p className="text-apple-gray-600">No accounts found</p>}
             </div>
           )}
         </div>

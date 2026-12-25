@@ -950,7 +950,11 @@ function NoteContentPanel({
           notes={[note]}
           pickFromAccountId={note.account_id}
           onClose={() => setShowMerge(false)}
-          onMerged={result => { setShowMerge(false); onNoteUpdate(result.note); }}
+          onMerged={result => {
+            setShowMerge(false);
+            onNoteUpdate(result.note);
+            if (result.note.id !== note.id) navigate(`/?account=${result.note.account_id}&note=${result.note.id}`); // merged into another note: open that one
+          }}
         />
       )}
 
