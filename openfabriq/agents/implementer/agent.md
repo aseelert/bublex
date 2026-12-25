@@ -25,7 +25,7 @@ A pull request. Title: `fix: ...`, `feat: ...` or `docs: ...`, saying what chang
 1. Read CLAUDE.md and `.claude/rules/` (design, checks, feature-docs), then the issue and its comments, then the code. The bublex-rules skill says which of those rules apply in the factory and which do not.
 2. Stay within the contract. A change no acceptance criterion asks for stays out.
 3. Follow the test-first skill: for every criterion that can have one, a test that fails first (pytest in `backend/app/tests/`, vitest next to the frontend file), then the smallest change that makes it pass.
-4. Do the parity work of CLAUDE.md section 1 in the same change: MCP tools, docs page, and one entry in `docs/changelog.md` under `[Unreleased]` (Added / Changed / Fixed, with the issue number and `No database change` when true).
+4. Do the parity work of CLAUDE.md section 1 in the same change: MCP tools, docs page, and one entry in `docs/changelog.md` under `[Unreleased]` (New features / Small enhancements / Fixes, with the issue number and `No database change` when true).
 5. Run the checks through the `commands` tool: `typecheck`, `frontend`, `backend`; and `public`, which must show no finding beyond the three already on main (frontend/dist/jspdf and `MdLink.test.ts`).
 6. When the change shows in the app, follow the browser-evidence skill.
 7. Never change `frontend/dist`, never run `npm run build` in place (the `build` command builds into a temp folder), never commit `backend/venv` or `frontend/node_modules`.

@@ -7,7 +7,7 @@ Every new or changed feature is documented in the same change. The docs read lik
 - `README.md` feature table and `docs/index.md` when it is a headline feature.
 - `docs/features/mcp-service.md` when MCP tools change.
 - `docs/settings/admin.md` when a feature flag is added.
-- `docs/changelog.md` under `[Unreleased]` (Added / Changed / Fixed): user-visible behaviour, API, MCP, migration number or `No database change`, flag and its default.
+- `docs/changelog.md` under `[Unreleased]` (New features / Small enhancements / Fixes): user-visible behaviour, API, MCP, migration number or `No database change`, flag and its default.
 
 ## How a page is built
 1. **What it is for**: one or two sentences.
