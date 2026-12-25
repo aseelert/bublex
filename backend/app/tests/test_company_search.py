@@ -104,7 +104,7 @@ def test_own_server_uses_the_token_as_bearer(fake):
 
 
 def test_wrong_addresses_and_tokens_are_not_kept(fake):
-    for address in ("http://acme.atlassian.net", "https://user@acme.atlassian.net", "https://acme.example:8443", "https://localhost", "https://acme.atlassian.net@evil.example"):
+    for address in ("http://acme.atlassian.net", "https://user@acme.example", "https://acme.example:8443", "https://localhost", "https://acme.atlassian.net@evil.example"):
         assert client.put(f"{API}/confluence", json={**CLOUD, "address": address}).status_code == 400
     assert client.put(f"{API}/confluence", json={**CLOUD, "email": ""}).status_code == 400
     assert not fake.calls

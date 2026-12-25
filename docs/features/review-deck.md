@@ -4,6 +4,8 @@
 
 Before a customer review you collect what happened in the last months. Bublex makes the first version of the slides from the account: what you talked about, what got done, what is next, the topics you work on and who is involved.
 
+![Review deck: choose the period and the lines for the customer](../assets/screenshots/review-deck.png)
+
 ## How to use it
 
 1. Open the account page and click **Review deck**.

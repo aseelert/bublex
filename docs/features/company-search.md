@@ -4,6 +4,8 @@
 
 Your notes say what the customer wants, and the price list or the product page is in Confluence or SharePoint. With this connection you search there with the same words, without leaving the Search page.
 
+![Company pages on the Search page](../assets/screenshots/company-search.png)
+
 ## Switch it on
 
 Open **Settings → Connected tools** and switch on **Company search**. It is off by default. Then connect Confluence, SharePoint or both.

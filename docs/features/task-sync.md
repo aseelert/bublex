@@ -4,6 +4,8 @@
 
 You plan your day in a task app, and your customer activities are in Bublex. This connection puts the open activities into one list of that app. Tick one off in either place and it is done in both.
 
+![Tasks: the preview of the next sync](../assets/screenshots/task-sync.png)
+
 ## Switch it on
 
 Open **Settings → Connected tools** and switch on **Tasks**. It is off by default, and nothing is sent before you start the sync.

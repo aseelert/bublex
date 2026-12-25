@@ -765,6 +765,78 @@ await shot('ai-activity-dock', 'The AI indicator in the dock: what runs, on whic
 } });
 if (contexts.light) await contexts.light.page.unroute(AI_ACTIVITY_ROUTE);
 
+// ---------------------------------------------------------------- Connected tools (off by default; the answers of outside services are made up)
+const TOOLS = ['contacts_import', 'shortcuts', 'task_sync', 'chat_capture', 'company_search', 'notebook_export'];
+const withTools = (run) => async (p) => {
+  for (const key of TOOLS) await setFlag(key, true);
+  try { await run(p); } finally { for (const key of TOOLS) await setFlag(key, false); }
+};
+const card = (id) => `.bz-card:has(#sc-${id})`;
+const answer = (json) => (r) => r.fulfill({ json });
+await shot('connected-tools', 'Settings, Connected tools: one card with a switch per connection', 'docs/features/connected-tools.md',
+  withTools((p) => go(p, settingsUrl('connections'), 1500)));
+await shot('review-deck', 'Review deck: choose the period and the lines for the customer', 'docs/features/review-deck.md', async (p) => {
+  await go(p, `/accounts/${acme.id}`, 1200);
+  await p.getByRole('button', { name: 'Review deck' }).click();
+  await p.getByText('What we talked about').waitFor();
+}, { element: '[role="dialog"]' });
+await shot('contacts-import', 'Contacts from a vCard file: check every contact before it is saved', 'docs/features/contacts-import.md', withTools(async (p) => {
+  await go(p, settingsUrl('connections'), 1200);
+  const person = (name, mail, title) => `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nEMAIL:${mail}\nTITLE:${title}\nORG:Acme Retail\nEND:VCARD\n`;
+  await p.locator(`${card('contacts-import')} input[type=file]`).setInputFiles({ name: 'contacts.vcf', mimeType: 'text/vcard',
+    buffer: Buffer.from(person('Priya Nair', 'priya.nair@acme-retail.example.com', 'Head of Logistics') + person('Alex Morgan', 'alex.morgan@acme-retail.example.com', 'Store Operations')) });
+  await p.getByText('Priya Nair').first().waitFor();
+}), { element: card('contacts-import') });
+await shot('task-sync', 'Tasks: the preview of the next sync', 'docs/features/task-sync.md', withTools(async (p) => {
+  const target = { id: 'p1', name: 'Bublex' };
+  await p.route('**/api/task-sync', answer({ provider: 'todoist', target, include_personal: false, only_due: false, started: true, signed_in: true, last: null }));
+  await p.route('**/api/task-sync/lists', answer([target]));
+  await p.route('**/api/task-sync/preview', answer({
+    counts: { new: 2, changed: 1, ticked_off_there: 0, opened_there: 0, done_here: 1, opened_here: 0 }, more: 0, missing: 0,
+    changes: [
+      { kind: 'create', title: 'Send the offer for the second warehouse', due: '2027-01-08', account: 'Acme Retail' },
+      { kind: 'create', title: 'Plan the pilot workshop', due: null, account: 'Bluefield Energy' },
+      { kind: 'update', title: 'Call Priya about the renewal', due: '2027-01-12', account: 'Harbor Insurance' },
+      { kind: 'done_here', title: 'Book the room', due: null, account: 'Acme Retail' },
+    ] }));
+  await go(p, settingsUrl('connections'), 1200);
+  await p.locator(card('task-sync')).getByRole('button', { name: 'Preview' }).click();
+  await p.getByText('Plan the pilot workshop').waitFor();
+  await p.unroute('**/api/task-sync'); await p.unroute('**/api/task-sync/lists'); await p.unroute('**/api/task-sync/preview');
+}), { element: card('task-sync') });
+await shot('chat-capture', 'A pasted chat, checked before it is saved as a note', 'docs/features/chat-capture.md', withTools(async (p) => {
+  await go(p, '/home', 1200);
+  await p.getByRole('button', { name: 'Chat', exact: true }).click();
+  await p.getByLabel('Chat text or link').fill('Alex Morgan  10:31\nThe pilot works, the team is happy.\n\nPriya Nair  10:33\nGreat. Next step is the order for the second warehouse.');
+  await p.getByRole('button', { name: 'Preview' }).click();
+  await p.getByRole('button', { name: 'Save note' }).waitFor();
+}), { element: '[role="dialog"]' });
+await shot('company-search', 'Company pages on the Search page', 'docs/features/company-search.md', withTools(async (p) => {
+  await p.route('**/api/company-search/search', answer({
+    query: 'pilot',
+    pages: [
+      { source: 'Confluence', title: 'Pilot checklist', url: 'https://acme.example/wiki/1', excerpt: 'Goals, people and dates of a pilot, and who signs it off.', changed: '2026-11-02', place: 'Sales' },
+      { source: 'SharePoint', title: 'Pilot offer template.docx', url: 'https://acme.example/sites/2', excerpt: 'Offer for a pilot of eight weeks with a fixed price.', changed: '2026-12-01', place: 'Sales' },
+    ],
+    sources: [{ name: 'Confluence', connected: true, count: 1, error: null }, { name: 'SharePoint', connected: true, count: 1, error: null }] }));
+  await go(p, '/search?q=pilot', 1500);
+  const button = p.getByRole('button', { name: 'Search Confluence and SharePoint' });
+  if (!await button.count()) { await p.getByRole('textbox').first().fill('pilot'); await p.keyboard.press('Enter'); }
+  await button.click();
+  await p.getByText('Pilot checklist').waitFor();
+  await p.locator('[aria-busy="true"]').first().waitFor({ state: 'detached', timeout: 30000 }).catch(() => {});
+  await p.unroute('**/api/company-search/search');
+}));
+await shot('notebooklm', 'Send to NotebookLM: the exact text is shown first', 'docs/features/notebooklm.md', withTools(async (p) => {
+  await p.route('**/api/notebook', answer({ client_id: 'demo', signed_in: true, waiting: false, problem: '', last_notebook: 'notebooks/1' }));
+  await p.route('**/api/notebook/notebooks', answer([{ id: 'notebooks/1', name: 'Acme Retail' }]));
+  await go(p, `/accounts/${acme.id}`, 1200);
+  await p.getByRole('button', { name: 'NotebookLM' }).click();
+  await p.locator('[role="dialog"] pre').first().waitFor();
+  await settle(p, 800);
+  await p.unroute('**/api/notebook'); await p.unroute('**/api/notebook/notebooks');
+}), { element: '[role="dialog"]' });
+
 // ---------------------------------------------------------------- Dark mode
 await shot('home-dark', 'Home in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, '/home', 1800), { mode: 'dark' });
 await shot('home-notes-dark', 'Notes workspace in dark mode', 'docs/features/workspace-layouts.md', (p) => go(p, noteUrl(acme, workshop), 1800), { mode: 'dark' });

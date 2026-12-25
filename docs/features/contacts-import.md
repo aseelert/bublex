@@ -4,6 +4,8 @@
 
 The people you work with at a customer are often already in the Contacts app of your Mac or phone. Bublex takes them over as customer contacts, so you do not type names, phone numbers and e-mail addresses again.
 
+![Contacts from a vCard file: check every contact before it is saved](../assets/screenshots/contacts-import.png)
+
 ## Switch it on
 
 Open **Settings → Connected tools** and switch on **Contacts**. It is off by default.

@@ -4,6 +4,8 @@
 
 NotebookLM answers questions about the sources you give it and turns them into audio overviews. With this connection a note, or all notes of an account, become sources of a notebook without copying by hand.
 
+![Send to NotebookLM: the exact text is shown first](../assets/screenshots/notebooklm.png)
+
 ## Switch it on
 
 Open **Settings → Connected tools** and switch on **NotebookLM**. It is off by default.

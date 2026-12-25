@@ -1,5 +1,7 @@
 # Connected tools
 
+![Settings, Connected tools: one card with a switch per connection](../assets/screenshots/connected-tools.png)
+
 ## What they are for
 
 Bublex keeps your notes on your computer. The connected tools hand something to a program you already use, or bring something in from it: a PowerPoint file for the next customer review, a chat, a contact, a task.
@@ -17,7 +19,6 @@ Every connection has its own switch in **Settings → Admin → Features**. Whil
 | [Chats](chat-capture.md) | Saves a Slack or Teams chat as a note | Off | Nothing for pasted text. For a link, the request for that thread to Slack or Microsoft |
 | [Company search](company-search.md) | Finds pages in Confluence and SharePoint from the Search page | Off | The words of the search, when you click |
 | [NotebookLM](notebooklm.md) | Sends a note or the notes of an account to a notebook | Off | The text you see in the preview, to Google |
-<!-- rows -->
 
 ## Good to know
 

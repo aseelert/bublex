@@ -97,8 +97,8 @@ def _split(text: str, limit: int) -> List[str]:
     return [*parts, "".join(current)] if current else parts
 
 
-def _bundle(name: str, pieces: List[Piece]) -> List[Source]:
-    head = len(f"# {name}\n\n".encode("utf-8"))
+def _bundle(name: str, pieces: List[Piece], title: str) -> List[Source]:
+    head = len(title.encode("utf-8"))
     groups: List[Source] = []
     size = MAX_SOURCE_BYTES + 1
     for piece in pieces:
@@ -106,7 +106,7 @@ def _bundle(name: str, pieces: List[Piece]) -> List[Source]:
         for i, part in enumerate(parts):
             width = len(part.encode("utf-8")) + 1
             if size + width > MAX_SOURCE_BYTES:
-                groups.append(Source("", f"# {name}\n\n"))
+                groups.append(Source("", title))
                 size = head
             groups[-1].text += part + "\n"
             size += width
@@ -149,7 +149,7 @@ def plan(db: Session, *, account_id: Optional[int] = None, note_id: Optional[int
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:24]
         pieces.append(Piece(n.id, " ".join((n.title or "Without a title").split()), text, digest, sent=known.get(str(n.id)) == digest))
     chosen = [p for p in pieces if p.note_id not in out and (again or not p.sent)]
-    sources = _bundle(name, chosen)
+    sources = _bundle(name, chosen, f"# {name}\n\n" if note_id is None else "")  # a single note brings its own heading
     confirm = hashlib.sha256("\0".join([notebook or "", *(s.text for s in sources)]).encode("utf-8")).hexdigest()[:16]
     return Plan(name, pieces, sensitive, archived, sources, confirm)
 
@@ -159,7 +159,7 @@ def as_file(db: Session, **what: Any) -> str:
     chosen = [p.text for p in made.pieces if p.note_id not in set(what.get("exclude") or ())]
     if not chosen:
         raise ConnectionProblem("There is no note to save.")
-    return f"# {made.name}\n\n" + "\n".join(chosen)
+    return (f"# {made.name}\n\n" if what.get("note_id") is None else "") + "\n".join(chosen)
 
 
 # --------------------------------------------------------------------------- the service

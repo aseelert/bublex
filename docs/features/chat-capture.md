@@ -4,6 +4,8 @@
 
 A customer agrees to something in a chat, and a month later nobody finds it. Save the chat as a note of the account and it is searchable like everything else.
 
+![A pasted chat, checked before it is saved as a note](../assets/screenshots/chat-capture.png)
+
 ## Switch it on
 
 Open **Settings → Connected tools** and switch on **Chats (Slack, Teams)**. It is off by default.
