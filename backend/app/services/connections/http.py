@@ -75,7 +75,9 @@ def _problem(service: str, status: int, wait: float, body: bytes) -> ConnectionP
     try:
         error = httpx.Response(200, content=body).json()
         error = error.get("error", error) if isinstance(error, dict) else {}
-        code = str(error.get("code") or error.get("status") or "")[:80] if isinstance(error, dict) else str(error)[:80]
+        details = error.get("details") if isinstance(error, dict) else None
+        reason = next((d["reason"] for d in details if isinstance(d, dict) and d.get("reason")), "") if isinstance(details, list) else ""  # Google
+        code = str(reason or error.get("code") or error.get("status") or "")[:80] if isinstance(error, dict) else str(error)[:80]
     except ValueError:
         pass
     if status == 401:

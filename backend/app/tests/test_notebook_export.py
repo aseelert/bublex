@@ -213,6 +213,14 @@ def test_mcp_needs_the_code_of_the_preview(signed_in):
     assert not ask(notebook="Acme", confirm=confirm).get("isError") and len(signed_in.sources) == 1
 
 
+def test_says_when_the_interface_is_not_switched_on_at_google(signed_in, monkeypatch):
+    monkeypatch.setattr(google, "access_token", lambda: "a1")
+    error = {"code": 403, "status": "PERMISSION_DENIED", "message": "project 123", "details": [{"reason": "SERVICE_DISABLED"}]}
+    monkeypatch.setattr(http, "transport", httpx.MockTransport(lambda r: httpx.Response(403, json={"error": error})))
+    detail = client.get(f"{API}/notebooks").json()["detail"]
+    assert "not switched on in your Google project" in detail and "123" not in detail
+
+
 def test_switched_off(signed_in):
     _flag(False)
     what = {"account_id": signed_in.account, "notebook": BOOK}
