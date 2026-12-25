@@ -9,7 +9,7 @@ class Bublex < Formula
   url "https://github.com/aseelert/bublex.git",
       using:    :git,
       tag:      "v2.5.3",                                       # the release tag
-      revision: "7fbfd36b1ffb65395bf8b6aaf40b440d1e948c6b"      # the full commit of that tag
+      revision: "483e11ce11e978474497005498e245e3ac94cc89"      # the full commit of that tag
   license :cannot_represent
   head "https://github.com/aseelert/bublex.git", branch: "main"
 
