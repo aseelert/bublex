@@ -2,6 +2,7 @@ import type { Account } from '../../../types';
 import { SectionHeader } from './SectionHeader';
 import { AppWindow } from 'lucide-react';
 import ConnectionCard from './connections/ConnectionCard';
+import ChatsCard from './connections/ChatsCard';
 import ContactsCard from './connections/ContactsCard';
 import TasksCard from './connections/TasksCard';
 
@@ -12,6 +13,7 @@ export function ConnectionsSection({ accounts }: { accounts: Account[] }) {
       <SectionHeader title="Connected tools" description="Bring something in from other programs, or hand something to them. Everything is off until you switch it on." />
       <ContactsCard accounts={accounts} />
       <TasksCard />
+      <ChatsCard />
       <ConnectionCard id="sc-shortcuts" flag="shortcuts" title="Shortcuts and Siri" icon={<AppWindow className="w-4 h-4" />}
         text="New Note, New Activity and What Is Due Today as actions of the Bublex Mac app. Everything stays between your device and your own Bublex.">
         <ul className="text-sm text-apple-gray-700 list-disc pl-5 space-y-1">

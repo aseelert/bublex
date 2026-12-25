@@ -38,11 +38,14 @@ export interface MicrosoftState {
   client_id: string;
   tenant: string;
   signed_in: boolean;
-  scopes: string[];
+  scope: string;
+  /** Asked for only when ticked: it often needs an administrator. */
+  wide_scope: string | null;
+  wide: boolean;
   pending: { user_code: string; verification_uri: string } | null;
 }
 export const getMicrosoft = async (feature: MicrosoftFeature): Promise<MicrosoftState> => (await apiClient.get(`/microsoft/${feature}`)).data;
-export const startMicrosoft = async (feature: MicrosoftFeature, client_id: string, tenant: string): Promise<{ user_code: string; verification_uri: string; interval: number }> =>
-  (await apiClient.post(`/microsoft/${feature}/start`, { client_id, tenant }, SLOW)).data;
+export const startMicrosoft = async (feature: MicrosoftFeature, client_id: string, tenant: string, wide = false): Promise<{ user_code: string; verification_uri: string; interval: number }> =>
+  (await apiClient.post(`/microsoft/${feature}/start`, { client_id, tenant, wide }, SLOW)).data;
 export const pollMicrosoft = async (feature: MicrosoftFeature): Promise<{ state: 'waiting' | 'signed_in' }> => (await apiClient.post(`/microsoft/${feature}/poll`, null, SLOW)).data;
 export const signOutMicrosoft = async (feature: MicrosoftFeature): Promise<void> => { await apiClient.delete(`/microsoft/${feature}`); };

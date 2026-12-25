@@ -81,6 +81,15 @@ def _sync_tasks(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"dry_run": False, **_call(lambda: run_sync(db))}
 
 
+def _create_note_from_chat(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.chat_capture import ChatImportIn, import_chat, preview_chat
+
+    if args.get("dry_run", True):
+        return {"dry_run": True, **_call(lambda: preview_chat(db, str(args.get("chat") or "")))}
+    body = ChatImportIn(input=args.get("chat") or "", account_id=args.get("account_id"), title=args.get("title") or "", is_sensitive=bool(args.get("is_sensitive")))
+    return {"dry_run": False, **_call(lambda: import_chat(db, body))}
+
+
 _ACCOUNT = {"account": {"type": "string", "description": "Account name or id"}, "account_id": {"type": "integer"}}
 
 CONNECTION_TOOLS: List[Dict[str, Any]] = [
@@ -97,14 +106,19 @@ CONNECTION_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_sync_tasks",
      "description": "Sync open activities with the task app the user chose (Todoist, Microsoft To Do). The dry run (default) lists the changes; a real sync works only after the user started it in Settings.",
      "inputSchema": _schema({"dry_run": {"type": "boolean", "default": True}})},
+    {"name": "bublex_create_note_from_chat",
+     "description": "Save a Slack or Teams chat as a note: its text, or the link of a message (needs the user's sign-in). The dry run (default) shows the note; the same chat is not saved twice.",
+     "inputSchema": _schema({"chat": {"type": "string"}, **_ACCOUNT, "title": {"type": "string"}, "is_sensitive": {"type": "boolean"}, "dry_run": {"type": "boolean", "default": True}}, ["chat"])},
 ]
 CONNECTION_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Any]] = {
     "bublex_create_review_deck": _create_review_deck,
     "bublex_import_contacts": _import_contacts,
     "bublex_sync_tasks": _sync_tasks,
+    "bublex_create_note_from_chat": _create_note_from_chat,
 }
 TOOL_FLAGS: Dict[str, Tuple[str, ...]] = {
     "bublex_create_review_deck": ("review_deck",),
     "bublex_import_contacts": ("contacts_import",),
     "bublex_sync_tasks": ("task_sync",),
+    "bublex_create_note_from_chat": ("chat_capture",),
 }

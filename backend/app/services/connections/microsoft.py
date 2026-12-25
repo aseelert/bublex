@@ -22,11 +22,9 @@ from app.services.connections.http import ConnectionProblem, call
 SERVICE = "Microsoft"
 LOGIN = "login.microsoftonline.com"
 GRAPH = "graph.microsoft.com"
-SCOPES = {
-    "task_sync": "Tasks.ReadWrite",
-    "chat_capture": "Chat.Read ChannelMessage.Read.All",
-    "company_search": "Files.Read.All Sites.Read.All",
-}
+SCOPES = {"task_sync": "Tasks.ReadWrite", "chat_capture": "Chat.Read", "company_search": "Files.Read.All"}
+# Asked for only when the person ticks it, because many organisations let only an administrator approve these.
+WIDE = {"chat_capture": "ChannelMessage.Read.All", "company_search": "Sites.Read.All"}
 DEFAULT_TENANT = {"task_sync": "common"}
 _TENANT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,250}$")
 _CLIENT = re.compile(r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
@@ -37,8 +35,12 @@ _pending: Dict[str, Dict[str, Any]] = {}
 _access: Dict[str, Tuple[str, float]] = {}
 
 
-def _config(feature: str) -> Dict[str, str]:
+def _config(feature: str) -> Dict[str, Any]:
     return settings.load().get(feature) or {}
+
+
+def _scopes(feature: str, wide: bool) -> str:
+    return " ".join(filter(None, [SCOPES[feature], WIDE.get(feature) if wide else "", "offline_access"]))
 
 
 def status(feature: str) -> Dict[str, Any]:
@@ -49,7 +51,9 @@ def status(feature: str) -> Dict[str, Any]:
         "client_id": mine.get("client_id") or other.get("client_id") or "",
         "tenant": mine.get("tenant") or other.get("tenant") or DEFAULT_TENANT.get(feature, "organizations"),
         "signed_in": store.has_token(f"microsoft-{feature}"),
-        "scopes": SCOPES[feature].split(),
+        "scope": SCOPES[feature],
+        "wide_scope": WIDE.get(feature),
+        "wide": bool(mine.get("wide")),
         "pending": {k: pending[k] for k in ("user_code", "verification_uri")} if pending and pending["until"] > time.time() else None,
     }
 
@@ -59,19 +63,19 @@ def _post(tenant: str, path: str, data: Dict[str, str]) -> Dict[str, Any]:
     return out if isinstance(out, dict) else {}
 
 
-def start(feature: str, client_id: str, tenant: str) -> Dict[str, Any]:
+def start(feature: str, client_id: str, tenant: str, wide: bool = False) -> Dict[str, Any]:
     client_id, tenant = client_id.strip(), tenant.strip() or DEFAULT_TENANT.get(feature, "organizations")
     if not _CLIENT.match(client_id):
         raise ConnectionProblem("The application (client) ID has the form 00000000-0000-0000-0000-000000000000.")
     if not _TENANT.match(tenant):
         raise ConnectionProblem("The tenant is an ID, a domain such as contoso.example, or the word common or organizations.")
-    out = _post(tenant, "devicecode", {"client_id": client_id, "scope": f"{SCOPES[feature]} offline_access"})
+    out = _post(tenant, "devicecode", {"client_id": client_id, "scope": _scopes(feature, wide)})
     if not out.get("device_code"):
         raise ConnectionProblem(_explain(out), "auth", str(out.get("error") or ""))
     uri = str(out.get("verification_uri") or "")
     if not re.match(r"^https://([a-z0-9-]+\.)*microsoft(online)?\.com/", uri + "/"):
         raise ConnectionProblem("Microsoft sent an unexpected sign-in address.")
-    settings.update(lambda d: d.update({feature: {"client_id": client_id, "tenant": tenant}}))
+    settings.update(lambda d: d.update({feature: {"client_id": client_id, "tenant": tenant, "wide": wide}}))
     _pending[feature] = {"device_code": out["device_code"], "user_code": out.get("user_code"), "verification_uri": uri,
                          "until": time.time() + int(out.get("expires_in") or 900), "client_id": client_id, "tenant": tenant}
     return {"user_code": out.get("user_code"), "verification_uri": uri, "interval": max(5, int(out.get("interval") or 5))}
@@ -120,7 +124,7 @@ def access_token(feature: str) -> str:
         if not refresh or not cfg.get("client_id"):
             raise ConnectionProblem("Sign in to Microsoft first (Settings → Connected tools).", "auth")
         out = _post(cfg["tenant"], "token", {"grant_type": "refresh_token", "client_id": cfg["client_id"],
-                                             "refresh_token": refresh, "scope": f"{SCOPES[feature]} offline_access"})
+                                             "refresh_token": refresh, "scope": _scopes(feature, bool(cfg.get("wide")))})
         if not out.get("access_token"):
             raise ConnectionProblem(_explain(out), "auth", str(out.get("error") or ""))
         return _keep(feature, out)

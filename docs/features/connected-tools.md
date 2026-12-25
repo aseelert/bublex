@@ -14,6 +14,7 @@ Every connection has its own switch in **Settings → Admin → Features**. Whil
 | [Contacts import](contacts-import.md) | Creates and completes customer contacts from the Contacts app or a vCard file | Off | No |
 | [Shortcuts and Siri](shortcuts.md) | New note, new activity and what is due today in Apple Shortcuts, Spotlight and Siri | Off | No |
 | [Tasks](task-sync.md) | Keeps open activities in one list of Todoist, Microsoft To Do or Apple Reminders | Off | Title, date and account name, to the app you choose |
+| [Chats](chat-capture.md) | Saves a Slack or Teams chat as a note | Off | Nothing for pasted text. For a link, the request for that thread to Slack or Microsoft |
 <!-- rows -->
 
 ## Good to know

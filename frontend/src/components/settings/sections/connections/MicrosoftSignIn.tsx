@@ -5,10 +5,18 @@ import { getErrorMessage } from '../../../../utils/errorHandler';
 import AiBubbles from '../../../common/AiBubbles';
 import { inputClass } from './ConnectionCard';
 
-export default function MicrosoftSignIn({ feature, onChange }: { feature: MicrosoftFeature; onChange?: (signedIn: boolean) => void }) {
+interface Props {
+  feature: MicrosoftFeature;
+  /** What the extra permission is for, when the feature has one. */
+  wideLabel?: string;
+  onChange?: (signedIn: boolean) => void;
+}
+
+export default function MicrosoftSignIn({ feature, wideLabel, onChange }: Props) {
   const [state, setState] = useState<MicrosoftState | null>(null);
   const [clientId, setClientId] = useState('');
   const [tenant, setTenant] = useState('');
+  const [wide, setWide] = useState(false);
   const [code, setCode] = useState<{ user_code: string; verification_uri: string; interval: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -19,6 +27,7 @@ export default function MicrosoftSignIn({ feature, onChange }: { feature: Micros
       setState(s);
       setClientId(s.client_id);
       setTenant(s.tenant);
+      setWide(s.wide);
       if (s.pending) setCode({ ...s.pending, interval: 5 });
     } catch (e) { setError(getErrorMessage(e)); }
   }, [feature]);
@@ -47,7 +56,7 @@ export default function MicrosoftSignIn({ feature, onChange }: { feature: Micros
   const start = async () => {
     setBusy(true);
     setError('');
-    try { setCode(await startMicrosoft(feature, clientId, tenant)); } catch (e) { setError(getErrorMessage(e)); }
+    try { setCode(await startMicrosoft(feature, clientId, tenant, wide)); } catch (e) { setError(getErrorMessage(e)); }
     setBusy(false);
   };
   const signOut = async () => {
@@ -79,7 +88,11 @@ export default function MicrosoftSignIn({ feature, onChange }: { feature: Micros
               <input className={`${inputClass} mt-1`} value={tenant} spellCheck={false} onChange={(e) => setTenant(e.target.value)} />
             </label>
           </div>
-          <p className="text-xs text-apple-gray-600">You register an app in your own Microsoft tenant once. Permissions it needs: {state.scopes.join(', ')}. The steps are in the documentation.</p>
+          {wideLabel && state.wide_scope && (
+            <label className="flex items-start gap-2 text-sm text-apple-gray-800"><input type="checkbox" className="mt-1" checked={wide} onChange={(e) => setWide(e.target.checked)} />
+              <span>{wideLabel}. Your administrator may have to approve this.</span></label>
+          )}
+          <p className="text-xs text-apple-gray-600">You register an app in your own Microsoft tenant once. Permission it needs: {state.scope}{wide && state.wide_scope ? `, ${state.wide_scope}` : ''}. The steps are in the documentation.</p>
           <button type="button" className="btn btn-primary self-start" disabled={busy || !clientId.trim()} onClick={start}>Sign in to Microsoft</button>
         </>
       )}

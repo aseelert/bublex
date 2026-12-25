@@ -5,7 +5,7 @@ import { aiSwitchesLink } from '../../../utils/settings/aiSwitchesLink';
 import { formatDueShort } from '../../../utils/date';
 import { useAgentDataChanged } from '../../../utils/agent/dataChanged';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, CalendarPlus, FileUp, LayoutGrid, Mail, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
+import { ArrowRight, CalendarPlus, FileUp, LayoutGrid, Mail, MessagesSquare, Mic, MoonStar, NotebookPen, Pin, Plus, RotateCcw, Search, Users } from 'lucide-react';
 import DashboardGrid, { AddCardDialog } from '../../home/DashboardGrid';
 import DashboardEditBar from '../../home/DashboardEditBar';
 import { ActivityListCard, GoalsCard, KpisCard, NotesChartCard, OpportunitiesCard, ProductsCard, RecentNotesCard, TrendingCard, type WidgetCtx } from '../../home/widgets';
@@ -24,7 +24,7 @@ import HealthPopover, { type HealthTarget } from '../../accounts/HealthPopover';
 import { getActionItems } from '../../../services/api/action-items.api';
 import { getOpportunities, type Opportunity } from '../../../services/api/opportunities.api';
 import { useNotifications } from '../../../hooks/useNotifications';
-import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
+import { useFeatureFlags, useOptInFeature } from '../../../hooks/useFeatureFlags';
 import type { Account, ActionItem } from '../../../types';
 import { staleOpportunityCount } from '../../../utils/opportunity/accountStale';
 import { overdueRingWidth, staleOpportunitiesTooltip } from '../../../utils/opportunity/staleBadge';
@@ -39,6 +39,7 @@ import HomeActivityBoard from './HomeActivityBoard';
 import { AccountsChart, ActivityStatusChart, PipelineBody, RecentChart, TodayChart } from '../../home/builtinViews';
 import { shortMoney } from '../../../utils/home/cardViews';
 import { onTimeShare, parseTarget, shownCount, statusCounts } from '../../../utils/home/builtinCardViews';
+import ChatCaptureDialog from '../../connections/ChatCaptureDialog';
 import { AccountPickDialog, CaptureDialog, TeamsTranscriptDialog } from './BubbleCapture';
 import { stashNewNoteDraft } from '../../../utils/newNoteDraft';
 import { detectCaptureKind, type CaptureKind } from './captureKind';
@@ -49,7 +50,8 @@ const SUGGESTIONS = ['What changed at my accounts this week?', 'Which renewals a
 type Dlg =
   | { t: 'pick'; mode: 'note' | 'voice' }
   | { t: 'capture'; kind: CaptureKind; file?: File | null; text?: string }
-  | { t: 'teams'; file?: File | null };
+  | { t: 'teams'; file?: File | null }
+  | { t: 'chat' };
 
 const STAGES: Array<{ id: string; label: string; color: string }> = [
   { id: 'engage', label: 'Engage', color: '#A9B4F5' },
@@ -110,6 +112,7 @@ export default function BubbleHome() {
     },
   });
   const flags = useFeatureFlags();
+  const chats = useOptInFeature('chat_capture');
   const todayEnabled = flags('today_digest');
   const { feed } = useNotifications(todayEnabled);
   const [loadedAccounts, setAccounts] = useState<Account[] | null>(null);
@@ -361,6 +364,7 @@ export default function BubbleHome() {
               {tiles.includes('email') && (<button className="c-butter" aria-label="E-mail" onClick={() => setDlg({ t: 'capture', kind: 'email' })} title="An e-mail (.eml or pasted text) as a new note"><span><Mail /></span>E-mail</button>)}
               {tiles.includes('ics') && (<button className="c-mint" aria-label="Invitation" onClick={() => setDlg({ t: 'capture', kind: 'ics' })} title="A meeting invitation (.ics) as a new note"><span><CalendarPlus /></span>Invitation</button>)}
               {tiles.includes('teams') && (<button className="c-lilac" aria-label="Transcript" onClick={() => setDlg({ t: 'teams' })} title="A Teams meeting transcript (.vtt or copied text) as a new note"><span><Users /></span>Transcript</button>)}
+              {chats && (<button className="c-sky" aria-label="Chat" onClick={() => setDlg({ t: 'chat' })} title="A Slack or Teams chat (copied text or a link) as a new note"><span><MessagesSquare /></span>Chat</button>)}
             </div>
             {set.drop !== false && <button className="bx-drop" onClick={() => { fileKind.current = 'email'; fileRef.current?.click(); }}>
               <FileUp className="w-4 h-4" />Drop an e-mail, an invitation, a Teams transcript (.vtt) or files anywhere
@@ -686,6 +690,7 @@ export default function BubbleHome() {
           onCreate={(id, draft) => { stashNewNoteDraft(draft); setDlg(null); navigate(`/?account=${id}&new=1`); }}
         />
       )}
+      {dlg?.t === 'chat' && <ChatCaptureDialog onClose={() => setDlg(null)} />}
       {dlg?.t === 'capture' && (
         <CaptureDialog kind={dlg.kind} accounts={accounts ?? []} initialFile={dlg.file} initialText={dlg.text} onClose={() => setDlg(null)} />
       )}

@@ -282,6 +282,7 @@ OPENAPI_TAGS = [
     {"name": "agent", "description": "The assistant chat (My AI Bubbler) with its tools."},
     {"name": "mcp", "description": "The MCP endpoint for AI assistants and its status."},
     {"name": "review-deck", "description": "PowerPoint file for a customer review, made from one account (feature flag `review_deck`)."},
+    {"name": "chat-capture", "description": "Slack and Teams chats as a note (feature flag `chat_capture`)."},
     {"name": "task-sync", "description": "Open activities as tasks in Todoist, Microsoft To Do or Apple Reminders (feature flag `task_sync`)."},
     {"name": "microsoft-signin", "description": "Microsoft sign-in of the connected tools, one per tool and behind the switch of that tool."},
     {"name": "shortcuts", "description": "New note, new activity and due today for Apple Shortcuts and Siri (feature flag `shortcuts`)."},
@@ -541,6 +542,8 @@ app.include_router(shortcuts_api.router, prefix=API_V1_PREFIX, tags=["shortcuts"
 from app.api import microsoft_signin as microsoft_signin_api, task_sync as task_sync_api  # noqa: E402
 app.include_router(microsoft_signin_api.router, prefix=API_V1_PREFIX, tags=["microsoft-signin"])
 app.include_router(task_sync_api.router, prefix=API_V1_PREFIX, tags=["task-sync"])
+from app.api import chat_capture as chat_capture_api  # noqa: E402
+app.include_router(chat_capture_api.router, prefix=API_V1_PREFIX, tags=["chat-capture"])
 app.include_router(cleanup.router, prefix=API_V1_PREFIX, tags=["cleanup"])
 app.include_router(attachment_storage.router, tags=["attachment-storage"])  # prefix /api/attachment-storage is on the router
 from app.api import merge as merge_api, data_export as data_export_api  # noqa: E402

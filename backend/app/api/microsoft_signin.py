@@ -6,7 +6,7 @@ One sign-in per tool, each behind the switch of that tool (``task_sync``, ``chat
 never holds a token. How it works: ``app/services/connections/microsoft.py``.
 
     GET    /api/microsoft/{feature}         app ID, tenant, permissions, signed in or not
-    POST   /api/microsoft/{feature}/start   {"client_id", "tenant"}: the code to enter at Microsoft
+    POST   /api/microsoft/{feature}/start   {"client_id", "tenant", "wide"}: the code to enter at Microsoft
     POST   /api/microsoft/{feature}/poll    {"state": "waiting" | "signed_in"}
     DELETE /api/microsoft/{feature}         sign out here
 """
@@ -28,6 +28,7 @@ Feature = Literal["task_sync", "chat_capture", "company_search"]
 class StartIn(BaseModel):
     client_id: str = Field(max_length=100)
     tenant: str = Field("", max_length=253)
+    wide: bool = False  # also the permission that often needs an administrator (WIDE in microsoft.py)
 
 
 def as_http(problem: ConnectionProblem) -> HTTPException:
@@ -50,7 +51,7 @@ def microsoft_status(feature: Feature, db: Session = Depends(get_db)):
 def microsoft_start(feature: Feature, body: StartIn, db: Session = Depends(get_db)):
     _require(db, feature)
     try:
-        return microsoft.start(feature, body.client_id, body.tenant)
+        return microsoft.start(feature, body.client_id, body.tenant, body.wide)
     except ConnectionProblem as problem:
         raise as_http(problem)
 

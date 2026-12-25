@@ -424,6 +424,15 @@ FEATURES: List[Feature] = [
         requires_db=False,
         issue="#276",
     ),
+    Feature(
+        key="chat_capture",
+        area="capture",
+        label="Chats as notes",
+        description="Home, Capture: paste a Slack or Teams chat, or the link of a message, and save it as a note after a preview. Pasted text stays on this computer. A link is read with your own Slack token or Microsoft sign-in, only that thread and only when you ask. Off: the button, the API and the MCP tool are not available and nothing is read.",
+        default=False,
+        requires_db=False,
+        issue="#275",
+    ),
 ]
 
 _BY_KEY = {f.key: f for f in FEATURES}
