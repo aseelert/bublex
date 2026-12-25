@@ -3,7 +3,9 @@ import { SectionHeader } from './SectionHeader';
 import { AppWindow } from 'lucide-react';
 import ConnectionCard from './connections/ConnectionCard';
 import ChatsCard from './connections/ChatsCard';
+import CompanySearchCard from './connections/CompanySearchCard';
 import ContactsCard from './connections/ContactsCard';
+import NotebookCard from './connections/NotebookCard';
 import TasksCard from './connections/TasksCard';
 
 /** Settings → Connected tools: one card per connection with its switch and, while it is on, what it needs. */
@@ -14,6 +16,8 @@ export function ConnectionsSection({ accounts }: { accounts: Account[] }) {
       <ContactsCard accounts={accounts} />
       <TasksCard />
       <ChatsCard />
+      <CompanySearchCard />
+      <NotebookCard />
       <ConnectionCard id="sc-shortcuts" flag="shortcuts" title="Shortcuts and Siri" icon={<AppWindow className="w-4 h-4" />}
         text="New Note, New Activity and What Is Due Today as actions of the Bublex Mac app. Everything stays between your device and your own Bublex.">
         <ul className="text-sm text-apple-gray-700 list-disc pl-5 space-y-1">

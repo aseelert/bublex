@@ -59,6 +59,8 @@ about what you wrote. Nothing is sent to an outside service unless you choose to
 | Save a note or an activity by voice | **Shortcuts and Siri**: actions of the Mac app, also for your own Apple shortcuts | [Shortcuts and Siri](docs/features/shortcuts.md) |
 | Tick off activities in the task app you already use | **Tasks**: open activities in Todoist, Microsoft To Do or Apple Reminders, done counts in both | [Tasks](docs/features/task-sync.md) |
 | Keep what a customer wrote in Slack or Teams | **Chats**: paste a chat or a message link, check the preview, save it as a note | [Chats](docs/features/chat-capture.md) |
+| Search company pages with the same words | **Company search**: Confluence and SharePoint from the Search page, on a click | [Company search](docs/features/company-search.md) |
+| Ask questions about a customer in NotebookLM | **NotebookLM**: send a note or the notes of an account, or save them as a Markdown file | [NotebookLM](docs/features/notebooklm.md) |
 | Bring in your own wiki (an Obsidian vault, MkDocs docs or plain markdown), documents and news feeds | **My sources** (optional, read-only) | [My sources](docs/features/personal-sources.md) · [The wiki folder](docs/features/wiki-folder.md) |
 
 ## Install on a Mac

@@ -90,6 +90,26 @@ def _create_note_from_chat(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
     return {"dry_run": False, **_call(lambda: import_chat(db, body))}
 
 
+def _search_company_pages(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.company_search import search_pages
+
+    return _call(lambda: search_pages(db, str(args.get("query") or ""), min(int(args.get("limit") or 10), 25)))
+
+
+def _create_notebook_sources(db: Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.notebook_export import SendIn, WhatIn, list_notebooks, preview_export, send_export
+
+    wanted = str(args.get("notebook") or "").strip()
+    found = _call(lambda: [n for n in list_notebooks(db) if wanted and (n["id"] == wanted or n["name"].casefold() == wanted.casefold())])
+    if len(found) != 1:
+        names = [n["name"] for n in _call(lambda: list_notebooks(db))][:50]
+        raise ValueError(f"{'Several notebooks have' if found else 'No notebook has'} this name. Notebooks: {', '.join(names) or 'none'}")
+    what = {"account_id": None if args.get("note_id") else args.get("account_id"), "note_id": args.get("note_id"), "notebook": found[0]["id"]}
+    if args.get("confirm"):
+        return {"dry_run": False, "notebook": found[0]["name"], **_call(lambda: send_export(db, SendIn(**what, confirm=str(args["confirm"])[:40])))}
+    return {"dry_run": True, "notebook": found[0]["name"], **_call(lambda: preview_export(db, WhatIn(**what), with_text=False))}
+
+
 _ACCOUNT = {"account": {"type": "string", "description": "Account name or id"}, "account_id": {"type": "integer"}}
 
 CONNECTION_TOOLS: List[Dict[str, Any]] = [
@@ -109,16 +129,26 @@ CONNECTION_TOOLS: List[Dict[str, Any]] = [
     {"name": "bublex_create_note_from_chat",
      "description": "Save a Slack or Teams chat as a note: its text, or the link of a message (needs the user's sign-in). The dry run (default) shows the note; the same chat is not saved twice.",
      "inputSchema": _schema({"chat": {"type": "string"}, **_ACCOUNT, "title": {"type": "string"}, "is_sensitive": {"type": "boolean"}, "dry_run": {"type": "boolean", "default": True}}, ["chat"])},
+    {"name": "bublex_search_company_pages",
+     "description": "Search Confluence and SharePoint for pages with these words (title, link, excerpt). The words are sent to those services; send no confidential text.",
+     "inputSchema": _schema({"query": {"type": "string"}, "limit": {"type": "integer", "default": 10}}, ["query"])},
+    {"name": "bublex_create_notebook_sources",
+     "description": "Send a note or the notes of an account to the user's NotebookLM notebook (leaves this computer). Without confirm: lists the notes and a confirm code; send only after the user agreed. Sensitive notes never go.",
+     "inputSchema": _schema({**_ACCOUNT, "note_id": {"type": "integer"}, "notebook": {"type": "string", "description": "Name of the notebook"}, "confirm": {"type": "string"}}, ["notebook"])},
 ]
 CONNECTION_HANDLERS: Dict[str, Callable[[Session, Dict[str, Any]], Any]] = {
     "bublex_create_review_deck": _create_review_deck,
     "bublex_import_contacts": _import_contacts,
     "bublex_sync_tasks": _sync_tasks,
     "bublex_create_note_from_chat": _create_note_from_chat,
+    "bublex_search_company_pages": _search_company_pages,
+    "bublex_create_notebook_sources": _create_notebook_sources,
 }
 TOOL_FLAGS: Dict[str, Tuple[str, ...]] = {
     "bublex_create_review_deck": ("review_deck",),
     "bublex_import_contacts": ("contacts_import",),
     "bublex_sync_tasks": ("task_sync",),
     "bublex_create_note_from_chat": ("chat_capture",),
+    "bublex_search_company_pages": ("company_search",),
+    "bublex_create_notebook_sources": ("notebook_export",),
 }

@@ -433,6 +433,24 @@ FEATURES: List[Feature] = [
         requires_db=False,
         issue="#275",
     ),
+    Feature(
+        key="company_search",
+        area="connections",
+        label="Company search",
+        description="Search page: a button that looks for the same words in Confluence and SharePoint and lists the pages with a link. Only the words are sent, only on a click, and the results are not stored. Off: the button, the API and the MCP tool are not available and nothing is sent.",
+        default=False,
+        requires_db=False,
+        issue="#278",
+    ),
+    Feature(
+        key="notebook_export",
+        area="connections",
+        label="NotebookLM",
+        description="Note menu and account page: send a note or the notes of an account to a notebook in NotebookLM, or save the same text as a Markdown file. The exact text is shown first; sensitive and archived notes are never sent. Needs your own Google project. Off: the buttons, the API and the MCP tool are not available and nothing is sent.",
+        default=False,
+        requires_db=False,
+        issue="#280",
+    ),
 ]
 
 _BY_KEY = {f.key: f for f in FEATURES}

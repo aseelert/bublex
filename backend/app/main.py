@@ -282,6 +282,8 @@ OPENAPI_TAGS = [
     {"name": "agent", "description": "The assistant chat (My AI Bubbler) with its tools."},
     {"name": "mcp", "description": "The MCP endpoint for AI assistants and its status."},
     {"name": "review-deck", "description": "PowerPoint file for a customer review, made from one account (feature flag `review_deck`)."},
+    {"name": "notebook", "description": "Notes and accounts to NotebookLM (feature flag `notebook_export`)."},
+    {"name": "company-search", "description": "Search Confluence and SharePoint (feature flag `company_search`)."},
     {"name": "chat-capture", "description": "Slack and Teams chats as a note (feature flag `chat_capture`)."},
     {"name": "task-sync", "description": "Open activities as tasks in Todoist, Microsoft To Do or Apple Reminders (feature flag `task_sync`)."},
     {"name": "microsoft-signin", "description": "Microsoft sign-in of the connected tools, one per tool and behind the switch of that tool."},
@@ -544,6 +546,10 @@ app.include_router(microsoft_signin_api.router, prefix=API_V1_PREFIX, tags=["mic
 app.include_router(task_sync_api.router, prefix=API_V1_PREFIX, tags=["task-sync"])
 from app.api import chat_capture as chat_capture_api  # noqa: E402
 app.include_router(chat_capture_api.router, prefix=API_V1_PREFIX, tags=["chat-capture"])
+from app.api import company_search as company_search_api  # noqa: E402
+app.include_router(company_search_api.router, prefix=API_V1_PREFIX, tags=["company-search"])
+from app.api import notebook_export as notebook_export_api  # noqa: E402
+app.include_router(notebook_export_api.router, prefix=API_V1_PREFIX, tags=["notebook"])
 app.include_router(cleanup.router, prefix=API_V1_PREFIX, tags=["cleanup"])
 app.include_router(attachment_storage.router, tags=["attachment-storage"])  # prefix /api/attachment-storage is on the router
 from app.api import merge as merge_api, data_export as data_export_api  # noqa: E402

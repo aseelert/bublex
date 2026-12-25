@@ -113,6 +113,8 @@ export const SETTINGS_CARDS: SettingsCard[] = [
   { id: 'sc-contacts-import', section: 'connections', title: "Contacts", keywords: 'import vcard vcf apple contacts customers address book' },
   { id: 'sc-task-sync', section: 'connections', title: 'Tasks', keywords: 'todoist microsoft to do reminders sync activities' },
   { id: 'sc-chat-capture', section: 'connections', title: 'Chats (Slack, Teams)', keywords: 'slack teams chat message thread capture note' },
+  { id: 'sc-company-search', section: 'connections', title: 'Company search', keywords: 'confluence sharepoint onedrive atlassian pages search' },
+  { id: 'sc-notebook-export', section: 'connections', title: 'NotebookLM', keywords: 'notebooklm gemini notebook google sources markdown export' },
   { id: 'sc-shortcuts', section: 'connections', title: "Shortcuts and Siri", keywords: 'apple shortcuts siri spotlight iphone voice' },
   { id: 'sc-archived-accounts', section: 'archive', title: "Archived accounts", keywords: 'restore delete' },
   { id: 'sc-archived-notes', section: 'archive', title: "Archived notes", keywords: 'restore delete' },

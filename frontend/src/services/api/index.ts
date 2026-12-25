@@ -62,3 +62,5 @@ export * from './review-deck.api';
 export * from './contacts-import.api';
 export * from './task-sync.api';
 export * from './chat-capture.api';
+export * from './company-search.api';
+export * from './notebook-export.api';

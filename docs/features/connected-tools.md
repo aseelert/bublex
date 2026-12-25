@@ -15,6 +15,8 @@ Every connection has its own switch in **Settings → Admin → Features**. Whil
 | [Shortcuts and Siri](shortcuts.md) | New note, new activity and what is due today in Apple Shortcuts, Spotlight and Siri | Off | No |
 | [Tasks](task-sync.md) | Keeps open activities in one list of Todoist, Microsoft To Do or Apple Reminders | Off | Title, date and account name, to the app you choose |
 | [Chats](chat-capture.md) | Saves a Slack or Teams chat as a note | Off | Nothing for pasted text. For a link, the request for that thread to Slack or Microsoft |
+| [Company search](company-search.md) | Finds pages in Confluence and SharePoint from the Search page | Off | The words of the search, when you click |
+| [NotebookLM](notebooklm.md) | Sends a note or the notes of an account to a notebook | Off | The text you see in the preview, to Google |
 <!-- rows -->
 
 ## Good to know
