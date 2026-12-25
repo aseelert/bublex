@@ -27,7 +27,7 @@ Related Files:
     - frontend/src/hooks/useRecentItems.ts: Recent items hook
     - frontend/src/hooks/useFavorites.ts: Favorites hook
 """
-from sqlalchemy import Column, Integer, String, DateTime, func, UniqueConstraint
+from sqlalchemy import Column, Integer, String, DateTime, event, func, UniqueConstraint
 from sqlalchemy.orm import relationship
 import enum
 
@@ -79,3 +79,12 @@ class RecentItem(Base):
 
     def __repr__(self):
         return f"<RecentItem(user={self.user_id}, type='{self.item_type}', id={self.item_id})>"
+
+
+def drop_with(model, item_type: ItemType) -> None:
+    """These tables have no foreign key: the rows about an item go when the item is deleted, whoever deletes it."""
+
+    @event.listens_for(model, "after_delete")
+    def _drop(mapper, connection, item):
+        for table in (UserFavorite.__table__, RecentItem.__table__):
+            connection.execute(table.delete().where(table.c.item_type == item_type.value, table.c.item_id == item.id))

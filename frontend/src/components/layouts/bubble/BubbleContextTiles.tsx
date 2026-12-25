@@ -35,6 +35,8 @@ import { summarizeNoteStream } from '../../../services/api/ai-operations.api';
 import { useFeatureFlags } from '../../../hooks/useFeatureFlags';
 import PromptSelector from '../../common/PromptSelector';
 import AiBubbles from '../../common/AiBubbles';
+import { showToast } from '../../common/Toast';
+import { getErrorMessage } from '../../../utils/errorHandler';
 import AiInlineError from '../../common/AiInlineError';
 import { useAiStatus } from '../../../hooks/useAiStatus';
 import { refreshAiActivity } from '../../../hooks/useAiActivity';
@@ -515,7 +517,8 @@ export default function BubbleContextTiles({ note, accountId, onNavigateToActivi
   const addExtLink = async () => {
     const title = newLinkTitle.trim(); const link = newLinkUrl.trim();
     if (!title || !link) return;
-    try { await createOpportunity({ title, link, account_id: accountId, note_ids: [note.id] }); setNewLinkTitle(''); setNewLinkUrl(''); setAddingExtLink(false); loadExtOpps(); } catch { /* ignore */ }
+    try { await createOpportunity({ title, link, account_id: accountId, note_ids: [note.id] }); setNewLinkTitle(''); setNewLinkUrl(''); setAddingExtLink(false); loadExtOpps(); }
+    catch (error) { showToast(`Could not save the link. ${getErrorMessage(error)}`, 'error'); }
   };
   const removeExtLink = async (o: Opportunity) => {
     try { await updateOpportunity(o.id, { remove_note_ids: [note.id] }); loadExtOpps(); } catch { /* ignore */ }

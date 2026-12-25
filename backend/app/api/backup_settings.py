@@ -198,8 +198,8 @@ def update_backup_settings(
         settings.backup_directory = _checked_directory(update.backup_directory, settings.backup_directory)
     if update.backup_enabled is not None:
         settings.backup_enabled = update.backup_enabled
-    if update.backup_time is not None:
-        settings.backup_time = update.backup_time
+    if update.backup_time is not None and update.backup_time != backup_schedule.backup_time(settings.backup_time):
+        settings.backup_time = backup_schedule.chosen_time(update.backup_time)
     if update.retention_days is not None:
         settings.retention_days = update.retention_days
 
@@ -435,10 +435,11 @@ def restore_backup_now(request: RestoreRequest, db: Session = Depends(get_db)):
         return restore_service.restore_backup(path, resolve_sqlite_path(), engine, passphrase=passphrase)
     except restore_service.RestoreFailed as exc:
         logger.error("Restore failed: %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(status_code=500, detail=restore_service.public_message(exc, path))
     except BackupError as exc:
         # nothing was changed (bad backup, wrong passphrase, no space, already running)
-        raise HTTPException(status_code=400, detail=f"Nothing was changed: {exc}")
+        logger.warning("Restore refused: %s", exc)
+        raise HTTPException(status_code=400, detail=f"Nothing was changed: {restore_service.public_message(exc, path)}")
 
 
 class EncryptionUpdate(BaseModel):

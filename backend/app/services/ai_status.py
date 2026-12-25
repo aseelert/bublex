@@ -31,6 +31,7 @@ MESSAGE = "Ollama is not reachable"
 _lock = threading.Lock()
 _cache: Optional[Dict[str, Any]] = None
 _cached_at = 0.0
+_installed: Optional[List[str]] = None  # the models of the last probe
 
 
 class AiUnavailableError(Exception):
@@ -69,6 +70,7 @@ def missing_model(service: Any, installed: List[str]) -> Optional[str]:
 
 def _probe() -> tuple[bool, Optional[str]]:
     """Does Ollama answer, and which chat model is missing."""
+    global _installed
     from app.services.ai_switch import ai_enabled
     from app.services.ollama_service import OllamaService
 
@@ -80,10 +82,20 @@ def _probe() -> tuple[bool, Optional[str]]:
             response = client.get("/api/tags")
         if response.status_code != 200:
             return False, None
-        installed = [m["name"] for m in response.json().get("models") or [] if m.get("name")]
+        _installed = installed = [m["name"] for m in response.json().get("models") or [] if m.get("name")]
         return True, missing_model(service, installed)
     except Exception:
         return False, None
+
+
+def _missing_from_last_probe() -> Optional[str]:
+    """``missing_model`` for the model chosen now, without asking Ollama."""
+    from app.services.ollama_service import OllamaService
+
+    try:
+        return missing_model(OllamaService(), _installed) if _installed is not None else None
+    except Exception:  # noqa: BLE001 - the pill must not fail
+        return None
 
 
 def get_status(force: bool = False) -> Dict[str, Any]:
@@ -100,8 +112,13 @@ def get_status(force: bool = False) -> Dict[str, Any]:
     with _lock:
         if not force and _cache is not None and now - _cached_at < CACHE_SECONDS:
             return dict(_cache)
-        known_missing = _cache.get("missing_model") if _cache else None
-    reachable, missing = (True, known_missing) if ai_activity.snapshot()["busy"] else _probe()
+    if ai_activity.snapshot()["busy"]:
+        reachable, missing = True, _missing_from_last_probe()
+        if missing:  # do not repeat an old "missing": the model may have been installed since
+            answered, now_missing = _probe()
+            missing = now_missing if answered else missing
+    else:
+        reachable, missing = _probe()
     result = {
         "reachable": reachable,
         "reason": None if reachable else ERROR_CODE,
@@ -124,6 +141,6 @@ def mark_unreachable() -> None:
 
 
 def reset_cache() -> None:
-    global _cache, _cached_at
+    global _cache, _cached_at, _installed
     with _lock:
-        _cache, _cached_at = None, 0.0
+        _cache, _cached_at, _installed = None, 0.0, None

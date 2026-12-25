@@ -102,3 +102,22 @@ describe('table alignment (#185)', () => {
     expect(saved(markdown)).toBe(markdown);
   });
 });
+
+describe('numbered lists with blank lines inside other lists (#270)', () => {
+  it.each([
+    ['1. A\n\n   1. a\n\n   2. b\n\n2. B', '1. A\n    1. a\n    2. b\n2. B'],
+    ['- A\n\n  1. a\n\n  2. b\n\n- B\n\n  1. c\n\n  2. d', '- A\n    1. a\n    2. b\n- B\n    1. c\n    2. d'],
+    ['1. A\n   1. a\n      1. x\n\n      2. y\n\n   2. b\n\n2. B', '1. A\n    1. a\n        1. x\n        2. y\n    2. b\n2. B'],
+    ['1. A\n\n   - a\n\n   1. b\n\n2. B', '1. A\n    - a\n    1. b\n2. B'],
+  ])('keeps the numbers of %j', (markdown, expected) => {
+    expect(saved(markdown)).toBe(expected);
+    expect(saved(expected)).toBe(expected);
+  });
+});
+
+it('reads a very long word quickly', () => {
+  const word = 'a_b'.repeat(40_000);
+  const start = performance.now();
+  saved(word);
+  expect(performance.now() - start).toBeLessThan(2000);
+});

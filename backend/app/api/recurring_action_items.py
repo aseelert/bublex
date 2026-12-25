@@ -146,6 +146,11 @@ def update_recurring_action_item(
     # Update fields
     was_running, was_planned = db_item.is_running, (db_item.next_generation_date, db_item.recurrence_pattern)
     update_data = item_update.model_dump(exclude_unset=True)
+    if update_data.get("recurrence_day", 0) is None:
+        del update_data["recurrence_day"]  # "no day" means the day follows the date, it does not clear a stored 31
+    empty = [field for field, value in update_data.items() if value is None and field != "description"]
+    if empty:
+        raise HTTPException(status_code=422, detail=f"{empty[0]} cannot be empty; leave it out to keep it.")
     for field, value in update_data.items():
         setattr(db_item, field, value)
     if update_data.get("recurrence_day") is None and db_item.next_generation_date:

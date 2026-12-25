@@ -51,7 +51,7 @@ export function usePhonePane(): PhonePane {
   const show = useCallback((next: Pane, search?: string) => {
     const { pane: from, navigate: go } = now.current;
     if (!from && search && search !== window.location.search) go({ search });
-    if (!from || next === from) return;
+    if (!from || (next === from && (!search || search === window.location.search))) return;
     go({ search: search ?? window.location.search }, { state: { pane: next, from } });
   }, []);
   const goBack = useCallback(() => {

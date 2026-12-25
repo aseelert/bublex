@@ -14,6 +14,7 @@ import { NEW_NOTE_DRAFT_KEY } from '../utils/newNoteDraft';
 import { useAgentDataChanged } from '../utils/agent/dataChanged';
 import PanelErrorBoundary from './common/PanelErrorBoundary';
 import { getString, setString } from '../utils/storage';
+import { showToast } from './common/Toast';
 import { currentPaneState, usePhonePane } from '../hooks/usePhonePane';
 
 function MainPage() {
@@ -232,7 +233,17 @@ function MainPage() {
       } catch (error) {
         if (cancelled) return;
         console.error('Failed to open linked note:', error);
-        setSelectedNoteId(null); // deleted meanwhile: not the note that was open before under this address
+        // Deleted meanwhile: its account, not the note that was open before under this address
+        const accountId = parseInt(accountIdParam ?? '');
+        if (!Number.isNaN(accountId) && accountId !== selectedAccount?.id) {
+          const account = await getAccount(accountId).catch(() => null);
+          if (cancelled) return;
+          if (account) {
+            setSelectedAccountId(account.id);
+            setSelectedAccount(account);
+          }
+        }
+        setSelectedNoteId(null);
         setSelectedNote(null);
       }
     })();
@@ -246,6 +257,7 @@ function MainPage() {
     const targetId = parseInt(accountIdParam ?? '');
     if (noteIdParam || Number.isNaN(targetId)) return;
     if (targetId === selectedAccountId) {
+      if (wantsNewNote && !phone.pane) return; // the editor opens over the note that is open
       setSelectedNoteId(null);
       setSelectedNote(null);
       return;
@@ -282,8 +294,11 @@ function MainPage() {
 
   // Handle account selection
   const handleAccountSelect = async (account: Account) => {
+    // While Back still loads, the address is ahead of what is shown; this click then counts as a new choice
+    const address = new URLSearchParams(window.location.search);
+    const settled = address.get('account') === String(selectedAccountId) && address.get('note') === (selectedNoteId ? String(selectedNoteId) : null);
     // The account that is already open: its note stays until another one is known to be the newest
-    const openNote = !phone.pane && !wantsNewNote && account.id === selectedAccountId ? selectedNoteId : null;
+    const openNote = settled && !phone.pane && !wantsNewNote && account.id === selectedAccountId ? selectedNoteId : null;
     setSelectedAccountId(account.id);
     setSelectedAccount(account);
     if (!openNote) {
@@ -368,6 +383,7 @@ function MainPage() {
     // The flags did their job: drop them so closing the editor does not reopen it on the next render.
     const next = new URLSearchParams(window.location.search); // the selection may have been written into it just now
     next.delete('new'); next.delete('record');
+    if (!phone.pane && selectedNoteId && selectedNote?.account_id === selectedAccount.id) next.set('note', String(selectedNoteId)); // it stays open behind the editor
     setSearchParams(next, { replace: true, state: currentPaneState() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsNewNote, selectedAccount?.id, accountIdParam]);
@@ -499,7 +515,8 @@ function MainPage() {
           onEdit: handleEditNote,
           onDuplicate: handleDuplicateNote,
           onNoteUpdate: (updatedNote) => {
-            setSelectedNote(updatedNote);
+            // Undo can answer when another note is open: that one stays
+            setSelectedNote(cur => (cur?.id === updatedNote.id ? updatedNote : cur));
             setRefreshNotesList(prev => prev + 1);
           },
           onNoteRestored: () => {
@@ -563,6 +580,7 @@ function MainPage() {
               else phone.show('note', `?account=${existing.account_id}&note=${existing.id}`); // the address opens it with its account
             } catch (error) {
               console.error('Failed to open existing note:', error);
+              showToast('Could not open the existing note.', 'error');
             }
           }}
         /></PanelErrorBoundary>

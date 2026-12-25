@@ -121,3 +121,16 @@ def test_the_31st_survives_a_pause_and_a_new_rhythm(through):
     assert update(recurrence_pattern="quarterly")["recurrence_day"] == 31
     assert update(is_active=True)["recurrence_day"] == 31
     assert update(next_generation_date="2030-05-31", recurrence_day=None)["recurrence_day"] == 31
+
+
+def test_empty_values_do_not_break_or_clear_the_rhythm():
+    """#270"""
+    account = client.post("/api/accounts", json={"name": "Null Rhythm Retail"}).json()["id"]
+    made = client.post("/api/recurring-action-items", json={"account_id": account, "title": "Report", "recurrence_pattern": "monthly",
+                                                            "recurrence_day": 31, "next_generation_date": "2027-02-28"}).json()
+    url = f"/api/recurring-action-items/{made['id']}"
+    for field in ("next_generation_date", "title", "recurrence_pattern", "is_active"):
+        assert client.patch(url, json={field: None}).status_code == 422
+    same = client.patch(url, json={"recurrence_day": None, "next_generation_date": "2027-02-28", "description": None})
+    assert same.status_code == 200 and same.json()["recurrence_day"] == 31
+    assert client.patch(url, json={"recurrence_day": None, "next_generation_date": "2027-03-15"}).json()["recurrence_day"] == 15

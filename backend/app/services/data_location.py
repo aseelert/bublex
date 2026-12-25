@@ -74,9 +74,9 @@ def fixed_by() -> Optional[str]:
 
 
 def is_empty() -> bool:
-    from app.api.starter import is_empty_installation
+    from app.api.starter import database_is_empty
 
-    return is_empty_installation(restore_service.table_counts(resolve_sqlite_path()))
+    return database_is_empty(resolve_sqlite_path())
 
 
 def target_folder(chosen: str) -> Path:

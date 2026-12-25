@@ -1,10 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 
-vi.mock('../../hooks/useFeatureFlags', () => ({ useFeatureFlags: () => (key: string) => key !== 'personal_sources_monday' }));
+vi.mock('../../hooks/useFeatureFlags', () => ({ useFeatureFlags: () => (key: string) => key !== 'personal_sources_monday' && key !== 'backup_encryption' }));
+const backup = vi.hoisted(() => ({ encrypt_backups: true }));
+vi.mock('../../services/api/backup.api', () => ({ getBackupSettings: async () => backup }));
 
 import { SettingsNav } from './settingsNav';
 
@@ -42,4 +44,42 @@ it('does nothing more when the user keeps editing', async () => {
   await new Promise((r) => setTimeout(r, 200));
   expect(opened).not.toHaveBeenCalled();
   expect(onMissing).not.toHaveBeenCalled();
+});
+
+it('opens the encryption card while backups are encrypted, also with the feature off', async () => {
+  backup.encrypt_backups = true;
+  const on = await pick('passphrase', 'sc-backup-encryption');
+  await waitFor(() => expect(on.onSelect).toHaveBeenCalledWith('backup'));
+  expect(on.onMissing).not.toHaveBeenCalled();
+  cleanup();
+  backup.encrypt_backups = false;
+  const off = await pick('passphrase', 'sc-backup-encryption');
+  await waitFor(() => expect(off.onMissing).toHaveBeenCalledWith('Encrypt backups', { feature: 'backup_encryption' }));
+});
+
+it('says nothing about a missing card once another section is open', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const onMissing = vi.fn();
+    const nav = (active: 'overview' | 'security' | 'backup') => (<MemoryRouter>
+      <SettingsNav active={active} onSelect={async () => true} onMissing={onMissing} linkedInEnabled status={{}} debugExpanded={false}
+        setDebugExpanded={() => {}} databasesExpanded={false} setDatabasesExpanded={() => {}} />
+    </MemoryRouter>);
+    const { rerender } = render(nav('overview'));
+    const choose = async () => {
+      fireEvent.change(screen.getByTestId('settings-nav-search'), { target: { value: 'recovery codes' } });
+      fireEvent.click(screen.getByTestId('settings-nav-card-sc-recovery-codes'));
+      rerender(nav('security'));
+      await vi.advanceTimersByTimeAsync(500);
+    };
+    await choose();
+    rerender(nav('backup'));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(onMissing).not.toHaveBeenCalled();
+    await choose();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(onMissing).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });

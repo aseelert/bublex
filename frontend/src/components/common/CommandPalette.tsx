@@ -44,6 +44,7 @@ export default function CommandPalette({ onClose }: Props) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [accountsFailed, setAccountsFailed] = useState(false);
   const [activities, setActivities] = useState<ActionItem[]>([]);
   const [noteHits, setNoteHits] = useState<Cmd[]>([]);
   const [searching, setSearching] = useState(false);
@@ -58,7 +59,7 @@ export default function CommandPalette({ onClose }: Props) {
 
   useEffect(() => {
     let alive = true;
-    getAccounts().then((a) => alive && setAccounts(a)).catch(() => alive && setAccounts([]));
+    getAccounts().then((a) => alive && setAccounts(a)).catch(() => { if (alive) { setAccounts([]); setAccountsFailed(true); } });
     getActionItems({}).then((a) => alive && setActivities(a)).catch(() => undefined);
     return () => { alive = false; };
   }, []);
@@ -132,7 +133,7 @@ export default function CommandPalette({ onClose }: Props) {
   const q = query.trim();
   const addAccount: Cmd = { key: 'a:add-account', kind: 'action', title: 'Add account', subtitle: 'There is no account yet', run: () => go(ADD_ACCOUNT_PATH) };
   const items: Cmd[] = pick
-    ? accounts?.length === 0 ? [addAccount] : filterPaletteItems(accountItems, q, 50)
+    ? accounts?.length === 0 && !accountsFailed ? [addAccount] : filterPaletteItems(accountItems, q, 50)
     : q
       ? filterPaletteItems([...actions, ...pageItems, ...accountItems, ...activityItems], q, 25).concat(noteHits)
       : [...recentItems, ...actions, ...pageItems];
@@ -181,7 +182,7 @@ export default function CommandPalette({ onClose }: Props) {
               <span className="cp-k">{KIND_LABEL[it.kind]}</span>
             </li>
           ))}
-          {!loading && items.length === 0 && <li className="cp-none" role="presentation">{pick ? 'No account found' : 'Nothing found'}</li>}
+          {!loading && items.length === 0 && <li className="cp-none" role="presentation">{pick && accountsFailed ? 'Could not load the accounts. Close this and try again.' : pick ? 'No account found' : 'Nothing found'}</li>}
         </ul>
         <div className="cp-f" aria-hidden="true">
           <span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span>

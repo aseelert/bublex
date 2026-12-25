@@ -49,12 +49,12 @@ MeetingType (note type) taxonomy:
     - 'partner':  Meeting with business partners (consulting firms, resellers, etc.)
     - 'generic':  A note with no meeting/call (no interaction)
 """
-from sqlalchemy import Column, Integer, String, Text, Date, Boolean, DateTime, ForeignKey, Index, func, Enum, event, exists
+from sqlalchemy import Column, Integer, String, Text, Date, Boolean, DateTime, ForeignKey, Index, func, Enum, event, exists, select
 from sqlalchemy.orm import Session, column_property, relationship
 import enum
 
 from app.database import Base
-from app.models.user_activity import ItemType, UserFavorite
+from app.models.user_activity import ItemType, UserFavorite, drop_with
 
 
 class MeetingType(str, enum.Enum):
@@ -141,11 +141,7 @@ class Note(Base):
         return f"<Note(id={self.id}, title='{self.title}', account_id={self.account_id})>"
 
 
-@event.listens_for(Note, "after_delete")
-def _drop_pin(mapper, connection, note):
-    """user_favorites has no foreign key and SQLite can give the id to a new note: the pin goes with the note."""
-    pins = UserFavorite.__table__
-    connection.execute(pins.delete().where(pins.c.item_type == ItemType.NOTE.value, pins.c.item_id == note.id))
+drop_with(Note, ItemType.NOTE)
 
 
 @event.listens_for(Session, "before_flush")
@@ -157,6 +153,24 @@ def _free_note_limit(session, flush_context, instances):
         from app import sponsor
 
         sponsor.check_new_notes(session, adding)
+
+
+@event.listens_for(Session, "before_flush")
+def _never_reuse_a_note_id(session, flush_context, instances):
+    """SQLite gives the id of the newest note to the next one once that note is deleted for good; an old link
+    ("Note 130") or a late cleanup would then meet another note. The history knows the ids that were used."""
+    new = [obj for obj in session.new if isinstance(obj, Note) and obj.id is None]
+    if not new:
+        return
+    from app.models.entity_event import EntityEvent
+
+    notes, events = Note.__table__, EntityEvent.__table__
+    with session.no_autoflush:
+        highest = session.execute(select(func.max(notes.c.id))).scalar() or 0
+        used = session.execute(select(func.max(events.c.entity_id)).where(events.c.entity_type == "note")).scalar() or 0
+    if used > highest:
+        for number, note in enumerate(new, start=used + 1):
+            note.id = number
 
 
 class NoteAssignment(Base):

@@ -16,17 +16,18 @@ import {
 } from '@lexical/table';
 import { $isLinkNode } from '@lexical/link';
 import { $isListItemNode, $isListNode } from '@lexical/list';
-import type { ListNode } from '@lexical/list';
+import type { ListItemNode, ListNode } from '@lexical/list';
 import { $convertFromMarkdownString, $convertToMarkdownString, TRANSFORMERS as BASE_TRANSFORMERS } from '@lexical/markdown';
 import type { ElementTransformer, TextMatchTransformer } from '@lexical/markdown';
 
 // ---- Plain addresses -------------------------------------------------------------------------
 // "https://example.com/team_folder/plan_v2.pdf" used to be written back as "team\_folder", which ends the link there.
 // An address ends before the punctuation and the formatting that follow it: "**https://example.com/a**: text". A closing
-// "_" is part of it, unless an "_" at the start of a word opened italic text before.
+// "_" is part of it, unless an "_" at the start of a word opened italic text before. The name before an "@" is limited:
+// without that every letter of a very long word is tried as its start.
 const BARE_ADDRESS = new RegExp([
   /(?:https?:\/\/|www\.)(?:(?!\*\*|~~)[^\s<>[\]"`|])*(?:[^\s<>[\]"`|*~_.,;:!?)'\\]|(?<!(?:^|[\s(*])_.*)_)/,
-  /[a-z0-9.+-](?:[\w.+-]|\\_)*@[a-z0-9-]+(?:\.[a-z0-9-]+)+/,
+  /[a-z0-9.+-](?:[\w.+-]|\\_){0,100}@[a-z0-9-]+(?:\.[a-z0-9-]+)+/,
 ].map((part) => part.source).join('|'), 'i');
 const BARE_ADDRESSES = new RegExp(BARE_ADDRESS.source, 'gi');
 const escapeMarkdown = (text: string) => text.replace(/[*_`~\\]/g, '\\$&'); // what the export does to every text
@@ -117,6 +118,22 @@ const $itemCount = (list: ListNode) => list.getChildren().filter((c) => !$isNest
 const $isNestedList = (node: unknown) =>
   $isListItemNode(node as never) && (node as ElementNode).getChildrenSize() === 1 && $isListNode((node as ElementNode).getFirstChild());
 
+/** Puts a nested item at the end of a list, into the nested list that is there already: "1. 2." with a blank line between. */
+function $appendNested(list: ListNode, item: ListItemNode) {
+  const last = list.getLastChild();
+  const there = $isNestedList(last) ? (last as ListItemNode).getFirstChild() as ListNode : null;
+  const nested = item.getFirstChild() as ListNode;
+  if (there?.getListType() !== nested.getListType()) {
+    list.append(item);
+    return;
+  }
+  for (const child of nested.getChildren()) {
+    if ($isNestedList(child)) $appendNested(there, child as ListItemNode);
+    else there.append(child);
+  }
+  item.remove();
+}
+
 /**
  * The import starts a new list whenever the kind of list changes, so bullets below a numbered step would leave it.
  * Puts nested items back into the list they belong to, and continues a numbered list after them.
@@ -132,7 +149,7 @@ function $joinNestedLists(root: ElementNode) {
     if (previous) {
       let first = node.getFirstChild();
       while (first && $isNestedList(first)) {
-        previous.append(first);
+        $appendNested(previous, first as ListItemNode);
         joined = true;
         first = node.getFirstChild();
       }

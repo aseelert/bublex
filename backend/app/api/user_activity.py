@@ -74,6 +74,12 @@ class RecentItemResponse(BaseModel):
         from_attributes = True
 
 
+def _require_note(item_type: str, item_id: int, db: Session) -> None:
+    """404 for a note that is gone or in Recently deleted."""
+    if item_type == ItemType.NOTE.value and db.query(NoteModel.id).filter(NoteModel.id == item_id).first() is None:
+        raise HTTPException(status_code=404, detail="Note not found")
+
+
 def _get_item_details(item_type: str, item_id: int, db: Session) -> tuple[str | None, str | None]:
     """Get title and subtitle for an item."""
     try:
@@ -151,6 +157,8 @@ def add_favorite(
     if favorite.item_type not in [t.value for t in ItemType]:
         raise HTTPException(status_code=400, detail=f"Invalid item type: {favorite.item_type}")
     
+    _require_note(favorite.item_type, favorite.item_id, db)
+
     # Check if already favorited
     existing = db.query(UserFavoriteModel).filter(
         UserFavoriteModel.user_id == user_id,
@@ -243,6 +251,8 @@ def list_recent_items(
     result = []
     for item in recent:
         title, subtitle = _get_item_details(item.item_type, item.item_id, db)
+        if title is None:
+            continue  # deleted before its recent item went with it
         result.append(RecentItemResponse(
             id=item.id,
             item_type=item.item_type,
@@ -276,8 +286,7 @@ def track_recent_item(
     if item.item_type not in [t.value for t in ItemType]:
         raise HTTPException(status_code=400, detail=f"Invalid item type: {item.item_type}")
     
-    if item.item_type == ItemType.NOTE.value and db.query(NoteModel.id).filter(NoteModel.id == item.item_id).first() is None:
-        raise HTTPException(status_code=404, detail="Note not found")  # also a note in Recently deleted
+    _require_note(item.item_type, item.item_id, db)
 
     # Check if already in recent items
     existing = db.query(RecentItemModel).filter(

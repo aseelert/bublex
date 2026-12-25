@@ -30,7 +30,7 @@ function Dialog({ title, onClose, children, wide, dirty = false }: { title: stri
 }
 
 /** Pick one account (for a new note), with search. `accounts` is null while they load. */
-export function AccountPickDialog({ accounts, title, onPick, onClose }: { accounts: Account[] | null; title: string; onPick: (id: number) => void; onClose: () => void }) {
+export function AccountPickDialog({ accounts, failed = false, onRetry, title, onPick, onClose }: { accounts: Account[] | null; failed?: boolean; onRetry?: () => void; title: string; onPick: (id: number) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
   const list = useMemo(() => (accounts ?? []).filter((a) => !q.trim() || a.name.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name)), [accounts, q]);
@@ -39,8 +39,9 @@ export function AccountPickDialog({ accounts, title, onPick, onClose }: { accoun
       <label className="bx-modal-search"><Search className="w-4 h-4" /><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search accounts" /></label>
       <ul className="bx-pick">
         {list.map((a) => <li key={a.id}><button onClick={() => onPick(a.id)}>{a.name}<small>{a.notes_count ?? 0} notes</small></button></li>)}
-        {!accounts && <li><AiBubbles variant="field" label="Loading accounts" /></li>}
-        {accounts?.length === 0 && <li><NoAccountYet onLeave={onClose} /></li>}
+        {!failed && !accounts && <li><AiBubbles variant="field" label="Loading accounts" /></li>}
+        {failed && !accounts?.length && <li className="bx-none">Could not load the accounts. <button type="button" className="underline" onClick={onRetry}>Try again</button></li>}
+        {!failed && accounts?.length === 0 && <li><NoAccountYet onLeave={onClose} /></li>}
         {!!accounts?.length && list.length === 0 && <li className="bx-none">No account found</li>}
       </ul>
     </Dialog>

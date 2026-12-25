@@ -674,6 +674,7 @@ class _Run:
         self.persons: Dict[str, Optional[Person]] = {}  # casefolded name -> person (None: would be created)
         self.customer_by_ref: Dict[str, Optional[Customer]] = {}
         self.note_slots: Dict[str, _NoteSlot] = {}
+        self.new_image_ids: Dict[str, str] = {}  # picture of the file -> its new id, where the old one is taken
         self.recurring_slots: Dict[str, Tuple[Optional[RecurringActionItem], bool]] = {}
         self.activity_slots: Dict[str, Tuple[Optional[ActionItem], bool]] = {}
         self.opportunity_slots: Dict[str, Tuple[Optional[Opportunity], bool]] = {}
@@ -1046,6 +1047,8 @@ class _Run:
             self._import_attachments(entry, slot)
             self._import_versions(entry, slot)
 
+        self._point_to_new_images()
+
         # parents (second step: a parent may come later in the bundle than its child)
         for entry in self.bundle.notes:
             slot = self.note_slots.get(entry.ref)
@@ -1115,7 +1118,6 @@ class _Run:
     def _import_attachments(self, entry, slot: _NoteSlot, only=None) -> None:
         if not self.has("attachments"):
             return
-        remap: Dict[str, str] = {}
         for a in (entry.attachments if only is None else only):
             if a.data_b64 is None:
                 self._warn_attachment_missing(a)
@@ -1129,7 +1131,7 @@ class _Run:
                 taken = not a.id or self.db.query(NoteImage.id).filter(NoteImage.id == a.id).first() is not None
             image_id = str(uuid.uuid4()) if taken else a.id
             if a.id and image_id != a.id:
-                remap[a.id] = image_id
+                self.new_image_ids[a.id] = image_id
             image = NoteImage(
                 id=image_id,
                 note_id=slot.db_id,
@@ -1149,11 +1151,18 @@ class _Run:
             self.db.add(image)
             self.db.flush()
             self._bump(self.created, "attachments")
-        if remap and slot.note is not None and slot.note.content:
-            content = slot.note.content
-            for old, new in remap.items():
+
+    def _point_to_new_images(self) -> None:
+        """Pictures that got a new id: in the note they came with and in every other note that shows them."""
+        if not self.new_image_ids:
+            return
+        self.db.flush()
+        for slot in {s.db_id: s for s in self.note_slots.values() if s.db_id and s.note is not None}.values():
+            before = content = slot.note.content or ""
+            for old, new in self.new_image_ids.items():
                 content = content.replace(f"/api/images/{old}", f"/api/images/{new}")
-            self.db.flush()
+            if content == before:
+                continue
             self.db.query(Note).filter(Note.id == slot.db_id).update(
                 {"content": content, "updated_at": Note.updated_at}, synchronize_session=False
             )

@@ -63,6 +63,23 @@ def test_own_content_is_never_replaced():
     _refused()
     client.delete(f"/api/clusters/{cluster.json()['id']}")
 
+    # own templates, roles and prompts count too, the built-in ones do not (#270)
+    assert client.get("/api/ai-settings").status_code == 200
+    assert client.get("/api/starter").json()["is_empty"] is True
+    template = client.post("/api/note-templates", json={"name": "My visit", "content_template": "## Visit"})
+    assert template.status_code in (200, 201), template.text
+    _refused()
+    client.delete(f"/api/note-templates/{template.json()['id']}")
+    role = client.post("/api/roles", json={"name": "Partner Lead"})
+    assert role.status_code in (200, 201), role.text
+    _refused()
+    client.delete(f"/api/roles/{role.json()['id']}")
+    before = client.get("/api/ai-settings").json()["summary_prompt"]
+    assert client.put("/api/ai-settings", json={"summary_prompt": "Three bullets, please."}).status_code == 200
+    _refused()
+    client.put("/api/ai-settings", json={"summary_prompt": before})
+    assert client.get("/api/starter").json()["is_empty"] is True
+
     counts = restore_service.table_counts(starter_api.resolve_sqlite_path())
     assert starter_api.is_empty_installation(counts) is True
     assert starter_api.is_empty_installation({**counts, "goals": None}) is False  # could not be counted: refuse

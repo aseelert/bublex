@@ -116,6 +116,7 @@ export default function BubbleHome() {
   const todayEnabled = flags('today_digest');
   const { feed } = useNotifications(todayEnabled);
   const [loadedAccounts, setAccounts] = useState<Account[] | null>(null);
+  const [accountsFailed, setAccountsFailed] = useState(false);
   const [loadedItems, setItems] = useState<ActionItem[] | null>(null);
   const [loadedOpps, setOpps] = useState<Opportunity[] | null>(null);
   const [health, setHealth] = useState<Record<string, AccountHealth>>({});
@@ -209,7 +210,7 @@ export default function BubbleHome() {
     let old = false; // an answer that comes after the next load has started does not count
     const now = <T,>(set: (value: T) => void) => (value: T) => { if (!old) set(value); };
     // The account list always carries personal accounts (unless hidden); the cross-account numbers leave them out
-    getAccounts().then(now(setAccounts)).catch(() => now(setAccounts)((had) => had ?? [])); // a failed reload keeps the list
+    getAccounts().then((list) => { now(setAccounts)(list); now(setAccountsFailed)(false); }).catch(() => { now(setAccounts)((had) => had ?? []); now(setAccountsFailed)(true); }); // a failed reload keeps the list
     getAccountsHealth(undefined, includePrivate).then(now(setHealth)).catch(() => now(setHealth)({}));
     getActionItems(includePrivate ? { include_private: true } : undefined).then(now(setItems)).catch(() => now(setItems)([]));
     getOpportunities(includePrivate ? { include_private: true } : undefined).then(now(setOpps)).catch(() => now(setOpps)([]));
@@ -677,6 +678,8 @@ export default function BubbleHome() {
       {dlg?.t === 'pick' && (
         <AccountPickDialog
           accounts={accounts}
+          failed={accountsFailed}
+          onRetry={() => setReload((key) => key + 1)}
           title={dlg.mode === 'voice' ? 'Voice note: which account?' : 'New note: which account?'}
           onClose={() => setDlg(null)}
           onPick={(id) => { const voice = dlg.mode === 'voice'; setDlg(null); navigate(`/?account=${id}&new=1${voice ? '&record=1' : ''}`); }}
