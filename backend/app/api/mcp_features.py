@@ -31,6 +31,7 @@ def _names(tools: Sequence[dict]) -> List[str]:
 
 
 def _build() -> Dict[str, Tuple[str, ...]]:
+    from app.api.mcp_connections import TOOL_FLAGS as CONNECTION_FLAGS
     from app.api.mcp_goals import GOAL_TOOLS
     from app.api.mcp_linkedin import LINKEDIN_TOOLS
     from app.api.mcp_personal_sources import PERSONAL_SOURCES_TOOLS
@@ -48,6 +49,7 @@ def _build() -> Dict[str, Tuple[str, ...]]:
         out[name] = ("linkedin_outreach",)
     for name in _names(WEBHOOK_TOOLS):
         out[name] = ("webhooks",)
+    out.update(CONNECTION_FLAGS)
     for name in _names(PERSONAL_SOURCES_TOOLS):
         out[name] = ("personal_sources",)
     out["bublex_get_presales_loop"] = ("personal_sources", "personal_sources_presales_loop")
@@ -171,6 +173,7 @@ FLAGS_WITHOUT_TOOLS = {
     "backup_encryption": "a backup option in Settings only",
     "agent_chat": "the chat button itself; it uses these same tools",
     "update_apply": "updating is not offered over MCP",
+    "shortcuts": "actions for Siri and Apple Shortcuts; bublex_create_note, bublex_create_action_item and bublex_list_action_items do the same",
     "mcp_token_required": "protects the MCP endpoint itself",
     "personal_sources_default_plays": "changes the content of the personal-sources tools",
     "personal_sources_builtin_playbooks": "changes which playbooks bublex_list_playbooks returns",
@@ -281,6 +284,8 @@ _TOPIC_LABELS = {"status": "Status", "sponsorship": "Status"}
 _TOPIC_HOME = {
     "duplicate_check": "Notes", "related_note_stacks": "Notes", "promises_tracker": "Notes", "voice_notes": "Notes",
     "ai": "Notes", "entity_history": "Find and overview", "calendar_ics": "Activities", "update_check": "Status",
+    "review_deck": "Reports and views", "contacts_import": "Accounts, people and contacts", "task_sync": "Activities", "chat_capture": "Notes",
+    "company_search": "Find and overview", "notebook_export": "Reports and views",
 }
 
 

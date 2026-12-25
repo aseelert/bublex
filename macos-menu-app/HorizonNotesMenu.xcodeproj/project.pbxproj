@@ -20,6 +20,8 @@
 		D4000005000000000000001 /* CaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4000006000000000000001 /* CaptureService.swift */; };
 		A1000010000000000000002 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000011000000000000002 /* PreferencesView.swift */; };
 		A1000040000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000012000000000000002 /* Assets.xcassets */; };
+		F6000001000000000000001 /* ConnectedTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6000002000000000000001 /* ConnectedTools.swift */; };
+		F6000003000000000000001 /* ShortcutActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6000004000000000000001 /* ShortcutActions.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +41,8 @@
 		D4000006000000000000001 /* CaptureService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureService.swift; sourceTree = "<group>"; };
 		A1000011000000000000002 /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
 		A1000012000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F6000002000000000000001 /* ConnectedTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectedTools.swift; sourceTree = "<group>"; };
+		F6000004000000000000001 /* ShortcutActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutActions.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -75,6 +79,8 @@
 				C300000A000000000000001 /* LegacyMigration.swift */,
 				A1000011000000000000002 /* PreferencesView.swift */,
 				D4000006000000000000001 /* CaptureService.swift */,
+				F6000002000000000000001 /* ConnectedTools.swift */,
+				F6000004000000000000001 /* ShortcutActions.swift */,
 				A1000012000000000000002 /* Assets.xcassets */,
 				A1000007000000000000001 /* Info.plist */,
 				A1000009000000000000001 /* HorizonNotesMenu.entitlements */,
@@ -171,6 +177,8 @@
 				C3000009000000000000001 /* LegacyMigration.swift in Sources */,
 				A1000010000000000000002 /* PreferencesView.swift in Sources */,
 				D4000005000000000000001 /* CaptureService.swift in Sources */,
+				F6000001000000000000001 /* ConnectedTools.swift in Sources */,
+				F6000003000000000000001 /* ShortcutActions.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

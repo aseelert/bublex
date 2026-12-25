@@ -99,6 +99,10 @@ Everything about it is on [Account health](account-health.md).
 ![Account page in dark mode](../assets/screenshots/account-page-dark.png)
 *The account page in dark mode.*
 
+## Hand the account to another program
+
+The buttons at the top right depend on what is switched on in **Settings → Admin → Features**: [Review deck](review-deck.md) makes a PowerPoint file for a customer review. All connections are listed under [Connected tools](connected-tools.md).
+
 ## For API and MCP users
 
 - Brief: `POST /api/accounts/{id}/brief` (`?refresh=1`); MCP `bublex_get_meeting_brief`.

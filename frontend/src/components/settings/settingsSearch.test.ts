@@ -5,7 +5,7 @@ import { searchSettingsOrder } from './settingsNav';
 import { SETTINGS_NAV_GROUPS } from './sectionData';
 
 // The source text of every section file, to check that each card entry has a heading with its id.
-const files = (import.meta as unknown as { glob: (p: string, o: object) => unknown }).glob('./sections/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const files = (import.meta as unknown as { glob: (p: string, o: object) => unknown }).glob('./sections/**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const source = Object.values(files).join('\n');
 
 describe('Find a setting: cards inside sections', () => {

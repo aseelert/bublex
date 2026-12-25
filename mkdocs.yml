@@ -150,6 +150,15 @@ nav:
       - LinkedIn outreach: features/linkedin-outreach.md
       - REST API: features/rest-api.md
       - Webhooks: features/webhooks.md
+      - Connected tools:
+          - Overview: features/connected-tools.md
+          - Review deck (PowerPoint): features/review-deck.md
+          - Contacts import: features/contacts-import.md
+          - Shortcuts and Siri: features/shortcuts.md
+          - Tasks (Todoist, To Do, Reminders): features/task-sync.md
+          - Chats (Slack, Teams): features/chat-capture.md
+          - Company search: features/company-search.md
+          - NotebookLM: features/notebooklm.md
       - Calendar (ICS): features/calendar.md
       - E-mail capture: features/email-capture.md
       - Voice notes and Teams transcripts: features/voice-notes.md

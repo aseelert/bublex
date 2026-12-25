@@ -5,6 +5,7 @@ export const SECTION_LISTS: Partial<Record<SettingsSection, { accounts?: boolean
   calendar: { accounts: true, persons: true },
   'email-capture': { accounts: true },
   'import-export': { accounts: true },
+  connections: { accounts: true },
 };
 
 /**
@@ -23,7 +24,7 @@ export const SETTINGS_NAV_GROUPS: ReadonlyArray<{ label: string; ids: readonly S
   { label: 'Sales', ids: ['opportunities', 'product-highlights'] },
   { label: 'Work', ids: ['activities', 'calendar'] },
   { label: 'Capture', ids: ['email-capture', 'voice-notes', 'images', 'my-sources'] },
-  { label: 'AI & connections', ids: ['ai', 'linkedin', 'mcp', 'webhooks'] },
+  { label: 'AI & connections', ids: ['ai', 'linkedin', 'mcp', 'webhooks', 'connections'] },
   { label: 'Data', ids: ['backup', 'import-export', 'archive'] },
   { label: 'Admin', ids: ['security', 'admin', 'sponsorship', 'about'] },
   { label: 'Developer', ids: ['debug', 'databases'] },

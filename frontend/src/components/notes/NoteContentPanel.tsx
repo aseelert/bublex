@@ -15,6 +15,8 @@ import { deleteNote, restoreDeletedNotes, summarizeNoteStream, getAccounts, rege
 import { suggestActivityFromNote, type ActivityDraft } from '../../services/api/ai-operations.api';
 import { ActionItemEditor } from '../common/lazyModals';
 import { useFeatureFlags } from '../../hooks/useFeatureFlags';
+import NotebookDialog from '../connections/NotebookDialog';
+import NotebookMenuItem from '../connections/NotebookMenuItem';
 import PromptSelector from '../common/PromptSelector';
 import { SummaryContext } from './AttachmentAiInfo';
 import AiBubbles from '../common/AiBubbles';
@@ -138,6 +140,7 @@ function NoteContentPanel({
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   useEscapeClose(() => setShowMoreMenu(false), showMoreMenu);
   const [showMerge, setShowMerge] = useState(false);
+  const [showNotebook, setShowNotebook] = useState(false);
   const [showMove, setShowMove] = useState(false);
   const [isRegeneratingEmbedding, setIsRegeneratingEmbedding] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
@@ -675,6 +678,7 @@ function NoteContentPanel({
                         <FileDown className="w-4 h-4" />
                         {isExportingPdf ? 'Creating PDF...' : 'Export as PDF'}
                       </button>
+                      <NotebookMenuItem hidden={!!note.is_sensitive || !!note.is_archived} onOpen={() => { setShowNotebook(true); setShowMoreMenu(false); }} />
                       <button
                         onClick={() => {
                           setShowVersionHistory(true);
@@ -930,6 +934,7 @@ function NoteContentPanel({
       )}
 
       {/* Delete Confirmation Dialog */}
+      {showNotebook && <NotebookDialog noteId={note.id} onClose={() => setShowNotebook(false)} />}
       {showMerge && note && (
         <NoteMergeSheet
           notes={[note]}

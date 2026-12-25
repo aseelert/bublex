@@ -49,6 +49,7 @@ from app.services import vector_store
 from app.services.vector_store import VectorStoreOffError
 from app.services.text_generation import TextGenerationError
 from app.sponsor import NoteLimitReached
+from app.services.connections.store import StoreUnreadable
 import schedule
 
 from app.api import accounts, notes, persons, customers, ai, import_api, user_preferences, action_items, recurring_action_items, search, images, ai_settings, debug, clusters, roles, product_highlights, database, statistics, backup_settings, filesystem, manager_report, opportunities, note_links, note_templates, user_activity, note_versions, mcp, admin, prompts, index_health, activity_settings, email_capture, voice, duplicates, saved_views, calendar, mcp_settings, notifications, starter, account_export, personal_sources, linkedin, agent, cleanup, attachment_storage, webhooks, setup
@@ -175,6 +176,14 @@ def start_backup_scheduler():
     # Optional e-mail folder watcher (does nothing unless the email_watcher feature is switched on)
     schedule.every(5).minutes.do(run_email_watcher)
 
+    # Task sync (does nothing unless the task_sync feature is on and the person started it); in its own thread, because a
+    # slow task app must not hold up a backup
+    def run_task_sync():
+        from app.services.task_sync import run_scheduled
+        threading.Thread(target=run_scheduled, name="task-sync", daemon=True).start()
+
+    schedule.every(5).minutes.do(run_task_sync)
+
     # Personal sources: weekly (or daily) sync at the configured time, caught up when the Mac was asleep
     def run_personal_sources():
         from app.services.personal_sources_schedule import run_if_due
@@ -272,6 +281,14 @@ OPENAPI_TAGS = [
     {"name": "ai", "description": "AI helpers (summary, rewrite, titles) that run on the chosen model."},
     {"name": "agent", "description": "The assistant chat (My AI Bubbler) with its tools."},
     {"name": "mcp", "description": "The MCP endpoint for AI assistants and its status."},
+    {"name": "review-deck", "description": "PowerPoint file for a customer review, made from one account (feature flag `review_deck`)."},
+    {"name": "notebook", "description": "Notes and accounts to NotebookLM (feature flag `notebook_export`)."},
+    {"name": "company-search", "description": "Search Confluence and SharePoint (feature flag `company_search`)."},
+    {"name": "chat-capture", "description": "Slack and Teams chats as a note (feature flag `chat_capture`)."},
+    {"name": "task-sync", "description": "Open activities as tasks in Todoist, Microsoft To Do or Apple Reminders (feature flag `task_sync`)."},
+    {"name": "microsoft-signin", "description": "Microsoft sign-in of the connected tools, one per tool and behind the switch of that tool."},
+    {"name": "shortcuts", "description": "New note, new activity and due today for Apple Shortcuts and Siri (feature flag `shortcuts`)."},
+    {"name": "contacts-import", "description": "Customer contacts from vCards or the Contacts app of the Mac (feature flag `contacts_import`)."},
     {"name": "webhooks", "description": "Outgoing webhooks: URLs called when a note is created, an activity completed or an opportunity stage changes (feature flag `webhooks`)."},
     {"name": "admin", "description": "Feature flags, migrations, version and update check."},
     {"name": "backup-settings", "description": "Backups, schedule, restore and encryption."},
@@ -344,6 +361,12 @@ async def ai_stopped_handler(request, exc: AiStopped):
     from app.middleware.ai_scope import stopped_body
 
     return JSONResponse(status_code=ai_activity.STOPPED_STATUS, content=stopped_body())
+
+
+@app.exception_handler(StoreUnreadable)
+async def store_unreadable_handler(request, exc: StoreUnreadable):
+    """The settings file of a connected tool is damaged: say so instead of starting from nothing."""
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
 
 
 @app.exception_handler(NoteLimitReached)
@@ -512,6 +535,21 @@ app.include_router(duplicates.router, prefix=API_V1_PREFIX, tags=["duplicates"])
 app.include_router(personal_sources.router, prefix=API_V1_PREFIX, tags=["personal-sources"])
 app.include_router(linkedin.router, prefix=API_V1_PREFIX, tags=["linkedin"])
 app.include_router(webhooks.router, prefix=API_V1_PREFIX, tags=["webhooks"])
+from app.api import review_deck as review_deck_api  # noqa: E402
+app.include_router(review_deck_api.router, prefix=API_V1_PREFIX, tags=["review-deck"])
+from app.api import contacts_import as contacts_import_api  # noqa: E402
+app.include_router(contacts_import_api.router, prefix=API_V1_PREFIX, tags=["contacts-import"])
+from app.api import shortcuts as shortcuts_api  # noqa: E402
+app.include_router(shortcuts_api.router, prefix=API_V1_PREFIX, tags=["shortcuts"])
+from app.api import microsoft_signin as microsoft_signin_api, task_sync as task_sync_api  # noqa: E402
+app.include_router(microsoft_signin_api.router, prefix=API_V1_PREFIX, tags=["microsoft-signin"])
+app.include_router(task_sync_api.router, prefix=API_V1_PREFIX, tags=["task-sync"])
+from app.api import chat_capture as chat_capture_api  # noqa: E402
+app.include_router(chat_capture_api.router, prefix=API_V1_PREFIX, tags=["chat-capture"])
+from app.api import company_search as company_search_api  # noqa: E402
+app.include_router(company_search_api.router, prefix=API_V1_PREFIX, tags=["company-search"])
+from app.api import notebook_export as notebook_export_api  # noqa: E402
+app.include_router(notebook_export_api.router, prefix=API_V1_PREFIX, tags=["notebook"])
 app.include_router(cleanup.router, prefix=API_V1_PREFIX, tags=["cleanup"])
 app.include_router(attachment_storage.router, tags=["attachment-storage"])  # prefix /api/attachment-storage is on the router
 from app.api import merge as merge_api, data_export as data_export_api  # noqa: E402

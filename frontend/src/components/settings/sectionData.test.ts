@@ -15,7 +15,7 @@ describe('settings navigation groups', () => {
   const ids = SETTINGS_NAV_GROUPS.flatMap((group) => [...group.ids]);
   it('lists every section once', () => {
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toHaveLength(29); // + products, archive, webhooks, about, sponsorship, security
+    expect(ids).toHaveLength(30); // + products, archive, webhooks, connections, about, sponsorship, security
   });
   it('sets a workspace up in order: groups, accounts, roles, people, customers', () => {
     const structure = SETTINGS_NAV_GROUPS.find((group) => group.label === 'Your accounts')?.ids;
@@ -34,7 +34,7 @@ describe('settings navigation groups', () => {
     const of = (label: string) => SETTINGS_NAV_GROUPS.find((group) => group.label === label)?.ids;
     expect(of('Data')).toEqual(['backup', 'import-export', 'archive']);
     expect(of('Admin')).toEqual(['security', 'admin', 'sponsorship', 'about']);
-    expect(of('AI & connections')).toEqual(['ai', 'linkedin', 'mcp', 'webhooks']);
+    expect(of('AI & connections')).toEqual(['ai', 'linkedin', 'mcp', 'webhooks', 'connections']);
     expect(of('System')).toBeUndefined();
   });
 });

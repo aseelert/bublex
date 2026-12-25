@@ -91,6 +91,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     private var restartFrontendItem = NSMenuItem()
     private var openUIItem = NSMenuItem()
     private var openBrowserItem = NSMenuItem()
+    /// Shown only while the switch of the feature is on in Bublex (ConnectedTools).
+    private var contactsItem = NSMenuItem()
+    private var remindersItem = NSMenuItem()
+    private var remindersTimer: Timer?
     private var copyMCPItem = NSMenuItem()
     private var copyClaudeItem = NSMenuItem()
     private var troubleshootingItem = NSMenuItem()
@@ -153,6 +157,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         UNUserNotificationCenter.current().delegate = self
         notificationPoller.onOpen = { [weak self] route in self?.openRoute(route) }
         CaptureService.shared.onOpenRoute = { [weak self] route in self?.openRoute(route) }
+        ConnectedTools.shared.onOpenRoute = { [weak self] route in self?.openRoute(route) }
+        ConnectedTools.shared.onFlags = { [weak self] in
+            self?.contactsItem.isHidden = !ConnectedTools.shared.isOn("contacts_import")
+            self?.remindersItem.isHidden = !ConnectedTools.shared.isOn("task_sync")
+        }
+        remindersTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in
+            Task { await ConnectedTools.shared.syncReminders() }
+        }
         notificationPoller.onLoginRequired = { [weak self] refused in self?.setMenuSignedOut(refused) }
         CaptureService.shared.onLoginRequired = { [weak self] in self?.setMenuSignedOut(true) }
         if notificationPoller.enabled { notificationPoller.requestAuthorization() } else { NotificationPoller.refreshPermission() }
@@ -282,9 +294,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         copyMCPItem = item("Copy MCP Address", #selector(copyMCPURL))
         copyClaudeItem = item("Copy Claude Code Command", #selector(copyClaudeCommand))
         menu.addItem(submenuItem("Connect AI Clients", [copyMCPItem, copyClaudeItem]))
+        contactsItem = item("Import from Contacts…", #selector(importContactsFromMenu))
+        remindersItem = item("Sync Reminders Now", #selector(syncRemindersFromMenu))
+        contactsItem.isHidden = true
+        remindersItem.isHidden = true
         menu.addItem(submenuItem("Capture", [
             item("Capture Clipboard as Note", #selector(captureClipboardFromMenu)),
             item("Create Meeting Note from Next Event", #selector(createNoteFromNextEventFromMenu)),
+            contactsItem, remindersItem,
         ]))
 
         notificationsItem = item("Notifications: on", #selector(toggleNotifications))
@@ -542,6 +559,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     // MARK: - Status polling
 
     func menuWillOpen(_ menu: NSMenu) {
+        Task { await ConnectedTools.shared.refreshFlags() }
         refresh(force: true)
     }
 
@@ -906,6 +924,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         copy(status?.claudeCommand ?? "claude mcp add --transport http --scope user bublex \(url)", what: "Claude command", showText: false)  // the command contains the MCP token
     }
 
+    @objc func syncRemindersFromMenu() { Task { await ConnectedTools.shared.syncReminders(byHand: true) } }
+    @objc func importContactsFromMenu() { Task { await ConnectedTools.shared.importContacts() } }
     @objc func captureClipboardFromMenu() { Task { await CaptureService.shared.captureClipboard() } }
     @objc func createNoteFromNextEventFromMenu() { Task { await CaptureService.shared.createNoteFromNextEvent() } }
 
