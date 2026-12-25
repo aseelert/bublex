@@ -6,6 +6,18 @@ All notable changes to Bublex (formerly Synaptik) are documented here. This proj
 
 ## [Unreleased]
 
+Changes since release v2.5.3 (the commit tagged v2.5.3, 2026-12-25).
+
+## [2.5.3] - 2026-12-25 (the commit tagged v2.5.3)
+
+### Release summary
+
+- **Seven connected tools (#274 to #280), each with its own switch** in *Settings → Connected tools*: PowerPoint review deck, contacts from the Contacts app or a vCard file, Apple Shortcuts and Siri, tasks in Todoist, Microsoft To Do or Apple Reminders, Slack and Teams chats as a note, search in Confluence and SharePoint, and NotebookLM.
+- **Tried with a real account:** NotebookLM. The connections to Todoist, Microsoft, Slack and Confluence follow the documentation of these services and have not been tried with a real account yet.
+- **Migrations in this release:** none. No database change since 2.5.2.
+- **Feature flags:** `review_deck` (on); `contacts_import`, `shortcuts`, `task_sync`, `chat_capture`, `company_search` and `notebook_export` (all off).
+- **Upgrading:** Homebrew: `bublex stop`, then `bublex upgrade` (backup first). Clone: *Update now* (backup first), or `git pull`, then `./scripts/bublex.sh restart`. Coming from 2.5.0 or older, run `./scripts/bublex.sh setup` before the restart. Contacts, Shortcuts and Reminders also need the new Mac app: `./macos-menu-app/quick-build.sh --prebuilt`. Reconnect MCP clients to see the new tools.
+
 Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 
 ### Added
@@ -21,6 +33,7 @@ Changes since release **v2.5.2** (2026-12-23, the commit tagged `v2.5.2`).
 ### Changed
 
 - **Buttons that cannot be used look faded.** Large buttons that are switched off for the moment are half transparent on every screen, so it is clear that a click does nothing. No database change, no flag.
+- **Mac app: the ready-made app is rebuilt (version 2.4, build 7).** `macos-menu-app/prebuilt/Bublex-macos-arm64.zip` now has *Import from Contacts…*, *Sync Reminders Now* and the actions for Shortcuts and Siri. Apple Silicon only, ad-hoc signed. No database change.
 
 ## [2.5.2] - 2026-12-23 (the commit tagged v2.5.2)
 
