@@ -13,6 +13,10 @@ Changes since release v2.5.4 (the commit tagged v2.5.4, 2026-12-25).
 - **Tab takes the grey suggested text.** Click into an empty field that shows a suggestion and press `Tab`: the suggestion becomes normal text you can change or send. A small *Tab* key in the field shows where it works: the question fields (account page, Bubbler, account chat, Home, manager report, playbooks), and fields with an example or a default value (goals, repeating activities, next steps, links, settings). The next `Tab` moves on, and `Shift+Tab` and fields with text work as before. The question fields now show one real question instead of a list of ideas; the follow-up on the account page changes with every answer. Search boxes, passwords, amounts and details of people do not offer it. No API or MCP change, no database change, no feature flag.
 - **Changelog: three sections per release.** Every release now lists *New features*, *Small enhancements* and *Fixes* instead of Added, Changed and Fixed, back to the first version. The entries and their text are the same. The next GitHub release notes use the same sections. Docs only. No API or MCP change, no database change, no feature flag.
 
+### Fixes
+
+- **News tab of an account: it says what is really missing.** With feeds set up but the switch *News feeds for accounts* off, the tab told you to add feeds. It now says how many feeds the account has and that the switch is off, with a **Switch on news feeds** button. Without a feed for the account it asks for one, and only otherwise says that no headline matches. Settings → My sources → News shows the same notice and button while the switch is off. An account page left open also follows the switch and newly added feeds without a reload. API: `GET /api/personal-sources/accounts/{id}/news` also returns `account_feeds` (the feeds that apply to the account). MCP: `bublex_get_account_news` with `account_id` returns it too. No database change. No new feature flag; `personal_sources_news` stays off by default.
+
 ## [2.5.4] - 2026-12-25 (the commit tagged v2.5.4)
 
 ### Release summary

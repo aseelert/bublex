@@ -94,12 +94,16 @@ def test_account_news_respects_the_flag_and_matches_plays(tmp_path, monkeypatch)
         def all(self):
             return []
 
-    assert api.account_news(DB(), account, get=lambda u: RSS)["enabled"] is False
+    cfg["news"]["feeds"] += [{"name": "Acme newsroom", "url": "https://acme.example/rss", "accounts": ["Acme"]},
+                             {"name": "Other", "url": "https://other.example/rss", "accounts": ["Bluefield Energy"]}]
+    off = api.account_news(DB(), account, get=lambda u: RSS)
+    assert off["enabled"] is False and off["account_feeds"] == 2      # its own and the one for all, not another account's
+    cfg["news"]["feeds"] = cfg["news"]["feeds"][:1]
     assert not (tmp_path / "news.json").exists()                      # nothing downloaded while off
     flag["on"] = True
     res = api.account_news(DB(), account, get=lambda u: RSS)
     assert [i["title"] for i in res["plays"]["Security webinar"]] == ["Sentinel Data Security Center adds AI agent monitoring"]
-    assert res["sources"] == ["Vendor"] and res["fetched_at"]
+    assert res["sources"] == ["Vendor"] and res["fetched_at"] and res["account_feeds"] == 1
 
 
 def test_utf16_feeds_are_refused():

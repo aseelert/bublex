@@ -28,7 +28,8 @@ Endpoints:
 * ``GET  /api/personal-sources/news?refresh=&q=&include_private=&limit=``  the newest headlines of all feeds, each with the
                                                          accounts it is about; from the cache unless ``refresh``
 * ``GET  /api/personal-sources/accounts/{id}/news?refresh=``  public feed items matched to the account's plays and topics
-                                                         (flag ``personal_sources_news``; the only outbound requests)
+                                                         (flag ``personal_sources_news``; the only outbound requests);
+                                                         ``account_feeds`` = feeds that apply to the account, also while the flag is off
 * ``GET  /api/personal-sources/schedule``                the schedule, the next run, the pre-sync commands (read-only) and the
                                                          last run's result
 * ``POST /api/personal-sources/schedule/run``            run the pre-sync commands and the sync now, in the background
@@ -968,24 +969,27 @@ def news_path() -> Path:
 
 def account_news(db: Session, account: AccountModel, refresh: bool = False, get=None, cached_only: bool = False) -> Dict[str, Any]:
     """Feed items matched to the account's plays and topics. Downloads only while the flag is on and the cache is
-    older than ``max_age_hours`` or lacks a feed (or ``refresh``); never with ``cached_only`` (MCP)."""
+    older than ``max_age_hours`` or lacks a feed (or ``refresh``); never with ``cached_only`` (MCP).
+    ``account_feeds`` counts the feeds that apply to this account (its own and those for all accounts), also while the
+    flag is off, so an empty answer can say what is missing."""
     from app.services.account_brief import AccountContext, topic_terms
     from app.services.news_feeds import NewsCache, match_for_account
 
     cfg = load_config()
     news_cfg = cfg.get("news") or {}
     feeds = news_cfg.get("feeds") or []
+    account_feeds = sum(1 for f in feeds if {"*", account.name} & set(f.get("accounts") or ["*"]))
     if not is_enabled(db, "personal_sources_news"):
-        return {"enabled": False, "reason": "News feeds are switched off (Settings → Admin → Features)."}
+        return {"enabled": False, "account_feeds": account_feeds, "reason": "News feeds are switched off (Settings → Admin → Features)."}
     if not feeds:
-        return {"enabled": True, "reason": "No feeds set (Settings → My sources → News feeds).", "plays": {}, "customer": [], "ibm_and_partners": []}
+        return {"enabled": True, "account_feeds": 0, "reason": "No feeds set (Settings → My sources → News feeds).", "plays": {}, "customer": [], "ibm_and_partners": []}
     cache = NewsCache(news_path())
     if not cached_only:
         cache.update(feeds, float(news_cfg.get("max_age_hours") or 6), force=refresh, get=get)
     data = cache.view(feeds)
     ctx = AccountContext(db, account, cfg, _wiki(cfg), _loop_for(cfg, db))
     matched = match_for_account(data.get("items") or [], account.name, ctx.plays, topic_terms(db, cfg, ctx.plays))
-    return {"enabled": True, "fetched_at": data.get("fetched_at"), "errors": data.get("errors") or [],
+    return {"enabled": True, "account_feeds": account_feeds, "fetched_at": data.get("fetched_at"), "errors": data.get("errors") or [],
             "sources": [f.get("name") or f.get("url") for f in feeds], **matched}
 
 

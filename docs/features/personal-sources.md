@@ -164,6 +164,8 @@ Each feed is a row with a name, an `https` address and the accounts it applies t
 
 Feeds are downloaded at most every 6 hours (or with the refresh button) and **matched on your computer**. Nothing
 about your accounts or notes is sent out. The feature has its own switch, **News feeds for accounts** (off by default).
+While it is off, feeds are saved but nothing is downloaded. The **News** tab here and the one on the account page then
+show **Switch on news feeds**.
 
 ## On the account page
 
@@ -178,6 +180,8 @@ With My sources on, the account page gets an **Overview** and a **Wiki** card.
   the contacts whose job title fits each role (or *nobody known*), and a status: *Opportunity at <stage>*, *Talked
   about, no opportunity yet* (the one to act on) or *Not raised yet*. A button opens the matching playbook.
 - **News:** headlines from the feeds that match the account. The [News page](#read-the-news) shows all of them.
+  Without headlines, the tab says what is missing: the switch *News feeds for accounts*, a feed for this account, or a
+  matching headline.
 - **Ask about the account:** questions like *Who can I invite to the next webinar?* The local model answers only from
   the people, notes, wiki, documents and news it was given, and says what it used. When a question has no topic word,
   it still gets the account's contacts, its four most recent notes and its open activities. It is a conversation:
