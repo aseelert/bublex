@@ -492,7 +492,9 @@ export default function ManagerReportChat({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
-            placeholder={reportData ? 'Ask about this report…' : 'Ask me anything about your activities...'}
+            placeholder={`Ask about ${reportData ? 'this report' : 'your activities'}, e.g. What is at risk?`}
+            data-suggest
+            aria-label={reportData ? 'Question about this report' : 'Question about your activities'}
             rows={2}
             disabled={loading}
             className="flex-1 px-4 py-3 text-sm bg-surface border border-apple-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none disabled:opacity-50 disabled:cursor-not-allowed"

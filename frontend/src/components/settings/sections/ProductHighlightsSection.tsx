@@ -213,7 +213,7 @@ export function ProductHighlightsSection({
                 type="text"
                 value={newProductName}
                 onChange={(e) => setNewProductName(e.target.value)}
-                placeholder="e.g., nimbus, Oracle, Databricks, SAP"
+                placeholder="e.g. Databricks" data-suggest
                 className="w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
                 autoFocus
               />

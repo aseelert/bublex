@@ -6,7 +6,7 @@ import { BookMarked, Check, Copy, CornerDownRight, Loader2, MessageCircleQuestio
 import type { AccountAnswer } from '../../../services/api';
 import EnhancedMarkdown from '../../common/EnhancedMarkdown';
 import { WikiUsed } from './Block';
-import { exampleQuestions } from './playbookUtils';
+import { exampleQuestions, FOLLOW_UPS } from './playbookUtils';
 import type { Turn } from './askConversation';
 import type { AccountQuestion } from './useAccountQuestion';
 import { plural } from '../../personal-sources/shared';
@@ -120,6 +120,7 @@ export default function AskAccountPanel({ accountName, topic, q }: { accountName
     if (wasBusy.current && !busy) inputRef.current?.focus();
     wasBusy.current = busy;
   }, [busy]);
+  const suggestion = turns.length ? FOLLOW_UPS[(turns.length - 1) % FOLLOW_UPS.length] : exampleQuestions(topic)[topic ? 0 : 3]; // without a topic the first one asks about "this product"
   const answered = turns.some((t) => t.answer && !t.pending);
 
   return (
@@ -155,12 +156,12 @@ export default function AskAccountPanel({ accountName, topic, q }: { accountName
 
       <form onSubmit={onSubmit} className="bx-askbar">
         <textarea ref={inputRef} value={q.question} onChange={(e) => q.setQuestion(e.target.value)} onKeyDown={onKeyDown} rows={1} maxLength={500} disabled={busy}
-          placeholder={turns.length ? 'Follow up: focus on…, make it a 5-slide outline, who must be in the room?' : 'Ask about the account: who is responsible for …'}
+          placeholder={`${turns.length ? 'Follow up' : 'Ask about the account'}, e.g. ${suggestion}`} data-suggest={suggestion}
           aria-label={turns.length ? 'Follow-up question' : 'Ask about this account'} aria-describedby="ask-account-hint" />
         <AiModelPill feature="account_ask" />
         <AiSendButton large busy={busy} onStop={q.stop} disabled={!canSend} label="Send question" stopTitle="Stop the answer. The question goes back into the field." />
       </form>
-      <p id="ask-account-hint" className="mt-1 text-[11px] text-apple-gray-400">Enter sends, Shift+Enter adds a line. Follow-ups build on the answers above.</p>
+      <p id="ask-account-hint" className="mt-1 text-[11px] text-apple-gray-400">Tab takes the suggested text, Enter sends, Shift+Enter adds a line. Follow-ups build on the answers above.</p>
       {turns.length === 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {exampleQuestions(topic).map((text) => (

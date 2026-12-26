@@ -304,7 +304,7 @@ function AiFlow(p: Props) {
               <NewsOpeners accountId={p.accountId} text={p.additionalContext} onText={p.onAdditionalContext} />
               <label className="bx-lx-field">
                 <span>Additional instructions</span>
-                <textarea rows={2} value={p.additionalContext} onChange={e => p.onAdditionalContext(e.target.value)} placeholder="e.g. We met at the Nimbus Summit booth, mention the webinar next month" />
+                <textarea rows={2} value={p.additionalContext} onChange={e => p.onAdditionalContext(e.target.value)} placeholder="e.g. We met at the Nimbus Summit booth, mention the webinar next month" data-suggest />
               </label>
             </div>
           )}

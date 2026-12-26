@@ -123,7 +123,7 @@ export default function LinksCard({ account, onAccountChange, onError, onOpenOpp
 
   const form = (onSubmit: () => void, onCancel: () => void, submitLabel: string) => (
     <div className="rounded-lg border border-apple-gray-200 bg-apple-gray-50 p-3 space-y-2">
-      <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Title, e.g. Renewal 2027" className={inputClass} autoFocus />
+      <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Title, e.g. Renewal 2027" data-suggest className={inputClass} autoFocus />
       <input
         value={draft.link}
         onChange={(e) => setDraft({ ...draft, link: e.target.value })}

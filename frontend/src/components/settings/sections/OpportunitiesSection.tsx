@@ -856,7 +856,7 @@ export function OpportunitiesSection({ onMessage, page = false, staleDays = DEFA
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 className="w-full px-2.5 py-2 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-primary transition-all text-sm"
-                placeholder="e.g., Q1 2024 Opportunity"
+                placeholder="e.g., Q1 2024 Opportunity" data-suggest
               />
             </div>
 

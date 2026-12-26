@@ -8,6 +8,7 @@ import { useHotkey } from '../../hooks/useHotkeys';
 import { useLayoutContext } from '../../contexts/LayoutContext';
 import CommandPalette from './CommandPalette';
 import ShortcutSheet from './ShortcutSheet';
+import { installSuggestTab } from '../../utils/suggest/suggestTab';
 
 export default function GlobalHotkeys() {
   const navigate = useNavigate();
@@ -26,6 +27,8 @@ export default function GlobalHotkeys() {
     window.addEventListener('bublex:show-shortcuts', open);
     return () => window.removeEventListener('bublex:show-shortcuts', open);
   }, []);
+
+  useEffect(() => installSuggestTab(), []);
 
   return (
     <>

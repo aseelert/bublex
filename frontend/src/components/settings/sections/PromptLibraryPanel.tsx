@@ -189,7 +189,7 @@ export function PromptLibraryPanel({ app, prompts, assignment, onChanged, onErro
             </div>
             <div className="grid grid-cols-2 gap-3 mb-3">
               <label className="col-span-2 text-xs font-medium text-apple-gray-700">Name *
-                <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="mt-1 w-full px-3 py-1.5 rounded-lg border border-apple-gray-300 text-sm" placeholder="e.g. Short executive summary" />
+                <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="mt-1 w-full px-3 py-1.5 rounded-lg border border-apple-gray-300 text-sm" placeholder="e.g. Short executive summary" data-suggest />
               </label>
               <label className="text-xs font-medium text-apple-gray-700">Language
                 <BxSelect value={langKey(form.language)} onChange={e => setForm({ ...form, language: e.target.value === 'any' ? null : (e.target.value as PromptLanguage) })} className="mt-1 w-full px-3 py-1.5 rounded-lg border border-apple-gray-300 text-sm">
@@ -199,7 +199,7 @@ export function PromptLibraryPanel({ app, prompts, assignment, onChanged, onErro
                 </BxSelect>
               </label>
               <label className="text-xs font-medium text-apple-gray-700">Model hint (optional)
-                <input value={form.model_hint} onChange={e => setForm({ ...form, model_hint: e.target.value })} className="mt-1 w-full px-3 py-1.5 rounded-lg border border-apple-gray-300 text-sm" placeholder="e.g. llama3.2" />
+                <input value={form.model_hint} onChange={e => setForm({ ...form, model_hint: e.target.value })} className="mt-1 w-full px-3 py-1.5 rounded-lg border border-apple-gray-300 text-sm" placeholder="e.g. llama3.2" data-suggest />
               </label>
               <label className="col-span-2 text-xs font-medium text-apple-gray-700">Description (optional)
                 <input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="mt-1 w-full px-3 py-1.5 rounded-lg border border-apple-gray-300 text-sm" placeholder="What is this variant good for?" />

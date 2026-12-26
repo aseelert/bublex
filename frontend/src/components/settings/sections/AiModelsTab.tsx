@@ -84,7 +84,7 @@ export function AiModelsTab({
                 value={ollamaUrl}
                 onChange={(e) => setOllamaUrl(e.target.value)}
                 aria-label="Ollama base URL"
-                placeholder="http://localhost:11434"
+                placeholder="http://localhost:11434" data-suggest
               />
               <button type="button" onClick={onTestConnection} disabled={testing || aiOff} className="bz-pill" title={aiOff ? OFF_HINT : 'Test the connection to Ollama'}>
                 <RefreshCw className={`w-3.5 h-3.5 ${testing ? 'animate-spin' : ''}`} /> Test
@@ -147,7 +147,7 @@ export function AiModelsTab({
             onChange={(e) => setCustomModelName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !aiOff) pullCustom(); }}
             className="flex-1 px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
-            placeholder="Pull any model, e.g. gemma4:26b"
+            placeholder="Pull any model, e.g. gemma4:26b" data-suggest
             aria-label="Model to pull"
           />
           <button

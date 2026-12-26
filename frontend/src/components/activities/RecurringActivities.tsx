@@ -122,7 +122,7 @@ export default function RecurringActivities({ accounts, includePrivate: privateO
           <form className="gl-dlg-body" onSubmit={(e) => { e.preventDefault(); void save(); }}>
             <label className="gl-field">
               <span>Title</span>
-              <input autoFocus value={draft.title} maxLength={500} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Weekly status call" />
+              <input autoFocus value={draft.title} maxLength={500} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Weekly status call" data-suggest />
             </label>
             <div className="gl-field">
               <span>Account</span>

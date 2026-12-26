@@ -521,3 +521,8 @@ html[data-vectors="off"] [data-vector-hint] { color: var(--color-gray-400) !impo
 
 /* While the "service problems" chip is fixed at the bottom right, leave room so it covers no control (#123). */
 html[data-service-chip] body{padding-bottom:var(--service-chip-space,56px)}
+
+/* An empty, focused field whose grey text Tab takes over (utils/suggest/suggestTab.ts) shows a small Tab key.
+   !important: it has to win over the `background` and `padding` shorthands of every form style. */
+:is(input,textarea)[data-suggest]:focus:placeholder-shown{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='18'%3E%3Crect x='.5' y='.5' width='29' height='17' rx='5' fill='none' stroke='%238a879c'/%3E%3Ctext x='15' y='12.6' text-anchor='middle' font-family='system-ui,sans-serif' font-size='10.5' font-weight='600' fill='%238a879c'%3ETab%3C/text%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:30px 18px!important;padding-right:48px!important}
+textarea[data-suggest]:not([rows="1"]):focus:placeholder-shown{background-position:right 10px top 9px!important}

@@ -307,7 +307,7 @@ export default function OpportunityPage({ embedded = false, opportunityId, onClo
               </div>
               <div>
                 <label className={labelClass} htmlFor="opp-currency">Currency</label>
-                <input id="opp-currency" maxLength={3} value={draft.currency} onChange={(e) => set({ currency: e.target.value.toUpperCase() })} placeholder={DEFAULT_CURRENCY} className={inputClass} />
+                <input id="opp-currency" maxLength={3} value={draft.currency} onChange={(e) => set({ currency: e.target.value.toUpperCase() })} placeholder={DEFAULT_CURRENCY} data-suggest className={inputClass} />
               </div>
             </div>
 

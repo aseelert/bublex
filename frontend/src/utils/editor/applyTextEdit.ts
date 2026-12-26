@@ -5,7 +5,7 @@ export function readTextState(el: HTMLTextAreaElement): TextState {
 }
 
 /**
- * Applies a TextEdit to a textarea.
+ * Applies a TextEdit to a textarea or a text input.
  *
  * Primary path: select the range and run document.execCommand('insertText' |
  * 'delete'). The browser then records the change in the native undo stack
@@ -18,7 +18,7 @@ export function readTextState(el: HTMLTextAreaElement): TextState {
  * That still updates React state, but the browser drops the undo history for
  * that edit - the one tradeoff of this approach.
  */
-export function applyTextEdit(el: HTMLTextAreaElement, edit: TextEdit): void {
+export function applyTextEdit(el: HTMLTextAreaElement | HTMLInputElement, edit: TextEdit): void {
   const before = el.value;
   const expected = before.slice(0, edit.from) + edit.insert + before.slice(edit.to);
 

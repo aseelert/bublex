@@ -599,7 +599,9 @@ export default function AgentChat({ accountId, accountName, onClose }: AgentChat
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(input); } }}
                     rows={1}
-                    placeholder={pending ? 'Confirm or cancel the change above first' : noteCtx ? `Ask or tell me what to change in note #${noteCtx.id}…` : acct ? 'Ask about this account…' : 'Ask about your accounts…'}
+                    placeholder={pending ? 'Confirm or cancel the change above first' : noteCtx ? `Ask about note #${noteCtx.id} or change it, e.g. Summarize it in three points` : acct ? 'Ask about this account, e.g. What is open this week?' : 'Ask about your accounts, e.g. What is overdue or due this week?'}
+                    data-suggest={!pending || undefined}
+                    aria-label="Message to the Bubbler"
                     disabled={busy || !!pending}
                     className="block max-h-40 w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-[13px] leading-relaxed text-apple-gray-900 placeholder:text-apple-gray-400 focus:outline-none disabled:opacity-60"
                   />

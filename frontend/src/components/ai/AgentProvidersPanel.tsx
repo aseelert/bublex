@@ -108,7 +108,7 @@ export default function AgentProvidersPanel({ status, onChanged: onChangedProp }
               <option value="anthropic">Claude (Anthropic)</option>
             </BxSelect>
           </label>
-          <label className="block">URL<input className="mt-0.5 w-full rounded-lg border border-apple-gray-200 bg-surface px-2.5 py-1.5 focus:border-orange-400 focus:outline-none" value={form.base_url} onChange={(e) => setForm({ ...form, base_url: e.target.value })} placeholder={DEFAULT_URL[form.kind] ?? ''} />
+          <label className="block">URL<input className="mt-0.5 w-full rounded-lg border border-apple-gray-200 bg-surface px-2.5 py-1.5 focus:border-orange-400 focus:outline-none" value={form.base_url} onChange={(e) => setForm({ ...form, base_url: e.target.value })} placeholder={DEFAULT_URL[form.kind] ?? ''} data-suggest />
             {DEFAULT_URL[form.kind] && <span className="mt-0.5 block text-[11px] text-apple-gray-500">Any https URL works (a proxy, or http://localhost for a local server).</span>}
           </label>
           <label className="block">API key<input type="password" autoComplete="off" className="mt-0.5 w-full rounded-lg border border-apple-gray-200 bg-surface px-2.5 py-1.5 focus:border-orange-400 focus:outline-none" value={form.api_key} onChange={(e) => setForm({ ...form, api_key: e.target.value })} placeholder={form.id ? 'leave empty to keep the stored key' : ''} /></label>

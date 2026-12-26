@@ -44,7 +44,7 @@ export default function ShortcutSheet({ onClose }: { onClose: () => void }) {
             </section>
           ))}
         </div>
-        <p className="cp-sh-f">Single-key shortcuts pause while you type in a field or a dialog is open.</p>
+        <p className="cp-sh-f"><kbd>Tab</kbd> in an empty field takes its grey suggested text where the Tab key is shown.<br />Single-key shortcuts pause while you type in a field or a dialog is open.</p>
       </div>
     </div>
   );

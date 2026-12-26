@@ -277,7 +277,7 @@ export default function AccountChatBubble(p: Props) {
             onChange={(e) => p.setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!sendDisabled) p.onSend(); } }}
             rows={1}
-            placeholder="Ask about your notes…"
+            placeholder="Ask about your notes, e.g. What was decided last?" data-suggest aria-label="Question about your notes"
             disabled={p.loading}
             className="block max-h-40 w-full resize-none bg-transparent focus:outline-none disabled:opacity-60"
           />

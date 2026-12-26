@@ -108,7 +108,7 @@ export function GoalDialog({ goal, year, years, groups = [], groupId = null, onS
     )}>
       <label className="gl-field">
         <span>Goal</span>
-        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Win two reference customers"
+        <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Win two reference customers" data-suggest
           onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} maxLength={200} />
       </label>
       <label className="gl-field">
@@ -128,7 +128,7 @@ export function GoalDialog({ goal, year, years, groups = [], groupId = null, onS
         {group === NEW_GROUP && (
           <label className="gl-field">
             <span>Name of the new group</span>
-            <input autoFocus value={newGroup} onChange={(e) => setNewGroup(e.target.value)} maxLength={60} placeholder="e.g. Skills" />
+            <input autoFocus value={newGroup} onChange={(e) => setNewGroup(e.target.value)} maxLength={60} placeholder="e.g. Skills" data-suggest />
           </label>
         )}
         <label className="gl-field gl-field-year">
@@ -194,7 +194,7 @@ export function AchievementDialog({ achievement, goals, goalId, onSave, onClose 
       <label className="gl-field">
         <span>Achievement</span>
         <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} maxLength={500}
-          placeholder="e.g. Pilot signed with Acme Retail" onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
+          placeholder="e.g. Pilot signed with Acme Retail" data-suggest onKeyDown={(e) => { if (e.key === 'Enter') void save(); }} />
       </label>
       <div className="gl-row">
         <label className="gl-field gl-field-year">
@@ -257,7 +257,7 @@ export function GoalToolDialog({ url, label, onSave, onClose }: {
       <p className="gl-hint">Optional: where your company keeps your official goals. The Goals page then has a button that opens it.</p>
       <label className="gl-field">
         <span>Name</span>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="e.g. SAP SuccessFactors" />
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="e.g. SAP SuccessFactors" data-suggest />
       </label>
       <label className="gl-field">
         <span>Link</span>
@@ -438,7 +438,7 @@ export function AchievementReviewDialog({ heading, source, goals, initial, achie
           <label className="gl-field">
             <span>Achievement</span>
             <input value={title} onChange={(e) => { setTitle(e.target.value); edited.current = true; }} maxLength={500} autoFocus
-              placeholder="e.g. Pilot signed with Acme Retail" data-testid="review-title" />
+              placeholder="e.g. Pilot signed with Acme Retail" data-suggest data-testid="review-title" />
           </label>
           <label className="gl-field">
             <span>Summary</span>

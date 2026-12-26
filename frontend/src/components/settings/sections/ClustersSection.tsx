@@ -124,7 +124,7 @@ export function ClustersSection({
                 type="text"
                 value={newClusterName}
                 onChange={(e) => setNewClusterName(e.target.value)}
-                placeholder="e.g., Defense, Mid Market"
+                placeholder="e.g. Mid Market" data-suggest
                 className="w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
               />
             </div>

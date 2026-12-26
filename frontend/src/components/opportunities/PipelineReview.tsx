@@ -279,7 +279,7 @@ export default function PipelineReview({ staleDays, includePrivate = false, onCl
               ))}
               {stepOpen && (
                 <div className="pr-add">
-                  <input autoFocus value={stepTitle} onChange={(e) => setStepTitle(e.target.value)} placeholder="Next step, e.g. call the sponsor"
+                  <input autoFocus value={stepTitle} onChange={(e) => setStepTitle(e.target.value)} placeholder="Next step, e.g. call the sponsor" data-suggest
                     onKeyDown={(e) => { if (e.key === 'Enter') addStep(); }} />
                   <input type="date" value={stepDue} onChange={(e) => setStepDue(e.target.value)} aria-label="Due date" />
                   <button type="button" className="pr-btn" disabled={busy || !stepTitle.trim()} onClick={addStep}>Add</button>

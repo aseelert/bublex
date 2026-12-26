@@ -386,7 +386,7 @@ export default function BubbleHome() {
         );
         const askForm = (
           <form className="bx-askbox bx-askbox-lg" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
-            <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask anything about your accounts…" aria-label="Ask the Bubbler" />
+            <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={sugs[0] ?? 'Ask anything about your accounts…'} data-suggest={sugs[0]} aria-label="Ask the Bubbler" />
             <AiSendButton disabled={!question.trim()} />
           </form>
         );

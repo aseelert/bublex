@@ -285,7 +285,7 @@ export function BackupSettingsSection({
           <div className="bz-srow bz-srow-col">
             <div className="bz-tx"><b>Backup directory</b><small>Absolute or relative path. Subdirectories are created automatically.</small></div>
             <div className="bz-ctl">
-              <input type="text" value={backupDirectory} onChange={(e) => setBackupDirectory(e.target.value)} placeholder="backups" aria-label="Backup directory" />
+              <input type="text" value={backupDirectory} onChange={(e) => setBackupDirectory(e.target.value)} placeholder="backups" data-suggest aria-label="Backup directory" />
               <button type="button" onClick={() => setShowDirectoryPicker(true)} className="bz-pill"><FolderOpen className="w-3.5 h-3.5" /> Browse</button>
             </div>
           </div>
