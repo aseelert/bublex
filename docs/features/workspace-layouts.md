@@ -177,10 +177,25 @@ Other keys, on every page:
 | `/` | Jump to the search field of the page (on pages without one: open Search) |
 | `Cmd/Ctrl+Shift+L` | Switch light / dark mode |
 | `Cmd/Ctrl+/` | Open or close the account chat (Notes) |
+| `Tab` | In an empty field that shows a small **Tab** key: take the grey suggested text (see below) |
 | `j` / `k` | In the notes list and the Activities list: next / previous card |
 | `Enter` / `e` | Open / edit the highlighted note or activity |
 
 The list keys only work while the list has the focus (click a card or `Tab` into it). All single-key shortcuts pause while you type in a field or while a dialog is open. The palette and the shortcut sheet are dialogs: `Tab` stays inside, and the focus goes back to where you were when they close.
+
+### Use the suggested text with Tab
+
+Many empty fields show a grey suggestion, for example a question in **Ask about** on the account page, in the Bubbler and in the manager report chat, or an example name for a goal or a group.
+
+1. Click into the empty field. When the suggestion can be used, a small **Tab** key appears on the right.
+2. Press `Tab`. The suggestion is now normal text in the field. Change it, or send it with `Enter`.
+3. Press `Tab` again to go to the next field.
+
+Good to know:
+
+- After "e.g." only the example itself is written. `Cmd/Ctrl+Z` takes it out again.
+- A field with text in it, and `Shift+Tab`, work as always. If you clear the field after using the suggestion, the next `Tab` moves on.
+- Search boxes, passwords, amounts and the names and contact details of people do not offer it, so nothing made up gets into your data while you tab through a form.
 
 ### Light, dark or system
 

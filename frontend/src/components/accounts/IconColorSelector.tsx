@@ -547,7 +547,7 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
                   handleColorChange(value);
                 }
               }}
-              placeholder="#00634B"
+              placeholder="#00634B" data-suggest
               className="flex-1 px-3 py-2 text-sm border border-apple-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
             />
           </div>
@@ -598,7 +598,7 @@ function IconColorSelector({ iconName, color, iconColor, onIconChange, onColorCh
                   handleIconColorChange(value);
                 }
               }}
-              placeholder="#FFFFFF"
+              placeholder="#FFFFFF" data-suggest
               className="flex-1 px-3 py-2 text-sm border border-apple-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
             />
           </div>

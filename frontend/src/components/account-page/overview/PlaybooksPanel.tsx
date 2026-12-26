@@ -27,7 +27,7 @@ function ContinueInChat({ result, busy, onContinue }: { result: PlaybookResult; 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} maxLength={500}
-        placeholder="Refine in chat: make it against NATS, 5 points for the CIO, draft the follow-up email"
+        placeholder="Refine in chat, e.g. Draft the follow-up email" data-suggest
         className="flex-1 min-w-[16rem] px-3 py-1.5 text-sm border border-apple-gray-300 rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
         aria-label="Continue in chat" aria-describedby="playbook-continue-hint" />
       <button type="button" onClick={send} disabled={!canSend}
@@ -104,7 +104,7 @@ export default function PlaybooksPanel({ account, topics, onContinue, continueBu
             <p className="text-xs text-apple-gray-500 -mt-2">{pb.notes.length.toLocaleString()} / 11,000 characters</p>
             </>
           ) : (<>
-          <input value={pb.goal} onChange={(e) => pb.setGoal(e.target.value)} placeholder="What is it for? e.g. first Sentinel meeting with the SOC team, 30 min, Tuesday"
+          <input value={pb.goal} onChange={(e) => pb.setGoal(e.target.value)} placeholder="What is it for? e.g. first Sentinel meeting with the SOC team, 30 min, Tuesday" data-suggest
             className="w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-apple-blue-500" aria-label="Meeting or goal" />
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -129,7 +129,7 @@ export default function PlaybooksPanel({ account, topics, onContinue, continueBu
             ))}
             <input value={pb.topic} onChange={(e) => pb.setTopic(e.target.value)} className="w-44 px-2 py-0.5 text-xs border border-apple-gray-300 rounded bg-surface" aria-label="Topic or product" />
           </div>
-          {!offering && <textarea value={pb.notes} onChange={(e) => pb.setNotes(e.target.value)} rows={3} placeholder="What I know: e.g. they already run Sentinel on z, budget decision in Q1, the CISO is sceptical about agents"
+          {!offering && <textarea value={pb.notes} onChange={(e) => pb.setNotes(e.target.value)} rows={3} placeholder="What I know: e.g. they already run Sentinel on z, budget decision in Q1, the CISO is sceptical about agents" data-suggest
             className="w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg bg-surface focus:outline-none focus:ring-2 focus:ring-apple-blue-500" aria-label="What I know" />}
           <div className="flex items-center gap-2">
             <button type="submit" disabled={!!pb.busy} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-hover disabled:opacity-50">

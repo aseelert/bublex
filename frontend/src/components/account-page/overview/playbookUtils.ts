@@ -34,6 +34,9 @@ export function playbookLabel(name: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** Follow-ups suggested one after the other in the empty question field (Tab takes the one shown). */
+export const FOLLOW_UPS = ['Make it a 5-slide outline', 'Who must be in the room?', 'Focus on the next step and who owns it'];
+
 /** Example questions shown as one-click chips; the first topic of the account is filled in when there is one. */
 export function exampleQuestions(topic?: string): string[] {
   const t = topic ?? 'this product';

@@ -73,8 +73,8 @@ function Field({ f, value, onChange, accounts }: { f: SettingField; value: unkno
       <label className="dash-f">
         <span>{f.label}</span>
         {f.kind === 'text'
-          ? <input value={String(value ?? '')} placeholder={f.placeholder} maxLength={300} onChange={(e) => onChange(e.target.value)} />
-          : <textarea value={String(value ?? '')} placeholder={f.placeholder} rows={4} maxLength={1200} onChange={(e) => onChange(e.target.value)} />}
+          ? <input value={String(value ?? '')} placeholder={f.placeholder} data-suggest={f.key === 'prompt' || undefined} maxLength={300} onChange={(e) => onChange(e.target.value)} />
+          : <textarea value={String(value ?? '')} placeholder={f.placeholder} data-suggest={f.key === 'own' || undefined} rows={4} maxLength={1200} onChange={(e) => onChange(e.target.value)} />}
       </label>
     );
   }
@@ -154,7 +154,7 @@ function SettingsPanel({ card, accounts, onChange, onSize, onReset, onDuplicate,
           <>
             <label className="dash-f">
               <span>Title</span>
-              <input value={String(card.settings.title ?? '')} placeholder={meta.label} maxLength={60} onChange={(e) => onChange({ title: e.target.value })} />
+              <input value={String(card.settings.title ?? '')} placeholder={meta.label} data-suggest maxLength={60} onChange={(e) => onChange({ title: e.target.value })} />
             </label>
             {display.map(field)}
           </>

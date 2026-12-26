@@ -94,7 +94,7 @@ export function RolesSection({
                 type="text"
                 value={newRoleName}
                 onChange={(e) => setNewRoleName(e.target.value)}
-                placeholder="e.g., SalesProfessional, Architect"
+                placeholder="e.g. Architect" data-suggest
                 className="w-full px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
               />
             </div>
@@ -125,7 +125,7 @@ export function RolesSection({
                   type="text"
                   value={newRoleColor}
                   onChange={(e) => setNewRoleColor(e.target.value)}
-                  placeholder="#6b7280"
+                  placeholder="#6b7280" data-suggest
                   className="w-32 px-3 py-2 text-sm border border-apple-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-apple-blue-500"
                 />
               </div>
@@ -216,7 +216,7 @@ export function RolesSection({
                         type="text"
                         value={editingRole.color || ''}
                         onChange={(e) => setEditingRole({ ...editingRole, color: e.target.value })}
-                        placeholder="#6b7280"
+                        placeholder="#6b7280" data-suggest
                         className="w-32 px-3 py-2 text-sm border border-apple-gray-300 rounded-lg"
                       />
                     </div>

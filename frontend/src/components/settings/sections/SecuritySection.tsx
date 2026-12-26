@@ -602,7 +602,7 @@ export function SecuritySection() {
               value={tokenName}
               maxLength={80}
               onChange={(e) => setTokenName(e.target.value)}
-              placeholder="For example: backup script"
+              placeholder="For example: backup script" data-suggest
               autoComplete="off"
               autoFocus
               data-autofocus=""

@@ -112,10 +112,10 @@ export function EmbeddingProviderCard() {
         <div className="space-y-2 mb-3">
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="text-xs text-apple-gray-600">Address
-              <input className={field} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" />
+              <input className={field} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" data-suggest />
             </label>
             <label className="text-xs text-apple-gray-600">Model
-              <input className={field} value={model} onChange={(e) => setModel(e.target.value)} placeholder="text-embedding-3-small" />
+              <input className={field} value={model} onChange={(e) => setModel(e.target.value)} placeholder="text-embedding-3-small" data-suggest />
             </label>
             <label className="text-xs text-apple-gray-600">API key
               <input className={field} type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)}

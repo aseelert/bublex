@@ -15,6 +15,9 @@ These rules come from the owner's reviews. Follow them for every UI change.
 - Every AI action lets the user choose the model (`AiModelPill feature="..."`) and shows which one runs.
 - The AI controls are one family in the lilac of *Overachieved* in Goals (`--ai-*` in `globals.css`): the model button (`AiModelPill`), the round Send button of a chat field (`AiSendButton`; it turns into Stop while the answer is written) and Stop next to the bubbles (`AiStopButton`). Use these components; do not style a send, stop or model button by hand.
 
+## Suggested text
+- A placeholder that shows an example, a default or a question carries `data-suggest`, so `Tab` writes it into the empty field (`utils/suggest/suggestTab.ts`). Show one usable suggestion, not a list. Never on search boxes, labels, formats, secrets, amounts or facts about people.
+
 ## Layout quality
 - **Nothing may overlap**: badges over icons, headers touching cards, clipped labels, buttons under scroll bars. Check new or changed layouts at 1280 and 1600 px width (and dark mode) before reporting done; see `checks.md`.
 - Foldable groups (cards, date headers, panels) must fold and unfold, and remember their state where the user expects it.
