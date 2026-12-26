@@ -30,6 +30,7 @@ import MondayTokenField from '../../personal-sources/MondayTokenField';
 import FolderChips from '../../personal-sources/FolderChips';
 import WikiFolderCheck from '../../personal-sources/WikiFolderCheck';
 import NewsFeedsEditor from '../../personal-sources/NewsFeedsEditor';
+import NewsSwitchButton from '../../personal-sources/NewsSwitchButton';
 import { useAutosave } from '../../personal-sources/useAutosave';
 import { documentsReportLines, documentsStatusText, missingFolders } from '../../personal-sources/documentFolders';
 import { getFeatureFlags, setFeatureFlag, type FeatureFlag } from '../../../services/api/admin.api';
@@ -295,7 +296,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
   const [accountNames, setAccountNames] = useState<string[]>([]);
   const [advanced, setAdvanced] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
-  const [newsOn, setNewsOn] = useState(false);
+  const [newsOn, setNewsOn] = useState<boolean | null>(null); // null = not known yet
   // Fields without autosave (plays, org chart, Bob, team and role, playbooks, monday.com, schedule, owner) wait for Save:
   // the bar under the tabs says so on every tab, so a change in one tab is not lost behind another.
   const [dirty, setDirty] = useState(false);
@@ -318,7 +319,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
   }, [onMessage]);
 
   const loadFlags = useCallback(() => {
-    getFeatureFlags().then((all) => setNewsOn(!!all.find((f) => f.key === 'personal_sources_news')?.enabled)).catch(() => setNewsOn(false));
+    getFeatureFlags().then((all) => setNewsOn(!!all.find((f) => f.key === 'personal_sources_news')?.enabled)).catch(() => setNewsOn(null));
   }, []);
   useEffect(() => {
     loadFlags();
@@ -408,7 +409,7 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
   };
 
   const st = data.status;
-  const tiles = sourceTiles({ data, cfg, skills: skills ? skills.length : null, newsOn });
+  const tiles = sourceTiles({ data, cfg, skills: skills ? skills.length : null, newsOn: newsOn !== false });
   const badges = sourcesTabBadges(tiles, { dirty, scheduleOn: !!cfg.schedule?.enabled });
   const tabs = SOURCES_TAB_IDS.map((id) => ({ id, label: TAB_LABELS[id], count: badges[id]?.count, tone: badges[id]?.tone, title: badges[id]?.title ?? TAB_TITLES[id] }));
   const autosaveText = autosave.state === 'saving' ? ' · saving…' : autosave.state === 'saved' ? ' · saved' : autosave.state === 'error' ? ' · NOT saved' : '';
@@ -564,7 +565,13 @@ export function MySourcesSection({ onMessage, onOpenFeatures }: MySourcesSection
         {tab === 'news' && (
           <div className={`${card} bx-cs-c12`}>
             <h3 id="sc-news-feeds" className="text-base font-semibold text-apple-gray-900 flex items-center gap-2 mb-4"><Newspaper className="w-4 h-4 text-apple-gray-400" /> News feeds</h3>
-            <NewsFeedsEditor feeds={cfg.news?.feeds ?? []} accountListId={ACCOUNT_LIST_ID} enabled={newsOn} accountNames={accountNames} saveState={autosave.state}
+            {newsOn === false && (
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="news-off">
+                <span className="flex-1 min-w-[16rem]"><b>News feeds for accounts</b> is switched off: feeds are saved, but nothing is downloaded and no news is shown.</span>
+                <NewsSwitchButton className={primary} />
+              </div>
+            )}
+            <NewsFeedsEditor feeds={cfg.news?.feeds ?? []} accountListId={ACCOUNT_LIST_ID} enabled={!!newsOn} accountNames={accountNames} saveState={autosave.state}
               onChange={(feeds) => { setCfg({ ...cfg, news: { ...cfg.news, feeds } }); autosave.save({ news: { feeds } } as Partial<PersonalSourcesConfig>); }} />
             <p className="mt-3 text-xs text-apple-gray-500">Only these public feeds are downloaded, and only while <span className="font-medium">News feeds for accounts</span> is on. Matching to accounts happens on this computer; nothing about your accounts is sent.</p>
           </div>

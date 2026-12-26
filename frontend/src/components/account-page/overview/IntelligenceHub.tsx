@@ -7,15 +7,14 @@ import { itemKey, plural, wikiHref } from '../../personal-sources/shared';
 import AccountBrief from '../AccountBrief';
 import AskAccountPanel from './AskAccountPanel';
 import DocumentsBlock from './DocumentsBlock';
-import { NewsCards } from './NewsList';
-import NewsFootnote from './NewsFootnote';
+import NewsPanel from './NewsPanel';
 import OrganisationBlock from './OrganisationBlock';
 import PlaybooksPanel, { type PlaybookRequest } from './PlaybooksPanel';
 import MissingSources from './MissingSources';
 import PlaysList from './PlaysList';
+import { headlineCount } from './useAccountNews';
 import type { AccountQuestion } from './useAccountQuestion';
 import { localToday, nextItems } from './nextItems';
-import { sourcesSettingsLink } from '../../../utils/settings/sourcesTabs';
 
 type TabId = 'overview' | 'plays' | 'topics' | 'people' | 'news' | 'playbooks';
 
@@ -64,9 +63,7 @@ export default function IntelligenceHub({ account, data, loadFailed, ask, askRef
   const tabListRef = useRef<HTMLDivElement>(null);
   const recent = data?.recent ?? [];
   const next = useMemo(() => (data ? nextItems(data.planned, data.next_activities, localToday()) : []), [data]);
-  const customerNews = news?.customer ?? [];
-  const partnerNews = news?.ibm_and_partners ?? [];
-  const newsCount = customerNews.length + partnerNews.length;
+  const newsCount = headlineCount(news);
   const roleGaps = useMemo(
     () => (data?.plays ?? []).flatMap((p) => (p.roles ?? []).filter((r) => r.people.length === 0).map((r) => ({ play: p.play, role: r.role }))),
     [data]
@@ -255,14 +252,7 @@ export default function IntelligenceHub({ account, data, loadFailed, ask, askRef
                   <RefreshCw className={`w-3.5 h-3.5 ${newsBusy ? 'animate-spin' : ''}`} aria-hidden="true" />
                 </button>
               </div>
-              {!newsOn ? (
-                <Empty>News feeds are off. Add public feeds in <Link to={sourcesSettingsLink('news')} className="underline hover:text-primary">Settings → My sources</Link>.</Empty>
-              ) : newsCount === 0 ? (
-                <Empty>No matching headlines yet · <Link to={sourcesSettingsLink('news')} className="underline hover:text-primary">Manage feeds in My sources</Link></Empty>
-              ) : (
-                <NewsCards groups={[{ id: 'customer', label: account.name, items: customerNews }, { id: 'partners', label: 'Vendor and partners', items: partnerNews }]} />
-              )}
-              {newsOn && news?.fetched_at && <NewsFootnote sources={news.sources} fetchedAt={news.fetched_at} errors={news.errors} />}
+              <NewsPanel accountName={account.name} news={news} busy={newsBusy} />
             </div>
           )}
 

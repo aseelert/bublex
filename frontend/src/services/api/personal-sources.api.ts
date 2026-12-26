@@ -484,7 +484,10 @@ export interface NewsItem {
 }
 
 export interface AccountNews {
+  /** Is the switch personal_sources_news on? */
   enabled: boolean;
+  /** Feeds that apply to this account (its own and those for all accounts), also counted while the switch is off. */
+  account_feeds?: number;
   reason?: string;
   fetched_at?: string | null;
   errors?: { feed: string; error: string }[];
